@@ -1265,3 +1265,11 @@ It computes four-layer benches, inset walls, tiles, depth limits and the
 required chunk coverage without materializing the excavation volume.
 The open-pit station, upgrades, Android excavation/return, saved jobs,
 loot/storage policy, UI and visuals are not enabled by this geometry slice.
+
+### Open-pit ore survey
+
+The original incremental ore survey uses Fabric's matching common ore and
+host-stone tags and keeps the original Ancient Debris exception. The survey is
+read-only, honors the stepped footprint, and orders each tile for shallowest-
+first extraction. This is a foundation for ore-only work; no station, excavation, block
+replacement, or chunk-ticket lifecycle is enabled by this class.

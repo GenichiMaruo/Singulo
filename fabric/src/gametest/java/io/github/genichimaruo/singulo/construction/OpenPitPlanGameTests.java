@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 
 /** 露天採掘場の形。ワールドには触れない。 */
 public final class OpenPitPlanGameTests implements FabricGameTest {
@@ -15,6 +16,41 @@ public final class OpenPitPlanGameTests implements FabricGameTest {
 
     private static OpenPitPlan plan(Direction back, int width, int length, int depth, int step, int offset) {
         return new OpenPitPlan(STATION, back, new Settings(width, length, depth, step, offset), -64);
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 80)
+    public void pitOreSurveyKeepsSteppedBoundsAndShallowFirstOrder(GameTestHelper h) {
+        var level = h.getLevel();
+        var plan = new OpenPitPlan(h.absolutePos(new BlockPos(5, 9, 1)), Direction.SOUTH,
+                new Settings(8, 8, 8, 1, 0), level.getMinBuildHeight());
+        int x = plan.rim.x0() + 2, z = plan.rim.z0() + 2;
+        var shallow = new BlockPos(x, plan.datum, z);
+        var deep = new BlockPos(x, plan.datum - 5, z);
+        var insetWall = new BlockPos(plan.rim.x0(), deep.getY(), z);
+        var empty = new BlockPos(x + 1, plan.datum, z);
+        var ancient = new BlockPos(x, plan.datum - 1, z + 1);
+        level.setBlockAndUpdate(shallow, Blocks.IRON_ORE.defaultBlockState());
+        level.setBlockAndUpdate(deep, Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState());
+        level.setBlockAndUpdate(insetWall, Blocks.GOLD_ORE.defaultBlockState());
+        level.setBlockAndUpdate(empty, Blocks.DIAMOND_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(ancient, Blocks.ANCIENT_DEBRIS.defaultBlockState());
+        var ores = new PitOres();
+        h.onEachTick(() -> {
+            if (!ores.scan(level, plan)) return;
+            int tile = plan.tileAt(0, x, z);
+            var found = ores.tile(tile);
+            h.assertTrue(found.size() == 3 && found.getLong(0) == deep.asLong()
+                            && found.getLong(1) == ancient.asLong() && found.getLong(2) == shallow.asLong(),
+                    "Ore survey must include only in-bounds ore and prioritize shallow blocks");
+            h.assertTrue(PitOres.host(level, shallow, level.getBlockState(shallow)).is(Blocks.STONE)
+                            && PitOres.host(level, deep, level.getBlockState(deep)).is(Blocks.DEEPSLATE),
+                    "Common stone and deepslate tags should preserve the host material");
+            h.assertTrue(level.getBlockState(insetWall).is(Blocks.GOLD_ORE) && level.getBlockState(empty).is(Blocks.DIAMOND_BLOCK),
+                    "Survey must not mutate world blocks");
+            ores.reset();
+            h.assertTrue(ores.left() == 0, "Restart must discard cached survey results");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
