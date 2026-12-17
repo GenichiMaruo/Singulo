@@ -172,7 +172,31 @@ tasks.named('runObservationProbe') {
     }
 }
 
+// Minecraft's console lists failed case names without assertion text. Keep the
+// JavaExec failure, but expose bounded details from its isolated XML report.
+def logGameTestFailures = tasks.register('logGameTestFailures') {
+    doLast {
+        def report = gameTestReport.get().asFile
+        if (!report.isFile() || report.length() > 2_000_000L) return
+        try {
+            def suite = new groovy.xml.XmlSlurper(false, false, false).parse(report)
+            def clean = { Object value, int cap ->
+                value.toString().replaceAll(/[\p{Cntrl}\p{Cf}]/, ' ').take(cap)
+            }
+            suite.depthFirst().findAll { it.name() == 'testcase' && (it.failure.size() || it.error.size()) }
+                    .take(12).each { test ->
+                def detail = test.failure.size() ? test.failure[0] : test.error[0]
+                def message = detail.@message.text() ?: detail.text().readLines().find { !it.isBlank() } ?: 'No assertion detail'
+                logger.lifecycle("Fabric GameTest failure: ${clean(test.@name.text(), 180)}: ${clean(message, 1200)}")
+            }
+        } catch (Exception ignored) {
+            logger.lifecycle('Fabric GameTest diagnostics could not read the XML report.')
+        }
+    }
+}
+
 tasks.named('runGameTest') {
+    finalizedBy(logGameTestFailures)
     doFirst {
         def report = gameTestReport.get().asFile
         delete(report)
