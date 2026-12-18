@@ -1,15 +1,19 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.fabric.mixin.GravityLiftConnectionAccessor;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,7 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
-/** Server carriage slice for items and Androids; player prediction and client visuals are not wired. */
+/** Carriage in the isolated profile; client-side motion uses the paid, synchronized shaft. */
 final class FabricGravityLift extends BlockEntity {
     static final int CAPACITY = 100_000, MAX_INTAKE = 4_000;
     static final int IDLE_FE = 20, CARRY_FE = 80;
@@ -90,6 +94,7 @@ final class FabricGravityLift extends BlockEntity {
     /** 運ぶもの: 観戦者・乗り物に乗ったもの・飛んでいる人は運ばない。 */
     static boolean carries(Entity e) {
         if (!e.isAlive() || e.isSpectator() || e.isPassenger() || e.isVehicle()) return false;
+        if (e instanceof Player player) return !player.getAbilities().flying;
         return e instanceof ItemEntity || e instanceof RuinAndroid;
     }
 
@@ -102,6 +107,7 @@ final class FabricGravityLift extends BlockEntity {
 
     public static void tick(Level level, BlockPos pos, BlockState state, FabricGravityLift be) {
         if (level.isClientSide) {
+            if (state.getValue(FabricGravityLiftBlock.LIT) && be.length > 0) be.carry(level, state);
             return;
         }
         long now = level.getGameTime();
@@ -132,23 +138,36 @@ final class FabricGravityLift extends BlockEntity {
         int dir = state.getValue(FabricGravityLiftBlock.REVERSE) ? -1 : 1;
         double begin = start(state);
         List<Entity> inside = level.getEntitiesOfClass(Entity.class, box, e -> {
-            if (!carries(e)) return false;
+            if (!carries(e) || (level.isClientSide && !(e instanceof Player p && p.isLocalPlayer()))) return false;
             Vec3 rel = anchor(e).subtract(origin);
             double s = rel.dot(u);
             return s >= begin + 0.25 && s <= end && rel.subtract(u.scale(s)).lengthSqr() <= RADIUS * RADIUS;
         });
-        if (inside.size() > (energy.amount - IDLE_FE) / CARRY_FE) return false;
-        carried = inside.size();
-        energy.amount -= IDLE_FE + (long) carried * CARRY_FE;
-        setChanged();
+        boolean client = level.isClientSide;
+        if (!client) {
+            if (inside.size() > (energy.amount - IDLE_FE) / CARRY_FE) return false;
+            carried = inside.size();
+            energy.amount -= IDLE_FE + (long) carried * CARRY_FE;
+            setChanged();
+        }
         for (Entity e : inside) {
             Vec3 rel = anchor(e).subtract(origin);
             double s = rel.dot(u);
             Vec3 perp = rel.subtract(u.scale(s));
             e.resetFallDistance();
-            Vec3 v = velocity(u, perp, s, end, dir, false, begin, SPEEDS[speed]);
+            if (e instanceof ServerPlayer player && player.connection != null) {
+                ((GravityLiftConnectionAccessor) player.connection).singulo$setAboveGroundTickCount(0);
+            }
+            // As in the original lift, only the local client drives its player's movement.
+            if (client != (e instanceof Player)) continue;
+            boolean hold = e instanceof Player player && player.isShiftKeyDown();
+            Vec3 v = velocity(u, perp, s, end, dir, hold, begin, SPEEDS[speed]);
+            if (e instanceof Player player && (player.xxa != 0 || player.zza != 0)) {
+                Vec3 own = e.getDeltaMovement();
+                v = u.scale(v.dot(u)).add(own.subtract(u.scale(own.dot(u))));
+            }
             e.setDeltaMovement(v);
-            e.hurtMarked = true;
+            if (!client) e.hurtMarked = true;
         }
         return true;
     }
@@ -169,6 +188,18 @@ final class FabricGravityLift extends BlockEntity {
 
     public static Vec3 velocity(Vec3 u, Vec3 perp, double s, double end, int dir, boolean hold) {
         return velocity(u, perp, s, end, dir, hold, PLATE);
+    }
+
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("length", length);
+        tag.putInt("speed", speed);
+        tag.putInt("style", style);
+        return tag;
+    }
+
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

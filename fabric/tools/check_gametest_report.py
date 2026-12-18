@@ -7,6 +7,7 @@ results = list(report.iter("testcase"))
 expected = {
     "gravityliftpaysforrealcargoandrestoresitssettings",
     "angledgravityliftrequiresheadroomandreversesvelocity",
+    "gravityliftchargesfornearbyplayerandsyncsonlyshaftsettings",
     "realskyreceiverretainspartialanddetachedcredit",
     "realskyreceiverclearsunfundedpanelsafterreload",
     "skycableandceilingcornerpayonlywholepanels",

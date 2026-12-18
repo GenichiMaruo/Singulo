@@ -111,6 +111,6 @@ final class FabricGravityLiftBlock extends Block implements EntityBlock {
 
     @SuppressWarnings("unchecked")
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && type == TYPE ? (l, p, s, be) -> FabricGravityLift.tick(l, p, s, (FabricGravityLift) be) : null;
+        return type == TYPE ? (l, p, s, be) -> FabricGravityLift.tick(l, p, s, (FabricGravityLift) be) : null;
     }
 }

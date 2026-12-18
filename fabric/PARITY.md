@@ -1479,5 +1479,9 @@ carries dropped items and Androids. At the original base tariff, a tick
 carrying both requires 180 FE. With 179 FE it moves neither; redstone can
 stop movement without spending FE. The tests cover an item moving toward
 a roof, diagonal clearance, reversal, and block-entity data restoration.
-Player movement, the menu and visuals are not implemented here. The
-original crafting recipe and normal block registration remain gated.
+The isolated profile now accounts for nearby players in the same FE budget
+and synchronizes the shaft length and speed for local client movement.
+Flying players are excluded. A dedicated-server test covers paid and unpaid
+carriage accounting, fall-distance reset, and the limited update packet.
+Live player movement, the menu and visuals still require client verification.
+The original crafting recipe and normal block registration remain gated.

@@ -95,6 +95,45 @@ public final class FabricGravityLiftGameTests implements FabricGameTest, ModInit
         h.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void gravityLiftChargesForNearbyPlayerAndSyncsOnlyShaftSettings(GameTestHelper h) {
+        var at = new BlockPos(1, 1, 1);
+        h.setBlock(at, block);
+        h.setBlock(at.above(5), Blocks.STONE);
+        var level = h.getLevel();
+        var pos = h.absolutePos(at);
+        var lift = (FabricGravityLift) h.getBlockEntity(at);
+        var fe = EnergyStorage.SIDED.find(level, pos, Direction.WEST);
+        var player = h.makeMockServerPlayerInLevel();
+        try {
+            player.setPos(pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5);
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance = 7;
+            fund(h, fe, 99);
+            tick(h, lift, at);
+            h.assertTrue(!lit(h, at) && fe.getAmount() == 99 && player.fallDistance == 7,
+                    "Player received lift behavior without the full tariff");
+            fund(h, fe, 1);
+            tick(h, lift, at);
+            h.assertTrue(lit(h, at) && lift.carried == 1 && fe.getAmount() == 0
+                    && player.fallDistance == 0 && player.getDeltaMovement().equals(Vec3.ZERO),
+                    "Paid shaft must count player and stop fall damage without forcing server velocity");
+            player.getAbilities().flying = true;
+            fund(h, fe, 100);
+            tick(h, lift, at);
+            h.assertTrue(lift.carried == 0 && fe.getAmount() == 80,
+                    "A flying player must not be counted or charged");
+            lift.speed = 4;
+            var sync = lift.getUpdateTag(level.registryAccess());
+            h.assertTrue(sync.getInt("length") == 4 && sync.getInt("speed") == 4
+                    && !sync.contains("energy") && lift.getUpdatePacket() != null,
+                    "Lift must synchronize motion inputs, not its private energy");
+        } finally {
+            player.discard();
+        }
+        h.succeed();
+    }
+
     private static void fund(GameTestHelper h, EnergyStorage fe, long amount) {
         try (var tx = Transaction.openOuter()) {
             h.assertTrue(fe.insert(amount, tx) == amount && fe.extract(amount, tx) == 0, "Unexpected power port behavior");
