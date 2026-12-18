@@ -130,6 +130,31 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
 
     net.minecraft.world.item.ItemStack output(int slot) { return output.get(slot).copy(); }
 
+    void openOutput(Player actor) {
+        if (!allowed(actor)) return;
+        actor.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, viewer) ->
+                allowed(viewer) ? new OpenPitOutputMenu(id, inv, outputView(), this::allowed) : null,
+                getBlockState().getBlock().getName()));
+    }
+
+    private net.minecraft.world.Container outputView() {
+        return new net.minecraft.world.SimpleContainer(OUTPUT_SLOTS) {
+            @Override public net.minecraft.world.item.ItemStack getItem(int slot) { return output.get(slot); }
+            @Override public net.minecraft.world.item.ItemStack removeItem(int slot, int count) {
+                var stack = net.minecraft.world.ContainerHelper.removeItem(output, slot, count);
+                if (!stack.isEmpty()) setChanged();
+                return stack;
+            }
+            // Output has no insertion path, even when an empty remainder clears a slot.
+            @Override public void setItem(int slot, net.minecraft.world.item.ItemStack stack) {
+                if (stack.isEmpty()) { output.set(slot, stack); setChanged(); }
+            }
+            @Override public boolean canPlaceItem(int slot, net.minecraft.world.item.ItemStack stack) { return false; }
+            @Override public void setChanged() { OpenPitStationBlockEntity.this.setChanged(); }
+            @Override public boolean stillValid(Player actor) { return allowed(actor); }
+        };
+    }
+
     private UUID crew;
 
     /** Experimental ore-only crew: one eligible nearby worker, with no chunk tickets. */

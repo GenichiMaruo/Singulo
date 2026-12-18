@@ -128,9 +128,14 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                     h.assertTrue(station.oreSurveyComplete() && !station.extractOre(owner, ore) && station.power().getAmount() == 2000
                             && station.output(17).getCount() == 64 && level.getBlockState(ore).is(Blocks.IRON_ORE),
                             "Full output accepted ore or spent power");
-                    station.loadWithComponents(saved, level.registryAccess());
-                    h.assertTrue(station.toggle(owner), "Could not resume empty station");
-                    station.survey(level);
+                    owner.setShiftKeyDown(true);
+                    stationBlock.useWithoutItem(state, level, pos, owner, hit);
+                    h.assertTrue(owner.containerMenu instanceof OpenPitOutputMenu, "Full output did not open");
+                    var overflow = owner.containerMenu.quickMoveStack(owner, 0);
+                    h.assertTrue(overflow.is(net.minecraft.world.item.Items.COBBLESTONE) && overflow.getCount() == 64
+                            && station.output(0).isEmpty() && station.output(1).getCount() == 64,
+                            "Owner did not free exactly one full output slot");
+                    owner.closeContainer();
                     owner.addTag("pit-ore-denied");
                     h.assertTrue(!station.extractOre(owner, ore) && station.power().getAmount() == 2000
                             && station.output(0).isEmpty() && level.getBlockState(ore).is(Blocks.IRON_ORE),
@@ -147,6 +152,31 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                     station.loadWithComponents(receipt, level.registryAccess());
                     h.assertTrue(station.output(0).getCount() == 1 && station.power().getAmount() == 1000
                             && station.job().paused() && station.mined() == 1, "Reload lost work receipts");
+                    guest.setShiftKeyDown(true);
+                    stationBlock.useWithoutItem(state, level, pos, guest, hit);
+                    h.assertTrue(!(guest.containerMenu instanceof OpenPitOutputMenu), "Guest opened the pit output");
+                    owner.setShiftKeyDown(true);
+                    stationBlock.useWithoutItem(state, level, pos, owner, hit);
+                    h.assertTrue(owner.containerMenu instanceof OpenPitOutputMenu && station.job().paused(), "Owner could not open paused output");
+                    var menu = (OpenPitOutputMenu) owner.containerMenu;
+                    var carried = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 2);
+                    menu.setCarried(carried);
+                    menu.clicked(1, 0, net.minecraft.world.inventory.ClickType.PICKUP, owner);
+                    h.assertTrue(menu.getCarried().is(net.minecraft.world.item.Items.STONE) && menu.getCarried().getCount() == 2
+                            && station.output(1).is(net.minecraft.world.item.Items.COBBLESTONE) && station.output(1).getCount() == 64,
+                            "Output accepted an injected cursor stack or changed its original contents");
+                    menu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+                    var start = owner.position();
+                    owner.setPos(start.add(20, 0, 0));
+                    h.assertTrue(menu.quickMoveStack(owner, 0).isEmpty() && station.output(0).getCount() == 1, "Stale menu took an ore");
+                    owner.setPos(start);
+                    var taken = menu.quickMoveStack(owner, 0);
+                    h.assertTrue(taken.is(net.minecraft.world.item.Items.RAW_IRON) && taken.getCount() == 1
+                            && station.output(0).isEmpty() && menu.quickMoveStack(owner, 0).isEmpty()
+                            && owner.getInventory().countItem(net.minecraft.world.item.Items.RAW_IRON) == 1, "Ore retrieval duplicated or lost the result");
+                    station.loadWithComponents(station.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+                    h.assertTrue(station.output(0).isEmpty(), "Taken output returned after reload");
+                    owner.closeContainer();
                 }).thenSucceed();
     }
 

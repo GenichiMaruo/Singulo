@@ -1402,13 +1402,20 @@ loaded stepped footprint. It checks the owner, current ore, protection
 callback, energy and output capacity before replacing ore with its host rock.
 The default ore cost is 1,000 FE and the storage uses 18 original slot keys.
 Output, energy and mined count are saved separately from transient ore scans.
-The fixture calls the backend with its owner as the simulated worker and uses
-a plain diamond pickaxe. Android dispatch, travel and tools, neighboring
-inventory routing, persistent pending output, active filter/pellet modes,
-balance configuration and automation ports are not enabled. This does not
-register an ordinary survival interaction or expose an extraction capability.
+The direct transaction fixture supplies a plain diamond pickaxe. The separate
+crew trial automatically recruits one nearby owned Android. Its approach is
+grounded, its owner must be online in the same level within eight blocks of
+the station, and each committed mining action spends three Android charge.
+An obstructed worker tries another grounded approach or yields its movement
+goal for a timed retry. Lift travel, scaffolding, antigravity, expanded crews,
+neighboring inventory routing and external automation are not enabled.
 
-- Isolated ore-only pit trials now also include automatic recruitment of one nearby owned Android. It follows a grounded approach, requires an online owner in the same level within eight blocks of the station for the existing player permission checks, and only spends Android charge after the existing output/power transaction commits. An obstructed worker tries another grounded approach or yields its movement goal for a timed retry. The test does not claim normal Survival unlock, scaffolding, lift travel, antigravity, or a full mining crew.
+The owner of this test-only station can sneak-use it to open the vanilla
+two-row output view. The menu allows retrieval only. Tests fill the 18 slots,
+observe that mining waits without spending power, then collect one stack to
+free space and recover one mined ore without duplication on reload. Guests,
+stale menus and insertion attempts cannot modify its output. This is not a
+normal Survival unlock or a verified live client screen.
 
 ### Natural Observation Post: ceramic, circuit and plate prerequisites
 
@@ -1421,3 +1428,18 @@ The probe checks the recipe IDs, counts, and 28,000 FE total Kiln consumption;
 no completed substrate, circuit or plate is supplied directly. Raw ceramic,
 steel ingots, vanilla ingredients, machine placement and power are still
 supplied. This probe is not a complete Survival unlock or client playthrough.
+
+
+### NeoForge 0.30.0 delta audit
+
+The next comparison baseline is NeoForge [v0.30.0](https://github.com/GenichiMaruo/Singulo/tree/v0.30.0)
+(`8d930af076bd26143bfbf8174d4a4ceb0f84850e`). The earlier 0.29.0
+requirements remain open wherever this inventory does not show parity.
+
+- Ported: Soundproof Panels and the mono sealed-container cues. Server
+  tests verify the quarter-volume result where the sound path crosses a
+  panel and recovery after removal. Live client audio is not yet verified.
+- Still to audit and port: artificial skies, video networks and their
+  separate view/operation permissions, related covers and glass joints,
+  and the placed Black Hole Charge changes. This list starts the 0.30.0
+  audit, not a complete feature or compatibility claim.

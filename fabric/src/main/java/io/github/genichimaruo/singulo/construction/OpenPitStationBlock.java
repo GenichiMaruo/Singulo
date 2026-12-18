@@ -65,8 +65,13 @@ final class OpenPitStationBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel && level.getBlockEntity(p) instanceof OpenPitStationBlockEntity station)
+        if (level instanceof ServerLevel && level.getBlockEntity(p) instanceof OpenPitStationBlockEntity station) {
+            if (player.isShiftKeyDown()) {
+                station.openOutput(player);
+                return InteractionResult.CONSUME;
+            }
             return station.toggle(player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
+        }
         return InteractionResult.SUCCESS;
     }
 
