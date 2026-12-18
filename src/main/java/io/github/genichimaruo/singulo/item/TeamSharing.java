@@ -33,7 +33,7 @@ public final class TeamSharing {
 
     /** 持ち主の名前（スコアボードのチームは名前で人を覚える）。いなければ、サーバーが覚えている名前。 */
     @Nullable
-    private static String ownerName(Level level, UUID owner) {
+    public static String ownerName(Level level, UUID owner) {
         Player online = level.getPlayerByUUID(owner);
         if (online != null) {
             return online.getScoreboardName();

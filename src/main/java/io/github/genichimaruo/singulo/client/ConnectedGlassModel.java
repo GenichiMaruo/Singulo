@@ -67,22 +67,10 @@ final class ConnectedGlassModel extends GlassModelBase {
         }
     }
 
-    /** s が、このガラス（ブロックか階段）なら、入っている 1/8 の箱（ビット x*4 + y*2 + z）。ほかは 0。 */
+    /** このガラスで埋まった 1/8 の箱（{@link GlassJoin#filledOctants} と同じビット順）。 */
     private int cells(BlockState s) {
-        if (s.is(glass)) {
-            return 0xFF;
-        }
-        if (!GlassJoin.shapedOf(s, glass)) {
-            return 0;
-        }
-        GlassJoin.Grid grid = GlassJoin.grid(s);
-        int bits = 0;
-        for (int i = 0; i < 8; i++) {
-            if (grid.filledAt((i >> 2) * 0.5 + 0.25, ((i >> 1) & 1) * 0.5 + 0.25, (i & 1) * 0.5 + 0.25)) {
-                bits |= 1 << i;
-            }
-        }
-        return bits;
+        if (s.is(glass)) return 0xFF;
+        return GlassJoin.shapedOf(s, glass) ? GlassJoin.filledOctants(s) : 0;
     }
 
     private long geometry(BlockAndTintGetter level, BlockPos pos, BlockState state) {
@@ -105,7 +93,7 @@ final class ConnectedGlassModel extends GlassModelBase {
             for (int y = -1; y <= 2; y++) {
                 for (int z = -1; z <= 2; z++) {
                     int b = (Math.floorDiv(x, 2) + 1) * 9 + (Math.floorDiv(y, 2) + 1) * 3 + (Math.floorDiv(z, 2) + 1);
-                    int bit = Math.floorMod(x, 2) * 4 + Math.floorMod(y, 2) * 2 + Math.floorMod(z, 2);
+                    int bit = Math.floorMod(x, 2) + Math.floorMod(y, 2) * 2 + Math.floorMod(z, 2) * 4;
                     if ((blocks[b] >> bit & 1) != 0) {
                         key |= 1L << index(x, y, z);
                     }

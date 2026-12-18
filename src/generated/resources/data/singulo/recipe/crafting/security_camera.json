@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "GCW",
+    " S "
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "G": "#c:glass_blocks/colorless",
+    "C": "singulo:basic_circuit",
+    "W": "singulo:copper_wire"
+  },
+  "result": {
+    "id": "singulo:security_camera",
+    "count": 1
+  }
+}

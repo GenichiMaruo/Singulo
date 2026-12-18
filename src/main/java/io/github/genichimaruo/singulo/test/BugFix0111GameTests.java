@@ -107,6 +107,26 @@ public final class BugFix0111GameTests {
         helper.assertTrue(second.height() == 9, "Mixed power group must share its height");
         second.setHeight(3);
         helper.assertTrue(first.height() == 3, "Either controller must be able to lower the group's height");
+
+        // Two branches on one receiver share height. A second receiver immediately above it is separate until wired.
+        BlockPos bridge = new BlockPos(2, 1, 2), upper = bridge.above();
+        helper.setBlock(bridge, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        helper.setBlock(upper, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        helper.setBlock(upper.above(), SinguloBlocks.ZERO_GRAVITY_BLOCK.get());
+        helper.setBlock(upper.above().south(), SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get());
+        helper.setBlock(bridge.south(), SinguloBlocks.ZERO_GRAVITY_CONTROLLER.get());
+        ZeroGravityControllerBlockEntity third = helper.getBlockEntity(upper.above().south(), ZeroGravityControllerBlockEntity.class);
+        ZeroGravityControllerBlockEntity detached = helper.getBlockEntity(bridge.south(), ZeroGravityControllerBlockEntity.class);
+        first.setHeight(7);
+        helper.assertTrue(second.height() == 7 && third.height() == ZeroGravity.DEFAULT_HEIGHT,
+                "Only branches of the same receiver should share height");
+        detached.setHeight(4);
+        helper.assertTrue(first.height() == 7, "A controller touching only the receiver changed the group");
+        helper.setBlock(bridge.north(), SinguloBlocks.SKY_PANEL_CABLE.get());
+        helper.setBlock(upper.north(), SinguloBlocks.SKY_PANEL_CABLE.get());
+        third.setHeight(2);
+        helper.assertTrue(first.height() == 2 && second.height() == 2 && detached.height() == 4,
+                "Lowering the wired group's height must affect only controllers on zero-gravity blocks");
         helper.succeed();
     }
 

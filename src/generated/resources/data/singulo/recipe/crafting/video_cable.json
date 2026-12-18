@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "WLW",
+    "GGG"
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "W": "singulo:copper_wire",
+    "L": "#c:gems/lapis"
+  },
+  "result": {
+    "id": "singulo:video_cable",
+    "count": 8
+  }
+}

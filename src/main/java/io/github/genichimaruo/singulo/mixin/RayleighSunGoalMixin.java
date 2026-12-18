@@ -15,6 +15,6 @@ public abstract class RayleighSunGoalMixin {
     @Shadow @Final private PathfinderMob mob;
     @Redirect(method = "canUse", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isBrightOutside()Z"))
     private boolean singulo$localDay(Level level) {
-        return level.isBrightOutside() || RayleighSky.sunlit(level, mob.blockPosition());
+        return RayleighSky.isDay(level, mob.blockPosition(), level.isBrightOutside());
     }
 }

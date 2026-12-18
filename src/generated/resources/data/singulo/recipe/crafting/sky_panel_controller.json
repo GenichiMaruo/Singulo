@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "WCW",
+    " L "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "W": "singulo:sky_panel_cable",
+    "C": "singulo:camera_controller",
+    "L": "#c:gems/lapis"
+  },
+  "result": {
+    "id": "singulo:sky_panel_controller",
+    "count": 1
+  }
+}

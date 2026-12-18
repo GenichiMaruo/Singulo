@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.item.RelocationWrenchItem;
 import io.github.genichimaruo.singulo.machine.*;
 import io.github.genichimaruo.singulo.registry.*;
 import net.minecraft.core.BlockPos;
@@ -10,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.*;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
 import io.github.genichimaruo.singulo.test.harness.*;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -222,6 +225,48 @@ public final class RelocationGameTests {
             wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(6,1,2))));
             h.assertFalse(h.getBlockState(new BlockPos(6,1,2)).isAir(),"Relocation mode removed a cable");
         } finally {player.discard();}
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void wrenchSkipsSignalCablesReplacedDuringBreak(GameTestHelper h) {
+        var video = new BlockPos(2, 1, 2);
+        var sky = new BlockPos(2, 1, 4);
+        var cable = SinguloBlocks.VIDEO_CABLE.get();
+        h.setBlock(video, cable);
+        h.setBlock(video.east(), cable);
+        var framed = SinguloBlocks.SKY_PANEL_CABLE.get().defaultBlockState().setValue(ConduitCover.PROPERTY, ConduitCover.State.FRAME);
+        h.setBlock(sky, framed);
+        var original = h.getBlockEntity(sky, net.minecraft.world.level.block.entity.BlockEntity.class);
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> replace = event -> {
+            if (event.getPlayer() != player) return;
+            if (event.getPos().equals(h.absolutePos(video))) h.setBlock(video, Blocks.BARREL);
+            if (event.getPos().equals(h.absolutePos(sky))) {
+                h.setBlock(sky, Blocks.AIR);
+                h.setBlock(sky, framed);
+            }
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(replace);
+        try {
+            var wrench = new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            player.setShiftKeyDown(true);
+            RelocationWrenchItem.setMode(wrench, RelocationWrenchItem.MODE_CABLE);
+            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(video)));
+            h.assertTrue(h.getBlockState(video).is(Blocks.BARREL) && h.getBlockState(video.east()).isAir(),
+                    "Bulk removal must skip the replacement and still remove the neighboring cable");
+            h.assertTrue(player.getInventory().countItem(cable.asItem()) == 1, "Replaced video cable was refunded");
+            RelocationWrenchItem.setMode(wrench, RelocationWrenchItem.MODE_RELOCATE);
+            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(sky)));
+            h.assertTrue(h.getBlockEntity(sky, net.minecraft.world.level.block.entity.BlockEntity.class) != original && h.getBlockState(sky) == framed
+                    && player.getInventory().countItem(SinguloItems.COVER_FRAME.get()) == 0,
+                    "Wrench stripped the frame from a replacement with the same block state");
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(replace);
+            player.discard();
+        }
         h.succeed();
     }
 

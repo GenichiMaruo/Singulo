@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L ",
+    "WAW",
+    "SCS"
+  ],
+  "key": {
+    "L": "minecraft:lightning_rod",
+    "W": "singulo:copper_wire",
+    "A": "minecraft:amethyst_shard",
+    "S": "#c:plates/steel",
+    "C": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:camera_repeater",
+    "count": 1
+  }
+}

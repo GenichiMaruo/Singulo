@@ -11,6 +11,6 @@ public abstract class RayleighSunBurnMixin {
     @ModifyExpressionValue(method="isSunBurnTick",at=@At(value="INVOKE",target="Ljava/lang/Boolean;booleanValue()Z"))
     private boolean singulo$localDay(boolean original) {
         Mob mob=(Mob)(Object)this;
-        return original || RayleighSky.sunlit(mob.level(),BlockPos.containing(mob.getX(),mob.getEyeY(),mob.getZ()));
+        return RayleighSky.isDay(mob.level(), BlockPos.containing(mob.getX(), mob.getEyeY(), mob.getZ()), original);
     }
 }

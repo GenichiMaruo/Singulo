@@ -3,11 +3,17 @@ package io.github.genichimaruo.singulo.gravity;
 import net.minecraft.world.level.Level;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Receiver state must be rebuilt from saved blocks, never from transient bookkeeping alone. */
 @GameTestHolder("singulo_panel_review")
@@ -53,6 +59,91 @@ public final class PanelReceiverRegressionGameTests {
         GravityReceiverBlockEntity receiver = receiver(helper);
         tick(helper, receiver);
         helper.assertFalse(helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED), "A saved powered panel works without power after reload");
+        helper.succeed();
+    }
+
+    private static final class CountingReceiver extends GravityReceiverBlockEntity {
+        int scans;
+
+        CountingReceiver(BlockPos pos, BlockState state) { super(pos, state); }
+
+        @Override boolean scan(Level level) {
+            scans++;
+            return super.scan(level);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "panel_topology", timeoutTicks = 80)
+    public static void sharedScansHandlePanelSplitsAndJoins(GameTestHelper helper) {
+        BlockPos far = RECEIVER.east(4);
+        BlockPos bridge = PANEL.east();
+        helper.setBlock(RECEIVER, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        helper.setBlock(far, SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+        for (int i = 0; i < 3; i++) helper.setBlock(PANEL.east(i), SinguloBlocks.LOW_GRAVITY_PANEL.get());
+        var left = new CountingReceiver(helper.absolutePos(RECEIVER), helper.getBlockState(RECEIVER));
+        var right = new CountingReceiver(helper.absolutePos(far), helper.getBlockState(far));
+        helper.getLevel().setBlockEntity(left);
+        helper.getLevel().setBlockEntity(right);
+        helper.onEachTick(() -> right.energy().receiveLong(3L * GravityReceiverBlockEntity.perPanel(), false));
+        helper.runAtTickTime(26, () -> {
+            var leader = left.leader() ? left : right;
+            var follower = left.leader() ? right : left;
+            int firstScans = leader.scans, otherScans = follower.scans;
+            helper.runAfterDelay(24, () -> {
+                helper.assertTrue(leader.scans > firstScans && follower.scans == otherScans, "Followers repeated the leader's discovery");
+                helper.assertTrue(left.activePanels() == 3 && right.activePanels() == 3, "The shared group did not receive power");
+                helper.setBlock(bridge, Blocks.AIR);
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(left.leader() && right.leader() && left.panels() == 1 && right.panels() == 1, "Bridge removal did not split the group");
+                    helper.assertTrue(!helper.getBlockState(PANEL).getValue(GravityPanelBlock.POWERED)
+                            && helper.getBlockState(bridge.east()).getValue(GravityPanelBlock.POWERED), "The disconnected branch drew power");
+                    helper.setBlock(bridge, SinguloBlocks.RAYLEIGH_PANEL.get());
+                    helper.runAfterDelay(3, () -> {
+                        helper.assertTrue(left.leader() != right.leader() && left.activePanels() == 3 && right.activePanels() == 3,
+                                "A crafted sky panel did not reconnect the groups");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void replacementDuringBranchShutdownDefersPayment(GameTestHelper helper) {
+        BlockPos replaced = RECEIVER.south(), cable = PANEL.east(), detached = cable.east();
+        var sky = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get();
+        helper.setBlock(RECEIVER, SinguloBlocks.IMPACT_GENERATOR.get());
+        helper.setBlock(replaced, sky);
+        helper.setBlock(PANEL, sky);
+        helper.setBlock(cable, SinguloBlocks.SKY_PANEL_CABLE.get());
+        helper.setBlock(detached, sky);
+        ImpactGeneratorBlockEntity receiver = helper.getBlockEntity(RECEIVER, ImpactGeneratorBlockEntity.class);
+        long cost = GravityReceiverBlockEntity.RAYLEIGH_COST;
+        receiver.stored = 5 * cost;
+        tick(helper, receiver);
+        helper.assertTrue(receiver.activePanels() == 3 && receiver.stored() == 2 * cost, "Fixture did not power all panels");
+        helper.setBlock(cable, Blocks.AIR);
+        // Replace one of the newly discovered panels inside the detached panel's synchronous neighbor update.
+        BlockPos trigger = helper.absolutePos(detached);
+        Consumer<BlockEvent.NeighborNotifyEvent> replace = event -> {
+            if (event.getLevel() == helper.getLevel() && event.getPos().equals(trigger)
+                    && event.getState().is(sky) && !event.getState().getValue(ArtificialSkyPanelBlock.LIT)) {
+                helper.setBlock(replaced, Blocks.STONE);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(replace);
+        try {
+            tick(helper, receiver);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(replace);
+        }
+        helper.assertTrue(helper.getBlockState(replaced).is(Blocks.STONE), "The shutdown callback did not replace the panel");
+        helper.assertTrue(receiver.stored() == 2 * cost, "An invalidated scan spent buffered power");
+        GravityReceiverBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(RECEIVER), helper.getBlockState(RECEIVER), receiver);
+        helper.assertTrue(receiver.panels() == 1 && receiver.activePanels() == 1 && receiver.demand() == cost
+                && receiver.stored() == cost, "The retry must pay only for the remaining panel");
+        helper.assertTrue(helper.getBlockState(PANEL).getValue(ArtificialSkyPanelBlock.LIT)
+                && !helper.getBlockState(detached).getValue(ArtificialSkyPanelBlock.LIT), "Wrong branch powered after retry");
         helper.succeed();
     }
 

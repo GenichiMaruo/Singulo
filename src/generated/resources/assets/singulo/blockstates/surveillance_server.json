@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "singulo:block/surveillance_server"
+    },
+    "facing=east": {
+      "model": "singulo:block/surveillance_server",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "singulo:block/surveillance_server",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "singulo:block/surveillance_server",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "CAC",
+    " G "
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "C": "singulo:copper_wire",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "singulo:sky_panel_cable",
+    "count": 8
+  }
+}

@@ -145,8 +145,7 @@ public class ChargeBlackHole extends MicroBlackHole {
             opened = true;
             level.playSound(null, c.x, c.y, c.z, SinguloSounds.get("black_hole.open"), SoundSource.BLOCKS, 4.0F, 0.75F);
             ChargeBlast.keepLoaded(level, c, pellets());
-            meal = ChargeBlast.claim(level, c, ChargeYield.swallowRadius(pellets()),
-                    (pos, state, distance) -> EventHorizonTargets.edibleBlock(level, pos, state, true));
+            meal = ChargeBlast.claim(level, c, ChargeYield.swallowRadius(pellets()));
         }
         double horizon = horizon(0) + 0.3;
         for (Entity e : prey(level, c)) {

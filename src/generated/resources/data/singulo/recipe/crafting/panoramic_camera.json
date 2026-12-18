@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GAG",
+    " S "
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "A": "minecraft:amethyst_shard",
+    "S": "singulo:security_camera"
+  },
+  "result": {
+    "id": "singulo:panoramic_camera",
+    "count": 1
+  }
+}

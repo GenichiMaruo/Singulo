@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "singulo:block/split_monitor"
+    },
+    "facing=east": {
+      "model": "singulo:block/split_monitor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "singulo:block/split_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "singulo:block/split_monitor",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "singulo:block/split_monitor",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "singulo:block/split_monitor",
+      "x": 90
+    }
+  }
+}
