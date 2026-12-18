@@ -1,14 +1,21 @@
 package io.github.genichimaruo.singulo.item;
 
+import io.github.genichimaruo.singulo.cable.ConduitCover;
 import io.github.genichimaruo.singulo.machine.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.CommonHooks;
 
 /**
  * Relocates processing machines whose complete state is saved by MachineBlockEntity.
@@ -96,11 +103,7 @@ public final class RelocationWrenchItem extends SinguloItem {
         ItemStack packed = new ItemStack(state.getBlock());
         if (packed.isEmpty()) return InteractionResult.FAIL;
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                || net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(level,
-                        serverPlayer.gameMode.getGameModeForPlayer(), serverPlayer, pos, state).isCanceled()) {
-            return InteractionResult.FAIL;
-        }
+        if (!mayBreak(level, pos, player, state)) return InteractionResult.FAIL;
         // Close menus before taking the snapshot, including other players viewing the same device.
         for (var viewer : level.players()) {
             var menu = viewer.containerMenu;
@@ -138,6 +141,18 @@ public final class RelocationWrenchItem extends SinguloItem {
         return InteractionResult.CONSUME;
     }
 
+    /** A break listener can replace the target or its inlay without canceling the event. */
+    private static boolean mayBreak(Level level, BlockPos pos, Player player, BlockState state) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return false;
+        var be = level.getBlockEntity(pos);
+        if (be == null) return false;
+        var cover = be instanceof ConduitCover.Holder holder ? holder : null;
+        var inlay = cover == null ? null : cover.coverState();
+        return !CommonHooks.fireBlockBreak(level, serverPlayer.gameMode.getGameModeForPlayer(), serverPlayer, pos, state).isCanceled()
+                && level.isLoaded(pos) && level.getBlockState(pos) == state && level.getBlockEntity(pos) == be
+                && (cover == null || cover.coverState() == inlay);
+    }
+
     /**
      * Cable mode: use takes back the clicked cable, sneak-use the connected run of the same cable (up to
      * {@link #MAX_CABLE_RUN}). The cables go straight into the inventory (dropped at the player when full);
@@ -158,19 +173,19 @@ public final class RelocationWrenchItem extends SinguloItem {
         int removed = 0;
         net.minecraft.core.BlockPos locked = null;
         for (var pos : run) {
-            if (!level.isLoaded(pos) || !level.getBlockState(pos).is(cable)
-                    || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)
-                    || !(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
-                    || net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(level,
-                            serverPlayer.gameMode.getGameModeForPlayer(), serverPlayer, pos, level.getBlockState(pos)).isCanceled()) continue;
+            if (!level.isLoaded(pos)) continue;
+            var current = level.getBlockState(pos);
+            if (!current.is(cable) || !level.mayInteract(player, pos)
+                    || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)) continue;
+            // 掘るのに道具の要るブロックを入れたカバーは、破壊イベントを飛ばさずにスキップする（その道具で先にブロックを外す）
+            if (io.github.genichimaruo.singulo.cable.ConduitCover.locked(level, pos, player)) {
+                if (locked == null) locked = pos;
+                continue;
+            }
+            if (!mayBreak(level, pos, player, current)) continue;
             // 枠だけのカバーは、ケーブルだけを外して枠を置いたまま残す（枠を置いてからケーブルを入れたのと逆）
             if (io.github.genichimaruo.singulo.cable.ConduitCover.leaveFrame(level, pos)) {
                 removed++;
-                continue;
-            }
-            // 掘るのに道具の要るブロックを入れたカバーは、ケーブルごとも外さない（その道具で先にブロックを外す）
-            if (io.github.genichimaruo.singulo.cable.ConduitCover.locked(level, pos, player)) {
-                if (locked == null) locked = pos;
                 continue;
             }
             // ブロック入りのカバー（枠とはめ込んだブロック）は、ケーブルと一緒に持ち物へ（創造モードでも返す。ケーブルと違って作った物なので）
@@ -203,8 +218,8 @@ public final class RelocationWrenchItem extends SinguloItem {
         var player = context.getPlayer();
         var level = context.getLevel();
         var pos = context.getClickedPos();
-        if (io.github.genichimaruo.singulo.cable.ConduitCover.of(level.getBlockState(pos))
-                == io.github.genichimaruo.singulo.cable.ConduitCover.State.NONE) return InteractionResult.PASS;
+        var state = level.getBlockState(pos);
+        if (ConduitCover.of(state) == ConduitCover.State.NONE) return InteractionResult.PASS;
         if (!player.mayBuild() || !level.mayInteract(player, pos)
                 || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)) return InteractionResult.FAIL;
         if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -213,8 +228,7 @@ public final class RelocationWrenchItem extends SinguloItem {
             io.github.genichimaruo.singulo.cable.ConduitCover.tellLocked(level, pos, player);
             return InteractionResult.FAIL;
         }
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(
-                level, sp.gameMode.getGameModeForPlayer(), sp, pos, level.getBlockState(pos)).isCanceled()) return InteractionResult.FAIL;
+        if (!mayBreak(level, pos, player, state)) return InteractionResult.FAIL;
         ItemStack back = io.github.genichimaruo.singulo.cable.ConduitCover.takeOne(level, pos);
         if (back.isEmpty()) return InteractionResult.FAIL;
         level.playSound(null, pos, net.minecraft.sounds.SoundEvents.CHAIN_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F);
@@ -226,9 +240,9 @@ public final class RelocationWrenchItem extends SinguloItem {
         if (!player.getInventory().add(stack) && !stack.isEmpty()) player.drop(stack, false);
     }
 
-    /** 撤去モードで外せるブロック: 電線と液体パイプ（どちらも中身を溜めないので、壊しても何も失わない）。 */
+    /** 撤去モードで外せる電線・液体パイプ・人工空パネル接続ケーブル・映像ケーブル。 */
     static boolean isConduit(Block block) {
-        return block instanceof io.github.genichimaruo.singulo.cable.CableBlock || block instanceof io.github.genichimaruo.singulo.pipe.FluidPipeBlock;
+        return io.github.genichimaruo.singulo.cable.ConduitCover.isConduit(block);
     }
 
     /** The cables of the same kind joined to start (breadth first, so the nearest go first when capped). */

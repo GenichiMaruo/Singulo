@@ -40,6 +40,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloClient::registerLayers);
         modBus.addListener(SinguloClient::addWingLayers);
         modBus.addListener(GravitationalLensing::registerShaders);
+        modBus.addListener(CameraAtlas::registerShaders);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
@@ -51,6 +52,7 @@ public final class SinguloClient {
         modBus.addListener(DefenseDeviceRenderer::registerModels);
         modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(BlackHoleChargeRenderer::registerModels);
+        modBus.addListener(CameraHeadRenderer::registerModels);
         modBus.addListener(GlassWallModel::registerModels);
         modBus.addListener(StaffTipTracker::wrapModel);
         modBus.addListener(CoverModel::wrap);
@@ -64,6 +66,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloClient::clientSetup);
         modBus.addListener(SinguloKeys::register);
         NeoForge.EVENT_BUS.addListener(SinguloClient::onTooltip);
+        NeoForge.EVENT_BUS.addListener(CameraFeeds::beforeFrame);
         NeoForge.EVENT_BUS.addListener(SinguloClient::sizeTooltip);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderStage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, GlowDepth::onRenderStage);
@@ -203,6 +206,14 @@ public final class SinguloClient {
                 FluidPipeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.RAYLEIGH_PANEL.get(),
                 RayleighPanelRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ARTIFICIAL_SKY_PANEL.get(),
+                ArtificialSkyPanelRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SECURITY_CAMERA.get(),
+                CameraHeadRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CAMERA_MONITOR.get(),
+                CameraMonitorRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SPLIT_MONITOR.get(),
+                SplitMonitorRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.KERAUNOS_TOWER.get(),
                 KeraunosTowerRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SEALED_CONTAINER.get(),

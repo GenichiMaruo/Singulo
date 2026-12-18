@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PMP",
+    "VCV",
+    "SCS"
+  ],
+  "key": {
+    "P": {
+      "item": "singulo:white_panel"
+    },
+    "M": {
+      "item": "singulo:camera_controller"
+    },
+    "V": {
+      "item": "singulo:video_cable"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    },
+    "S": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "result": {
+    "id": "singulo:surveillance_server",
+    "count": 1
+  }
+}

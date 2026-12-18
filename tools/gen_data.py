@@ -70,7 +70,7 @@ ITEMLESS_BLOCKS = {'strangelet', 'raid_hologram', 'construction_scaffold'}
 # アイテムはあるがクリエイティブタブに出さないもの（不安定なワームホールの口は取り出すとすぐ消え、対でないと使えない）
 TAB_EXCLUDED = {'unstable_wormhole_mouth'}
 CABLES = {'copper_wire': (200, 120, 70), 'superconducting_cable': (120, 200, 240), 'topological_wire': (190, 170, 255),
-          'horizon_bus': (20, 20, 26)}
+          'horizon_bus': (20, 20, 26), 'sky_panel_cable': (83, 221, 255), 'video_cable': (255, 176, 64)}
 # 液体パイプ（4段階）: 絵とモデルは tools/logistics_content.py が書く（電線と見分けられる、継ぎ手のつばと窓のある管）
 from logistics_content import PIPES, CAPSULES, CUSTOM  # noqa: E402
 from food_content import CUSTOM_BLOCKS as _FOOD_CUSTOM  # noqa: E402
@@ -356,6 +356,11 @@ def recipe_files(*, write=True):
 # ---------------------------------------------------------------- 翻訳
 
 UI_LANG = {
+    'message.singulo.artificial_sky_panel.dawn': ('朝焼け', 'Dawn'),
+    'message.singulo.artificial_sky_panel.sunset': ('夕焼け', 'Sunset'),
+    'message.singulo.artificial_sky_panel.night': ('夜空', 'Night Sky'),
+    'message.singulo.artificial_sky_panel.space': ('宇宙', 'Space'),
+    'message.singulo.artificial_sky_panel.black_hole': ('ブラックホール', 'Black Hole'),
     'tooltip.singulo.cable_rate': ('転送上限 %s FE/t・1ブロックの損失 %s%%', 'Up to %s FE/t, %s%% loss per block'),
     'tooltip.singulo.tank_room': ('1室あたり %s mB', 'Capacity per tank: %s mB'),
     'tooltip.singulo.cargo_slots': ('1便の積載枠 %s', 'Cargo slots per flight: %s'),
@@ -616,7 +621,7 @@ UI_LANG = {
     'item.singulo.shield_permit.empty': ('まだだれも登録されていない', 'Nobody registered yet'),
     'item.singulo.shield_permit.members': ('登録: %s人', 'Registered: %s'),
     'item.singulo.shield_permit.more': ('ほか %s人', '%s more'),
-    'item.singulo.shield_permit.hint': ('右クリックで自分を、相手に右クリックでその人も登録', 'Use to register yourself; use on a player to add them'),
+    'item.singulo.shield_permit.hint': ('右クリックで登録者を編集', 'Right-click to edit the member list'),
     'gui.singulo.reactor.interval': ('投入間隔', 'Feed interval'),
     'gui.singulo.reactor.interval.hint': ('0 で自動', '0 = auto'),
     'gui.singulo.reactor.collapse': ('炉が質量に耐えきれず、崩壊していく！', 'The reactor is collapsing under the mass!'),
@@ -1856,10 +1861,11 @@ def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
     import infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content
+    import camera_gui_text
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content):
+                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -1933,6 +1939,9 @@ def models():
     for name, (iid, _, kind) in MOD.items():
         if kind in ('structure', 'fluid'):
             continue
+        if iid in CABLES:
+            cable_models(iid)
+            continue
         if kind in ('gravity', 'nature', 'boss_block', 'genesis', 'lab', 'variant') or iid in _CONSTRUCTION_CUSTOM:
             continue                                           # 重力パネル・受電器・自然物・ボス部屋の仕掛けは blocks_extra・blocks_extra4・blocks_extra5 が作る
         if kind in ('block', 'part_block', 'part_glass', 'ruin_block', 'ruin_glass', 'deco', 'deco_glass'):
@@ -1966,9 +1975,6 @@ def models():
         elif kind == 'container':
             sealed_container_models(iid)
         elif kind == 'machine':
-            if iid in CABLES:
-                cable_models(iid)
-                continue
             if iid in CUSTOM:
                 continue                                   # logistics_content.models が書く
             # 回収機は段階4の装置だが、筐体は隣に並ぶ加速器コントローラーに揃える。
@@ -2074,6 +2080,8 @@ def models():
     control_panels.models(write_json, ASSETS)
     import lab_blocks
     lab_blocks.models(write_json, ASSETS)
+    import camera_art
+    camera_art.models(write_json, ASSETS)
     import genesis_assets
     genesis_assets.models(write_json, ASSETS)
     import jet_forge_assets
@@ -2574,6 +2582,8 @@ def art_textures():
     control_panels.textures(tb, art16.save)
     import lab_blocks
     lab_blocks.textures(tb, art16.save)
+    import camera_art
+    camera_art.textures(tb, art16.save)
     import genesis_assets
     import jet_forge_assets
     genesis_assets.textures(tb, ti, art16.save)
@@ -3204,14 +3214,14 @@ SOUNDS = {
     'graviton_manipulator_active': ('drone/hover', '重力を操る', 'Gravity manipulated', 16),
     'graviton_manipulator_charge': ('machine/smes_cell_running', '重力をためる', 'Gravity charges', 16),
     'graviton_manipulator_throw': ('boss/gravity_remnant_debris_launch', '投げ飛ばす', 'Hurled', 24),
-    'sealed_container.denied': (('random/click',), '封印が鍵を拒む', 'Seal rejects', 12),
-    'sealed_container.insert': (('block/vault/insert',), '鍵が差し込まれる', 'Key inserted', 12),
+    'sealed_container.denied': ('sealed/denied', '封印が鍵を拒む', 'Seal rejects', 12),
+    'sealed_container.insert': ('sealed/insert', '鍵が差し込まれる', 'Key inserted', 12),
     'sealed_container.scan': ('sealed/scan', '封印が鍵を読み取る', 'Seal scans', 16),
-    'sealed_container.unlock': (('block/vault/activate',), '封印が解ける', 'Seal releases', 16),
-    'sealed_container.vent': (('random/fizz',), '冷気が噴き出す', 'Cold gas vents', 16),
-    'sealed_container.open': (('block/vault/open_shutter',), '蓋が開く', 'Lid opens', 16),
-    'sealed_container.rise': (('tile/piston/out',), '中の台がせり上がる', 'Pedestal rises', 16),
-    'sealed_container.lock': (('block/trial_spawner/close_shutter',), '蓋が閉じて封印される', 'Container seals', 16),
+    'sealed_container.unlock': ('sealed/unlock', '封印が解ける', 'Seal releases', 16),
+    'sealed_container.vent': ('sealed/vent', '冷気が噴き出す', 'Cold gas vents', 16),
+    'sealed_container.open': ('sealed/open', '蓋が開く', 'Lid opens', 16),
+    'sealed_container.rise': ('sealed/rise', '中の台がせり上がる', 'Pedestal rises', 16),
+    'sealed_container.lock': ('sealed/lock', '蓋が閉じて封印される', 'Container seals', 16),
     'gravity_boots.wall_jump': (('mob/breeze/shoot',), '壁を蹴って跳ぶ', 'Wall jump', 12),
     'dimensional_pocket.open': (('block/enderchest/open',), '次元ポケットが開く', 'Pocket opens', 8),
     'dimensional_pocket.close': (('block/enderchest/close',), '次元ポケットが閉じる', 'Pocket closes', 8),
@@ -4490,7 +4500,10 @@ TAB_GROUPS = [
         'lab_panel', 'lab_panel_lined', 'lab_tiles', 'lab_frame',
         'lab_glass', 'pressure_hull', 'pressure_glass', 'welded_hatch', 'bulkhead',
         'lab_door', 'facility_light', 'emergency_light', 'room_light',
-        'lab_rayleigh_panel', 'rayleigh_panel', 'power_conduit', 'lab_reactor_core',
+        'lab_rayleigh_panel', 'rayleigh_panel', 'artificial_sky_panel', 'sky_panel_cable', 'soundproof_panel',
+        'security_camera', 'camera_controller', 'camera_monitor', 'panoramic_camera', 'sky_panel_controller',
+        'camera_repeater', 'video_cable', 'surveillance_server', 'split_monitor', 'portable_monitor', 'motion_camera',
+        'power_conduit', 'lab_reactor_core',
         'lab_reactor_console', 'server_rack', 'lab_terminal', 'android_capsule',
         'desk_monitor', 'status_lamp', 'holo_sign', 'paper_stack', 'trash_bin',
         'control_cabinet', 'coolant_cladding', 'dial_panel', 'mimic_panel', 'annunciator_panel', 'operator_desk', 'operator_chair',
@@ -4961,6 +4974,8 @@ def main():
     lang_files()
     models()
     textures()
+    import artificial_sky_art
+    artificial_sky_art.generate(ASSETS / 'textures')
     accessory_item_models()          # 生成の一般の物のモデルのあとに、2枚重ねで書き直す
     umbrella_item_model()            # 傘は、三人称で手に持つと開いた傘の立体に
     fluid_canister_item_model()

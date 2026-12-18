@@ -285,15 +285,25 @@ final class Panel {
     /** 文字のボタン。選択中の文字色はスキンが決める（明るいアクセントでは濃い色）。 */
     static void labelButton(GuiGraphics g, Font font, GuiSkin s, int x, int y, int w, int h, Component label, Press state) {
         int d = button(g, s, x, y, w, h, state);
+        drawButtonLabel(g, font, s, x, y + d, w, h, label, state);
+    }
+
+    private static void drawButtonLabel(GuiGraphics g, Font font, GuiSkin s, int x, int y, int w, int h, Component label, Press state) {
         int color = state == Press.ON ? s.onAccent() : state == Press.DISABLED ? s.dim() : s.text();
-        AndroidStationScreen.fitCentered(g, font, label, x + 2, y + (h - 8) / 2 + d, w - 4, color);
+        AndroidStationScreen.fitCentered(g, font, label, x + 2, y + (h - 8) / 2, w - 4, color);
     }
 
     /** 共通のクリック音を鳴らさないボタン。押した結果に合わせた音を別に鳴らす（設計図の書き込みなど）。 */
     static void quietLabelButton(GuiGraphics g, Font font, GuiSkin s, int x, int y, int w, int h, Component label, Press state) {
+        int d = quietButton(g, s, x, y, w, h, state);
+        drawButtonLabel(g, font, s, x, y + d, w, h, label, state);
+    }
+
+    static int quietButton(GuiGraphics g, GuiSkin s, int x, int y, int w, int h, Press state) {
         int before = CLICKABLE.size();
-        labelButton(g, font, s, x, y, w, h, label, state);
+        int offset = button(g, s, x, y, w, h, state);
         while (CLICKABLE.size() > before) CLICKABLE.removeLast();
+        return offset;
     }
 
     /** 電源ボタン。印の色は稼働中が緑、停止中が赤（スキンに関係なく共通）。 */

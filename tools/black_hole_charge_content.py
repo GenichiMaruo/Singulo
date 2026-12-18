@@ -57,7 +57,7 @@ GUIDE_PAGE = (
     '3. 起爆までの秒数を0秒から5分の間で決め、「起爆」を2回押します。レッドストーン信号が入ったときも、同じ秒数で秒読みが始まります。置いた時点で信号が出ている場所では始まりません。\n'
     '4. 秒読みの間、消える範囲が赤い光の球で表示されます。範囲の外へ離れてください。止めるには画面の「解除」を押すか、爆弾を壊して回収します。\n'
     '「起爆」の右の2つの小さなボタンで、設定を変えられます。「警告を隠す」にすると、秒読みの音も赤い球も出ません。本体の光と残り時間は出ます。「持ち主専用」にすると、置いた人だけが画面を開いて解除でき、ほかの人が壊すとその場で起爆します。\n'
-    '5. 時間になるとブラックホールが開き、地形と周りのエンティティを飲み込みます。ブラックホールが消えると爆発し、さらに外側の地形を崩してダメージを与えます。飲み込んだ物と崩れたブロックは戻りません。収納や機械、岩盤は残ります。\n'
+    '5. 時間になるとブラックホールが開き、地形と周りのエンティティを飲み込みます。ブラックホールが消えると爆発し、さらに外側の地形を崩してダメージを与えます。飲み込んだ物と崩れたブロックは戻りません。チェストや機械は中身ごと消えます。岩盤など、プレイヤーが壊せないブロックは残ります。\n'
     '範囲の中のエンティティは、死なない設定のものも含めてすべて消えます。クリエイティブとスペクテイターのプレイヤーは消えません。\n'
     '強い相手の中には、開く直前のブラックホールを遠くへ弾き飛ばすものもいます。飛んだ先で開くので、そうした相手には自分の拠点の近くで使わないでください。',
     'Black Hole Charge',
@@ -66,7 +66,7 @@ GUIDE_PAGE = (
     '3. Set the countdown between 0 seconds and 5 minutes and press Detonate twice. A redstone signal starts the same countdown. A charge placed next to a signal that is already on does not start.\n'
     '4. During the countdown, a red sphere marks the area that will be erased. Move outside it. To stop, press Disarm or break the charge and pick it up.\n'
     'Two small buttons next to Detonate change how it behaves. Hide warnings turns off the countdown sounds and the red sphere. The glow of the bomb and the timer still show. Owner only lets nobody but the player who placed it open the screen or disarm it, and it detonates at once if anyone else breaks it.\n'
-    '5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Containers, machines and bedrock stay.\n'
+    '5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Chests and machines disappear along with their contents. Unbreakable blocks such as bedrock remain.\n'
     'Every entity in range is erased, even ones that cannot be killed. Players in Creative or Spectator mode are safe.\n'
     'Some powerful foes can fling the black hole far away just before it opens. It opens where it lands, so do not use it on them near your base.',
 )

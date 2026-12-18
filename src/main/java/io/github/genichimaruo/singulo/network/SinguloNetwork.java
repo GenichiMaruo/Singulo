@@ -1,7 +1,13 @@
 package io.github.genichimaruo.singulo.network;
 
+import io.github.genichimaruo.singulo.camera.CameraPreviewPayload;
+import io.github.genichimaruo.singulo.camera.CameraAccess;
+import io.github.genichimaruo.singulo.camera.CameraPermitGrant;
+import io.github.genichimaruo.singulo.camera.SplitMonitorPayload;
+import io.github.genichimaruo.singulo.camera.CameraSettingsPayload;
 import io.github.genichimaruo.singulo.construction.BlueprintEdit;
 import io.github.genichimaruo.singulo.construction.ConstructionRoster;
+import io.github.genichimaruo.singulo.item.ShieldPermitEdit;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -29,6 +35,12 @@ public final class SinguloNetwork {
         r.playToServer(ManipulatorInputPayload.TYPE, ManipulatorInputPayload.STREAM_CODEC, ManipulatorInputPayload::handle);
         r.playToServer(RenameAndroidPayload.TYPE, RenameAndroidPayload.STREAM_CODEC, RenameAndroidPayload::handle);
         r.playToServer(HoloSignPayload.TYPE, HoloSignPayload.STREAM_CODEC, HoloSignPayload::handle);
+        r.playToServer(CameraSettingsPayload.TYPE, CameraSettingsPayload.STREAM_CODEC, CameraSettingsPayload::handle);
+        r.playToServer(CameraPreviewPayload.TYPE, CameraPreviewPayload.STREAM_CODEC, CameraPreviewPayload::handle);
+        r.playToServer(ShieldPermitEdit.TYPE, ShieldPermitEdit.STREAM_CODEC, ShieldPermitEdit::handle);
+        r.versioned("2").playToServer(CameraAccess.TYPE, CameraAccess.STREAM_CODEC, CameraAccess::handle);
+        r.playToClient(CameraPermitGrant.TYPE, CameraPermitGrant.STREAM_CODEC, CameraPermitGrant::handle);
+        r.playToServer(SplitMonitorPayload.TYPE, SplitMonitorPayload.STREAM_CODEC, SplitMonitorPayload::handle);
         r.playToServer(io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.TYPE, io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.STREAM_CODEC,
                 io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload::handle);
         r.playToClient(io.github.genichimaruo.singulo.android.work.WorkConsoleViewPayload.TYPE, io.github.genichimaruo.singulo.android.work.WorkConsoleViewPayload.STREAM_CODEC,

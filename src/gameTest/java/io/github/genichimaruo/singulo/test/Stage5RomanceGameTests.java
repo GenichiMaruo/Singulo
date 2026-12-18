@@ -1,10 +1,15 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock.Sky;
 import io.github.genichimaruo.singulo.item.ExoticCharge;
 import io.github.genichimaruo.singulo.item.GravityGauntletItem;
 import io.github.genichimaruo.singulo.item.GravitonManipulatorItem;
 import io.github.genichimaruo.singulo.item.MetricDriveItem;
+import io.github.genichimaruo.singulo.item.ShieldPermitItem;
 import io.github.genichimaruo.singulo.machine.AdvancedWorldlineAnchorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CatalystDeviceBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
@@ -15,11 +20,14 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -28,10 +36,12 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.EventHooks;
@@ -202,6 +212,81 @@ public final class Stage5RomanceGameTests {
         helper.runAtTickTime(10, () -> {
             helper.assertTrue(shield.protectionLevel() == 0, "放射冠を壊してもシールドが止まらない");
             player.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = HUGE, batch = "shield_cover_frame")
+    public static void shieldDeniesFrameInsertionWithoutPlacingNextToIt(GameTestHelper helper) {
+        var shield = buildShield(helper, "time_crystal_catalyst");
+        var player = TestScope.loggedInPlayer(helper, "shield_cover");
+        var card = new ItemStack(SinguloItems.SHIELD_PERMIT.get());
+        ShieldPermitItem.add(card, helper.makeMockPlayer(GameType.SURVIVAL));
+        shield.permit().setStackInSlot(0, card);
+        helper.runAtTickTime(5, () -> {
+            int before = ServerConfig.SHIELD_RADIUS.get();
+            try {
+                ServerConfig.SHIELD_RADIUS.set(4);
+                var level = helper.getLevel();
+                BlockPos frame = shield.axis().east(4), outside = frame.east();
+                level.setBlockAndUpdate(frame, SinguloBlocks.COVER_FRAME.get().defaultBlockState());
+                player.setGameMode(GameType.SURVIVAL);
+                player.moveTo(outside.east().getBottomCenter());
+                var cable = SinguloBlocks.VIDEO_CABLE.get();
+                var held = new ItemStack(cable, 3);
+                player.setItemInHand(InteractionHand.MAIN_HAND, held);
+                var hit = new BlockHitResult(frame.getCenter().relative(Direction.EAST, 0.5), Direction.EAST, frame, false);
+                helper.assertTrue(ShieldTowerBlockEntity.locked(level, frame, player)
+                        && !ShieldTowerBlockEntity.locked(level, outside, player), "枠がシールドの境界にない");
+
+                // ブロックの操作後に続くアイテムの設置処理も含めて確かめる。
+                player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(level.getBlockState(frame).is(SinguloBlocks.COVER_FRAME.get())
+                        && level.isEmptyBlock(outside) && held.getCount() == 3, "取り付けを拒否した枠かその隣にケーブルを置いた");
+                player.setShiftKeyDown(true);
+                player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(level.getBlockState(outside).is(cable) && held.getCount() == 2, "スニークで枠の外に置けない");
+
+                player.setShiftKeyDown(false);
+                ShieldPermitItem.add(card, player);
+                player.gameMode.useItemOn(player, level, held, InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(level.getBlockState(frame).is(cable) && ConduitCover.of(level.getBlockState(frame)) == ConduitCover.State.FRAME
+                        && held.getCount() == 1, "登録した人が枠にケーブルを取り付けられない");
+            } finally {
+                ServerConfig.SHIELD_RADIUS.set(before);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = HUGE, batch = "shield_sky_panels")
+    public static void shieldStopsOutsideSkyChangesOverCable(GameTestHelper helper) {
+        var shield = buildShield(helper, "time_crystal_catalyst");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var card = new ItemStack(SinguloItems.SHIELD_PERMIT.get());
+        ShieldPermitItem.add(card, TestScope.player(helper));
+        shield.permit().setStackInSlot(0, card);
+        helper.runAtTickTime(5, () -> {
+            int before = ServerConfig.SHIELD_RADIUS.get();
+            try {
+                ServerConfig.SHIELD_RADIUS.set(4);
+                var level = helper.getLevel();
+                BlockPos inside = shield.axis().east(4), outside = inside.east(2);
+                var panel = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get().defaultBlockState();
+                level.setBlockAndUpdate(inside, panel);
+                level.setBlockAndUpdate(inside.east(), SinguloBlocks.SKY_PANEL_CABLE.get().defaultBlockState());
+                level.setBlockAndUpdate(outside, panel);
+                helper.assertTrue(ShieldTowerBlockEntity.locked(level, inside, player), "許可証の保護が効いていない");
+                var hit = new BlockHitResult(outside.getCenter(), Direction.DOWN, outside, false);
+                level.getBlockState(outside).useWithoutItem(level, player, hit);
+                helper.assertValueEqual(level.getBlockState(outside).getValue(ArtificialSkyPanelBlock.SKY), Sky.SUNSET, "外の空が変わらない");
+                helper.assertValueEqual(level.getBlockState(inside).getValue(ArtificialSkyPanelBlock.SKY), Sky.DAWN, "範囲外から空を操作できた");
+                ShieldPermitItem.add(card, player);
+                level.getBlockState(outside).useWithoutItem(level, player, hit);
+                helper.assertValueEqual(level.getBlockState(inside).getValue(ArtificialSkyPanelBlock.SKY), Sky.NIGHT, "登録した人の操作が届かない");
+            } finally {
+                ServerConfig.SHIELD_RADIUS.set(before);
+            }
             helper.succeed();
         });
     }

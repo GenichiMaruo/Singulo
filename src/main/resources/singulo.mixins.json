@@ -22,6 +22,8 @@
     "defaultRequire": 1
   },
   "client": [
+    "GameRendererAccessor",
+    "SoundproofPanelMixin",
     "AndroidWeaponTerrainMixin",
     "HologramChunkMixin",
     "JetCloudOrderingMixin",

@@ -1,7 +1,7 @@
-// 0.29.0 android work showcase. Run GameTests first to get a superflat build/gametest/world/level.dat.
-// Move run/saves/Singulo-0.29.0-Showcase out of saves to build another copy.
+// 0.30.0 camera showcase. Add -Pshowcase029 for the separate android work showcase.
+// Run GameTests first to get a superflat build/gametest/world/level.dat.
 //
-//   Build it without opening the game (a dedicated server builds it for the dev player "Dev", saves and stops):
+//   Build with an existing accepted eula.txt in the dedicated server directory:
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runServer -PserverDir=build/showcase-server
 //   Open it (builds it on first join if it was not built yet):
 //     gradlew --no-configuration-cache -I tools/review/showcase.gradle runClient
@@ -10,8 +10,11 @@ allprojects {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         def runDir = file('run')
         def savesDir = new File(runDir, 'saves')
-        def worldName = 'Singulo-0.29.0-Showcase'
+        def legacy = project.hasProperty('showcase029')
+        def worldName = legacy ? 'Singulo-0.29.0-Showcase' : 'Singulo-0.30.0-Showcase'
         def world = new File(savesDir, worldName)
+        def propertyPrefix = legacy ? 'singulo.showcase' : 'singulo.cameraShowcase'
+        def serverDir = file(project.findProperty('serverDir') ?: 'build/showcase-server').canonicalFile
         def showcase = sourceSets.create('showcase') {
             java.srcDir(file('tools/review/showcase-src'))
             compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
@@ -24,15 +27,19 @@ allprojects {
             classpath = showcase.runtimeClasspath
             mainClass = 'io.github.genichimaruo.singulo.android.ShowcaseSeed'
             args file('build/gametest/world/level.dat').absolutePath, world.absolutePath
+            doLast {
+                if (!legacy) new File(world, 'singulo_showcase_0_30_0_seed.txt').createNewFile()
+            }
         }
         neoForge.runs.client {
-            systemProperty 'singulo.showcase.world', world.absolutePath
+            systemProperty "${propertyPrefix}.world", world.absolutePath
             programArgument '--quickPlaySingleplayer'
             programArgument worldName
         }
         neoForge.runs.server {
-            systemProperty 'singulo.showcase.world', world.absolutePath
-            systemProperty 'singulo.showcase.build', 'true'
+            gameDirectory = serverDir
+            systemProperty "${propertyPrefix}.world", world.absolutePath
+            systemProperty "${propertyPrefix}.build", 'true'
             programArgument '--universe'
             programArgument savesDir.absolutePath
             programArgument '--world'
@@ -41,15 +48,39 @@ allprojects {
         tasks.named('runClient').configure { dependsOn(seedWorld) }
         tasks.named('runServer').configure {
             dependsOn(seedWorld)
-            doFirst {
-                if (!project.hasProperty('serverDir')) {
-                    throw new GradleException('Pass -PserverDir=build/showcase-server (keeps the server files out of run/)')
+            // Starting a dedicated server also applies its default game mode. Keep existing saves closed.
+            onlyIf {
+                if (legacy) return true
+                if (new File(world, 'singulo_showcase_0_30_0_ready.txt').isFile()) {
+                    logger.lifecycle('CAMERA_SHOWCASE_ALREADY_BUILT')
+                    return false
                 }
-                def dir = file(project.property('serverDir'))
-                dir.mkdirs()
-                new File(dir, 'eula.txt').text = 'eula=true\n'
-                def props = new File(dir, 'server.properties')
-                if (!props.isFile()) props.text = 'online-mode=false\nserver-ip=127.0.0.1\nserver-port=25599\nspawn-protection=0\nmax-players=1\n'
+                if (!new File(world, 'singulo_showcase_0_30_0_seed.txt').isFile()
+                        || new File(world, 'singulo_showcase_0_30_0_started.txt').exists()) {
+                    throw new GradleException("Preserving existing or incomplete world at ${world}")
+                }
+                return true
+            }
+            doFirst {
+                def buildRoot = file('build').canonicalFile.toPath()
+                if (serverDir.toPath() == buildRoot || !serverDir.toPath().startsWith(buildRoot)) {
+                    throw new GradleException('Use a dedicated server directory under build/, e.g. -PserverDir=build/showcase-server')
+                }
+                def eula = new File(serverDir, 'eula.txt')
+                def agreement = new Properties()
+                if (eula.isFile()) eula.withInputStream { agreement.load(it) }
+                if (!Boolean.parseBoolean(agreement.getProperty('eula'))) {
+                    throw new GradleException("Expected an accepted EULA at ${eula}")
+                }
+                def props = new File(serverDir, 'server.properties')
+                if (!props.isFile()) {
+                    props.text = 'online-mode=false\nserver-ip=127.0.0.1\nserver-port=25599\nspawn-protection=0\nmax-players=1\ngamemode=creative\n'
+                }
+                def settings = new Properties()
+                props.withInputStream { settings.load(it) }
+                if (settings.getProperty('server-ip') != '127.0.0.1') {
+                    throw new GradleException("Expected server-ip=127.0.0.1 in ${props}")
+                }
             }
         }
     }

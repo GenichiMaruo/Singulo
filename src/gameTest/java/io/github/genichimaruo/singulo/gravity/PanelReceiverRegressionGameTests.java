@@ -2,12 +2,15 @@ package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -73,9 +76,9 @@ public final class PanelReceiverRegressionGameTests {
 
         CountingReceiver(BlockPos pos, BlockState state) { super(pos, state); }
 
-        @Override void scan(Level level) {
+        @Override boolean scan(Level level) {
             scans++;
-            super.scan(level);
+            return super.scan(level);
         }
     }
 
@@ -112,6 +115,45 @@ public final class PanelReceiverRegressionGameTests {
                 });
             });
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void replacementDuringBranchShutdownDefersPayment(GameTestHelper helper) {
+        BlockPos replaced = RECEIVER.south(), cable = PANEL.east(), detached = cable.east();
+        var sky = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get();
+        helper.setBlock(RECEIVER, SinguloBlocks.IMPACT_GENERATOR.get());
+        helper.setBlock(replaced, sky);
+        helper.setBlock(PANEL, sky);
+        helper.setBlock(cable, SinguloBlocks.SKY_PANEL_CABLE.get());
+        helper.setBlock(detached, sky);
+        ImpactGeneratorBlockEntity receiver = helper.getBlockEntity(RECEIVER);
+        long cost = GravityReceiverBlockEntity.RAYLEIGH_COST;
+        receiver.stored = 5 * cost;
+        tick(helper, receiver);
+        helper.assertTrue(receiver.activePanels() == 3 && receiver.stored() == 2 * cost, "Fixture did not power all panels");
+        helper.setBlock(cable, Blocks.AIR);
+        // Replace one of the newly discovered panels inside the detached panel's synchronous neighbor update.
+        BlockPos trigger = helper.absolutePos(detached);
+        Consumer<BlockEvent.NeighborNotifyEvent> replace = event -> {
+            if (event.getLevel() == helper.getLevel() && event.getPos().equals(trigger)
+                    && event.getState().is(sky) && !event.getState().getValue(ArtificialSkyPanelBlock.LIT)) {
+                helper.setBlock(replaced, Blocks.STONE);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(replace);
+        try {
+            tick(helper, receiver);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(replace);
+        }
+        helper.assertTrue(helper.getBlockState(replaced).is(Blocks.STONE), "The shutdown callback did not replace the panel");
+        helper.assertTrue(receiver.stored() == 2 * cost, "An invalidated scan spent buffered power");
+        GravityReceiverBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(RECEIVER), helper.getBlockState(RECEIVER), receiver);
+        helper.assertTrue(receiver.panels() == 1 && receiver.activePanels() == 1 && receiver.demand() == cost
+                && receiver.stored() == cost, "The retry must pay only for the remaining panel");
+        helper.assertTrue(helper.getBlockState(PANEL).getValue(ArtificialSkyPanelBlock.LIT)
+                && !helper.getBlockState(detached).getValue(ArtificialSkyPanelBlock.LIT), "Wrong branch powered after retry");
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

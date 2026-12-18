@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.Collections;
 import java.util.List;
@@ -10,11 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
@@ -26,7 +23,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * 見た目のための流れ（状態・入ってきた面・出ていった面・量・液体）だけを持つ。ネットワークが {@link FluidPipeNetwork#DISPLAY} tick ごとに
  * 決め、変わったときだけクライアントへ送る（量は桁の段階が変わったときと、測量メガネで見ているときに更新）。描くのは FluidPipeRenderer と測量メガネ。
  */
-public class FluidPipeBlockEntity extends BlockEntity implements io.github.genichimaruo.singulo.cable.ConduitCover.Holder {
+public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
     /** 状態: 流れていない・流れている・詰まっている（出せる液体があるのに受け手がない。測量メガネをかけた人が近いときだけ）。 */
     public static final int IDLE = 0, FLOWING = 1, BLOCKED = 2;
 
@@ -153,7 +150,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements io.github.genic
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
+        CompoundTag tag = super.getUpdateTag(registries);
         tag.putInt("state", visualState);
         tag.putInt("in", inMask);
         tag.putInt("out", outMask);
@@ -162,13 +159,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements io.github.genic
         if (!visualFluid.isEmpty()) {
             tag.put("fluid", visualFluid.save(registries));
         }
-        io.github.genichimaruo.singulo.cable.ConduitCover.save(tag, coverState);
         return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -181,51 +172,7 @@ public class FluidPipeBlockEntity extends BlockEntity implements io.github.genic
         visualAmount = tag.getLong("amount");
         mixed = tag.getBoolean("mixed");
         visualFluid = tag.contains("fluid") ? FluidStack.parseOptional(registries, tag.getCompound("fluid")) : FluidStack.EMPTY;
-        loadCover(tag, registries);
     }
-
-    // ------------------------------------------------------------------ カバー（{@link io.github.genichimaruo.singulo.cable.ConduitCover}）
-
-    /** カバーにはめ込んだブロック（向きを含む状態。なければ null）。 */
-    @Nullable
-    private BlockState coverState;
-
-    @Override
-    @Nullable
-    public BlockState coverState() {
-        return coverState;
-    }
-
-    @Override
-    public void setCoverState(@Nullable BlockState state) {
-        coverState = state;
-        setChanged();
-        io.github.genichimaruo.singulo.cable.ConduitCover.updateLight(level, worldPosition, state);
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        io.github.genichimaruo.singulo.cable.ConduitCover.save(tag, coverState);
-    }
-
-    /** 読んだカバーが変わっていれば、クライアントでは見た目を描き直す。 */
-    private void loadCover(CompoundTag tag, HolderLookup.Provider registries) {
-        BlockState before = coverState;
-        coverState = io.github.genichimaruo.singulo.cable.ConduitCover.load(tag, registries);
-        if (before != coverState && level != null && level.isClientSide) {
-            io.github.genichimaruo.singulo.cable.ConduitCover.updateLight(level, worldPosition, coverState);
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
-    }
-
-    @Override
-    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-        return coverState == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY
-                : net.neoforged.neoforge.client.model.data.ModelData.builder().with(io.github.genichimaruo.singulo.cable.ConduitCover.MODEL_STATE, coverState).build();
-    }
-
 
     /** 隣が変わった。口が増えた・消えたときだけネットワークを作り直す。 */
     void neighborChanged(BlockPos from) {
@@ -256,10 +203,6 @@ public class FluidPipeBlockEntity extends BlockEntity implements io.github.genic
     @Override
     public void onLoad() {
         super.onLoad();
-        // 光るブロックの明るさを書き直す（0.23.0 より前にはめ込んだ物も光るように）
-        if (coverState != null) {
-            io.github.genichimaruo.singulo.cable.ConduitCover.updateLight(level, worldPosition, coverState);
-        }
         if (level != null && level.isClientSide) {
             CLIENT.add(this);
         }

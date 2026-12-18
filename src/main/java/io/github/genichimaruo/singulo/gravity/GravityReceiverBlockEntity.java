@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * パネル受電器。受けた電力を、接しているパネルから面でつながったパネルすべてへ配る。配る相手は
- * 重力パネル（低重力・高重力・無重力）と、設計図から作ったレイリー散乱パネル（種類が違っても、面で接していれば伝う）。
- * 1枚が毎tick使う電力は種類で決まる: 低重力・高重力は {@link #perPanel()}、レイリー散乱パネルは {@link #RAYLEIGH_COST}、
+ * 重力パネル（低重力・高重力・無重力）、設計図から作ったレイリー散乱パネル、人工空パネル（面で接していれば種類をまたいで伝う）。
+ * 低重力・高重力は1枚あたり毎tick {@link #perPanel()}、レイリー散乱パネルと人工空パネルは {@link #RAYLEIGH_COST}、
  * 無重力ブロックは集まりの無重力の高さで決まる（{@link ZeroGravity#costPerBlock}。コントロールボックスで変える）。
  * <p>
  * 受電器は電力をためない: 集まり全体の1 tick 分のうち、まだ届いていない分だけを受け取り、次に配るときに使い切る（余りは捨てる）。
@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class GravityReceiverBlockEntity extends BlockEntity {
     /** 毎tick必要な電力の既定値（設定 gravityPanelPower）。 */
     public static final int DEFAULT_PER_PANEL = 40;
-    /** レイリー散乱パネル1枚の電力（FE/t）。 */
+    /** レイリー散乱パネル・人工空パネル1枚の電力（FE/t）。 */
     public static final int RAYLEIGH_COST = 20;
     /** 形を調べ直す間隔の最短（tick）。集まりが大きいほど延ばす（{@link #scanInterval}）。 */
     public static final int SCAN_INTERVAL = 20;
@@ -216,7 +216,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GravityReceiverBlockEntity be) {
         if (level.getGameTime() >= be.nextScan) {
-            be.scan(level);
+            if (!be.scan(level)) return;
             be.nextScan = level.getGameTime() + scanInterval(be.groupPanels);
         }
         if (be.leader) {
@@ -232,16 +232,27 @@ public class GravityReceiverBlockEntity extends BlockEntity {
     /** 配ったあと（衝撃発電パネルは、余った電力をケーブルへ送る）。 */
     protected void afterDistribute(Level level) {}
 
-    /** 配る相手か（重力パネルと、作ったレイリー散乱パネル。研究所の天井のものは研究所の電力で点く）。 */
+    /** 配る相手か（重力パネル、人工空パネルと、作ったレイリー散乱パネル。研究所の天井のものは研究所の電力で点く）。 */
     static boolean isPanel(BlockState s) {
-        return s.getBlock() instanceof GravityPanelBlock || s.getBlock() instanceof RayleighPanelBlock r && !r.lab();
+        return s.getBlock() instanceof GravityPanelBlock || isSkyPanel(s);
+    }
+
+    /** ケーブルをたどれるのは人工空・ケーブル・受電器からだけ。受電器の発見は別に行う。 */
+    static boolean canTraverse(BlockState from, BlockState next) {
+        if (next.getBlock() instanceof SkyPanelCableBlock) return SkyPanelCableBlock.carriesPower(from);
+        if (from.getBlock() instanceof SkyPanelCableBlock) return next.getBlock() instanceof ArtificialSkyPanelBlock;
+        return isPanel(next);
+    }
+
+    private static boolean isSkyPanel(BlockState s) {
+        return s.getBlock() instanceof ArtificialSkyPanelBlock || s.getBlock() instanceof RayleighPanelBlock r && !r.lab();
     }
 
     /**
      * パネルの集まりを調べ直す。すべての受電器から同時に広げる幅優先探索1回で、集まり・つながっている受電器・
      * パネルごとのいちばん近い受電器・近い順の並びがわかる。無重力の高さは、無重力ブロックに付いたコントロールボックスの高さ（いちばん高いもの）。
      */
-    void scan(Level level) {
+    boolean scan(Level level) {
         // 1回目: 自分から広げて、集まりにつながっている受電器を見つける
         LongOpenHashSet seen = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
@@ -253,18 +264,25 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         chunks.add(ChunkPos.asLong(worldPosition));
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
-        enqueue(level, worldPosition, seen, queue, n);
+        int panelCount = 0;
+        enqueue(level, worldPosition, getBlockState(), seen, queue, n);
         while (!queue.isEmpty()) {
             p.set(queue.dequeueLong());
             chunks.add(ChunkPos.asLong(p));
+            BlockState state = level.getBlockState(p);
+            if (isPanel(state)) panelCount++;
             for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
-                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity && foundReceivers.add(n.asLong())) {
-                    found.add(n.immutable());
+                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity receiver && foundReceivers.add(n.asLong())) {
+                    found.add(receiver.getBlockPos());
+                    // 2回目は受電器の全方向へ給電する。別の面に延びた枝の受電器も同じ集まりに入れる。
+                    if (found.size() <= MAX_RECEIVERS && seen.size() < MAX_PANELS) {
+                        enqueue(level, receiver.getBlockPos(), receiver.getBlockState(), seen, queue, n);
+                    }
                 }
             }
             if (seen.size() < MAX_PANELS) {
-                enqueue(level, p, seen, queue, n);
+                enqueue(level, p, state, seen, queue, n);
             }
         }
         found.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
@@ -280,8 +298,8 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         receivers = List.copyOf(found);
         boolean wasLeader = leader;
         leader = found.get(0).equals(worldPosition);
-        groupPanels = seen.size();
         if (!leader) {
+            groupPanels = panelCount;
             // まとめ役が配る。自分が働かせていたパネルの面倒はまとめ役が見る
             if (wasLeader && !on.isEmpty()) stopDetached(level, order, on, seen);
             watch(level, chunks);
@@ -292,11 +310,9 @@ public class GravityReceiverBlockEntity extends BlockEntity {
             shareCount = new int[0];
             on = new BitSet();
             allOn = false;
-            return;
+            return true;
         }
         // 2回目: すべての受電器から同時に広げる（先に届いた受電器が、そのパネルのいちばん近い受電器）
-        long[] oldOrder = order;
-        BitSet oldOn = on;
         seen.clear();
         LongArrayFIFOQueue wave = new LongArrayFIFOQueue();
         LongArrayList sorted = new LongArrayList();
@@ -304,7 +320,8 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         it.unimi.dsi.fastutil.ints.IntArrayList waveOwner = new it.unimi.dsi.fastutil.ints.IntArrayList();
         for (int r = 0; r < found.size(); r++) {
             int before = wave.size();
-            enqueue(level, found.get(r), seen, wave, n);
+            BlockPos receiver = found.get(r);
+            enqueue(level, receiver, level.getBlockState(receiver), seen, wave, n);
             for (int k = before; k < wave.size(); k++) {
                 waveOwner.add(r);
             }
@@ -312,14 +329,17 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         int head = 0;
         int height = 0;
         boolean anyZero = false;
-        while (!wave.isEmpty() && sorted.size() < MAX_PANELS) {
+        while (!wave.isEmpty() && head < MAX_PANELS) {
             long packed = wave.dequeueLong();
             int r = waveOwner.getInt(head++);
-            sorted.add(packed);
-            owner.add(r);
             p.set(packed);
             chunks.add(ChunkPos.asLong(p));
             BlockState s = level.getBlockState(p);
+            // ケーブルも距離とチャンク監視に含める。消費電力・表示枚数・点灯処理はパネルだけ。
+            if (isPanel(s)) {
+                sorted.add(packed);
+                owner.add(r);
+            }
             if (s.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO) {
                 anyZero = true;
                 for (Direction d : DIRECTIONS) {
@@ -330,15 +350,37 @@ public class GravityReceiverBlockEntity extends BlockEntity {
                 }
             }
             int before = wave.size();
-            enqueue(level, p, seen, wave, n);
+            enqueue(level, p, s, seen, wave, n);
             for (int k = before; k < wave.size(); k++) {
                 waveOwner.add(r);
             }
         }
+        int count = sorted.size();
+        if (wasLeader && !on.isEmpty()) {
+            // A capped wave can have queued panels outside the accepted order.
+            if (!wave.isEmpty()) {
+                seen.clear();
+                for (long panel : sorted) seen.add(panel);
+            }
+            stopDetached(level, order, on, seen);
+        }
+        // 切り離した面の消灯による隣接更新で、残るはずの面も撤去され得る。
+        // その場合は古い順序と点灯記録を保ち、電力を引く前に次の tick の再探索へ回す。
+        BitSet moved = new BitSet(count);
+        for (int i = 0; i < count; i++) {
+            p.set(sorted.getLong(i));
+            BlockState actual = level.isLoaded(p) ? level.getBlockState(p) : null;
+            if (actual == null || !isPanel(actual)) {
+                completeDiscovery = false;
+                requestScan();
+                return false;
+            }
+            moved.set(i, actual.getBlock() instanceof GravityPanelBlock
+                    ? actual.getValue(GravityPanelBlock.POWERED) : actual.getValue(RayleighPanelBlock.LIT));
+        }
         int newHeight = height > 0 ? height : ZeroGravity.DEFAULT_HEIGHT;
         boolean heightChanged = newHeight != zeroHeight;
         zeroHeight = newHeight;
-        int count = sorted.size();
         order = sorted.toLongArray();
         nearest = owner.toIntArray();
         cost = new long[count];
@@ -361,24 +403,6 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         }
         groupDemand = demand;
         groupPanels = count;
-        // 前の並びで働いていたパネルは、新しい並びの番号へ写す（集まりから外れたものは止める）
-        BitSet moved = new BitSet(count);
-        if (wasLeader && !oldOn.isEmpty()) {
-            // A capped wave can have queued panels outside the accepted order.
-            if (!wave.isEmpty()) {
-                seen.clear();
-                for (long panel : order) seen.add(panel);
-            }
-            stopDetached(level, oldOrder, oldOn, seen);
-        }
-        // Saved block states survive reload and leadership changes; transient BitSets do not.
-        // Reconcile the real state so an unfunded saved panel is explicitly switched off.
-        for (int i = 0; i < count; i++) {
-            p.set(order[i]);
-            BlockState actual = level.getBlockState(p);
-            moved.set(i, actual.getBlock() instanceof GravityPanelBlock
-                    ? actual.getValue(GravityPanelBlock.POWERED) : actual.getValue(RayleighPanelBlock.LIT));
-        }
         on = moved;
         allOn = false;                                            // 形が変わったので、次の tick はパネルを見直す
         if (heightChanged || anyZero) {
@@ -403,6 +427,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
                 }
             }
         }
+        return true;
     }
 
     private void watch(Level level, LongSet chunks) {
@@ -423,15 +448,17 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         }
     }
 
-    private static void enqueue(Level level, BlockPos from, LongOpenHashSet seen, LongArrayFIFOQueue queue, BlockPos.MutableBlockPos n) {
+    private static void enqueue(Level level, BlockPos from, BlockState state, LongOpenHashSet seen,
+                                LongArrayFIFOQueue queue, BlockPos.MutableBlockPos n) {
         for (Direction d : DIRECTIONS) {
             n.setWithOffset(from, d);
             long key = n.asLong();
-            if (!seen.contains(key) && level.isLoaded(n) && isPanel(level.getBlockState(n))) {
+            if (!seen.contains(key) && level.isLoaded(n) && canTraverse(state, level.getBlockState(n))) {
                 seen.add(key);
                 queue.enqueue(key);
             }
         }
+        ArtificialSkyPanelBlock.enqueueCorners(level, from, state, seen, queue);
     }
 
     /**
@@ -545,7 +572,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
             }
             return true;
         }
-        if (s.getBlock() instanceof RayleighPanelBlock r && !r.lab()) {
+        if (isSkyPanel(s)) {
             if (s.getValue(RayleighPanelBlock.LIT) != on) {
                 level.setBlock(p, s.setValue(RayleighPanelBlock.LIT, on), Block.UPDATE_ALL);
             }

@@ -185,6 +185,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue PULL_CHECK_INTERVAL_TICKS;
     public static final ModConfigSpec.IntValue MAX_ANCHOR_CHUNK_RADIUS;
     public static final ModConfigSpec.IntValue MAX_ANCHORS_PER_PLAYER;
+    public static final ModConfigSpec.IntValue MAX_CAMERA_RANGE;
     public static final ModConfigSpec.BooleanValue SHARE_WITH_TEAM;
     public static final ModConfigSpec SPEC;
 
@@ -367,6 +368,7 @@ public final class ServerConfig {
         ModConfigSpec.IntValue PULL_CHECK_INTERVAL_TICKS_;
         ModConfigSpec.IntValue MAX_ANCHOR_CHUNK_RADIUS_;
         ModConfigSpec.IntValue MAX_ANCHORS_PER_PLAYER_;
+        ModConfigSpec.IntValue MAX_CAMERA_RANGE_;
         ModConfigSpec.BooleanValue SHARE_WITH_TEAM_;
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("facilityReconstruction");
@@ -767,6 +769,10 @@ public final class ServerConfig {
         b.comment("1人が同時に動かせるワールドライン・アンカー（小・上位の合計）の数。0で無制限。上限を超えたアンカーは置けるが動かない（先に動き出したものが優先）。この版より前に置いたアンカーは、置き直すまで数えない", "範囲: 0〜1000");
         MAX_ANCHORS_PER_PLAYER_ = b.defineInRange("maxAnchorsPerPlayer", 8, 0, 1000);
         b.pop();
+        b.push("camera");
+        b.comment("カメラと中継器の無線送信距離の上限。映像ケーブルの有線接続には適用しない", "範囲: 8〜128（ブロック）");
+        MAX_CAMERA_RANGE_ = b.defineInRange("maxCameraRange", 128, 8, 128);
+        b.pop();
         b.push("sharing");
         b.comment("持ち主と同じバニラのチーム（/team）の人も、アンドロイド・ドローン・作業指令台を使える（許可証で人を絞っていても、チームの人は登録しなくてよい）。ドローン発着ポートは持ち主とチームの人だけ", "範囲: true / false");
         SHARE_WITH_TEAM_ = b.define("shareWithTeam", true);
@@ -949,6 +955,7 @@ public final class ServerConfig {
         PULL_CHECK_INTERVAL_TICKS = PULL_CHECK_INTERVAL_TICKS_;
         MAX_ANCHOR_CHUNK_RADIUS = MAX_ANCHOR_CHUNK_RADIUS_;
         MAX_ANCHORS_PER_PLAYER = MAX_ANCHORS_PER_PLAYER_;
+        MAX_CAMERA_RANGE = MAX_CAMERA_RANGE_;
         SHARE_WITH_TEAM = SHARE_WITH_TEAM_;
         SPEC = b.build();
     }

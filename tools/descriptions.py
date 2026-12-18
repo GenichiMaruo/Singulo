@@ -5,6 +5,34 @@ gen_data.py がレシピから自動で足すので、ここには書かない�
 """
 
 DESC = {
+    '監視カメラ': ('壁・天井・床に取り付ける。設置者は右クリックで名前・送信距離・閲覧と操作の権限を設定できる。制御盤で左右・上下に各90°まで向けると、このカメラを使うすべてのモニターの映像が変わる。',
+              'Mount on a wall, ceiling or floor. The owner can right-click to set the name, range and viewing and control permissions. Turning the camera up to 90° in any direction from a controller changes the view on all linked monitors.'),
+    '監視カメラ制御盤': ('監視モニターに隣接させ、空の手で右クリックする。受信できるカメラを選び、向きを調整して適用する。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                 'Place next to a Camera Monitor and right-click with an empty hand. Select an available camera, aim it and press Apply. The owner can select Access to set permissions.'),
+    '監視モニター': ('同じ平面に同じ向きで並べると、1枚の大画面になる。縁に置くと向きを引き継ぎ、スニークして置くとクリックした面を向く。',
+               'Line up monitors facing the same way on a flat surface to form one large screen. Extend the screen along its edges, or sneak while placing to face the clicked side.'),
+    '全天球カメラ': ('壁・天井・床に取り付ける。取り付け面から外向きに約220°の範囲を撮影し、人工空パネルには視野の外が黒く映る。設置者は右クリックで名前・送信距離・権限を設定できる。',
+               'Mount on a wall, ceiling or floor to capture a view of about 220° facing away from the mounting surface. Areas outside the view appear black on Artificial Sky Panels. The owner can right-click to set the name, range and permissions.'),
+    '人工空パネル制御盤': ('人工空パネルか接続ケーブルに隣接させ、空の手で右クリックする。受信できる全天球カメラを選び、映像の向きと回転を調整する。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                  'Place next to an Artificial Sky Panel or Sky Panel Cable and right-click with an empty hand. Choose an available Panoramic Camera and adjust yaw, pitch and roll. The owner can select Access to set permissions.'),
+    'カメラ中継器': ('カメラと受信側の間に置いて無線の届く範囲を広げる。有線映像ケーブルと無線の間でも中継できる。',
+                'Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.'),
+    '有線映像ケーブル': ('カメラと制御盤をつないで映像を送る。途中でカメラ中継器につなぐと、そこから無線でも受信できる。',
+                  'Connect a camera to a controller to carry video over a wire. Add a Camera Repeater to receive the feed wirelessly from that point.'),
+    '監視サーバー': ('右クリックして、自分が設置したカメラの閲覧権限と操作権限をまとめて変更する。シールド許可証から登録者を取り込める。',
+                'Right-click to change viewing and control permissions for multiple cameras you own. Import a list of players from a Shield Permit.'),
+    '分割監視モニター': ('右クリックで4分割と9分割を切り替え、各画面に映すカメラを選ぶ。設置者は操作画面の「権限設定」で共有範囲を変更できる。',
+                  'Right-click to switch between four and nine views and select a camera for each. The owner can select Access to set permissions.'),
+    '携帯監視端末': ('手に持って右クリックし、現在地で受信できるカメラのうち閲覧権限があるものを選ぶ。',
+                'Right-click while holding the monitor to choose a camera you can view within range of your current position.'),
+    '動体検知カメラ': ('視野内でプレイヤーやモブが動くと、強度15のレッドストーン信号を出す。監視カメラ制御盤で向きを調整できる。',
+                 'Emits a strength 15 redstone signal when a player or mob moves in view. Aim it from a Camera Controller.'),
+    '人工空パネル接続ケーブル': ('離れた人工空パネルをつなぎ、空の切り替えと給電を共有する。どれか1枚を空の手で右クリックすると全体が切り替わる。パネル受電器に直結でき、ケーブル自体は電力を使わない。',
+                      'Links distant Artificial Sky Panels. Right-click any linked panel with an empty hand to change the sky for all of them. Connects directly to a Panel Receiver and uses no power of its own.'),
+    '防音パネル': ('プレイヤーと音源を結ぶ直線がパネルを通ると、機械などの音量が4分の1になる。何枚重ねても効果は同じ。電力は不要。',
+              'Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.'),
+    '人工空パネル': ('投影面を室内に向けると、角を越えて空がつながる。パネル受電器から1枚20 FE/tを送る。縁に継ぎ足すと向きを引き継ぎ、スニークして置くとクリックした面を向く。空の手で右クリックすると、つながった空を切り替えられる。朝焼けと夕焼けは周囲を照らす。下向きのときは世界の時刻を変えず、選んだ空の時間帯に応じた日照を再現する。',
+               'Face panels into the room to join the sky around corners. Supply 20 FE/t per panel from a Panel Receiver. Extend an edge to match its orientation or sneak to face out from the clicked surface. Right-click with an empty hand to change the connected sky. Dawn and sunset emit light. Downward panels simulate daylight for the selected sky without changing world time.'),
     '組立盤拡張アップグレード': ('精密組立台の右下に装着すると、各マスに同じ材料を複数スタック置ける。重ねられない道具は1個まで。すべての材料枠が64個以下になると取り外せる。',
         'Install in the bottom-right slot of the Precision Assembler to stock multiple stacks of the same part in each cell. Unstackable tools occupy one cell each. Remove the upgrade once every cell holds 64 items or fewer.'),
     '容量アップグレード（Mk1）': ('加工装置の容量専用枠に1個装着すると、蓄電容量が最低1,000,000 FEになる。速度アップグレードと併用でき、受電上限は変えない。取り外し時の余剰電力は保持し、容量内に減るまで受電しない。',
@@ -246,8 +274,8 @@ DESC = {
                       'Shows the outlines of nearby ruin blocks and ores through terrain for 10 seconds. Uses power. '
                       'Sensitivity modules reveal deeper ores.'),
     '慣性スタビライザー': ('半径16の中で、爆発がブロックを壊さなくなる。', 'Stops explosions from breaking blocks within 16 blocks.'),
-    'パネル受電器': ('ケーブルから電力を受け、接しているパネルと、そこから面でつながったパネルすべてへ配る（低重力・高重力パネル、無重力ブロック、作ったレイリー散乱パネル）。電力はためず、つながったパネルが使う分だけを受け取る（電力が届いている間だけ働く）。つながった数がとても多くても重くならない。電力が足りないと、近い順に払える枚数だけ働く。右クリックで働いている枚数と電力を見る。',
-                 'Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.'),
+    'パネル受電器': ('ケーブルから電力を受け、接しているパネルと、そこから面でつながったパネルすべてへ配る（低重力・高重力パネル、無重力ブロック、作ったレイリー散乱パネル、人工空パネル）。電力はためず、つながったパネルが使う分だけを受け取る（電力が届いている間だけ働く）。つながった数がとても多くても重くならない。電力が足りないと、近い順に払える枚数だけ働く。右クリックで働いている枚数と電力を見る。',
+                 'Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks, built Rayleigh sky panels and artificial sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.'),
     '無重力ブロック': ('パネル受電器から電力が届いていると、上の空間（はじめは5ブロック）が無重力になる。そこではジャンプのキーで上へ、スニークで下へ漂い、落下ダメージもない。1つ30 FE/t。高さは無重力コントロールボックスで変えられる。アンドロイドは無重力の中を飛び、上下どこへでも行ける。隣の同じブロックと見た目がつながる。',
                'When powered by a panel receiver, the space above it (5 blocks at first) becomes weightless: hold jump to drift up, sneak to drift down, and there is no fall damage. 30 FE/t each. A zero-gravity control box changes the height. Androids fly inside it and can reach any height. Joins visually with its neighbours.'),
     '無重力コントロールボックス': ('無重力ブロックに付けると、つながった無重力ブロック全体の無重力の高さを変えられる（右クリックで1ブロック上げ、スニークして右クリックで下げる。上限なし）。同じ集まりのボックスは同じ高さを共有し、壊しても高さはアイテムに残る。高さ1ブロックごとに、無重力ブロック1つの電力が1.4倍になる。',
@@ -376,12 +404,12 @@ DESC = {
               "Copies machine side and auto-eject settings, plus the recipe choice between machines of the same type. For a P-Reactor, copies the spin target and feed interval."),
     'ニュートリノ観測所': ('電力で広い範囲を調べ続け、鉱石と遺構を近くの人に見せ続ける。右クリックで表示を切り替える。',
                    'Keeps scanning a wide area and shows ores and ruins to nearby players. Use to toggle.'),
-    'シールド許可証': ('シールド発生塔に入れると、登録した人だけが守りの中で作業できる。アンドロイド組立ステーションに入れると、登録した人もアンドロイドを操作でき、登録していない人はアンドロイドに攻撃される。'
-                'ドローン・ステーションに入れると、登録した人だけが画面を開ける。右クリックで自分を、ほかのプレイヤーに右クリックでその人と自分を登録する。放射冠だけはだれでも壊せる。',
-                'Put it in a shield tower: only registered players may build, break or take items inside. In an Android Assembly Station, '
+    'シールド許可証': ('右クリックで名簿を編集したり、空の許可証にコピーしたりできる。シールド発生塔に入れると、登録した人だけが守りの中で作業できる。'
+                'アンドロイド組立ステーションに入れると、登録した人もアンドロイドを操作でき、登録していない人はアンドロイドに攻撃される。'
+                'ドローン・ステーションに入れると、登録した人だけが画面を開ける。放射冠だけはだれでも壊せる。',
+                'Right-click to edit the player list or copy it to a blank permit. In a shield tower, only registered players may build, break or take items inside. In an Android Assembly Station, '
                 'registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only '
-                'registered players may open its screen. Use to register yourself; '
-                'use on a player to register them and you. Anyone can break the emitter crown.'),
+                'registered players may open its screen. Anyone can break the emitter crown.'),
     'シールド発生塔コア': ('イベントホライズン・シールド発生塔の頭脳。基壇の2段目の手前の中央に置く。', 'The brain of the Event Horizon Shield Tower. Goes in the front middle of the second plinth layer.'),
     'イベントホライズン・シールド発生塔': ('半径32の中を爆発・荒らし・敵の湧きから守る塔。', 'Protects a 32-block radius from explosions, griefing and hostile spawns.'),
     'ワールドライン・アンカー（上位）': ('上位のアンカー。シンギュラリティ・コアを埋め込むと消費なしになる。',
@@ -766,6 +794,20 @@ DESC.update(_BLUEPRINT_DESC)
 
 # 長い説明の要約（説明欄にはこれだけを出し、Shift を押している間は説明の全文と作り方・使い道を出す）。名前: (日本語, 英語)
 SUMMARY = {
+    'カメラ中継器': ('カメラの無線の届く範囲を広げる。', 'Extends the wireless range of cameras.'),
+    '有線映像ケーブル': ('配線でカメラの映像を遠くまで送る。', 'Carries camera feeds over a wired connection.'),
+    '監視サーバー': ('複数のカメラの権限をまとめて設定する。', 'Sets access permissions for multiple cameras.'),
+    '分割監視モニター': ('4台または9台のカメラの映像を並べて映す。', 'Displays four or nine camera feeds at once.'),
+    '携帯監視端末': ('手元で近くのカメラの映像を確認する。', 'View nearby cameras on a handheld screen.'),
+    '動体検知カメラ': ('動きを検知してレッドストーン信号を出す。', 'Emits a redstone signal when it detects movement.'),
+    '監視カメラ': ('壁・天井・床に取り付け、制御盤から向きを変えられる。', 'Mount on a wall, ceiling or floor and aim from a Camera Controller.'),
+    '監視カメラ制御盤': ('隣のモニターに映す監視カメラと向きを選ぶ。', 'Select and aim a Security Camera for the adjacent monitor.'),
+    '監視モニター': ('同じ向きに並べて監視カメラの映像を大画面に映す。', 'Combine monitors into a larger screen for a Security Camera.'),
+    '全天球カメラ': ('人工空パネル用に約220°の範囲を撮影する。', 'Captures a 220° view for Artificial Sky Panels.'),
+    '人工空パネル制御盤': ('全天球カメラの映像を人工空パネルに映す角度を調整する。', 'Adjust the angle of a panoramic view on Artificial Sky Panels.'),
+    '人工空パネル接続ケーブル': ('離れた人工空パネルの空と給電をつなぐ。', 'Links distant sky panels to share the same sky and power supply.'),
+    '防音パネル': ('音源との間に置くと、音量が4分の1になる。', 'Reduces sound passing through it to one quarter volume.'),
+    '人工空パネル': ('天井・壁・床に朝焼け・夕焼け・夜空・宇宙・ブラックホールを映す。', 'Projects dawn, sunset, a night sky, space or a black hole onto ceilings, walls and floors.'),
     '加速器コントローラー': ('リングの内外合わせて1台だけ設置する。', 'Place one per ring, inside or out.'),
     'ストレンジ物質回収機': ('加速器の外周で加工8回ごとにストレンジ物質を1個回収する。', 'Collects one Strange Matter block every 8 accelerator runs.'),
     'ストレンジ物質': ('加速器の回収機やストレンジレットから得られる縮退物質殻の材料。', 'Shell material from a collector or strangelets.'),
@@ -808,8 +850,8 @@ SUMMARY = {
         'Swaps in for a multiblock shell panel to connect cables and pipes.'),
     'ケラウノス放電塔': ('ためた電力で人工の雷を起こし、近くの避雷針へ撃つ。',
         'Stores power and fires artificial lightning at a nearby lightning rod.'),
-    'パネル受電器': ('つながった重力パネル・無重力ブロック・レイリー散乱パネルへ電力を配る。',
-        'Powers every connected gravity panel, zero-gravity block and Rayleigh sky panel.'),
+    'パネル受電器': ('つながった重力パネル・無重力ブロック・レイリー散乱パネル・人工空パネルへ電力を配る。',
+        'Powers every connected gravity panel, zero-gravity block, Rayleigh sky panel and artificial sky panel.'),
     '無重力コントロールボックス': ('つながった無重力ブロックの、無重力の高さを決める。', 'Sets the weightless height of joined zero-gravity blocks.'),
     '時間結晶モジュール': ('時間結晶の振動を封じ込めた部品。', 'A component containing time-crystal oscillations.'),
     '覚醒の記録核': ('封印コンソールで使うと、覚醒したホライズン・ウォーデンと戦える。',

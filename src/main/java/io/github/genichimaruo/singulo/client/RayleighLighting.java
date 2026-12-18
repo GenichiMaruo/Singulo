@@ -32,11 +32,11 @@ public final class RayleighLighting {
     public static int pack(BlockAndTintGetter view, BlockPos pos, int packed) {
         Level level = level(view);
         if (level == null) return packed;
-        int sunlight = RayleighSky.light(level, pos);
-        if (sunlight == 0) return packed;
+        PanelDaylight local = RayleighSky.sample(level, pos);
+        if (local.sky() == 0) return packed;
         var listener = view.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.SKY);
         int natural = listener instanceof RayleighLightListener rayleigh ? rayleigh.nativeLight().getLightValue(pos) : 0;
-        return (packed & 0xFFFF) | natural << 20 | sunlight << 24;
+        return (packed & 0xFFFF) | natural << 20 | local.brightness() << 24;
     }
     /** Preserve an interpolated natural-light coordinate and add the face's artificial contribution. */
     public static int tag(BlockAndTintGetter view, BlockPos pos, int packed) {
