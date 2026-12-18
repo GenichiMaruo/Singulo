@@ -1,0 +1,74 @@
+{
+  "name": {
+    "en_us": "Soundproof Panel",
+    "ja_jp": "防音パネル",
+    "ko_kr": "방음 패널",
+    "zh_cn": "隔音面板",
+    "zh_tw": "隔音面板"
+  },
+  "sounds": {
+    "sealed_container.denied": {
+      "subtitle": "subtitles.singulo.sealed_container.denied",
+      "sounds": [
+        {
+          "name": "singulo:sealed/denied",
+          "attenuation_distance": 12
+        }
+      ]
+    },
+    "sealed_container.insert": {
+      "subtitle": "subtitles.singulo.sealed_container.insert",
+      "sounds": [
+        {
+          "name": "singulo:sealed/insert",
+          "attenuation_distance": 12
+        }
+      ]
+    },
+    "sealed_container.unlock": {
+      "subtitle": "subtitles.singulo.sealed_container.unlock",
+      "sounds": [
+        {
+          "name": "singulo:sealed/unlock",
+          "attenuation_distance": 16
+        }
+      ]
+    },
+    "sealed_container.vent": {
+      "subtitle": "subtitles.singulo.sealed_container.vent",
+      "sounds": [
+        {
+          "name": "singulo:sealed/vent",
+          "attenuation_distance": 16
+        }
+      ]
+    },
+    "sealed_container.open": {
+      "subtitle": "subtitles.singulo.sealed_container.open",
+      "sounds": [
+        {
+          "name": "singulo:sealed/open",
+          "attenuation_distance": 16
+        }
+      ]
+    },
+    "sealed_container.rise": {
+      "subtitle": "subtitles.singulo.sealed_container.rise",
+      "sounds": [
+        {
+          "name": "singulo:sealed/rise",
+          "attenuation_distance": 16
+        }
+      ]
+    },
+    "sealed_container.lock": {
+      "subtitle": "subtitles.singulo.sealed_container.lock",
+      "sounds": [
+        {
+          "name": "singulo:sealed/lock",
+          "attenuation_distance": 16
+        }
+      ]
+    }
+  }
+}

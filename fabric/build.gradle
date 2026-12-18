@@ -47,6 +47,7 @@ tasks.register('stagePortResources', Exec) {
     def script = layout.projectDirectory.file('tools/stage_resources.py')
     inputs.file(layout.projectDirectory.file('tools/ruin_building_data.py'))
     inputs.file(layout.projectDirectory.file('tools/station_module_lang.json'))
+    inputs.file(layout.projectDirectory.file('tools/soundproof_resources.json'))
     inputs.file(script)
     inputs.dir(portResourceRoot)
     inputs.file(layout.projectDirectory.file('../src/main/resources/assets/singulo/sounds/sealed/scan.ogg'))

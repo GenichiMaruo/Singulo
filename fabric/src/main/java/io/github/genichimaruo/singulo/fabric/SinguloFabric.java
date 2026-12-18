@@ -102,6 +102,9 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.DATA_COMPONENT_TYPE, id("mixed_source"),
             net.minecraft.core.component.DataComponentType.<Boolean>builder()
                     .persistent(com.mojang.serialization.Codec.BOOL).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
+    public static final Block SOUNDPROOF_PANEL = Registry.register(BuiltInRegistries.BLOCK, id("soundproof_panel"),
+            new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.WOOL)));
     public static final Block COMPRESSED_BLOCK_1 = Registry.register(BuiltInRegistries.BLOCK, id("compressed_block_1"),
             new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(5.0F, 12.0F)
                     .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
@@ -221,7 +224,7 @@ public final class SinguloFabric implements ModInitializer {
                 new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
