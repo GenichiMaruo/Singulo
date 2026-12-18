@@ -39,11 +39,6 @@ public final class ChargeYield {
         return (float) (harmRadius(pellets) / 2);
     }
 
-    /** 爆発に強いブロック（黒曜石など）まで崩せる半径。ペレットを入れるほど、飲み込んだ穴の外へ届く。 */
-    static double toughRadius(int pellets) {
-        return swallowRadius(pellets) + (blastRadius(pellets) - swallowRadius(pellets)) * 0.7 * fill(pellets);
-    }
-
     /** 地形を飲み込みきるまでの長さ（tick）。範囲が広いほど短いので、吸い込みは一気に激しくなる。 */
     static int swallowTicks(int pellets) {
         return (int) (88 - 44 * fill(pellets));

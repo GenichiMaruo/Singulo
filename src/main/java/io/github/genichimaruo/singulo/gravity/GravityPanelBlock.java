@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -84,8 +85,15 @@ public class GravityPanelBlock extends Block {
     }
 
     @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) PanelTopology.changed(level, pos);
+    }
+
+    @Override
     protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean moving) {
         BlockState newState = level.getBlockState(pos);
+        if (!state.is(newState.getBlock())) PanelTopology.changed(level, pos);
         if (kind == Kind.ZERO && !state.is(newState.getBlock())) {
             ZeroGravity.remove(level, pos);                           // 壊れた無重力ブロックの上は、すぐに重力が戻る
         }

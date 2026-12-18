@@ -1,6 +1,11 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlock;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlock;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu;
@@ -10,10 +15,13 @@ import io.github.genichimaruo.singulo.reactor.EventHorizonTargets;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.BombDeflector;
+import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -37,12 +45,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /** 設置型ブラックホール爆弾: 威力、秒読み、中身の持ち運び、消去、ボスの打ち返し。 */
 @GameTestHolder(Singulo.MODID)
@@ -305,17 +317,27 @@ public final class BlackHoleChargeGameTests {
 
     /**
      * 開くと、範囲のものを無敵のものや死を防ぐものまで残さず消し、地形を飲み込む。閉じたあとの爆発は、飲み込む半径の外の地形まで崩す。
-     * 中身を持つ箱は残り、ブロックは落ちない。
+     * 収納と機械も中身ごと消える。岩盤と封じられた耐圧殻は残る。
      */
     @GameTest(template = "huge", batch = "black_hole_charge_erase", timeoutTicks = MicroBlackHole.LIFE + 80)
     public static void blackHoleChargeErasesEverything(GameTestHelper helper) {
         var level = helper.getLevel();
         clearBosses(helper);
         BlockPos wall = AT.north(2), outer = AT.east(5), chest = AT.south(3);
+        BlockPos outerChest = AT.north(5), machine = AT.south(5), obsidian = AT.west(5);
+        BlockPos bedrock = AT.west(2), hull = AT.east(2), beacon = AT.west(3);
         helper.setBlock(wall, Blocks.OBSIDIAN);
         helper.setBlock(outer, Blocks.STONE);
-        helper.setBlock(chest, Blocks.CHEST);
-        helper.getBlockEntity(chest, ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        helper.setBlock(obsidian, Blocks.OBSIDIAN);
+        helper.setBlock(bedrock, Blocks.BEDROCK);
+        helper.setBlock(hull, SinguloBlocks.PRESSURE_HULL.get().defaultBlockState().setValue(PressureHullBlock.SEALED, true));
+        helper.setBlock(beacon, SinguloBlocks.LURE_BEACON.get().defaultBlockState().setValue(AbstractMachineBlock.LIT, true));
+        helper.setBlock(machine, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        helper.getBlockEntity(machine, MachineBlockEntity.class).assemblyGrid().setStackInSlot(0, new ItemStack(Items.EMERALD));
+        for (BlockPos pos : List.of(chest, outerChest)) {
+            helper.setBlock(pos, Blocks.CHEST);
+            helper.getBlockEntity(pos, ChestBlockEntity.class).setItem(0, new ItemStack(Items.EMERALD, 3));
+        }
         helper.setBlock(new BlockPos(2, 1, 7), Blocks.STONE);
 
         var immortal = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 7));
@@ -337,18 +359,71 @@ public final class BlackHoleChargeGameTests {
         List<Entity> prey = List.of(immortal, totem, stand, item, frame);
 
         place(helper, AT, 0, 0).arm();
+        // 落ちた直後に吸い込まれたり、テストの範囲より下へ落ちたりしても見逃さない。
+        helper.onEachTick(() -> helper.assertTrue(helper.getEntities(EntityType.ITEM).stream().noneMatch(e -> e.getItem().is(Items.EMERALD)),
+                "チェストか精密組立台の中身が落ちた"));
         helper.runAtTickTime(5, () -> {
             helper.assertBlockPresent(Blocks.AIR, AT);
             helper.assertValueEqual(holes(helper, 1).size(), 1, "開いたブラックホールの数");
         });
+        helper.runAtTickTime(MicroBlackHole.LIFE - 10, () -> {
+            helper.assertBlockPresent(Blocks.AIR, chest);
+            helper.assertBlockPresent(Blocks.CHEST, outerChest);
+            helper.assertValueEqual(((ChestBlockEntity) helper.getBlockEntity(outerChest, net.minecraft.world.level.block.entity.BlockEntity.class)).getItem(0).getCount(), 3, "外側の箱の中身");
+        });
         helper.runAtTickTime(MicroBlackHole.LIFE + 45, () -> {
             for (Entity e : prey) helper.assertTrue(e.isRemoved(), "消えずに残った: " + e);
-            helper.assertBlockPresent(Blocks.AIR, wall);
-            helper.assertBlockPresent(Blocks.AIR, outer);
-            helper.assertBlockPresent(Blocks.CHEST, chest);
-            helper.assertValueEqual(helper.getBlockEntity(chest, ChestBlockEntity.class).getItem(0).getCount(), 3, "残った箱の中身");
+            for (BlockPos pos : List.of(wall, outer, chest, outerChest, machine, obsidian)) {
+                helper.assertBlockPresent(Blocks.AIR, pos);
+                helper.assertTrue(level.getBlockEntity(helper.absolutePos(pos)) == null, "ブロックエンティティが残った: " + pos);
+            }
+            helper.assertBlockPresent(Blocks.BEDROCK, bedrock);
+            helper.assertTrue(PressureHullBlock.isSealed(helper.getBlockState(hull)), "封じられた耐圧殻が壊れた");
+            helper.assertBlockPresent(SinguloBlocks.LURE_BEACON.get(), beacon);
             helper.assertTrue(helper.getEntities(EntityType.ITEM).equals(List.of(reward)), "ボスの報酬を失ったか、余分なアイテムが落ちた");
             helper.assertTrue(holes(helper, 60).isEmpty(), "ブラックホールが閉じない");
+            helper.succeed();
+        });
+    }
+
+    /** 爆発の外縁で隣の更新が起きても、外れた装置や中身を落とさない。保護されたカメラは支えごと残す。 */
+    @GameTest(template = "huge", batch = "black_hole_charge_attached", timeoutTicks = MicroBlackHole.LIFE + 80)
+    public static void blackHoleChargeKeepsProtectedAttachmentsAndErasesTheRest(GameTestHelper helper) {
+        clearBosses(helper);
+        // 中心から√17と√26。必ず飲み込む範囲の外、爆発の範囲内になり、近い側が先に崩れる。
+        var support = AT.east(4).below();
+        var guarded = AT.west(4).below();
+        var camera = SinguloBlocks.SECURITY_CAMERA.get().defaultBlockState();
+        helper.setBlock(support.below(), Blocks.BEDROCK);
+        helper.setBlock(support, Blocks.STONE);
+        helper.setBlock(support.east(), camera.setValue(BlockStateProperties.FACING, Direction.EAST));
+        helper.setBlock(guarded, Blocks.STONE);
+        helper.setBlock(guarded.west(), camera.setValue(BlockStateProperties.FACING, Direction.WEST));
+        var protectedCamera = helper.absolutePos(guarded.west());
+        var sand = AT.north(4).above();
+        helper.setBlock(sand.below(), Blocks.BEDROCK);
+        helper.setBlock(sand, Blocks.SAND);
+        helper.setBlock(sand.above(), Blocks.CACTUS);
+        Consumer<ExplosionEvent.Detonate> protect = event -> {
+            if (event.getLevel() == helper.getLevel()) event.getAffectedBlocks().remove(protectedCamera);
+        };
+        NeoForge.EVENT_BUS.addListener(protect);
+        TestScope.of(helper).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
+
+        var upper = AT.east().below(4);
+        var terminal = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState();
+        helper.setBlock(upper.west(), Blocks.BEDROCK);
+        helper.setBlock(upper.below(), terminal);
+        helper.setBlock(upper, terminal.setValue(FactoryControllerBlock.HALF, DoubleBlockHalf.UPPER));
+        FactoryControllerBlockEntity controller = helper.getBlockEntity(upper.below(), FactoryControllerBlockEntity.class);
+        controller.items().setStackInSlot(FactoryControllerBlockEntity.SLOT_PROGRAM, new ItemStack(SinguloItems.PROGRAM_CARD.get()));
+
+        place(helper, AT, 0, 0).arm();
+        helper.onEachTick(() -> helper.assertTrue(helper.getEntities(EntityType.ITEM).isEmpty(), "カメラ、制御ターミナルや中身、サボテンが落ちた"));
+        helper.runAtTickTime(MicroBlackHole.LIFE + 45, () -> {
+            for (BlockPos pos : List.of(support, support.east(), upper, upper.below(), sand, sand.above())) helper.assertBlockPresent(Blocks.AIR, pos);
+            helper.assertBlockPresent(Blocks.STONE, guarded);
+            helper.assertBlockPresent(SinguloBlocks.SECURITY_CAMERA.get(), guarded.west());
             helper.succeed();
         });
     }

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.item;
 
+import com.google.common.hash.Hashing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -22,11 +24,7 @@ import net.minecraft.world.level.Level;
 /**
  * シールド許可証。イベントホライズン・シールド発生塔の許可証スロットに入れると、守りの中で設置・破壊・物の取り出しができるのは
  * 登録された人だけになる（放射冠だけは誰でも壊せる）。
- * <ul>
- * <li>右クリック: 自分を登録する。</li>
- * <li>ほかのプレイヤーに右クリック: その人と自分を登録する（登録した人は必ず入る。締め出されないように）。</li>
- * <li>スニークして右クリック: 登録を自分だけにする。</li>
- * </ul>
+ * 右クリックで名簿の編集画面を開く。保存するまでは元の名簿を変更しない。
  */
 public class ShieldPermitItem extends SinguloItem {
     private static final String KEY = "permit_members";
@@ -66,7 +64,26 @@ public class ShieldPermitItem extends SinguloItem {
         return false;
     }
 
-    private static void write(ItemStack stack, List<Member> members) {
+    /** 通常の持ち物とオフハンドだけを選べる。防具や開いているチェストの番号は受け付けない。 */
+    public static ItemStack slot(Player player, int index) {
+        if (index < 0 || index >= Inventory.INVENTORY_SIZE && index != Inventory.SLOT_OFFHAND) return ItemStack.EMPTY;
+        ItemStack stack = player.getInventory().getItem(index);
+        return stack.getCount() == 1 && stack.getItem() instanceof ShieldPermitItem ? stack : ItemStack.EMPTY;
+    }
+
+    /** 選択後に別の名簿・別名の許可証に入れ替わった場合は、再選択まで保存しない。 */
+    public static long fingerprint(ItemStack stack) {
+        var hash = Hashing.sha256().newHasher();
+        var name = stack.get(DataComponents.CUSTOM_NAME);
+        if (name != null) hash.putUnencodedChars(name.getString());
+        for (Member member : members(stack)) {
+            hash.putLong(member.id().getMostSignificantBits()).putLong(member.id().getLeastSignificantBits());
+            hash.putInt(member.name().length()).putUnencodedChars(member.name());
+        }
+        return hash.hash().asLong();
+    }
+
+    static void write(ItemStack stack, List<Member> members) {
         ListTag list = new ListTag();
         for (Member m : members) {
             CompoundTag t = new CompoundTag();
@@ -94,33 +111,25 @@ public class ShieldPermitItem extends SinguloItem {
     }
 
     @Override
+    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level,
+                                      net.minecraft.core.BlockPos pos, Player player) {
+        return player.getMainHandItem().isEmpty()
+                && level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.camera.CameraSettingsBlockEntity;
+    }
+
+    @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!level.isClientSide()) {
-            if (player.isSecondaryUseActive()) {
-                write(stack, List.of(new Member(player.getUUID(), player.getGameProfile().name())));
-                player.sendOverlayMessage(Component.translatable("item.singulo.shield_permit.reset", player.getName()));
-            } else {
-                boolean added = add(stack, player);
-                player.sendOverlayMessage(Component.translatable(added ? "item.singulo.shield_permit.added"
-                        : "item.singulo.shield_permit.already", player.getName(), members(stack).size()));
-            }
+        if (level.isClientSide() && !player.isSpectator()) {
+            io.github.genichimaruo.singulo.client.ShieldPermitScreen.open(hand, null);
         }
-        return io.github.genichimaruo.singulo.compat.Interactions.sidedSuccess(stack, level.isClientSide());
+        return io.github.genichimaruo.singulo.compat.Interactions.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof Player other)) {
-            return InteractionResult.PASS;
-        }
-        if (!player.level().isClientSide()) {
-            // 手に持っている許可証そのものを書き換える（引数の stack は写しのことがある）
-            ItemStack held = player.getItemInHand(hand);
-            add(held, other);
-            add(held, player);
-            player.sendOverlayMessage(Component.translatable("item.singulo.shield_permit.added", other.getName(),
-                    members(held).size()));
+        if (!(target instanceof Player other)) return InteractionResult.PASS;
+        if (player.level().isClientSide() && !player.isSpectator()) {
+            io.github.genichimaruo.singulo.client.ShieldPermitScreen.open(hand, other);
         }
         return io.github.genichimaruo.singulo.compat.Interactions.sidedSuccess(player.level().isClientSide());
     }
@@ -141,5 +150,6 @@ public class ShieldPermitItem extends SinguloItem {
             }
         }
         tooltip.add(Component.translatable("item.singulo.shield_permit.hint").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.singulo.shield_permit.copy_hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

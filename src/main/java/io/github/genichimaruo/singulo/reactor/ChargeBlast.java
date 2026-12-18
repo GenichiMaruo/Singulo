@@ -1,12 +1,16 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.construction.LostSupport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +22,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
@@ -25,22 +32,23 @@ import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
  * 設置型ブラックホール爆弾が地形を取り除くところ。閉じたあとの爆発は、ダメージを一度に与え、地形は衝撃波を追うように内側から崩す。
- * 崩したブロックは落とさない。中身を持つブロックと壊せないブロックは残す（飲み込むときと同じ）。
+ * 飲み込むときも崩すときも、プレイヤーが壊せるブロックは収納や機械も中身ごと消す。
  * ペレットが多いと数十万ブロックになるので、1 tick に使う時間に上限を付け、残りは次の tick へ回す。
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = "singulo")
 public final class ChargeBlast {
-    /** 爆発への強さがこれより大きいブロックには、届く距離が短くなる（エンドストーンが 9、黒曜石が 1200）。 */
-    private static final float TOUGH = 12;
     /** 崩す爆発が、1 tick に使ってよい時間（ナノ秒）。 */
     private static final long BUDGET = 18_000_000;
     /** 取り除く順を決める、中心からの距離の刻み（ブロック）。 */
@@ -79,12 +87,32 @@ public final class ChargeBlast {
 
     private ChargeBlast() {}
 
-    interface Reach {
-        boolean takes(BlockPos pos, BlockState state, double distance);
-    }
-
     interface Taken {
         void accept(BlockPos pos, BlockState state);
+    }
+
+    private record Removal(ServerLevel level, BlockPos pos, boolean ejectsAbove, Set<BlockPos> attached) {}
+    private static final ThreadLocal<Removal> REMOVING = new ThreadLocal<>();
+
+    /** UPDATE_SUPPRESS_DROPS でも、チェストなどは onRemove で直接中身を落とす。機械の後始末は通常通り行わせる。 */
+    private static boolean erase(ServerLevel level, BlockPos pos, BlockState state, int flags, Set<BlockPos> attached) {
+        if (!state.hasBlockEntity() && attached.isEmpty()) return level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
+        REMOVING.set(new Removal(level, pos, state.is(Blocks.LECTERN) || state.is(Blocks.JUKEBOX), attached));
+        try {
+            return level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags);
+        } finally {
+            REMOVING.remove();
+        }
+    }
+
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        Entity entity = event.getEntity();
+        if (!(entity instanceof ItemEntity || entity instanceof ExperienceOrb) || event.loadedFromDisk()) return;
+        Removal removal = REMOVING.get();
+        if (removal == null || removal.level != event.getLevel() || EventHorizonTargets.protectedLoot(entity)) return;
+        // 書見台やジュークボックスは中身を真上に出す。
+        BlockPos at = entity.blockPosition();
+        if (at.equals(removal.pos) || removal.ejectsAbove && at.equals(removal.pos.above()) || removal.attached.contains(at)) event.setCanceled(true);
     }
 
     /** 内側から順に取り除くブロックの列。 */
@@ -108,25 +136,49 @@ public final class ChargeBlast {
         /** 残るブロックに接していて、まわりへ知らせる必要があるか。 */
         private boolean edge(BlockPos pos) {
             for (Direction side : Direction.values()) {
-                if (!all.contains(BlockPos.offset(pos.asLong(), side)) && !level.getBlockState(pos.relative(side)).isAir()) return true;
+                BlockPos next = pos.relative(side);
+                if (!all.contains(next.asLong()) && level.isLoaded(next) && !level.getBlockState(next).isAir()) return true;
             }
             return false;
+        }
+
+        private boolean canRemove(Player player, BlockPos pos, BlockState state) {
+            return !state.isAir() && state.getDestroyProgress(player, level, pos) > 0
+                    && !ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4);
         }
 
         /** count 個まで進む。deadline（System.nanoTime）を過ぎたら、そこで切り上げる。 */
         void advance(int count, long deadline, Taken taken) {
             int until = (int) Math.min(blocks.size(), (long) done + count);
+            var player = FakePlayerFactory.getMinecraft(level);
             while (done < until) {
                 if (done % 64 == 0 && System.nanoTime() > deadline) return;
                 BlockPos pos = BlockPos.of(blocks.getLong(done++));
                 if (!level.isLoaded(pos)) continue;
                 BlockState state = level.getBlockState(pos);
-                // A tower may have been activated since this block was added to the wave.
-                if (!EventHorizonTargets.edibleBlock(level, pos, state, true)
-                        || ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)) continue;
-                int flags = edge(pos) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), flags | Block.UPDATE_SUPPRESS_DROPS);
+                // 調査後に変わったブロックや稼働中の設備も、取り除く直前の状態で採掘できるか確かめる。
+                if (!canRemove(player, pos, state)) continue;
+                int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+                Map<BlockPos, BlockState> falling = Map.of();
+                if (edge(pos)) {
+                    // 外縁では隣の更新でカメラや装置の片割れも外れる。爆発の対象外なら支えごと残す。
+                    falling = LostSupport.of(level, pos, (at, other) -> other.getBlock() instanceof LiquidBlock,
+                            (at, other) -> all.contains(at.asLong()) && canRemove(player, at, other));
+                    if (falling == null) continue;
+                    flags = Block.UPDATE_ALL;
+                }
+                if (!erase(level, pos, state, flags | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) continue;
                 taken.accept(pos, state);
+                // サボテンなど、支えが消えた次の tick に壊れるものも、アイテム化する前に取り除く。
+                for (var entry : falling.entrySet()) {
+                    var at = entry.getKey();
+                    var other = entry.getValue();
+                    if (level.isLoaded(at) && level.getBlockState(at) == other && !other.canSurvive(level, at)
+                            && canRemove(player, at, other)
+                            && erase(level, at, other, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) {
+                        taken.accept(at, other);
+                    }
+                }
             }
         }
 
@@ -149,7 +201,7 @@ public final class ChargeBlast {
     /**
      * 半径 radius の中で変えてよいブロックを、近い順に集める。シールドの中と、ほかの Mod が爆発から守る場所は含めない。
      */
-    static Wave claim(ServerLevel level, Vec3 c, double radius, Reach reach) {
+    static Wave claim(ServerLevel level, Vec3 c, double radius) {
         List<List<BlockPos>> shells = new ArrayList<>();
         for (int i = 0; i <= radius / SHELL; i++) shells.add(new ArrayList<>());
         BlockPos lo = BlockPos.containing(c.add(-radius, -radius, -radius)), hi = BlockPos.containing(c.add(radius, radius, radius));
@@ -161,7 +213,7 @@ public final class ChargeBlast {
                 LevelChunk chunk = level.getChunk(cx, cz);
                 for (int sy = bottom; sy <= top; sy++) {
                     LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
-                    if (!section.hasOnlyAir()) scan(section, new BlockPos(cx << 4, sy << 4, cz << 4), lo, hi, c, radius, reach, shells);
+                    if (!section.hasOnlyAir()) scan(level, section, new BlockPos(cx << 4, sy << 4, cz << 4), lo, hi, c, radius, shells);
                 }
             }
         }
@@ -175,7 +227,7 @@ public final class ChargeBlast {
         return new Wave(level, found);
     }
 
-    private static void scan(LevelChunkSection section, BlockPos corner, BlockPos lo, BlockPos hi, Vec3 c, double radius, Reach reach, List<List<BlockPos>> shells) {
+    private static void scan(ServerLevel level, LevelChunkSection section, BlockPos corner, BlockPos lo, BlockPos hi, Vec3 c, double radius, List<List<BlockPos>> shells) {
         for (BlockPos p : BlockPos.betweenClosed(Math.max(lo.getX(), corner.getX()), Math.max(lo.getY(), corner.getY()), Math.max(lo.getZ(), corner.getZ()),
                 Math.min(hi.getX(), corner.getX() + 15), Math.min(hi.getY(), corner.getY() + 15), Math.min(hi.getZ(), corner.getZ() + 15))) {
             BlockState state = section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
@@ -183,7 +235,9 @@ public final class ChargeBlast {
             double distance = Math.sqrt(p.distToCenterSqr(c));
             if (distance > radius) continue;
             distance *= 1 + 0.12 * (Mth.murmurHash3Mixer(p.hashCode()) & 0xFF) / 255.0;       // 縁をでこぼこにする
-            if (distance <= radius && reach.takes(p, state, distance)) shells.get((int) (distance / SHELL)).add(p.immutable());
+            if (distance <= radius && state.getDestroySpeed(level, p) >= 0 && !PressureHullBlock.isSealed(state)) {
+                shells.get((int) (distance / SHELL)).add(p.immutable());
+            }
         }
     }
 
@@ -191,10 +245,7 @@ public final class ChargeBlast {
         level.explode(null, null, HARM_ONLY, c.x, c.y, c.z, ChargeYield.blastPower(pellets), false, Level.ExplosionInteraction.NONE);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS, 8.0F, 0.5F);
         keepLoaded(level, c, pellets);
-        double tough = ChargeYield.toughRadius(pellets);
-        Wave wave = claim(level, c, ChargeYield.blastRadius(pellets), (pos, state, distance) ->
-                EventHorizonTargets.edibleBlock(level, pos, state, true)
-                        && (distance <= tough || state.getBlock().getExplosionResistance() <= TOUGH));
+        Wave wave = claim(level, c, ChargeYield.blastRadius(pellets));
         if (wave.size() > 0) {
             BLASTS.add(new Blast(wave, Mth.positiveCeilDiv(wave.size(), ChargeYield.blastTicks(pellets))));
         }

@@ -2945,7 +2945,8 @@ def item_texture(iid, stage):
 
 # 断面（ケーブルの軸に直交する面の長方形の集まり、0〜16 の座標）。上位ほど凹凸のある断面になる
 # 断面は中心に置いた正方形の一辺（偶数）。Java の CableProfile と同じ値
-CABLE_WIDTHS = {'copper_wire': 4, 'superconducting_cable': 4, 'topological_wire': 6, 'horizon_bus': 8}
+CABLE_WIDTHS = {'copper_wire': 4, 'superconducting_cable': 4, 'topological_wire': 6, 'horizon_bus': 8,
+                'sky_panel_cable': 4, 'video_cable': 4}
 
 
 def cable_bands(iid, core, on, glow):
@@ -2957,6 +2958,10 @@ def cable_bands(iid, core, on, glow):
         return [c, darken(c, 0.22)]                                   # 銅むき出しの1本（縁は少し酸化した色）
     if iid == 'superconducting_cable':
         return [c, darken(jacket, 0.15)]                              # 芯と白い被覆
+    if iid == 'sky_panel_cable':
+        return [c, (46, 47, 94)]                                     # 空色の芯と濃い藍色の被覆
+    if iid == 'video_cable':
+        return [c, (40, 44, 52)]                                     # 監視機器の琥珀色の芯と黒い被覆
     if iid == 'topological_wire':
         return [c, lighten(c, 0.45) if on else mix(c, jacket, 0.5), darken(jacket, 0.18)]   # 芯・リブ・被覆
     return ([c, (40, 40, 50), lighten(jacket, 0.05)][:half - 1]

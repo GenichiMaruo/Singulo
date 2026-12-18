@@ -6,6 +6,14 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.block.MixedGlassSlab;
 import io.github.genichimaruo.singulo.cable.CableBlock;
+import io.github.genichimaruo.singulo.camera.CameraBlock;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlock;
+import io.github.genichimaruo.singulo.camera.CameraMonitorBlock;
+import io.github.genichimaruo.singulo.camera.CameraRepeaterBlock;
+import io.github.genichimaruo.singulo.camera.MotionCameraBlock;
+import io.github.genichimaruo.singulo.camera.SplitMonitorBlock;
+import io.github.genichimaruo.singulo.camera.SurveillanceServerBlock;
+import io.github.genichimaruo.singulo.camera.VideoCableBlock;
 import io.github.genichimaruo.singulo.generated.GeneratedContent;
 import io.github.genichimaruo.singulo.generated.GeneratedContent.BlockDef;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
@@ -757,6 +765,34 @@ public final class SinguloBlocks {
             "lab_rayleigh_panel", registryId -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).noLootTable(), true));
     public static final DeferredBlock<io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock> RAYLEIGH_PANEL = BLOCKS.register(
             "rayleigh_panel", registryId -> new io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock(rayleigh().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)), false));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock> ARTIFICIAL_SKY_PANEL = BLOCKS.register(
+            "artificial_sky_panel", registryId -> new io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock(rayleigh().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<io.github.genichimaruo.singulo.gravity.SkyPanelCableBlock> SKY_PANEL_CABLE = BLOCKS.register(
+            "sky_panel_cable", registryId -> new io.github.genichimaruo.singulo.gravity.SkyPanelCableBlock(
+                    cableProperties(SoundType.COPPER).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).mapColor(MapColor.COLOR_LIGHT_BLUE)));
+    public static final DeferredBlock<Block> SOUNDPROOF_PANEL = BLOCKS.register("soundproof_panel",
+            registryId -> new Block(BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.WOOL)));
+    public static final DeferredBlock<CameraBlock> SECURITY_CAMERA = BLOCKS.register("security_camera",
+            registryId -> new CameraBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).noOcclusion(), false));
+    public static final DeferredBlock<CameraBlock> PANORAMIC_CAMERA = BLOCKS.register("panoramic_camera",
+            registryId -> new CameraBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).noOcclusion(), true));
+    public static final DeferredBlock<CameraControllerBlock> CAMERA_CONTROLLER = BLOCKS.register("camera_controller",
+            registryId -> new CameraControllerBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)), false));
+    public static final DeferredBlock<CameraControllerBlock> SKY_PANEL_CONTROLLER = BLOCKS.register("sky_panel_controller",
+            registryId -> new CameraControllerBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)), true));
+    public static final DeferredBlock<CameraMonitorBlock> CAMERA_MONITOR = BLOCKS.register("camera_monitor",
+            registryId -> new CameraMonitorBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<MotionCameraBlock> MOTION_CAMERA = BLOCKS.register("motion_camera",
+            registryId -> new MotionCameraBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).noOcclusion()));
+    public static final DeferredBlock<SplitMonitorBlock> SPLIT_MONITOR = BLOCKS.register("split_monitor",
+            registryId -> new SplitMonitorBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<CameraRepeaterBlock> CAMERA_REPEATER = BLOCKS.register("camera_repeater",
+            registryId -> new CameraRepeaterBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
+    public static final DeferredBlock<VideoCableBlock> VIDEO_CABLE = BLOCKS.register("video_cable",
+            registryId -> new VideoCableBlock(cableProperties(SoundType.COPPER).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId)).mapColor(MapColor.COLOR_BLUE)));
+    public static final DeferredBlock<SurveillanceServerBlock> SURVEILLANCE_SERVER = BLOCKS.register("surveillance_server",
+            registryId -> new SurveillanceServerBlock(partProperties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, registryId))));
 
     private static BlockBehaviour.Properties rayleigh() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0F, 9.0F).requiresCorrectToolForDrops()

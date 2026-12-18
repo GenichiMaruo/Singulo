@@ -15,6 +15,15 @@ final class TestBuild {
     /** 設計図どおりに建てる（controllerRel はコントローラの相対位置、back は奥の向き）。 */
     static void build(GameTestHelper helper, Blueprints.Kind kind, BlockPos controllerRel, Direction back, int size) {
         BlockPos c = helper.absolutePos(controllerRel);
+        if (kind == Blueprints.Kind.SHIELD_TOWER) {
+            // Vanilla leaves previous batch structures in this world. Retire the fixture on success or failure
+            // so its protection cannot reach a different test placed on the nearby structure grid.
+            var level = helper.getLevel();
+            io.github.genichimaruo.singulo.test.harness.TestScope.of(helper).defer(() -> {
+                if (level.getBlockEntity(c) instanceof io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity)
+                    level.removeBlock(c, false);
+            });
+        }
         for (var e : Blueprints.layout(kind, c, back, size).entrySet()) {
             helper.getLevel().setBlockAndUpdate(e.getKey(), e.getValue());
         }

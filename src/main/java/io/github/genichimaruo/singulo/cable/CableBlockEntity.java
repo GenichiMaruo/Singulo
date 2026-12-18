@@ -8,12 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
@@ -22,7 +18,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * 実際に電力が通っているあいだは、通った面（入ってきた面と出ていった面）と量をクライアントへ送る（光り方に使う）。
  * 通電表示はネットワークがまとめて更新する。切断は周期を待たず、クライアント側でも直ちに消す。
  */
-public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity implements ConduitCover.Holder {
+public class CableBlockEntity extends CoveredConduitBlockEntity {
     static final int WINDOW = 10;
 
     @Nullable
@@ -98,19 +94,13 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
+        CompoundTag tag = super.getUpdateTag(registries);
         tag.putLong("Flow", shownFlow);
         tag.putLong("FlowGeneration", shownGeneration);
         tag.putInt("In", shownIn);
         tag.putInt("Out", shownOut);
         tag.putInt("Dist", shownDist);
-        ConduitCover.save(tag, coverState);
         return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -124,52 +114,13 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
         shownIn = tag.getIntOr("In", 0);
         shownOut = tag.getIntOr("Out", 0);
         shownDist = tag.getIntOr("Dist", 0);
-        loadCover(tag, registries);
-    }
-
-    // ------------------------------------------------------------------ カバー（{@link ConduitCover}）
-
-    /** カバーにはめ込んだブロック（向きを含む状態。なければ null）。 */
-    @Nullable
-    private BlockState coverState;
-
-    @Override
-    @Nullable
-    public BlockState coverState() {
-        return coverState;
-    }
-
-    @Override
-    public void setCoverState(@Nullable BlockState state) {
-        coverState = state;
-        setChanged();
-        ConduitCover.updateLight(level, worldPosition, state);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (pendingPower > 0) tag.putLong("pending_power", pendingPower);
-        ConduitCover.save(tag, coverState);
     }
-
-    /** 読んだカバーが変わっていれば、クライアントでは見た目を描き直す。 */
-    private void loadCover(CompoundTag tag, HolderLookup.Provider registries) {
-        BlockState before = coverState;
-        coverState = ConduitCover.load(tag, registries);
-        if (before != coverState && level != null && level.isClientSide()) {
-            ConduitCover.updateLight(level, worldPosition, coverState);
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
-    }
-
-    @Override
-    public net.neoforged.neoforge.model.data.ModelData getModelData() {
-        return coverState == null ? net.neoforged.neoforge.model.data.ModelData.EMPTY
-                : net.neoforged.neoforge.model.data.ModelData.builder().with(ConduitCover.MODEL_STATE, coverState).build();
-    }
-
 
     // ------------------------------------------------------------------ ネットワーク
 
@@ -261,10 +212,6 @@ public class CableBlockEntity extends io.github.genichimaruo.singulo.compat.Lega
     @Override
     public void onLoad() {
         super.onLoad();
-        // 光るブロックの明るさを書き直す（0.23.0 より前にはめ込んだ物も光るように）
-        if (coverState != null) {
-            ConduitCover.updateLight(level, worldPosition, coverState);
-        }
         if (level != null && !level.isClientSide()) {
             if (pendingPower > 0) RETRY.add(this);
             invalidateNetwork();

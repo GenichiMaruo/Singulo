@@ -2,8 +2,8 @@ package io.github.genichimaruo.singulo.ruin.lab;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -13,23 +13,26 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class RayleighPanelBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity {
     public RayleighPanelBlockEntity(BlockPos pos, BlockState state) {
-        super(SinguloBlockEntities.RAYLEIGH_PANEL.get(), pos, state);
+        this(SinguloBlockEntities.RAYLEIGH_PANEL.get(), pos, state);
+    }
+
+    protected RayleighPanelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override
     public void setBlockState(BlockState state) {
         boolean changed = getBlockState() != state;
         super.setBlockState(state);
-        if (changed && level != null) RayleighSky.changed(level, worldPosition);
+        if (changed && level != null) RayleighSky.update(level, worldPosition, state);
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
         if (level != null) {
-            RayleighSky.register(level, worldPosition);
-            // Existing saves can contain the old panel's BLOCK=15 data. Remove that obsolete
-            // source as well as registering the new artificial sky; the light engine propagates it.
+            RayleighSky.update(level, worldPosition, getBlockState());
+            // Reconcile saved block light with the current emission of both kinds of panel.
             level.getLightEngine().checkBlock(worldPosition);
         }
     }

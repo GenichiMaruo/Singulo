@@ -1,15 +1,18 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.block.GlassJoin;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
+import net.minecraft.world.level.block.state.properties.WallSide;
 
 /** 0.23.0: この作品のガラス（アンドロイド用を除く）は、種類が違っても接する面を描かない。 */
 @GameTestHolder(Singulo.MODID)
@@ -19,6 +22,25 @@ public final class GlassFamilyGameTests {
 
     private static BlockState slab(String id, SlabType type) {
         return SinguloBlocks.VARIANTS.get(id).get().defaultBlockState().setValue(SlabBlock.TYPE, type);
+    }
+
+    @GameTest(template = "empty")
+    public static void glassWallsKeepThePanelSurfaceIntact(GameTestHelper h) {
+        for (String id : new String[]{"white_glass_panel", "black_reinforced_glass", "collapsar_reinforced_glass",
+                "android_gate_glass", "android_barrier_glass"}) {
+            var wall = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get(id + "_wall").get();
+            BlockState panel = wall.base().defaultBlockState();
+            BlockState post = wall.defaultBlockState().setValue(WallBlock.UP, true);
+            BlockState rail = post.setValue(WallBlock.UP, false).setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST_WALL, WallSide.LOW)
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST_WALL, WallSide.LOW);
+            for (BlockState shape : new BlockState[]{post, rail, rail.setValue(WallBlock.UP, true)}) {
+                h.assertTrue(GlassJoin.grid(shape).filledAt(0.5, 0.01, 0.5), id + " の塀の底がない");
+                h.assertTrue(GlassJoin.filledOctants(shape) == 0, id + " の塀がガラス上面の一部を消した");
+                h.assertFalse(panel.skipRendering(shape, Direction.UP), id + " のガラス上面が消えた");
+                h.assertTrue(shape.skipRendering(panel, Direction.DOWN), id + " の塀の底がガラス上面と重なる");
+            }
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

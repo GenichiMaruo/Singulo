@@ -44,6 +44,7 @@ public final class SinguloClient {
         modBus.addListener(GravitationalLensing::registerShaders);
         modBus.addListener(JetForgeRenderTypes::registerPipelines);
         modBus.addListener(EffectRenderTypes::register);
+        modBus.addListener(CameraAtlas::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
@@ -55,6 +56,7 @@ public final class SinguloClient {
         modBus.addListener(DefenseDeviceRenderer::registerModels);
         modBus.addListener(GravityWellTrapRenderer::registerModels);
         modBus.addListener(BlackHoleChargeRenderer::registerModels);
+        modBus.addListener(CameraHeadRenderer::registerModels);
         modBus.addListener(CoverModel::wrap);
         modBus.addListener(GlassJoinModel::wrap);     // ガラスの階段に接するガラスの面
         modBus.addListener(GlassWallModel::registerModels);
@@ -69,6 +71,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloKeys::register);
         NeoForge.EVENT_BUS.addListener(SinguloClient::onTooltip);
         NeoForge.EVENT_BUS.addListener(ClientRecipes::receive);
+        NeoForge.EVENT_BUS.addListener(CameraFeeds::beforeFrame);
         NeoForge.EVENT_BUS.addListener(SinguloClient::sizeTooltip);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel e) -> GravitationalLensing.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterSky e) -> GlowDepth.onRenderStage(e));
@@ -212,6 +215,14 @@ public final class SinguloClient {
                 FluidPipeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.RAYLEIGH_PANEL.get(),
                 RayleighPanelRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ARTIFICIAL_SKY_PANEL.get(),
+                ArtificialSkyPanelRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SECURITY_CAMERA.get(),
+                CameraHeadRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.CAMERA_MONITOR.get(),
+                CameraMonitorRenderer::new);
+        event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SPLIT_MONITOR.get(),
+                SplitMonitorRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.KERAUNOS_TOWER.get(),
                 KeraunosTowerRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SEALED_CONTAINER.get(),

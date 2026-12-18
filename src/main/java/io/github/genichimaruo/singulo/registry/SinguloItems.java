@@ -61,6 +61,8 @@ public final class SinguloItems {
             "settings_card", registryId -> new io.github.genichimaruo.singulo.item.SettingsCardItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.item.ShieldPermitItem> SHIELD_PERMIT = ITEMS.register(
             "shield_permit", registryId -> new io.github.genichimaruo.singulo.item.ShieldPermitItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).rarity(Rarity.RARE), 5));
+    public static final DeferredItem<io.github.genichimaruo.singulo.camera.PortableMonitorItem> PORTABLE_MONITOR = ITEMS.register(
+            "portable_monitor", registryId -> new io.github.genichimaruo.singulo.camera.PortableMonitorItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)).stacksTo(1), 1));
     public static final DeferredItem<io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem> CONSTRUCTION_BLUEPRINT = ITEMS.register(
             "construction_blueprint", registryId -> new io.github.genichimaruo.singulo.construction.ConstructionBlueprintItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));
     /** 建設ステーションと露天採掘ステーションに積むモジュール（0.29.0）。 */
@@ -366,6 +368,7 @@ public final class SinguloItems {
             Map.entry("inertial_control_gauntlet", 3),
             Map.entry("graviton_manipulator", 5),
             Map.entry("shield_permit", 5),
+            Map.entry("portable_monitor", 1),
             Map.entry("black_hole_bomb", 5),
             Map.entry("settings_card", 1),
             Map.entry("relocation_wrench", 1),
@@ -757,6 +760,20 @@ public final class SinguloItems {
         block(SinguloBlocks.TRASH_BIN, 1);
         block(SinguloBlocks.LAB_RAYLEIGH_PANEL, 1);
         block(SinguloBlocks.RAYLEIGH_PANEL, 1);
+        block(SinguloBlocks.ARTIFICIAL_SKY_PANEL, 1);
+        block(SinguloBlocks.SKY_PANEL_CABLE, 1);
+        block(SinguloBlocks.SOUNDPROOF_PANEL, 1);
+        block(SinguloBlocks.SECURITY_CAMERA, 1);
+        block(SinguloBlocks.CAMERA_CONTROLLER, 1);
+        block(SinguloBlocks.CAMERA_MONITOR, 1);
+        block(SinguloBlocks.PANORAMIC_CAMERA, 1);
+        block(SinguloBlocks.SKY_PANEL_CONTROLLER, 1);
+        block(SinguloBlocks.CAMERA_REPEATER, 1);
+        block(SinguloBlocks.VIDEO_CABLE, 1);
+        block(SinguloBlocks.SURVEILLANCE_SERVER, 1);
+        block(SinguloBlocks.SPLIT_MONITOR, 1);
+        TAB_ORDER.add(PORTABLE_MONITOR);
+        block(SinguloBlocks.MOTION_CAMERA, 1);
         TAB_ORDER.add(SECURITY_DRONE_SPAWN_EGG);
         TAB_ORDER.add(BLADE_ANDROID_SPAWN_EGG);
         TAB_ORDER.add(WHIP_ANDROID_SPAWN_EGG);

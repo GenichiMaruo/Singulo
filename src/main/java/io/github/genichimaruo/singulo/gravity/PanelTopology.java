@@ -44,11 +44,10 @@ public final class PanelTopology {
         var chunks = WATCHERS.get(level);
         if (chunks == null) return;
         int x = pos.getX(), z = pos.getZ();
-        wake(chunks, x >> 4, z >> 4);
-        if ((x & 15) == 0) wake(chunks, (x >> 4) - 1, z >> 4);
-        if ((x & 15) == 15) wake(chunks, (x >> 4) + 1, z >> 4);
-        if ((z & 15) == 0) wake(chunks, x >> 4, (z >> 4) - 1);
-        if ((z & 15) == 15) wake(chunks, x >> 4, (z >> 4) + 1);
+        // Walls meeting at a sky panel corner can be in diagonally adjacent chunks.
+        for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) {
+            for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) wake(chunks, cx, cz);
+        }
     }
 
     private static void wake(Long2ObjectOpenHashMap<Set<GravityReceiverBlockEntity>> chunks, int x, int z) {
@@ -61,11 +60,9 @@ public final class PanelTopology {
         var chunks = WATCHERS.get(level);
         if (chunks == null) return;
         ChunkPos pos = event.getChunk().getPos();
-        wake(chunks, pos.x(), pos.z());
-        wake(chunks, pos.x() - 1, pos.z());
-        wake(chunks, pos.x() + 1, pos.z());
-        wake(chunks, pos.x(), pos.z() - 1);
-        wake(chunks, pos.x(), pos.z() + 1);
+        for (int x = pos.x() - 1; x <= pos.x() + 1; x++) {
+            for (int z = pos.z() - 1; z <= pos.z() + 1; z++) wake(chunks, x, z);
+        }
     }
 
     @SubscribeEvent public static void loaded(ChunkEvent.Load event) { chunkChanged(event); }

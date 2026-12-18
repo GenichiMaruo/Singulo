@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "WWW",
+    " S "
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:soundproof_panel",
+    "count": 6
+  }
+}
