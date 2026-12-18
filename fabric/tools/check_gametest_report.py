@@ -8,6 +8,7 @@ expected = {
     "placedchargeerasesfilledstoragewithoutdroppingcontents",
     "placedchargeseparatesphasesandrechecksterrainbeforeerasing",
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
+    "panoramicpresetislocalandrequiresauthorizedsource",
     "gravityliftpaysforrealcargoandrestoresitssettings",
     "angledgravityliftrequiresheadroomandreversesvelocity",
     "gravityliftchargesfornearbyplayerandsyncsonlyshaftsettings",

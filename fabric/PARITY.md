@@ -1487,7 +1487,12 @@ a cable to two existing links can adopt the nearest existing sky. The
 selection never traverses the power receiver; it stops at inaccessible
 positions and refuses over-limit changes before updating any panel. It changes
 neither facing nor power. The normal items and recipes, daylight projection,
-camera link/control, client rendering and full disk restart are not verified.
+client rendering and full disk restart are not verified. An isolated camera
+controller now holds a panoramic source and its own yaw, pitch, roll and
+quality. It checks both devices before linking or serving the preset; changing
+one controller does not turn the shared camera. The original preset keys are
+saved on the server, not included in unfiltered tracker updates. This does not
+enable a connection screen, projection on panels or live video.
 
 ### Gravity Lift: powered carriage in the isolated profile
 

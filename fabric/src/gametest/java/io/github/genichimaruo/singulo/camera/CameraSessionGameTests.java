@@ -11,6 +11,65 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 public final class CameraSessionGameTests implements FabricGameTest {
+    @GameTest(template = "singulo:cold_chain")
+    public void panoramicPresetIsLocalAndRequiresAuthorizedSource(GameTestHelper h) {
+        var level = h.getLevel();
+        var controllerPos = new BlockPos(1, 15, 4);
+        var sourcePos = new BlockPos(5, 15, 4);
+        var directionalPos = sourcePos.south();
+        var fixtures = CameraTransportGameTestRegistration.SKY_PANEL_CONTROLLER;
+        h.setBlock(controllerPos, fixtures);
+        h.setBlock(sourcePos.below(), Blocks.STONE);
+        h.setBlock(directionalPos.below(), Blocks.STONE);
+        h.setBlock(sourcePos, CameraTransportGameTestRegistration.PANORAMIC_CAMERA.defaultBlockState()
+                .setValue(CameraBlock.FACING, Direction.UP));
+        h.setBlock(directionalPos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        var owner = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        guest.setGameMode(GameType.SURVIVAL);
+        owner.setPos(h.absoluteVec(sourcePos.above().getCenter()));
+        guest.setPos(h.absoluteVec(controllerPos.above().getCenter()));
+        CameraBlockEntity source = h.getBlockEntity(sourcePos);
+        CameraControllerBlockEntity control = h.getBlockEntity(controllerPos);
+        var open = CameraBlockEntity.Access.PUBLIC;
+        var locked = CameraBlockEntity.Access.PRIVATE;
+        var absolute = h.absolutePos(sourcePos);
+        h.assertTrue(source.configure(owner, "Panorama", 64, open, locked, Set.of()), "Could not configure panorama");
+        owner.setPos(h.absoluteVec(controllerPos.above().getCenter()));
+        h.assertTrue(control.configure(owner, "Sky", 64, open, locked, Set.of()), "Could not configure sky controller");
+        h.assertTrue(!control.select(guest, absolute, 179, -41, 140, 2)
+                && !control.select(owner, h.absolutePos(directionalPos), 0, 0, 0, 0)
+                && !control.select(owner, absolute, 0, 0, 0, 3)
+                && !control.select(owner, absolute, 181, 0, 0, 0)
+                && !control.hasSelection(), "An unauthorized or invalid setting was applied");
+        h.assertTrue(control.select(owner, absolute, 179, -41, 140, 2)
+                && source.yaw() == 0 && source.pitch() == 0
+                && control.visibleSource(guest) == null, "A projection moved the shared camera or drove the directional monitor");
+        var expected = new CameraControllerBlockEntity.Projection(absolute, 179, -41, 140, 2);
+        h.assertTrue(expected.equals(control.projectionFor(guest)), "Authorized projection was not available");
+        var tag = control.saveWithoutMetadata(level.registryAccess());
+        var update = control.getUpdateTag(level.registryAccess());
+        h.assertTrue(tag.getInt("Yaw") == 179 && tag.getInt("Roll") == 140 && tag.getInt("Quality") == 2
+                && !update.contains("Camera") && !update.contains("Quality"), "Incorrect saves or unfiltered tracker data");
+        h.setBlock(controllerPos, Blocks.AIR);
+        h.setBlock(controllerPos, fixtures);
+        CameraControllerBlockEntity restored = h.getBlockEntity(controllerPos);
+        restored.loadWithComponents(tag, level.registryAccess());
+        h.assertTrue(expected.equals(restored.projectionFor(guest)), "Projection did not survive block-entity reload");
+        owner.setPos(h.absoluteVec(sourcePos.above().getCenter()));
+        h.assertTrue(source.configure(owner, "Panorama", 64, locked, locked, Set.of())
+                && restored.projectionFor(guest) == null && expected.equals(restored.projectionFor(owner)),
+                "Source view revocation did not invalidate projection access");
+        owner.setPos(h.absoluteVec(controllerPos.above().getCenter()));
+        h.assertTrue(restored.select(owner, null, 0, 0, 0, 0) && restored.projectionFor(owner) == null
+                && restored.saveWithoutMetadata(level.registryAccess()).getInt("Roll") == 0,
+                "Disconnect did not clear the preset");
+        owner.discard();
+        guest.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 90)
     public void monitorSessionAuthorizesRevokesAndExpires(GameTestHelper h) {
         var level = h.getLevel();
