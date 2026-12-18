@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "GCG",
+    "PGP"
+  ],
+  "key": {
+    "P": {
+      "item": "singulo:white_panel"
+    },
+    "G": {
+      "tag": "forge:glass/colorless"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "singulo:camera_monitor"
+  }
+}

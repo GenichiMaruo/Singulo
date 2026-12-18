@@ -77,6 +77,9 @@ public final class ConstructionReturnGameTests {
 
     private static Site site(GameTestHelper h) {
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        // Keep the idle guard on the fixture until recruitment. The shared GameTest world
+        // can have lower terrain immediately north of this raised platform.
+        for (var p : BlockPos.betweenClosed(0, 1, 0, 14, 2, 0)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0xBACC, h.absolutePos(STATION).asLong());
         var worker = guard(h, owner);
         var frame = SinguloBlocks.SIMPLE.get("genesis_frame").get();
@@ -166,9 +169,13 @@ public final class ConstructionReturnGameTests {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.snapshotBounds(h);
         var s = site(h);
         boolean[] interrupted = {false};
+        int[] barrelClicks = {0};
+        String[] lastBarrelAction = {"not observed"};
         Consumer<PlayerInteractEvent.RightClickBlock> stop = event -> {
             if (interrupted[0] || !event.getPos().equals(s.barrel.getBlockPos()) || event.getLevel() != h.getLevel()) return;
             var step = s.station.instruction(s.worker);
+            barrelClicks[0]++;
+            lastBarrelAction[0] = step == null ? "no instruction" : step.toString();
             if (step != null && step.action() == Action.PICKUP) {
                 interrupted[0] = true;
                 s.station.cancel();
@@ -177,7 +184,15 @@ public final class ConstructionReturnGameTests {
         MinecraftForge.EVENT_BUS.addListener(stop);
         TestScope.of(h).defer(() -> MinecraftForge.EVENT_BUS.unregister(stop));
         h.succeedWhen(() -> {
-            h.assertTrue(interrupted[0] && !s.station.active(), "Did not interrupt a pickup");
+            h.assertTrue(interrupted[0] && !s.station.active(), "Did not interrupt a pickup"
+                    + "; interrupted=" + interrupted[0] + ", active=" + s.station.active()
+                    + ", status=" + s.station.status() + ", barrelClicks=" + barrelClicks[0]
+                    + ", lastBarrelInstruction=" + lastBarrelAction[0]
+                    + ", worker=" + s.worker.blockPosition() + ", station=" + s.station.getBlockPos()
+                    + ", assignedStation=" + s.worker.constructionStation() + ", onGround=" + s.worker.onGround()
+                    + ", cargoEmpty=" + s.worker.constructionCargo().isEmpty()
+                    + ", barrelFrames=" + s.barrel.countItem(s.frame.asItem())
+                    + ", localFrames=" + s.local(s.frame) + ", FE=" + s.station.energy().getEnergyStored());
             s.checkOrigins(h);
         });
     }

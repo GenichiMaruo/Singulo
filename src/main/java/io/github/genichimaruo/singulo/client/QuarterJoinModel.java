@@ -100,25 +100,24 @@ abstract class QuarterJoinModel extends BakedModelWrapper<BakedModel> {
     static int quarters(BlockState shape, Direction d, boolean self) {
         int[] masks = FACE_MASKS.computeIfAbsent(shape, s -> {
             int[] result = new int[12];
+            int octants = GlassJoin.filledOctants(s);
+            if (octants == 0) return result;
             for (Direction face : Direction.values()) {
-                result[face.ordinal() * 2] = computeQuarters(s, face, false);
-                result[face.ordinal() * 2 + 1] = computeQuarters(s, face, true);
+                result[face.ordinal() * 2] = computeQuarters(octants, face, false);
+                result[face.ordinal() * 2 + 1] = computeQuarters(octants, face, true);
             }
             return result;
         });
         return masks[d.ordinal() * 2 + (self ? 1 : 0)];
     }
 
-    private static int computeQuarters(BlockState shape, Direction d, boolean self) {
-        GlassJoin.Grid grid = GlassJoin.grid(shape);
+    private static int computeQuarters(int octants, Direction d, boolean self) {
         int bits = 0;
         for (int[] cell : cells(d)) {
-            // この面に接する層の 1/8 の箱の中心（そのブロックの中の座標）
-            double[] c = {cell[0] / 16.0 + 0.25, cell[1] / 16.0 + 0.25, cell[2] / 16.0 + 0.25};
-            int axis = d.getAxis().ordinal();
-            boolean positive = d.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-            c[axis] = positive == self ? 0.75 : 0.25;
-            if (grid.filledAt(c[0], c[1], c[2])) {
+            // 隣のブロックでは、面の法線方向だけ反対側の区画が接している。
+            int index = (cell[0] + 2 * cell[1] + 4 * cell[2]) / 8;
+            if (!self) index ^= 1 << d.getAxis().ordinal();
+            if ((octants & (1 << index)) != 0) {
                 bits |= quarter(d, cell);
             }
         }

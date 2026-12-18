@@ -129,6 +129,10 @@ public class CableBlock extends CoveredConduitBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape(state, profile);
+    }
+
+    static VoxelShape shape(BlockState state, CableProfile profile) {
         // 見た目と同じ形: 断面を伸ばした腕と、中心（まっすぐなら腕と同じ断面、分かれ目なら断面を囲む箱）
         VoxelShape shape = profile.core(state.getValue(STRAIGHT));
         for (var e : CONNECTIONS.entrySet()) {

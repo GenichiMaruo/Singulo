@@ -2328,8 +2328,8 @@
     "translation": "抑制引力场波动的部件。"
   },
   "desc.singulo.gravity_panel_receiver": {
-    "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks and built Rayleigh sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
-    "translation": "从线缆接收电力，分配给相接的面板以及与其以面相连的全部面板（低重力、高重力面板，无重力方块，制作的瑞利散射面板）。不储存电力，只接收相连面板所用的电量（只在有电力送达时运行）。即使相连数量极多也不会卡顿。电力不足时，按距离由近到远只驱动付得起的数量。右键查看运行数量与耗电。"
+    "source": "Takes power from cables and feeds every panel touching it and everything joined to those (low- and high-gravity panels, zero-gravity blocks, built Rayleigh sky panels and artificial sky panels). It stores no power and takes only what the joined panels use, so they work only while power keeps coming. It stays light even with huge numbers of panels. When power runs short, only the nearest panels it can pay for work. Right-click to see how many are active and the power they use.",
+    "translation": "从线缆接收电力，分配给相接的面板以及与其以面相连的全部面板（低重力、高重力面板，无重力方块，制作的瑞利散射面板、人工天空面板）。不储存电力，只接收相连面板所用的电量（只在有电力送达时运行）。即使相连数量极多也不会卡顿。电力不足时，按距离由近到远只驱动付得起的数量。右键查看运行数量与耗电。"
   },
   "desc.singulo.guardian_core": {
     "source": "The seal in the floor of a ruin boss room. It wakes the ruin's guardian when a challenger enters. Unbreakable.",
@@ -2832,8 +2832,8 @@
     "translation": "复制并粘贴机器各面和自动排出的设置。同种机器之间还会复制配方选择。用于彭罗斯反应堆时，复制目标自旋和投料间隔。"
   },
   "desc.singulo.shield_permit": {
-    "source": "Put it in a shield tower: only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Use to register yourself; use on a player to register them and you. Anyone can break the emitter crown.",
-    "translation": "放入盾塔后，只有已登记的玩家才能在护盾内建造、破坏或拿取物品。放入仿生人组装站后，已登记的人也能操作仿生人，未登记的人会遭到仿生人攻击。放入无人机站后，只有已登记的人能打开其界面。使用可登记自己；对其他玩家使用可登记对方和自己。发射冠任何人都能破坏。"
+    "source": "Right-click to edit the player list or copy it to a blank permit. In a shield tower, only registered players may build, break or take items inside. In an Android Assembly Station, registered players may also control the android, and the android attacks anyone not registered. In a Drone Station, only registered players may open its screen. Anyone can break the emitter crown.",
+    "translation": "右击可编辑玩家名单或将名单复制到空白通行证。放入盾塔后，只有已登记的玩家才能在护盾内建造、破坏或拿取物品。放入仿生人组装站后，已登记的人也能操作仿生人，未登记的人会遭到仿生人攻击。放入无人机站后，只有已登记的人能打开其界面。任何人都能破坏发射冠。"
   },
   "desc.singulo.shield_tower_body": {
     "source": "Corners of the 3×3 body and the base of the spire.",
@@ -9192,8 +9192,8 @@
     "translation": "还没有人登记"
   },
   "item.singulo.shield_permit.hint": {
-    "source": "Use to register yourself; use on a player to add them",
-    "translation": "使用以登记自己；对玩家使用以登记对方"
+    "source": "Right-click to edit the member list",
+    "translation": "右击编辑登记名单"
   },
   "item.singulo.shield_permit.members": {
     "source": "Registered: %s",
@@ -11104,8 +11104,8 @@
     "translation": "以能量创造宇宙的炉之核心。"
   },
   "summary.singulo.gravity_panel_receiver": {
-    "source": "Powers every connected gravity panel, zero-gravity block and Rayleigh sky panel.",
-    "translation": "向相连的重力面板、无重力方块和瑞利散射面板分配电力。"
+    "source": "Powers every connected gravity panel, zero-gravity block, Rayleigh sky panel and artificial sky panel.",
+    "translation": "向相连的重力面板、无重力方块、瑞利散射面板和人工天空面板分配电力。"
   },
   "summary.singulo.impact_generator_panel": {
     "source": "Stores power from how far you fall and feeds gravity panels. No fall damage.",
@@ -11560,8 +11560,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 73 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 73 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 82 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -12104,8 +12104,8 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 134 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 134 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 140 个"
   },
   "uses.singulo.superconducting_coil": {
     "source": "Used in: Superconducting Wire, Focusing Magnet, Accelerator Controller, Catalytic Reactor, Cryogenic Turbine and 102 more",
@@ -12188,8 +12188,8 @@
     "translation": "用于：四芒星白色玻璃面板、白色玻璃面板楼梯、白色玻璃面板台阶、白色玻璃面板墙"
   },
   "uses.singulo.white_panel": {
-    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 3 more",
-    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 3 个"
+    "source": "Used in: Glowing White Panel, White Sliding Door, Low-Gravity Panel, Zero-Gravity Block, White Panel Stairs and 5 more",
+    "translation": "用于：发光白色面板、白色滑动门、低重力面板、无重力方块、白色面板楼梯 等 5 个"
   },
   "uses.singulo.wormhole_generator_coil": {
     "source": "Used in: Wormhole Generator",
@@ -19908,8 +19908,8 @@
     "translation": "显示：%s"
   },
   "uses.singulo.copper_wire": {
-    "source": "Used in: Antenna Mast",
-    "translation": "用于：天线支柱"
+    "source": "Used in: Antenna Mast, Sky Panel Cable, Security Camera, Camera Controller, Camera Repeater and 2 more",
+    "translation": "用于：天线支柱、人工天空面板连接线缆、监控摄像头、摄像头控制器、摄像头中继器 等 2 个"
   },
   "uses.singulo.desk_monitor": {
     "source": "Used in: Factory Controller, Observatory Core",
@@ -21304,8 +21304,8 @@
     "translation": "放置式黑洞炸弹"
   },
   "guide.singulo.romance.black_hole_charge.body": {
-    "source": "1. Use the charge on a floor, wall or ceiling to stick it there. Use the placed charge to open its screen.\n2. Load up to 64 Mass Pellets. More pellets make it stronger. An empty charge swallows terrain within 4 blocks and erases entities within 10 blocks. With 64 pellets, these grow to 32 and 40 blocks, and the final explosion breaks terrain up to 56 blocks away.\n3. Set the countdown between 0 seconds and 5 minutes and press Detonate twice. A redstone signal starts the same countdown. A charge placed next to a signal that is already on does not start.\n4. During the countdown, a red sphere marks the area that will be erased. Move outside it. To stop, press Disarm or break the charge and pick it up.\nTwo small buttons next to Detonate change how it behaves. Hide warnings turns off the countdown sounds and the red sphere. The glow of the bomb and the timer still show. Owner only lets nobody but the player who placed it open the screen or disarm it, and it detonates at once if anyone else breaks it.\n5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Containers, machines and bedrock stay.\nEvery entity in range is erased, even ones that cannot be killed. Players in Creative or Spectator mode are safe.\nSome powerful foes can fling the black hole far away just before it opens. It opens where it lands, so do not use it on them near your base.",
-    "translation": "1. 右键点击地面、墙壁或天花板，将炸弹贴在该面上。右键点击已放置的炸弹可打开界面。\n2. 最多放入64个质量颗粒，放得越多威力越强。不放时，吞噬地形的半径为4格，抹除实体的半径为10格；放满64个时，分别为32格和40格，最后的爆炸会摧毁56格以内的地形。\n3. 将倒计时设为0秒至5分钟，然后点击两次“起爆”。收到红石信号时，也会以相同的时间开始倒计时。放置时信号已经开启的话，不会开始。\n4. 倒计时期间，红色光球会标出将被抹除的范围，请离开该范围。要停止，请点击“解除”，或破坏炸弹将其回收。\n“起爆”右侧的两个小按钮可以更改设置。开启“隐藏警告”后，倒计时不会发出声音，也不会显示红色光球。炸弹本身的光和剩余时间仍会显示。开启“仅限主人”后，只有放置者可以打开界面和解除，其他人破坏时会立即起爆。\n5. 时间一到，黑洞就会打开，吞噬地形和附近的实体。黑洞消失时发生爆炸，摧毁更外侧的地形并造成伤害。被吞噬的东西和被摧毁的方块不会复原。容器、机器和基岩会保留。\n范围内的所有实体都会消失，包括无法被杀死的实体。创造模式和旁观模式的玩家不受影响。\n有些强敌能在黑洞打开前将它弹飞到远处。黑洞会在落点打开，所以不要在自己的基地附近对这类敌人使用。"
+    "source": "1. Use the charge on a floor, wall or ceiling to stick it there. Use the placed charge to open its screen.\n2. Load up to 64 Mass Pellets. More pellets make it stronger. An empty charge swallows terrain within 4 blocks and erases entities within 10 blocks. With 64 pellets, these grow to 32 and 40 blocks, and the final explosion breaks terrain up to 56 blocks away.\n3. Set the countdown between 0 seconds and 5 minutes and press Detonate twice. A redstone signal starts the same countdown. A charge placed next to a signal that is already on does not start.\n4. During the countdown, a red sphere marks the area that will be erased. Move outside it. To stop, press Disarm or break the charge and pick it up.\nTwo small buttons next to Detonate change how it behaves. Hide warnings turns off the countdown sounds and the red sphere. The glow of the bomb and the timer still show. Owner only lets nobody but the player who placed it open the screen or disarm it, and it detonates at once if anyone else breaks it.\n5. When time runs out, a black hole opens and swallows terrain and nearby entities. It then collapses in an explosion that breaks terrain further out and deals damage. Nothing swallowed or broken comes back. Chests and machines disappear along with their contents. Unbreakable blocks such as bedrock remain.\nEvery entity in range is erased, even ones that cannot be killed. Players in Creative or Spectator mode are safe.\nSome powerful foes can fling the black hole far away just before it opens. It opens where it lands, so do not use it on them near your base.",
+    "translation": "1. 右键点击地面、墙壁或天花板，将炸弹贴在该面上。右键点击已放置的炸弹可打开界面。\n2. 最多放入64个质量颗粒，放得越多威力越强。不放时，吞噬地形的半径为4格，抹除实体的半径为10格；放满64个时，分别为32格和40格，最后的爆炸会摧毁56格以内的地形。\n3. 将倒计时设为0秒至5分钟，然后点击两次“起爆”。收到红石信号时，也会以相同的时间开始倒计时。放置时信号已经开启的话，不会开始。\n4. 倒计时期间，红色光球会标出将被抹除的范围，请离开该范围。要停止，请点击“解除”，或破坏炸弹将其回收。\n“起爆”右侧的两个小按钮可以更改设置。开启“隐藏警告”后，倒计时不会发出声音，也不会显示红色光球。炸弹本身的光和剩余时间仍会显示。开启“仅限主人”后，只有放置者可以打开界面和解除，其他人破坏时会立即起爆。\n5. 时间一到，黑洞就会打开，吞噬地形和附近的实体。黑洞消失时发生爆炸，摧毁更外侧的地形并造成伤害。被吞噬的东西和被摧毁的方块不会复原。箱子和机器会连同里面的物品一起消失。基岩等玩家无法破坏的方块会保留。\n范围内的所有实体都会消失，包括无法被杀死的实体。创造模式和旁观模式的玩家不受影响。\n有些强敌能在黑洞打开前将它弹飞到远处。黑洞会在落点打开，所以不要在自己的基地附近对这类敌人使用。"
   },
   "gui.singulo.black_hole_charge.silent": {
     "source": "Hide warnings",
@@ -21330,5 +21330,569 @@
   "message.singulo.black_hole_charge.locked": {
     "source": "Only the owner can use this charge. Breaking it sets it off.",
     "translation": "只有主人可以操作这枚炸弹。破坏它会引发起爆。"
+  },
+  "block.singulo.artificial_sky_panel": {
+    "source": "Artificial Sky Panel",
+    "translation": "人工天空面板"
+  },
+  "block.singulo.soundproof_panel": {
+    "source": "Soundproof Panel",
+    "translation": "隔音面板"
+  },
+  "message.singulo.artificial_sky_panel.dawn": {
+    "source": "Dawn",
+    "translation": "朝霞"
+  },
+  "message.singulo.artificial_sky_panel.sunset": {
+    "source": "Sunset",
+    "translation": "晚霞"
+  },
+  "message.singulo.artificial_sky_panel.night": {
+    "source": "Night Sky",
+    "translation": "夜空"
+  },
+  "message.singulo.artificial_sky_panel.space": {
+    "source": "Space",
+    "translation": "太空"
+  },
+  "message.singulo.artificial_sky_panel.black_hole": {
+    "source": "Black Hole",
+    "translation": "黑洞"
+  },
+  "uses.singulo.rayleigh_panel": {
+    "source": "Used in: Artificial Sky Panel",
+    "translation": "用于：人工天空面板"
+  },
+  "desc.singulo.artificial_sky_panel": {
+    "source": "Face panels into the room to join the sky around corners. Supply 20 FE/t per panel from a Panel Receiver. Extend an edge to match its orientation or sneak to face out from the clicked surface. Right-click with an empty hand to change the connected sky. Dawn and sunset emit light. Downward panels simulate daylight for the selected sky without changing world time.",
+    "translation": "将面板朝向室内，天空就能在转角处连成一片。由面板受电器为每块面板提供 20 FE/t。沿边缘铺设时沿用原朝向，潜行放置时朝向所点击的面。空手右键点击可切换整片相连的天空。朝霞和晚霞会发光。朝下的面板会模拟所选天空对应时段的日照，不会改变世界时间。"
+  },
+  "summary.singulo.artificial_sky_panel": {
+    "source": "Projects dawn, sunset, a night sky, space or a black hole onto ceilings, walls and floors.",
+    "translation": "在天花板、墙壁和地板上投射朝霞、晚霞、夜空、太空或黑洞。"
+  },
+  "howto.singulo.artificial_sky_panel": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "desc.singulo.soundproof_panel": {
+    "source": "Reduces positional sounds such as machine noise to one quarter volume when the panel lies between you and the source. Extra layers do not stack. Needs no power.",
+    "translation": "放在玩家和声源之间，可将机器声等来自特定位置的声音降至原音量的四分之一。多层效果不叠加。无需供电。"
+  },
+  "summary.singulo.soundproof_panel": {
+    "source": "Reduces sound passing through it to one quarter volume.",
+    "translation": "将穿过面板的声音降至原音量的四分之一。"
+  },
+  "block.singulo.sky_panel_cable": {
+    "source": "Sky Panel Cable",
+    "translation": "人工天空面板连接线缆"
+  },
+  "desc.singulo.sky_panel_cable": {
+    "source": "Links distant Artificial Sky Panels. Right-click any linked panel with an empty hand to change the sky for all of them. Connects directly to a Panel Receiver and uses no power of its own.",
+    "translation": "连接相隔较远的人工天空面板。空手右键点击任意一块相连的面板，即可同时切换整片天空。可直接连接面板受电器，线缆本身不耗电。"
+  },
+  "summary.singulo.sky_panel_cable": {
+    "source": "Links distant sky panels to share the same sky and power supply.",
+    "translation": "让相隔较远的人工天空面板共享天空和电力。"
+  },
+  "howto.singulo.sky_panel_cable": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.soundproof_panel": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "gui.singulo.camera.offset": {
+    "source": "Offset",
+    "translation": "相对坐标"
+  },
+  "gui.singulo.camera.empty": {
+    "source": "No cameras",
+    "translation": "没有摄像头"
+  },
+  "gui.singulo.camera.offline": {
+    "source": "No signal",
+    "translation": "无信号"
+  },
+  "gui.singulo.camera.range": {
+    "source": "Place a security camera within %s m",
+    "translation": "请在 %s 米内放置监控摄像头"
+  },
+  "gui.singulo.camera.panoramic_range": {
+    "source": "Place a panoramic camera within %s m",
+    "translation": "请在 %s 米内放置全景摄像头"
+  },
+  "gui.singulo.camera.direction": {
+    "source": "Camera direction",
+    "translation": "摄像头朝向"
+  },
+  "gui.singulo.camera.projection": {
+    "source": "Projection",
+    "translation": "投影角度"
+  },
+  "gui.singulo.camera.quality.0": {
+    "source": "Standard 512×256",
+    "translation": "标准 512×256"
+  },
+  "gui.singulo.camera.quality.1": {
+    "source": "High 1024×512",
+    "translation": "高清 1024×512"
+  },
+  "gui.singulo.camera.quality.2": {
+    "source": "Ultra 2048×1024",
+    "translation": "超高清 2048×1024"
+  },
+  "gui.singulo.camera.quality.tip": {
+    "source": "Click to cycle panel quality. Higher settings increase rendering load. The preview always uses Standard quality.",
+    "translation": "点击切换面板画质。画质越高，渲染负担越大。预览始终使用标准画质。"
+  },
+  "gui.singulo.camera.direction.tip": {
+    "source": "Place the controller next to a monitor. Turning the camera changes the view on every monitor using it.",
+    "translation": "将控制器放在监视器旁。转动摄像头会改变所有使用该摄像头的监视器画面。"
+  },
+  "gui.singulo.camera.projection.tip": {
+    "source": "Place the controller next to an artificial sky panel or its cable. Rotation affects only the connected panels. Areas outside the field of view appear black.",
+    "translation": "将控制器放在人工天空面板或其连接线缆旁。仅与此控制器相连的面板会调整投影角度。视野外的区域显示为黑色。"
+  },
+  "gui.singulo.camera.yaw": {
+    "source": "Yaw",
+    "translation": "水平"
+  },
+  "gui.singulo.camera.pitch": {
+    "source": "Pitch",
+    "translation": "俯仰"
+  },
+  "gui.singulo.camera.roll": {
+    "source": "Roll",
+    "translation": "旋转"
+  },
+  "gui.singulo.camera.adjust": {
+    "source": "Scroll to adjust by 1°",
+    "translation": "滚动鼠标滚轮，每次调整 1°"
+  },
+  "gui.singulo.camera.reset": {
+    "source": "Reset",
+    "translation": "重置角度"
+  },
+  "gui.singulo.camera.unlink": {
+    "source": "Unlink",
+    "translation": "断开连接"
+  },
+  "gui.singulo.camera.apply": {
+    "source": "Apply",
+    "translation": "应用"
+  },
+  "block.singulo.security_camera": {
+    "source": "Security Camera",
+    "translation": "监控摄像头"
+  },
+  "desc.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor. The owner can right-click to set the name, range and viewing and control permissions. Turning the camera up to 90° in any direction from a controller changes the view on all linked monitors.",
+    "translation": "安装在墙壁、天花板或地板上。放置者可右键点击来设置名称、传输距离、查看权限和操作权限。使用控制器可上下左右各转动最多 90°，所有相连的监视器都会同步显示新画面。"
+  },
+  "summary.singulo.security_camera": {
+    "source": "Mount on a wall, ceiling or floor and aim from a Camera Controller.",
+    "translation": "安装在墙壁、天花板或地板上，用摄像头控制器调整朝向。"
+  },
+  "howto.singulo.security_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.camera_controller": {
+    "source": "Camera Controller",
+    "translation": "摄像头控制器"
+  },
+  "desc.singulo.camera_controller": {
+    "source": "Place next to a Camera Monitor and right-click with an empty hand. Select an available camera, aim it and press Apply. The owner can select Access to set permissions.",
+    "translation": "放在监视器旁，空手右键点击。选择能收到信号的摄像头，调整方向后点击应用。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.camera_controller": {
+    "source": "Select and aim a Security Camera for the adjacent monitor.",
+    "translation": "为相邻的监视器选择监控摄像头并调整朝向。"
+  },
+  "howto.singulo.camera_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.camera_monitor": {
+    "source": "Camera Monitor",
+    "translation": "监视器"
+  },
+  "desc.singulo.camera_monitor": {
+    "source": "Line up monitors facing the same way on a flat surface to form one large screen. Extend the screen along its edges, or sneak while placing to face the clicked side.",
+    "translation": "在同一平面上朝同一方向排列，即可组成一块大屏幕。沿边缘铺设时沿用原朝向，潜行放置时朝向所点击的面。"
+  },
+  "summary.singulo.camera_monitor": {
+    "source": "Combine monitors into a larger screen for a Security Camera.",
+    "translation": "拼接多台监视器，用大屏幕显示监控摄像头的画面。"
+  },
+  "howto.singulo.camera_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.panoramic_camera": {
+    "source": "Panoramic Camera",
+    "translation": "全景摄像头"
+  },
+  "desc.singulo.panoramic_camera": {
+    "source": "Mount on a wall, ceiling or floor to capture a view of about 220° facing away from the mounting surface. Areas outside the view appear black on Artificial Sky Panels. The owner can right-click to set the name, range and permissions.",
+    "translation": "安装在墙壁、天花板或地板上，朝安装面外侧拍摄约 220° 的范围。人工天空面板上超出视野的部分显示为黑色。放置者可右键点击来设置名称、传输距离和权限。"
+  },
+  "summary.singulo.panoramic_camera": {
+    "source": "Captures a 220° view for Artificial Sky Panels.",
+    "translation": "为人工天空面板拍摄约 220° 的全景画面。"
+  },
+  "howto.singulo.panoramic_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "block.singulo.sky_panel_controller": {
+    "source": "Sky Panel Controller",
+    "translation": "天空面板控制器"
+  },
+  "desc.singulo.sky_panel_controller": {
+    "source": "Place next to an Artificial Sky Panel or Sky Panel Cable and right-click with an empty hand. Choose an available Panoramic Camera and adjust yaw, pitch and roll. The owner can select Access to set permissions.",
+    "translation": "放在人工天空面板或其连接线缆旁，空手右键点击。选择能收到信号的全景摄像头，调整画面的水平、俯仰和旋转角度。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.sky_panel_controller": {
+    "source": "Adjust the angle of a panoramic view on Artificial Sky Panels.",
+    "translation": "调整全景摄像头画面在人工天空面板上的投影角度。"
+  },
+  "howto.singulo.sky_panel_controller": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "uses.singulo.security_camera": {
+    "source": "Used in: Panoramic Camera, Motion Detection Camera",
+    "translation": "用于：全景摄像头、移动侦测摄像头"
+  },
+  "uses.singulo.camera_monitor": {
+    "source": "Used in: Camera Controller, Split Monitor, Portable Monitor",
+    "translation": "用于：摄像头控制器、分屏监视器、便携式监视器"
+  },
+  "uses.singulo.camera_controller": {
+    "source": "Used in: Sky Panel Controller, Surveillance Server",
+    "translation": "用于：天空面板控制器、监控服务器"
+  },
+  "uses.singulo.sky_panel_cable": {
+    "source": "Used in: Sky Panel Controller",
+    "translation": "用于：天空面板控制器"
+  },
+  "block.singulo.camera_repeater": {
+    "source": "Camera Repeater",
+    "translation": "摄像头中继器"
+  },
+  "block.singulo.video_cable": {
+    "source": "Video Cable",
+    "translation": "视频线缆"
+  },
+  "block.singulo.surveillance_server": {
+    "source": "Surveillance Server",
+    "translation": "监控服务器"
+  },
+  "block.singulo.split_monitor": {
+    "source": "Split Monitor",
+    "translation": "分屏监视器"
+  },
+  "item.singulo.portable_monitor": {
+    "source": "Portable Monitor",
+    "translation": "便携式监视器"
+  },
+  "block.singulo.motion_camera": {
+    "source": "Motion Detection Camera",
+    "translation": "移动侦测摄像头"
+  },
+  "desc.singulo.camera_repeater": {
+    "source": "Place between a camera and a receiver to extend wireless range. Also relays video between a Video Cable and a wireless link.",
+    "translation": "放在摄像头和接收设备之间可扩大无线传输范围，也能在视频线缆和无线网络之间转发画面。"
+  },
+  "summary.singulo.camera_repeater": {
+    "source": "Extends the wireless range of cameras.",
+    "translation": "扩大摄像头的无线传输范围。"
+  },
+  "desc.singulo.video_cable": {
+    "source": "Connect a camera to a controller to carry video over a wire. Add a Camera Repeater to receive the feed wirelessly from that point.",
+    "translation": "连接摄像头和控制器，通过线缆传输画面。中途接入摄像头中继器即可从该处无线接收画面。"
+  },
+  "summary.singulo.video_cable": {
+    "source": "Carries camera feeds over a wired connection.",
+    "translation": "通过线缆传输摄像头画面。"
+  },
+  "desc.singulo.surveillance_server": {
+    "source": "Right-click to change viewing and control permissions for multiple cameras you own. Import a list of players from a Shield Permit.",
+    "translation": "右键点击可批量更改自己放置的多台摄像头的查看和操作权限。可从护盾通行证导入玩家名单。"
+  },
+  "summary.singulo.surveillance_server": {
+    "source": "Sets access permissions for multiple cameras.",
+    "translation": "批量设置多台摄像头的权限。"
+  },
+  "desc.singulo.split_monitor": {
+    "source": "Right-click to switch between four and nine views and select a camera for each. The owner can select Access to set permissions.",
+    "translation": "右键点击可切换四分屏和九分屏，并为每个画面选择摄像头。放置者可在操作界面设置权限。"
+  },
+  "summary.singulo.split_monitor": {
+    "source": "Displays four or nine camera feeds at once.",
+    "translation": "同时显示 4 台或 9 台摄像头的画面。"
+  },
+  "desc.singulo.portable_monitor": {
+    "source": "Right-click while holding the monitor to choose a camera you can view within range of your current position.",
+    "translation": "手持监视器右键点击，从当前位置能收到信号的摄像头中选择有权查看的一台。"
+  },
+  "summary.singulo.portable_monitor": {
+    "source": "View nearby cameras on a handheld screen.",
+    "translation": "手持查看附近摄像头的画面。"
+  },
+  "desc.singulo.motion_camera": {
+    "source": "Emits a strength 15 redstone signal when a player or mob moves in view. Aim it from a Camera Controller.",
+    "translation": "视野内有玩家或生物移动时会发出强度为 15 的红石信号。可用摄像头控制器调整方向。"
+  },
+  "summary.singulo.motion_camera": {
+    "source": "Emits a redstone signal when it detects movement.",
+    "translation": "检测到移动时发出红石信号。"
+  },
+  "uses.singulo.video_cable": {
+    "source": "Used in: Surveillance Server, Split Monitor",
+    "translation": "用于：监控服务器、分屏监视器"
+  },
+  "howto.singulo.camera_repeater": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.video_cable": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.surveillance_server": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.split_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.portable_monitor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.motion_camera": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "gui.singulo.monitor.choose": {
+    "source": "Select camera",
+    "translation": "选择摄像头"
+  },
+  "gui.singulo.monitor.assign": {
+    "source": "Select a tile to change its camera",
+    "translation": "选择要切换摄像头的画面"
+  },
+  "gui.singulo.monitor.grid": {
+    "source": "Switch between four and nine tiles. Returning to four keeps the five hidden connections.",
+    "translation": "切换四宫格和九宫格。切回四宫格时，其他五屏的连接会保留。"
+  },
+  "gui.singulo.monitor.rejected": {
+    "source": "Could not update the monitor. Check permissions and signal range.",
+    "translation": "无法更改连接。请检查权限和信号范围。"
+  },
+  "gui.singulo.camera.name": {
+    "source": "Name",
+    "translation": "名称"
+  },
+  "gui.singulo.camera.sources": {
+    "source": "Cameras",
+    "translation": "摄像头"
+  },
+  "gui.singulo.camera.owner": {
+    "source": "Owner  %s",
+    "translation": "所有者  %s"
+  },
+  "gui.singulo.camera.owner_only": {
+    "source": "Only the owner can change access",
+    "translation": "仅所有者可更改权限"
+  },
+  "gui.singulo.camera.denied": {
+    "source": "You cannot use this controller",
+    "translation": "无权操作该控制台"
+  },
+  "gui.singulo.camera.unclaimed": {
+    "source": "Apply to become the owner",
+    "translation": "应用后将成为所有者"
+  },
+  "gui.singulo.camera.transmit": {
+    "source": "Range",
+    "translation": "发送距离"
+  },
+  "gui.singulo.camera.cap": {
+    "source": "Server wireless limit is %s m",
+    "translation": "服务器无线距离上限为 %s m"
+  },
+  "gui.singulo.camera.viewing": {
+    "source": "Viewing",
+    "translation": "查看权限"
+  },
+  "gui.singulo.camera.operating": {
+    "source": "Control",
+    "translation": "操作权限"
+  },
+  "gui.singulo.camera.access.public": {
+    "source": "Public",
+    "translation": "公开"
+  },
+  "gui.singulo.camera.access.private": {
+    "source": "Owner only",
+    "translation": "仅所有者"
+  },
+  "gui.singulo.camera.access.team": {
+    "source": "Team only",
+    "translation": "仅队伍"
+  },
+  "gui.singulo.camera.access.permit": {
+    "source": "Permit list",
+    "translation": "仅许可名单"
+  },
+  "gui.singulo.camera.permit": {
+    "source": "Permit",
+    "translation": "许可证"
+  },
+  "gui.singulo.camera.permit.keep": {
+    "source": "Saved  %s",
+    "translation": "已保存  %s人"
+  },
+  "gui.singulo.camera.permit.read": {
+    "source": "%s selected",
+    "translation": "已选 %s 人"
+  },
+  "gui.singulo.camera.permit.clear": {
+    "source": "Clear list",
+    "translation": "清空名单"
+  },
+  "gui.singulo.camera.permit.tip": {
+    "source": "Choose a permit from your inventory and set viewing or control to Permit list. You keep the permit.",
+    "translation": "从物品栏选择通行证，再把查看或操作权限设为仅限名单。通行证不会被消耗。"
+  },
+  "gui.singulo.camera.targets": {
+    "source": "Batch  %s / 64",
+    "translation": "批量设置  %s / 64"
+  },
+  "gui.singulo.camera.batch.tip": {
+    "source": "Apply the range, permissions and member list to your selected cameras. Their names stay unchanged.",
+    "translation": "覆盖选中且属于自己的摄像头的距离、权限和名单，保留名称。"
+  },
+  "gui.singulo.camera.all": {
+    "source": "Select all",
+    "translation": "全选"
+  },
+  "gui.singulo.camera.none": {
+    "source": "Select none",
+    "translation": "取消全选"
+  },
+  "gui.singulo.camera.rejected": {
+    "source": "Check permissions, signal range and permit",
+    "translation": "请检查权限、信号范围和许可证"
+  },
+  "gui.singulo.camera.saved": {
+    "source": "Saved settings for %s devices",
+    "translation": "已保存 %s 台设备的设置"
+  },
+  "item.singulo.shield_permit.copied": {
+    "source": "Saved %s members to both permits",
+    "translation": "两张通行证均已保存 %s 人的名单"
+  },
+  "item.singulo.shield_permit.copy_hint": {
+    "source": "Choose a blank permit in the editor to copy the list",
+    "translation": "在编辑界面选择空白通行证复制名单"
+  },
+  "gui.singulo.camera.permissions": {
+    "source": "Access",
+    "translation": "权限设置"
+  },
+  "item.singulo.shield_permit.saved": {
+    "source": "Saved %s members",
+    "translation": "已保存 %s 人的名单"
+  },
+  "item.singulo.shield_permit.rejected": {
+    "source": "Could not save. Check your permits and member list.",
+    "translation": "保存失败，请检查通行证和名单。"
+  },
+  "gui.singulo.permit.members": {
+    "source": "Registered %s",
+    "translation": "已登记 %s"
+  },
+  "gui.singulo.permit.online": {
+    "source": "Online %s",
+    "translation": "在线 %s"
+  },
+  "gui.singulo.permit.search": {
+    "source": "Search by name",
+    "translation": "按名称搜索"
+  },
+  "gui.singulo.permit.none": {
+    "source": "No matching players",
+    "translation": "没有匹配的玩家"
+  },
+  "gui.singulo.permit.self": {
+    "source": "You (fixed)",
+    "translation": "自己（固定）"
+  },
+  "gui.singulo.permit.add": {
+    "source": "Add",
+    "translation": "添加"
+  },
+  "gui.singulo.permit.remove": {
+    "source": "Remove",
+    "translation": "移除"
+  },
+  "gui.singulo.permit.copy": {
+    "source": "Choose copy target",
+    "translation": "选择复制目标"
+  },
+  "gui.singulo.permit.target": {
+    "source": "Copy to %s",
+    "translation": "复制至 %s"
+  },
+  "gui.singulo.permit.uncopy": {
+    "source": "Cancel copy",
+    "translation": "取消复制"
+  },
+  "gui.singulo.permit.save": {
+    "source": "Save",
+    "translation": "保存"
+  },
+  "gui.singulo.permit.save_copy": {
+    "source": "Save and copy",
+    "translation": "保存并复制"
+  },
+  "gui.singulo.permit.choose": {
+    "source": "Choose permit",
+    "translation": "选择通行证"
+  },
+  "gui.singulo.permit.select": {
+    "source": "Use this permit",
+    "translation": "使用此通行证"
+  },
+  "gui.singulo.permit.offhand": {
+    "source": "Off hand",
+    "translation": "副手"
+  },
+  "gui.singulo.permit.inventory": {
+    "source": "Inventory %s",
+    "translation": "物品栏 %s"
+  },
+  "gui.singulo.permit.hotbar": {
+    "source": "Hotbar %s",
+    "translation": "快捷栏 %s"
+  },
+  "gui.singulo.permit.no_blank": {
+    "source": "No blank permit available. Put an unused permit in your inventory to copy the list.",
+    "translation": "没有空白通行证。请在物品栏中放入未登记的通行证。"
+  },
+  "gui.singulo.permit.no_source": {
+    "source": "No saved permits found. Right-click a permit and save a member list first.",
+    "translation": "没有已登记的通行证。请先右击通行证并保存名单。"
+  },
+  "gui.singulo.permit.blank_hint": {
+    "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
+    "translation": "选择空白通行证，然后在编辑界面按保存并复制，即可将名单写入两张通行证。"
   }
 }

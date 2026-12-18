@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent / 'src' / 'generated' / 'resources
 EPS = 1e-6
 # アンドロイド用ガラスの縁（厚さのない面）を、ちらつかないように1マスの外へずらしてよい幅
 EDGE_OFFSET = 0.02
-CABLES = ('copper_wire', 'superconducting_cable', 'topological_wire', 'horizon_bus')
+CABLES = ('copper_wire', 'superconducting_cable', 'topological_wire', 'horizon_bus', 'sky_panel_cable', 'video_cable')
 # 液体パイプ（継ぎ手のつばは12ドットまで。tools/logistics_content.py）
 PIPES = ('fluid_pipe', 'vacuum_jacketed_pipe', 'superfluid_conduit', 'horizon_duct')
 

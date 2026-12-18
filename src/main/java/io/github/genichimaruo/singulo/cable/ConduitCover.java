@@ -1,6 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
-import io.github.genichimaruo.singulo.pipe.FluidPipeBlock;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +81,7 @@ public final class ConduitCover {
     private ConduitCover() {}
 
     public static boolean isConduit(Block block) {
-        return block instanceof CableBlock || block instanceof FluidPipeBlock;
+        return block instanceof CoveredConduitBlock;
     }
 
     /** 保存された中身に独自のブロックエンティティが要る場合、配管の位置でその処理は呼べない。取り外しには元の状態を使う。 */
@@ -199,6 +199,12 @@ public final class ConduitCover {
         return state.isAir() ? null : state;
     }
 
+    /** 取り付けを拒否したら CONSUME_PARTIAL で操作を終える。FAIL だと手持ちのブロックを隣に置いてしまう。 */
+    static boolean canFit(Level level, BlockPos pos, Player player, ItemStack stack, BlockHitResult hit) {
+        return player.mayBuild() && level.mayInteract(player, pos) && player.mayUseItemAt(pos, hit.getDirection(), stack)
+                && !ShieldTowerBlockEntity.locked(level, pos, player);
+    }
+
     /**
      * 手に持った物で、ケーブルを右クリックしたとき。カバーの枠ならケーブルに取り付け、枠だけのところにブロックならはめ込む
      * （向きは、右クリックした面とプレイヤーの向きで、ふつうに置いたときと同じに決める）。
@@ -208,14 +214,18 @@ public final class ConduitCover {
                                             BlockHitResult hit) {
         State cover = of(state);
         if (cover == State.NONE && stack.is(SinguloItems.COVER_FRAME.get())) {
+            if (!canFit(level, pos, player, stack, hit)) return InteractionResult.FAIL;
             if (!level.isClientSide) {
-                level.setBlock(pos, state.setValue(PROPERTY, State.FRAME), Block.UPDATE_ALL);
+                if (!level.setBlock(pos, state.setValue(PROPERTY, State.FRAME), Block.UPDATE_ALL)) {
+                    return InteractionResult.FAIL;
+                }
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 1.1F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (cover == State.FRAME && stack.getItem() instanceof BlockItem item) {
+            if (!canFit(level, pos, player, stack, hit)) return InteractionResult.FAIL;
             if (level.getBlockEntity(pos) instanceof Holder pending && pending.coverState() != null) {
                 return InteractionResult.sidedSuccess(level.isClientSide);       // はめ込み中（次の tick にブロック入りになる）
             }

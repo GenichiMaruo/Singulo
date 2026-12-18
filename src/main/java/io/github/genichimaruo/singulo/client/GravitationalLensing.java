@@ -181,6 +181,7 @@ public final class GravitationalLensing {
     }
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
+        if (shadowPass()) return;
         // 外部シェーダーの合成後は深度がない。手前の機体にも掛かる画面効果は避け、ワールドの核と降着環を使う。
         if (!shaderPackInUse()) {
             SOURCES.add(new Source(pos, core, strength, region, LensType.REMNANT, null));
@@ -295,6 +296,7 @@ public final class GravitationalLensing {
     }
 
     private static boolean shadowPass() {
+        if (CameraCapture.capturing()) return true;
         findIris();
         return irisFlag(shadowPassCheck);
     }

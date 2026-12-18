@@ -131,7 +131,7 @@
           "texture": "#swirl"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -190,10 +190,6 @@
           "texture": "#screen"
         }
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
       "rotation": {
         "origin": [
           8,
@@ -202,6 +198,10 @@
         ],
         "axis": "x",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     },
     {
@@ -264,7 +264,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -317,7 +317,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -394,10 +394,6 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
       "rotation": {
         "origin": [
           8,
@@ -406,6 +402,10 @@
         ],
         "axis": "x",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     },
     {
@@ -471,7 +471,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -539,7 +539,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -607,7 +607,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -675,7 +675,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -760,7 +760,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -837,10 +837,6 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
       "rotation": {
         "origin": [
           0.65,
@@ -849,6 +845,10 @@
         ],
         "axis": "z",
         "angle": -22.5
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     },
     {
@@ -931,7 +931,7 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }
@@ -1008,10 +1008,6 @@
           "texture": "#glow"
         }
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
       "rotation": {
         "origin": [
           15.35,
@@ -1020,6 +1016,10 @@
         ],
         "axis": "z",
         "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     },
     {
@@ -1053,7 +1053,7 @@
           "texture": "#core"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15
       }

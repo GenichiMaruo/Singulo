@@ -51,6 +51,7 @@ FONT_BOLD_PATHS = ['C:/Windows/Fonts/BIZ-UDGothicB.ttc', 'C:/Windows/Fonts/meiry
 
 # タグ・バニラの代表の絵（textures の中の名前）
 TAG_ICONS = {
+    'minecraft:wool': 'block/white_wool', 'c:gems/lapis': 'item/lapis_lazuli',
     'c:glass_blocks/colorless': 'block/glass', 'c:dusts/glowstone': 'item/glowstone_dust', 'c:ender_pearls': 'item/ender_pearl',
     'c:slime_balls': 'item/slime_ball', 'c:gems/diamond': 'item/diamond', 'singulo:star_core': 'item/nether_star',
     'c:gems/quartz': 'item/quartz', 'c:dusts/redstone': 'item/redstone', 'singulo:helium_bearing_stone': 'block/deepslate',
@@ -184,6 +185,24 @@ def id_icon(full_id):
 
 
 def mod_icon(iid, kind):
+    if iid in ('rayleigh_panel', 'artificial_sky_panel'):
+        return mod_texture(f'block/{iid}_sky')
+    if iid in ('security_camera', 'motion_camera'):
+        # 横から見たレンズ・外装・首・取り付け板。
+        out = Image.new('RGBA', (16, 16))
+        out.paste(mod_texture('block/security_camera').crop((6, 6, 8, 10)), (1, 6))
+        out.paste(mod_texture('block/security_camera_side').crop((3, 5, 11, 11)), (3, 5))
+        out.paste(mod_texture('block/lab_plastic_dark').crop((0, 0, 2, 4)), (11, 6))
+        if iid == 'motion_camera':
+            out.paste(mod_texture('block/motion_camera_mount').crop((14, 4, 16, 12)), (13, 4))
+        else:
+            out.paste(mod_texture('block/camera_mount').crop((4, 4, 6, 12)), (13, 4))
+        return out
+    if iid == 'panoramic_camera':
+        out = Image.new('RGBA', (16, 16))
+        out.paste(mod_texture('block/panoramic_camera_mount').crop((2, 2, 14, 14)), (2, 2))
+        out.paste(mod_texture('block/panoramic_camera').crop((3, 3, 13, 13)), (3, 3))
+        return out
     if kind == 'variant':
         return variant_icon(iid)
     if iid == 'gravity_lift':

@@ -54,9 +54,9 @@ public final class PanelReceiverRegressionGameTests {
 
         CountingReceiver(BlockPos pos, BlockState state) { super(pos, state); }
 
-        @Override void scan(Level level) {
+        @Override boolean scan(Level level) {
             scans++;
-            super.scan(level);
+            return super.scan(level);
         }
     }
 

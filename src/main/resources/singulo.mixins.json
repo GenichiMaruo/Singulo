@@ -33,6 +33,8 @@
   },
   "client": [
     "LegacyStockCountMixin",
+    "GameRendererAccessor",
+    "SoundproofPanelMixin",
     "AndroidWeaponTerrainMixin",
     "LegacyTerrainShaderAlphaMixin",
     "JetCloudOrderingMixin",

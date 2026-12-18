@@ -1,0 +1,64 @@
+// ./gradlew.bat --no-configuration-cache -I tools/review/camera.gradle runClient
+// Needs build/gametest/world/level.dat. Each run seeds a new flat save in its own client directory.
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        def smokeRoot = file('build/camera-smoke')
+        def clientDir = new File(smokeRoot, 'client')
+        def worldName = 'CameraSmoke-' + UUID.randomUUID().toString().substring(0, 8)
+        def world = new File(clientDir, 'saves/' + worldName)
+        def smoke = sourceSets.create('cameraSmoke') {
+            java.srcDir(file('tools/review/camera-src'))
+            java.srcDir(file('tools/review/showcase-src'))
+            java.include '**/CameraSmoke*.java', '**/ShowcaseSeed.java'
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+        neoForge.mods.getByName(project.mod_id).modSourceSets.set([sourceSets.main, smoke])
+        def seed = tasks.register('seedCameraSmoke', JavaExec) {
+            dependsOn(smoke.classesTaskName)
+            classpath = smoke.runtimeClasspath
+            mainClass = 'io.github.genichimaruo.singulo.android.ShowcaseSeed'
+            args file('build/gametest/world/level.dat').absolutePath, world.absolutePath
+            doFirst {
+                clientDir.mkdirs()
+                new File(clientDir, 'options.txt').text = '''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+guiScale:1
+renderDistance:5
+simulationDistance:5
+'''
+                if (project.hasProperty('cameraFabulous')) new File(clientDir, 'options.txt') << 'graphicsMode:2\n'
+            }
+        }
+        neoForge.runs.client {
+            gameDirectory = clientDir
+            systemProperty 'singulo.camera.smoke.world', worldName
+            systemProperty 'singulo.camera.benchmark', project.hasProperty('cameraBenchmark').toString()
+            systemProperty 'singulo.camera.fabulous', project.hasProperty('cameraFabulous').toString()
+            programArgument '--quickPlaySingleplayer'
+            programArgument worldName
+            programArgument '--width'
+            programArgument '640'
+            programArgument '--height'
+            programArgument '400'
+        }
+        tasks.named('runClient').configure {
+            dependsOn(seed)
+            doLast {
+                // mc.stop() itself exits with status 0 even after a failed assertion.
+                def log = new File(clientDir, 'logs/latest.log')
+                def lines = log.readLines('UTF-8')
+                int begin = lines.findIndexOf { it.contains('CAMERA_SMOKE BEGIN ' + worldName) }
+                if (begin < 0 || !lines.drop(begin).any { it.contains('CAMERA_SMOKE PASS') }) {
+                    throw new GradleException('Camera checks did not pass. See ' + log)
+                }
+                // Vanilla emits unrelated warnings during bootstrap. Inspect the rendering test itself.
+                def issue = lines.drop(begin).find { it =~ /\[Render thread\/(WARN|ERROR|FATAL)\]/ }
+                if (issue) throw new GradleException('Client warning during camera checks: ' + issue)
+            }
+        }
+    }
+}

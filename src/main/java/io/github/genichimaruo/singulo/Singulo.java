@@ -95,6 +95,8 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onIncoming);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onDamaged);
         io.github.genichimaruo.singulo.machine.ShieldPermits.register();
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.camera.CameraPermitGrant::sent);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.reactor.ChargeBlast::onEntityJoin);
         MinecraftForge.EVENT_BUS.addListener(MetricDriveItem::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.GravityBootsItem::onFall);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.AfterglowWingsItem::onFall);

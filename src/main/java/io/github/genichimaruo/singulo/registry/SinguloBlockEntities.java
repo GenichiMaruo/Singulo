@@ -2,6 +2,13 @@ package io.github.genichimaruo.singulo.registry;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cable.CableBlockEntity;
+import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraMonitorBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraRepeaterBlockEntity;
+import io.github.genichimaruo.singulo.camera.SplitMonitorBlockEntity;
+import io.github.genichimaruo.singulo.camera.SurveillanceServerBlockEntity;
 import io.github.genichimaruo.singulo.machine.CosmicMuonCollectorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
@@ -336,6 +343,26 @@ public final class SinguloBlockEntities {
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity>> RAYLEIGH_PANEL =
             REGISTER.register("rayleigh_panel", () -> build(io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity::new,
                     SinguloBlocks.LAB_RAYLEIGH_PANEL.get(), SinguloBlocks.RAYLEIGH_PANEL.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity>> ARTIFICIAL_SKY_PANEL =
+            REGISTER.register("artificial_sky_panel", () -> build(io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity::new,
+                    SinguloBlocks.ARTIFICIAL_SKY_PANEL.get()));
+    public static final Supplier<BlockEntityType<CameraBlockEntity>> SECURITY_CAMERA =
+            REGISTER.register("security_camera", () -> build(CameraBlockEntity::create,
+                    SinguloBlocks.SECURITY_CAMERA.get(), SinguloBlocks.PANORAMIC_CAMERA.get(), SinguloBlocks.MOTION_CAMERA.get()));
+    public static final Supplier<BlockEntityType<CoveredConduitBlockEntity>> SIGNAL_CABLE =
+            REGISTER.register("signal_cable", () -> build(CoveredConduitBlockEntity::new,
+                    SinguloBlocks.SKY_PANEL_CABLE.get(), SinguloBlocks.VIDEO_CABLE.get()));
+    public static final Supplier<BlockEntityType<CameraRepeaterBlockEntity>> CAMERA_REPEATER =
+            REGISTER.register("camera_repeater", () -> build(CameraRepeaterBlockEntity::new, SinguloBlocks.CAMERA_REPEATER.get()));
+    public static final Supplier<BlockEntityType<SplitMonitorBlockEntity>> SPLIT_MONITOR =
+            REGISTER.register("split_monitor", () -> build(SplitMonitorBlockEntity::new, SinguloBlocks.SPLIT_MONITOR.get()));
+    public static final Supplier<BlockEntityType<SurveillanceServerBlockEntity>> SURVEILLANCE_SERVER =
+            REGISTER.register("surveillance_server", () -> build(SurveillanceServerBlockEntity::new, SinguloBlocks.SURVEILLANCE_SERVER.get()));
+    public static final Supplier<BlockEntityType<CameraControllerBlockEntity>> CAMERA_CONTROLLER =
+            REGISTER.register("camera_controller", () -> build(CameraControllerBlockEntity::new,
+                    SinguloBlocks.CAMERA_CONTROLLER.get(), SinguloBlocks.SKY_PANEL_CONTROLLER.get()));
+    public static final Supplier<BlockEntityType<CameraMonitorBlockEntity>> CAMERA_MONITOR =
+            REGISTER.register("camera_monitor", () -> build(CameraMonitorBlockEntity::new, SinguloBlocks.CAMERA_MONITOR.get()));
 
     @SuppressWarnings("DataFlowIssue")
     private static <T extends BlockEntity> BlockEntityType<T> build(BlockEntityType.BlockEntitySupplier<T> factory, Block... blocks) {

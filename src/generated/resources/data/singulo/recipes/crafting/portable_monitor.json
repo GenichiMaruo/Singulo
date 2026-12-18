@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  W",
+    "SMS",
+    "RCR"
+  ],
+  "key": {
+    "W": {
+      "item": "singulo:copper_wire"
+    },
+    "S": {
+      "tag": "forge:plates/steel"
+    },
+    "M": {
+      "item": "singulo:camera_monitor"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:portable_monitor"
+  }
+}

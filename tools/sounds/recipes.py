@@ -306,11 +306,52 @@ def void_collect(d, seed):
 
 # =================================================================== 封印コンテナ
 
+@recipe('sealed/denied')
+def sealed_denied(d, seed):
+    buzzer = mix(beep(220, 0.18, 'square') * 0.5, (beep(165, 0.3, 'square') * 0.5, 0.2))
+    return rich(mix(buzzer, thump(70, 0.2, 0.3, seed) * 0.5, (clank(260, 0.25, seed) * 0.25, 0.2), (buzz(110, 0.5, 1200) * perc(0.5, 0.01, 0.3) * 0.2, 0.0)), seed, 0.1, 0.25)
+
+
+@recipe('sealed/insert')
+def sealed_insert(d, seed):
+    slide = bandpass(white(0.25, seed), 2500, 2) * env([(0, 0), (0.05, 0.5), (0.25, 0.3)], 0.25)
+    return mix(slide, (tick(2200, 0.03, seed) * 0.9, 0.24), (clank(900, 0.2, seed) * 0.3, 0.25))
+
+
 @recipe('sealed/scan')
 def sealed_scan(d, seed):
     sweep = sine(glide(600, 2400, 1.0)) * 0.2 * perc(1.0, 0.05, 1.0, 1)
     laser = bandpass(white(1.0, seed), glide(1500, 4000, 1.0), 6) * 0.3 * env([(0, 0), (0.1, 1), (1, 0)], 1.0)
     return rich(mix(sweep, laser, hum(120, 1.0, seed=seed) * 0.1, *[(beep(1800 + 200 * i, 0.06) * 0.3, 0.15 * i) for i in range(6)]), seed, 0.1, 0.3)
+
+
+@recipe('sealed/unlock')
+def sealed_unlock(d, seed):
+    clunks = mix(clank(300, 0.4, seed) * 0.5, (clank(380, 0.4, seed + 1) * 0.5, 0.18), (thump(70, 0.3, 0.3, seed), 0.35))
+    return reverb(mix(clunks, (chime(880, 1.2, seed) * 0.4, 0.45), (chime(1320, 1.2, seed + 1) * 0.3, 0.55)), 0.5, 0.3)
+
+
+@recipe('sealed/vent')
+def sealed_vent(d, seed):
+    return highpass(pink(1.8, seed), 900) * env([(0, 0), (0.05, 1), (0.4, 0.7), (1.8, 0)], 1.8) + lowpass(brown(1.8, seed), 200) * 0.3 * perc(1.8, 0.02, 0.6)
+
+
+@recipe('sealed/open')
+def sealed_open(d, seed):
+    seal = highpass(white(0.5, seed), 1500) * perc(0.5, 0.005, 0.15) * 0.5
+    return mix(seal, (servo(1.4, 140, 220, seed) * 0.5, 0.1), (clank(260, 0.4, seed) * 0.4, 1.45))
+
+
+@recipe('sealed/rise')
+def sealed_rise(d, seed):
+    return mix(servo(1.6, 120, 260, seed) * 0.6, (thump(80, 0.25, 0.2, seed) * 0.5, 1.55))
+
+
+@recipe('sealed/lock')
+def sealed_lock(d, seed):
+    hiss = highpass(white(0.4, seed), 2000) * perc(0.4, 0.01, 0.2) * 0.3
+    return rich(mix(servo(0.4, 260, 150, seed) * 0.3, (clank(220, 0.5, seed) * 0.6, 0.35), (thump(60, 0.3, 0.3, seed), 0.4), (hiss, 0.45),
+                    (beep(330, 0.2) * 0.25, 0.65)), seed, 0.08, 0.25)
 
 
 # =================================================================== ボス: 浮かぶ製造ライン「ファウンドリ」（重い工場の機械）
