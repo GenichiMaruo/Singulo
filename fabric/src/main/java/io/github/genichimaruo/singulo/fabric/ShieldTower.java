@@ -164,6 +164,15 @@ public final class ShieldTower extends BaseEntityBlock {
         return null;
     }
 
+    /** Environmental terrain changes cannot use a player's permit. */
+    public static boolean protectsTerrain(ServerLevel world, BlockPos pos) {
+        var towers = ACTIVE.get(world);
+        if (towers == null) return false;
+        for (Controller tower : List.copyOf(towers))
+            if (tower.covers(world, pos)) return true;
+        return false;
+    }
+
     public static boolean locked(Level level, BlockPos pos, Player player) {
         return locked(level, pos, player, false);
     }

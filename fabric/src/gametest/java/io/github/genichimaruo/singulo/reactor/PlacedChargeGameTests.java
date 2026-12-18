@@ -1,0 +1,59 @@
+package io.github.genichimaruo.singulo.reactor;
+
+import java.util.HashSet;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+
+public final class PlacedChargeGameTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargeErasesFilledStorageWithoutDroppingContents(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chest = helper.absolutePos(new BlockPos(3, 2, 3));
+        helper.setBlock(new BlockPos(3, 2, 3), Blocks.CHEST);
+        ((ChestBlockEntity) level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 17));
+        var marker = new ItemEntity(level, chest.getX() + .5, chest.getY() + .5, chest.getZ() + .5,
+                new ItemStack(Items.STICK));
+        helper.assertTrue(level.addFreshEntity(marker), "normal item spawn failed");
+        helper.assertTrue(PlacedChargeTerrain.erase(level, chest, pos -> true), "placed charge did not remove chest");
+        helper.assertTrue(level.getBlockState(chest).isAir() && level.getBlockEntity(chest) == null,
+                "removed storage still exists");
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(chest).inflate(1));
+        helper.assertTrue(drops.size() == 1 && drops.getFirst() == marker, "storage contents escaped or existing item was removed");
+        var after = new ItemEntity(level, chest.getX() + .5, chest.getY() + .5, chest.getZ() + .5,
+                new ItemStack(Items.DIAMOND));
+        helper.assertTrue(level.addFreshEntity(after), "drop suppression escaped the removal scope");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargeSeparatesPhasesAndRechecksTerrainBeforeErasing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var near = helper.absolutePos(new BlockPos(2, 2, 2));
+        var far = helper.absolutePos(new BlockPos(5, 2, 2));
+        var center = near.west(2).getCenter();
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(5, 2, 2), Blocks.STONE);
+        var swallowed = new HashSet<>(PlacedChargeTerrain.collect(level, center, 0, PlacedChargeTerrain.Phase.SWALLOW));
+        var blast = PlacedChargeTerrain.collect(level, center, 0, PlacedChargeTerrain.Phase.FINAL_WAVE);
+        helper.assertTrue(swallowed.contains(near) && !swallowed.contains(far)
+                && blast.contains(far) && blast.indexOf(near) < blast.indexOf(far), "phase radius or shell order changed");
+        helper.assertTrue(!PlacedChargeTerrain.erase(level, near, pos -> !pos.equals(near))
+                && level.getBlockState(near).is(Blocks.STONE), "a subsequent protection denial was ignored");
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.BEDROCK);
+        helper.assertTrue(!PlacedChargeTerrain.erase(level, near, pos -> true)
+                && level.getBlockState(near).is(Blocks.BEDROCK), "a later unbreakable replacement was erased");
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(2, 3, 2), Blocks.TORCH);
+        helper.assertTrue(!PlacedChargeTerrain.erase(level, near, pos -> true)
+                && level.getBlockState(near.above()).is(Blocks.TORCH), "an attached block lost its support");
+        helper.succeed();
+    }
+}

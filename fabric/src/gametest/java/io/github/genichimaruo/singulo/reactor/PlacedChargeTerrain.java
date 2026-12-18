@@ -1,0 +1,92 @@
+package io.github.genichimaruo.singulo.reactor;
+
+import io.github.genichimaruo.singulo.fabric.ShieldTower;
+import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Loaded-only terrain backend for the placed charge, not thrown charges or Penrose. */
+public final class PlacedChargeTerrain {
+    private record Removal(ServerLevel level, BlockPos pos, boolean ejectsAbove) {}
+    private static final ThreadLocal<Removal> REMOVING = new ThreadLocal<>();
+
+    private PlacedChargeTerrain() {}
+
+    enum Phase { SWALLOW, FINAL_WAVE }
+
+    static List<BlockPos> collect(ServerLevel level, Vec3 center, int pellets, Phase phase) {
+        double radius = phase == Phase.SWALLOW ? ChargeYield.swallowRadius(pellets) : ChargeYield.blastRadius(pellets);
+        var min = BlockPos.containing(center.add(-radius, -radius, -radius));
+        var max = BlockPos.containing(center.add(radius, radius, radius));
+        if (min.getY() >= level.getMaxBuildHeight() || max.getY() < level.getMinBuildHeight()) return List.of();
+        List<List<BlockPos>> shells = new ArrayList<>();
+        for (int i = 0; i <= radius / 0.25; i++) shells.add(new ArrayList<>());
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (BlockPos pos : BlockPos.betweenClosed(
+                        Math.max(min.getX(), cx << 4), Math.max(min.getY(), level.getMinBuildHeight()),
+                        Math.max(min.getZ(), cz << 4), Math.min(max.getX(), (cx << 4) + 15),
+                        Math.min(max.getY(), level.getMaxBuildHeight() - 1), Math.min(max.getZ(), (cz << 4) + 15))) {
+                    var state = chunk.getBlockState(pos);
+                    if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || PressureHullBlock.isSealed(state)) continue;
+                    double distance = effectiveDistance(pos, center);
+                    if (distance <= radius) shells.get((int) (distance / 0.25)).add(pos.immutable());
+                }
+            }
+        }
+        List<BlockPos> found = new ArrayList<>();
+        shells.forEach(found::addAll);
+        return List.copyOf(found);
+    }
+
+    private static double effectiveDistance(BlockPos pos, Vec3 center) {
+        return Math.sqrt(pos.distToCenterSqr(center)) * (1 + 0.12 * (Mth.murmurHash3Mixer(pos.hashCode()) & 0xFF) / 255.0);
+    }
+
+    /** Apply a previously planned cell after checking the current protection and state. */
+    static boolean erase(ServerLevel level, BlockPos pos, Predicate<BlockPos> allowed) {
+        if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || !level.isLoaded(pos) || !allowed.test(pos) || ShieldTower.protectsTerrain(level, pos)) return false;
+        var state = level.getBlockState(pos);
+        if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || PressureHullBlock.isSealed(state)) return false;
+        // The full LostSupport cascade is not ported yet. Conservatively keep supports
+        // next to fragile blocks instead of destroying an unclaimed attachment.
+        for (Direction side : Direction.values()) {
+            BlockPos neighbor = pos.relative(side);
+            if (!level.isLoaded(neighbor)) return false;
+            var adjacent = level.getBlockState(neighbor);
+            if (!adjacent.isAir() && !adjacent.isCollisionShapeFullBlock(level, neighbor)
+                    && !(adjacent.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return false;
+        }
+        Removal outer = REMOVING.get();
+        REMOVING.set(new Removal(level, pos, state.is(Blocks.LECTERN) || state.is(Blocks.JUKEBOX)));
+        try {
+            return level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        } finally {
+            if (outer == null) REMOVING.remove();
+            else REMOVING.set(outer);
+        }
+    }
+
+    /** Only intercept fresh drops synchronously emitted by this removal. */
+    public static boolean suppressDrop(ServerLevel level, Entity entity) {
+        Removal current = REMOVING.get();
+        if (current == null || current.level != level || !(entity instanceof ItemEntity || entity instanceof ExperienceOrb))
+            return false;
+        BlockPos at = entity.blockPosition();
+        return at.equals(current.pos) || current.ejectsAbove && at.equals(current.pos.above());
+    }
+}

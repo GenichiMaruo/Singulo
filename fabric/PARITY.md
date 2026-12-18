@@ -1506,3 +1506,18 @@ The isolated ore station also applies the original discard-filter module to
 mined drops. Retained drops still require output space before work commits;
 discarded drops are counted only after successful extraction, with the count
 saved under the original key. Mass-pellet conversion remains unavailable.
+
+### Isolated placed Black Hole Charge terrain backend
+
+The server test profile can build separate, nearest-first terrain plans using
+the original pellet-scaled swallowing and final-wave radii. Both use the
+same no-drop removal path: even a filled storage block is removed through
+its normal block teardown while fresh item/XP drops at that cell are suppressed.
+The current check rejects protected cells, sealed hull and unbreakable blocks;
+unloaded terrain is not generated. Adjacent fragile blocks are conservatively
+preserved pending the original support-chain port. The protection callback is
+not yet wired to third-party explosion/claim integrations.
+
+The terrain removal code and its drop hook load only in the GameTest mod. An actual placed block, arming, entity behavior, wave tick scheduling, visuals,
+and enabling the feature in Survival remain unported. This does not change
+thrown charges or Penrose behavior.

@@ -166,6 +166,9 @@ public final class ConstructionStationGameTests implements FabricGameTest, ModIn
                                     && !io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, outside, guest)
                                     && !guest.gameMode.destroyBlock(inside) && level.getBlockState(inside).is(Blocks.SANDSTONE),
                             "Powered tower lock did not map to permit ownership, radius or native block breaking");
+                    h.assertTrue(io.github.genichimaruo.singulo.fabric.ShieldTower.protectsTerrain(level, inside)
+                                    && !io.github.genichimaruo.singulo.fabric.ShieldTower.protectsTerrain(level, outside),
+                            "Environmental protection must ignore owner permits and respect the live radius");
                     var saved = tower.saveWithoutMetadata(level.registryAccess());
                     tower.loadWithComponents(saved, level.registryAccess());
                     h.assertTrue(!io.github.genichimaruo.singulo.fabric.ShieldTower.locked(level, inside, guest)
