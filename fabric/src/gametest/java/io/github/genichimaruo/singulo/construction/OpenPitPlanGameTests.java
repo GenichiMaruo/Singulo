@@ -55,6 +55,51 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         });
     }
 
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
+    public void ownedPitRunsInstalledOreSurveyAndRestoresModuleAfterLoad(GameTestHelper h) {
+        var level = h.getLevel();
+        var rel = new BlockPos(6, 2, 1);
+        var pos = h.absolutePos(rel);
+        var state = stationBlock.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        h.setBlock(rel, state);
+        OpenPitStationBlockEntity station = h.getBlockEntity(rel);
+        var owner = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        owner.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
+        guest.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
+        stationBlock.setPlacedBy(level, pos, state, owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var config = station.saveWithoutMetadata(level.registryAccess());
+        config.putInt("width", 8);
+        config.putInt("length", 8);
+        station.loadWithComponents(config, level.registryAccess());
+        var plan = new OpenPitPlan(pos, Direction.SOUTH, new Settings(8, 8, 16, 1, 0), level.getMinBuildHeight());
+        for (long chunk : plan.chunks()) level.getChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+        var ore = pos.offset(0, -1, 3);
+        level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id("ore_extraction_module"));
+        var module = new net.minecraft.world.item.ItemStack(item, 2);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        h.assertTrue(!stationBlock.useItemOn(module, state, level, pos, guest, hand, hit).consumesAction() && module.getCount() == 2,
+                "Guest changed the installed modules");
+        h.assertTrue(stationBlock.useItemOn(module, state, level, pos, owner, hand, hit).consumesAction() && module.getCount() == 1,
+                "Owner could not install one module");
+        h.assertTrue(!stationBlock.useItemOn(module, state, level, pos, owner, hand, hit).consumesAction() && module.getCount() == 1,
+                "Duplicate ore module consumed");
+        h.assertTrue(station.toggle(owner), "Could not start ore job");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(station.oreSurveyComplete() && station.surveyedOres() == 1
+                && level.getBlockState(ore).is(Blocks.IRON_ORE), "Ore was not surveyed read-only"))
+                .thenExecute(() -> {
+                    var saved = station.saveWithoutMetadata(level.registryAccess());
+                    station.loadWithComponents(saved, level.registryAccess());
+                    h.assertTrue(station.job() != null && station.job().paused() && !station.oreSurveyComplete(),
+                            "Reload failed to pause or improperly kept transient survey data");
+                    h.assertTrue(station.toggle(owner), "Saved ore job could not be resumed");
+                }).thenWaitUntil(() -> h.assertTrue(station.oreSurveyComplete() && station.surveyedOres() == 1,
+                        "Installed module did not survive reload")).thenSucceed();
+    }
+
     private static final BlockPos STATION = new BlockPos(103, 64, -57);
 
     private static OpenPitPlan plan(Direction back, int width, int length, int depth, int step, int offset) {

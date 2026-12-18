@@ -1368,3 +1368,15 @@ in the Laser Cooler. The unused second substrate stays in the cooler. Original
 recipe costs are tracked per machine, and the two board routes still use fixture
 supplies for energy, base machines, and some inputs. The scanner remains
 unavailable in ordinary survival.
+
+### Open Pit module installation and ore survey
+
+The isolated station accepts one module at a time into its six original
+independent slots. The owner must be nearby; existing slot, duplicate and
+filter rules remain in force. Installing the ore module causes the station
+to survey the ground and gate, then prospect only loaded chunks in the
+original stepped footprint. Ore-free tiles count as surveyed; no ore is
+removed. Module inventory and ore mode survive saving and loading, but the
+ore cache is rebuilt only when the owner resumes the paused station.
+Crew bindings, work claims, extraction, storage and module menu are not
+enabled by this slice.

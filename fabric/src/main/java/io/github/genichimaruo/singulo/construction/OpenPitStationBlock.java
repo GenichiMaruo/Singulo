@@ -56,6 +56,14 @@ final class OpenPitStationBlock extends BaseEntityBlock {
                 && level.getBlockEntity(p) instanceof OpenPitStationBlockEntity station) station.claim(player);
     }
 
+    @Override protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level,
+            BlockPos p, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof StationModuleItem)) return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level instanceof ServerLevel && level.getBlockEntity(p) instanceof OpenPitStationBlockEntity station)
+            return station.install(player, stack) ? net.minecraft.world.ItemInteractionResult.CONSUME : net.minecraft.world.ItemInteractionResult.FAIL;
+        return net.minecraft.world.ItemInteractionResult.SUCCESS;
+    }
+
     @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel && level.getBlockEntity(p) instanceof OpenPitStationBlockEntity station)
             return station.toggle(player) ? InteractionResult.CONSUME : InteractionResult.FAIL;
