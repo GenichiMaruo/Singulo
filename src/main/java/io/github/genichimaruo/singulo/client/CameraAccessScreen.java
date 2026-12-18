@@ -115,13 +115,22 @@ public final class CameraAccessScreen extends Screen {
     }
 
     private Button button(int x, int y, int w, Component text, boolean selected, Button.OnPress press) {
-        return addRenderableWidget(new Button(left() + x, top() + y, w, 17, text, press, java.util.function.Supplier::get) {
+        return addRenderableWidget(new PanelButton(left() + x, top() + y, w, text, press, selected));
+    }
+
+    private final class PanelButton extends Button {
+        private final boolean selected;
+
+        private PanelButton(int px, int py, int buttonWidth, Component caption, Button.OnPress action, boolean selected) {
+            super(px, py, buttonWidth, 17, caption, action, DEFAULT_NARRATION);
+            this.selected = selected;
+        }
+
             @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
                 Panel.Press state = !active ? Panel.Press.DISABLED : selected ? Panel.Press.ON
                         : isHoveredOrFocused() ? Panel.Press.HOVER : Panel.Press.NORMAL;
                 Panel.quietLabelButton(g, font, SKIN, getX(), getY(), width, height, getMessage(), state);
             }
-        });
     }
 
     @Override protected void init() {

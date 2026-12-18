@@ -139,12 +139,18 @@ final class PermitPickerScreen extends Screen {
     }
 
     private Button button(int x, int y, int w, int h, Component text, Button.OnPress press) {
-        return addRenderableWidget(new Button(left() + x, top() + y, w, h, text, press, java.util.function.Supplier::get) {
+        return addRenderableWidget(new PanelButton(left() + x, top() + y, w, h, text, press));
+    }
+
+    private final class PanelButton extends Button {
+        private PanelButton(int px, int py, int buttonWidth, int height, Component caption, Button.OnPress action) {
+            super(px, py, buttonWidth, height, caption, action, DEFAULT_NARRATION);
+        }
+
             @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
                 var state = !active ? Panel.Press.DISABLED : isHoveredOrFocused() ? Panel.Press.HOVER : Panel.Press.NORMAL;
                 Panel.quietLabelButton(g, font, SKIN, getX(), getY(), width, height, getMessage(), state);
             }
-        });
     }
 
     @Override public void renderBackground(GuiGraphics g) {
