@@ -77,6 +77,9 @@ public final class ConstructionReturnGameTests {
 
     private static Site site(GameTestHelper h) {
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) h.setBlock(p, Blocks.STONE);
+        // Keep the idle guard on the fixture until recruitment. The shared GameTest world
+        // can have lower terrain immediately north of this raised platform.
+        for (var p : BlockPos.betweenClosed(0, 1, 0, 14, 2, 0)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0xBACC, h.absolutePos(STATION).asLong());
         var worker = guard(h, owner);
         var frame = SinguloBlocks.SIMPLE.get("genesis_frame").get();
