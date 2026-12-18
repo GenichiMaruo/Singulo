@@ -1471,3 +1471,13 @@ adaptation, not the original unbuffered receiver behavior. Multiple receivers
 fail closed and the isolated graph is limited to 4096 loaded positions.
 Normal registration, recipes, connected sky selection, daylight, camera
 projection, client rendering and full disk restart are not verified.
+
+### Gravity Lift: powered carriage in the isolated profile
+
+A real lift block in disposable game-test worlds scans a loaded path and
+carries dropped items and Androids. At the original base tariff, a tick
+carrying both requires 180 FE. With 179 FE it moves neither; redstone can
+stop movement without spending FE. The tests cover an item moving toward
+a roof, diagonal clearance, reversal, and block-entity data restoration.
+Player movement, the menu and visuals are not implemented here. The
+original crafting recipe and normal block registration remain gated.
