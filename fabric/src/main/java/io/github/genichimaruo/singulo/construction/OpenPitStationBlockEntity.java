@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-final class OpenPitStationBlockEntity extends BlockEntity {
+public final class OpenPitStationBlockEntity extends BlockEntity {
     private OpenPitPlan.Settings settings = OpenPitPlan.Settings.DEFAULT;
     private UUID owner;
     private OpenPitJob job;
@@ -130,9 +130,67 @@ final class OpenPitStationBlockEntity extends BlockEntity {
 
     net.minecraft.world.item.ItemStack output(int slot) { return output.get(slot).copy(); }
 
-    /** One isolated ore work action. Crew scheduling and flight are intentionally not wired yet. */
+    private UUID crew;
+
+    /** Experimental ore-only crew: one eligible nearby worker, with no chunk tickets. */
+    void recruit(ServerLevel server) {
+        if (!oreJobReady() || server.getGameTime() % 20 != 0) return;
+        if (crew != null && server.getEntity(crew) instanceof io.github.genichimaruo.singulo.android.RuinAndroid worker
+                && worker.hasPitAssignment(this)) return;
+        crew = null;
+        for (var worker : server.getEntitiesOfClass(io.github.genichimaruo.singulo.android.RuinAndroid.class,
+                new net.minecraft.world.phys.AABB(worldPosition).inflate(8), a -> a.canBuild(owner))) {
+            crew = worker.getUUID();
+            if (worker.bindPit(this, owner)) return;
+        }
+        crew = null;
+    }
+
+    public boolean employs(io.github.genichimaruo.singulo.android.RuinAndroid worker) {
+        return level instanceof ServerLevel server && worker.level() == server && worker.getUUID().equals(crew)
+                && owner != null && owner.equals(worker.owner()) && oreJobReady() && !isRemoved()
+                && server.isLoaded(worldPosition) && server.getBlockEntity(worldPosition) == this;
+    }
+
+    public static boolean isWorkOre(BlockState state) { return PitOres.ore(state); }
+
+    public BlockPos oreTarget(io.github.genichimaruo.singulo.android.RuinAndroid worker) {
+        if (!employs(worker) || !(level instanceof ServerLevel server)) return null;
+        var plan = plan(server);
+        BlockPos nearest = null;
+        double best = 16 * 16;
+        for (int i = 0; i < plan.tiles(0); i++) {
+            var positions = veins.tile(i);
+            if (positions.isEmpty()) continue;
+            var at = BlockPos.of(positions.getLong(positions.size() - 1));
+            double d = worker.distanceToSqr(at.getCenter());
+            if (d < best && server.isLoaded(at) && PitOres.ore(server.getBlockState(at))) {
+                nearest = at;
+                best = d;
+            }
+        }
+        return nearest;
+    }
+
+    public boolean extractAssignedOre(io.github.genichimaruo.singulo.android.RuinAndroid worker, BlockPos at) {
+        if (!canMineHere(worker, at) || !(level instanceof ServerLevel server)
+                || !at.equals(oreTarget(worker))) return false;
+        var player = server.getPlayerByUUID(owner);
+        return player instanceof net.minecraft.server.level.ServerPlayer online && extractOre(online, at, worker);
+    }
+
+    private boolean canMineHere(io.github.genichimaruo.singulo.android.RuinAndroid worker, BlockPos at) {
+        return worker.hasPitAssignment(this) && worker.distanceToSqr(at.getCenter()) <= 6.25;
+    }
+
+    /** Direct helper used by the isolated transaction test; Android work goes through crew authorization. */
     boolean extractOre(net.minecraft.server.level.ServerPlayer actor, BlockPos at) {
-        if (!allowed(actor) || !(level instanceof ServerLevel server) || !oreJobReady() || !server.isLoaded(at)) return false;
+        return extractOre(actor, at, null);
+    }
+
+    private boolean extractOre(net.minecraft.server.level.ServerPlayer actor, BlockPos at,
+                               io.github.genichimaruo.singulo.android.RuinAndroid worker) {
+        if (!allowed(actor) || (worker != null && !canMineHere(worker, at)) || !(level instanceof ServerLevel server) || !oreJobReady() || !server.isLoaded(at)) return false;
         var plan = plan(server);
         int lift = plan.liftAt(at.getY());
         if (lift > plan.lastLift() || at.getY() < plan.low(plan.lastLift())
@@ -147,18 +205,18 @@ final class OpenPitStationBlockEntity extends BlockEntity {
                 || !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker()
                         .beforeBlockBreak(server, actor, at, old, null)) return false;
         int cost = modules.miningFe(DEFAULT_MINE_FE * StationModules.ORE_FE);
-        if (power.amount < cost || !oreJobReady() || !allowed(actor) || !server.isLoaded(at) || server.getBlockState(at) != old) return false;
+        if (power.amount < cost || !oreJobReady() || !allowed(actor) || (worker != null && !canMineHere(worker, at)) || !server.isLoaded(at) || server.getBlockState(at) != old) return false;
         var pending = output.stream().map(net.minecraft.world.item.ItemStack::copy)
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
         var tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
         var claim = awaitingSpace;
         var drops = claim != null && claim.pos().equals(at) && claim.state() == old ? claim.drops()
-                : net.minecraft.world.level.block.Block.getDrops(old, server, at, null, actor, tool);
+                : net.minecraft.world.level.block.Block.getDrops(old, server, at, null, worker == null ? actor : worker, tool);
         for (var stack : drops) if (!planInsertion(pending, stack)) {
             awaitingSpace = new WaitingOre(at.immutable(), old, drops);
             return false;
         }
-        if (!oreJobReady() || !allowed(actor) || !server.isLoaded(at) || server.getBlockState(at) != old
+        if (!oreJobReady() || !allowed(actor) || (worker != null && !canMineHere(worker, at)) || !server.isLoaded(at) || server.getBlockState(at) != old
                 || power.amount < cost || !server.setBlock(at, PitOres.host(server, at, old),
                         net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE))
             return false;
@@ -245,6 +303,7 @@ final class OpenPitStationBlockEntity extends BlockEntity {
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider regs) {
         super.loadAdditional(tag, regs);
+        crew = null;
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         settings = tag.contains("width") ? new OpenPitPlan.Settings(tag.getInt("width"), tag.getInt("length"), tag.getInt("depth"),
                 tag.getInt("step"), tag.getInt("offset")).clamp(OpenPitPlan.SIDE_LIMIT, 4096) : OpenPitPlan.Settings.DEFAULT;

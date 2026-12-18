@@ -16,8 +16,11 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
 
     @Override public void onInitialize() {
         stationBlock = OpenPitStationBlock.registerIsolated();
-        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) ->
-                !player.getTags().contains("pit-ore-denied"));
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> {
+            if (!player.getTags().contains("pit-ore-denied")) return true;
+            player.addTag("pit-ore-attempted");
+            return false;
+        });
     }
 
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 100)
@@ -145,6 +148,59 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                     h.assertTrue(station.output(0).getCount() == 1 && station.power().getAmount() == 1000
                             && station.job().paused() && station.mined() == 1, "Reload lost work receipts");
                 }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
+    public void openPitRecruitsOwnedAndroidToExtractOre(GameTestHelper h) {
+        var level = h.getLevel();
+        var rel = new BlockPos(6, 2, 1);
+        var pos = h.absolutePos(rel);
+        var state = stationBlock.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        h.setBlock(rel, state);
+        OpenPitStationBlockEntity station = h.getBlockEntity(rel);
+        var owner = h.makeMockServerPlayerInLevel();
+        owner.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
+        station.claim(owner);
+        var config = station.saveWithoutMetadata(level.registryAccess());
+        config.putInt("width", 8);
+        config.putInt("length", 8);
+        station.loadWithComponents(config, level.registryAccess());
+        var plan = new OpenPitPlan(pos, Direction.SOUTH, new Settings(8, 8, 16, 1, 0), level.getMinBuildHeight());
+        for (long chunk : plan.chunks()) level.getChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
+        var ore = pos.offset(0, -1, 3);
+        level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id("ore_extraction_module"));
+        h.assertTrue(station.install(owner, new net.minecraft.world.item.ItemStack(item)) && station.toggle(owner), "Failed to start owned ore survey");
+        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            h.assertTrue(station.power().insert(2000, tx) == 2000, "Could not fund ore work");
+            tx.commit();
+        }
+        var bladeType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id("blade_android"));
+        var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
+        var data = new net.minecraft.nbt.CompoundTag();
+        data.putBoolean("guard", true);
+        data.putUUID("owner", owner.getUUID());
+        data.putInt("charge", 1000);
+        blade.readAdditionalSaveData(data);
+        level.setBlockAndUpdate(ore.above(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(ore.above(2), Blocks.AIR.defaultBlockState());
+        blade.setPos(ore.getX() + .5, ore.getY() + 1, ore.getZ() + .5);
+        owner.addTag("pit-ore-denied");
+        level.addFreshEntity(blade);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(owner.getTags().contains("pit-ore-attempted"), "Worker never reached protection check"))
+                .thenExecute(() -> {
+                    h.assertTrue(station.mined() == 0 && station.power().getAmount() == 2000 && station.output(0).isEmpty()
+                            && blade.charge() == 1000 && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            "Denied Android operation did not conserve ore, power, charge and output");
+                    owner.removeTag("pit-ore-denied");
+                })
+                .thenWaitUntil(() -> h.assertTrue(station.mined() == 1 && station.power().getAmount() == 1000
+                && station.output(0).is(net.minecraft.world.item.Items.RAW_IRON) && station.output(0).getCount() == 1
+                && blade.charge() == 997 && level.getBlockState(ore).is(Blocks.STONE),
+                "Owned Android did not complete a conserved mining cycle: " + station.mined() + "/" + blade.charge())).thenSucceed();
     }
 
     private static final BlockPos STATION = new BlockPos(103, 64, -57);

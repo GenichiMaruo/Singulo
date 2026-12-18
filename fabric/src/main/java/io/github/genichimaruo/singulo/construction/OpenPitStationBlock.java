@@ -71,6 +71,6 @@ final class OpenPitStationBlock extends BaseEntityBlock {
     }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> actual) {
-        return level instanceof ServerLevel server ? createTickerHelper(actual, type, (l, p, state, station) -> station.survey(server)) : null;
+        return level instanceof ServerLevel server ? createTickerHelper(actual, type, (l, p, state, station) -> { station.survey(server); station.recruit(server); }) : null;
     }
 }

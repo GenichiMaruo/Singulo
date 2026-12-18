@@ -157,6 +157,18 @@ public abstract class RuinAndroid extends Monster {
         return true;
     }
 
+    private AndroidPitOreGoal pitOre;
+    public boolean hasPitAssignment(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity station) {
+        return pitOre.station == station && station.employs(this) && canContinueConstruction()
+                && constructionStation() == null && charge() > Math.max(3, maxCharge() / 10);
+    }
+    public boolean bindPit(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity station, UUID builder) {
+        if (pitOre.station != null || !canBuild(builder) || !station.employs(this)
+                || charge() <= Math.max(3, maxCharge() / 10)) return false;
+        pitOre.station = station;
+        return true;
+    }
+
     public boolean canBuild(UUID builder) {
         return builder != null && builder.equals(owner()) && canContinueConstruction() && constructionStation() == null
                 && !work.hasConstructionCargo() && work.freeBaseSlot();
@@ -415,6 +427,8 @@ public abstract class RuinAndroid extends Monster {
         goalSelector.addGoal(1, new PowerGoal());
         construction = new AndroidConstructionGoal(this);
         goalSelector.addGoal(2, construction);
+        pitOre = new AndroidPitOreGoal(this);
+        goalSelector.addGoal(2, pitOre);
         registerCombat();
         goalSelector.addGoal(3, new OwnedGuardGoal());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {

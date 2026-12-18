@@ -1407,3 +1407,5 @@ a plain diamond pickaxe. Android dispatch, travel and tools, neighboring
 inventory routing, persistent pending output, active filter/pellet modes,
 balance configuration and automation ports are not enabled. This does not
 register an ordinary survival interaction or expose an extraction capability.
+
+- Isolated ore-only pit trials now also include automatic recruitment of one nearby owned Android. It follows a grounded approach, requires an online owner in the same level within eight blocks of the station for the existing player permission checks, and only spends Android charge after the existing output/power transaction commits. An obstructed worker tries another grounded approach or yields its movement goal for a timed retry. The test does not claim normal Survival unlock, scaffolding, lift travel, antigravity, or a full mining crew.
