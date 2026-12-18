@@ -26,7 +26,8 @@ public abstract class SoundproofPanelMixin {
         return singulo$panels.apply(volume, sound);
     }
 
-    @Inject(method = "tickNonPaused", at = @At("TAIL"))
+    // 26.1.2 ticks world sounds here; paused ticks take the separate music-only path.
+    @Inject(method = "tickInGameSound", at = @At("TAIL"))
     private void singulo$refreshPanels(CallbackInfo ci) {
         singulo$panels.tick(instanceToChannel);
     }
