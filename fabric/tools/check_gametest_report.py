@@ -26,6 +26,7 @@ expected = {
     "pitoresurveykeepssteppedboundsandshallowfirstorder",
     "pitjobreloadpreservespausedprogressonlyatoriginalstation",
     "originalquantummodulefeedsblueprinttableboard",
+    "originalopenpitboardproducesplaceableownerstation",
     "originalcoolantandlightningfeedconstructionscanner",
     "constructionstationusesoriginalcoilsliftandmoduleboards",
     "tilescovereverybenchexactlyonceandstepsclosethepit",

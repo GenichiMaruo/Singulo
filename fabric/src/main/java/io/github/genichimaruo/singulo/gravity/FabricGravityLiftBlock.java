@@ -33,6 +33,8 @@ final class FabricGravityLiftBlock extends Block implements EntityBlock {
         var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id("gravity_lift");
         var block = Registry.register(BuiltInRegistries.BLOCK, id,
                 new FabricGravityLiftBlock(Properties.of().strength(3).noOcclusion().lightLevel(s -> s.getValue(LIT) ? 9 : 0)));
+        Registry.register(BuiltInRegistries.ITEM, id,
+                new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(FabricGravityLift::new, block).build());
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((entity, side) -> entity.energy, TYPE);

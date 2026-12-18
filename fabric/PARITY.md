@@ -1393,9 +1393,9 @@ Zero Gravity Blocks and the Construction Station. Its formed Cooling Tower
 produces four coils and fills two crafted coolant cartridges. Those outputs
 feed the lift and two Quantum Computing Module boards without replacing them
 with pre-made inputs. The assembled station is the existing functional test
-block. The supporting gravity-component items are isolated crafting materials,
-not functional Gravity Lift or Gravity Panel implementations; natural material
-acquisition, GUI, and a regular Survival route are not activated.
+block. The test-only Gravity Lift item now places its functional block;
+the other gravity-component materials remain isolated. Natural acquisition,
+GUI, and a regular Survival route are not activated.
 
 ### Isolated single-ore extraction transaction
 
@@ -1496,4 +1496,8 @@ and synchronizes the shaft length and speed for local client movement.
 Flying players are excluded. A dedicated-server test covers paid and unpaid
 carriage accounting, fall-distance reset, and the limited update packet.
 Live player movement, the menu and visuals still require client verification.
-The original crafting recipe and normal block registration remain gated.
+The original crafting recipe now produces the functional block item in the isolated
+profile. The original stage-3 Open Pit Station board consumes that lift and
+28,000 FE, and its output places a station claimed by the player. The board
+probe supplies the other ingredients. Neither recipe nor block is enabled for
+ordinary Survival.

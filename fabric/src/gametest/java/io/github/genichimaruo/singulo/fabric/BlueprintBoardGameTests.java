@@ -30,7 +30,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
     @Override
     public void onInitialize() {
         for (String id : new String[]{"quantum_computing_module", "coolant_cartridge", "empty_coolant_cartridge",
-                "white_panel", "holo_projector", "gravity_lift", "zero_gravity_block"}) {
+                "white_panel", "holo_projector", "zero_gravity_block"}) {
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
                     new SinguloItem(new Item.Properties(), 3, false));
         }
@@ -327,6 +327,68 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
             phase[0] = 10;
         }).thenWaitUntil(() -> assertOutput(h, board, "construction_station", 1)).thenExecute(() ->
                 checkSpent(h, board, paid[10], 200)).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 350)
+    public void originalOpenPitBoardProducesPlaceableOwnerStation(GameTestHelper h) {
+        var level = h.getLevel();
+        var workbench = new BlockPos(1, 2, 1);
+        h.setBlock(workbench, SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine board = h.getBlockEntity(workbench);
+        var steel = item("steel_plate");
+        var glass = new ItemStack(Items.GLASS);
+        var lift = craft(h, "gravity_lift", 1, glass.copy(), item("zero_gravity_block"), glass.copy(),
+                item("superconducting_coil"), new ItemStack(Items.ENDER_PEARL), item("superconducting_coil"),
+                steel.copy(), item("basic_circuit"), steel.copy());
+        h.assertTrue(lift.getItem() instanceof net.minecraft.world.item.BlockItem liftItem
+                && liftItem.getBlock() == BuiltInRegistries.BLOCK.get(SinguloFabric.id("gravity_lift")),
+                "Crafted lift is not the registered functional lift");
+        var stationRecipe = recipe(h, "open_pit_station");
+        h.assertTrue(stationRecipe.stage() == 3 && stationRecipe.time() == 280 && stationRecipe.energy() == 100,
+                "Original pit board requirements changed");
+        arrange(board, stationRecipe, ch -> switch (ch) {
+            case 'A' -> item("basic_frame");
+            case 'B' -> item("quantum_computing_module");
+            case 'C' -> lift;
+            case 'D' -> item("android_mining_upgrade");
+            case 'E' -> steel.copy();
+            case 'F' -> glass.copy();
+            default -> throw new IllegalArgumentException();
+        });
+        int[] paid = {0};
+        h.onEachTick(() -> {
+            if (paid[0] >= 280 || board.energy().getAmount() != 0) return;
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(board.energy().insert(100, tx) == 100, "Board rejected exact work energy");
+                tx.commit();
+            }
+            paid[0]++;
+        });
+        h.startSequence().thenWaitUntil(() -> assertOutput(h, board, "open_pit_station", 1)).thenExecute(() -> {
+            checkSpent(h, board, paid[0], 280);
+            var stack = board.inventory().removeItem(board.outputSlot(), 1);
+            var floor = new BlockPos(6, 1, 1);
+            h.setBlock(floor, Blocks.STONE);
+            h.setBlock(floor.above(), Blocks.AIR);
+            var clicked = h.absolutePos(floor);
+            var owner = h.makeMockServerPlayerInLevel();
+            owner.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            owner.getAbilities().instabuild = false;
+            owner.setPos(clicked.getX() + 1.5, clicked.getY() + 1, clicked.getZ() + .5);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            owner.setItemInHand(hand, stack);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(clicked),
+                    Direction.UP, clicked, false);
+            var placement = stack.useOn(new net.minecraft.world.item.context.UseOnContext(owner, hand, hit));
+            h.assertTrue(placement.consumesAction() && stack.isEmpty(),
+                    "Board output placement " + placement + " left " + stack.getCount() + " items in hand");
+            var stationPos = clicked.above();
+            var station = level.getBlockEntity(stationPos);
+            h.assertTrue(station != null && station.getType() == BuiltInRegistries.BLOCK_ENTITY_TYPE.get(SinguloFabric.id("open_pit_station"))
+                            && station.saveWithoutMetadata(level.registryAccess()).hasUUID("owner")
+                            && station.saveWithoutMetadata(level.registryAccess()).getUUID("owner").equals(owner.getUUID()),
+                    "Placed board output did not create a station claimed by its placer");
+        }).thenSucceed();
     }
 
     private static ItemStack craft(GameTestHelper h, String id, int count, ItemStack... slots) {
