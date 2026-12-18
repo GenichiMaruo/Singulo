@@ -63,7 +63,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 98 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 100 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -96,9 +96,19 @@ with zipfile.ZipFile(path) as jar:
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
-    for name in sorted((recipes - {panel_recipe}) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
+    camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "motion_camera")}
+    require(camera_recipes <= recipes, "Missing original camera crafting recipes")
+    for name in sorted((recipes - {panel_recipe} - camera_recipes) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
+    for device in ("security_camera", "motion_camera"):
+        for template in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/block/{}.json",
+                         "assets/singulo/models/item/{}.json", "data/singulo/loot_table/blocks/{}.json",
+                         "data/singulo/recipe/crafting/{}.json"):
+            asset_path = template.format(device)
+            require(asset_path in names and jar.read(asset_path) == (fabric_resources / asset_path).read_bytes(),
+                    f"Changed camera asset: {asset_path}")
+    camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))
     for name in ("data/singulo/loot_table/sealed/tier_1.json",
                  "assets/singulo/models/block/sealed_container_1.json",
                  "assets/singulo/textures/block/sealed_container_base.png",
@@ -249,6 +259,8 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        require(all(translated.get(key) == value for key, value in camera_labels[locale].items()),
+                f"Missing original camera labels: {locale}")
         require(translated.get("block.singulo.soundproof_panel") == soundproof["name"][locale],
                 f"Missing or changed soundproof panel label: {locale}")
         require(all(k in original and translated.get(k) == original[k] for k in pump_labels),
