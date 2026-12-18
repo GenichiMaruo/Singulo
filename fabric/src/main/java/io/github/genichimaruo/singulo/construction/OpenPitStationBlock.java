@@ -36,6 +36,7 @@ final class OpenPitStationBlock extends BaseEntityBlock {
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
         block.type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 FabricBlockEntityTypeBuilder.<OpenPitStationBlockEntity>create((p, s) -> new OpenPitStationBlockEntity(block.type, p, s), block).build());
+        team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((station, side) -> station.power(), block.type);
         return block;
     }
 

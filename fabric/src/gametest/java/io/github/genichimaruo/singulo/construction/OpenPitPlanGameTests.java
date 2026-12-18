@@ -191,7 +191,11 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         OpenPitStationBlockEntity station = h.getBlockEntity(rel);
         var owner = h.makeMockServerPlayerInLevel();
         owner.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
-        station.claim(owner);
+        stationBlock.setPlacedBy(level, pos, state, owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var guest = h.makeMockServerPlayerInLevel();
+        guest.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        h.assertTrue(!stationBlock.useWithoutItem(state, level, pos, guest, hit).consumesAction(), "Guest started the pit");
         var config = station.saveWithoutMetadata(level.registryAccess());
         config.putInt("width", 8);
         config.putInt("length", 8);
@@ -201,9 +205,19 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         var ore = pos.offset(0, -1, 3);
         level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id("ore_extraction_module"));
-        h.assertTrue(station.install(owner, new net.minecraft.world.item.ItemStack(item)) && station.toggle(owner), "Failed to start owned ore survey");
+        var module = new net.minecraft.world.item.ItemStack(item);
+        h.assertTrue(stationBlock.useItemOn(module, state, level, pos, owner,
+                net.minecraft.world.InteractionHand.MAIN_HAND, hit).consumesAction() && module.isEmpty()
+                && stationBlock.useWithoutItem(state, level, pos, owner, hit).consumesAction(),
+                "Normal station commands did not install and start the ore module");
+        var sink = team.reborn.energy.api.EnergyStorage.SIDED.find(level, pos, Direction.NORTH);
+        h.assertTrue(sink != null && sink.supportsInsertion() && !sink.supportsExtraction(), "Receive-only pit capability missing");
         try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
-            h.assertTrue(station.power().insert(2000, tx) == 2000, "Could not fund ore work");
+            h.assertTrue(sink.insert(2000, tx) == 2000, "Could not simulate ore funding");
+        }
+        h.assertTrue(sink.getAmount() == 0, "Aborted ore power transfer was retained");
+        try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+            h.assertTrue(sink.insert(2000, tx) == 2000, "Could not fund ore work");
             tx.commit();
         }
         var bladeType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
@@ -214,22 +228,28 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         data.putUUID("owner", owner.getUUID());
         data.putInt("charge", 1000);
         blade.readAdditionalSaveData(data);
+        h.assertTrue(!blade.canStartPitWork(owner.getUUID()), "Low-charge Android volunteered for a new pit assignment");
+        data.putInt("charge", 1600);
+        blade.readAdditionalSaveData(data);
         level.setBlockAndUpdate(ore.above(), Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(ore.above(2), Blocks.AIR.defaultBlockState());
         blade.setPos(ore.getX() + .5, ore.getY() + 1, ore.getZ() + .5);
         owner.addTag("pit-ore-denied");
         level.addFreshEntity(blade);
+        h.assertTrue(!blade.setWorkEnabled(guest, false) && blade.setWorkEnabled(owner, false)
+                && !blade.canStartPitWork(owner.getUUID()) && blade.setWorkEnabled(owner, true)
+                && blade.canStartPitWork(owner.getUUID()), "Owned work opt-in or guest authority was not preserved");
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(owner.getTags().contains("pit-ore-attempted"), "Worker never reached protection check"))
                 .thenExecute(() -> {
                     h.assertTrue(station.mined() == 0 && station.power().getAmount() == 2000 && station.output(0).isEmpty()
-                            && blade.charge() == 1000 && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            && blade.charge() == 1600 && level.getBlockState(ore).is(Blocks.IRON_ORE),
                             "Denied Android operation did not conserve ore, power, charge and output");
                     owner.removeTag("pit-ore-denied");
                 })
                 .thenWaitUntil(() -> h.assertTrue(station.mined() == 1 && station.power().getAmount() == 1000
                 && station.output(0).is(net.minecraft.world.item.Items.RAW_IRON) && station.output(0).getCount() == 1
-                && blade.charge() == 997 && level.getBlockState(ore).is(Blocks.STONE),
+                && blade.charge() == 1597 && level.getBlockState(ore).is(Blocks.STONE),
                 "Owned Android did not complete a conserved mining cycle: " + station.mined() + "/" + blade.charge())).thenSucceed();
     }
 

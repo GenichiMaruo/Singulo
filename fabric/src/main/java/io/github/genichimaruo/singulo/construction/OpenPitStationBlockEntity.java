@@ -49,6 +49,8 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     private boolean allowed(Player actor) {
         return level instanceof ServerLevel server && actor.level() == server && actor.getUUID().equals(owner)
                 && actor.isAlive() && !actor.isSpectator() && actor.distanceToSqr(worldPosition.getCenter()) <= 64
+                && server.mayInteract(actor, worldPosition)
+                && !io.github.genichimaruo.singulo.fabric.ShieldTower.locked(server, worldPosition, actor)
                 && !isRemoved() && server.isLoaded(worldPosition) && server.getBlockEntity(worldPosition) == this;
     }
 
@@ -164,7 +166,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
                 && worker.hasPitAssignment(this)) return;
         crew = null;
         for (var worker : server.getEntitiesOfClass(io.github.genichimaruo.singulo.android.RuinAndroid.class,
-                new net.minecraft.world.phys.AABB(worldPosition).inflate(8), a -> a.canBuild(owner))) {
+                new net.minecraft.world.phys.AABB(worldPosition).inflate(8), a -> a.canStartPitWork(owner))) {
             crew = worker.getUUID();
             if (worker.bindPit(this, owner)) return;
         }

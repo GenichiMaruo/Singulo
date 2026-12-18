@@ -1,10 +1,12 @@
 # Singulo 0.28.0 / Minecraft 1.21.1: Fabric parity
 
 Reference: NeoForge [v0.28.0](https://github.com/GenichiMaruo/Singulo/tree/v0.28.0),
-`132365c2e35b458a5b313a2836527cd0ae592455`. This initial reference sizes the base mod only. The completion target is now
+`132365c2e35b458a5b313a2836527cd0ae592455`. This initial reference sizes the base mod only. The 0.29.0 baseline is
 NeoForge [v0.29.0](https://github.com/GenichiMaruo/Singulo/tree/v0.29.0),
 `3a277e3062039946dc84ec927932cfc61c48004d`. Its shipped recipes,
-not older crafting instructions in the guide, define progression.
+not older crafting instructions in the guide, define progression. The current
+completion target is NeoForge [v0.30.0](https://github.com/GenichiMaruo/Singulo/tree/v0.30.0)
+(see the delta audit below).
 Keep existing releases intact. Interim builds must use the experimental branch
 and disposable worlds; a successful build is not evidence of feature parity.
 
@@ -1416,6 +1418,13 @@ observe that mining waits without spending power, then collect one stack to
 free space and recover one mined ore without duplication on reload. Guests,
 stale menus and insertion attempts cannot modify its output. This is not a
 normal Survival unlock or a verified live client screen.
+
+The station accepts FE through its receive-only block capability. In the
+isolated world, its owner installed the module and started the job through
+ordinary block interactions. A newly recruited Android must be owned, enabled
+for work, and at least half charged. Tests verify guest denial and conservation
+of FE, charge and ore when a work action is denied, then complete one extraction.
+The original recipes and full crew/scaffold workflow remain gated.
 
 ### Natural Observation Post: ceramic, circuit and plate prerequisites
 
