@@ -30,6 +30,15 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require(not any(name.endswith(("/CameraTransportGameTestRegistration.class", "/CameraNetwork.class",
+                                    "/CameraViewSession.class", "/CameraControllerBlockEntity.class",
+                                    "/CameraMonitorBlockEntity.class", "/CameraRepeaterBlockEntity.class",
+                                    "/VideoCableBlock.class")) for name in names),
+            "The server-only camera transport prototype must stay out of the production JAR")
+    require(not names.intersection({f"{prefix}/{device}.json"
+                                    for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting")
+                                    for device in ("camera_controller", "camera_monitor", "camera_repeater", "video_cable")}),
+            "The server-only camera transport prototype must not stage player-facing assets or recipes")
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")

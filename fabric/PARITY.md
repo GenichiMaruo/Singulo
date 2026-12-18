@@ -1458,8 +1458,20 @@ requirements remain open wherever this inventory does not show parity.
 
 Directional and motion camera blocks and their recipes are implemented.
 Server-side tests exercise directional state, motion detection and the states
-used by the Minecraft redstone signal. Camera display, viewing/operation
-permissions, and client visuals are not verified.
+used by the Minecraft redstone signal. Normal camera display and client
+visuals are not verified.
+
+##### Isolated video routing and monitor sessions
+
+The dedicated Fabric test profile registers fixture video cables, repeaters,
+controllers and monitors to test the server path using the existing camera
+blocks. The tests cover loaded-only routing, separate view and control
+permissions on both ends, preset restore and redaction, and subscriber
+revocation when permission, route or session lifetime changes. Those fixture
+blocks, code, assets and recipes are not part of the normal JAR. No live
+video, network UI, physical cable behavior or client visuals are verified.
+
+##### Isolated artificial-sky power
 
 The artificial-sky test registration uses the original panel, dedicated cable
 and gravity receiver IDs. One isolated loaded graph consumes 20 FE per panel

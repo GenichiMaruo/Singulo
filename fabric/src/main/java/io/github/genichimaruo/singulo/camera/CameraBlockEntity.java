@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Saved device settings; the server is the sole authority for access and steering. */
@@ -44,7 +45,11 @@ public class CameraBlockEntity extends BlockEntity {
     }
 
     public CameraBlockEntity(BlockPos pos, BlockState state) {
-        super(SinguloFabric.CAMERA_ENTITY, pos, state);
+        this(SinguloFabric.CAMERA_ENTITY, pos, state);
+    }
+
+    protected CameraBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     public Direction facing() { return getBlockState().getValue(CameraBlock.FACING); }
@@ -76,7 +81,7 @@ public class CameraBlockEntity extends BlockEntity {
         return name != null && player.getTeam().getPlayers().contains(name);
     }
 
-    private boolean editableBy(ServerPlayer player) {
+    final boolean editableBy(ServerPlayer player) {
         return availableTo(player) && player.isAlive() && !player.isSpectator() && player.mayBuild()
                 && player.canInteractWithBlock(worldPosition, 1.0)
                 && ((ServerLevel) level).mayInteract(player, worldPosition)
@@ -109,14 +114,18 @@ public class CameraBlockEntity extends BlockEntity {
 
     /** Local steering. A future remote controller needs its own verified network path. */
     public boolean steerLocally(ServerPlayer player, int targetYaw, int targetPitch) {
-        if (!editableBy(player) || !canOperate(player) || panoramic()
+        if (!(getBlockState().getBlock() instanceof CameraBlock) || !editableBy(player) || !canOperate(player) || panoramic()
                 || targetYaw < -90 || targetYaw > 90 || targetPitch < -90 || targetPitch > 90) return false;
+        aim(targetYaw, targetPitch);
+        return true;
+    }
+
+    void aim(int targetYaw, int targetPitch) {
         if (yaw != targetYaw || pitch != targetPitch) {
             yaw = targetYaw;
             pitch = targetPitch;
             sync();
         }
-        return true;
     }
 
     protected void sync() {
