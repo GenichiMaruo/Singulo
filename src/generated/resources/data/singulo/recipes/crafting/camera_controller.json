@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "RCR",
+    "SWS"
+  ],
+  "key": {
+    "M": {
+      "item": "singulo:camera_monitor"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    },
+    "S": {
+      "tag": "forge:plates/steel"
+    },
+    "W": {
+      "item": "singulo:copper_wire"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:camera_controller"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PAP",
+    "LCL",
+    "PAP"
+  ],
+  "key": {
+    "P": {
+      "item": "singulo:rayleigh_panel"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "L": {
+      "tag": "forge:gems/lapis"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "singulo:artificial_sky_panel"
+  }
+}

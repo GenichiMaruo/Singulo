@@ -9,11 +9,37 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import io.github.genichimaruo.singulo.camera.CameraSettingsPayload;
+import io.github.genichimaruo.singulo.camera.CameraPreviewPayload;
+import io.github.genichimaruo.singulo.camera.CameraAccess;
+import io.github.genichimaruo.singulo.camera.SplitMonitorPayload;
+import io.github.genichimaruo.singulo.item.ShieldPermitEdit;
+
+import io.github.genichimaruo.singulo.camera.CameraPermitGrant;
+
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "12", "12"::equals, "12"::equals);
+            () -> "13", "13"::equals, "13"::equals);
     public static void register() {
+        CHANNEL.messageBuilder(CameraPermitGrant.class, 29, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CameraPermitGrant::encode).decoder(CameraPermitGrant::decode)
+                .consumerMainThread((p, c) -> CameraPermitGrant.handle(p)).add();
+        CHANNEL.messageBuilder(CameraSettingsPayload.class, 24, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CameraSettingsPayload::encode).decoder(CameraSettingsPayload::decode)
+                .consumerMainThread((p, c) -> CameraSettingsPayload.handle(p, c.get().getSender())).add();
+        CHANNEL.messageBuilder(CameraPreviewPayload.class, 25, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CameraPreviewPayload::encode).decoder(CameraPreviewPayload::decode)
+                .consumerMainThread((p, c) -> CameraPreviewPayload.handle(p, c.get().getSender())).add();
+        CHANNEL.messageBuilder(CameraAccess.class, 26, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CameraAccess::encode).decoder(CameraAccess::decode)
+                .consumerMainThread((p, c) -> CameraAccess.handle(p, c.get().getSender())).add();
+        CHANNEL.messageBuilder(SplitMonitorPayload.class, 27, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SplitMonitorPayload::encode).decoder(SplitMonitorPayload::decode)
+                .consumerMainThread((p, c) -> SplitMonitorPayload.handle(p, c.get().getSender())).add();
+        CHANNEL.messageBuilder(ShieldPermitEdit.class, 28, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ShieldPermitEdit::encode).decoder(ShieldPermitEdit::decode)
+                .consumerMainThread((p, c) -> ShieldPermitEdit.handle(p, c.get().getSender())).add();
         // For these messages, consumerMainThread supplies the only handoff to the game thread.
         CHANNEL.messageBuilder(BlueprintEdit.class, 21, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(BlueprintEdit::encode).decoder(BlueprintEdit::decode)

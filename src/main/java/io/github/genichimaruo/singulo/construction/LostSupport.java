@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** ブロックを外す前に、支えを失って一緒に外れる松明・草・看板・扉の片割れを調べる。世界は変えず、外した所だけを空気に見せる。 */
-final class LostSupport implements LevelReader {
+public final class LostSupport implements LevelReader {
     private static final int LIMIT = 512;
     private final ServerLevel level;
     private final LongOpenHashSet gone = new LongOpenHashSet();
@@ -45,6 +45,13 @@ final class LostSupport implements LevelReader {
     /** removed を外すと外れる物を、外れる順に返す。stays に合う物は調べない。多すぎて数え切れなければ null。 */
     @Nullable
     static Map<BlockPos, BlockState> of(ServerLevel level, BlockPos removed, BiPredicate<BlockPos, BlockState> stays) {
+        return of(level, removed, stays, (pos, state) -> true);
+    }
+
+    /** 連鎖が保護範囲や未読み込みのチャンクに届いたら、その先をたどらず null で中断する。 */
+    @Nullable
+    public static Map<BlockPos, BlockState> of(ServerLevel level, BlockPos removed, BiPredicate<BlockPos, BlockState> stays,
+                                               BiPredicate<BlockPos, BlockState> allowed) {
         var view = new LostSupport(level);
         var falling = new LinkedHashMap<BlockPos, BlockState>();
         var queue = new ArrayList<BlockPos>();
@@ -54,9 +61,10 @@ final class LostSupport implements LevelReader {
             var from = queue.get(i);
             for (var side : Direction.values()) {
                 var pos = from.relative(side);
+                if (!level.isLoaded(pos)) return null;
                 var state = view.getBlockState(pos);
                 if (state.isAir() || stays.test(pos, state) || !view.falls(state, pos, side.getOpposite(), from)) continue;
-                if (falling.size() == LIMIT) return null;
+                if (falling.size() == LIMIT || !allowed.test(pos, state)) return null;
                 view.gone.add(pos.asLong());
                 falling.put(pos, state);
                 queue.add(pos);

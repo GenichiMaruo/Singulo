@@ -15,6 +15,6 @@ public abstract class RayleighSunGoalMixin {
     @Shadow @Final private PathfinderMob mob;
     @WrapOperation(method = "canUse", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isDay()Z"))
     private boolean singulo$localDay(Level level, Operation<Boolean> original) {
-        return original.call(level) || RayleighSky.sunlit(level, mob.blockPosition());
+        return RayleighSky.isDay(level, mob.blockPosition(), original.call(level));
     }
 }

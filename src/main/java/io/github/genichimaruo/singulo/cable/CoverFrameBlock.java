@@ -62,14 +62,16 @@ public class CoverFrameBlock extends Block implements SimpleWaterloggedBlock {
         if (!(stack.getItem() instanceof BlockItem item) || !ConduitCover.isConduit(item.getBlock())) {
             return InteractionResult.PASS;
         }
+        if (!ConduitCover.canFit(level, pos, player, stack, hit)) return InteractionResult.FAIL;
         if (!level.isClientSide) {
             // 枠の場所に置いたとして、つながりを決める
             BlockPlaceContext ctx = new DirectionalPlaceContext(level, pos, hit.getDirection(), stack, hit.getDirection());
             BlockState conduit = item.getBlock().getStateForPlacement(ctx);
-            if (conduit == null) {
-                return InteractionResult.FAIL;
-            }
-            level.setBlock(pos, conduit.setValue(ConduitCover.PROPERTY, ConduitCover.State.FRAME), Block.UPDATE_ALL);
+            if (conduit == null) return InteractionResult.FAIL;
+            conduit = conduit.setValue(ConduitCover.PROPERTY, ConduitCover.State.FRAME);
+            if (!level.setBlock(pos, conduit, Block.UPDATE_ALL)) return InteractionResult.FAIL;
+            // 先に枠を置いた場合も、通常の設置と同じように人工空の景色をつなぐ。
+            conduit.getBlock().setPlacedBy(level, pos, conduit, player, stack);
             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, conduit));
             var sound = conduit.getSoundType(level, pos, player);
             level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);

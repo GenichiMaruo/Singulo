@@ -460,7 +460,7 @@
     "subtitle": "subtitles.singulo.sealed_container.denied",
     "sounds": [
       {
-        "name": "minecraft:random/click",
+        "name": "singulo:sealed/denied",
         "attenuation_distance": 12
       }
     ]
@@ -469,7 +469,7 @@
     "subtitle": "subtitles.singulo.sealed_container.insert",
     "sounds": [
       {
-        "name": "minecraft:block/vault/insert",
+        "name": "singulo:sealed/insert",
         "attenuation_distance": 12
       }
     ]
@@ -487,7 +487,7 @@
     "subtitle": "subtitles.singulo.sealed_container.unlock",
     "sounds": [
       {
-        "name": "minecraft:block/vault/activate",
+        "name": "singulo:sealed/unlock",
         "attenuation_distance": 16
       }
     ]
@@ -496,7 +496,7 @@
     "subtitle": "subtitles.singulo.sealed_container.vent",
     "sounds": [
       {
-        "name": "minecraft:random/fizz",
+        "name": "singulo:sealed/vent",
         "attenuation_distance": 16
       }
     ]
@@ -505,7 +505,7 @@
     "subtitle": "subtitles.singulo.sealed_container.open",
     "sounds": [
       {
-        "name": "minecraft:block/vault/open_shutter",
+        "name": "singulo:sealed/open",
         "attenuation_distance": 16
       }
     ]
@@ -514,7 +514,7 @@
     "subtitle": "subtitles.singulo.sealed_container.rise",
     "sounds": [
       {
-        "name": "minecraft:tile/piston/out",
+        "name": "singulo:sealed/rise",
         "attenuation_distance": 16
       }
     ]
@@ -523,7 +523,7 @@
     "subtitle": "subtitles.singulo.sealed_container.lock",
     "sounds": [
       {
-        "name": "minecraft:block/trial_spawner/close_shutter",
+        "name": "singulo:sealed/lock",
         "attenuation_distance": 16
       }
     ]

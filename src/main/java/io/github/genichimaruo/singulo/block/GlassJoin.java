@@ -10,6 +10,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.GlassBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -27,11 +28,13 @@ public final class GlassJoin {
     }
 
     /**
-     * 階段を 2×2×2 の区画に分けたとき、ガラスで埋まっている区画（0.21.0。水に浸かった階段の水を、空いている区画だけに描くため）。
-     * 区画 (x, y, z)（それぞれ 0 か 1）が埋まっていれば、ビット x + 2y + 4z が立つ。
+     * ガラスの面をつなぐときに使う 2×2×2 の区画。区画 (x, y, z) が埋まっていればビット x + 2y + 4z が立つ。
+     * 塀の柱と腕はどの区画も丸ごと覆わない。中心だけで判定すると、柱の角 (4/16, 4/16) が区画の中心に
+     * 重なり、下のガラスの上面が 1/4 欠ける。塀の実際の形が必要な水や塀どうしの接続には {@link #grid} を使う。
      */
-    public static int filledOctants(BlockState stairs) {
-        Grid grid = grid(stairs);
+    public static int filledOctants(BlockState shape) {
+        if (shape.getBlock() instanceof WallBlock) return 0;
+        Grid grid = grid(shape);
         int bits = 0;
         for (int i = 0; i < 8; i++) {
             if (grid.filledAt((i & 1) * 0.5 + 0.25, (i >> 1 & 1) * 0.5 + 0.25, (i >> 2 & 1) * 0.5 + 0.25)) {

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "RCR",
+    " S "
+  ],
+  "key": {
+    "M": {
+      "item": "singulo:security_camera"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    },
+    "S": {
+      "item": "minecraft:sculk_sensor"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:motion_camera"
+  }
+}

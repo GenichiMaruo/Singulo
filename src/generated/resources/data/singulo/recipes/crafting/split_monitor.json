@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "MVM",
+    " C ",
+    "MVM"
+  ],
+  "key": {
+    "M": {
+      "item": "singulo:camera_monitor"
+    },
+    "V": {
+      "item": "singulo:video_cable"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:split_monitor"
+  }
+}

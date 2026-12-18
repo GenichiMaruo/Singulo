@@ -349,10 +349,64 @@ Slabs of two different panels (white, black or Collapsar) can share one block, o
 
 ## Sky and gravity panels
 
-A **Panel Receiver** powers connected low-gravity, high-gravity and zero-gravity panels and crafted Rayleigh Sky Panels. The nearest receivers pay first, and other receivers cover what they cannot. One receiver can handle thousands of panels.
+A **Panel Receiver** powers connected low-gravity, high-gravity and zero-gravity panels, crafted Rayleigh Sky Panels and Artificial Sky Panels. The nearest receivers pay first, and other receivers cover what they cannot. One receiver can handle thousands of panels.
 
 - **Rayleigh Sky Panel:** placed in a ceiling, it lights the space below with clear noon sunlight (sky light, daylight detectors and sunlight-burning mobs all respond). World time and weather are unchanged. The Lab Rayleigh Sky Panel runs on facility power.
+- Craft 4 **Artificial Sky Panels** from 4 Rayleigh Sky Panels, 2 amethyst shards, 2 lapis lazuli and 1 Basic Circuit. Supply 20 FE/t per panel.
+  - Face ceiling, wall and floor displays into the room and match their edges at inside corners. Both the view and power continue around corners. Extend an edge to copy the sky and orientation. Sneak while placing to face out from the surface you click.
+  - Right-click with an empty hand to cycle all loaded panels with joined displays through Dawn, Sunset, Night Sky, Space and Black Hole. Powered panels in any orientation emit block light at level 13 for Dawn, 11 for Sunset and 0 for the other scenes.
+  - Only downward-facing panels recreate clear-weather daylight below them for the selected time of day. Space and Black Hole both simulate midnight. Daylight detectors and mobs that burn in sunlight respond to this local light. World time and weather stay unchanged.
+- Craft 8 **Sky Panel Cables** from 2 Copper Wires, 1 amethyst shard and 2 glass blocks. Connect them to any face of an Artificial Sky Panel or another Sky Panel Cable.
+  - When you bridge a gap, the connected panels match the sky of the panel nearest the last cable you placed. Right-click a panel with an empty hand to cycle all connected, loaded panels together. Break the connection to choose each sky separately.
+  - A Panel Receiver can supply power through the cable at 20 FE/t per panel. The cable uses no power. Sky changes do not pass through the receiver itself.
+- Craft 6 **Soundproof Panels** from 2 Steel Plates and 3 wool blocks. A panel directly between you and a sound source reduces its volume to one quarter. Extra layers give the same reduction. No power is needed.
 - **Zero-Gravity Block:** makes a weightless space above it. Jump to drift up and sneak to drift down. The height is 5 blocks by default and changes with a **Zero-Gravity Control Box**. Each block uses 30 FE/t at height 5, and each extra block of height multiplies that by 1.4. Control boxes joined through zero-gravity blocks share one height, and a broken box remembers it. Androids are not affected by gravity changes.
+
+## Security and panoramic cameras
+
+Mount a camera on a wall, ceiling or floor facing the area you want to see. Place its controller at the display.
+
+- For a **Security Camera**, place a **Camera Controller** against any **Camera Monitor**. Monitors touching edge to edge on the same plane and facing the same way form one screen. As you adjust the angle, the camera head turns and everyone with viewing access sees the change on each linked monitor.
+- A **Panoramic Camera** covers about 220° facing away from its mounting surface. Place a **Sky Panel Controller** against an Artificial Sky Panel or a Sky Panel Cable. The view wraps across walls, ceilings and floors and extends to panels linked by cable. Adjusting the projection angle or rotation immediately changes the view only on panels connected to that controller. Panels still need 20 FE/t each. The selected sky scene determines light and daylight.
+
+Right-click the controller with an empty hand. Select a compatible camera in the same dimension that you can reach, view and control. Drag a slider to steer in real time, scroll over it for 1° steps or press **Reset** to return all angles to 0° immediately.
+
+On the Sky Panel Controller, click the button beside **Projection** to cycle through **Standard** (512×256, default), **High** (1024×512) and **Ultra** (2048×1024). Higher quality increases rendering load. The preview always uses Standard quality.
+
+**Apply** saves the camera link, angles and sky panel quality. Quality changes take effect only when you apply them. Switching cameras before applying restores the previous camera to its original angle.
+
+Press Esc or **Cancel** to restore the original link and angles. Moving too far from the controller or disconnecting from the server also discards unsaved changes. Select **Unlink** to disconnect the camera.
+
+The live view shows terrain and entities your game has loaded within about 20 blocks of the camera. Cameras never force chunks to load. The display turns black if the linked camera is unavailable. Areas outside the panoramic field of view are also black.
+
+Security and panoramic cameras can show the feeds you have permission to view on Camera Monitors, including screens made of several monitors. The picture has a slight delay because the camera uses the monitor's last completed frame without triggering another camera capture. Particle effects do not appear in the feed.
+
+You can display up to 12 feeds at once, including feeds seen through other monitors. A connected screen counts as one feed. Controller previews do not count toward the limit.
+
+### Wireless range and cabling
+
+Right-click a camera you placed with an empty hand to name it and set its range. Choose 8, 16, 32, 64 (default) or 128 blocks. The server setting `maxCameraRange` under `[camera]` caps wireless range.
+
+- Place a **Camera Repeater** within range of a camera to forward its feed up to 64 blocks farther. You can chain up to four repeaters.
+- Run **Video Cable** from a camera to a controller to reach beyond wireless range. A repeater can bridge a cable and a wireless link. The network checks up to 2,048 cable blocks, including branches. Only loaded cables and repeaters work.
+- Right-click a Video Cable or Sky Panel Cable with a **Cover Frame** to fit it. You can also place the frame first and insert the cable later. Set glass into the frame to keep the cable visible, or use stone or planks to conceal it in a wall or floor.
+
+### Sharing feeds and controls
+
+Right-click a camera you placed to set viewing and control permissions separately. Choose **Public**, **Team only**, **Permit list** or **Owner only** for each. On a controller or Split Monitor, select **Access** on the control screen. To let someone steer a camera, grant both viewing and control access on the camera and its controller.
+
+By default, everyone can view a newly placed device and only its owner can operate it. Devices without an owner in existing worlds stay open for both viewing and control until someone saves permissions at the device.
+
+- Right-click a **Shield Permit** to edit its list. You can add online players and remove players even when they are offline. Your own name stays on the list. Right-click another player with the permit to open the editor with their name selected. Changes take effect when you save.
+- To make a second permit, choose the copy option in the editor, select a blank permit in your inventory and confirm. You can edit the two lists independently afterward.
+- In the camera access settings, select a permit from your inventory and review the names. To let only those players watch while keeping control yourself, set viewing to **Permit list** and control to **Owner only**, then apply. You keep the permit. Select and apply it again after editing the list.
+- Right-click a **Surveillance Server** to select up to 64 of your cameras on the network. Applying the settings replaces the range, viewing and control permissions and player list on each selected camera. Each camera keeps its own name.
+
+### Split screens, portable viewing and motion detection
+
+- A **Split Monitor** works on its own. Right-click to choose a 2×2 or 3×3 grid and assign a camera to each view.
+- Right-click a **Portable Monitor** in your hand to watch cameras within range of your position. The handheld screen is for viewing only.
+- A **Motion Detection Camera** emits a strength 15 redstone signal when a player or mob moves within its field of view up to about 20 blocks away. Aim it at the area of interest with a Camera Controller.
 
 ## Laboratory rooms
 
