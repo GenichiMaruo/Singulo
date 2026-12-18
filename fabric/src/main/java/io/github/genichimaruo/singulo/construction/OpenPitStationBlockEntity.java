@@ -24,7 +24,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     private static final int OUTPUT_SLOTS = 18, CAPACITY = 1_000_000, DEFAULT_MINE_FE = 100;
     private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> output =
             net.minecraft.core.NonNullList.withSize(OUTPUT_SLOTS, net.minecraft.world.item.ItemStack.EMPTY);
-    private long mined;
+    private long mined, discarded;
     private record WaitingOre(BlockPos pos, BlockState state, java.util.List<net.minecraft.world.item.ItemStack> drops) {}
     private WaitingOre awaitingSpace;
     private final team.reborn.energy.api.base.SimpleEnergyStorage power =
@@ -129,6 +129,8 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     team.reborn.energy.api.EnergyStorage power() { return power; }
 
     long mined() { return mined; }
+
+    long discarded() { return discarded; }
 
     net.minecraft.world.item.ItemStack output(int slot) { return output.get(slot).copy(); }
 
@@ -239,9 +241,14 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         var claim = awaitingSpace;
         var drops = claim != null && claim.pos().equals(at) && claim.state() == old ? claim.drops()
                 : net.minecraft.world.level.block.Block.getDrops(old, server, at, null, worker == null ? actor : worker, tool);
-        for (var stack : drops) if (!planInsertion(pending, stack)) {
-            awaitingSpace = new WaitingOre(at.immutable(), old, drops);
-            return false;
+        long rejected = 0;
+        for (var stack : drops) {
+            if (modules.discards(stack)) {
+                rejected += stack.getCount();
+            } else if (!planInsertion(pending, stack)) {
+                awaitingSpace = new WaitingOre(at.immutable(), old, drops);
+                return false;
+            }
         }
         if (!oreJobReady() || !allowed(actor) || (worker != null && !canMineHere(worker, at)) || !server.isLoaded(at) || server.getBlockState(at) != old
                 || power.amount < cost || !server.setBlock(at, PitOres.host(server, at, old),
@@ -255,14 +262,14 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         if (candidates.isEmpty()) done.set(tile);
         job = new OpenPitJob(worldPosition, owner, false, job.lift(), job.layer(), job.top(), job.hill(), done, job.left());
         mined++;
+        discarded += Math.min(Long.MAX_VALUE - discarded, rejected);
         setChanged();
         return true;
     }
 
     private boolean oreJobReady() {
         // Refuse modes whose routing has not been ported, rather than silently discarding their effects.
-        return ores && prospected && job != null && !job.paused() && modules.oresOnly() && !modules.converts()
-                && modules.count(StationModuleItem.Kind.DISCARD_FILTER) == 0;
+        return ores && prospected && job != null && !job.paused() && modules.oresOnly() && !modules.converts();
     }
 
     private static boolean planInsertion(java.util.List<net.minecraft.world.item.ItemStack> slots,
@@ -314,6 +321,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         modules.save(regs, tag);
         tag.putInt("energy", (int) power.amount);
         tag.putLong("mined", mined);
+        tag.putLong("discarded", discarded);
         var inventory = new CompoundTag();
         inventory.putInt("Size", OUTPUT_SLOTS);
         var entries = new net.minecraft.nbt.ListTag();
@@ -337,6 +345,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         modules.load(regs, tag);
         power.amount = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         mined = Math.max(0, tag.getLong("mined"));
+        discarded = Math.max(0, tag.getLong("discarded"));
         output.clear();
         for (var raw : tag.getCompound("items").getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             var entry = (CompoundTag) raw;

@@ -1501,3 +1501,8 @@ profile. The original stage-3 Open Pit Station board consumes that lift and
 28,000 FE, and its output places a station claimed by the player. The board
 probe supplies the other ingredients. Neither recipe nor block is enabled for
 ordinary Survival.
+
+The isolated ore station also applies the original discard-filter module to
+mined drops. Retained drops still require output space before work commits;
+discarded drops are counted only after successful extraction, with the count
+saved under the original key. Mass-pellet conversion remains unavailable.

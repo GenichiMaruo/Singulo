@@ -16,6 +16,7 @@ expected = {
     "motioncamerasignalsonlyvisiblemovement",
     "panelmustbebetweenlistenerandsource", "panelblocksslantedandverticalsound",
     "openpitrecruitsownedandroidtoextractore",
+    "openpitandroiddiscardsconfiguredoreandpersistscount",
     "installedmoduleschargeonlytheassignedcrewwithoutspendingworkreserve",
     "authoredresearchvaultfragmentmakesoriginalarchivecard",
     "originalresearchtemplateplacesfullpaletteandkeepsbootstate",

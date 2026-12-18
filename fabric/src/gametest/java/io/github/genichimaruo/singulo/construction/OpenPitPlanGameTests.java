@@ -182,6 +182,15 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
 
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
     public void openPitRecruitsOwnedAndroidToExtractOre(GameTestHelper h) {
+        androidOreCycle(h, false);
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
+    public void openPitAndroidDiscardsConfiguredOreAndPersistsCount(GameTestHelper h) {
+        androidOreCycle(h, true);
+    }
+
+    private static void androidOreCycle(GameTestHelper h, boolean discardIron) {
         var level = h.getLevel();
         var rel = new BlockPos(6, 2, 1);
         var pos = h.absolutePos(rel);
@@ -210,6 +219,13 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                 net.minecraft.world.InteractionHand.MAIN_HAND, hit).consumesAction() && module.isEmpty()
                 && stationBlock.useWithoutItem(state, level, pos, owner, hit).consumesAction(),
                 "Normal station commands did not install and start the ore module");
+        if (discardIron) {
+            var filter = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    io.github.genichimaruo.singulo.fabric.SinguloFabric.id("discard_filter_module")).getDefaultInstance();
+            DiscardFilter.DEFAULT.clear().add(net.minecraft.world.item.Items.RAW_IRON).save(filter);
+            h.assertTrue(stationBlock.useItemOn(filter, state, level, pos, owner,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, hit).consumesAction(), "Could not install the filter");
+        }
         var sink = team.reborn.energy.api.EnergyStorage.SIDED.find(level, pos, Direction.NORTH);
         h.assertTrue(sink != null && sink.supportsInsertion() && !sink.supportsExtraction(), "Receive-only pit capability missing");
         try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
@@ -243,14 +259,22 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                 .thenWaitUntil(() -> h.assertTrue(owner.getTags().contains("pit-ore-attempted"), "Worker never reached protection check"))
                 .thenExecute(() -> {
                     h.assertTrue(station.mined() == 0 && station.power().getAmount() == 2000 && station.output(0).isEmpty()
-                            && blade.charge() == 1600 && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            && station.discarded() == 0 && blade.charge() == 1600 && level.getBlockState(ore).is(Blocks.IRON_ORE),
                             "Denied Android operation did not conserve ore, power, charge and output");
                     owner.removeTag("pit-ore-denied");
                 })
                 .thenWaitUntil(() -> h.assertTrue(station.mined() == 1 && station.power().getAmount() == 1000
-                && station.output(0).is(net.minecraft.world.item.Items.RAW_IRON) && station.output(0).getCount() == 1
+                && (discardIron ? station.output(0).isEmpty() : station.output(0).is(net.minecraft.world.item.Items.RAW_IRON)
+                && station.output(0).getCount() == 1) && station.discarded() == (discardIron ? 1 : 0)
                 && blade.charge() == 1597 && level.getBlockState(ore).is(Blocks.STONE),
-                "Owned Android did not complete a conserved mining cycle: " + station.mined() + "/" + blade.charge())).thenSucceed();
+                "Owned Android did not complete a conserved mining cycle: " + station.mined() + "/" + blade.charge()))
+                .thenExecute(() -> {
+                    if (!discardIron) return;
+                    var saved = station.saveWithoutMetadata(level.registryAccess());
+                    station.loadWithComponents(saved, level.registryAccess());
+                    h.assertTrue(station.discarded() == 1 && station.mined() == 1 && station.output(0).isEmpty()
+                            && station.job().paused(), "Filtered ore count or paused state was not restored");
+                }).thenSucceed();
     }
 
     private static final BlockPos STATION = new BlockPos(103, 64, -57);
