@@ -1,0 +1,20 @@
+{
+  "source": "0c76de73effcb348da0614f283ded982ed806579",
+  "removed": [],
+  "recipes": {
+    "crafting/artificial_sky_panel.json": "9b6d5491a945c21d10647264341f7bd80cb63dae543130579ffea9dceda4228e",
+    "crafting/camera_controller.json": "dab437e3eebb76abd3f06f21d51e175f898ad25f9cc43f1d90ea17263663b4a0",
+    "crafting/camera_monitor.json": "fb97e54d8406ece748c9c7cb19b0fcaf980e3f57324d668b11aaddff31639d8f",
+    "crafting/camera_repeater.json": "56abf62adc835cf5b6827b8af57fb2b7af6c0d8e3c6a6e0eaa3cde1e278cb5c7",
+    "crafting/motion_camera.json": "68b4b9931d8a59d9771c32236c5faefcf8df5bd48554ce95d8b63a9167d24dec",
+    "crafting/panoramic_camera.json": "ddf5ab386646dcecd3748709b9fa6b443efe124dfcc575df5a98d2d1500e6192",
+    "crafting/portable_monitor.json": "bf6900f80da9de4d854cc858a1928da8cbaf1f4b6c9da6cb262b47b5a566e2fd",
+    "crafting/security_camera.json": "be4de4abde39be50d07c0e5f0f1ceb8417750ecaa6eb01595eae12b9de06cd5c",
+    "crafting/sky_panel_cable.json": "73764975902f42b011dc28621f0763102a8646e1a2d997ba208e4cd06cbc719b",
+    "crafting/sky_panel_controller.json": "8ce7c04bf0ad6ebd36a0fd076063cb2949efbc6b90d9eb9dbb2ab33274039b8e",
+    "crafting/soundproof_panel.json": "b724e527a54088c9e23d715f44079fb1fd3ab15f8caf8e80dce70aeca278a441",
+    "crafting/split_monitor.json": "5e67cfcbb111ea75b50650f64d7cea1665c20ac729aa5b494fc76df8363867a9",
+    "crafting/surveillance_server.json": "692e6d702c0297a91d51efb76423399f08fc97ed08be416386586b1768abac2f",
+    "crafting/video_cable.json": "aa8964cde229e3130ac88520556cddeec8149a671913641af14772e13db40819"
+  }
+}
