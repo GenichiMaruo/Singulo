@@ -13,7 +13,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -52,7 +54,7 @@ final class ArtificialSkyBlocks {
     static void registerIsolated() {
         panel = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("artificial_sky_panel"),
                 new PanelBlock(Block.Properties.of().strength(3).lightLevel(s -> s.getValue(LIT) ? s.getValue(SKY).emission : 0)));
-        cable = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("sky_panel_cable"), new Block(Block.Properties.of().strength(2)));
+        cable = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("sky_panel_cable"), new CableBlock(Block.Properties.of().strength(2)));
         receiver = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("gravity_panel_receiver"),
                 new ReceiverBlock(Block.Properties.of().strength(4)));
         panelType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("artificial_sky_panel"),
@@ -74,14 +76,48 @@ final class ArtificialSkyBlocks {
             return defaultBlockState().setValue(FACING, context.getClickedFace());
         }
         @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState s) { return new Panel(pos, s); }
+        @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+            super.setPlacedBy(level, pos, state, placer, stack);
+            joinSkies(level, pos, placer, 1);
+        }
         @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (!player.getMainHandItem().isEmpty() || !player.mayBuild() || !level.mayInteract(player, pos)
                     || ShieldTower.locked(level, pos, player)) return InteractionResult.PASS;
-            if (!level.isClientSide) level.setBlock(pos, s.cycle(SKY), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (level instanceof ServerLevel server) {
+                ArtificialSkySurface.change(server, pos, p -> accessible(server, p, player),
+                        s.cycle(SKY).getValue(SKY), MAX_ISOLATED_NODES);
+            }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
             return l instanceof ServerLevel ? createTickerHelper(t, panelType, (level, p, state, e) -> e.expire(level, p, state)) : null;
+        }
+    }
+
+    private static boolean accessible(ServerLevel level, BlockPos pos, Player player) {
+        return player.mayBuild() && level.mayInteract(player, pos) && !ShieldTower.locked(level, pos, player);
+    }
+
+    private static void joinSkies(Level level, BlockPos pos, LivingEntity placer, int minimumLinks) {
+        // Non-player edits have no principal to authorize updates to neighboring machines.
+        if (!(level instanceof ServerLevel server) || !(placer instanceof Player player)) return;
+        int links = 0;
+        for (var side : Direction.values()) {
+            var next = pos.relative(side);
+            if (!server.isLoaded(next)) continue;
+            var state = server.getBlockState(next);
+            if (state.is(cable) || minimumLinks == 2 && state.is(panel)) links++;
+        }
+        if (links >= minimumLinks) {
+            ArtificialSkySurface.change(server, pos, p -> accessible(server, p, player), null, MAX_ISOLATED_NODES);
+        }
+    }
+
+    static final class CableBlock extends Block {
+        CableBlock(Properties properties) { super(properties); }
+        @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+            super.setPlacedBy(level, pos, state, placer, stack);
+            joinSkies(level, pos, placer, 2);
         }
     }
 

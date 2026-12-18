@@ -127,6 +127,52 @@ public final class ArtificialSkyPowerGameTests implements FabricGameTest, net.fa
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void realSkySurfaceRespectsSharedFacesAndDeniedLinks(GameTestHelper h) {
+        var first = new BlockPos(0, 1, 0);
+        var sameFace = first.south();
+        var corner = sameFace.below().east();
+        var cable = corner.south();
+        var other = cable.east();
+        var blocked = first.above();
+        var receiver = first.east();
+        var isolated = receiver.east();
+        var dawn = ArtificialSkyBlocks.panel.defaultBlockState();
+        var night = ArtificialSkyBlocks.Sky.NIGHT;
+        var sunset = ArtificialSkyBlocks.Sky.SUNSET;
+        h.setBlock(first, dawn);
+        h.setBlock(sameFace, dawn);
+        h.setBlock(corner, dawn.setValue(ArtificialSkyBlocks.FACING, Direction.WEST));
+        h.setBlock(cable, ArtificialSkyBlocks.cable);
+        h.setBlock(other, dawn.setValue(ArtificialSkyBlocks.SKY, sunset));
+        h.setBlock(blocked, dawn);
+        h.setBlock(receiver, ArtificialSkyBlocks.receiver);
+        h.setBlock(isolated, dawn);
+        var level = h.getLevel();
+        var start = h.absolutePos(first);
+        var link = h.absolutePos(cable);
+        h.assertTrue(!ArtificialSkySurface.change(level, start, p -> true, night, 2)
+                && h.getBlockState(first).getValue(ArtificialSkyBlocks.SKY) == ArtificialSkyBlocks.Sky.DAWN
+                && h.getBlockState(sameFace).getValue(ArtificialSkyBlocks.SKY) == ArtificialSkyBlocks.Sky.DAWN,
+                "Over-budget change modified part of the surface");
+        h.assertTrue(ArtificialSkySurface.change(level, start, p -> !p.equals(link), night, 20),
+                "Could not change the connected surface before a denied cable");
+        h.assertTrue(h.getBlockState(first).getValue(ArtificialSkyBlocks.SKY) == night
+                && h.getBlockState(sameFace).getValue(ArtificialSkyBlocks.SKY) == night
+                && h.getBlockState(corner).getValue(ArtificialSkyBlocks.SKY) == night
+                && h.getBlockState(other).getValue(ArtificialSkyBlocks.SKY) == sunset
+                && h.getBlockState(blocked).getValue(ArtificialSkyBlocks.SKY) == ArtificialSkyBlocks.Sky.DAWN
+                && h.getBlockState(isolated).getValue(ArtificialSkyBlocks.SKY) == ArtificialSkyBlocks.Sky.DAWN,
+                "Wrong projection geometry or changed across a denied cable or power receiver");
+        h.assertTrue(ArtificialSkySurface.change(level, link, p -> true, null, 20),
+                "Joined cable did not inherit an existing connected panel");
+        h.assertTrue(h.getBlockState(other).getValue(ArtificialSkyBlocks.SKY) == night
+                && h.getBlockState(corner).getValue(ArtificialSkyBlocks.FACING) == Direction.WEST
+                && !h.getBlockState(other).getValue(ArtificialSkyBlocks.LIT),
+                "Cable failed to unify skies, changed orientation, or granted power");
+        h.succeed();
+    }
+
     private static void fund(GameTestHelper h, team.reborn.energy.api.EnergyStorage side, long amount) {
         try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
             h.assertTrue(side.insert(amount, tx) == amount, "FE transfer rejected accepted capacity");

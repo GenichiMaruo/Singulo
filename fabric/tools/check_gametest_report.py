@@ -11,6 +11,7 @@ expected = {
     "gravityliftpaysforrealcargoandrestoresitssettings",
     "angledgravityliftrequiresheadroomandreversesvelocity",
     "gravityliftchargesfornearbyplayerandsyncsonlyshaftsettings",
+    "realskysurfacerespectssharedfacesanddeniedlinks",
     "realskyreceiverretainspartialanddetachedcredit",
     "realskyreceiverclearsunfundedpanelsafterreload",
     "skycableandceilingcornerpayonlywholepanels",

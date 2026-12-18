@@ -1481,8 +1481,13 @@ panel cost or disconnected; only the pending credit is saved using
 `SkyPendingFe`. This avoids losing a committed transfer; it is a prototype
 adaptation, not the original unbuffered receiver behavior. Multiple receivers
 fail closed and the isolated graph is limited to 4096 loaded positions.
-Normal registration, recipes, connected sky selection, daylight, camera
-projection, client rendering and full disk restart are not verified.
+In this isolated profile, an empty-hand click changes the sky of co-facing
+panels, inside corners and panels connected by dedicated cables. Connecting
+a cable to two existing links can adopt the nearest existing sky. The
+selection never traverses the power receiver; it stops at inaccessible
+positions and refuses over-limit changes before updating any panel. It changes
+neither facing nor power. The normal items and recipes, daylight projection,
+camera link/control, client rendering and full disk restart are not verified.
 
 ### Gravity Lift: powered carriage in the isolated profile
 
