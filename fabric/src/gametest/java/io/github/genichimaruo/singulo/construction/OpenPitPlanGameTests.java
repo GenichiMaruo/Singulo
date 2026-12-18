@@ -14,7 +14,11 @@ import net.minecraft.world.level.block.Blocks;
 public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.api.ModInitializer {
     private static OpenPitStationBlock stationBlock;
 
-    @Override public void onInitialize() { stationBlock = OpenPitStationBlock.registerIsolated(); }
+    @Override public void onInitialize() {
+        stationBlock = OpenPitStationBlock.registerIsolated();
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) ->
+                !player.getTags().contains("pit-ore-denied"));
+    }
 
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 100)
     public void placedPitSurveysWithoutDiggingAndWaitsForOwnerAfterLoad(GameTestHelper h) {
@@ -97,7 +101,50 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                             "Reload failed to pause or improperly kept transient survey data");
                     h.assertTrue(station.toggle(owner), "Saved ore job could not be resumed");
                 }).thenWaitUntil(() -> h.assertTrue(station.oreSurveyComplete() && station.surveyedOres() == 1,
-                        "Installed module did not survive reload")).thenSucceed();
+                        "Installed module did not survive reload")).thenExecute(() -> {
+                    h.assertTrue(!station.extractOre(owner, ore) && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            "Unfunded work changed an ore block");
+                    try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                        h.assertTrue(station.power().insert(2000, tx) == 2000, "Could not fund work");
+                        tx.commit();
+                    }
+                    var saved = station.saveWithoutMetadata(level.registryAccess());
+                    var full = saved.copy();
+                    var inventory = full.getCompound("items");
+                    var entries = new net.minecraft.nbt.ListTag();
+                    for (int i = 0; i < 18; i++) {
+                        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64);
+                        var entry = (net.minecraft.nbt.CompoundTag) stack.save(level.registryAccess());
+                        entry.putInt("Slot", i);
+                        entries.add(entry);
+                    }
+                    inventory.put("Items", entries);
+                    station.loadWithComponents(full, level.registryAccess());
+                    h.assertTrue(station.toggle(owner), "Could not resume full station");
+                    station.survey(level);
+                    h.assertTrue(station.oreSurveyComplete() && !station.extractOre(owner, ore) && station.power().getAmount() == 2000
+                            && station.output(17).getCount() == 64 && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            "Full output accepted ore or spent power");
+                    station.loadWithComponents(saved, level.registryAccess());
+                    h.assertTrue(station.toggle(owner), "Could not resume empty station");
+                    station.survey(level);
+                    owner.addTag("pit-ore-denied");
+                    h.assertTrue(!station.extractOre(owner, ore) && station.power().getAmount() == 2000
+                            && station.output(0).isEmpty() && level.getBlockState(ore).is(Blocks.IRON_ORE),
+                            "Protection rejection modified work state");
+                    owner.removeTag("pit-ore-denied");
+                    h.assertTrue(station.extractOre(owner, ore), "Funded and permitted ore extraction was rejected");
+                    h.assertTrue(station.output(0).is(net.minecraft.world.item.Items.RAW_IRON) && station.output(0).getCount() == 1
+                            && station.power().getAmount() == 1000 && station.mined() == 1
+                            && station.surveyedOres() == 0 && level.getBlockState(ore).is(Blocks.STONE)
+                            && !station.extractOre(owner, ore), "Extraction did not conserve ore, power or progress");
+                    for (var side : Direction.values()) h.assertTrue(net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED
+                            .find(level, pos, side) == null, "Isolated output leaked to external automation");
+                    var receipt = station.saveWithoutMetadata(level.registryAccess());
+                    station.loadWithComponents(receipt, level.registryAccess());
+                    h.assertTrue(station.output(0).getCount() == 1 && station.power().getAmount() == 1000
+                            && station.job().paused() && station.mined() == 1, "Reload lost work receipts");
+                }).thenSucceed();
     }
 
     private static final BlockPos STATION = new BlockPos(103, 64, -57);

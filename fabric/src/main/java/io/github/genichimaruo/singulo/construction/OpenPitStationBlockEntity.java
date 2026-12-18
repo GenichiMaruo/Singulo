@@ -21,6 +21,16 @@ final class OpenPitStationBlockEntity extends BlockEntity {
     private final StationModules modules = new StationModules(true, this::setChanged);
     private final PitOres veins = new PitOres();
     private boolean ores, prospected;
+    private static final int OUTPUT_SLOTS = 18, CAPACITY = 1_000_000, DEFAULT_MINE_FE = 100;
+    private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> output =
+            net.minecraft.core.NonNullList.withSize(OUTPUT_SLOTS, net.minecraft.world.item.ItemStack.EMPTY);
+    private long mined;
+    private record WaitingOre(BlockPos pos, BlockState state, java.util.List<net.minecraft.world.item.ItemStack> drops) {}
+    private WaitingOre awaitingSpace;
+    private final team.reborn.energy.api.base.SimpleEnergyStorage power =
+            new team.reborn.energy.api.base.SimpleEnergyStorage(CAPACITY, 64_000, 0) {
+        @Override protected void onFinalCommit() { setChanged(); }
+    };
     private int surveyed, surveyTop, hill;
 
     OpenPitStationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
@@ -114,9 +124,83 @@ final class OpenPitStationBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    team.reborn.energy.api.EnergyStorage power() { return power; }
+
+    long mined() { return mined; }
+
+    net.minecraft.world.item.ItemStack output(int slot) { return output.get(slot).copy(); }
+
+    /** One isolated ore work action. Crew scheduling and flight are intentionally not wired yet. */
+    boolean extractOre(net.minecraft.server.level.ServerPlayer actor, BlockPos at) {
+        if (!allowed(actor) || !(level instanceof ServerLevel server) || !oreJobReady() || !server.isLoaded(at)) return false;
+        var plan = plan(server);
+        int lift = plan.liftAt(at.getY());
+        if (lift > plan.lastLift() || at.getY() < plan.low(plan.lastLift())
+                || !plan.rim.contains(at.getX(), at.getZ()) || !plan.area(lift).contains(at.getX(), at.getZ())) return false;
+        int tile = plan.tileAt(0, at.getX(), at.getZ());
+        var candidates = veins.tile(tile);
+        if (candidates.isEmpty() || candidates.getLong(candidates.size() - 1) != at.asLong()) return false;
+        var old = server.getBlockState(at);
+        if (!PitOres.ore(old) || old.hasBlockEntity() || old.getDestroySpeed(server, at) < 0
+                || !server.mayInteract(actor, at) || !actor.mayUseItemAt(at, net.minecraft.core.Direction.UP,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE))
+                || !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker()
+                        .beforeBlockBreak(server, actor, at, old, null)) return false;
+        int cost = modules.miningFe(DEFAULT_MINE_FE * StationModules.ORE_FE);
+        if (power.amount < cost || !oreJobReady() || !allowed(actor) || !server.isLoaded(at) || server.getBlockState(at) != old) return false;
+        var pending = output.stream().map(net.minecraft.world.item.ItemStack::copy)
+                .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        var tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+        var claim = awaitingSpace;
+        var drops = claim != null && claim.pos().equals(at) && claim.state() == old ? claim.drops()
+                : net.minecraft.world.level.block.Block.getDrops(old, server, at, null, actor, tool);
+        for (var stack : drops) if (!planInsertion(pending, stack)) {
+            awaitingSpace = new WaitingOre(at.immutable(), old, drops);
+            return false;
+        }
+        if (!oreJobReady() || !allowed(actor) || !server.isLoaded(at) || server.getBlockState(at) != old
+                || power.amount < cost || !server.setBlock(at, PitOres.host(server, at, old),
+                        net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE))
+            return false;
+        awaitingSpace = null;
+        power.amount -= cost;
+        for (int i = 0; i < OUTPUT_SLOTS; i++) output.set(i, pending.get(i));
+        candidates.removeLong(candidates.size() - 1);
+        var done = job.done();
+        if (candidates.isEmpty()) done.set(tile);
+        job = new OpenPitJob(worldPosition, owner, false, job.lift(), job.layer(), job.top(), job.hill(), done, job.left());
+        mined++;
+        setChanged();
+        return true;
+    }
+
+    private boolean oreJobReady() {
+        // Refuse modes whose routing has not been ported, rather than silently discarding their effects.
+        return ores && prospected && job != null && !job.paused() && modules.oresOnly() && !modules.converts()
+                && modules.count(StationModuleItem.Kind.DISCARD_FILTER) == 0;
+    }
+
+    private static boolean planInsertion(java.util.List<net.minecraft.world.item.ItemStack> slots,
+                                         net.minecraft.world.item.ItemStack stack) {
+        int left = stack.getCount();
+        for (int i = 0; i < slots.size() && left > 0; i++) {
+            var old = slots.get(i);
+            if (old.isEmpty() || !net.minecraft.world.item.ItemStack.isSameItemSameComponents(old, stack)) continue;
+            int n = Math.min(left, old.getMaxStackSize() - old.getCount());
+            if (n > 0) { old.grow(n); left -= n; }
+        }
+        for (int i = 0; i < slots.size() && left > 0; i++) if (slots.get(i).isEmpty()) {
+            int n = Math.min(left, stack.getMaxStackSize());
+            slots.set(i, stack.copyWithCount(n));
+            left -= n;
+        }
+        return left == 0;
+    }
+
     private void restartSurvey(OpenPitPlan plan) {
         ores = modules.oresOnly();
         prospected = false;
+        awaitingSpace = null;
         veins.reset();
         surveyed = hill = 0;
         surveyTop = plan.datum;
@@ -124,6 +208,7 @@ final class OpenPitStationBlockEntity extends BlockEntity {
 
     private void stopSurvey() {
         job = null;
+        awaitingSpace = null;
         veins.reset();
         prospected = false;
         setChanged();
@@ -142,6 +227,18 @@ final class OpenPitStationBlockEntity extends BlockEntity {
         tag.putInt("step", settings.step());
         tag.putInt("offset", settings.offset());
         modules.save(regs, tag);
+        tag.putInt("energy", (int) power.amount);
+        tag.putLong("mined", mined);
+        var inventory = new CompoundTag();
+        inventory.putInt("Size", OUTPUT_SLOTS);
+        var entries = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < OUTPUT_SLOTS; i++) if (!output.get(i).isEmpty()) {
+            var entry = (CompoundTag) output.get(i).save(regs);
+            entry.putInt("Slot", i);
+            entries.add(entry);
+        }
+        inventory.put("Items", entries);
+        tag.put("items", inventory);
         tag.putBoolean("ores", ores);
         if (job != null) job.write(tag);
     }
@@ -152,7 +249,17 @@ final class OpenPitStationBlockEntity extends BlockEntity {
         settings = tag.contains("width") ? new OpenPitPlan.Settings(tag.getInt("width"), tag.getInt("length"), tag.getInt("depth"),
                 tag.getInt("step"), tag.getInt("offset")).clamp(OpenPitPlan.SIDE_LIMIT, 4096) : OpenPitPlan.Settings.DEFAULT;
         modules.load(regs, tag);
+        power.amount = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
+        mined = Math.max(0, tag.getLong("mined"));
+        output.clear();
+        for (var raw : tag.getCompound("items").getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var entry = (CompoundTag) raw;
+            int slot = entry.getInt("Slot");
+            if (slot >= 0 && slot < OUTPUT_SLOTS && output.get(slot).isEmpty())
+                output.set(slot, net.minecraft.world.item.ItemStack.parse(regs, entry).orElse(net.minecraft.world.item.ItemStack.EMPTY));
+        }
         ores = tag.getBoolean("ores");
+        awaitingSpace = null;
         veins.reset();
         prospected = false;
         var data = OpenPitJob.read(tag, worldPosition);

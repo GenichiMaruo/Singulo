@@ -1392,3 +1392,16 @@ with pre-made inputs. The assembled station is the existing functional test
 block. The supporting gravity-component items are isolated crafting materials,
 not functional Gravity Lift or Gravity Panel implementations; natural material
 acquisition, GUI, and a regular Survival route are not activated.
+
+### Isolated single-ore extraction transaction
+
+The test-only station can perform one ore work action after surveying the
+loaded stepped footprint. It checks the owner, current ore, protection
+callback, energy and output capacity before replacing ore with its host rock.
+The default ore cost is 1,000 FE and the storage uses 18 original slot keys.
+Output, energy and mined count are saved separately from transient ore scans.
+The fixture calls the backend with its owner as the simulated worker and uses
+a plain diamond pickaxe. Android dispatch, travel and tools, neighboring
+inventory routing, persistent pending output, active filter/pellet modes,
+balance configuration and automation ports are not enabled. This does not
+register an ordinary survival interaction or expose an extraction capability.
