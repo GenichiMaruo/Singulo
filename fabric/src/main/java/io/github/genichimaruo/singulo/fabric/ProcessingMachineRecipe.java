@@ -194,7 +194,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
         boolean blueprintBoard = stage == 3 && energy == 100
                 && (time == 200 && (EntanglementSynthesizer.matches(result, "quantum_computing_module", 1)
-                        || EntanglementSynthesizer.matches(result, "construction_scanner", 1))
+                        || EntanglementSynthesizer.matches(result, "construction_scanner", 1)
+                        || EntanglementSynthesizer.matches(result, "construction_station", 1))
+                    || time == 100 && EntanglementSynthesizer.matches(result, "zero_gravity_block", 4)
                     || time == 160 && EntanglementSynthesizer.matches(result, "blueprint_table", 1));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
                 && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);

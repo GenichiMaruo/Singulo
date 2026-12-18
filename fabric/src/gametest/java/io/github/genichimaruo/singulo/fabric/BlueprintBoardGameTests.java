@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 import io.github.genichimaruo.singulo.item.SinguloItem;
+import io.github.genichimaruo.singulo.item.UsesData;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -28,7 +29,8 @@ import java.util.stream.IntStream;
 public final class BlueprintBoardGameTests implements ModInitializer, FabricGameTest {
     @Override
     public void onInitialize() {
-        for (String id : new String[]{"quantum_computing_module", "coolant_cartridge", "empty_coolant_cartridge"}) {
+        for (String id : new String[]{"quantum_computing_module", "coolant_cartridge", "empty_coolant_cartridge",
+                "white_panel", "holo_projector", "gravity_lift", "zero_gravity_block"}) {
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
                     new SinguloItem(new Item.Properties(), 3, false));
         }
@@ -197,6 +199,148 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                     "Fabrication consumed the unused second substrate");
             step[0] = 2;
         }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 1300)
+    public void constructionStationUsesOriginalCoilsLiftAndModuleBoards(GameTestHelper h) {
+        var level = h.getLevel();
+        var workbench = new BlockPos(2, 2, 1);
+        h.setBlock(workbench, SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine board = h.getBlockEntity(workbench);
+        var towerPos = h.absolutePos(new BlockPos(4, 2, 5));
+        var back = Direction.EAST;
+        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(towerPos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
+        for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            var part = CoolingTower.expected(x, y, z, 7, block);
+            if (part != null && part != block)
+                level.setBlockAndUpdate(CoolingTower.position(towerPos, back, x, y, z), part.defaultBlockState());
+        }
+        var tower = (ProcessingMachine) level.getBlockEntity(towerPos);
+        var air = ItemStack.EMPTY;
+        var steel = item("steel_plate");
+        var glass = new ItemStack(Items.GLASS);
+        var circuit = item("basic_circuit");
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        var composite = item("white_ceramic_composite");
+        var pearl = new ItemStack(Items.ENDER_PEARL);
+        var cartridges = craft(h, "empty_coolant_cartridge", 4, air, steel, air, steel, glass, steel, air, steel, air);
+        var panels = craft(h, "white_panel", 8, air, composite, air, composite, steel, composite, air, composite, air);
+        var projector = craft(h, "holo_projector", 1, air, glass, air, copper, glass, copper, air, circuit, air);
+        var filled = new ItemStack[2];
+        var modules = new ItemStack[2];
+        var coilAndLift = new ItemStack[2];
+        // At height seven nitrogen and coolant each take 14 work ticks; coil production takes 429.
+        int[] limits = {14, 429, 14, 14, 14, 14, 14, 100, 200, 200, 200};
+        int[] power = {1786, 300, 1786, 20, 1786, 20, 0, 100, 100, 100, 100};
+        int[] phase = {0};
+        int[] paid = new int[limits.length];
+        long batch = FluidConstants.BUCKET / 10;
+        h.onEachTick(() -> {
+            var i = phase[0];
+            if (i >= limits.length || power[i] == 0 || paid[i] >= limits[i]
+                    || (i < 7 && tower.towerHeight() != 7)) return;
+            var machine = i < 7 ? tower : board;
+            if (machine.energy().getAmount() != 0) return;
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(machine.energy().insert(power[i], tx) == power[i], "Exact station energy rejected");
+                tx.commit();
+            }
+            paid[i]++;
+        });
+        var seq = h.startSequence().thenWaitUntil(() ->
+                h.assertTrue(tower.nitrogenAmount() == batch, "Original nitrogen did not condense"))
+                .thenExecute(() -> {
+                    var inv = tower.inventory();
+                    inv.setItem(0, new ItemStack(Items.COPPER_INGOT, 8));
+                    inv.setItem(1, new ItemStack(Items.REDSTONE, 4));
+                    inv.setItem(2, item("steel_plate").copyWithCount(2));
+                    inv.setItem(3, item("ceramic_substrate").copyWithCount(2));
+                    var unit = new ItemStack(SinguloFabric.CONTROL_UNIT);
+                    unit.set(SinguloFabric.USES, new UsesData(15, 16, 0));
+                    inv.setItem(4, unit);
+                    phase[0] = 1;
+                }).thenWaitUntil(() -> assertOutput(h, tower, "superconducting_coil", 4))
+                .thenExecute(() -> {
+                    coilAndLift[0] = tower.inventory().removeItem(tower.outputSlot(), 4);
+                    h.assertTrue(paid[1] == 429 && tower.nitrogenAmount() == batch * 3 / 5
+                            && tower.inventory().getItem(4).is(SinguloFabric.DEGRADED_CONTROL_UNIT),
+                            "The original coil run must spend 40 mB and the last control-unit use");
+                    tower.inventory().removeItemNoUpdate(4);
+                    phase[0] = 2;
+                });
+        for (int iteration = 0; iteration < 2; iteration++) {
+            int n = iteration;
+            long nitrogen = batch * 8 / 5;
+            seq.thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == nitrogen, "Unexpected nitrogen before fill"))
+                    .thenExecute(() -> {
+                        tower.inventory().setItem(0, cartridges.split(1));
+                        phase[0] = 3 + n * 2;
+                    }).thenWaitUntil(() -> assertOutput(h, tower, "coolant_cartridge", 1))
+                    .thenExecute(() -> {
+                        filled[n] = tower.inventory().removeItem(tower.outputSlot(), 1);
+                        h.assertTrue(tower.nitrogenAmount() == batch * 3 / 5, "Fill did not spend exactly 100 mB");
+                        phase[0] = 4 + n * 2;
+                    });
+        }
+        seq.thenExecute(() -> {
+            arrange(board, recipe(h, "zero_gravity_block"), ch -> switch (ch) {
+                case 'A' -> panels.split(1);
+                case 'B' -> coilAndLift[0].split(1);
+                case 'C' -> pearl.copy();
+                default -> throw new IllegalArgumentException();
+            });
+            phase[0] = 7;
+        }).thenWaitUntil(() -> assertOutput(h, board, "zero_gravity_block", 4)).thenExecute(() -> {
+            checkSpent(h, board, paid[7], 100);
+            var gravityBlocks = board.inventory().removeItem(board.outputSlot(), 4);
+            coilAndLift[1] = craft(h, "gravity_lift", 1, glass, gravityBlocks.split(1), glass,
+                    coilAndLift[0].split(1), pearl, coilAndLift[0].split(1), steel, circuit, steel);
+            h.assertTrue(gravityBlocks.getCount() == 3 && coilAndLift[0].isEmpty() && panels.getCount() == 4,
+                    "Gravity components disappeared or did not carry over");
+        });
+        for (int iteration = 0; iteration < 2; iteration++) {
+            int n = iteration;
+            seq.thenExecute(() -> {
+                arrange(board, recipe(h, "quantum_computing_module"), ch -> switch (ch) {
+                    case 'A' -> item("entangled_element");
+                    case 'B' -> circuit.copy();
+                    case 'C' -> filled[n];
+                    default -> throw new IllegalArgumentException();
+                });
+                phase[0] = 8 + n;
+            }).thenWaitUntil(() -> assertOutput(h, board, "quantum_computing_module", 1)).thenExecute(() -> {
+                checkSpent(h, board, paid[8 + n], 200);
+                modules[n] = board.inventory().removeItem(board.outputSlot(), 1);
+            });
+        }
+        seq.thenExecute(() -> {
+            var nextModule = java.util.Arrays.asList(modules).iterator();
+            arrange(board, recipe(h, "construction_station"), ch -> switch (ch) {
+                case 'A' -> projector;
+                case 'B' -> nextModule.next();
+                case 'C' -> coilAndLift[1];
+                case 'D' -> steel.copy();
+                case 'E' -> item("basic_frame");
+                default -> throw new IllegalArgumentException();
+            });
+            phase[0] = 10;
+        }).thenWaitUntil(() -> assertOutput(h, board, "construction_station", 1)).thenExecute(() ->
+                checkSpent(h, board, paid[10], 200)).thenSucceed();
+    }
+
+    private static ItemStack craft(GameTestHelper h, String id, int count, ItemStack... slots) {
+        var level = h.getLevel();
+        var input = CraftingInput.of(3, 3, List.of(slots));
+        var result = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .orElseThrow().value().assemble(input, level.registryAccess());
+        h.assertTrue(EntanglementSynthesizer.matches(result, id, count), "Exact crafting grid failed: " + id);
+        return result;
+    }
+
+    private static void assertOutput(GameTestHelper h, ProcessingMachine machine, String id, int count) {
+        h.assertTrue(EntanglementSynthesizer.matches(machine.inventory().getItem(machine.outputSlot()), id, count),
+                "Output mismatch: " + id);
     }
 
     private static ProcessingMachineRecipe recipe(GameTestHelper h, String key) {

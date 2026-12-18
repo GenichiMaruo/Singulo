@@ -1380,3 +1380,15 @@ removed. Module inventory and ore mode survive saving and loading, but the
 ore cache is rebuilt only when the owner resumes the paused station.
 Crew bindings, work claims, extraction, storage and module menu are not
 enabled by this slice.
+
+### Construction Station production chain
+
+The isolated assembly profile uses the original workbench recipes for White
+Panels, Holo Projector and Gravity Lift, and the original board layouts for
+Zero Gravity Blocks and the Construction Station. Its formed Cooling Tower
+produces four coils and fills two crafted coolant cartridges. Those outputs
+feed the lift and two Quantum Computing Module boards without replacing them
+with pre-made inputs. The assembled station is the existing functional test
+block. The supporting gravity-component items are isolated crafting materials,
+not functional Gravity Lift or Gravity Panel implementations; natural material
+acquisition, GUI, and a regular Survival route are not activated.

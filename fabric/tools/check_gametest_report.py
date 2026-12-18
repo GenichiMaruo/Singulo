@@ -16,6 +16,7 @@ expected = {
     "pitjobreloadpreservespausedprogressonlyatoriginalstation",
     "originalquantummodulefeedsblueprinttableboard",
     "originalcoolantandlightningfeedconstructionscanner",
+    "constructionstationusesoriginalcoilsliftandmoduleboards",
     "tilescovereverybenchexactlyonceandstepsclosethepit",
     "settingsstayinsidethefivechunklimitandchunkscovertheworkarea",
     "collectedmuonsproducefinitecatalystwithonlynitrogen",
