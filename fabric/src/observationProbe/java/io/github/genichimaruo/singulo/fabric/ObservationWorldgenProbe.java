@@ -5,7 +5,20 @@ import io.github.genichimaruo.singulo.android.RuinAndroidRegistration;
 import io.github.genichimaruo.singulo.ruin.GradedStructure;
 import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
+import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
+import java.util.UUID;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,15 +72,8 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                     var be = level.getBlockEntity(pos);
                     if (be instanceof RuinCacheBlockEntity cache && cache.ruin().equals("observation_post")) {
                         check(!cache.placedByPlayer() && !cache.isSealed(), "Site cache lost its original natural/open state");
-                        if (PHASE.equals("seed")) cache.refillIfDue(level, level.getGameTime());
-                        int controlUnits = 0;
-                        for (int i = 0; i < cache.getContainerSize(); i++) {
-                            var stack = cache.getItem(i);
-                            if (stack.is(SinguloFabric.DEGRADED_CONTROL_UNIT)) controlUnits += stack.getCount();
-                        }
-                        check(controlUnits >= (PHASE.equals("seed") ? 6 : 5) && controlUnits <= (PHASE.equals("seed") ? 10 : 9), "Original generated cache did not roll the configured control-unit range");
                         source = cache;
-                        site.put("cache@" + pos.toShortString(), Integer.toString(controlUnits - (PHASE.equals("seed") ? 1 : 0)));
+                        site.put("cache@" + pos.toShortString(), "pending");
                     } else if (be instanceof GuardDockBlockEntity dock) {
                         site.put("dock@" + pos.toShortString(), Integer.toString(dock.tier()));
                     } else if (be instanceof AndroidFabricatorBlockEntity) {
@@ -86,9 +92,16 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         }
         check(site.entrySet().stream().filter(e -> e.getKey().startsWith("dock@") || e.getKey().startsWith("container@"))
                 .allMatch(e -> e.getValue().equals("1")), "Original dock and sealed-container tiers changed: " + site);
+        var cache = java.util.Objects.requireNonNull(source, "Natural cache not found");
+        var unit = PHASE.equals("seed") ? collectInSurvival(server, cache) : ItemStack.EMPTY;
+        int remaining = 0;
+        for (int slot = 0; slot < cache.getContainerSize(); slot++) {
+            var stack = cache.getItem(slot);
+            if (stack.is(SinguloFabric.DEGRADED_CONTROL_UNIT)) remaining += stack.getCount();
+        }
+        check(remaining >= 5 && remaining <= 9, "Natural cache must retain all but the one looted unit");
+        site.put("cache@" + cache.getBlockPos().toShortString(), Integer.toString(remaining));
         String evidence = found.getFirst().toShortString() + "\n" + site;
-        check(source != null, "Natural cache not found");
-        var cache = java.util.Objects.requireNonNull(source);
         // Fixture terminal on a disposable adjacent chunk; no original blocks replaced.
         var station = new BlockPos((center.x + 3) * 16 + 8, level.getMaxBuildHeight() - 20, center.z * 16 + 8);
         var chunk = new ChunkPos(station);
@@ -106,14 +119,6 @@ public final class ObservationWorldgenProbe implements ModInitializer {
             finish(server,evidence);
             return;
         }
-        ItemStack unit = ItemStack.EMPTY;
-        for (int i=0; i<cache.getContainerSize(); i++) {
-            if (cache.getItem(i).is(SinguloFabric.DEGRADED_CONTROL_UNIT)) {
-                unit = cache.removeItem(i,1);
-                break;
-            }
-        }
-        check(unit.is(SinguloFabric.DEGRADED_CONTROL_UNIT), "Generated cache could not supply the real degraded unit");
         check(level.getBlockState(station).isAir(), "Probe terminal position is not empty");
         level.setChunkForced(chunk.x,chunk.z,true);
         level.setBlockAndUpdate(station,SinguloFabric.ARCHIVE_TERMINAL.defaultBlockState());
@@ -206,6 +211,58 @@ public final class ObservationWorldgenProbe implements ModInitializer {
 
     private static ItemStack item(String id,int count){
         return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)),count);
+    }
+
+    private static ItemStack collectInSurvival(MinecraftServer server, RuinCacheBlockEntity cache) {
+        var level = server.overworld();
+        var pos = cache.getBlockPos();
+        var profile = new GameProfile(UUID.randomUUID(), "observationtest");
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+            check(!player.isCreative() && player.getMainHandItem().isEmpty()
+                    && player.getInventory().countItem(SinguloFabric.DEGRADED_CONTROL_UNIT) == 0,
+                    "Survival probe must arrive without rewards or tools");
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false));
+            var menu = player.containerMenu;
+            check(menu != player.inventoryMenu && cache.stillValid(player),
+                    "Natural cache did not open through the Survival block interaction");
+            check(RuinDiscovery.discovered(player).equals(java.util.List.of(new RuinDiscovery.Discovered("observation_post", pos))),
+                    "Real cache opening did not record its exact discovered site");
+            int before = 0;
+            int sourceSlot = -1;
+            for (int slot = 0; slot < cache.getContainerSize(); slot++) {
+                var stack = cache.getItem(slot);
+                if (stack.is(SinguloFabric.DEGRADED_CONTROL_UNIT)) {
+                    before += stack.getCount();
+                    sourceSlot = slot;
+                }
+            }
+            check(before >= 6 && before <= 10, "Opening did not roll the original natural-cache loot");
+            int playerSlot = cache.getContainerSize(); // The chest menu appends player slots.
+            check(menu.getSlot(playerSlot).container == player.getInventory() && !menu.getSlot(playerSlot).hasItem(),
+                    "Unexpected natural-cache menu layout or player inventory");
+            menu.clicked(sourceSlot, 0, ClickType.PICKUP, player);
+            menu.clicked(playerSlot, 1, ClickType.PICKUP, player);
+            if (!menu.getCarried().isEmpty()) menu.clicked(sourceSlot, 0, ClickType.PICKUP, player);
+            check(menu.getCarried().isEmpty() && player.getInventory().countItem(SinguloFabric.DEGRADED_CONTROL_UNIT) == 1,
+                    "Survival inventory did not receive exactly one unit");
+            var slot = menu.getSlot(playerSlot).getContainerSlot();
+            player.closeContainer();
+            var unit = player.getInventory().removeItem(slot, 1);
+            check(unit.is(SinguloFabric.DEGRADED_CONTROL_UNIT), "Original looted unit did not reach the paid workflow");
+            return unit;
+        } finally {
+            player.closeContainer();
+            server.getPlayerList().remove(player);
+            channel.finishAndReleaseAll();
+        }
     }
 
     private static void finish(MinecraftServer server,String evidence) {

@@ -532,10 +532,12 @@ unchanged upstream Observation Post structure resources. The project already
 ports the original graded Jigsaw codec. The probe registers the real ruin
 components, finds the site using vanilla's structure locator with original
 biomes and spacing, then inspects the naturally generated chunks. It checks
-the cache, dock, sealed container and fabricator, invokes the ordinary
-cache-refill method, and compares the generated positions and saved cache
-contents after restarting the same world. It does not grant items to a
-player or claim the full Survival progression is complete.
+the cache, dock, sealed container and fabricator. A synthetic Survival
+player joins through the server player list, opens the generated cache
+using the ordinary block interaction, and claims one unit through menu
+clicks. The probe checks the discovery and compares generated positions
+and saved cache contents after restarting the same world. It does not
+test player travel, a real client's screen, or full Survival progression.
 
 For a disposable world only, use `fabric/run-observation-probe` with an
 accepted EULA and server properties `level-name=observation-probe`,
@@ -1231,9 +1233,9 @@ tiers and full player progression (including the key) remain gated.
 ### Isolated natural cache to archive restoration
 The disposable Observation Post probe now extracts one real degraded control
 unit from the original naturally generated cache and restores it in the real
-powered Archive Terminal. The probe supplies the terminal, circuit, substrate,
-copper and FE; it does not impersonate a Survival player or prove natural
-acquisition of the other items. Reopen checks the consumed cache count and
+powered Archive Terminal. It uses the exact unit claimed by the test
+Survival player. The probe supplies the terminal, circuit, substrate,
+copper and FE; natural acquisition of those other materials is not tested. Reopen checks the consumed cache count and
 restored output in the same world. The production JAR remains unchanged.
 
 The same probe now passes the restored unit into the original seven-level
