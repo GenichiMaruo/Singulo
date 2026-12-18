@@ -1443,3 +1443,22 @@ requirements remain open wherever this inventory does not show parity.
   separate view/operation permissions, related covers and glass joints,
   and the placed Black Hole Charge changes. This list starts the 0.30.0
   audit, not a complete feature or compatibility claim.
+
+
+#### Camera devices and artificial sky power
+
+Directional and motion camera blocks and their recipes are implemented.
+Server-side tests exercise directional state, motion detection and the states
+used by the Minecraft redstone signal. Camera display, viewing/operation
+permissions, and client visuals are not verified.
+
+The artificial-sky test registration uses the original panel, dedicated cable
+and gravity receiver IDs. One isolated loaded graph consumes 20 FE per panel
+per tick. Tests cover corners, a line cut, facing/sky state and stale light after
+block-entity reload. Committed Fabric FE is retained while short of one complete
+panel cost or disconnected; only the pending credit is saved using
+`SkyPendingFe`. This avoids losing a committed transfer; it is a prototype
+adaptation, not the original unbuffered receiver behavior. Multiple receivers
+fail closed and the isolated graph is limited to 4096 loaded positions.
+Normal registration, recipes, connected sky selection, daylight, camera
+projection, client rendering and full disk restart are not verified.

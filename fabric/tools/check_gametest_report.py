@@ -5,6 +5,9 @@ import xml.etree.ElementTree as ET
 report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
+    "realskyreceiverretainspartialanddetachedcredit",
+    "realskyreceiverclearsunfundedpanelsafterreload",
+    "skycableandceilingcornerpayonlywholepanels",
     "cameraaccessandpersistence",
     "motioncamerasignalsonlyvisiblemovement",
     "panelmustbebetweenlistenerandsource", "panelblocksslantedandverticalsound",
