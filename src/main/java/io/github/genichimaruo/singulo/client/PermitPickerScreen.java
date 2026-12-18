@@ -139,7 +139,7 @@ final class PermitPickerScreen extends Screen {
     }
 
     private Button button(int x, int y, int w, int h, Component text, Button.OnPress press) {
-        return addRenderableWidget(new Button(left() + x, top() + y, w, h, text, press, label -> label.get()) {
+        return addRenderableWidget(new Button(left() + x, top() + y, w, h, text, press, java.util.function.Supplier::get) {
             @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
                 var state = !active ? Panel.Press.DISABLED : isHoveredOrFocused() ? Panel.Press.HOVER : Panel.Press.NORMAL;
                 Panel.quietLabelButton(g, font, SKIN, getX(), getY(), width, height, getMessage(), state);

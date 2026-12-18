@@ -115,7 +115,7 @@ public final class CameraAccessScreen extends Screen {
     }
 
     private Button button(int x, int y, int w, Component text, boolean selected, Button.OnPress press) {
-        return addRenderableWidget(new Button(left() + x, top() + y, w, 17, text, press, label -> label.get()) {
+        return addRenderableWidget(new Button(left() + x, top() + y, w, 17, text, press, java.util.function.Supplier::get) {
             @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
                 Panel.Press state = !active ? Panel.Press.DISABLED : selected ? Panel.Press.ON
                         : isHoveredOrFocused() ? Panel.Press.HOVER : Panel.Press.NORMAL;
