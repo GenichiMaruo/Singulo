@@ -106,6 +106,7 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         var station = new BlockPos((center.x + 3) * 16 + 8, level.getMaxBuildHeight() - 20, center.z * 16 + 8);
         var chunk = new ChunkPos(station);
         var towerPos=station.below(10);
+        var kilnPos=station.above(2);
         if (PHASE.equals("reopen")) {
             level.getChunk(chunk.x, chunk.z);
             check(level.getBlockEntity(station) instanceof ProcessingMachine machine
@@ -124,8 +125,20 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         level.setBlockAndUpdate(station,SinguloFabric.ARCHIVE_TERMINAL.defaultBlockState());
         var machine=(ProcessingMachine)level.getBlockEntity(station);
         var inv=machine.inventory();
-        inv.setItem(0,new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("basic_circuit"))));
-        inv.setItem(1,new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("ceramic_substrate"))));
+        check(level.getBlockState(kilnPos).isAir(), "Probe kiln position is occupied");
+        level.setBlockAndUpdate(kilnPos, SinguloFabric.KILN.defaultBlockState());
+        var kiln=(ProcessingMachine)level.getBlockEntity(kilnPos);
+        var kilnInv=kiln.inventory();
+        kilnInv.setItem(0,item("unfired_ceramic",8));
+        var circuits=ItemStack.EMPTY;
+        var substrates=ItemStack.EMPTY;
+        var plates=ItemStack.EMPTY;
+        var materials=new ItemStack[]{circuits, substrates, plates};
+        for(int i=0;i<4;i++){
+            var plate=craft(level,"steel_plate_by_hand",2,1,item("steel_ingot",1),item("steel_ingot",1));
+            check(plate.is(item("steel_plate",1).getItem()) && plate.getCount()==1,"Wrong hand-pressed plate");
+            if(i==0) materials[2]=plate; else materials[2].grow(1);
+        }
         inv.setItem(2,new ItemStack(Items.COPPER_INGOT,2));
         inv.setItem(3,unit);
         var facing=Direction.EAST;
@@ -144,9 +157,41 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         int[] paid={0}, elapsed={0}, coilPaid={0}, priorUse={-1};
         var nitrogenPort=net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level,towerPos,Direction.DOWN);
         boolean[] restoring={true};
+        int[] kilnPhase={0}, kilnPaid={0};
         ServerTickEvents.END_SERVER_TICK.register(ticking->{
             if(ticking!=server) return;
-            check(++elapsed[0] <= 2000,"Timed out waiting for natural-cache archive and cold-chain progression");
+            check(++elapsed[0] <= 3000,"Timed out waiting for natural-cache archive and cold-chain progression");
+            if(kilnPhase[0]<2){
+                var output=kilnInv.getItem(kiln.outputSlot());
+                if(kilnPhase[0]==0 && output.is(item("white_ceramic_composite",1).getItem()) && output.getCount()==8){
+                    check(kilnPaid[0]==400 && kiln.energy().getAmount()==0 && kilnInv.getItem(0).isEmpty(),"Firing did not consume eight original inputs and exact energy");
+                    var ceramic=kilnInv.removeItem(kiln.outputSlot(),8);
+                    for(int i=0;i<2;i++){
+                        var circuit=craft(level,"basic_circuit",3,3,ItemStack.EMPTY,new ItemStack(Items.REDSTONE),ItemStack.EMPTY,
+                                new ItemStack(Items.COPPER_INGOT),ceramic.split(1),new ItemStack(Items.COPPER_INGOT),
+                                ItemStack.EMPTY,new ItemStack(Items.REDSTONE),ItemStack.EMPTY);
+                        check(circuit.is(item("basic_circuit",1).getItem()) && circuit.getCount()==1,"Wrong ceramic circuit");
+                        if(i==0) materials[0]=circuit; else materials[0].grow(1);
+                    }
+                    kilnInv.setItem(0,ceramic);
+                    kilnInv.setItem(1,new ItemStack(Items.REDSTONE,3));
+                    kilnPhase[0]=1;
+                }else if(kilnPhase[0]==1 && output.is(item("ceramic_substrate",1).getItem()) && output.getCount()==3){
+                    check(kilnPaid[0]==700 && kiln.energy().getAmount()==0 && kilnInv.getItem(0).isEmpty()
+                            && kilnInv.getItem(1).isEmpty(),"Substrates did not consume the fired ceramic and exact energy");
+                    materials[1]=kilnInv.removeItem(kiln.outputSlot(),3);
+                    inv.setItem(0,materials[0].split(1));
+                    inv.setItem(1,materials[1].split(1));
+                    kilnPhase[0]=2;
+                }else if(kiln.energy().getAmount()==0 && kilnPaid[0]<700){
+                    try(var tx=Transaction.openOuter()){
+                        check(kiln.energy().insert(40,tx)==40,"Kiln did not accept original energy");
+                        tx.commit();
+                    }
+                    kilnPaid[0]++;
+                }
+                return;
+            }
             if (!restoring[0]) {
                 var coils=towerInv.getItem(tower.outputSlot());
                 if(coils.getCount()==4 && coils.is(item("superconducting_coil",1).getItem())){
@@ -160,12 +205,13 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                     for(var view:nitrogenPort) if(view.getResource().equals(nitrogen)) left+=view.getAmount();
                     check(left==60*net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET/1000,"Cold chain did not retain 60 mB of self-produced nitrogen");
                     var rawCoils=towerInv.removeItem(tower.outputSlot(),4);
-                    var plate=item("steel_plate",1);
+                    var plate=materials[2].split(1);
                     var redstone=new ItemStack(Items.REDSTONE);
                     var grid=net.minecraft.world.item.crafting.CraftingInput.of(3,3,java.util.List.of(rawCoils.split(1),plate,
-                            rawCoils.split(1),redstone,item("basic_circuit",1),redstone.copy(),rawCoils.split(1),plate.copy(),rawCoils.split(1)));
+                            rawCoils.split(1),redstone,materials[0].split(1),redstone.copy(),rawCoils.split(1),materials[2].split(1),rawCoils.split(1)));
                     var recipe=level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid,level).orElseThrow();
-                    check(recipe.id().equals(SinguloFabric.id("crafting/capacity_upgrade_1")) && rawCoils.isEmpty(),"Genuine tower coils did not match original Mk1 grid");
+                    check(recipe.id().equals(SinguloFabric.id("crafting/capacity_upgrade_1")) && rawCoils.isEmpty()
+                            && java.util.Arrays.stream(materials).allMatch(ItemStack::isEmpty),"Genuine tower coils did not match original Mk1 grid");
                     var mk1=recipe.value().assemble(grid,level.registryAccess());
                     check(mk1.is(SinguloFabric.CAPACITY_UPGRADE_1),"Wrong Mk1 output");
                     inv.setItem(machine.outputSlot(),mk1);
@@ -176,8 +222,8 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                     if(coilPaid[0]==0){
                         towerInv.setItem(0,new ItemStack(Items.COPPER_INGOT,8));
                         towerInv.setItem(1,new ItemStack(Items.REDSTONE,4));
-                        towerInv.setItem(2,item("steel_plate",2));
-                        towerInv.setItem(3,item("ceramic_substrate",2));
+                        towerInv.setItem(2,materials[2].split(2));
+                        towerInv.setItem(3,materials[1].split(2));
                         var repaired=inv.removeItem(machine.outputSlot(),1);
                         var uses=repaired.get(SinguloFabric.USES);
                         check(repaired.is(SinguloFabric.CONTROL_UNIT) && uses!=null,"Missing actual restored catalyst");
@@ -207,6 +253,13 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                 paid[0]++;
             }
         });
+    }
+
+    private static ItemStack craft(net.minecraft.server.level.ServerLevel level,String id,int width,int height,ItemStack... slots){
+        var grid=net.minecraft.world.item.crafting.CraftingInput.of(width,height,java.util.List.of(slots));
+        var recipe=level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid,level).orElseThrow();
+        check(recipe.id().equals(SinguloFabric.id("crafting/"+id)),"Unexpected original recipe: "+recipe.id());
+        return recipe.value().assemble(grid,level.registryAccess());
     }
 
     private static ItemStack item(String id,int count){

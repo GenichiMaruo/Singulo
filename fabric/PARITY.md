@@ -1409,3 +1409,15 @@ balance configuration and automation ports are not enabled. This does not
 register an ordinary survival interaction or expose an extraction capability.
 
 - Isolated ore-only pit trials now also include automatic recruitment of one nearby owned Android. It follows a grounded approach, requires an online owner in the same level within eight blocks of the station for the existing player permission checks, and only spends Android charge after the existing output/power transaction commits. An obstructed worker tries another grounded approach or yields its movement goal for a timed retry. The test does not claim normal Survival unlock, scaffolding, lift travel, antigravity, or a full mining crew.
+
+### Natural Observation Post: ceramic, circuit and plate prerequisites
+
+The disposable Observation Post probe now feeds the Archive Terminal, Cooling
+Tower and Mk1 recipe with parts produced in the same world. A normal Kiln
+fires eight composites from unfired ceramic, then turns six of those into
+three substrates; two original workbench grids use the remaining composites
+to make basic circuits. Four plates use the original two-ingot hand recipe.
+The probe checks the recipe IDs, counts, and 28,000 FE total Kiln consumption;
+no completed substrate, circuit or plate is supplied directly. Raw ceramic,
+steel ingots, vanilla ingredients, machine placement and power are still
+supplied. This probe is not a complete Survival unlock or client playthrough.
