@@ -745,13 +745,13 @@ public final class ServerConfig {
         b.pop();
         b.push("genesis");
         b.comment("創世炉の種火に注ぐ電力", "範囲: 1〜（FE）");
-        GENESIS_SEED_ENERGY_ = b.defineInRange("genesisSeedEnergy", 1500000000000L, 1L, Long.MAX_VALUE);
+        GENESIS_SEED_ENERGY_ = b.defineInRange("genesisSeedEnergy", 2250000000000L, 1L, Long.MAX_VALUE);
         b.comment("創世炉が1 tick に受け取る電力の上限", "範囲: 1〜（FE/t）");
-        GENESIS_MAX_INPUT_ = b.defineInRange("genesisMaxInput", 1000000000L, 1L, Long.MAX_VALUE);
+        GENESIS_MAX_INPUT_ = b.defineInRange("genesisMaxInput", 1500000000L, 1L, Long.MAX_VALUE);
         b.comment("安定化のあいだ、進むのに要る維持の電力", "範囲: 0〜（FE/t）");
-        GENESIS_UPKEEP_ = b.defineInRange("genesisUpkeep", 100000000L, 0L, Long.MAX_VALUE);
+        GENESIS_UPKEEP_ = b.defineInRange("genesisUpkeep", 150000000L, 0L, Long.MAX_VALUE);
         b.comment("質量生成で、質量1あたりの電力（これに 10^希少度 を掛ける）", "範囲: 1〜（FE）");
-        GENESIS_BASE_COST_ = b.defineInRange("genesisBaseCost", 1000000000L, 1L, Long.MAX_VALUE);
+        GENESIS_BASE_COST_ = b.defineInRange("genesisBaseCost", 1500000000L, 1L, Long.MAX_VALUE);
         b.comment("宇宙が生まれたとき、エピローグの画面を出すか", "範囲: true / false");
         GENESIS_ENDING_SCREEN_ = b.define("genesisEndingScreen", true);
         b.pop();

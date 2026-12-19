@@ -47,6 +47,8 @@ public final class GenesisGameTests {
                 helper.assertTrue(core.useItem(player, seed), "原初の種を使える");
                 helper.assertTrue(core.stage() == GenesisCoreBlockEntity.KINDLING, "種火が始まる");
                 long max = GenesisCoreBlockEntity.maxInput();
+                helper.assertTrue(core.energy().receiveEnergy(Integer.MAX_VALUE, true) == Math.min(max, Integer.MAX_VALUE),
+                        "通常のFEポートでも受電上限まで投入できる");
                 long first = core.energy().receiveLong(max * 3, false);
                 long second = core.energy().receiveLong(max, false);
                 helper.assertTrue(first == max && second == 0, "1 tick に受け取るのは上限まで: " + first + ", " + second);
@@ -67,21 +69,34 @@ public final class GenesisGameTests {
         });
     }
 
-    /** 核に赤石信号を入れると投入が止まり、電力を受け取らない（暴走の兆しへの備え）。 */
+    /** 赤石で安定化を止めると受電と進捗は止まる。炉内の蓄えだけは維持に使い、解除後は続きから進む。 */
     @GameTest(template = LARGE, timeoutTicks = 140)
     public static void redstoneStopsTheFeed(GameTestHelper helper) {
         GenesisCoreBlockEntity core = build(helper, false);
         ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(core.useItem(player, new ItemStack(GenesisCoreBlockEntity.primordialSeed())), "種火が始まる");
+            long upkeep = GenesisCoreBlockEntity.upkeep();
+            var registries = helper.getLevel().registryAccess();
+            var midway = core.saveCustomOnly(registries);
+            midway.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+            midway.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS / 2.0);
+            midway.putLong("buffer", upkeep * 2);
+            core.loadCustomOnly(midway, registries);
             helper.setBlock(CORE.below(), Blocks.REDSTONE_BLOCK);
-            helper.runAfterDelay(2, () -> {
+            helper.runAfterDelay(3, () -> {
                 helper.assertFalse(core.feeding(), "赤石信号で投入が止まる");
                 helper.assertTrue(core.energy().receiveLong(1_000_000, false) == 0, "止めている間は受け取らない");
+                helper.assertTrue(core.energy().getEnergyStored() == 0 && core.progressFraction() == 0.5F,
+                        "停止中は蓄えを使いきり、安定化の進捗は保つ");
                 helper.setBlock(CORE.below(), Blocks.AIR);
                 helper.runAfterDelay(2, () -> {
                     helper.assertTrue(core.feeding(), "信号を切ると再開する");
-                    helper.succeed();
+                    helper.assertTrue(core.energy().receiveLong(upkeep, false) == upkeep, "維持電力を受け取る");
+                    helper.runAfterDelay(2, () -> {
+                        helper.assertTrue(core.progressFraction() > 0.5F, "停止前の進捗から安定化が進む");
+                        helper.succeed();
+                    });
                 });
             });
         });
@@ -338,8 +353,10 @@ public final class GenesisGameTests {
             }
             helper.assertTrue(pass < steps.size(), "加工を繰り返しても合成原価が収束しない");
         }
-        double perPellet = io.github.genichimaruo.singulo.generated.ServerConfig.PENROSE_ENERGY_PER_PELLET.get()
-                * io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.efficiency(1.0);
+        // Pリアクターが実際に蓄える1個分と同じ倍率・丸めで比較する。
+        double perPellet = Math.round(io.github.genichimaruo.singulo.generated.ServerConfig.PENROSE_ENERGY_PER_PELLET.get()
+                * io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.efficiency(1.0)
+                * io.github.genichimaruo.singulo.generated.ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
         double yieldPerMass = perPellet / io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.PELLET_MASS;
         StringBuilder bad = new StringBuilder();
         int fuels = 0;

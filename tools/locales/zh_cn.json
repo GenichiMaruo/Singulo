@@ -3228,8 +3228,8 @@
     "translation": "在上方以小型立体影像持续投影创世炉诞生的星系。空手使用会选择下一个星系，潜行使用可关闭或重新开启投影。即使该星系已从夜空消失，仍会继续投影所选的星系。"
   },
   "desc.singulo.genesis_core": {
-    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 1.5 TFE to begin. Once born, the universe turns power into mass (items).",
-    "translation": "从能量中孕育宇宙之炉的核心。用8个框架和12根支柱（4根×3层）围住它，使用原初之种并注入 1.5 TFE，宇宙便开始诞生。诞生后的宇宙能将电力转化为质量（物品）。"
+    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 2.25 TFE by default to begin. Once born, the universe turns power into mass (items).",
+    "translation": "从能量中孕育宇宙之炉的核心。用8个框架和12根支柱（4根×3层）围住它，使用原初之种并注入 默认所需的 2.25 TFE，宇宙便开始诞生。诞生后的宇宙能将电力转化为质量（物品）。"
   },
   "desc.singulo.genesis_frame": {
     "source": "Placed level with the Genesis Core in an octagon three blocks out (four on the axes, four on the 2-2 diagonals).",
@@ -11596,8 +11596,8 @@
     "translation": "工厂扩建"
   },
   "guide.singulo.factory_expansion.limits.body": {
-    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nAt initial mass 500 and spin 0, sustained generation with fuel supply is about 28.6 MFE/t. The 2.1 GFE/t transfer cap is not the initial generation rate.",
-    "translation": "金属压缩Lv2的质量为81。铁块或铜块每个质量为3，因此Lv1需3块，Lv2需27块，相当于243个锭。可用铜代替铁。热电偶和热交换核心的用途有限，无须一开始大量囤积。\nP反应堆需在10秒内接收50 GFE才能点火。每个SMES 模块容量为2 GFE，至少需要25个满足总容量。单个输出上限为100 MFE/t，须至少3个并联，总传输速率达到250 MFE/t以上。\n点火后初始质量500、自旋0时，维持燃料供给的持续发电量约为28.6 MFE/t。2.1 GFE/t是传输上限，并非初始发电量。"
+    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nA new core starts in harvest mode at mass 500. Pellets wait until mass drops to 476 or less. In power mode, mass 500 and spin 0 give a theoretical 28.6 MFE/t with enough fuel. Transfer is capped at 2.1 GFE/t.",
+    "translation": "金属压缩Lv2的质量为81。铁块或铜块每个质量为3，因此Lv1需3块，Lv2需27块，相当于243个锭。可用铜代替铁。热电偶和热交换核心的用途有限，无须一开始大量囤积。\nP反应堆需在10秒内接收50 GFE才能点火。每个SMES 模块容量为2 GFE，至少需要25个满足总容量。单个输出上限为100 MFE/t，须至少3个并联，总传输速率达到250 MFE/t以上。\n新炉心以质量 500 开始回收运行。质量降至 476 或以下才会投入颗粒。发电模式下，质量 500、自旋 0 且燃料充足时理论输出约为 28.6 MFE/t。传输上限为 2.1 GFE/t。"
   },
   "guide.singulo.factory_expansion.limits.title": {
     "source": "Mass, output and ignition",
@@ -11648,16 +11648,16 @@
     "translation": "创世炉"
   },
   "guide.singulo.genesis.birth.body": {
-    "source": "When the alarm sounds, pause the feed with the core’s switch or a redstone signal. Resume once the alarm clears.\nUpkeep still draws power while paused. Check stored energy as well as progress.",
-    "translation": "警报响起时，用核心界面的开关或红石信号暂停输入。警报解除后再恢复。\n暂停时仍会消耗维持电力，请分别留意进度与储能。"
+    "source": "Default upkeep is 150 MFE/t. Once the buffer drains, a single Topological Wire path (100 MFE/t) spends energy without making progress. Supply the full rate through a Horizon Bus.\nWhen the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.",
+    "translation": "默认维持功率为 150 MFE/t。缓存耗尽后，一条拓扑导线路径（100 MFE/t）只耗电而不推进。请用视界总线足量供电。\n警报响起时用核心开关或红石暂停投入，解除后再恢复。暂停时停止接收电力，维持仅消耗内部储能，充满约够 2 秒。"
   },
   "guide.singulo.genesis.birth.title": {
     "source": "Power during stabilization",
     "translation": "稳定期间的供电"
   },
   "guide.singulo.genesis.build.body": {
-    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.",
-    "translation": "框架与核心放在同一层，柱子叠放在对角线上的框架上。可用分层图核对高度。\n结构成形后，空手使用核心可查看受电和进度。"
+    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.\nCheck the supply before using a Primordial Seed. By default kindling requires 2.25 TFE, or 75 seconds at the 1.5 GFE/t intake limit. Server settings can change these values.",
+    "translation": "框架与核心放在同一层，柱子叠放在对角线上的框架上。可用分层图核对高度。\n结构成形后，空手使用核心可查看受电和进度。\n使用原初之种前先检查供电。默认点火需要 2.25 TFE，按输入上限 1.5 GFE/t 需要 75 秒。服务器设置可改变这些数值。"
   },
   "guide.singulo.genesis.build.title": {
     "source": "Building the Genesis Engine",
@@ -11688,8 +11688,8 @@
     "translation": "展示星系"
   },
   "guide.singulo.genesis.synth.body": {
-    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nCost per item = mass × 1 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
-    "translation": "诞生了宇宙的创世炉能将电力转化为物品。空手使用核心打开界面，把想制造的物品登记到左侧框中（手持物品对核心使用也可登记）。成品可从界面右侧的槽位取出（也可在下方用漏斗抽取）。\n每个物品的耗电 = 质量 × 1 GFE × 10^稀有度。稀有度从 0（石头、泥土）到 4（下界之星、鞘翅、龙蛋），越稀有的物品耗电量高出几个数量级。拆下的核心会保留宇宙的记忆，放到别处后仍可直接使用（但储存的电力与未完成的进度不会保留，制造昂贵物品途中请勿拆除）。可制造的物品由数据包（mass_synthesis）定义。"
+    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nDefault cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
+    "translation": "诞生了宇宙的创世炉能将电力转化为物品。空手使用核心打开界面，把想制造的物品登记到左侧框中（手持物品对核心使用也可登记）。成品可从界面右侧的槽位取出（也可在下方用漏斗抽取）。\n每个物品的默认耗电 = 质量 × 1.5 GFE × 10^稀有度。稀有度从 0（石头、泥土）到 4（下界之星、鞘翅、龙蛋），越稀有的物品耗电量高出几个数量级。拆下的核心会保留宇宙的记忆，放到别处后仍可直接使用（但储存的电力与未完成的进度不会保留，制造昂贵物品途中请勿拆除）。可制造的物品由数据包（mass_synthesis）定义。"
   },
   "guide.singulo.genesis.synth.title": {
     "source": "Mass synthesis",

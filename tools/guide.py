@@ -634,30 +634,24 @@ CHAPTERS = [
     ('genesis', 'singulo:genesis_core', '創世炉', 'Genesis Engine', [
         ('build', '創世炉を組む',
          '核と同じ段に枠を置き、斜めの枠の上に柱を積みます。層別図で高さを見比べてください。\n'
-         '構造が認識されたら、核を素手で使って受電と進み具合を確認できます。',
+         '構造が認識されたら、核を素手で使って受電と進み具合を確認できます。\n'
+         '原初の種を使う前に送電を確認しましょう。既定では種火に2.25 TFE、受電上限は1.5 GFE/t。上限を保つと75秒です。サーバー設定で変わります。',
          'Building the Genesis Engine',
          'Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\n'
-         'Once the structure forms, use the core with an empty hand to check power and progress.'),
+         'Once the structure forms, use the core with an empty hand to check power and progress.\n'
+         'Check the supply before using a Primordial Seed. By default kindling requires 2.25 TFE, or 75 seconds at the 1.5 GFE/t intake limit. Server settings can change these values.'),
         ('birth', '安定化中の給電',
-         '警報が鳴ったら、核の画面のスイッチかレッドストーン信号で投入を一時停止します。警報が収まったら再開してください。\n'
-         '停止中も維持用の電力を使います。進み具合と蓄電量は別々に確認しましょう。',
+         '既定の維持電力は150 MFE/t。内部の蓄えが尽きると、トポロジカル導線1経路（100 MFE/t）では電力を消費しても進みません。ホライズン・バスで必要量を送りましょう。\n'
+         '警報が鳴ったら核のスイッチかレッドストーン信号で投入を止め、収まったら再開します。停止中は受電も止まり、内部の蓄えだけが維持に使われます。満充電で約2秒分です。',
          'Power during stabilization',
-         'When the alarm sounds, pause the feed with the core’s switch or a redstone signal. Resume once the alarm clears.\n'
-         'Upkeep still draws power while paused. Check stored energy as well as progress.'),
+         'Default upkeep is 150 MFE/t. Once the buffer drains, a single Topological Wire path (100 MFE/t) spends energy without making progress. Supply the full rate through a Horizon Bus.\n'
+         'When the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.'),
         ('synth', '質量生成',
-         '宇宙を生んだ創世炉は、電力から物を作り出せます。核を素手で使って画面を開き、作りたい物を左の枠に登録してください'
-         '（物を持って核を使っても登録できます）。完成品は画面右のスロットから受け取れます（下からホッパーなどで取り出すこともできます）。\n'
-         '1個に必要な電力 = 質量 × 1 GFE × 10^希少度。希少度は 0（石・土など）から 4（ネザースター・エリトラ・ドラゴンの卵など）まであり、'
-         '希少な物ほど桁違いに電力を食います。宇宙を生んだ核は壊しても記憶を宿したままで、別の場所に置き直せばそのまま使えます（ただし、溜めた電力と作りかけの進み具合は引き継がれません。高価な物を作っている途中では壊さないこと）。'
-         '作れる物はデータパック（mass_synthesis）で変えられます。',
+         '宇宙を生んだ創世炉は、電力から物を作り出せます。核を素手で使って画面を開き、作りたい物を左の枠に登録してください（物を持って核を使っても登録できます）。完成品は画面右のスロットから受け取れます（下からホッパーなどで取り出すこともできます）。\n'
+         '既定の消費電力（1個） = 質量 × 1.5 GFE × 10^希少度。希少度は 0（石・土など）から 4（ネザースター・エリトラ・ドラゴンの卵など）まであり、希少な物ほど桁違いに電力を食います。宇宙を生んだ核は壊しても記憶を宿したままで、別の場所に置き直せばそのまま使えます（ただし、溜めた電力と作りかけの進み具合は引き継がれません。高価な物を作っている途中では壊さないこと）。作れる物はデータパック（mass_synthesis）で変えられます。',
          'Mass synthesis',
-         'A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open '
-         'its screen and put the item you want in the left frame (or use the item on the core). Collect '
-         'results from the slot on the right (or pull them from below with a hopper).\nCost per item = mass × 1 '
-         'GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer '
-         'items cost orders of magnitude more power. A broken core keeps the memory of its universe and works '
-         'again wherever you place it, but stored power and partial progress are lost, so do not break it in '
-         'the middle of an expensive item. The list of items is a datapack (mass_synthesis).'),
+         'A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\n'
+         'Default cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).'),
         ('galaxies', '銀河を選ぶ・増やす',
          '次の核を準備するときは、安定化が終わる前に素材を持って核に使ってみてください。素材は一個ずつ消費されます。画面の窓にカーソルを合わせると、今の設定を確認できます。',
          'Choosing and adding galaxies',
@@ -684,11 +678,11 @@ for _chapter in CHAPTERS:
         _chapter[4].append(('limits', '質量・出力・点火の目安',
             '金属の圧縮Lv2は質量81です。鉄・銅ブロックは1個で質量3なので、Lv1に3ブロック、Lv2に27ブロック（インゴット243個相当）を使います。鉄だけでなく銅も選べます。専用部品の熱電対・熱交換コアは用途が限られるので、最初から大量に作りすぎる必要はありません。\n'
             'Pリアクターは50 GFEを10秒以内に受け取って点火します。2 GFEのSMESモジュールなら容量上は25基が最低です。1基の出力上限は100 MFE/tなので、少なくとも3基を並列に接続し、全体を250 MFE/t以上で送れるようにします。\n'
-            '質量500・スピン0の点火直後は、燃料供給を維持して約28.6 MFE/tです。2.1 GFE/tは転送上限で、最初からその量を発電するわけではありません。',
+            '新しい炉心は回収運転で始まります。質量500から476以下になるまでペレットは入りません。発電運転で質量500・スピン0なら燃料が十分なときの理論出力は約28.6 MFE/t。送電上限は2.1 GFE/tです。',
             'Mass, output and ignition',
             'Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\n'
             'The P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\n'
-            'At initial mass 500 and spin 0, sustained generation with fuel supply is about 28.6 MFE/t. The 2.1 GFE/t transfer cap is not the initial generation rate.'))
+            'A new core starts in harvest mode at mass 500. Pellets wait until mass drops to 476 or less. In power mode, mass 500 and spin 0 give a theoretical 28.6 MFE/t with enough fuel. Transfer is capped at 2.1 GFE/t.'))
 
 # 0.15.0: 降着ジェット鍛造炉（創世炉の章のすぐあと）
 CHAPTERS.insert([c[0] for c in CHAPTERS].index('genesis') + 1, ('jet_forge', 'singulo:jet_forge_core', '降着ジェット鍛造炉', 'Accretion Jet Forge', [

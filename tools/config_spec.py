@@ -204,10 +204,10 @@ SERVER = [
     ('hazards', 'shieldRadius', '32', '4〜64（ブロック）', 'イベントホライズン・シールドの半径（電力は半径の二乗に比例）'),
 
     # 創世炉
-    ('genesis', 'genesisSeedEnergy', '1500000000000', '1〜（FE）', '創世炉の種火に注ぐ電力'),
-    ('genesis', 'genesisMaxInput', '1000000000', '1〜（FE/t）', '創世炉が1 tick に受け取る電力の上限'),
-    ('genesis', 'genesisUpkeep', '100000000', '0〜（FE/t）', '安定化のあいだ、進むのに要る維持の電力'),
-    ('genesis', 'genesisBaseCost', '1000000000', '1〜（FE）', '質量生成で、質量1あたりの電力（これに 10^希少度 を掛ける）'),
+    ('genesis', 'genesisSeedEnergy', '2250000000000', '1〜（FE）', '創世炉の種火に注ぐ電力'),
+    ('genesis', 'genesisMaxInput', '1500000000', '1〜（FE/t）', '創世炉が1 tick に受け取る電力の上限'),
+    ('genesis', 'genesisUpkeep', '150000000', '0〜（FE/t）', '安定化のあいだ、進むのに要る維持の電力'),
+    ('genesis', 'genesisBaseCost', '1500000000', '1〜（FE）', '質量生成で、質量1あたりの電力（これに 10^希少度 を掛ける）'),
     ('genesis', 'genesisEndingScreen', 'true', 'true / false', '宇宙が生まれたとき、エピローグの画面を出すか'),
 
     # 降着ジェット鍛造炉

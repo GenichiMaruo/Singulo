@@ -51,8 +51,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 旧文明は「すべての質量をエネルギーに」変えようとして滅んだ。創世炉は逆に、エネルギーから宇宙（質量）を生む。
  * <ol>
  *   <li><b>揺籃</b>: 形ができたら、原初の種を核に使う</li>
- *   <li><b>種火</b>: genesisSeedEnergy（既定 1.5 TFE）を注ぐ。1 tick に受け取るのは genesisMaxInput（既定 1 GFE）まで</li>
- *   <li><b>安定化</b>: 維持の電力（genesisUpkeep、既定 100 MFE/t）を受けながら {@value #STABILIZE_TICKS} tick 進める。
+ *   <li><b>種火</b>: genesisSeedEnergy（既定 2.25 TFE）を注ぐ。1 tick に受け取るのは genesisMaxInput（既定 1.5 GFE）まで</li>
+ *   <li><b>安定化</b>: 維持の電力（genesisUpkeep、既定 150 MFE/t）を受けながら {@value #STABILIZE_TICKS} tick 進める。
  *       ときどき暴走の兆し（警報）が来る。そのあいだは<b>投入を止める</b>（素手で核を使って開く画面のスイッチか、核に赤石信号を入れる）と収まり、
  *       止めないと不安定度が跳ね上がる。不安定度が 100% になると崩落し、進みが戻る。重力の漏れ・記録の残響・引力の波も起きる。
  *       シールドの中なら暴走と事件が弱まり、Tシリンダーの加速の場の中なら速く進む</li>
@@ -140,15 +140,15 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     // ------------------------------------------------------------------ 設定
 
     public static long seedEnergy() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_SEED_ENERGY.get() : 1_500_000_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_SEED_ENERGY.get() : 2_250_000_000_000L;
     }
 
     public static long maxInput() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_MAX_INPUT.get() : 1_000_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_MAX_INPUT.get() : 1_500_000_000L;
     }
 
     public static long upkeep() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_UPKEEP.get() : 100_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_UPKEEP.get() : 150_000_000L;
     }
 
     static boolean endingScreen() {
