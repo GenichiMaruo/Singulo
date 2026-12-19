@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorMenu;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -37,6 +38,20 @@ public class ThermoelectricGeneratorScreen extends FramedScreen<ThermoelectricGe
 
     private boolean melting() {
         return value(ThermoelectricGeneratorBlockEntity.D_MELTING) == 1;
+    }
+
+    private List<Component> coldTooltip(int hot, int cold) {
+        if (noSource()) {
+            return List.of(Component.translatable("gui.singulo.thermo.none"));
+        }
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("gui.singulo.thermo.cold", cold));
+        lines.add(Component.translatable("gui.singulo.thermo.delta", Math.max(0, hot - cold)));
+        lines.addAll(ThermoelectricGeneratorBlockEntity.coldDetails(
+                value(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1,
+                value(ThermoelectricGeneratorBlockEntity.D_TOLERANCE),
+                value(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS)));
+        return lines;
     }
 
     @Override
@@ -88,15 +103,12 @@ public class ThermoelectricGeneratorScreen extends FramedScreen<ThermoelectricGe
                 Panel.GLOW);
         int hot = value(ThermoelectricGeneratorBlockEntity.D_HOT);
         int cold = value(ThermoelectricGeneratorBlockEntity.D_COLD);
-        boolean none = noSource();
         int coolant = value(ThermoelectricGeneratorBlockEntity.D_FLUID);
         int y = statsTop(coolant >= 0 ? 4 : 3);
         stat(g, STAT_X, y, Panel.Icon.FLAME, hot <= 0 ? GuiSkin.WARN : 0xFFE07040, hot <= 0 ? "-" : hot + "K", skin.text(),
                 List.of(hot <= 0 ? Component.translatable("gui.singulo.thermo.none") : Component.translatable("gui.singulo.thermo.hot", hot)));
         stat(g, STAT_X, y + 11, Panel.Icon.SNOW, cold <= 0 ? GuiSkin.WARN : 0xFF5AA9E6, cold <= 0 ? "-" : cold + "K", skin.text(),
-                none ? List.of(Component.translatable("gui.singulo.thermo.none"))
-                        : List.of(Component.translatable("gui.singulo.thermo.cold", cold),
-                        Component.translatable("gui.singulo.thermo.delta", Math.max(0, hot - cold))));
+                coldTooltip(hot, cold));
         double rate = menu.rate();
         stat(g, STAT_X, y + 22, Panel.Icon.BOLT, Panel.GLOW, EnergyText.shortForm(rate) + " FE/t", skin.text(),
                 List.of(Component.translatable("gui.singulo.energy_rate", EnergyText.of(rate))));
