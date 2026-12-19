@@ -42,13 +42,23 @@ public final class PlacedChargeGameTests implements FabricGameTest {
         var far = helper.absolutePos(farRel);
         helper.setBlock(nearRel, Blocks.STONE);
         helper.setBlock(farRel, Blocks.STONE);
-        var wave = new PlacedChargeTerrain.Wave(level, near.getCenter(), 0, PlacedChargeTerrain.Phase.FINAL_WAVE);
+        var phase = PlacedChargeTerrain.Phase.FINAL_WAVE;
+        var candidates = PlacedChargeTerrain.collect(level, near.getCenter(), 0, phase);
+        // Bound writes to this GameTest's two fixture cells, even when the scan sees terrain outside it.
+        var planned = candidates.stream().filter(pos -> pos.equals(near) || pos.equals(far)).toList();
+        helper.assertTrue(planned.equals(java.util.List.of(near, far)),
+                "Terrain scan did not find the two fixture cells in order: " + planned);
+        org.slf4j.LoggerFactory.getLogger(PlacedChargeGameTests.class).info(
+                "Placed-charge wave fixture: {} loaded candidates, {} selected", candidates.size(), planned.size());
+        var wave = new PlacedChargeTerrain.Wave(level, planned, 0, phase);
         var visited = new java.util.ArrayList<BlockPos>();
         helper.assertTrue(!wave.advance(pos -> visited.add(pos), System.nanoTime()) && visited.isEmpty(),
                 "Expired budget visited a cell");
         helper.assertTrue(!wave.advance(pos -> { visited.add(pos); return true; }, Long.MAX_VALUE)
                 && visited.equals(java.util.List.of(near)) && level.getBlockState(near).isAir()
-                && level.getBlockState(far).is(Blocks.STONE), "Wave did not yield after the nearest cell");
+                && level.getBlockState(far).is(Blocks.STONE),
+                "Wave did not yield after the nearest cell; visited=" + visited + ", near=" + level.getBlockState(near)
+                        + ", far=" + level.getBlockState(far));
         // A permission change between batches must leave that cell intact.
         helper.assertTrue(wave.advance(pos -> { visited.add(pos); return !pos.equals(far); }, Long.MAX_VALUE)
                 && visited.equals(java.util.List.of(near, far)) && level.getBlockState(far).is(Blocks.STONE),

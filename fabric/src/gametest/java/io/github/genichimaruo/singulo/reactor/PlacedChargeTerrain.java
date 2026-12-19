@@ -33,8 +33,12 @@ public final class PlacedChargeTerrain {
         private int cursor;
 
         Wave(ServerLevel level, Vec3 center, int pellets, Phase phase) {
+            this(level, collect(level, center, pellets, phase), pellets, phase);
+        }
+
+        Wave(ServerLevel level, List<BlockPos> planned, int pellets, Phase phase) {
             this.level = level;
-            cells = collect(level, center, pellets, phase);
+            cells = List.copyOf(planned);
             int duration = phase == Phase.SWALLOW ? ChargeYield.swallowTicks(pellets) : ChargeYield.blastTicks(pellets);
             perTick = Math.min(4096, Math.max(1, (cells.size() + duration - 1) / duration));
         }
