@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.registry.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -271,9 +272,16 @@ public final class GuiReviewHarness {
                     if (ready >= 300) throw new IllegalStateException("Handbook discovery equipment did not sync");
                     return;
                 }
-                if (!HandbookScreen.lookup(item("android_backpack_upgrade"))) {
-                    throw new IllegalStateException("Handbook item lookup did not open");
+                verifyHandbookGoals();
+                require(mc, AndroidScreen.class);
+                var parent = mc.screen;
+                var menu = mc.player.containerMenu;
+                verifyItemLookup(mc, "thermocouple_module");
+                mc.screen.keyPressed(256, 0, 0);
+                if (mc.screen != parent || mc.player.containerMenu != menu || menu == mc.player.inventoryMenu) {
+                    throw new IllegalStateException("Handbook lookup closed or replaced the underlying container");
                 }
+                verifyItemLookup(mc, "android_backpack_upgrade");
                 phase = 27;
             }
             case 27 -> {
@@ -302,8 +310,8 @@ public final class GuiReviewHarness {
                     throw new IllegalStateException("Handbook did not find the backpack page");
                 }
                 box.setValue("singulo:android_backpack_upgrade");
-                if (((List<?>) field(mc.screen, "results")).isEmpty()) {
-                    throw new IllegalStateException("Handbook did not find the backpack page by item ID");
+                if (((List<?>) field(mc.screen, "results")).size() < 2) {
+                    throw new IllegalStateException("Handbook did not find both the item sheet and the guide by item ID");
                 }
                 box.setValue(item("android_backpack_upgrade").getHoverName().getString());
                 box.setFocused(true);
@@ -313,6 +321,9 @@ public final class GuiReviewHarness {
                     throw new IllegalStateException("Typing in handbook search turned the page");
                 }
                 capture(mc, "handbook-search-en-1280x800");
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
+                mc.player.closeContainer();
                 Singulo.LOGGER.info("SINGULO_HANDBOOK_SEARCH_COMPLETE");
                 Singulo.LOGGER.info("SINGULO_GUI_COMPLETE 22");
                 // The machine screenshot runner reuses this player and verifies empty slots too.
@@ -337,6 +348,41 @@ public final class GuiReviewHarness {
                 else mc.stop();
             }
             default -> {}
+        }
+    }
+
+    /** Check the item sheet both with and without a matching authored topic. */
+    private static void verifyItemLookup(Minecraft mc, String id) throws Exception {
+        if (!HandbookScreen.lookup(item(id))) throw new IllegalStateException("Handbook lookup failed: " + id);
+        require(mc, HandbookScreen.class);
+        var chapter = ((List<?>) field(mc.screen, "chapters")).get((Integer) field(mc.screen, "chapter"));
+        var page = ((List<?>) field(chapter, "pages")).get((Integer) field(mc.screen, "page"));
+        var lines = (List<?>) field(page, "lines");
+        for (String prefix : List.of("desc", "howto", "uses")) {
+            String key = prefix + ".singulo." + id;
+            String text = Component.translatable(key).getString();
+            boolean found = false;
+            for (Object line : lines) {
+                if (((Component) field(line, "text")).getString().contains(text)) found = true;
+            }
+            if (key.equals(text) || !found) throw new IllegalStateException("Missing lookup text: " + key);
+        }
+    }
+
+    private static void verifyHandbookGoals() {
+        if (!"steel".equals(HandbookScreen.nextGoal(1, Set.of()))
+                || !"ruin_observation".equals(HandbookScreen.nextGoal(1, Set.of(
+                        "steel", "ceramic", "circuit", "thermo", "compressor", "projector", "archive", "compass")))
+                || !"ruin_research".equals(HandbookScreen.nextGoal(2, Set.of(
+                        "ruin_observation", "coil", "assembler", "accelerator", "muon")))
+                || !"bose".equals(HandbookScreen.nextGoal(3, Set.of("ruin_research", "entangled")))
+                || !"ruin_final".equals(HandbookScreen.nextGoal(4, Set.of(
+                        "ruin_culture", "compactor", "crystal", "cavity", "exotic")))
+                || !"ruin_sunken".equals(HandbookScreen.nextGoal(5, Set.of("core", "star_core")))
+                || !"genesis_formed".equals(HandbookScreen.nextGoal(5, Set.of("core", "star_core", "ruin_sunken")))
+                || !"genesis_birth".equals(HandbookScreen.nextGoal(5, Set.of("genesis_formed")))
+                || !"synth_legendary".equals(HandbookScreen.nextGoal(5, Set.of("genesis_birth")))) {
+            throw new IllegalStateException("Handbook next objective is out of order");
         }
     }
 
