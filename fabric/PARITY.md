@@ -1539,9 +1539,13 @@ geometry with a server-side fuse tick. It captures the placement signal
 without arming, starts on a later rising edge, and retains the original
 `seconds`, `fuse`, `powered` and `owner` keys. Zero is intentionally inert:
 neither the terrain wave nor entity effects are connected to it. The new
-redstone, serialized reload and inert expiry test is pending. The item,
-pellets, menu, visuals, warnings, entity effects, and Survival activation
-remain unported. This does not change thrown charges or Penrose behavior.
+redstone, serialized reload, and inert expiry test passed in
+[50491387156](https://github.com/GenichiMaruo/Singulo/actions/runs/50491387156).
+A test-only sided item port now caps mass pellets at 64, rolls back uncommitted
+transfers, preserves named pellets, and restricts automation while armed or
+guarded as in the original. Its owner-setting and inventory regression is
+pending. Player inventory access, the charge item and menu, visuals, warnings,
+entity effects, and Survival activation remain unported. This does not change thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the
 existing owner cargo recovery on block replacement, without recovering pending

@@ -1,10 +1,18 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import java.util.HashSet;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -14,6 +22,59 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 
 public final class PlacedChargeGameTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargeReservesPelletsAndOwnerSettings(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rel = new BlockPos(3, 2, 3);
+        var pos = helper.absolutePos(rel);
+        var block = PlacedChargeGameTestRegistration.BLOCK;
+        helper.setBlock(rel, block);
+        var owner = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(!owner.getUUID().equals(guest.getUUID()), "Owner and guest must be distinct");
+        block.setPlacedBy(level, pos, level.getBlockState(pos), owner, ItemStack.EMPTY);
+        var charge = (PlacedChargeFixtureEntity) level.getBlockEntity(pos);
+        var storage = ItemStorage.SIDED.find(level, pos, Direction.DOWN);
+        helper.assertTrue(storage != null, "Fixture did not expose its sided storage");
+        var item = BuiltInRegistries.ITEM.get(SinguloFabric.id("mass_pellet"));
+        var named = new ItemStack(item);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Fixture pellet"));
+        var variant = ItemVariant.of(named);
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.insert(ItemVariant.of(Items.DIRT), 1, tx) == 0
+                    && storage.insert(variant, 30, tx) == 30, "Invalid input accepted or pellet denied");
+        }
+        helper.assertTrue(charge.pellets().getAmount() == 0, "Aborted transfer left stored pellets");
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.insert(variant, 70, tx) == 64, "Original pellet stack limit was not enforced");
+            tx.commit();
+        }
+        helper.assertTrue(!charge.toggleGuarded(guest) && charge.toggleGuarded(owner) && charge.mayUse(owner)
+                && !charge.mayUse(guest) && !charge.toggleSilent(guest) && charge.toggleSilent(owner),
+                "Owner-only mode or settings bypassed");
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.extract(variant, 1, tx) == 0, "Automation extracted guarded pellets");
+        }
+        var receipt = charge.saveWithoutMetadata(level.registryAccess());
+        var restored = new PlacedChargeFixtureEntity(pos, level.getBlockState(pos));
+        restored.loadWithComponents(receipt, level.registryAccess());
+        helper.assertTrue(restored.guarded() && restored.mayUse(owner) && !restored.mayUse(guest)
+                && receipt.getBoolean("silent") && restored.pellets().getAmount() == 64
+                && restored.pellets().getResource().equals(variant), "Save lost a setting, count or component");
+        helper.assertTrue(charge.toggleGuarded(owner), "Owner cannot restore automation");
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.extract(variant, 5, tx) == 5, "Owner and unarmed state did not re-enable extraction");
+            tx.commit();
+        }
+        charge.onSignal(true);
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.insert(variant, 1, tx) == 0 && storage.extract(variant, 1, tx) == 0
+                    && !charge.toggleGuarded(owner) && charge.pellets().getAmount() == 59,
+                    "An armed charge accepted a transfer or setting change");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void placedChargeRisingEdgeAndSavedFuse(GameTestHelper helper) {
         var level = helper.getLevel();
