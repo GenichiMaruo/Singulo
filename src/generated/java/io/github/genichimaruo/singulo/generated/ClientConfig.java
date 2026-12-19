@@ -24,7 +24,6 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue PROGRAM_COMPLETION;
     public static final ModConfigSpec.BooleanValue PROGRAM_HINTS;
     public static final ModConfigSpec.IntValue SELECTOR_ROWS;
-    public static final ModConfigSpec.BooleanValue ARSENAL_NOTICE;
     public static final ModConfigSpec SPEC;
 
     static {
@@ -45,7 +44,6 @@ public final class ClientConfig {
         ModConfigSpec.BooleanValue PROGRAM_COMPLETION_;
         ModConfigSpec.BooleanValue PROGRAM_HINTS_;
         ModConfigSpec.IntValue SELECTOR_ROWS_;
-        ModConfigSpec.BooleanValue ARSENAL_NOTICE_;
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("render");
         b.comment("重力レンズの歪み表示", "範囲: true / false");
@@ -85,10 +83,6 @@ public final class ClientConfig {
         b.comment("装置の「作るもの」を選ぶ板の行数。板はインベントリの見出しの上から上へ伸び、画面に収まる行数までになる（板の右上のボタンでも変えられる）", "範囲: 2〜8（整数）");
         SELECTOR_ROWS_ = b.defineInRange("selectorRows", 3, 2, 8);
         b.pop();
-        b.push("notice");
-        b.comment("熱電発電機の進捗を達成したあと、任意の公式アドオン Singulo Arsenal をチャットで1回だけ知らせる（知らせると false になる。true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）", "範囲: true / false");
-        ARSENAL_NOTICE_ = b.define("arsenalNotice", true);
-        b.pop();
         GRAVITATIONAL_LENSING = GRAVITATIONAL_LENSING_;
         LENSING_WITH_SHADER_PACKS = LENSING_WITH_SHADER_PACKS_;
         DOPPLER_BEAMING = DOPPLER_BEAMING_;
@@ -106,7 +100,6 @@ public final class ClientConfig {
         PROGRAM_COMPLETION = PROGRAM_COMPLETION_;
         PROGRAM_HINTS = PROGRAM_HINTS_;
         SELECTOR_ROWS = SELECTOR_ROWS_;
-        ARSENAL_NOTICE = ARSENAL_NOTICE_;
         SPEC = b.build();
     }
 }

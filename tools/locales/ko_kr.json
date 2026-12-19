@@ -15895,14 +15895,6 @@
     "source": "The area is too large (up to %s blocks per side)",
     "translation": "범위가 너무 큽니다(한 변 %s블록까지)"
   },
-  "message.singulo.arsenal_notice": {
-    "source": "Singulo Arsenal adds optional weapons, armor and tools. You can complete Singulo without it. %s",
-    "translation": "공식 애드온 Singulo Arsenal은 무기, 방어구, 도구를 추가합니다. 애드온 없이도 끝까지 진행할 수 있습니다. %s"
-  },
-  "message.singulo.arsenal_notice.link": {
-    "source": "[View on CurseForge]",
-    "translation": "[CurseForge에서 보기]"
-  },
   "message.singulo.construction.busy": {
     "source": "The scanner is busy with another build.",
     "translation": "다른 건축물을 스캔하고 있습니다."

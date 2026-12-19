@@ -249,9 +249,6 @@ CLIENT = [
     ('gui', 'programCompletion', 'true', 'true / false', 'プログラムカードを書く画面で、打っている語の候補（関数・変数・場所の名前・物の ID）を出す（画面の「候補」のボタンでも変えられる）'),
     ('gui', 'programHints', 'true', 'true / false', 'プログラムカードを書く画面で、呼んでいる関数の引数と説明を出す（画面の「ヒント」のボタンでも変えられる）'),
     ('gui', 'selectorRows', '3', '2〜8（整数）', '装置の「作るもの」を選ぶ板の行数。板はインベントリの見出しの上から上へ伸び、画面に収まる行数までになる（板の右上のボタンでも変えられる）'),
-    ('notice', 'arsenalNotice', 'true', 'true / false',
-     '熱電発電機の進捗を達成したあと、任意の公式アドオン Singulo Arsenal をチャットで1回だけ知らせる（知らせると false になる。'
-     'true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）'),
 ]
 
 DATAPACK = [

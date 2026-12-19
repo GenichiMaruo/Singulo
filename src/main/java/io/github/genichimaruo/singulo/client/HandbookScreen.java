@@ -473,7 +473,7 @@ public class HandbookScreen extends Screen {
         return new Chapter(Component.translatable("gui.singulo.handbook.progress"), new ItemStack(Items.WRITABLE_BOOK), pages);
     }
 
-    static boolean done(String id) {
+    private static boolean done(String id) {
         ClientPacketListener conn = Minecraft.getInstance().getConnection();
         if (conn == null) {
             return false;

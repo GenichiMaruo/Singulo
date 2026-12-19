@@ -4238,8 +4238,6 @@
   "message.singulo.area_card.first": "첫 번째 모서리를 기록했습니다(%s, %s, %s). 다른 모서리를 웅크리고 우클릭하세요",
   "message.singulo.area_card.recorded": "범위를 기록했습니다(%s×%s×%s)",
   "message.singulo.area_card.too_large": "범위가 너무 큽니다(한 변 %s블록까지)",
-  "message.singulo.arsenal_notice": "공식 애드온 Singulo Arsenal은 무기, 방어구, 도구를 추가합니다. 애드온 없이도 끝까지 진행할 수 있습니다. %s",
-  "message.singulo.arsenal_notice.link": "[CurseForge에서 보기]",
   "message.singulo.artificial_sky_panel.black_hole": "블랙홀",
   "message.singulo.artificial_sky_panel.dawn": "아침노을",
   "message.singulo.artificial_sky_panel.night": "밤하늘",

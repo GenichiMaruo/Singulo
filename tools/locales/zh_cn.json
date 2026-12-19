@@ -15895,14 +15895,6 @@
     "source": "The area is too large (up to %s blocks per side)",
     "translation": "范围太大（每边最多 %s 格）"
   },
-  "message.singulo.arsenal_notice": {
-    "source": "Singulo Arsenal adds optional weapons, armor and tools. You can complete Singulo without it. %s",
-    "translation": "官方附加模组 Singulo Arsenal 提供更多武器、护甲和工具。不安装也能完成全部工业流程。%s"
-  },
-  "message.singulo.arsenal_notice.link": {
-    "source": "[View on CurseForge]",
-    "translation": "[在 CurseForge 查看]"
-  },
   "message.singulo.construction.busy": {
     "source": "The scanner is busy with another build.",
     "translation": "正在扫描另一座建筑。"

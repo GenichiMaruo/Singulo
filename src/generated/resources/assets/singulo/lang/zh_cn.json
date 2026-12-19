@@ -4238,8 +4238,6 @@
   "message.singulo.area_card.first": "记录了第一个角（%s, %s, %s）。潜行右键另一个角",
   "message.singulo.area_card.recorded": "记录了范围（%s×%s×%s）",
   "message.singulo.area_card.too_large": "范围太大（每边最多 %s 格）",
-  "message.singulo.arsenal_notice": "官方附加模组 Singulo Arsenal 提供更多武器、护甲和工具。不安装也能完成全部工业流程。%s",
-  "message.singulo.arsenal_notice.link": "[在 CurseForge 查看]",
   "message.singulo.artificial_sky_panel.black_hole": "黑洞",
   "message.singulo.artificial_sky_panel.dawn": "朝霞",
   "message.singulo.artificial_sky_panel.night": "夜空",
