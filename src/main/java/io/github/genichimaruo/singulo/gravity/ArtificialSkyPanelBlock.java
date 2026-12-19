@@ -173,8 +173,14 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide) {
             Sky sky = state.cycle(SKY).getValue(SKY);
-            changeSurface(level, pos, player, sky);
-            player.displayClientMessage(Component.translatable("message.singulo.artificial_sky_panel." + sky.getSerializedName()), true);
+            var surface = changeSurface(level, pos, player, sky);
+            var name = Component.translatable("message.singulo.artificial_sky_panel." + sky.getSerializedName());
+            var status = Component.translatable("message.singulo.artificial_sky_panel.power", name,
+                    surface.lit(), surface.panels(), (long) surface.panels() * GravityReceiverBlockEntity.RAYLEIGH_COST);
+            if (surface.lit() < surface.panels()) {
+                status.append(" · ").append(Component.translatable("message.singulo.artificial_sky_panel.receiver_hint"));
+            }
+            player.displayClientMessage(status, true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -211,8 +217,11 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
         return side.getAxis() != face.getAxis() && next.getValue(FACING) == face;
     }
 
+    private record Surface(int panels, int lit) {}
+
     /** 投影面の辺と専用ケーブルをたどる。設置時は最寄りの既設パネルの空を選び、受電器は経由しない。 */
-    private static void changeSurface(Level level, BlockPos start, @Nullable Player player, @Nullable Sky sky) {
+    private static Surface changeSurface(Level level, BlockPos start, @Nullable Player player, @Nullable Sky sky) {
+        int panels = 0, lit = 0;
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         LongOpenHashSet visited = new LongOpenHashSet();
         queue.enqueue(start.asLong());
@@ -226,6 +235,9 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
             boolean cable = state.getBlock() instanceof SkyPanelCableBlock;
             if (!cable && !(state.getBlock() instanceof ArtificialSkyPanelBlock)) continue;
             if (!cable && !(placingPanel && pos.equals(start))) {
+                // 変更できる人工空だけを数える。配線や別の受電面の必要電力は含めない。
+                panels++;
+                if (state.getValue(LIT)) lit++;
                 if (sky == null) sky = state.getValue(SKY);
                 setSky(level, pos, state, sky);
             }
@@ -240,6 +252,7 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock {
             enqueueCorners(level, pos, state, visited, queue);
         }
         if (placingPanel && sky != null) setSky(level, start, level.getBlockState(start), sky);
+        return new Surface(panels, lit);
     }
 
     private static void setSky(Level level, BlockPos pos, BlockState state, Sky sky) {
