@@ -10,6 +10,7 @@ expected = {
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
     "panoramicpresetislocalandrequiresauthorizedsource",
     "replacingpitrecoversonlyownedcontentsonce",
+    "pitoutletkeepsremaindersandrejectsunauthorizedtargets",
     "gravityliftpaysforrealcargoandrestoresitssettings",
     "angledgravityliftrequiresheadroomandreversesvelocity",
     "gravityliftchargesfornearbyplayerandsyncsonlyshaftsettings",

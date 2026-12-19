@@ -69,6 +69,48 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         h.succeed();
     }
 
+    @GameTest(template = "singulo:open_pit_survey")
+    public void pitOutletKeepsRemaindersAndRejectsUnauthorizedTargets(GameTestHelper h) {
+        var level = h.getLevel();
+        var rel = new BlockPos(6, 2, 1);
+        var outlet = rel.below();
+        h.setBlock(rel, stationBlock.defaultBlockState());
+        OpenPitStationBlockEntity station = h.getBlockEntity(rel);
+        var owner = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        owner.setPos(h.absoluteVec(rel.east().getCenter()));
+        guest.setPos(h.absoluteVec(rel.west().getCenter()));
+        station.claim(owner);
+        var iron = net.minecraft.world.item.Items.RAW_IRON;
+        var registry = level.registryAccess();
+        var tag = station.saveWithoutMetadata(registry);
+        var entries = new net.minecraft.nbt.ListTag();
+        var ore = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(iron, 7).save(registry);
+        ore.putInt("Slot", 0);
+        entries.add(ore);
+        tag.getCompound("items").put("Items", entries);
+        station.loadWithComponents(tag, registry);
+        h.setBlock(outlet, Blocks.CHEST);
+        h.assertTrue(!station.routeOutput(level, owner) && station.output(0).getCount() == 7,
+                "Unsupported chest was used");
+        h.setBlock(outlet, Blocks.BARREL);
+        net.minecraft.world.level.block.entity.BarrelBlockEntity barrel = h.getBlockEntity(outlet);
+        for (int i = 0; i < barrel.getContainerSize(); i++)
+            barrel.setItem(i, new net.minecraft.world.item.ItemStack(iron, i == 0 ? 62 : 64));
+        h.assertTrue(!station.routeOutput(level, guest) && barrel.getItem(0).getCount() == 62,
+                "Non-owner routed output");
+        h.assertTrue(station.routeOutput(level, owner) && barrel.getItem(0).getCount() == 64
+                && station.output(0).getCount() == 5, "Partial transfer lost or duplicated ore");
+        h.assertTrue(!station.routeOutput(level, owner) && station.output(0).getCount() == 5,
+                "Full target consumed the remainder");
+        barrel.removeItemNoUpdate(1);
+        h.assertTrue(station.routeOutput(level, owner) && barrel.getItem(1).getCount() == 5
+                && station.output(0).isEmpty(), "Second transfer did not forward exactly the remainder");
+        owner.discard();
+        guest.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 100)
     public void placedPitSurveysWithoutDiggingAndWaitsForOwnerAfterLoad(GameTestHelper h) {
         var level = h.getLevel();

@@ -2,12 +2,19 @@ package io.github.genichimaruo.singulo.construction;
 
 import java.util.BitSet;
 import java.util.UUID;
+import io.github.genichimaruo.singulo.fabric.ShieldTower;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -147,6 +154,45 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         crew = null;
         job = null;
         setChanged();
+    }
+
+    void routeOutput(ServerLevel server) {
+        if (owner != null && server.getPlayerByUUID(owner) instanceof net.minecraft.server.level.ServerPlayer actor)
+            routeOutput(server, actor);
+    }
+
+    /** Isolated profile: bounded outlet below the pit. Never open or resolve an unknown inventory. */
+    boolean routeOutput(ServerLevel server, Player actor) {
+        if (level != server || !allowed(actor) || !actor.mayBuild()
+                || output.stream().allMatch(net.minecraft.world.item.ItemStack::isEmpty)) return false;
+        var pos = worldPosition.below();
+        if (server.isOutsideBuildHeight(pos) || !server.isLoaded(pos) || !server.getWorldBorder().isWithinBounds(pos)
+                || !server.mayInteract(actor, pos) || ShieldTower.locked(server, pos, actor)
+                || !server.getBlockState(pos).is(Blocks.BARREL)
+                || !(server.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) || barrel.isRemoved()) return false;
+        var data = barrel.saveWithoutMetadata(server.registryAccess());
+        // Do not unpack generated loot or bypass a vanilla lock with automation.
+        if (data.contains("LootTable") || data.contains("Lock")) return false;
+        // Direct vanilla adapter, not a mod-provided lookup that may run arbitrary callbacks.
+        var storage = InventoryStorage.of(barrel, Direction.UP);
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            var stack = output.get(slot);
+            if (stack.isEmpty()) continue;
+            try (var tx = Transaction.openOuter()) {
+                long moved = storage.insert(ItemVariant.of(stack), stack.getCount(), tx);
+                if (moved == 0) continue;
+                if (!allowed(actor) || !server.isLoaded(pos) || barrel.isRemoved()
+                        || server.getBlockEntity(pos) != barrel || !server.getBlockState(pos).is(Blocks.BARREL)
+                        || !server.mayInteract(actor, pos) || ShieldTower.locked(server, pos, actor)) return false;
+                // Final commit may notify neighbors. Debit first so station teardown cannot recover forwarded items.
+                output.set(slot, moved == stack.getCount() ? net.minecraft.world.item.ItemStack.EMPTY
+                        : stack.copyWithCount(stack.getCount() - (int) moved));
+                tx.commit();
+            }
+            if (!isRemoved()) setChanged();
+            return true;
+        }
+        return false;
     }
 
     void openOutput(Player actor) {

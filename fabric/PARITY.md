@@ -1535,3 +1535,11 @@ thrown charges or Penrose behavior.
 The isolated pit now transfers already-mined items and installed modules to the
 existing owner cargo recovery on block replacement, without recovering pending
 rolls from unmined ore. This test-profile behavior is not a normal-play unlock.
+
+The isolated ore station now attempts to forward at most one stack per second
+to an unlocked, non-loot vanilla barrel directly below it while the authorized
+owner is nearby. A full barrel leaves the remaining ore in the station. The
+regression covers unsupported destinations, non-owner access and partial
+insertion; runtime verification is pending. Other adjacent storage and
+third-party claim integration are not ported, and ordinary Survival remains
+disabled for this station.
