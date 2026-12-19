@@ -160,7 +160,18 @@ public final class PlacedChargeGameTests implements FabricGameTest {
         helper.setBlock(nearRel, Blocks.STONE);
         helper.setBlock(farRel, Blocks.STONE);
         var phase = PlacedChargeTerrain.Phase.FINAL_WAVE;
-        var candidates = PlacedChargeTerrain.collect(level, near.getCenter(), 0, phase);
+        var scan = new PlacedChargeTerrain.TerrainScan(level, near.getCenter(), 0, phase);
+        helper.assertTrue(!scan.advance(32, System.nanoTime()) && !scan.advance(1, Long.MAX_VALUE),
+                "An expired deadline or one operation finished the terrain scan");
+        int slices = 0;
+        while (!scan.advance(31, Long.MAX_VALUE)) {
+            helper.assertTrue(++slices < 100, "Terrain scan stopped advancing");
+        }
+        var candidates = scan.result();
+        helper.assertTrue(slices > 1 && candidates.equals(PlacedChargeTerrain.collect(level, near.getCenter(), 0, phase)),
+                "Sliced scan changed the set or order of candidates");
+        helper.assertTrue(scan.advance(1, Long.MAX_VALUE) && scan.result().equals(candidates),
+                "Resuming a finished scan changed its result");
         // Bound writes to this GameTest's two fixture cells, even when the scan sees terrain outside it.
         var planned = candidates.stream().filter(pos -> pos.equals(near) || pos.equals(far)).toList();
         helper.assertTrue(planned.equals(java.util.List.of(near, far)),

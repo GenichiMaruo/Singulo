@@ -1533,6 +1533,12 @@ The isolated wave advances by a bounded batch using the original phase
 lengths, pauses on a deadline, and rechecks each cell when it resumes. The
 nearest-first, resumed protection, and repeat-call checks passed in
 [50484462391](https://github.com/GenichiMaruo/Singulo/actions/runs/50484462391).
+The loaded-only scan now resumes across bounded batches of cells or skipped
+chunks and rechecks that each chunk is loaded when resuming. It preserves
+nearest-first shell ordering; scanning does not modify the world. The
+sliced/unsliced equivalence and deadline checks are pending hosted verification.
+Flattening the finished plan and wiring both phases to the armed block remain
+separate from this scan.
 
 A second isolated slice registers the original block/entity ID and attachment
 geometry with a server-side fuse tick. It captures the placement signal
@@ -1543,8 +1549,9 @@ redstone, serialized reload, and inert expiry test passed in
 [50491387156](https://github.com/GenichiMaruo/Singulo/actions/runs/50491387156).
 A test-only sided item port now caps mass pellets at 64, rolls back uncommitted
 transfers, preserves named pellets, and restricts automation while armed or
-guarded as in the original. Its owner-setting and inventory regression is
-pending. Player inventory access, the charge item and menu, visuals, warnings,
+guarded as in the original. Its owner-setting and inventory regression passed
+on seed and reopen in [50503270284](https://github.com/GenichiMaruo/Singulo/actions/runs/50503270284).
+Player inventory access, the charge item and menu, visuals, warnings,
 entity effects, and Survival activation remain unported. This does not change thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the

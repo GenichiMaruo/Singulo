@@ -3,6 +3,8 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.fabric.ShieldTower;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -32,10 +34,6 @@ public final class PlacedChargeTerrain {
         private final int perTick;
         private int cursor;
 
-        Wave(ServerLevel level, Vec3 center, int pellets, Phase phase) {
-            this(level, collect(level, center, pellets, phase), pellets, phase);
-        }
-
         Wave(ServerLevel level, List<BlockPos> planned, int pellets, Phase phase) {
             this.level = level;
             cells = List.copyOf(planned);
@@ -54,30 +52,93 @@ public final class PlacedChargeTerrain {
     }
 
     static List<BlockPos> collect(ServerLevel level, Vec3 center, int pellets, Phase phase) {
-        double radius = phase == Phase.SWALLOW ? ChargeYield.swallowRadius(pellets) : ChargeYield.blastRadius(pellets);
-        var min = BlockPos.containing(center.add(-radius, -radius, -radius));
-        var max = BlockPos.containing(center.add(radius, radius, radius));
-        if (min.getY() >= level.getMaxBuildHeight() || max.getY() < level.getMinBuildHeight()) return List.of();
-        List<List<BlockPos>> shells = new ArrayList<>();
-        for (int i = 0; i <= radius / 0.25; i++) shells.add(new ArrayList<>());
-        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
-            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
-                var chunk = level.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) continue;
-                for (BlockPos pos : BlockPos.betweenClosed(
-                        Math.max(min.getX(), cx << 4), Math.max(min.getY(), level.getMinBuildHeight()),
-                        Math.max(min.getZ(), cz << 4), Math.min(max.getX(), (cx << 4) + 15),
-                        Math.min(max.getY(), level.getMaxBuildHeight() - 1), Math.min(max.getZ(), (cz << 4) + 15))) {
+        var scan = new TerrainScan(level, center, pellets, phase);
+        scan.advance(Integer.MAX_VALUE, Long.MAX_VALUE);
+        return scan.result();
+    }
+
+    /** Resumable, loaded-only scan. No chunk reference survives an advance call. */
+    static final class TerrainScan {
+        private final ServerLevel level;
+        private final Vec3 center;
+        private final double radius;
+        private final BlockPos min;
+        private final BlockPos max;
+        private final List<List<BlockPos>> shells = new ArrayList<>();
+        private int cx;
+        private int cz;
+        private Iterator<BlockPos> cells = Collections.emptyIterator();
+        private boolean finished;
+        private List<BlockPos> result;
+
+        TerrainScan(ServerLevel level, Vec3 center, int pellets, Phase phase) {
+            this.level = level;
+            this.center = center;
+            radius = phase == Phase.SWALLOW ? ChargeYield.swallowRadius(pellets) : ChargeYield.blastRadius(pellets);
+            min = BlockPos.containing(center.add(-radius, -radius, -radius));
+            max = BlockPos.containing(center.add(radius, radius, radius));
+            cx = min.getX() >> 4;
+            cz = min.getZ() >> 4;
+            finished = min.getY() >= level.getMaxBuildHeight() || max.getY() < level.getMinBuildHeight();
+            for (int i = 0; i <= radius / 0.25; i++) shells.add(new ArrayList<>());
+        }
+
+        /** Opening a chunk, skipping a missing chunk and inspecting a cell consume budget. */
+        boolean advance(int budget, long deadlineNanos) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = null;
+            while (!finished && budget > 0) {
+                if (deadlineNanos != Long.MAX_VALUE && System.nanoTime() - deadlineNanos >= 0) break;
+                if (chunk == null) {
+                    chunk = level.getChunkSource().getChunkNow(cx, cz);
+                    if (chunk == null) {
+                        budget--;
+                        nextChunk();
+                        continue;
+                    }
+                    if (!cells.hasNext()) {
+                        budget--;
+                        cells = BlockPos.betweenClosed(
+                            Math.max(min.getX(), cx << 4), Math.max(min.getY(), level.getMinBuildHeight()),
+                            Math.max(min.getZ(), cz << 4), Math.min(max.getX(), (cx << 4) + 15),
+                            Math.min(max.getY(), level.getMaxBuildHeight() - 1), Math.min(max.getZ(), (cz << 4) + 15))
+                            .iterator();
+                        if (budget == 0) break;
+                    }
+                }
+                BlockPos pos = cells.next();
+                budget--;
+                double distance = effectiveDistance(pos, center);
+                if (distance <= radius) {
                     var state = chunk.getBlockState(pos);
-                    if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || PressureHullBlock.isSealed(state)) continue;
-                    double distance = effectiveDistance(pos, center);
-                    if (distance <= radius) shells.get((int) (distance / 0.25)).add(pos.immutable());
+                    if (!state.isAir() && state.getDestroySpeed(level, pos) >= 0 && !PressureHullBlock.isSealed(state))
+                        shells.get((int) (distance / 0.25)).add(pos.immutable());
+                }
+                if (!cells.hasNext()) {
+                    nextChunk();
+                    chunk = null;
                 }
             }
+            return finished;
         }
-        List<BlockPos> found = new ArrayList<>();
-        shells.forEach(found::addAll);
-        return List.copyOf(found);
+
+        private void nextChunk() {
+            cells = Collections.emptyIterator();
+            if (++cz > (max.getZ() >> 4)) {
+                cz = min.getZ() >> 4;
+                if (++cx > (max.getX() >> 4)) finished = true;
+            }
+        }
+
+        List<BlockPos> result() {
+            if (!finished) throw new IllegalStateException("Terrain scan is not finished");
+            if (result == null) {
+                List<BlockPos> found = new ArrayList<>();
+                shells.forEach(found::addAll);
+                result = List.copyOf(found);
+                shells.clear();
+            }
+            return result;
+        }
     }
 
     private static double effectiveDistance(BlockPos pos, Vec3 center) {
