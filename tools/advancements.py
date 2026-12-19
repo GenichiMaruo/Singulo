@@ -170,7 +170,7 @@ ADVANCEMENTS = [
     for aid, parent, icon, frame, cond, stage, jt, jd, et, ed in ADVANCEMENTS
 ]
 ADVANCEMENTS += [
-    ('compass', 'archive', 'meteor_compass', 'task', ('item', 'meteor_compass'), 1,
+    ('compass', 'archive', 'explorer_compass', 'task', ('item', 'explorer_compass'), 1,
      '次の痕跡へ', '探索コンパスを手に入れ、探索先を選ぶ', 'The Next Trace', 'Obtain an exploration compass to choose your next expedition'),
     ('echo', 'ruin_research', 'echo_resonator', 'challenge', ('milestone', 'defeat/echo_sentinel'), 3,
      '残響を越えて', '残響の番人討伐時、挑戦者として部屋にいる', 'Beyond the Echo', 'Be a surviving challenger in the arena when the Echo Sentinel falls'),
