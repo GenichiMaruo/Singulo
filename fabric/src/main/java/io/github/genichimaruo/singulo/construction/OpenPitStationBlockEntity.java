@@ -134,6 +134,21 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
 
     net.minecraft.world.item.ItemStack output(int slot) { return output.get(slot).copy(); }
 
+    /** A removed station must not strand its installed modules or already mined output. */
+    void recoverContents(ServerLevel server) {
+        if (owner == null) return;
+        var recovery = io.github.genichimaruo.singulo.android.PendingConstructionCargo.get(server.getServer());
+        for (int slot = 0; slot < StationModules.SLOTS; slot++) recovery.keep(owner, modules.remove(slot, false));
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            recovery.keep(owner, output.set(slot, net.minecraft.world.item.ItemStack.EMPTY));
+        }
+        // Pending rolls belong to an intact ore block, not to the station.
+        awaitingSpace = null;
+        crew = null;
+        job = null;
+        setChanged();
+    }
+
     void openOutput(Player actor) {
         if (!allowed(actor)) return;
         actor.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, viewer) ->

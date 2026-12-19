@@ -76,6 +76,14 @@ final class OpenPitStationBlock extends BaseEntityBlock {
         return InteractionResult.SUCCESS;
     }
 
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!next.is(this) && level instanceof ServerLevel server
+                && level.getBlockEntity(pos) instanceof OpenPitStationBlockEntity station) {
+            station.recoverContents(server);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> actual) {
         return level instanceof ServerLevel server ? createTickerHelper(actual, type, (l, p, state, station) -> { station.survey(server); station.recruit(server); }) : null;
     }

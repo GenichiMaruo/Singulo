@@ -1531,3 +1531,7 @@ not yet wired to third-party explosion/claim integrations.
 The terrain removal code and its drop hook load only in the GameTest mod. An actual placed block, arming, entity behavior, wave tick scheduling, visuals,
 and enabling the feature in Survival remain unported. This does not change
 thrown charges or Penrose behavior.
+
+The isolated pit now transfers already-mined items and installed modules to the
+existing owner cargo recovery on block replacement, without recovering pending
+rolls from unmined ore. This test-profile behavior is not a normal-play unlock.

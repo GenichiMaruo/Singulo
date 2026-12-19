@@ -23,6 +23,52 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         });
     }
 
+    @GameTest(template = "singulo:open_pit_survey")
+    public void replacingPitRecoversOnlyOwnedContentsOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var rel = new BlockPos(6, 2, 1);
+        var pos = h.absolutePos(rel);
+        h.setBlock(rel, stationBlock.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        OpenPitStationBlockEntity station = h.getBlockEntity(rel);
+        var owner = h.makeMockServerPlayerInLevel();
+        owner.setPos(h.absoluteVec(rel.east().getCenter()));
+        station.claim(owner);
+        var module = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id("ore_extraction_module"));
+        h.assertTrue(station.install(owner, new net.minecraft.world.item.ItemStack(module)), "Module did not install");
+        var rawOre = net.minecraft.world.item.Items.RAW_IRON;
+        var tag = station.saveWithoutMetadata(registries);
+        var entries = new net.minecraft.nbt.ListTag();
+        var ore = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(rawOre, 7).save(registries);
+        ore.putInt("Slot", 0);
+        entries.add(ore);
+        tag.getCompound("items").put("Items", entries);
+        station.loadWithComponents(tag, registries);
+        var cargo = io.github.genichimaruo.singulo.android.PendingConstructionCargo.get(level.getServer());
+        h.setBlock(rel, stationBlock.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        h.assertTrue(level.getBlockEntity(pos) == station && station.output(0).getCount() == 7,
+                "A block-state change dismantled the pit");
+        h.setBlock(rel, Blocks.AIR);
+        station.recoverContents(level); // Re-entry must not recover the same stacks twice.
+        var saved = cargo.save(new net.minecraft.nbt.CompoundTag(), registries);
+        int oreCount = 0;
+        int moduleCount = 0;
+        for (var raw : saved.getList("pending", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var entry = (net.minecraft.nbt.CompoundTag) raw;
+            if (!entry.getUUID("owner").equals(owner.getUUID())) continue;
+            var stack = net.minecraft.world.item.ItemStack.parseOptional(registries, entry.getCompound("stack"));
+            if (stack.is(rawOre)) oreCount += stack.getCount();
+            if (stack.is(module)) moduleCount += stack.getCount();
+        }
+        h.assertTrue(level.getBlockEntity(pos) == null && oreCount == 7 && moduleCount == 1,
+                "Removed pit lost or duplicated the recovered owner cargo");
+        owner.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 100)
     public void placedPitSurveysWithoutDiggingAndWaitsForOwnerAfterLoad(GameTestHelper h) {
         var level = h.getLevel();
