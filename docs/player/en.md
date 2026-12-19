@@ -24,10 +24,10 @@ For building from source, see the [development instructions in the README](../..
 
 ## Your first session
 
-1. **Open the handbook.** You receive the Singulo Handbook on your first login. Right-click it and read Stage 1 and Progress for your first goals.
-2. **Make steel and ceramic.** Craft Steel Blend from iron and coal, then smelt it in a blast furnace. Craft Unfired Ceramic from clay, Nether quartz, bone meal and sand, then fire it in a furnace. Before visiting the Nether, two flint can replace the quartz.
+1. **Open the handbook.** You receive the Singulo Handbook on your first login. Right-click it and read Stage 1 and Progress for your first goals. In your inventory, hover over a Singulo item and press `H` to open its handbook entry. Use `H` in a crafting table or chest and press `Esc` to return. Stage 1 includes a shopping list and crafting layouts.
+2. **Make steel and ceramic.** Craft Steel Blend from iron and coal, then smelt it in a blast furnace. Craft Unfired Ceramic from clay, Nether quartz, bone meal and sand, then fire it in a furnace. Before visiting the Nether, one piece of flint can replace the quartz.
 3. **Make circuits and frames.** Steel, ceramic, copper and redstone form the early material base. Check the [recipe gallery](../recipes/README.md) for exact quantities.
-4. **Generate and distribute power.** Place a Thermoelectric Generator next to a supported heat source, such as a lit campfire, magma block or lava, and a cold source, such as water, a snow block or ice. Connect it to machines with Copper Wire.
+4. **Generate and distribute power.** In the Overworld, place a lit campfire against one face of a Thermoelectric Generator and a water source block against another. This produces 20 FE/t without consuming the water. Connect the generator to your machines with Copper Wire. Leave one copper wire between the generator and kiln. A running kiln touching the generator boils the water away. Flowing water cannot cool it.
 5. **Build and explore together.** Establish a Kiln, Compressor, Electrolyzer and Archive Terminal. Use an Explorer Compass to find an Observation Post, bring back its records and damaged components, restore them, and work toward your first cooling tower.
 
 Larger temperature differences produce more power, but exceeding the cold source's tolerance consumes or degrades water and ice. Check the generator screen rather than assuming a cold block lasts forever. Magma block + blue ice (about 76 FE/t) and campfire + packed ice (about 55 FE/t) never melt; lava + blue ice gives about 106 FE/t but the ice starts melting within about 40 seconds. Two to four generators running one machine at a time are enough to start.
@@ -74,7 +74,7 @@ Equipment such as the Core Controller, Singularity Encapsulator, Shield Tower Co
 - **Pipe tiers**: Fluid Pipe (stage 1) carries 2,000 mB per tick, Vacuum-Jacketed Pipe (stage 2) 32,000 mB, Superfluid Conduit (stage 4) 512,000 mB, and Horizon Duct (stage 5) has no limit. Different tiers connect; the amount is set by the narrowest part of the route between two ports, and flows sharing a stretch share its capacity. While fluid flows you can see it and its direction through the windows and clear tubes. Unbranched runs are handled as one stretch, so long networks stay light.
 - Fluid Canisters carry 1000 mB of liquids or gases. Coolant Cartridges carry 100 mB of nitrogen and return empty when poured into a machine. Precision Assembler recipes consume the container too.
 - Crush tuff for zinc and collect bismuth as a by-product of raw copper refining. Fuse them into nihonium in a ring of side 16 or more. Plates and frames are used in stage 4 and 5 machines and parts. Meteoric iron also goes into magnetic shields, Magnetic Bottles and Gyro Drives.
-- Limestone powder replaces bone meal, and carbon dust replaces coal. Two flint can replace quartz in Unfired Ceramic; zinc phosphor provides glowstone dust. In the Kiln, 250 mB oxygen, 2 iron and 1 coal or carbon dust make 2 steel. The Peltier Cooler freezes 1000 mB water into 1 ice.
+- Limestone powder replaces bone meal, and carbon dust replaces coal. One piece of flint can replace quartz in Unfired Ceramic; zinc phosphor provides glowstone dust. In the Kiln, 250 mB oxygen, 2 iron and 1 coal or carbon dust make 2 steel. The Peltier Cooler freezes 1000 mB water into 1 ice.
 - The Hydrogen Fuel Cell stores and returns energy, rather than producing a surplus: it uses hydrogen and oxygen at 2:1 and returns 4.8 FE/mB of hydrogen, up to 240 FE/t, at default settings.
 - Only catalyst growth in the Time Crystal Incubator tolerates partial power, with reduced purity and lifetime. Coal, mossy cobblestone and oxidized copper need full power to progress.
 
@@ -274,11 +274,11 @@ The old civilization tried to turn all mass into energy and perished. The Genesi
 
 1. **Build:** place eight Genesis Frames level with the Genesis Core, three blocks out on each axis and two blocks out on each diagonal. Stack three Genesis Pylons on each of the four diagonal frames (twelve in all). One recipe makes two frames. The Holo Projector and the Builder Wand support it.
 2. **Primordial Seed:** craft it in the Singularity Encapsulator from a Chapter of the Vortex, one use of a restored anomaly sample and the other required materials, then use it on the core.
-3. **Kindling:** pour in 1.5 TFE, at most 1 GFE per tick (a little over a minute at full P-Reactor output).
-4. **Stabilizing:** hold 100 MFE/t for about four minutes of active progress. Now and then a surge alarm sounds, and four seconds later the surge begins. Stop the feed while it surges, with the switch on the screen (use the core empty-handed) or a redstone signal on the core. If you keep feeding, instability rises, and at 100% the proto-universe collapses and progress is lost. While stopped, upkeep still drains the buffer and events (gravity leaks, echoes, gravity waves) still happen. A shield softens surges and events; a T-Cylinder field speeds progress up.
+3. **Kindling:** The default charge is 2.25 TFE. At the input cap of 1.5 GFE/t, this takes about 75 seconds. Use a Horizon Bus all the way from the power source to the core. A single Topological Wire path carries only 100 MFE/t, too little for stabilization.
+4. **Stabilizing:** hold 150 MFE/t for about four minutes of active progress. Now and then a surge alarm sounds, and four seconds later the surge begins. Stop the feed while it surges, with the switch on the screen (use the core empty-handed) or a redstone signal on the core. If you keep feeding, instability rises, and at 100% the proto-universe collapses and progress is lost. Pausing also cuts off power input. Upkeep draws on the buffer until it runs out. Events (gravity leaks, echoes, gravity waves) still happen. A shield softens surges and events. A T-Cylinder field speeds progress up.
 5. **Birth:** after a 30-second cinematic, the newborn galaxy rises into the overworld night sky, visible to every player.
 
-A born universe performs **mass synthesis**. Put the item you want in the frame on the screen, and the engine makes it from power. One item costs `mass × 1 GFE × 10^rarity`, with rarity 0 (stone, wood) to 4 (nether star, elytra, dragon egg). It makes the plain item: enchantments and names on the sample are not copied. Processing synthesized items and feeding them to the P-Reactor never produces a power surplus.
+A born universe performs **mass synthesis**. Put the item you want in the frame on the screen, and the engine makes it from power. By default, one item costs `mass × 1.5 GFE × 10^rarity`, with rarity 0 (stone, wood) to 4 (nether star, elytra, dragon egg). One diamond (mass 1, rarity 2) costs 150 GFE. It makes the plain item, so enchantments and names on the sample are not copied. Processing synthesized items and feeding them to the P-Reactor never produces a power surplus.
 
 A broken core keeps the memory of its universe (stage, galaxy, chosen item) when placed again, but stored power and partial progress are lost. The list of items is a datapack (`data/<namespace>/mass_synthesis/`).
 
@@ -353,6 +353,7 @@ A **Panel Receiver** powers connected low-gravity, high-gravity and zero-gravity
 
 - **Rayleigh Sky Panel:** placed in a ceiling, it lights the space below with clear noon sunlight (sky light, daylight detectors and sunlight-burning mobs all respond). World time and weather are unchanged. The Lab Rayleigh Sky Panel runs on facility power.
 - Craft 4 **Artificial Sky Panels** from 4 Rayleigh Sky Panels, 2 amethyst shards, 2 lapis lazuli and 1 Basic Circuit. Supply 20 FE/t per panel.
+  - Make a **Panel Receiver** in a Stage 3 Precision Assembler. Connect it to power and place it against a panel or its cable. A 4×4 array needs 320 FE/t. Right-click a panel with an empty hand to change the sky and see the active count, total count and power needed for the panels that switch together. Right-click the receiver with an empty hand to check the whole power network, including other panel types, without changing the sky.
   - Face ceiling, wall and floor displays into the room and match their edges at inside corners. Both the view and power continue around corners. Extend an edge to copy the sky and orientation. Sneak while placing to face out from the surface you click.
   - Right-click with an empty hand to cycle all loaded panels with joined displays through Dawn, Sunset, Night Sky, Space and Black Hole. Powered panels in any orientation emit block light at level 13 for Dawn, 11 for Sunset and 0 for the other scenes.
   - Only downward-facing panels recreate clear-weather daylight below them for the selected time of day. Space and Black Hole both simulate midnight. Daylight detectors and mobs that burn in sunlight respond to this local light. World time and weather stay unchanged.
@@ -385,7 +386,7 @@ You can display up to 12 feeds at once, including feeds seen through other monit
 
 ### Wireless range and cabling
 
-Right-click a camera you placed with an empty hand to name it and set its range. Choose 8, 16, 32, 64 (default) or 128 blocks. The server setting `maxCameraRange` under `[camera]` caps wireless range.
+Right-click a camera you placed with an empty hand to name it and set its range. Choose 8, 16, 32, 64 (default) or 128 blocks. The server setting `maxCameraRange` under `[camera]` caps wireless range. The controller shows the server limit (128 m by default). Hover over a listed camera to see its own range. If a camera is missing, check that its chunk is loaded, then check its range and both viewing and control permissions at the camera.
 
 - Place a **Camera Repeater** within range of a camera to forward its feed up to 64 blocks farther. You can chain up to four repeaters.
 - Run **Video Cable** from a camera to a controller to reach beyond wireless range. A repeater can bridge a cable and a wireless link. The network checks up to 2,048 cable blocks, including branches. Only loaded cables and repeaters work.
@@ -395,7 +396,7 @@ Right-click a camera you placed with an empty hand to name it and set its range.
 
 Right-click a camera you placed to set viewing and control permissions separately. Choose **Public**, **Team only**, **Permit list** or **Owner only** for each. On a controller or Split Monitor, select **Access** on the control screen. To let someone steer a camera, grant both viewing and control access on the camera and its controller.
 
-By default, everyone can view a newly placed device and only its owner can operate it. Devices without an owner in existing worlds stay open for both viewing and control until someone saves permissions at the device.
+By default, everyone can view a newly placed device and only its owner can operate it. The first time you place a public camera, a chat message explains how to restrict viewing. Devices without an owner in existing worlds stay open for both viewing and control until someone saves permissions at the device.
 
 - Right-click a **Shield Permit** to edit its list. You can add online players and remove players even when they are offline. Your own name stays on the list. Right-click another player with the permit to open the editor with their name selected. Changes take effect when you save.
 - To make a second permit, choose the copy option in the editor, select a blank permit in your inventory and confirm. You can edit the two lists independently afterward.
