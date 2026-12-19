@@ -21971,6 +21971,266 @@
     "source": "Cold source changes in about %s s at normal speed",
     "translation": "저온원이 바뀌기까지 약 %s초 (기본 속도)"
   },
+  "guide.singulo.cameras": {
+    "source": "Cameras and Artificial Skies",
+    "translation": "감시 카메라와 인공 하늘"
+  },
+  "guide.singulo.cameras.aim.body": {
+    "source": "Select a camera at the controller. Drag the sliders or use the wheel for 1° steps. Reset the angles to return all axes to 0°. The lens moves during adjustment, so other viewers see your changes live.\nPress Apply to keep the connection and angles, or Esc to restore the previous settings. Press Unlink to disconnect.",
+    "translation": "제어기에서 카메라를 선택하고 슬라이더를 끌거나 휠로 1°씩 조절하세요. 각도를 초기화하면 모든 축이 0°로 돌아갑니다. 조정 중에도 렌즈가 움직여 다른 사람의 화면도 바뀝니다.\n적용을 누르면 연결과 각도가 저장됩니다. Esc로 이전 설정으로 돌아가거나 연결 해제를 눌러 연결을 끊으세요."
+  },
+  "guide.singulo.cameras.aim.title": {
+    "source": "Aiming and undoing changes",
+    "translation": "방향 조정과 취소"
+  },
+  "guide.singulo.cameras.join.body": {
+    "source": "Face the ceiling, wall and floor panels into the room and meet their edges at corners. Building along an edge copies the orientation and sky. Sneak while placing to face out from the clicked surface.\nJoin distant panels with Sky Panel Cable to share power and scenery. To select skies independently, break the link and feed the two sides through a Panel Receiver. Only power crosses the receiver.",
+    "translation": "천장, 벽, 바닥의 투사면을 실내로 향하게 하고 모서리에서 가장자리를 맞추세요. 가장자리에 이어 놓으면 방향과 하늘이 복사됩니다. 웅크리고 놓으면 클릭한 면을 향합니다.\n떨어진 패널을 인공 하늘 패널 연결 케이블로 이으면 전력과 하늘을 공유합니다. 하늘을 따로 선택하려면 연결을 끊고 사이에 패널 수전기를 넣어 전력만 나누세요."
+  },
+  "guide.singulo.cameras.join.title": {
+    "source": "Joining skies around corners",
+    "translation": "모서리에서 하늘 잇기"
+  },
+  "guide.singulo.cameras.light.body": {
+    "source": "Right-click an Artificial Sky Panel empty-handed to cycle all linked, loaded panels through dawn, sunset, night, space and a black hole. Powered panels emit block light 13 at dawn, 11 at sunset and 0 otherwise.\nOnly downward panels simulate sunlight below. Space and the black hole count as midnight. Daylight detectors and mobs that burn in sunlight respond locally. World time and weather stay the same.",
+    "translation": "빈손으로 인공 하늘 패널을 우클릭하면 연결되어 불러온 패널이 아침노을, 저녁노을, 밤하늘, 우주, 블랙홀 순으로 바뀝니다. 전원이 들어오면 블록 빛은 아침노을 13, 저녁노을 11, 나머지는 0입니다.\n아래를 향한 패널만 밑에 햇빛을 재현합니다. 우주와 블랙홀은 자정입니다. 햇빛 감지기와 햇빛에 타는 몹에 영향을 주며 세계의 시간과 날씨는 그대로입니다."
+  },
+  "guide.singulo.cameras.light.title": {
+    "source": "Sky scenes and sunlight",
+    "translation": "하늘 전환과 햇빛"
+  },
+  "guide.singulo.cameras.motion.body": {
+    "source": "Place a redstone lamp against a Motion Detection Camera. Use a Camera Controller to aim at the entrance. Walk through to test the lamp.\nA player or mob moving in view within about 20 blocks triggers a strength-15 signal. It ends 10 ticks after the last detection. Add a pulse extender for a longer alarm.",
+    "translation": "동작 감지 카메라에 레드스톤 조명을 붙이고 카메라 제어기로 렌즈를 입구에 맞추세요. 입구를 걸어 지나가며 조명이 켜지는지 확인하세요.\n시야 안의 약 20블록 이내에서 플레이어나 몹이 움직이면 세기 15의 신호가 나옵니다. 마지막 감지 후 10틱 뒤에 꺼집니다. 경보를 길게 울리려면 신호를 연장하세요."
+  },
+  "guide.singulo.cameras.motion.title": {
+    "source": "Motion Detection Camera signals",
+    "translation": "동작 감지 경보"
+  },
+  "guide.singulo.cameras.panorama.body": {
+    "source": "Place a Sky Panel Controller against a powered panel or its Sky Panel Cable. Right-click the controller empty-handed, select a Panoramic Camera, adjust Projection and press Apply. Rotation affects only panels linked to this controller.\nThe view spans about 220° facing away from the mounting surface. The area behind is black. Each panel still draws 20 FE/t and uses the underlying sky for light and sunlight.",
+    "translation": "전원이 들어온 패널이나 연결 케이블에 하늘 패널 제어기를 붙이세요. 빈손으로 제어기를 우클릭해 파노라마 카메라를 선택하고 투사 각도를 조절한 뒤 적용하세요. 각도는 이 제어기의 패널에만 반영됩니다.\n설치면에서 바깥쪽으로 약 220°가 보이며 뒤쪽은 검게 나옵니다. 패널당 20 FE/t를 계속 소모하며 빛과 햇빛은 기존 하늘에 따릅니다."
+  },
+  "guide.singulo.cameras.panorama.title": {
+    "source": "Projecting a panoramic view",
+    "translation": "파노라마 카메라 투사"
+  },
+  "guide.singulo.cameras.permit.body": {
+    "source": "Right-click a Shield Permit, add online friends and save. Select it on the camera. Set Viewing to Permit list and Control to Owner only, then Apply to share with those friends. You keep the permit. Select it again and reapply after edits.\nRight-click a Surveillance Server to select up to 64 reachable cameras you own. Applying overwrites range, both permissions and the roster together. Camera names stay intact.",
+    "translation": "보호막 허가증을 우클릭해 접속 중인 친구를 추가하고 저장하세요. 카메라에서 허가증을 선택하고 보기 권한은 허가증 명단, 조작 권한은 소유자만으로 설정한 뒤 적용하세요. 허가증은 소모되지 않습니다. 명단을 수정하면 다시 선택해 적용하세요.\n감시 서버를 우클릭하면 연결 가능한 내 카메라를 최대 64대 선택할 수 있습니다. 송신 거리, 두 권한과 명단이 한꺼번에 덮어써지며 이름은 유지됩니다."
+  },
+  "guide.singulo.cameras.permit.title": {
+    "source": "Permits and bulk changes",
+    "translation": "허가증과 일괄 설정"
+  },
+  "guide.singulo.cameras.power.body": {
+    "source": "Craft four Artificial Sky Panels from four Rayleigh Sky Panels, two amethyst shards, two lapis lazuli and one Basic Circuit. Make a Panel Receiver in the Precision Assembler.\nSupply the receiver with power. Place it next to a panel or connect it with Sky Panel Cable. Budget 20 FE/t per panel. A 2×2 array needs 80 FE/t and an 8×8 array needs 1,280 FE/t. The cable adds no load.",
+    "translation": "작업대에서 레일리 산란 패널 4개, 자수정 조각 2개, 청금석 2개, 기본 회로 1개로 인공 하늘 패널 4개를 만드세요. 패널 수전기는 정밀 조립기로 만듭니다.\n수전기에 전력을 공급하고 패널을 직접 붙이거나 인공 하늘 패널 연결 케이블로 연결하세요. 패널당 20 FE/t이므로 2×2는 80 FE/t, 8×8은 1,280 FE/t가 필요합니다. 케이블은 전력을 소모하지 않습니다."
+  },
+  "guide.singulo.cameras.power.title": {
+    "source": "Crafting and powering a sky",
+    "translation": "인공 하늘 제작과 전력"
+  },
+  "guide.singulo.cameras.privacy.body": {
+    "source": "New devices allow public viewing and owner-only control. A Portable Monitor can pick up the feed too. For privacy, right-click the camera itself, set Viewing to Owner only and press Apply.\nTo let teammates aim the camera, set Viewing and Control to Team only on the camera and in Access on the controller or Split Monitor. Old devices without an owner allow public control until someone saves settings on them.",
+    "translation": "새 기기의 보기 권한은 공개, 조작 권한은 소유자만입니다. 휴대용 감시 단말기로도 수신할 수 있으므로 비공개로 하려면 카메라 본체를 우클릭해 보기 권한을 소유자만으로 설정하고 적용하세요.\n팀원에게 조작을 맡기려면 카메라와 제어기 또는 분할 감시 모니터의 권한 설정에서 보기와 조작을 모두 팀 전용으로 바꾸세요. 소유자가 없는 구형 기기는 처음 설정을 저장할 때까지 누구나 조작할 수 있습니다."
+  },
+  "guide.singulo.cameras.privacy.title": {
+    "source": "Making a feed private",
+    "translation": "영상 비공개 설정"
+  },
+  "guide.singulo.cameras.quality.body": {
+    "source": "Use the button beside Projection on a Sky Panel Controller to choose Standard 512×256, High 1024×512 or Ultra 2048×1024. Press Apply. Previews always use Standard. Lower quality and show fewer feeds if rendering slows.\nUp to 12 distinct feeds can appear at once. A joined screen counts as one. Controller previews are excluded. Monitors seen through a camera also count and lag slightly because they reuse their last frame.",
+    "translation": "하늘 패널 제어기의 투사 각도 옆 버튼으로 표준 512×256, 고화질 1024×512, 최고 화질 2048×1024 중 선택하고 적용하세요. 미리 보기는 항상 표준입니다. 느려지면 화질과 영상 수를 줄이세요.\n동시 표시 한도는 서로 다른 영상 12개입니다. 연결된 화면은 전체가 하나이며 제어기 미리 보기는 제외합니다. 카메라에 찍힌 모니터도 포함하며 마지막 화면을 사용해 조금 늦게 보입니다."
+  },
+  "guide.singulo.cameras.quality.title": {
+    "source": "Quality and feed limits",
+    "translation": "화질과 동시 표시 한도"
+  },
+  "guide.singulo.cameras.signal.body": {
+    "source": "Use a compatible camera in the same dimension. Check Viewing and Control on both devices. The owner can right-click the camera empty-handed to name it and set Range. The default is 64 blocks. For an 80-block gap, try 128 and press Apply if the server allows it.\nBlack screen? Move closer to the camera. It shows terrain your client has loaded within about 20 blocks of the lens. Cameras never load chunks.",
+    "translation": "같은 차원의 호환 카메라를 찾으세요. 두 기기의 보기 권한과 조작 권한을 확인하세요. 소유자가 빈손으로 카메라를 우클릭하면 이름과 송신 거리를 설정할 수 있습니다. 기본은 64블록입니다. 80블록 거리라면 서버가 허용할 때 128을 선택하고 적용하세요.\n화면이 검다면 카메라에 다가가세요. 렌즈 반경 약 20블록 중 내가 불러온 지형만 보입니다. 카메라는 청크를 불러오지 않습니다."
+  },
+  "guide.singulo.cameras.signal.title": {
+    "source": "No cameras or no signal",
+    "translation": "카메라 없음 또는 신호 없음"
+  },
+  "guide.singulo.cameras.sound.body": {
+    "source": "Craft six Soundproof Panels from two Steel Plates and three wool blocks. They need no power.\nPut a panel across the straight line from a running machine to your ears to reduce its volume to a quarter. Extra layers give no further reduction. If the noise returns as you walk, cover gaps at the sides or above.",
+    "translation": "작업대에서 강판 2개와 양털 3개로 방음 패널 6개를 만듭니다. 전력은 필요 없습니다.\n기계와 귀를 잇는 직선을 패널로 막으면 소리가 4분의 1로 줄어듭니다. 여러 겹을 쌓아도 효과는 같습니다. 걸을 때 다시 시끄러워지면 옆이나 위의 틈을 메우세요."
+  },
+  "guide.singulo.cameras.sound.title": {
+    "source": "Quieting the machine room",
+    "translation": "기계실 방음"
+  },
+  "guide.singulo.cameras.start.body": {
+    "source": "Mount a Security Camera on a wall, ceiling or floor with the lens facing your target. Place a Camera Monitor nearby and a Camera Controller touching it. Everyone can see the feed by default.\nRight-click the controller with an empty hand, select the camera and press Apply. Extend the screen with more monitors in the same plane facing the same way. One controller serves the whole wall.",
+    "translation": "벽, 천장 또는 바닥에 감시 카메라를 달고 렌즈를 목표로 향하게 하세요. 근처에 감시 모니터를 놓고 바로 옆에 카메라 제어기를 붙이세요. 기본적으로 누구나 영상을 볼 수 있습니다.\n빈손으로 제어기를 우클릭해 카메라를 선택하고 적용을 누르세요. 같은 평면에 같은 방향으로 모니터를 이어 놓으면 제어기 하나로 큰 화면을 쓸 수 있습니다."
+  },
+  "guide.singulo.cameras.start.title": {
+    "source": "Your first Camera Monitor",
+    "translation": "첫 감시 모니터"
+  },
+  "guide.singulo.cameras.watch.body": {
+    "source": "A Split Monitor works on its own. Right-click it, pick 2×2 or 3×3 and assign a camera to each tile. Give cameras names like Front Gate and Furnace Rear to find them easily.\nOn the move, hold a Portable Monitor and right-click to watch feeds in range of your current position. The handheld is view-only.",
+    "translation": "분할 감시 모니터는 단독으로 작동합니다. 우클릭해 2×2 또는 3×3을 선택하고 각 화면에 카메라를 지정하세요. 정문, 용광로 뒤처럼 카메라에 이름을 붙이면 찾기 쉽습니다.\n이동 중에는 휴대용 감시 단말기를 들고 우클릭하면 현재 위치에서 수신 가능한 영상을 볼 수 있습니다. 단말기는 보기 전용입니다."
+  },
+  "guide.singulo.cameras.watch.title": {
+    "source": "Split Monitor and Portable Monitor",
+    "translation": "분할 화면과 휴대용 단말기"
+  },
+  "guide.singulo.cameras.wiring.body": {
+    "source": "Place a Camera Repeater within range to extend the signal up to 64 blocks farther. Chain up to four hops. Run Video Cable between camera and controller for longer links. A repeater can bridge wired and wireless sections.\nKeep the route loaded. The search covers up to 2,048 cables including branches. Fit a Cover Frame to the cable and insert glass to inspect the line or planks to hide it.",
+    "translation": "송신 범위 안에 카메라 중계기를 놓으면 최대 64블록 더 전송됩니다. 중계는 최대 4단계입니다. 더 먼 곳은 영상 케이블로 카메라와 제어기를 연결하세요. 중계기로 유선과 무선을 이을 수 있습니다.\n불러온 경로만 작동하며 분기를 포함해 케이블 2,048개까지 탐색합니다. 케이블에 커버 틀을 달고 유리를 끼워 배선을 보거나 판자로 숨기세요."
+  },
+  "guide.singulo.cameras.wiring.title": {
+    "source": "Repeaters and video wiring",
+    "translation": "중계기와 영상 배선"
+  },
+  "guide.singulo.intro.units.body": {
+    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in the kiln costs 40 FE/t × 50 ticks = 2,000 FE. A 20 FE/t generator needs at least 100 ticks (5 seconds) to supply that much.\nIf a machine starts and stalls, check whether storage is draining and whether the cable can carry enough power. Try one machine at a time.",
+    "translation": "FE는 에너지양이고 FE/t는 틱당 에너지양입니다. 보통 1초는 20틱이며 k, M, G, T 순으로 1,000배씩 커집니다. 양동이 한 통은 1,000 mB입니다.\n소성로에서 세라믹 하나를 구우려면 40 FE/t × 50틱 = 2,000 FE가 듭니다. 20 FE/t로는 최소 100틱(5초)이 필요합니다.\n기계가 자꾸 멈추면 저장량이 줄고 있는지, 전선 용량은 충분한지 확인하고 한 대씩 돌려 보세요."
+  },
+  "guide.singulo.intro.units.title": {
+    "source": "Reading gauges and tanks",
+    "translation": "전력계와 탱크 읽기"
+  },
+  "guide.singulo.power.smes.body": {
+    "source": "A SMES Cell sends power through its front and accepts it on the other five faces. Wire a generator to the back and a machine to the front. Check both rates in the cell screen.\nFeed rechargeable tools in with a hopper. Another hopper can take them out once fully charged. The front output gets power first. If a tool is waiting despite stored energy, try pausing the machine in front.",
+    "translation": "SMES 셀은 앞면으로 전력을 보내고 나머지 다섯 면으로 받습니다. 뒷면에 발전기를, 앞면에 기계를 연결한 뒤 셀 화면에서 입력과 출력을 확인하세요.\n호퍼로 충전식 도구를 넣으면 완전히 충전된 도구를 다른 호퍼로 꺼낼 수 있습니다. 앞면으로 전력을 먼저 보냅니다. 저장된 전력이 있어도 충전이 안 된다면 앞면에 연결된 기계를 잠시 멈춰 보세요."
+  },
+  "guide.singulo.power.smes.title": {
+    "source": "Wiring an SMES Cell and charging items",
+    "translation": "SMES 셀 배선과 자동 충전"
+  },
+  "guide.singulo.ruins.bearings.body": {
+    "source": "The Explorer’s Compass shows horizontal distance. If the needle swings back as you pass, check the hillside and look for a shaft. You may be directly above an underground entrance.\nTo unlock another destination, check the compass tooltip for the facility needed to tune it. Open its Ruin Cache yourself before tuning, even if a teammate already opened it.\nA sealed cache means a fight. Approach the core in the floor or, in a room with a console, right-click it with an empty hand. Defeat the guardian to lift the seal.\nEmpty a natural cache and close it to start the refill timer. Settings can change the delay or disable refills. A moved cache never refills. If a refill seals the cache again, defeat the guardian again.\nRight-click the Meteor Compass to find an unmined Meteorite Core. It skips old craters without cores. When anyone mines the target, the needle spins. Right-click again for another bearing.",
+    "translation": "탐험가의 나침반은 수평 거리를 표시합니다. 근처에서 바늘이 반대로 돌아가면 비탈과 지하로 이어지는 수직 통로를 살펴보세요. 지하 입구 바로 위에 서 있을 수도 있습니다.\n목적지가 늘어나지 않으면 나침반 설명에서 다음 조정에 필요한 시설을 확인하세요. 동료가 이미 열었던 폐허 보관고도 직접 한 번 열고 조정해야 합니다.\n보관고가 봉인되어 있으면 전투를 준비하세요. 바닥의 핵에 다가가거나 콘솔이 있는 방에서는 빈손으로 콘솔을 우클릭하세요. 수호자를 쓰러뜨리면 봉인이 풀립니다.\n자연 생성된 보관고는 완전히 비우고 닫아야 보충 대기 시간이 시작됩니다. 설정에 따라 기간이 달라지거나 보충이 꺼질 수 있습니다. 옮겨 놓은 보관고는 보충되지 않습니다. 보충 후 다시 봉인되면 수호자를 다시 쓰러뜨리세요.\n운석 나침반을 우클릭하면 아직 캐지 않은 운석 핵을 찾습니다. 핵이 없는 구버전의 충돌구는 건너뜁니다. 누군가 목표를 캐면 바늘이 빙빙 도니 다시 우클릭해 다음 핵을 찾으세요."
+  },
+  "guide.singulo.ruins.bearings.title": {
+    "source": "Nothing at the end of the needle?",
+    "translation": "바늘 끝에 아무것도 안 보일 때"
+  },
+  "guide.singulo.ruins.overwrite.body": {
+    "source": "Back up the world first. Move buildings, storage and valuables out of the bounds shown in red. Overwriting terrain and builds is irreversible. You can also explore fresh terrain farther away.\nUse a Facility Reconstructor for an existing old facility. A Facility Imprinter finds sites where a facility never generated. The Imprinter checks spawn and shield restrictions. Check the entire area yourself before reconstruction, even on protected land.\nKeep the whole area inside the world border, load all its chunks and ask other players to leave it. By default the world owner or an admin can proceed. Multiplayer and LAN worlds use facilityReconstruction.multiplayerAccess.\nIn Survival, a preview costs nothing and success consumes one tool. A partial failure still uses up the site. Restore your backup if that happens.",
+    "translation": "먼저 세계를 백업하고 빨간 좌표로 표시된 범위 밖으로 건물, 보관함과 귀중품을 옮기세요. 지형과 건물을 덮어쓰면 되돌릴 수 없습니다. 멀리 떨어진 미탐험 지역을 탐색할 수도 있습니다.\n구버전의 시설이 남아 있다면 시설 재건 장치를 사용하세요. 시설 전사기는 시설이 생성되지 않은 자리를 찾습니다. 스폰 보호나 보호막으로 작업이 차단된 곳에서는 전사기를 쓸 수 없습니다. 재건할 때는 보호 구역이라도 범위 전체를 직접 확인하세요.\n범위 전체가 세계 경계 안에 있고 모든 청크가 로드되어야 합니다. 다른 플레이어에게 범위 밖으로 나가 달라고 하세요. 기본적으로 세계 소유자나 관리자만 사용할 수 있습니다. 멀티플레이 및 LAN 공개 세계는 facilityReconstruction.multiplayerAccess 설정을 따릅니다.\n서바이벌에서는 범위 확인만 하면 도구가 소모되지 않고, 성공 시 하나가 소모됩니다. 작업 도중 실패해도 해당 장소는 사용한 것으로 처리되므로 백업에서 복원하세요."
+  },
+  "guide.singulo.ruins.overwrite.title": {
+    "source": "Before changing an old world",
+    "translation": "기존 세계의 지형을 바꾸기 전에"
+  },
+  "guide.singulo.ruins.reconstruct.body": {
+    "source": "Craft a Facility Reconstructor with Crystal Memory in the middle, Precision Actuators in the four corners, copper blocks above and below, and diamonds on the left and right. Disabling the recipe leaves existing tools usable.\nAn old facility must still have its activation block and original Ruin Cache. Defeat the guardian to unseal the cache and wait for combat and alarms to end. Creative players can rebuild with the seal intact.\nAfter backing up, right-click the Guardian Seal Core or Seal Console with the tool. Check the bounds in red. To proceed, sneak and right-click the same block with the same tool within 30 seconds.\nEach site can be rebuilt once. The original Ruin Cache keeps its contents and refill history. Move everything out of your own storage beforehand.",
+    "translation": "작업대 중앙에 크리스털 메모리, 네 모서리에 정밀 액추에이터, 위아래에 구리 블록, 좌우에 다이아몬드를 놓으면 시설 재건 장치가 만들어집니다. 서버에서 레시피를 꺼도 기존 장치는 사용할 수 있습니다.\n구버전 시설에 기동 블록과 원래의 폐허 보관고가 남아 있어야 합니다. 수호자를 쓰러뜨려 봉인을 풀고 전투와 경보가 끝날 때까지 기다리세요. 크리에이티브에서는 봉인을 유지한 채로 재건할 수 있습니다.\n백업 후 장치로 수호자 봉인 핵이나 봉인 콘솔을 우클릭하세요. 빨간색으로 표시된 범위를 확인하고 진행하려면 30초 안에 같은 장치를 든 채 웅크리고 같은 블록을 다시 우클릭하세요.\n한 장소에서 한 번만 재건할 수 있습니다. 원래 폐허 보관고의 내용물과 보충 기록은 유지됩니다. 직접 둔 보관함의 내용물은 미리 옮기세요."
+  },
+  "guide.singulo.ruins.reconstruct.title": {
+    "source": "Rebuilding a cleared facility",
+    "translation": "공략한 시설 재건하기"
+  },
+  "guide.singulo.ruins.recovery.body": {
+    "source": "After exploring the ruins on the surface, run two separate jobs at the Archive Terminal.\nRestore the Degraded Control Unit with 1 Basic Circuit, 1 Ceramic Substrate and 2 copper ingots. Each coil batch in the cooling tower costs one use of the unit.\nCopy the Observation Log onto a Blank Data Card. Send the card to the Catalytic Reactor. The original can only be repaired when it has no uses left. Once you have exhausted all repairs and uses, look for another log.",
+    "translation": "지상 폐허에서 돌아오면 기록 보관 단말기에서 두 작업을 따로 진행하세요.\n열화된 제어 장치에 기본 회로 1개, 세라믹 기판 1개, 구리 주괴 2개를 넣어 복원합니다. 냉각탑에서 코일을 한 번 만들 때마다 제어 장치의 남은 사용 횟수가 1회 줄어듭니다.\n관측 로그를 빈 데이터 카드에 복사하고 카드를 촉매 반응기에 넣으세요. 원본은 남은 사용 횟수가 0일 때 수리할 수 있습니다. 수리와 사용 횟수를 모두 소진하면 새 원본을 찾으세요."
+  },
+  "guide.singulo.ruins.recovery.title": {
+    "source": "Restoring a Control Unit and copying a log",
+    "translation": "제어 장치 복원과 로그 복사"
+  },
+  "guide.singulo.stage1.devices.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nThermoelectric Generator\nCopper | Circuit | Copper\nThermocouple | Frame | Thermocouple\nIron | White | Iron\nKiln\nWhite | Circuit | White\nWhite | Frame | White\nIron | Blast Furnace | Iron\nCompressor\nIron | Piston | Iron\nSteel | Frame | Steel\nCircuit | Piston | Circuit",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n열전 발전기\n구리 | 회로 | 구리\n열전대 | 프레임 | 열전대\n철 | 흰색 | 철\n소성로\n흰색 | 회로 | 흰색\n흰색 | 프레임 | 흰색\n철 | 용광로 | 철\n압축기\n철 | 피스톤 | 철\n강철 | 프레임 | 강철\n회로 | 피스톤 | 회로"
+  },
+  "guide.singulo.stage1.devices.title": {
+    "source": "Crafting the first machines",
+    "translation": "첫 기계 제작"
+  },
+  "guide.singulo.stage1.expedition.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nExplorer's Compass\nCopper | Compass | Copper\n□ | Circuit | □\nHolo Projector\n□ | Glass | □\nCopper | Glass | Copper\n□ | Circuit | □\nArchive Terminal\nGlass | Glowstone Dust | Glass\nGlass | Frame | Glass\n□ | Circuit | □",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n탐험가의 나침반\n구리 | 나침반 | 구리\n□ | 회로 | □\n홀로그램 투영기\n□ | 유리 | □\n구리 | 유리 | 구리\n□ | 회로 | □\n기록 보관 단말기\n유리 | 발광석 가루 | 유리\n유리 | 프레임 | 유리\n□ | 회로 | □"
+  },
+  "guide.singulo.stage1.expedition.title": {
+    "source": "Crafting for exploration",
+    "translation": "탐험 준비물"
+  },
+  "guide.singulo.stage1.parts.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nBasic Circuit\n□ | Redstone | □\nCopper | White | Copper\n□ | Redstone | □\nBasic Frame\nSteel | White | Steel\nWhite | Redstone | White\nSteel | White | Steel\nThermocouple Module\nCopper | □ | Iron\nCopper | Redstone | Iron\nCopper Wire ×8\n□ | White | □\nCopper | Copper | Copper\n□ | White | □",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n기본 회로\n□ | 레드스톤 | □\n구리 | 흰색 | 구리\n□ | 레드스톤 | □\n기본 프레임\n강철 | 흰색 | 강철\n흰색 | 레드스톤 | 흰색\n강철 | 흰색 | 강철\n열전대 모듈\n구리 | □ | 철\n구리 | 레드스톤 | 철\n구리 전선 ×8\n□ | 흰색 | □\n구리 | 구리 | 구리\n□ | 흰색 | □"
+  },
+  "guide.singulo.stage1.parts.title": {
+    "source": "Crafting parts",
+    "translation": "제작대에서 만드는 부품"
+  },
+  "guide.singulo.stage1.supplies.body": {
+    "source": "For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\nGather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\nUse 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.",
+    "translation": "열전 발전기 1대, 소성로 1대, 구리 전선 8개를 만들려면 용광로와 화로를 준비하세요.\n철 주괴 16개, 구리 주괴 13개, 레드스톤 가루 8개, 석탄 16개, 점토 덩이 18개, 부싯돌 9개, 모래 9개, 뼛가루 9개가 필요합니다. 연료용 석탄 4개와 모닥불, 물 양동이도 챙기세요.\n철 8개와 석탄 16개로 스틸 블렌드를 만들어 용광로에서 강철 8개를 제련하세요. 세라믹을 9번 제작해 18개 중 17개를 화로에 굽고 나머지 하나는 시험용으로 보관하세요. 용광로를 회수해 소성로를 만드세요."
+  },
+  "guide.singulo.stage1.supplies.title": {
+    "source": "First workshop supplies",
+    "translation": "첫 작업장 준비물"
+  },
+  "guide.singulo.stage2.fusion.body": {
+    "source": "The Muon-Catalyzed Fusion Reactor needs a Muon Catalyst and water. Right-click it with a water bucket or pipe water in. Leave space for a spent catalyst in the output so the reactor can load the next one.\nAt 98% charge the reactor goes on standby, saving water and catalyst. It resumes below 75%. Put 4 Spent Muon Catalysts in a Catalytic Reactor to recover 2 Muon Bundles.",
+    "translation": "뮤온 촉매 핵융합로에는 뮤온 촉매와 물이 필요합니다. 물 양동이로 우클릭하거나 파이프로 물을 공급하세요. 다음 촉매를 장전하려면 다 쓴 촉매가 나갈 공간이 있어야 합니다.\n충전량이 98% 이상이면 대기하고 75% 미만이면 발전을 재개합니다. 대기 중에는 물과 촉매가 소모되지 않습니다. 소모된 뮤온 촉매 4개를 촉매 반응기에 넣어 뮤온 다발 2개를 회수하세요."
+  },
+  "guide.singulo.stage2.fusion.title": {
+    "source": "When the fusion reactor stops",
+    "translation": "핵융합로가 멈췄을 때"
+  },
+  "guide.singulo.stage2.muon.body": {
+    "source": "The Electrolyzer splits 200 mB of water into 200 mB of hydrogen and 100 mB of oxygen. Send the hydrogen to the Particle Accelerator for four batches of 50 mB, giving 4 Muon Bundles. Route oxygen to a kiln or tank to make room for the next batch.\nFor one Muon Catalyst, feed the Catalytic Reactor 2 Muon Bundles, 1 Ceramic Substrate, 2 copper ingots, 1 redstone dust, 1 Data Card (Observation Log) and 20 mB of liquid nitrogen.",
+    "translation": "전해조에서 물 200 mB를 분해하면 수소 200 mB와 산소 100 mB가 나옵니다. 입자 가속기에 수소를 50 mB씩 네 번 보내면 뮤온 다발 4개를 얻습니다. 산소도 소성로나 탱크로 보내 다음 작업을 위한 공간을 확보하세요.\n뮤온 촉매 1개를 만들려면 촉매 반응기에 뮤온 다발 2개, 세라믹 기판 1개, 구리 주괴 2개, 레드스톤 가루 1개, 데이터 카드(관측 로그) 1개와 액체 질소 20 mB를 넣으세요."
+  },
+  "guide.singulo.stage2.muon.title": {
+    "source": "From hydrogen to a Muon Catalyst",
+    "translation": "수소로 뮤온 촉매 만들기"
+  },
+  "guide.singulo.stage3.atoms.body": {
+    "source": "Allow 95 mB of liquid helium and 20 mB of liquid nitrogen for the first BE Condensate Catalyst, including trap repairs. Use the Laser Cooler throughout.\n1. Restore the Degraded Cold Atom Trap with 2 Steel Plates, 1 diamond and 50 mB of liquid helium.\n2. Use the trap twice. Each batch takes 1 Stardust, 1 nether quartz and 10 mB of liquid helium, yielding 2 Cold Atoms.\n3. Remove the trap. Combine 4 Cold Atoms, 2 Superconducting Wires, 1 Muon Catalyst, 20 mB of liquid nitrogen and 25 mB of liquid helium.",
+    "translation": "첫 BE 응축 촉매에는 트랩 복원까지 액체 헬륨 95 mB와 액체 질소 20 mB가 필요합니다. 모든 작업은 레이저 냉각기에서 진행합니다.\n1. 열화된 냉각 원자 트랩을 강판 2개, 다이아몬드 1개, 액체 헬륨 50 mB로 복원하세요.\n2. 트랩을 두 번 사용하세요. 매번 별가루 1개, 네더 석영 1개, 액체 헬륨 10 mB를 넣으면 냉각 원자 2개가 나옵니다.\n3. 트랩을 꺼내고 냉각 원자 4개, 초전도 선재 2개, 뮤온 촉매 1개, 액체 질소 20 mB와 액체 헬륨 25 mB를 넣으세요."
+  },
+  "guide.singulo.stage3.atoms.title": {
+    "source": "From a damaged trap to a BE catalyst",
+    "translation": "트랩 복원부터 BE 응축 촉매까지"
+  },
+  "guide.singulo.stage3.helium.body": {
+    "source": "Set the Compressor to Normal processing. Feed it 16 deepslate, cobbled deepslate, basalt or smooth basalt for 20 mB of helium gas. Five batches take 80 blocks.\nUse a fluid pipe to send 100 mB of gas to a cooling tower at least 10 blocks tall. You get 100 mB of liquid helium. If gas cannot enter, check the tower input tank for leftover water or lava.\nThe tower recipe that fills an Empty Coolant Cartridge directly needs 250 mB of helium gas.",
+    "translation": "압축기를 일반 처리로 설정하세요. 심층암, 심층암 조약돌, 현무암, 매끄러운 현무암 중 한 종류를 16개 넣으면 헬륨 기체 20 mB가 나옵니다. 5회분은 블록 80개입니다.\n유체 파이프로 높이 10 이상의 냉각탑에 기체 100 mB를 보내면 액체 헬륨 100 mB를 얻습니다. 기체가 들어가지 않으면 탑의 입력 탱크에 물이나 용암이 남아 있는지 확인하세요.\n냉각탑에서 빈 냉매 카트리지를 직접 채우는 조합법에는 헬륨 기체 250 mB가 필요합니다."
+  },
+  "guide.singulo.stage3.helium.title": {
+    "source": "Making 100 mB of liquid helium",
+    "translation": "액체 헬륨 100 mB 만들기"
+  },
+  "guide.singulo.stage3.nihonium.body": {
+    "source": "In Normal processing, compress 8 tuff into 1 Zinc Dust and fire it in the Kiln. For bismuth, put 8 raw copper and 250 mB of water into the Catalytic Reactor. Leave room for both 6 copper ingots and 1 Bismuth Ingot.\nUse a Particle Accelerator with sides at least 16 blocks long. One ingot each of zinc and bismuth yields 1 Nihonium. Fire 2 Nihonium in the Kiln for 1 ingot, then press it into 1 plate in the Compressor. A Nihonium Frame needs 2 plates.",
+    "translation": "압축기의 일반 처리로 응회암 8개를 아연 가루 1개로 만들고 소성로에서 구우세요. 촉매 반응기에 구리 원석 8개와 물 250 mB를 넣으면 구리 주괴 6개와 비스무트 주괴 1개가 나옵니다. 두 출력 칸에 모두 공간을 남겨 두세요.\n한 변이 16블록 이상인 입자 가속기에 아연과 비스무트 주괴를 하나씩 넣으면 니호늄 1개를 얻습니다. 니호늄 2개를 소성로에서 주괴 1개로 만들고 압축기에서 판 1개로 만드세요. 니호늄 프레임에는 판 2개가 필요합니다."
+  },
+  "guide.singulo.stage3.nihonium.title": {
+    "source": "From zinc and bismuth to a Nihonium Plate",
+    "translation": "아연과 비스무트로 니호늄 판 만들기"
+  },
+  "guide.singulo.stage3.parts.body": {
+    "source": "At the Archive Terminal, copy the Quantum Data Fragment found just below the surface onto two Blank Data Cards, one at a time.\nFor each batch in the Entanglement Synthesizer, add 1 copied card, 2 nether quartz, 2 amethyst shards, 1 diamond, 1 Superconducting Wire and 10 mB of liquid nitrogen. Two batches yield 4 Entangled Elements.\nIn the Precision Assembler, combine all 4 with 1 Basic Circuit and 1 Coolant Cartridge filled with liquid nitrogen.",
+    "translation": "지하의 얕은 곳에서 찾은 양자 데이터 조각을 기록 보관 단말기에서 빈 데이터 카드 2장에 한 번씩 복사하세요.\n양자 얽힘 합성기에 매번 복사한 카드 1장, 네더 석영 2개, 자수정 조각 2개, 다이아몬드 1개, 초전도 선재 1개와 액체 질소 10 mB를 넣으세요. 두 번 가동하면 양자 얽힘 소자 4개가 모입니다.\n정밀 조립기에서 소자 4개에 기본 회로 1개와 액체 질소를 채운 냉매 카트리지 1개를 조립하세요."
+  },
+  "guide.singulo.stage3.parts.title": {
+    "source": "Parts for one Quantum Computing Module",
+    "translation": "양자 연산 모듈 1개에 필요한 재료"
+  },
+  "guide.singulo.stage4.growth.body": {
+    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Restoration stalls if the full power demand is not met.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
+    "translation": "지하 깊은 곳의 폐허에서 찾은 열화된 시간 결정 씨앗을 시간 결정 배양기에서 복원하세요. 촉매 칸에 BE 응축 촉매를 넣고 재료 칸에 씨앗, 자수정 조각 4개와 양자 얽힘 소자 1개를 넣으세요. 복원이 멈추면 요구 전력이 모두 공급되는지 확인하세요.\n복원한 씨앗을 재료 칸에 다시 넣고 메아리 조각 1개, 양자 얽힘 소자 2개와 위상 동기판 1개를 넣으세요. 배양에도 BE 응축 촉매가 필요하며 한 번 배양할 때마다 씨앗의 사용 횟수가 1회 줄어듭니다."
+  },
+  "guide.singulo.stage4.growth.title": {
+    "source": "Restoring and growing a Time Crystal Seed",
+    "translation": "시간 결정 씨앗 복원과 배양"
+  },
+  "guide.singulo.stage5.seed.body": {
+    "source": "If you find a Dormant Singularity Seed in a cache deep underground, take it with you. The seed only appears on the first opening and never restocks.\nPut the dormant seed in a Singularity Encapsulator with 4 Exotic Matter, 1 Degenerate Matter Shell, 1 Magnetic Confinement Ring and 1 Degenerate Nucleus. Move the finished Singularity Seed to the seed slot in the Core Controller and leave it there until ignition completes.\nIf ignition times out, the energy supplied is lost but the seed stays. Check the power route and recharge before trying again.",
+    "translation": "지하 깊은 곳의 폐허 보관고에서 휴면 특이점 씨앗을 발견하면 꼭 챙기세요. 씨앗은 처음 열 때만 나오며 보관고가 다시 채워져도 보충되지 않습니다.\n특이점 캡슐화기에 휴면 씨앗, 특이 물질 4개, 축퇴 물질 껍질 1개, 자기 가둠 고리 1개와 축퇴 핵 1개를 넣으세요. 완성된 특이점 씨앗을 노심 제어기의 씨앗 칸에 옮기고 점화가 끝날 때까지 그대로 두세요.\n점화 시간이 초과되면 공급한 전력은 사라지지만 씨앗은 남습니다. 송전 경로를 점검하고 다시 충전한 뒤 점화하세요."
+  },
+  "guide.singulo.stage5.seed.title": {
+    "source": "Awakening a Dormant Singularity Seed",
+    "translation": "휴면 특이점 씨앗 깨우기"
+  },
   "howto.singulo.android_memory_blade": {
     "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
     "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."

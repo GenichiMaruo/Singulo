@@ -16,7 +16,16 @@ CHAPTERS = [
          '持ち物にカーソルを合わせて H キーを押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。',
          'Using this book',
          'Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\n'
-         'Hover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.'),
+         'Hover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\n'
+         'You can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.'),
+        ('units', '電力計とタンクの読み方',
+         'FEは電力量、FE/tは1 tickに動く電力量です。通常は1秒に20 tick。k、M、G、Tの順に1,000倍ずつ増えます。液体や気体は1,000 mBでバケツ1杯分です。\n'
+         '焼成炉でセラミックを1枚焼くには40 FE/t × 50 tick＝2,000 FE。発電が20 FE/tなら損失なしでも100 tick（5秒）分の電力が要ります。\n'
+         '一瞬だけ動いて止まるなら、蓄電量が減っていないか、導線の上限を超えていないかを確認。まず1台ずつ動かしましょう。',
+         'Reading gauges and tanks',
+         'FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\n'
+         'Firing one ceramic in the kiln costs 40 FE/t × 50 ticks = 2,000 FE. A 20 FE/t generator needs at least 100 ticks (5 seconds) to supply that much.\n'
+         'If a machine starts and stalls, check whether storage is draining and whether the cable can carry enough power. Try one machine at a time.'),
         ('basics', '最初の配線と配管',
          '銅導線で発電機と加工装置をつなぎます。液体や気体には液体パイプを使います。\n'
          '流れないときは、装置の「面」で、送る側が出力、受ける側が入力になっているか確かめてください。',
@@ -32,6 +41,14 @@ CHAPTERS = [
          'Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\n'
          'Oxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.'),
         ('materials', '最初の素材',
+        ('supplies', '初めの工房の買い物リスト',
+         '熱電発電機1台、焼成炉1台、銅導線8本を作る目安です。溶鉱炉1台とかまどを用意します。\n'
+         '鉄16、銅13（どちらもインゴット）、レッドストーン8、石炭16、粘土玉18、火打石9、砂9、骨粉9。燃料に別途石炭4個、電源用に焚き火と水バケツも用意します。\n'
+         '先に鉄8と石炭16で鋼の素を作り、溶鉱炉で鋼鉄8個にします。未焼成セラミックは9回作って18枚。かまどで17枚焼き、余り1枚は動作確認用に。鋼鉄を焼いた溶鉱炉を回収して焼成炉の材料にします。',
+         'First workshop supplies',
+         'For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\n'
+         'Gather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\n'
+         'Use 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.'),
          '1. 鉄と石炭で「鋼の素」を作り、溶鉱炉で鋼鉄インゴットにする。\n'
          '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
          '3. セラミック・レッドストーン・銅で「基礎回路」、鋼鉄とセラミックで「基礎フレーム」を作る。\n'
@@ -52,6 +69,7 @@ CHAPTERS = [
         ('thermal_pairs', '溶けない組み合わせ',
          '低温のブロックが溶けずに使い続けられる組み合わせ（発電機1台の出力）:\n'
          '・マグマブロック＋青氷: 約76 FE/t（いちばんおすすめ）\n'
+         '・焚き火＋水源: 20 FE/t（通常世界）\n'
          '・焼成炉（稼働中）＋青氷: 約66 FE/t\n'
          '・焚き火＋青氷: 約56 FE/t\n'
          '・焚き火＋氷塊: 約55 FE/t\n'
@@ -60,12 +78,12 @@ CHAPTERS = [
          'Pairs that last',
          'Pairs whose cold block never melts (output of one generator):\n'
          '- Magma block + blue ice: about 76 FE/t (best)\n'
+         '- Campfire + water source: 20 FE/t (Overworld)\n'
          '- Running kiln + blue ice: about 66 FE/t\n'
          '- Campfire + blue ice: about 56 FE/t\n'
          '- Campfire + packed ice: about 55 FE/t\n'
          'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\n'
          'Stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.'),
-         '・焚き火＋水源: 20 FE/t（通常世界）\n'
         ('machines', '段階1の装置',
          '焼成炉は焼く加工、圧縮機は板材の加工に使います。まず一回分だけ材料を入れ、電力と出力欄を確かめましょう。\n'
          '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。\n'
@@ -77,7 +95,6 @@ CHAPTERS = [
         ('steel', '冷却塔用の鋼鉄を作る',
          '鋼鉄4個に使う石炭は、鋼の素なら8個、酸素製鋼なら2個です。\n'
          '電解槽で水バケツ1杯分を分解し、酸素500 mBを焼成炉へ。もう一方の水素1,000 mBは別のタンクに取っておけます。',
-         '- Campfire + water source: 20 FE/t (Overworld)\n'
          'Make steel for the cooling tower',
          'Four steel ingots cost eight coal via Steel Blend or two with oxygen.\n'
          'Split a bucket of water and send the 500 mB of oxygen to the kiln. Store the remaining 1,000 mB of hydrogen in a separate tank.'),
@@ -740,3 +757,18 @@ next(c for c in CHAPTERS if c[0] == 'androids')[4].append(_OPEN_PIT_PAGE)
 from black_hole_charge_content import GUIDE_PAGE as _BLACK_HOLE_CHARGE_PAGE
 _romance = next(c for c in CHAPTERS if c[0] == 'romance')[4]
 _romance.insert([p[0] for p in _romance].index('gear') + 1, _BLACK_HOLE_CHARGE_PAGE)
+
+# 実際に操作する章から、関連する材料や機器を引けるようにする。
+import camera_handbook
+import process_handbook
+import ruin_handbook
+import workshop_handbook
+
+CHAPTERS.insert(next(i for i, c in enumerate(CHAPTERS) if c[0] == 'power') + 1, camera_handbook.CHAPTER)
+_pages = {chapter[0]: chapter[4] for chapter in CHAPTERS}
+for _cid, _extra in process_handbook.PAGES.items():
+    _pages[_cid].extend(_extra)
+_pages['ruins'].extend(ruin_handbook.PAGES)
+
+_materials = next(i for i, p in enumerate(_pages['stage1']) if p[0] == 'materials')
+_pages['stage1'][_materials + 1:_materials + 1] = workshop_handbook.PAGES

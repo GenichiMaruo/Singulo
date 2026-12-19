@@ -21971,6 +21971,266 @@
     "source": "Cold source changes in about %s s at normal speed",
     "translation": "正常速度下低溫源將在約 %s 秒後變化"
   },
+  "guide.singulo.cameras": {
+    "source": "Cameras and Artificial Skies",
+    "translation": "監視攝影機與人工天空"
+  },
+  "guide.singulo.cameras.aim.body": {
+    "source": "Select a camera at the controller. Drag the sliders or use the wheel for 1° steps. Reset the angles to return all axes to 0°. The lens moves during adjustment, so other viewers see your changes live.\nPress Apply to keep the connection and angles, or Esc to restore the previous settings. Press Unlink to disconnect.",
+    "translation": "在控制器上選擇攝影機，拖曳滑桿或用滾輪每次微調 1°。重設角度可將各軸歸零。調整時鏡頭會轉動，其他觀眾也能看到變化。\n按下「套用」儲存連線和角度，按 Esc 還原設定。按下「中斷連線」可解除目前的連線。"
+  },
+  "guide.singulo.cameras.aim.title": {
+    "source": "Aiming and undoing changes",
+    "translation": "調整方向與復原"
+  },
+  "guide.singulo.cameras.join.body": {
+    "source": "Face the ceiling, wall and floor panels into the room and meet their edges at corners. Building along an edge copies the orientation and sky. Sneak while placing to face out from the clicked surface.\nJoin distant panels with Sky Panel Cable to share power and scenery. To select skies independently, break the link and feed the two sides through a Panel Receiver. Only power crosses the receiver.",
+    "translation": "讓天花板、牆壁和地板的投影面朝向室內，在轉角對齊邊緣。沿邊緣擴建會繼承朝向和天空。潛行放置可讓面板朝向所點選面的外側。\n用人工天空面板連接線纜連接相隔的面板，即可共享電力和天空。若想分別選擇天空，請斷開線纜，在中間放置面板受電器，只共享電力。"
+  },
+  "guide.singulo.cameras.join.title": {
+    "source": "Joining skies around corners",
+    "translation": "在轉角連接天空"
+  },
+  "guide.singulo.cameras.light.body": {
+    "source": "Right-click an Artificial Sky Panel empty-handed to cycle all linked, loaded panels through dawn, sunset, night, space and a black hole. Powered panels emit block light 13 at dawn, 11 at sunset and 0 otherwise.\nOnly downward panels simulate sunlight below. Space and the black hole count as midnight. Daylight detectors and mobs that burn in sunlight respond locally. World time and weather stay the same.",
+    "translation": "空手右鍵點擊人工天空面板，已連接且載入的面板會依序切換至朝霞、晚霞、夜空、宇宙和黑洞。供電時方塊亮度為朝霞 13、晚霞 11，其餘為 0。\n只有朝下的面板會在下方模擬對應時段的日照。宇宙和黑洞相當於午夜。日光感測器和會在陽光下燃燒的生物都會受影響。世界時間和天氣維持不變。"
+  },
+  "guide.singulo.cameras.light.title": {
+    "source": "Sky scenes and sunlight",
+    "translation": "切換天空與日照"
+  },
+  "guide.singulo.cameras.motion.body": {
+    "source": "Place a redstone lamp against a Motion Detection Camera. Use a Camera Controller to aim at the entrance. Walk through to test the lamp.\nA player or mob moving in view within about 20 blocks triggers a strength-15 signal. It ends 10 ticks after the last detection. Add a pulse extender for a longer alarm.",
+    "translation": "在移動偵測攝影機旁緊貼放置紅石燈，用攝影機控制器將鏡頭對準入口。走過入口，觀察燈是否亮起。\n視野內約 20 格以內有玩家或生物移動時，會發出強度為 15 的訊號。最後一次偵測到移動 10 刻後訊號消失。可用脈衝延長器延長警報。"
+  },
+  "guide.singulo.cameras.motion.title": {
+    "source": "Motion Detection Camera signals",
+    "translation": "移動偵測警報"
+  },
+  "guide.singulo.cameras.panorama.body": {
+    "source": "Place a Sky Panel Controller against a powered panel or its Sky Panel Cable. Right-click the controller empty-handed, select a Panoramic Camera, adjust Projection and press Apply. Rotation affects only panels linked to this controller.\nThe view spans about 220° facing away from the mounting surface. The area behind is black. Each panel still draws 20 FE/t and uses the underlying sky for light and sunlight.",
+    "translation": "將天空面板控制器緊貼通電的人工天空面板或連接線纜放置。空手右鍵點擊控制器，選擇全景攝影機，調整投影角度並按下「套用」。角度只影響此控制器所連的面板。\n攝影機從安裝面向外拍攝約 220°，後方為黑色。每塊面板仍消耗 20 FE/t，發光和日照仍由原來的天空決定。"
+  },
+  "guide.singulo.cameras.panorama.title": {
+    "source": "Projecting a panoramic view",
+    "translation": "投影全景畫面"
+  },
+  "guide.singulo.cameras.permit.body": {
+    "source": "Right-click a Shield Permit, add online friends and save. Select it on the camera. Set Viewing to Permit list and Control to Owner only, then Apply to share with those friends. You keep the permit. Select it again and reapply after edits.\nRight-click a Surveillance Server to select up to 64 reachable cameras you own. Applying overwrites range, both permissions and the roster together. Camera names stay intact.",
+    "translation": "右鍵點擊護盾通行證，新增線上好友並儲存。在攝影機上選擇通行證，將檢視權限設為「僅許可名單」，操作權限設為「僅擁有者」，再按下「套用」即可只與這些好友分享。通行證不會消耗。變更名單後需重新選擇並套用。\n右鍵點擊監控伺服器，最多可選擇自己擁有且能連線的 64 台攝影機。套用會同時覆寫傳送距離、兩項權限和名單，保留名稱。"
+  },
+  "guide.singulo.cameras.permit.title": {
+    "source": "Permits and bulk changes",
+    "translation": "通行證與批次設定"
+  },
+  "guide.singulo.cameras.power.body": {
+    "source": "Craft four Artificial Sky Panels from four Rayleigh Sky Panels, two amethyst shards, two lapis lazuli and one Basic Circuit. Make a Panel Receiver in the Precision Assembler.\nSupply the receiver with power. Place it next to a panel or connect it with Sky Panel Cable. Budget 20 FE/t per panel. A 2×2 array needs 80 FE/t and an 8×8 array needs 1,280 FE/t. The cable adds no load.",
+    "translation": "用 4 塊瑞利散射面板、2 個紫水晶碎片、2 個青金石和 1 個基本電路在工作台合成 4 塊人工天空面板。在精密組裝台製作面板受電器。\n為受電器供電，讓面板緊貼受電器或用人工天空面板連接線纜相連。每塊消耗 20 FE/t，2×2 需 80 FE/t，8×8 需 1,280 FE/t。線纜本身不耗電。"
+  },
+  "guide.singulo.cameras.power.title": {
+    "source": "Crafting and powering a sky",
+    "translation": "人工天空的合成與供電"
+  },
+  "guide.singulo.cameras.privacy.body": {
+    "source": "New devices allow public viewing and owner-only control. A Portable Monitor can pick up the feed too. For privacy, right-click the camera itself, set Viewing to Owner only and press Apply.\nTo let teammates aim the camera, set Viewing and Control to Team only on the camera and in Access on the controller or Split Monitor. Old devices without an owner allow public control until someone saves settings on them.",
+    "translation": "新裝置預設允許所有人檢視，僅擁有者可操作。可攜式監視器也能接收畫面。若要保密，請右鍵點擊攝影機本體，將檢視權限設為「僅擁有者」並按下「套用」。\n想讓隊友操作時，請在攝影機上和控制器或分割畫面監視器的「權限設定」中，將檢視與操作權限都設為「僅隊伍」。無擁有者的舊裝置在首次儲存設定前允許所有人操作。"
+  },
+  "guide.singulo.cameras.privacy.title": {
+    "source": "Making a feed private",
+    "translation": "將畫面設為私密"
+  },
+  "guide.singulo.cameras.quality.body": {
+    "source": "Use the button beside Projection on a Sky Panel Controller to choose Standard 512×256, High 1024×512 or Ultra 2048×1024. Press Apply. Previews always use Standard. Lower quality and show fewer feeds if rendering slows.\nUp to 12 distinct feeds can appear at once. A joined screen counts as one. Controller previews are excluded. Monitors seen through a camera also count and lag slightly because they reuse their last frame.",
+    "translation": "用天空面板控制器上「投影角度」旁的按鈕選擇標準 512×256、高畫質 1024×512 或最高畫質 2048×1024，再按下「套用」。預覽一律使用標準畫質。卡頓時可降低畫質並減少畫面數量。\n同時最多顯示 12 種畫面。拼接大螢幕算一種，控制器預覽不計入。鏡頭拍到的監視器也會占用名額，因沿用上一幀而略有延遲。"
+  },
+  "guide.singulo.cameras.quality.title": {
+    "source": "Quality and feed limits",
+    "translation": "畫質與同時顯示上限"
+  },
+  "guide.singulo.cameras.signal.body": {
+    "source": "Use a compatible camera in the same dimension. Check Viewing and Control on both devices. The owner can right-click the camera empty-handed to name it and set Range. The default is 64 blocks. For an 80-block gap, try 128 and press Apply if the server allows it.\nBlack screen? Move closer to the camera. It shows terrain your client has loaded within about 20 blocks of the lens. Cameras never load chunks.",
+    "translation": "在同一維度尋找相容的攝影機。檢查兩台裝置的檢視權限和操作權限。擁有者可空手右鍵點擊攝影機設定名稱和傳送距離，預設距離為 64 格。相距 80 格時，若伺服器允許，可選擇 128 並按下「套用」。\n黑畫面時請靠近攝影機。只能看到鏡頭周圍約 20 格內你的用戶端已載入的地形。攝影機不會載入區塊。"
+  },
+  "guide.singulo.cameras.signal.title": {
+    "source": "No cameras or no signal",
+    "translation": "沒有攝影機或無訊號"
+  },
+  "guide.singulo.cameras.sound.body": {
+    "source": "Craft six Soundproof Panels from two Steel Plates and three wool blocks. They need no power.\nPut a panel across the straight line from a running machine to your ears to reduce its volume to a quarter. Extra layers give no further reduction. If the noise returns as you walk, cover gaps at the sides or above.",
+    "translation": "用 2 塊鋼板和 3 塊羊毛在工作台合成 6 塊隔音面板。無需供電。\n用面板擋住機器與耳朵之間的直線，音量就會降至四分之一。疊放多層效果相同。若走動時噪音又變大，請填補側面或上方的空隙。"
+  },
+  "guide.singulo.cameras.sound.title": {
+    "source": "Quieting the machine room",
+    "translation": "機房隔音"
+  },
+  "guide.singulo.cameras.start.body": {
+    "source": "Mount a Security Camera on a wall, ceiling or floor with the lens facing your target. Place a Camera Monitor nearby and a Camera Controller touching it. Everyone can see the feed by default.\nRight-click the controller with an empty hand, select the camera and press Apply. Extend the screen with more monitors in the same plane facing the same way. One controller serves the whole wall.",
+    "translation": "將監視攝影機裝在牆壁、天花板或地板上，讓鏡頭朝向目標。在附近放置監視器，緊鄰監視器放置攝影機控制器。預設所有人都能看到畫面。\n空手右鍵點擊控制器，選擇攝影機並按下「套用」。在同一平面上並排放置朝向一致的監視器，就能用一個控制器操作整面大螢幕。"
+  },
+  "guide.singulo.cameras.start.title": {
+    "source": "Your first Camera Monitor",
+    "translation": "第一台監視器"
+  },
+  "guide.singulo.cameras.watch.body": {
+    "source": "A Split Monitor works on its own. Right-click it, pick 2×2 or 3×3 and assign a camera to each tile. Give cameras names like Front Gate and Furnace Rear to find them easily.\nOn the move, hold a Portable Monitor and right-click to watch feeds in range of your current position. The handheld is view-only.",
+    "translation": "分割畫面監視器可以獨立使用。右鍵點擊選擇 2×2 或 3×3，再為每格指定攝影機。先為攝影機命名，如「正門」和「爐後」，會更容易尋找。\n外出時手持可攜式監視器按右鍵，可檢視目前位置能接收的畫面。可攜式監視器僅供檢視。"
+  },
+  "guide.singulo.cameras.watch.title": {
+    "source": "Split Monitor and Portable Monitor",
+    "translation": "分割畫面與可攜式監視器"
+  },
+  "guide.singulo.cameras.wiring.body": {
+    "source": "Place a Camera Repeater within range to extend the signal up to 64 blocks farther. Chain up to four hops. Run Video Cable between camera and controller for longer links. A repeater can bridge wired and wireless sections.\nKeep the route loaded. The search covers up to 2,048 cables including branches. Fit a Cover Frame to the cable and insert glass to inspect the line or planks to hide it.",
+    "translation": "在傳送範圍內放置攝影機中繼器可再傳送最多 64 格，最多中繼 4 次。距離更遠時可用影像線纜連接攝影機和控制器。中繼器能銜接有線和無線線路。\n只有已載入的路徑有效，搜尋上限為含分支在內的 2,048 段線纜。給線纜裝上覆蓋框，嵌入玻璃可查看配線，嵌入木板可隱藏配線。"
+  },
+  "guide.singulo.cameras.wiring.title": {
+    "source": "Repeaters and video wiring",
+    "translation": "中繼器與影像配線"
+  },
+  "guide.singulo.intro.units.body": {
+    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in the kiln costs 40 FE/t × 50 ticks = 2,000 FE. A 20 FE/t generator needs at least 100 ticks (5 seconds) to supply that much.\nIf a machine starts and stalls, check whether storage is draining and whether the cable can carry enough power. Try one machine at a time.",
+    "translation": "FE 表示能量，FE/t 表示每遊戲刻的能量，正常每秒 20 刻。k、M、G、T 每升一級乘以 1,000。一桶為 1,000 mB。\n燒製爐燒一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。發電量為 20 FE/t 時至少需要 100 刻（5 秒）。\n機器反覆啟停時，檢查儲能是否在下降、導線是否達到上限。先一次運轉一台機器。"
+  },
+  "guide.singulo.intro.units.title": {
+    "source": "Reading gauges and tanks",
+    "translation": "讀懂電表與儲槽"
+  },
+  "guide.singulo.power.smes.body": {
+    "source": "A SMES Cell sends power through its front and accepts it on the other five faces. Wire a generator to the back and a machine to the front. Check both rates in the cell screen.\nFeed rechargeable tools in with a hopper. Another hopper can take them out once fully charged. The front output gets power first. If a tool is waiting despite stored energy, try pausing the machine in front.",
+    "translation": "SMES 電池正面輸出電力，其餘五面接收電力。把發電機接到背面，用電設備接到正面，在電池介面查看輸入與輸出功率。\n用漏斗送入可充電的工具，充滿後可用另一個漏斗取出。正面供電優先。如果電池有電但工具一直沒充上，試著暫停正面的設備。"
+  },
+  "guide.singulo.power.smes.title": {
+    "source": "Wiring an SMES Cell and charging items",
+    "translation": "SMES 電池接線與自動充電"
+  },
+  "guide.singulo.ruins.bearings.body": {
+    "source": "The Explorer’s Compass shows horizontal distance. If the needle swings back as you pass, check the hillside and look for a shaft. You may be directly above an underground entrance.\nTo unlock another destination, check the compass tooltip for the facility needed to tune it. Open its Ruin Cache yourself before tuning, even if a teammate already opened it.\nA sealed cache means a fight. Approach the core in the floor or, in a room with a console, right-click it with an empty hand. Defeat the guardian to lift the seal.\nEmpty a natural cache and close it to start the refill timer. Settings can change the delay or disable refills. A moved cache never refills. If a refill seals the cache again, defeat the guardian again.\nRight-click the Meteor Compass to find an unmined Meteorite Core. It skips old craters without cores. When anyone mines the target, the needle spins. Right-click again for another bearing.",
+    "translation": "探索羅盤顯示的是水平距離。接近目的地時若指針突然反向，請查看附近的山坡和通往地下的豎井。你可能正站在地下入口的上方。\n找不到新目標時，請查看羅盤說明，確認下次調校需要前往哪座設施。即使隊友已經開過廢墟保管庫，你也要親自開啟一次再調校。\n如果保管庫處於封印狀態，請做好戰鬥準備。靠近地板上的核心，或在有控制台的房間空手對控制台按右鍵。擊敗守衛即可解除封印。\n自然生成的保管庫清空並關閉後才開始計算補貨時間。設定可以更改等待時間或關閉補貨。搬動過的保管庫不會補貨。如果補貨後再次封印，請再次擊敗守衛。\n對隕石羅盤按右鍵可尋找尚未開採的隕石核心。羅盤會略過沒有核心的舊版隕石坑。有人採走目標後，指針就會旋轉，再按一次右鍵即可尋找下一個核心。"
+  },
+  "guide.singulo.ruins.bearings.title": {
+    "source": "Nothing at the end of the needle?",
+    "translation": "指針盡頭空無一物？"
+  },
+  "guide.singulo.ruins.overwrite.body": {
+    "source": "Back up the world first. Move buildings, storage and valuables out of the bounds shown in red. Overwriting terrain and builds is irreversible. You can also explore fresh terrain farther away.\nUse a Facility Reconstructor for an existing old facility. A Facility Imprinter finds sites where a facility never generated. The Imprinter checks spawn and shield restrictions. Check the entire area yourself before reconstruction, even on protected land.\nKeep the whole area inside the world border, load all its chunks and ask other players to leave it. By default the world owner or an admin can proceed. Multiplayer and LAN worlds use facilityReconstruction.multiplayerAccess.\nIn Survival, a preview costs nothing and success consumes one tool. A partial failure still uses up the site. Restore your backup if that happens.",
+    "translation": "請先備份世界，再把建築、儲物容器和貴重物品移出紅字座標標示的範圍。覆寫地形和建築後無法復原。你也可以去遠處尚未探索的區域尋找設施。\n舊版設施仍在時可使用設施重建裝置。設施轉寫儀能找到原本應有設施卻未生成的地點。轉寫儀無法在受重生點保護或護盾限制操作的區域使用。重建前即使有保護，也請親自檢查整個範圍。\n整個範圍必須在世界邊界內，所有區塊都要載入，並請其他玩家離開該區域。預設只有世界擁有者或管理員可以操作。多人遊戲和開放區域網路的世界遵循 facilityReconstruction.multiplayerAccess 設定。\n生存模式下預覽範圍不消耗工具，成功後消耗一個。若寫入途中失敗，該地點仍會標記為已用，請從備份還原。"
+  },
+  "guide.singulo.ruins.overwrite.title": {
+    "source": "Before changing an old world",
+    "translation": "改動舊世界的地形之前"
+  },
+  "guide.singulo.ruins.reconstruct.body": {
+    "source": "Craft a Facility Reconstructor with Crystal Memory in the middle, Precision Actuators in the four corners, copper blocks above and below, and diamonds on the left and right. Disabling the recipe leaves existing tools usable.\nAn old facility must still have its activation block and original Ruin Cache. Defeat the guardian to unseal the cache and wait for combat and alarms to end. Creative players can rebuild with the seal intact.\nAfter backing up, right-click the Guardian Seal Core or Seal Console with the tool. Check the bounds in red. To proceed, sneak and right-click the same block with the same tool within 30 seconds.\nEach site can be rebuilt once. The original Ruin Cache keeps its contents and refill history. Move everything out of your own storage beforehand.",
+    "translation": "在工作台中央放水晶記憶體，四角放精密致動器，上下放銅方塊，左右放鑽石，即可合成設施重建裝置。伺服器停用配方後，已有的裝置仍可使用。\n舊版設施必須保留啟動方塊和原來的廢墟保管庫。擊敗守衛解除封印，再等戰鬥和警報結束。創造模式下可以保留封印進行重建。\n備份後，手持裝置對守衛封印核心或封印控制台按右鍵。核對紅字標出的範圍。決定重建時，請在30秒內手持同一裝置潛行，並對同一方塊再按一次右鍵。\n每處只能重建一次。原來的廢墟保管庫會保留物品和補貨紀錄。請先搬走自行放置的儲物容器裡的所有物品。"
+  },
+  "guide.singulo.ruins.reconstruct.title": {
+    "source": "Rebuilding a cleared facility",
+    "translation": "重建已攻克的設施"
+  },
+  "guide.singulo.ruins.recovery.body": {
+    "source": "After exploring the ruins on the surface, run two separate jobs at the Archive Terminal.\nRestore the Degraded Control Unit with 1 Basic Circuit, 1 Ceramic Substrate and 2 copper ingots. Each coil batch in the cooling tower costs one use of the unit.\nCopy the Observation Log onto a Blank Data Card. Send the card to the Catalytic Reactor. The original can only be repaired when it has no uses left. Once you have exhausted all repairs and uses, look for another log.",
+    "translation": "從地表的廢墟回來後，在檔案終端分兩次加工。\n用1個基本電路、1塊陶瓷基板和2個銅錠修復退化的控制單元。冷卻塔每生產一批線圈，控制單元的剩餘使用次數就會減少1次。\n把觀測日誌複製到空白資料卡上，再把卡放入催化反應器。原件的剩餘使用次數降到0後才能修復。修復次數和使用次數都耗盡後，去尋找新的原件。"
+  },
+  "guide.singulo.ruins.recovery.title": {
+    "source": "Restoring a Control Unit and copying a log",
+    "translation": "修復控制單元與複製日誌"
+  },
+  "guide.singulo.stage1.devices.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nThermoelectric Generator\nCopper | Circuit | Copper\nThermocouple | Frame | Thermocouple\nIron | White | Iron\nKiln\nWhite | Circuit | White\nWhite | Frame | White\nIron | Blast Furnace | Iron\nCompressor\nIron | Piston | Iron\nSteel | Frame | Steel\nCircuit | Piston | Circuit",
+    "translation": "預設配方，按從上到下的順序排列。□ 表示空格，金屬用錠，白表示白色陶瓷複合材料。\n熱電發電機\n銅 | 電路 | 銅\n熱電偶 | 框架 | 熱電偶\n鐵 | 白 | 鐵\n燒製爐\n白 | 電路 | 白\n白 | 框架 | 白\n鐵 | 高爐 | 鐵\n壓縮機\n鐵 | 活塞 | 鐵\n鋼 | 框架 | 鋼\n電路 | 活塞 | 電路"
+  },
+  "guide.singulo.stage1.devices.title": {
+    "source": "Crafting the first machines",
+    "translation": "製作第一批機器"
+  },
+  "guide.singulo.stage1.expedition.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nExplorer's Compass\nCopper | Compass | Copper\n□ | Circuit | □\nHolo Projector\n□ | Glass | □\nCopper | Glass | Copper\n□ | Circuit | □\nArchive Terminal\nGlass | Glowstone Dust | Glass\nGlass | Frame | Glass\n□ | Circuit | □",
+    "translation": "預設配方，按從上到下的順序排列。□ 表示空格，金屬用錠，白表示白色陶瓷複合材料。\n探索羅盤\n銅 | 指南針 | 銅\n□ | 電路 | □\n全像投影器\n□ | 玻璃 | □\n銅 | 玻璃 | 銅\n□ | 電路 | □\n檔案終端\n玻璃 | 螢石粉 | 玻璃\n玻璃 | 框架 | 玻璃\n□ | 電路 | □"
+  },
+  "guide.singulo.stage1.expedition.title": {
+    "source": "Crafting for exploration",
+    "translation": "探索前的準備"
+  },
+  "guide.singulo.stage1.parts.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nBasic Circuit\n□ | Redstone | □\nCopper | White | Copper\n□ | Redstone | □\nBasic Frame\nSteel | White | Steel\nWhite | Redstone | White\nSteel | White | Steel\nThermocouple Module\nCopper | □ | Iron\nCopper | Redstone | Iron\nCopper Wire ×8\n□ | White | □\nCopper | Copper | Copper\n□ | White | □",
+    "translation": "預設配方，按從上到下的順序排列。□ 表示空格，金屬用錠，白表示白色陶瓷複合材料。\n基本電路\n□ | 紅石 | □\n銅 | 白 | 銅\n□ | 紅石 | □\n基本框架\n鋼 | 白 | 鋼\n白 | 紅石 | 白\n鋼 | 白 | 鋼\n熱電偶模組\n銅 | □ | 鐵\n銅 | 紅石 | 鐵\n銅導線 ×8\n□ | 白 | □\n銅 | 銅 | 銅\n□ | 白 | □"
+  },
+  "guide.singulo.stage1.parts.title": {
+    "source": "Crafting parts",
+    "translation": "工作台上的零件"
+  },
+  "guide.singulo.stage1.supplies.body": {
+    "source": "For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\nGather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\nUse 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.",
+    "translation": "製作熱電發電機 1 台、燒製爐 1 台和銅導線 8 根。先準備高爐和熔爐。\n鐵錠 16、銅錠 13、紅石粉 8、煤炭 16、黏土球 18、燧石 9、沙 9、骨粉 9。另備燃料用煤炭 4 個、營火和水桶。\n先用 8 鐵和 16 煤炭製作鋼混合物，在高爐煉成 8 鋼錠。製作 9 次未燒製陶瓷共 18 片，在熔爐燒 17 片，留 1 片試機。回收高爐，用它製作燒製爐。"
+  },
+  "guide.singulo.stage1.supplies.title": {
+    "source": "First workshop supplies",
+    "translation": "第一間工坊的材料清單"
+  },
+  "guide.singulo.stage2.fusion.body": {
+    "source": "The Muon-Catalyzed Fusion Reactor needs a Muon Catalyst and water. Right-click it with a water bucket or pipe water in. Leave space for a spent catalyst in the output so the reactor can load the next one.\nAt 98% charge the reactor goes on standby, saving water and catalyst. It resumes below 75%. Put 4 Spent Muon Catalysts in a Catalytic Reactor to recover 2 Muon Bundles.",
+    "translation": "緲子催化核融合爐需要緲子催化劑和水。手持水桶右鍵點擊爐子或用管線供水。出口有空間容納失活的催化劑時，爐子才能裝入下一個催化劑。\n電量達到98%時進入待機，降至75%以下時恢復發電。待機期間不消耗水和催化劑。把4個失活的緲子催化劑放入催化反應器，可以回收2個緲子束。"
+  },
+  "guide.singulo.stage2.fusion.title": {
+    "source": "When the fusion reactor stops",
+    "translation": "核融合爐停機排查"
+  },
+  "guide.singulo.stage2.muon.body": {
+    "source": "The Electrolyzer splits 200 mB of water into 200 mB of hydrogen and 100 mB of oxygen. Send the hydrogen to the Particle Accelerator for four batches of 50 mB, giving 4 Muon Bundles. Route oxygen to a kiln or tank to make room for the next batch.\nFor one Muon Catalyst, feed the Catalytic Reactor 2 Muon Bundles, 1 Ceramic Substrate, 2 copper ingots, 1 redstone dust, 1 Data Card (Observation Log) and 20 mB of liquid nitrogen.",
+    "translation": "電解槽將200 mB水分解為200 mB氫氣和100 mB氧氣。把氫氣送入粒子加速器，每次50 mB，分4次得到4個緲子束。把氧氣送到燒製爐或儲槽，為下一次電解騰出空間。\n製作1個緲子催化劑時，向催化反應器中加入2個緲子束、1塊陶瓷基板、2個銅錠、1份紅石粉、1張資料卡（觀測日誌）和20 mB液態氮。"
+  },
+  "guide.singulo.stage2.muon.title": {
+    "source": "From hydrogen to a Muon Catalyst",
+    "translation": "從氫氣到緲子催化劑"
+  },
+  "guide.singulo.stage3.atoms.body": {
+    "source": "Allow 95 mB of liquid helium and 20 mB of liquid nitrogen for the first BE Condensate Catalyst, including trap repairs. Use the Laser Cooler throughout.\n1. Restore the Degraded Cold Atom Trap with 2 Steel Plates, 1 diamond and 50 mB of liquid helium.\n2. Use the trap twice. Each batch takes 1 Stardust, 1 nether quartz and 10 mB of liquid helium, yielding 2 Cold Atoms.\n3. Remove the trap. Combine 4 Cold Atoms, 2 Superconducting Wires, 1 Muon Catalyst, 20 mB of liquid nitrogen and 25 mB of liquid helium.",
+    "translation": "從修復陷阱到製成第1個玻色凝聚態催化劑，共需95 mB液態氦和20 mB液態氮。全程使用雷射冷卻器。\n1. 用2塊鋼板、1顆鑽石和50 mB液態氦修復退化冷原子陷阱。\n2. 使用陷阱加工兩次，每次投入1份星塵、1個地獄石英和10 mB液態氦，得到2個冷原子。\n3. 取出陷阱，放入4個冷原子、2根超導線材、1個緲子催化劑、20 mB液態氮和25 mB液態氦。"
+  },
+  "guide.singulo.stage3.atoms.title": {
+    "source": "From a damaged trap to a BE catalyst",
+    "translation": "從修復陷阱到製作玻色凝聚態催化劑"
+  },
+  "guide.singulo.stage3.helium.body": {
+    "source": "Set the Compressor to Normal processing. Feed it 16 deepslate, cobbled deepslate, basalt or smooth basalt for 20 mB of helium gas. Five batches take 80 blocks.\nUse a fluid pipe to send 100 mB of gas to a cooling tower at least 10 blocks tall. You get 100 mB of liquid helium. If gas cannot enter, check the tower input tank for leftover water or lava.\nThe tower recipe that fills an Empty Coolant Cartridge directly needs 250 mB of helium gas.",
+    "translation": "將壓縮機設為一般加工，放入16個深板岩、深板岩碎石、玄武岩或平滑玄武岩，得到20 mB氦氣。加工5次共需80個方塊。\n用流體管道將100 mB氦氣送入高度至少為10的冷卻塔，可得到100 mB液態氦。如果送不進去，檢查塔的輸入槽中是否還留有水或熔岩。\n用冷卻塔的配方直接灌裝空冷媒罐需要250 mB氦氣。"
+  },
+  "guide.singulo.stage3.helium.title": {
+    "source": "Making 100 mB of liquid helium",
+    "translation": "製取100 mB液態氦"
+  },
+  "guide.singulo.stage3.nihonium.body": {
+    "source": "In Normal processing, compress 8 tuff into 1 Zinc Dust and fire it in the Kiln. For bismuth, put 8 raw copper and 250 mB of water into the Catalytic Reactor. Leave room for both 6 copper ingots and 1 Bismuth Ingot.\nUse a Particle Accelerator with sides at least 16 blocks long. One ingot each of zinc and bismuth yields 1 Nihonium. Fire 2 Nihonium in the Kiln for 1 ingot, then press it into 1 plate in the Compressor. A Nihonium Frame needs 2 plates.",
+    "translation": "用壓縮機的一般加工模式把8個凝灰岩製成1份鋅粉，再用燒製爐燒成鋅錠。在催化反應器中加入8個粗銅和250 mB水，可得到6個銅錠和1個鉍錠。兩個輸出槽都要留出空間。\n將鋅錠和鉍錠各1個放入邊長至少為16的粒子加速器，可得到1個鉨。用燒製爐把2個鉨燒成1個鉨錠，再用壓縮機壓成1塊鉨板。製作鉨框架需要2塊板。"
+  },
+  "guide.singulo.stage3.nihonium.title": {
+    "source": "From zinc and bismuth to a Nihonium Plate",
+    "translation": "用鋅和鉍製作鉨板"
+  },
+  "guide.singulo.stage3.parts.body": {
+    "source": "At the Archive Terminal, copy the Quantum Data Fragment found just below the surface onto two Blank Data Cards, one at a time.\nFor each batch in the Entanglement Synthesizer, add 1 copied card, 2 nether quartz, 2 amethyst shards, 1 diamond, 1 Superconducting Wire and 10 mB of liquid nitrogen. Two batches yield 4 Entangled Elements.\nIn the Precision Assembler, combine all 4 with 1 Basic Circuit and 1 Coolant Cartridge filled with liquid nitrogen.",
+    "translation": "在檔案終端把地下淺層找到的量子資料片段複製兩次，每次用1張空白資料卡。\n每次向量子糾纏合成器放入1張複製好的卡、2個地獄石英、2個紫水晶碎片、1顆鑽石、1根超導線材和10 mB液態氮。加工兩次就能得到4個量子糾纏元件。\n在精密組裝台把4個元件、1個基本電路和1個裝滿液態氮的冷媒罐組裝起來。"
+  },
+  "guide.singulo.stage3.parts.title": {
+    "source": "Parts for one Quantum Computing Module",
+    "translation": "製作1個量子運算模組"
+  },
+  "guide.singulo.stage4.growth.body": {
+    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Restoration stalls if the full power demand is not met.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
+    "translation": "在地下深處找到退化的時間晶種後，用時間晶體培育槽修復。催化劑槽放入玻色凝聚態催化劑，材料槽放入晶種、4個紫水晶碎片和1個量子糾纏元件。如果修復停滯，檢查供電是否滿足全部需求。\n將修復好的晶種放回材料槽，加入1個回聲碎片、2個量子糾纏元件和1塊相位同步板。培育也需要玻色凝聚態催化劑，每次消耗晶種的1次使用次數。"
+  },
+  "guide.singulo.stage4.growth.title": {
+    "source": "Restoring and growing a Time Crystal Seed",
+    "translation": "修復與培育時間晶種"
+  },
+  "guide.singulo.stage5.seed.body": {
+    "source": "If you find a Dormant Singularity Seed in a cache deep underground, take it with you. The seed only appears on the first opening and never restocks.\nPut the dormant seed in a Singularity Encapsulator with 4 Exotic Matter, 1 Degenerate Matter Shell, 1 Magnetic Confinement Ring and 1 Degenerate Nucleus. Move the finished Singularity Seed to the seed slot in the Core Controller and leave it there until ignition completes.\nIf ignition times out, the energy supplied is lost but the seed stays. Check the power route and recharge before trying again.",
+    "translation": "在地下深處的廢墟保管庫中找到休眠奇點種子後，記得帶走。種子僅在首次開啟時出現，庫內補充物資時不會再生。\n把休眠種子、4份奇異物質、1個簡併物質殼、1個磁約束環和1個簡併核放入奇點封裝器。把製成的奇點種子放入爐心控制器的種子槽，等到點火完成。\n點火逾時會損失已輸入的電能，但種子會保留。檢查輸電線路，重新蓄電後再點火。"
+  },
+  "guide.singulo.stage5.seed.title": {
+    "source": "Awakening a Dormant Singularity Seed",
+    "translation": "喚醒休眠奇點種子"
+  },
   "howto.singulo.android_memory_blade": {
     "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
     "translation": "擊敗一台廢墟仿生人列印台派出的全部仿生人，有 50% 的機率獲得該型號的記憶。"
