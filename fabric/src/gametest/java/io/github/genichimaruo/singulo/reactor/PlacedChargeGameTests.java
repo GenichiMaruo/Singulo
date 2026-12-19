@@ -14,13 +14,17 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 
 public final class PlacedChargeGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
@@ -83,10 +87,12 @@ public final class PlacedChargeGameTests implements FabricGameTest {
         var pos = helper.absolutePos(rel);
         var power = rel.west();
         var block = PlacedChargeGameTestRegistration.BLOCK;
-        var placer = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.setBlock(power, Blocks.REDSTONE_BLOCK);
-        helper.setBlock(rel, block);
-        block.setPlacedBy(level, pos, level.getBlockState(pos), placer, ItemStack.EMPTY);
+        var placer = placeCharge(helper, power, Direction.EAST);
+        var placed = level.getBlockState(pos);
+        helper.assertTrue(placed.is(block) && placed.getValue(PlacedChargeFixtureBlock.FACE) == AttachFace.WALL
+                && placed.getValue(PlacedChargeFixtureBlock.FACING) == Direction.EAST,
+                "The actual item did not place the charge on the east wall face");
         var charge = (PlacedChargeFixtureEntity) level.getBlockEntity(pos);
         var initial = charge.saveWithoutMetadata(level.registryAccess());
         helper.assertTrue(initial.getBoolean("powered") && initial.getInt("seconds") == 10
@@ -140,8 +146,10 @@ public final class PlacedChargeGameTests implements FabricGameTest {
         var outside = new BlockPos(3, 2, 3);
         var protectedCell = new BlockPos(3, 2, 2);
         var origin = helper.absolutePos(source);
-        var block = PlacedChargeGameTestRegistration.BLOCK;
-        helper.setBlock(source, block);
+        helper.setBlock(source.below(), Blocks.STONE);
+        placeCharge(helper, source.below(), Direction.UP);
+        helper.assertTrue(level.getBlockState(origin).getValue(PlacedChargeFixtureBlock.FACE) == AttachFace.FLOOR,
+                "The actual item did not place the charge on the floor");
         helper.setBlock(near, Blocks.STONE);
         helper.setBlock(far, Blocks.STONE);
         helper.setBlock(outside, Blocks.STONE);
@@ -172,6 +180,23 @@ public final class PlacedChargeGameTests implements FabricGameTest {
                     && level.getBlockState(helper.absolutePos(protectedCell)).is(Blocks.BEDROCK),
                     "The ticking path escaped the fixture scope or removed bedrock");
         }).thenSucceed();
+    }
+
+    private static net.minecraft.server.level.ServerPlayer placeCharge(GameTestHelper helper, BlockPos support,
+                                                                      Direction face) {
+        var clicked = helper.absolutePos(support);
+        var owner = helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getAbilities().instabuild = false;
+        var at = clicked.relative(face);
+        owner.setPos(at.getX() + .5, at.getY() + 2.0, at.getZ() + .5);
+        var stack = new ItemStack(PlacedChargeGameTestRegistration.ITEM);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var faceCenter = clicked.getCenter().add(face.getStepX() * .5, face.getStepY() * .5, face.getStepZ() * .5);
+        var hit = new BlockHitResult(faceCenter, face, clicked, false);
+        var result = stack.useOn(new UseOnContext(owner, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(result.consumesAction() && stack.isEmpty(), "Charge placement did not consume exactly one item");
+        return owner;
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

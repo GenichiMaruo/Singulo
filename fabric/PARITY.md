@@ -1551,14 +1551,20 @@ The next test slice removes the block at expiry and continues both phases in
 a separate test-only entity, matching the original handoff. The updated
 regression checks that the source has already gone before either wave erases
 terrain, and that the driver is gone after the final wave. This driver is not
-saved and does not run in normal gameplay; hosted revalidation is pending. The earlier
+saved and does not run in normal gameplay. [50539389243](https://github.com/GenichiMaruo/Singulo/actions/runs/50539389243)
+verified the handoff on initial load and reopen. The test profile now
+registers an actual BlockItem at the original ID; regressions place it
+with a Survival-mode player on a powered wall and a floor, consume one
+item, and run the existing fuse and terrain checks. This item is not
+obtainable in ordinary Survival and the original assembler recipe,
+remaining break/recovery rules and client assets are not connected yet. The earlier
 redstone, serialized reload, and inert expiry test passed in
 [50491387156](https://github.com/GenichiMaruo/Singulo/actions/runs/50491387156).
 A test-only sided item port now caps mass pellets at 64, rolls back uncommitted
 transfers, preserves named pellets, and restricts automation while armed or
 guarded as in the original. Its owner-setting and inventory regression passed
 on seed and reopen in [50503270284](https://github.com/GenichiMaruo/Singulo/actions/runs/50503270284).
-Player inventory access, the charge item and menu, visuals, warnings,
+Player access to the pellet inventory, the normal-play item and menu, visuals, warnings,
 entity effects, and Survival activation remain unported. This does not change thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the
