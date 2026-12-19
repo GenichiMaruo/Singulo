@@ -4173,7 +4173,7 @@
   "message.singulo.area_card.first": "1つ目の角を記録した（%s, %s, %s）。もう1つの角をシフト右クリック",
   "message.singulo.area_card.recorded": "範囲を記録した（%s×%s×%s）",
   "message.singulo.area_card.too_large": "範囲が大きすぎる（1辺 %sブロックまで）",
-  "message.singulo.arsenal_notice": "Singulo の公式アドオン「Singulo Arsenal」を公開しました。Singulo の素材から、物理現象を題材にした防具・武器・工具を作れます。%s",
+  "message.singulo.arsenal_notice": "追加の装備が欲しくなったら、公式アドオン「Singulo Arsenal」もあります。工業の進行には不要です。%s",
   "message.singulo.arsenal_notice.link": "[CurseForge で見る]",
   "message.singulo.artificial_sky_panel.black_hole": "ブラックホール",
   "message.singulo.artificial_sky_panel.dawn": "朝焼け",

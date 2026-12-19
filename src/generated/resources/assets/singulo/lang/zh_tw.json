@@ -4173,7 +4173,7 @@
   "message.singulo.area_card.first": "記錄了第一個角（%s, %s, %s）。潛行右鍵另一個角",
   "message.singulo.area_card.recorded": "記錄了範圍（%s×%s×%s）",
   "message.singulo.area_card.too_large": "範圍太大（每邊最多 %s 格）",
-  "message.singulo.arsenal_notice": "Singulo 官方附加模組「Singulo Arsenal」已發布：用 Singulo 的材料製作以物理現象為題材的防具、武器與工具。%s",
+  "message.singulo.arsenal_notice": "官方附加模組 Singulo Arsenal 提供更多武器、盔甲和工具。不安裝也能完成全部工業流程。%s",
   "message.singulo.arsenal_notice.link": "[在 CurseForge 查看]",
   "message.singulo.artificial_sky_panel.black_hole": "黑洞",
   "message.singulo.artificial_sky_panel.dawn": "朝霞",

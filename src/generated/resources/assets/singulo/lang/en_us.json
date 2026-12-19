@@ -4173,7 +4173,7 @@
   "message.singulo.area_card.first": "Recorded the first corner (%s, %s, %s). Sneak-use the other corner",
   "message.singulo.area_card.recorded": "Recorded the area (%s×%s×%s)",
   "message.singulo.area_card.too_large": "The area is too large (up to %s blocks per side)",
-  "message.singulo.arsenal_notice": "Singulo Arsenal, the official Singulo add-on, is out: armor, weapons and tools made from Singulo materials, each built around a physical phenomenon. %s",
+  "message.singulo.arsenal_notice": "Singulo Arsenal adds optional weapons, armor and tools. You can complete Singulo without it. %s",
   "message.singulo.arsenal_notice.link": "[View on CurseForge]",
   "message.singulo.artificial_sky_panel.black_hole": "Black Hole",
   "message.singulo.artificial_sky_panel.dawn": "Dawn",

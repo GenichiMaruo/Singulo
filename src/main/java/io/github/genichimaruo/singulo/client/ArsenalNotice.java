@@ -11,7 +11,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * 公式アドオン Singulo Arsenal の公開の告知。初めてワールドに入ったとき、少し待ってから（参加の知らせに埋もれないように）
+ * 公式アドオン Singulo Arsenal の公開の告知。熱電発電機の進捗を達成したあと、
  * チャットに1回だけ出す。CurseForge のページへのリンクを押せる。
  * <ul>
  *   <li>出したらクライアント設定 arsenalNotice を false にして保存する（次からは出さない。true に戻せばもう一度出る）。</li>
@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 final class ArsenalNotice {
     static final String MOD_ID = "singulo_arsenal";
     static final String URL = "https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal";
-    /** ワールドに入ってから出すまでの間（tick）。 */
+    /** 参加後の初回確認と進捗の再確認の間隔（tick）。 */
     private static final int DELAY = 60;
 
     /** 出すまでの残り tick（出さないなら −1）。 */
@@ -47,6 +47,10 @@ final class ArsenalNotice {
         }
         pending = -1;
         if (!shouldShow()) {
+            return;
+        }
+        if (!HandbookScreen.done("thermo")) {
+            pending = DELAY;
             return;
         }
         ClientConfig.ARSENAL_NOTICE.set(false);

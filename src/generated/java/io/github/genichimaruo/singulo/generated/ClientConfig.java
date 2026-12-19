@@ -86,7 +86,7 @@ public final class ClientConfig {
         SELECTOR_ROWS_ = b.defineInRange("selectorRows", 3, 2, 8);
         b.pop();
         b.push("notice");
-        b.comment("初めてワールドに入ったとき、公式アドオン Singulo Arsenal の公開をチャットで1回だけ知らせる（知らせると false になる。true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）", "範囲: true / false");
+        b.comment("熱電発電機の進捗を達成したあと、任意の公式アドオン Singulo Arsenal をチャットで1回だけ知らせる（知らせると false になる。true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）", "範囲: true / false");
         ARSENAL_NOTICE_ = b.define("arsenalNotice", true);
         b.pop();
         GRAVITATIONAL_LENSING = GRAVITATIONAL_LENSING_;
