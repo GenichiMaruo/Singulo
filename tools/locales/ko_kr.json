@@ -4224,8 +4224,8 @@
     "translation": "온도 차를 전력으로 바꾸는 소자."
   },
   "desc.singulo.thermoelectric_generator": {
-    "source": "Place it between something hot and something cold to generate power. Your first generator. Magma block + blue ice gives about 76 FE/t without melting.",
-    "translation": "뜨거운 것과 차가운 것 사이에 두면 전력을 만듭니다. 첫 발전기입니다. 마그마 블록＋푸른 얼음이면 녹지 않고 약 76 FE/t."
+    "source": "Place between a heat source and a coolant. In the Overworld, a lit campfire and a water source sustain 20 FE/t. Magma block and blue ice yield about 76 FE/t by default.",
+    "translation": "열원과 냉각재 사이에 놓습니다. 오버월드에서 켜진 모닥불과 수원은 20 FE/t, 마그마 블록과 푸른 얼음은 약 76 FE/t를 꾸준히 냅니다(기본값)."
   },
   "desc.singulo.tidal_draw_ring": {
     "source": "Forms the core drum and draw rings of the Tidal Spindle, narrowing the thread.",
@@ -11944,8 +11944,8 @@
     "translation": "1단계의 흐름"
   },
   "guide.singulo.stage1.machines.body": {
-    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.",
-    "translation": "소성로는 재료를 굽고 압축기는 판재를 만듭니다. 한 번 가공할 분량만 넣고 전력과 출력 칸을 확인하세요.\n물을 전기 분해할 때는 두 출력 탱크에 모두 여유가 있어야 합니다. 기체를 따로 모으려면 각각의 출력 면을 설정하세요."
+    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\nNo ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.",
+    "translation": "소성로는 재료를 굽고 압축기는 판재를 만듭니다. 한 번 가공할 분량만 넣고 전력과 출력 칸을 확인하세요.\n물을 전기 분해할 때는 두 출력 탱크에 모두 여유가 있어야 합니다. 기체를 따로 모으려면 각각의 출력 면을 설정하세요.\n근처에 얼음이 없으면 펠티에 냉각기에 물 1,000 mB와 60 FE/t를 10초간 공급하세요. 압축기로 얼음 4개를 꽁꽁 언 얼음 1개로, 다시 4개를 푸른 얼음 1개로 만듭니다."
   },
   "guide.singulo.stage1.machines.title": {
     "source": "Stage 1 machines",
@@ -11960,8 +11960,8 @@
     "translation": "첫 재료"
   },
   "guide.singulo.stage1.power.body": {
-    "source": "The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot (a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\nEach cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). See the next page for pairs that last.\nConnect machines with copper wire.",
-    "translation": "열전 발전기는 온도 차로 전력을 만듭니다(온도 차 1 K당 0.10 FE/t). 한쪽에는 뜨거운 것(마그마 블록, 켜진 모닥불이나 소성로), 다른 쪽에는 차가운 것(푸른 얼음, 꽁꽁 언 얼음)을 둡니다.\n차가운 블록은 견딜 수 있는 온도 차가 정해져 있어서, 넘으면 녹아 다른 블록으로 바뀝니다(물은 증발합니다). 녹지 않는 조합은 다음 페이지를 보세요.\n구리 전선으로 기계를 연결합니다."
+    "source": "In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\nRun a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\nCheck the generator for time left before the cold block changes. Heat still flows with a full battery.",
+    "translation": "오버월드에서 켜진 모닥불, 열전 발전기, 수원을 일렬로 놓고 물은 한 칸에 가두세요. 온도차를 200 K로 제한해 기본 20 FE/t를 유지합니다. 흐르는 물로는 발전할 수 없습니다.\n다른 면에 구리 전선 하나를 놓아 소성로를 연결하고 남은 세라믹을 구워 보세요. 소성로가 발전기에 직접 닿으면 가동 중에는 모닥불보다 우선되어 수원도 증발합니다.\n발전기에서 냉각재가 바뀔 때까지의 시간을 확인하세요. 완충 후에도 열은 전달됩니다."
   },
   "guide.singulo.stage1.power.title": {
     "source": "First power",
@@ -11976,8 +11976,8 @@
     "translation": "냉각탑에 쓸 강철 만들기"
   },
   "guide.singulo.stage1.thermal_pairs.body": {
-    "source": "Pairs whose cold block never melts (output of one generator):\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
-    "translation": "차가운 블록이 녹지 않는 조합(발전기 1대의 출력):\n- 마그마 블록＋푸른 얼음: 약 76 FE/t\n- 가동 중인 소성로＋푸른 얼음: 약 66 FE/t\n- 모닥불＋푸른 얼음: 약 56 FE/t\n- 모닥불＋꽁꽁 언 얼음: 약 55 FE/t\n용암 옆에서는 푸른 얼음도 약 40초 만에 꽁꽁 언 얼음이 된 뒤 계속 녹습니다. 모닥불 옆의 물·눈·얼음은 1분 안에 녹습니다.\n2단계 액체 질소는 100 mB당 약 25,000 FE가 듭니다. 높이 7인 냉각탑은 작동 중 약 1,786 FE/t를 쓰며, 전력이 부족하면 진행도를 유지하고 기다립니다. 처음에는 발전기 2~4대로 기계를 번갈아 돌리고 필요에 따라 발전량과 축전량을 늘리세요. 처음부터 정속 전력을 갖출 필요는 없습니다."
+    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
+    "translation": "차가운 블록이 녹지 않는 조합(발전기 1대의 출력):\n- 모닥불＋수원: 20 FE/t (오버월드)\n- 마그마 블록＋푸른 얼음: 약 76 FE/t\n- 가동 중인 소성로＋푸른 얼음: 약 66 FE/t\n- 모닥불＋푸른 얼음: 약 56 FE/t\n- 모닥불＋꽁꽁 언 얼음: 약 55 FE/t\n용암 옆에서는 푸른 얼음도 약 40초 만에 꽁꽁 언 얼음이 된 뒤 계속 녹습니다. 모닥불 옆의 눈·얼음은 1분 안에 녹습니다.\n2단계 액체 질소는 100 mB당 약 25,000 FE가 듭니다. 높이 7인 냉각탑은 작동 중 약 1,786 FE/t를 쓰며, 전력이 부족하면 진행도를 유지하고 기다립니다. 처음에는 발전기 2~4대로 기계를 번갈아 돌리고 필요에 따라 발전량과 축전량을 늘리세요. 처음부터 정속 전력을 갖출 필요는 없습니다."
   },
   "guide.singulo.stage1.thermal_pairs.title": {
     "source": "Pairs that last",

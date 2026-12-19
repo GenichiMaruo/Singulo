@@ -42,46 +42,42 @@ CHAPTERS = [
          '3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\n'
          'These three (steel, ceramic and circuits) go into almost every machine.'),
         ('power', '最初の電源',
-         '「熱電発電機」は、高温のブロックと低温のブロックに挟むと温度差で発電します（温度差1Kにつき0.10 FE/t）。'
-         'マグマブロック・燃えている焚き火や焼成炉を片側に、青氷や氷塊をもう片側に置きます。\n'
-         '低温のブロックには保てる温度差があり、超えると溶けて別のブロックに変わります（水は蒸発します）。'
-         '溶けない組み合わせは次のページを見てください。\n'
-         '電力は銅導線でつなぎます。長くつなぐと少しずつ損失があります。',
+         '通常世界で、火のついた焚き火・熱電発電機・水源を横一列に。水源は1マスの穴にためます。焚き火と水源なら温度差を200 Kに抑え、既定で20 FE/tを維持します。流水では発電できません。\n'
+         '別の面から銅導線を1本挟んで焼成炉につなぎ、余った未焼成セラミックを試しに焼きます。発電機に焼成炉が直接触れると、稼働時は高温の焼成炉が優先され、水源も蒸発します。\n'
+         '低温源が変化するまでの時間は発電機で確認できます。満充電でも熱は伝わります。',
          'First power',
-         'The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot '
-         '(a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\n'
-         'Each cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). '
-         'See the next page for pairs that last.\n'
-         'Connect machines with copper wire.'),
+         'In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\n'
+         'Run a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\n'
+         'Check the generator for time left before the cold block changes. Heat still flows with a full battery.'),
         ('thermal_pairs', '溶けない組み合わせ',
          '低温のブロックが溶けずに使い続けられる組み合わせ（発電機1台の出力）:\n'
          '・マグマブロック＋青氷: 約76 FE/t（いちばんおすすめ）\n'
          '・焼成炉（稼働中）＋青氷: 約66 FE/t\n'
          '・焚き火＋青氷: 約56 FE/t\n'
          '・焚き火＋氷塊: 約55 FE/t\n'
-         '溶岩は熱すぎて、青氷でも約40秒で氷塊に変わり、さらに溶けていきます。焚き火に水・雪・氷を合わせると、1分足らずで溶けます。\n'
-         '段階2の液体窒素は100 mBに約25,000 FE。高さ7の塔では稼働中に約1,786 '
-         'FE/tを使います。給電不足なら進捗を保って待つので、初期は2〜4台で装置を交互に動かし、必要に応じて発電機や蓄電を増やします。定速運転を最初から満たす必要はありません。',
+         '溶岩は熱すぎて、青氷でも約40秒で氷塊に変わり、さらに溶けていきます。焚き火に雪・氷を合わせると、1分足らずで溶けます。\n'
+         '段階2の液体窒素は100 mBに約25,000 FE。高さ7の塔では稼働中に約1,786 FE/tを使います。給電不足なら進捗を保って待つので、初期は2〜4台で装置を交互に動かし、必要に応じて発電機や蓄電を増やします。定速運転を最初から満たす必要はありません。',
          'Pairs that last',
          'Pairs whose cold block never melts (output of one generator):\n'
          '- Magma block + blue ice: about 76 FE/t (best)\n'
          '- Running kiln + blue ice: about 66 FE/t\n'
          '- Campfire + blue ice: about 56 FE/t\n'
          '- Campfire + packed ice: about 55 FE/t\n'
-         'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, '
-         'snow or ice melt them in under a minute.\n'
-         'Stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while '
-         'working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a '
-         'time. Add generation and storage as needed.'),
+         'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\n'
+         'Stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.'),
+         '・焚き火＋水源: 20 FE/t（通常世界）\n'
         ('machines', '段階1の装置',
          '焼成炉は焼く加工、圧縮機は板材の加工に使います。まず一回分だけ材料を入れ、電力と出力欄を確かめましょう。\n'
-         '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。',
+         '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。\n'
+         '氷が近くにないときは、ペルチェ冷却器に水1,000 mBと60 FE/tを10秒分供給します。圧縮機で氷4個を氷塊1個に、氷塊4個を青氷1個にできます。',
          'Stage 1 machines',
          'Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\n'
-         'When splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.'),
+         'When splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\n'
+         'No ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.'),
         ('steel', '冷却塔用の鋼鉄を作る',
          '鋼鉄4個に使う石炭は、鋼の素なら8個、酸素製鋼なら2個です。\n'
          '電解槽で水バケツ1杯分を分解し、酸素500 mBを焼成炉へ。もう一方の水素1,000 mBは別のタンクに取っておけます。',
+         '- Campfire + water source: 20 FE/t (Overworld)\n'
          'Make steel for the cooling tower',
          'Four steel ingots cost eight coal via Steel Blend or two with oxygen.\n'
          'Split a bucket of water and send the 500 mB of oxygen to the kiln. Store the remaining 1,000 mB of hydrogen in a separate tank.'),

@@ -124,9 +124,8 @@ DESC = {
     '圧縮ブロックLv1': ('質量モードの圧縮機で9単位の質量を固めたブロック。上位の圧縮ブロックと燃料の元。',
                     'Nine units of mass pressed together. The start of the compression chain.'),
     '質量ペレット': ('質量を固めた燃料。Pリアクターに投入して発電する。', 'Packed mass fuel for the P-Reactor.'),
-    '熱電発電機': ('熱いブロックと冷たいブロックに挟むと発電する。最初の電源。マグマブロック＋青氷なら溶けずに約76 FE/t。',
-              'Place it between something hot and something cold to generate power. Your first generator. '
-              'Magma block + blue ice gives about 76 FE/t without melting.'),
+    '熱電発電機': ('熱源と冷却材の間に置く。通常世界で焚き火と水源なら安定して20 FE/t、マグマブロックと青氷なら約76 FE/t（既定値）。',
+              'Place between a heat source and a coolant. In the Overworld, a lit campfire and a water source sustain 20 FE/t. Magma block and blue ice yield about 76 FE/t by default.'),
     '焼成炉': ('セラミックや基板を高温で焼く装置。酸素を送ると速くなる。', 'Fires ceramics and boards. Oxygen makes it hotter.'),
     '圧縮機': ('板を作る。質量モードでは何でも吸い込み、圧縮ブロックや質量ペレットに固める。'
             '画面のボタンでモードを切り替える。', 'Presses plates. In mass mode it turns any item into mass for compressed blocks and pellets.'),

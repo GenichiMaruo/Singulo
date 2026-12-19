@@ -4224,8 +4224,8 @@
     "translation": "将温差转化为电力的元件。"
   },
   "desc.singulo.thermoelectric_generator": {
-    "source": "Place it between something hot and something cold to generate power. Your first generator. Magma block + blue ice gives about 76 FE/t without melting.",
-    "translation": "将其放在热的东西和冷的东西之间即可发电。你的第一台发电机。岩浆块＋蓝冰不会融化，约 76 FE/t。"
+    "source": "Place between a heat source and a coolant. In the Overworld, a lit campfire and a water source sustain 20 FE/t. Magma block and blue ice yield about 76 FE/t by default.",
+    "translation": "放在热源与冷却物之间。在主世界，点燃的篝火与水源可稳定提供 20 FE/t，岩浆块与蓝冰约为 76 FE/t（默认值）。"
   },
   "desc.singulo.tidal_draw_ring": {
     "source": "Forms the core drum and draw rings of the Tidal Spindle, narrowing the thread.",
@@ -11944,8 +11944,8 @@
     "translation": "第 1 阶段的流程"
   },
   "guide.singulo.stage1.machines.body": {
-    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.",
-    "translation": "烧制炉用于烧制，压缩机可压制板材。先放入一批材料，检查电量和输出槽。\n电解水时，两只输出罐都要有空位。要分开收集气体，可在面设置中分别指定出口。"
+    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\nNo ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.",
+    "translation": "烧制炉用于烧制，压缩机可压制板材。先放入一批材料，检查电量和输出槽。\n电解水时，两只输出罐都要有空位。要分开收集气体，可在面设置中分别指定出口。\n附近没有冰时，向珀耳帖冷却器输入 1,000 mB 水，以 60 FE/t 供电 10 秒。用压缩机把 4 块冰压成 1 块浮冰，再把 4 块浮冰压成 1 块蓝冰。"
   },
   "guide.singulo.stage1.machines.title": {
     "source": "Stage 1 machines",
@@ -11960,8 +11960,8 @@
     "translation": "最初的材料"
   },
   "guide.singulo.stage1.power.body": {
-    "source": "The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot (a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\nEach cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). See the next page for pairs that last.\nConnect machines with copper wire.",
-    "translation": "热电发电机通过温差发电（每 1 K 温差 0.10 FE/t）：在一侧放热的东西（岩浆块、点燃的篝火或烧制炉），另一侧放冷的东西（蓝冰、浮冰）。\n每种冷方块能承受的温差有限，超过后会融化成别的方块（水会蒸发）。不会融化的组合见下一页。\n用铜导线连接机器。"
+    "source": "In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\nRun a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\nCheck the generator for time left before the cold block changes. Heat still flows with a full battery.",
+    "translation": "在主世界依次放置点燃的篝火、热电发电机和水源。把水围在一格内。温差限制为 200 K，默认稳定输出 20 FE/t。流动的水不能发电。\n从另一面用一根铜导线连接烧制炉，用剩下的未烧制陶瓷试机。若烧制炉紧贴发电机，运行时会优先用它的热量，水源也会蒸发。\n在发电机查看冷却物变化前的剩余时间。储能已满时仍会传热。"
   },
   "guide.singulo.stage1.power.title": {
     "source": "First power",
@@ -11976,8 +11976,8 @@
     "translation": "为冷却塔炼钢"
   },
   "guide.singulo.stage1.thermal_pairs.body": {
-    "source": "Pairs whose cold block never melts (output of one generator):\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
-    "translation": "冷方块可以一直使用而不融化的组合（每台发电机的输出）：\n- 岩浆块＋蓝冰：约 76 FE/t\n- 运转中的烧制炉＋蓝冰：约 66 FE/t\n- 篝火＋蓝冰：约 56 FE/t\n- 篝火＋浮冰：约 55 FE/t\n熔岩太热，即使蓝冰也会在约 40 秒内变成浮冰并继续融化；篝火搭配水、雪或冰，不到 1 分钟就会融化。\n第 2 阶段每 100 mB 液氮约需 25,000 FE。高度为 7 的冷却塔工作时约需 1,786 FE/t，电力不足时会保留进度等待。初期可先用 2–4 台发电机交替运行装置，再扩大发电和储能，不必一开始就满足全速供电。"
+    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
+    "translation": "冷方块可以一直使用而不融化的组合（每台发电机的输出）：\n- 篝火＋水源：20 FE/t（主世界）\n- 岩浆块＋蓝冰：约 76 FE/t\n- 运转中的烧制炉＋蓝冰：约 66 FE/t\n- 篝火＋蓝冰：约 56 FE/t\n- 篝火＋浮冰：约 55 FE/t\n熔岩太热，即使蓝冰也会在约 40 秒内变成浮冰并继续融化；篝火搭配雪或冰，不到 1 分钟就会融化。\n第 2 阶段每 100 mB 液氮约需 25,000 FE。高度为 7 的冷却塔工作时约需 1,786 FE/t，电力不足时会保留进度等待。初期可先用 2–4 台发电机交替运行装置，再扩大发电和储能，不必一开始就满足全速供电。"
   },
   "guide.singulo.stage1.thermal_pairs.title": {
     "source": "Pairs that last",
