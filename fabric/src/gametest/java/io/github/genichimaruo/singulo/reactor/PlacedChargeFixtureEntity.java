@@ -27,19 +27,9 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
     private final Pellets pellets = new Pellets();
     private UUID owner;
     private Set<BlockPos> terrainCells = Set.of();
-    private PlacedChargeTerrain.Phase phase;
-    private PlacedChargeTerrain.TerrainScan scan;
-    private PlacedChargeTerrain.Wave wave;
-
     void confineTerrainTo(Set<BlockPos> cells) {
-        if (fuse != IDLE || phase != null) throw new IllegalStateException("Charge already armed");
-        terrainCells = Set.copyOf(cells);
-    }
-
-    private void resetTerrain() {
-        phase = null;
-        scan = null;
-        wave = null;
+        if (fuse != IDLE) throw new IllegalStateException("Charge already armed");
+        terrainCells = cells.stream().map(BlockPos::immutable).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     PlacedChargeFixtureEntity(BlockPos pos, BlockState state) {
@@ -144,7 +134,6 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
 
     private void changeFuse(int next) {
         fuse = next;
-        if (next == IDLE) resetTerrain();
         setChanged();
         level.setBlock(worldPosition, getBlockState().setValue(PlacedChargeFixtureBlock.LIT, next != IDLE), Block.UPDATE_ALL);
     }
@@ -154,34 +143,16 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
             charge.fuse--;
             charge.setChanged();
         } else if (charge.fuse == 0 && !charge.terrainCells.isEmpty() && level instanceof ServerLevel server) {
-            charge.advanceTerrain(server);
+            charge.handoffTerrain(server);
         }
     }
 
-    private void advanceTerrain(ServerLevel server) {
-        if (phase == null) phase = PlacedChargeTerrain.Phase.SWALLOW;
-        int count = (int) pellets.getAmount();
-        long deadline = System.nanoTime() + 1_000_000L;
-        if (wave == null) {
-            if (scan == null) scan = new PlacedChargeTerrain.TerrainScan(server, worldPosition.getCenter(), count,
-                    phase, pos -> !pos.equals(worldPosition) && terrainCells.contains(pos));
-            if (!scan.advance(256, deadline)) return;
-            // Only copy fixture positions; no final whole-plan allocation in the ticking path.
-            wave = new PlacedChargeTerrain.Wave(server, scan.result(), count, phase);
-            scan = null;
-            return;
-        }
-        if (!wave.advance(pos -> !pos.equals(worldPosition) && terrainCells.contains(pos), deadline)) return;
-        wave = null;
-        if (phase == PlacedChargeTerrain.Phase.SWALLOW) {
-            phase = PlacedChargeTerrain.Phase.FINAL_WAVE;
-        } else {
-            // The test block is the scheduler; production removes the source on expiry and
-            // lets the black-hole entity drive the waves. That entity is not registered here.
-            server.removeBlock(worldPosition, false);
-            terrainCells = Set.of();
-            resetTerrain();
-        }
+    private void handoffTerrain(ServerLevel level) {
+        var driver = new PlacedChargeTerrainDriver(PlacedChargeGameTestRegistration.DRIVER, level);
+        driver.configure(worldPosition, (int) pellets.getAmount(), terrainCells);
+        // Only turn over terrain work once both the entity and block removal succeed.
+        if (!level.addFreshEntity(driver)) return;
+        if (!level.removeBlock(worldPosition, false)) driver.discard();
     }
 
     @Override

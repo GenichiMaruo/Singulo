@@ -33,7 +33,7 @@ with zipfile.ZipFile(path) as jar:
     require("singulo.charge.gametest.mixins.json" not in names and not any(
         name.endswith(("/PlacedChargeTerrain.class", "/PlacedChargeDropMixin.class",
                        "/PlacedChargeFixtureBlock.class", "/PlacedChargeFixtureEntity.class",
-                       "/PlacedChargeGameTestRegistration.class"))
+                       "/PlacedChargeGameTestRegistration.class", "/PlacedChargeTerrainDriver.class"))
         or "/PlacedChargeTerrain$" in name or "/PlacedChargeFixtureBlock$" in name or "/PlacedChargeFixtureEntity$" in name for name in names),
         "Isolated placed-charge terrain and drop suppression must stay out of the mod jar")
     require(not any(name.endswith(("/CameraTransportGameTestRegistration.class", "/CameraNetwork.class",

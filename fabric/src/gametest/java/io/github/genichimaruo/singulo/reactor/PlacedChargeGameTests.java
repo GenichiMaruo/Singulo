@@ -152,13 +152,22 @@ public final class PlacedChargeGameTests implements FabricGameTest {
         charge.onSignal(true);
         helper.assertTrue(level.getBlockState(helper.absolutePos(near)).is(Blocks.STONE),
                 "Arming synchronously erased terrain");
+        var driverBounds = new AABB(origin);
         helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(level.isEmptyBlock(origin), "Expired block did not turn terrain work over");
+            helper.assertTrue(level.getEntitiesOfClass(PlacedChargeTerrainDriver.class, driverBounds).size() == 1,
+                    "Exactly one terrain driver must be created when the block expires");
+            helper.assertTrue(level.getBlockState(helper.absolutePos(near)).is(Blocks.STONE)
+                    && level.getBlockState(helper.absolutePos(far)).is(Blocks.STONE),
+                    "Handoff must not erase either wave's terrain immediately");
+        }).thenWaitUntil(() -> {
             helper.assertTrue(level.isEmptyBlock(helper.absolutePos(near)), "Swallow phase did not reach nearby terrain");
             helper.assertTrue(level.getBlockState(helper.absolutePos(far)).is(Blocks.STONE),
                     "Final wave ran before the swallow phase completed");
         }).thenWaitUntil(() -> {
-            helper.assertTrue(level.isEmptyBlock(origin) && level.isEmptyBlock(helper.absolutePos(far)),
-                    "The final wave did not complete and remove the fixture");
+            helper.assertTrue(level.isEmptyBlock(helper.absolutePos(far)), "The final wave did not clear far terrain");
+            helper.assertTrue(level.getEntitiesOfClass(PlacedChargeTerrainDriver.class, driverBounds).isEmpty(),
+                    "The terrain driver survived completion");
             helper.assertTrue(level.getBlockState(helper.absolutePos(outside)).is(Blocks.STONE)
                     && level.getBlockState(helper.absolutePos(protectedCell)).is(Blocks.BEDROCK),
                     "The ticking path escaped the fixture scope or removed bedrock");

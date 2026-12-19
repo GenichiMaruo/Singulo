@@ -1545,10 +1545,13 @@ without arming, starts on a later rising edge, and retains the original
 `seconds`, `fuse`, `powered` and `owner` keys. Zero remains inert by default.
 An opt-in fixture can now drive the bounded swallow and final waves in
 sequence from the fuse tick, with an explicit allowlist and rechecked
-protections. The test block is the scheduler and is removed at the end; the
-original removes it at expiry and uses a separate entity. This temporary
-scheduler does not persist after reload or run in normal gameplay. The
-end-to-end terrain regression is pending hosted verification. The earlier
+protections. The block-owned prototype passed the end-to-end terrain
+regression in [50527890979](https://github.com/GenichiMaruo/Singulo/actions/runs/50527890979).
+The next test slice removes the block at expiry and continues both phases in
+a separate test-only entity, matching the original handoff. The updated
+regression checks that the source has already gone before either wave erases
+terrain, and that the driver is gone after the final wave. This driver is not
+saved and does not run in normal gameplay; hosted revalidation is pending. The earlier
 redstone, serialized reload, and inert expiry test passed in
 [50491387156](https://github.com/GenichiMaruo/Singulo/actions/runs/50491387156).
 A test-only sided item port now caps mass pellets at 64, rolls back uncommitted
