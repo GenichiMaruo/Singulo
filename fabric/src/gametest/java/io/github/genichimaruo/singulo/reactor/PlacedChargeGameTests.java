@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.reactor;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import java.util.HashSet;
+import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -128,6 +129,40 @@ public final class PlacedChargeGameTests implements FabricGameTest {
                 });
             });
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 160)
+    public void placedChargeTickerRunsScopedTerrainPhases(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var source = new BlockPos(0, 2, 2);
+        var near = new BlockPos(2, 2, 2);
+        var far = new BlockPos(5, 2, 2);
+        var outside = new BlockPos(3, 2, 3);
+        var protectedCell = new BlockPos(3, 2, 2);
+        var origin = helper.absolutePos(source);
+        var block = PlacedChargeGameTestRegistration.BLOCK;
+        helper.setBlock(source, block);
+        helper.setBlock(near, Blocks.STONE);
+        helper.setBlock(far, Blocks.STONE);
+        helper.setBlock(outside, Blocks.STONE);
+        helper.setBlock(protectedCell, Blocks.BEDROCK);
+        var charge = (PlacedChargeFixtureEntity) level.getBlockEntity(origin);
+        charge.confineTerrainTo(Set.of(helper.absolutePos(near), helper.absolutePos(far), helper.absolutePos(protectedCell)));
+        charge.setSeconds(0);
+        charge.onSignal(true);
+        helper.assertTrue(level.getBlockState(helper.absolutePos(near)).is(Blocks.STONE),
+                "Arming synchronously erased terrain");
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(level.isEmptyBlock(helper.absolutePos(near)), "Swallow phase did not reach nearby terrain");
+            helper.assertTrue(level.getBlockState(helper.absolutePos(far)).is(Blocks.STONE),
+                    "Final wave ran before the swallow phase completed");
+        }).thenWaitUntil(() -> {
+            helper.assertTrue(level.isEmptyBlock(origin) && level.isEmptyBlock(helper.absolutePos(far)),
+                    "The final wave did not complete and remove the fixture");
+            helper.assertTrue(level.getBlockState(helper.absolutePos(outside)).is(Blocks.STONE)
+                    && level.getBlockState(helper.absolutePos(protectedCell)).is(Blocks.BEDROCK),
+                    "The ticking path escaped the fixture scope or removed bedrock");
+        }).thenSucceed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

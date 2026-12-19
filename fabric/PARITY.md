@@ -1536,15 +1536,19 @@ nearest-first, resumed protection, and repeat-call checks passed in
 The loaded-only scan now resumes across bounded batches of cells or skipped
 chunks and rechecks that each chunk is loaded when resuming. It preserves
 nearest-first shell ordering; scanning does not modify the world. The
-sliced/unsliced equivalence and deadline checks are pending hosted verification.
-Flattening the finished plan and wiring both phases to the armed block remain
-separate from this scan.
+sliced/unsliced equivalence and deadline checks passed in
+[50515594086](https://github.com/GenichiMaruo/Singulo/actions/runs/50515594086).
 
 A second isolated slice registers the original block/entity ID and attachment
 geometry with a server-side fuse tick. It captures the placement signal
 without arming, starts on a later rising edge, and retains the original
-`seconds`, `fuse`, `powered` and `owner` keys. Zero is intentionally inert:
-neither the terrain wave nor entity effects are connected to it. The new
+`seconds`, `fuse`, `powered` and `owner` keys. Zero remains inert by default.
+An opt-in fixture can now drive the bounded swallow and final waves in
+sequence from the fuse tick, with an explicit allowlist and rechecked
+protections. The test block is the scheduler and is removed at the end; the
+original removes it at expiry and uses a separate entity. This temporary
+scheduler does not persist after reload or run in normal gameplay. The
+end-to-end terrain regression is pending hosted verification. The earlier
 redstone, serialized reload, and inert expiry test passed in
 [50491387156](https://github.com/GenichiMaruo/Singulo/actions/runs/50491387156).
 A test-only sided item port now caps mass pellets at 64, rolls back uncommitted

@@ -62,6 +62,7 @@ public final class PlacedChargeTerrain {
         private final ServerLevel level;
         private final Vec3 center;
         private final double radius;
+        private final Predicate<BlockPos> scanScope;
         private final BlockPos min;
         private final BlockPos max;
         private final List<List<BlockPos>> shells = new ArrayList<>();
@@ -72,6 +73,11 @@ public final class PlacedChargeTerrain {
         private List<BlockPos> result;
 
         TerrainScan(ServerLevel level, Vec3 center, int pellets, Phase phase) {
+            this(level, center, pellets, phase, pos -> true);
+        }
+
+        TerrainScan(ServerLevel level, Vec3 center, int pellets, Phase phase, Predicate<BlockPos> scanScope) {
+            this.scanScope = scanScope;
             this.level = level;
             this.center = center;
             radius = phase == Phase.SWALLOW ? ChargeYield.swallowRadius(pellets) : ChargeYield.blastRadius(pellets);
@@ -107,7 +113,7 @@ public final class PlacedChargeTerrain {
                 }
                 BlockPos pos = cells.next();
                 budget--;
-                double distance = effectiveDistance(pos, center);
+                double distance = scanScope.test(pos) ? effectiveDistance(pos, center) : Double.POSITIVE_INFINITY;
                 if (distance <= radius) {
                     var state = chunk.getBlockState(pos);
                     if (!state.isAir() && state.getDestroySpeed(level, pos) >= 0 && !PressureHullBlock.isSealed(state))

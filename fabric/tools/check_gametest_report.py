@@ -7,6 +7,7 @@ results = list(report.iter("testcase"))
 expected = {
     "placedchargereservespelletsandownersettings",
     "placedchargerisingedgeandsavedfuse",
+    "placedchargetickerrunsscopedterrainphases",
     "placedchargeerasesfilledstoragewithoutdroppingcontents",
     "placedchargewaveresumesandrecheckspermission",
     "placedchargeseparatesphasesandrechecksterrainbeforeerasing",

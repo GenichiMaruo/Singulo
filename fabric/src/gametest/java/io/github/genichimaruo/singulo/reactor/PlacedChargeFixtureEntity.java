@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.reactor;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage;
@@ -18,13 +19,28 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** A real ticking fuse in the test mod. Zero is deliberately inert until the complete detonation path is ported. */
+/** A real ticking fuse in the test mod; terrain work requires an explicit fixture scope. */
 final class PlacedChargeFixtureEntity extends BlockEntity {
     static final int DEFAULT_SECONDS = 10, MAX_SECONDS = 300, IDLE = -1;
     private int seconds = DEFAULT_SECONDS, fuse = IDLE;
     private boolean powered, silent, guarded;
     private final Pellets pellets = new Pellets();
     private UUID owner;
+    private Set<BlockPos> terrainCells = Set.of();
+    private PlacedChargeTerrain.Phase phase;
+    private PlacedChargeTerrain.TerrainScan scan;
+    private PlacedChargeTerrain.Wave wave;
+
+    void confineTerrainTo(Set<BlockPos> cells) {
+        if (fuse != IDLE || phase != null) throw new IllegalStateException("Charge already armed");
+        terrainCells = Set.copyOf(cells);
+    }
+
+    private void resetTerrain() {
+        phase = null;
+        scan = null;
+        wave = null;
+    }
 
     PlacedChargeFixtureEntity(BlockPos pos, BlockState state) {
         super(PlacedChargeGameTestRegistration.TYPE, pos, state);
@@ -128,6 +144,7 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
 
     private void changeFuse(int next) {
         fuse = next;
+        if (next == IDLE) resetTerrain();
         setChanged();
         level.setBlock(worldPosition, getBlockState().setValue(PlacedChargeFixtureBlock.LIT, next != IDLE), Block.UPDATE_ALL);
     }
@@ -136,6 +153,34 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
         if (charge.fuse > 0) {
             charge.fuse--;
             charge.setChanged();
+        } else if (charge.fuse == 0 && !charge.terrainCells.isEmpty() && level instanceof ServerLevel server) {
+            charge.advanceTerrain(server);
+        }
+    }
+
+    private void advanceTerrain(ServerLevel server) {
+        if (phase == null) phase = PlacedChargeTerrain.Phase.SWALLOW;
+        int count = (int) pellets.getAmount();
+        long deadline = System.nanoTime() + 1_000_000L;
+        if (wave == null) {
+            if (scan == null) scan = new PlacedChargeTerrain.TerrainScan(server, worldPosition.getCenter(), count,
+                    phase, pos -> !pos.equals(worldPosition) && terrainCells.contains(pos));
+            if (!scan.advance(256, deadline)) return;
+            // Only copy fixture positions; no final whole-plan allocation in the ticking path.
+            wave = new PlacedChargeTerrain.Wave(server, scan.result(), count, phase);
+            scan = null;
+            return;
+        }
+        if (!wave.advance(pos -> !pos.equals(worldPosition) && terrainCells.contains(pos), deadline)) return;
+        wave = null;
+        if (phase == PlacedChargeTerrain.Phase.SWALLOW) {
+            phase = PlacedChargeTerrain.Phase.FINAL_WAVE;
+        } else {
+            // The test block is the scheduler; production removes the source on expiry and
+            // lets the black-hole entity drive the waves. That entity is not registered here.
+            server.removeBlock(worldPosition, false);
+            terrainCells = Set.of();
+            resetTerrain();
         }
     }
 
