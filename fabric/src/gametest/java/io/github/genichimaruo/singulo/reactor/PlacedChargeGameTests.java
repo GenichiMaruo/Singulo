@@ -8,11 +8,67 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 
 public final class PlacedChargeGameTests implements FabricGameTest {
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargeRisingEdgeAndSavedFuse(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rel = new BlockPos(3, 2, 3);
+        var pos = helper.absolutePos(rel);
+        var power = rel.west();
+        var block = PlacedChargeGameTestRegistration.BLOCK;
+        var placer = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+        helper.setBlock(rel, block);
+        block.setPlacedBy(level, pos, level.getBlockState(pos), placer, ItemStack.EMPTY);
+        var charge = (PlacedChargeFixtureEntity) level.getBlockEntity(pos);
+        var initial = charge.saveWithoutMetadata(level.registryAccess());
+        helper.assertTrue(initial.getBoolean("powered") && initial.getInt("seconds") == 10
+                && initial.getUUID("owner").equals(placer.getUUID())
+                && charge.fuse() == -1 && !level.getBlockState(pos).getValue(PlacedChargeFixtureBlock.LIT),
+                "Placement next to power did not save the owner and remain idle");
+
+        charge.setSeconds(1);
+        helper.setBlock(power, Blocks.AIR);
+        helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+        helper.assertTrue(charge.fuse() == 20 && level.getBlockState(pos).getValue(PlacedChargeFixtureBlock.LIT),
+                "A fresh power edge did not begin the one-second countdown");
+        charge.setSeconds(300);
+        helper.runAfterDelay(4, () -> {
+            var saved = charge.saveWithoutMetadata(level.registryAccess());
+            int remaining = saved.getInt("fuse");
+            helper.assertTrue(remaining > 0 && remaining < 20 && saved.getInt("seconds") == 1,
+                    "The actual ticker did not advance or an armed setting changed");
+            var restored = new PlacedChargeFixtureEntity(pos, level.getBlockState(pos));
+            restored.loadWithComponents(saved, level.registryAccess());
+            level.removeBlockEntity(pos);
+            level.setBlockEntity(restored);
+            helper.assertTrue(restored.fuse() == remaining, "Reload reset the fuse");
+            helper.runAfterDelay(3, () -> {
+                helper.assertTrue(restored.fuse() > 0 && restored.fuse() < remaining,
+                        "Reloaded block entity did not keep ticking");
+                restored.disarm();
+                level.updateNeighborsAt(helper.absolutePos(power), Blocks.REDSTONE_BLOCK);
+                helper.assertTrue(restored.fuse() == -1 && !level.getBlockState(pos).getValue(PlacedChargeFixtureBlock.LIT),
+                        "Disarming while powered caused an immediate rearm");
+
+                restored.setSeconds(0);
+                helper.setBlock(power, Blocks.AIR);
+                helper.setBlock(power, Blocks.REDSTONE_BLOCK);
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(restored.fuse() == 0 && level.getBlockState(pos).is(block)
+                            && level.getBlockState(helper.absolutePos(power)).is(Blocks.REDSTONE_BLOCK),
+                            "The isolated fuse must stop at zero without any terrain effect");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void placedChargeErasesFilledStorageWithoutDroppingContents(GameTestHelper helper) {
         var level = helper.getLevel();

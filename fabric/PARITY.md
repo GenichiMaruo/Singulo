@@ -1528,12 +1528,20 @@ unloaded terrain is not generated. Adjacent fragile blocks are conservatively
 preserved pending the original support-chain port. The protection callback is
 not yet wired to third-party explosion/claim integrations.
 
-The terrain removal code and its drop hook load only in the GameTest mod. An actual placed block, arming, entity behavior, live tick wiring, visuals,
-and enabling the feature in Survival remain unported. The isolated wave
-now advances by a bounded batch using the original phase lengths, pauses
-on a deadline and rechecks each cell when it resumes. Runtime verification
-of the new wave test is pending. This does not change
-thrown charges or Penrose behavior.
+The terrain removal code and its drop hook load only in the GameTest mod.
+The isolated wave advances by a bounded batch using the original phase
+lengths, pauses on a deadline, and rechecks each cell when it resumes. The
+nearest-first, resumed protection, and repeat-call checks passed in
+[50484462391](https://github.com/GenichiMaruo/Singulo/actions/runs/50484462391).
+
+A second isolated slice registers the original block/entity ID and attachment
+geometry with a server-side fuse tick. It captures the placement signal
+without arming, starts on a later rising edge, and retains the original
+`seconds`, `fuse`, `powered` and `owner` keys. Zero is intentionally inert:
+neither the terrain wave nor entity effects are connected to it. The new
+redstone, serialized reload and inert expiry test is pending. The item,
+pellets, menu, visuals, warnings, entity effects, and Survival activation
+remain unported. This does not change thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the
 existing owner cargo recovery on block replacement, without recovering pending
