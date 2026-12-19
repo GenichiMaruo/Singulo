@@ -39,12 +39,16 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             h.assertTrue(!world.getBlockState(p).getValue(CosmicMuonCollector.LIT)
                 && collector.saveWithoutMetadata(world.registryAccess()).getDouble("progress") == 0, "Covered collector must not tick");
             world.setBlockAndUpdate(p.above(2), Blocks.AIR.defaultBlockState());
-        }).thenIdle(600).thenExecute(() -> {
+        }).thenWaitUntil(() -> h.assertTrue(CosmicMuonCollector.rateAt(world, p) == 1.0,
+                "Removing the roof must restore full sky exposure before timing collection"))
+          .thenIdle(600).thenExecute(() -> {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
             var state = collector.saveWithoutMetadata(world.registryAccess());
             h.assertTrue(world.getBlockState(p).getValue(CosmicMuonCollector.LIT)
                     && collector.isEmpty() && Math.abs(state.getDouble("progress") - 0.5) < 0.05,
-                    "Original collection rate before first bundle");
+                    "Original collection rate before first bundle; progress=" + state.getDouble("progress")
+                            + ", rate=" + CosmicMuonCollector.rateAt(world, p)
+                            + ", output=" + collector.getItem(0));
             world.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
             world.setBlockAndUpdate(p, block);
             world.getBlockEntity(p).loadWithComponents(state, world.registryAccess());

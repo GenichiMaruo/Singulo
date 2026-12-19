@@ -50,8 +50,16 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
             }
         });
         h.startSequence().thenWaitUntil(()->{
-            for(int x=0;x<4;x++)h.assertTrue(((VoidCollector)end.getBlockEntity(source.east(x))).getItem(0).is(VoidCollector.DUST),
-                    "Waiting for authentic End Void Dust, with no fabricated progress or dust stack");
+            for (int x = 0; x < 4; x++) {
+                var at = source.east(x);
+                var collector = end.getBlockEntity(at);
+                h.assertTrue(collector instanceof VoidCollector, "End collector is unavailable at " + at);
+                var dustCollector = (VoidCollector) collector;
+                h.assertTrue(dustCollector.getItem(0).is(VoidCollector.DUST),
+                        "Waiting for authentic End Void Dust at " + at
+                                + "; over void=" + VoidCollector.overVoid(end, at)
+                                + ", progress=" + dustCollector.saveWithoutMetadata(end.registryAccess()).getDouble("progress"));
+            }
         }).thenExecute(()->{
             int dust=0;
             for(int i=0;i<21;i++){
