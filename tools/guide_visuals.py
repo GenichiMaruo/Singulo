@@ -287,7 +287,6 @@ PAGE_DISCOVERIES = {
 }
 
 
-def visuals_for(chapters):
 SEARCH_ITEMS = {
     'androids.work': ['android_backpack_upgrade', 'android_reinforced_backpack_upgrade', 'android_large_backpack_upgrade'],
     'stage1.materials': ['steel_blend', 'basic_frame', 'basic_circuit', 'white_ceramic_composite'],
@@ -302,6 +301,7 @@ PAGE_DISCOVERIES.update(process_handbook.PAGE_DISCOVERIES)
 PAGE_DISCOVERIES.update(ruin_handbook.PAGE_DISCOVERIES)
 
 
+def visuals_for(chapters):
     pages = {f'{cid}.{p[0]}' for cid, _, _, _, entries in chapters for p in entries}
     if pages != TOPIC_ICONS.keys():
         raise ValueError(f'Handbook topics and icons differ: {pages ^ TOPIC_ICONS.keys()}')

@@ -11720,8 +11720,8 @@
     "translation": "初次接线与配管"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.",
-    "translation": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 H 可从已开放的页面查找说明，也可以搜索机器或操作名称。"
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 H 可从已开放的页面查找说明，也可以搜索机器或操作名称。\n在工作台或箱子的槽位上也可按 H 查询。按 Esc 回到原界面。"
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",

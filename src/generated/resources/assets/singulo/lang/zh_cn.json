@@ -3098,7 +3098,7 @@
   "guide.singulo.intro": "入门",
   "guide.singulo.intro.basics.body": "用铜导线连接发电机和加工设备，液体与气体则用流体管道输送。\n若没有流动，在两端的面设置中确认发送面允许输出，接收面允许输入。",
   "guide.singulo.intro.basics.title": "初次接线与配管",
-  "guide.singulo.intro.howto.body": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 H 可从已开放的页面查找说明，也可以搜索机器或操作名称。",
+  "guide.singulo.intro.howto.body": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 H 可从已开放的页面查找说明，也可以搜索机器或操作名称。\n在工作台或箱子的槽位上也可按 H 查询。按 Esc 回到原界面。",
   "guide.singulo.intro.howto.title": "使用本书",
   "guide.singulo.intro.units.body": "FE 表示能量，FE/t 表示每游戏刻的能量，正常每秒 20 刻。k、M、G、T 每升一级乘以 1,000。一桶为 1,000 mB。\n烧制炉烧一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。发电量为 20 FE/t 时至少需要 100 刻（5 秒）。\n机器反复启停时，检查储能是否在下降、导线是否达到上限。先一次运行一台机器。",
   "guide.singulo.intro.units.title": "读懂电表与储罐",

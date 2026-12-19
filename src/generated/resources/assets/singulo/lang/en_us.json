@@ -3098,7 +3098,7 @@
   "guide.singulo.intro": "Getting Started",
   "guide.singulo.intro.basics.body": "Connect the generator and machine with copper wire. Use fluid pipes for liquids and gases.\nIf nothing moves, check Sides on both machines. Set the sending face to output and the receiving face to input.",
   "guide.singulo.intro.basics.title": "Wiring and piping",
-  "guide.singulo.intro.howto.body": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.",
+  "guide.singulo.intro.howto.body": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.",
   "guide.singulo.intro.howto.title": "Using this book",
   "guide.singulo.intro.units.body": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in the kiln costs 40 FE/t × 50 ticks = 2,000 FE. A 20 FE/t generator needs at least 100 ticks (5 seconds) to supply that much.\nIf a machine starts and stalls, check whether storage is draining and whether the cable can carry enough power. Try one machine at a time.",
   "guide.singulo.intro.units.title": "Reading gauges and tanks",

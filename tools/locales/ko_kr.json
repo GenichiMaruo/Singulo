@@ -11720,8 +11720,8 @@
     "translation": "첫 배선과 배관"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.",
-    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 H를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다."
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 H를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다.\n제작대나 상자의 칸에서도 H로 찾아볼 수 있습니다. Esc를 누르면 원래 화면으로 돌아갑니다."
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",

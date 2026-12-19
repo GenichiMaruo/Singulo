@@ -13,7 +13,8 @@ CHAPTERS = [
          'Try turning a difference in temperature into power. When a machine gives you trouble, open this book. More topics appear as you gain experience.'),
         ('howto', 'このハンドブックの使い方',
          '左で章を選び、アイコンを押すと解説が開きます。右上は章の目次です。図の素材にカーソルを合わせると名前が出ます。\n'
-         '持ち物にカーソルを合わせて H キーを押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。',
+         '持ち物にカーソルを合わせて H キーを押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。\n'
+         '作業台やチェストの中でもHで調べられます。Escで元の画面に戻ります。',
          'Using this book',
          'Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\n'
          'Hover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\n'
@@ -40,7 +41,6 @@ CHAPTERS = [
          'Stage 1 at a glance',
          'Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\n'
          'Oxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.'),
-        ('materials', '最初の素材',
         ('supplies', '初めの工房の買い物リスト',
          '熱電発電機1台、焼成炉1台、銅導線8本を作る目安です。溶鉱炉1台とかまどを用意します。\n'
          '鉄16、銅13（どちらもインゴット）、レッドストーン8、石炭16、粘土玉18、火打石9、砂9、骨粉9。燃料に別途石炭4個、電源用に焚き火と水バケツも用意します。\n'
@@ -49,6 +49,7 @@ CHAPTERS = [
          'For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\n'
          'Gather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\n'
          'Use 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.'),
+        ('materials', '最初の素材',
          '1. 鉄と石炭で「鋼の素」を作り、溶鉱炉で鋼鉄インゴットにする。\n'
          '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
          '3. セラミック・レッドストーン・銅で「基礎回路」、鋼鉄とセラミックで「基礎フレーム」を作る。\n'
@@ -68,8 +69,8 @@ CHAPTERS = [
          'Check the generator for time left before the cold block changes. Heat still flows with a full battery.'),
         ('thermal_pairs', '溶けない組み合わせ',
          '低温のブロックが溶けずに使い続けられる組み合わせ（発電機1台の出力）:\n'
-         '・マグマブロック＋青氷: 約76 FE/t（いちばんおすすめ）\n'
          '・焚き火＋水源: 20 FE/t（通常世界）\n'
+         '・マグマブロック＋青氷: 約76 FE/t（いちばんおすすめ）\n'
          '・焼成炉（稼働中）＋青氷: 約66 FE/t\n'
          '・焚き火＋青氷: 約56 FE/t\n'
          '・焚き火＋氷塊: 約55 FE/t\n'
@@ -77,8 +78,8 @@ CHAPTERS = [
          '段階2の液体窒素は100 mBに約25,000 FE。高さ7の塔では稼働中に約1,786 FE/tを使います。給電不足なら進捗を保って待つので、初期は2〜4台で装置を交互に動かし、必要に応じて発電機や蓄電を増やします。定速運転を最初から満たす必要はありません。',
          'Pairs that last',
          'Pairs whose cold block never melts (output of one generator):\n'
-         '- Magma block + blue ice: about 76 FE/t (best)\n'
          '- Campfire + water source: 20 FE/t (Overworld)\n'
+         '- Magma block + blue ice: about 76 FE/t (best)\n'
          '- Running kiln + blue ice: about 66 FE/t\n'
          '- Campfire + blue ice: about 56 FE/t\n'
          '- Campfire + packed ice: about 55 FE/t\n'

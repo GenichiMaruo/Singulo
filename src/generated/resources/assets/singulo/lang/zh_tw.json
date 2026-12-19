@@ -3098,7 +3098,7 @@
   "guide.singulo.intro": "入門",
   "guide.singulo.intro.basics.body": "用銅導線連接發電機和加工設備，液體與氣體則用流體管道輸送。\n若沒有流動，在兩端的面設定中確認發送面允許輸出，接收面允許輸入。",
   "guide.singulo.intro.basics.title": "初次接線與配管",
-  "guide.singulo.intro.howto.body": "先選章節，再點圖示。右上角可開啟目錄。將游標移到圖中的材料上可查看名稱。\n指向物品按 H 可從已開放的頁面查找說明，也可以搜尋機器或操作名稱。",
+  "guide.singulo.intro.howto.body": "先選章節，再點圖示。右上角可開啟目錄。將游標移到圖中的材料上可查看名稱。\n指向物品按 H 可從已開放的頁面查找說明，也可以搜尋機器或操作名稱。\n在工作台或箱子的欄位上也可按 H 查詢。按 Esc 回到原畫面。",
   "guide.singulo.intro.howto.title": "本手冊的使用方式",
   "guide.singulo.intro.units.body": "FE 表示能量，FE/t 表示每遊戲刻的能量，正常每秒 20 刻。k、M、G、T 每升一級乘以 1,000。一桶為 1,000 mB。\n燒製爐燒一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。發電量為 20 FE/t 時至少需要 100 刻（5 秒）。\n機器反覆啟停時，檢查儲能是否在下降、導線是否達到上限。先一次運轉一台機器。",
   "guide.singulo.intro.units.title": "讀懂電表與儲槽",
