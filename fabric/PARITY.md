@@ -1528,8 +1528,11 @@ unloaded terrain is not generated. Adjacent fragile blocks are conservatively
 preserved pending the original support-chain port. The protection callback is
 not yet wired to third-party explosion/claim integrations.
 
-The terrain removal code and its drop hook load only in the GameTest mod. An actual placed block, arming, entity behavior, wave tick scheduling, visuals,
-and enabling the feature in Survival remain unported. This does not change
+The terrain removal code and its drop hook load only in the GameTest mod. An actual placed block, arming, entity behavior, live tick wiring, visuals,
+and enabling the feature in Survival remain unported. The isolated wave
+now advances by a bounded batch using the original phase lengths, pauses
+on a deadline and rechecks each cell when it resumes. Runtime verification
+of the new wave test is pending. This does not change
 thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the
@@ -1540,6 +1543,8 @@ The isolated ore station now attempts to forward at most one stack per second
 to an unlocked, non-loot vanilla barrel directly below it while the authorized
 owner is nearby. A full barrel leaves the remaining ore in the station. The
 regression covers unsupported destinations, non-owner access and partial
-insertion; runtime verification is pending. Other adjacent storage and
+insertion; that regression and owner recovery both passed in Actions run
+[50468792711](https://github.com/GenichiMaruo/Singulo/actions/runs/50468792711).
+Other adjacent storage and
 third-party claim integration are not ported, and ordinary Survival remains
 disabled for this station.

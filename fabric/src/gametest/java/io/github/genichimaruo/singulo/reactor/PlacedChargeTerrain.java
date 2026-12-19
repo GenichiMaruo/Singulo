@@ -25,6 +25,30 @@ public final class PlacedChargeTerrain {
 
     enum Phase { SWALLOW, FINAL_WAVE }
 
+    /** One bounded terrain phase. A denied cell counts against the budget, but is never edited. */
+    static final class Wave {
+        private final ServerLevel level;
+        private final List<BlockPos> cells;
+        private final int perTick;
+        private int cursor;
+
+        Wave(ServerLevel level, Vec3 center, int pellets, Phase phase) {
+            this.level = level;
+            cells = collect(level, center, pellets, phase);
+            int duration = phase == Phase.SWALLOW ? ChargeYield.swallowTicks(pellets) : ChargeYield.blastTicks(pellets);
+            perTick = Math.min(4096, Math.max(1, (cells.size() + duration - 1) / duration));
+        }
+
+        boolean advance(Predicate<BlockPos> allowed, long deadlineNanos) {
+            int end = Math.min(cells.size(), cursor + perTick);
+            while (cursor < end) {
+                if (deadlineNanos != Long.MAX_VALUE && System.nanoTime() - deadlineNanos >= 0) break;
+                erase(level, cells.get(cursor++), allowed);
+            }
+            return cursor == cells.size();
+        }
+    }
+
     static List<BlockPos> collect(ServerLevel level, Vec3 center, int pellets, Phase phase) {
         double radius = phase == Phase.SWALLOW ? ChargeYield.swallowRadius(pellets) : ChargeYield.blastRadius(pellets);
         var min = BlockPos.containing(center.add(-radius, -radius, -radius));

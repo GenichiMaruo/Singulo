@@ -34,6 +34,31 @@ public final class PlacedChargeGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargeWaveResumesAndRechecksPermission(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var nearRel = new BlockPos(2, 2, 2);
+        var farRel = new BlockPos(4, 2, 2);
+        var near = helper.absolutePos(nearRel);
+        var far = helper.absolutePos(farRel);
+        helper.setBlock(nearRel, Blocks.STONE);
+        helper.setBlock(farRel, Blocks.STONE);
+        var wave = new PlacedChargeTerrain.Wave(level, near.getCenter(), 0, PlacedChargeTerrain.Phase.FINAL_WAVE);
+        var visited = new java.util.ArrayList<BlockPos>();
+        helper.assertTrue(!wave.advance(pos -> visited.add(pos), System.nanoTime()) && visited.isEmpty(),
+                "Expired budget visited a cell");
+        helper.assertTrue(!wave.advance(pos -> { visited.add(pos); return true; }, Long.MAX_VALUE)
+                && visited.equals(java.util.List.of(near)) && level.getBlockState(near).isAir()
+                && level.getBlockState(far).is(Blocks.STONE), "Wave did not yield after the nearest cell");
+        // A permission change between batches must leave that cell intact.
+        helper.assertTrue(wave.advance(pos -> { visited.add(pos); return !pos.equals(far); }, Long.MAX_VALUE)
+                && visited.equals(java.util.List.of(near, far)) && level.getBlockState(far).is(Blocks.STONE),
+                "Resumed wave repeated work or used stale permission");
+        helper.assertTrue(wave.advance(pos -> { visited.add(pos); return true; }, Long.MAX_VALUE) && visited.size() == 2,
+                "Finished wave visited another cell");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void placedChargeSeparatesPhasesAndRechecksTerrainBeforeErasing(GameTestHelper helper) {
         var level = helper.getLevel();
         var near = helper.absolutePos(new BlockPos(2, 2, 2));
