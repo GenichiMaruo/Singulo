@@ -21895,6 +21895,82 @@
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "빈 허가증을 선택한 후 편집 화면에서 저장 후 복사를 누르면 두 허가증에 명단이 저장됩니다."
   },
+  "gui.singulo.black_hole_charge.loss": {
+    "source": "Warning! Destroyed machines and chests lose all contents.",
+    "translation": "경고! 파괴된 기계와 상자의 내용물도 모두 사라집니다."
+  },
+  "gui.singulo.camera.check_access": {
+    "source": "Check range and access",
+    "translation": "송신 거리와 권한 확인"
+  },
+  "gui.singulo.camera.check_panorama": {
+    "source": "A panoramic camera must be loaded",
+    "translation": "파노라마 카메라가 로드되어야 합니다"
+  },
+  "gui.singulo.camera.check_security": {
+    "source": "A security or motion camera must be loaded",
+    "translation": "감시 카메라 또는 동작 감지 카메라가 로드되어야 합니다"
+  },
+  "gui.singulo.camera.check_source": {
+    "source": "Right-click the camera",
+    "translation": "카메라를 우클릭해"
+  },
+  "gui.singulo.camera.signal_tip": {
+    "source": "You need both viewing and control access. If the camera is out of range, try a repeater or video cable.",
+    "translation": "보기와 조작 권한이 모두 필요합니다. 무선 범위를 벗어난 경우 중계기나 영상 케이블을 사용하세요."
+  },
+  "gui.singulo.camera.sky_power_tip": {
+    "source": "Projection needs a panel receiver and %s FE/t per panel. Right-click a panel with an empty hand to change the sky and see how much power it needs.",
+    "translation": "투영하려면 패널 수전기와 패널당 %s FE/t가 필요합니다. 빈손으로 패널을 우클릭하면 하늘이 바뀌고 필요한 전력이 표시됩니다."
+  },
+  "gui.singulo.camera.wireless_cap": {
+    "source": "Limit %s m",
+    "translation": "무선 한도 %s m"
+  },
+  "gui.singulo.camera.wireless_default": {
+    "source": "Default range %s m",
+    "translation": "기본 송신 거리 %s m"
+  },
+  "gui.singulo.handbook.goal.genesis_birth": {
+    "source": "Make a Primordial Seed from the Chapter of the Vortex and use it on the Genesis Core. Supply power and watch for runaway warnings as the universe grows.",
+    "translation": "소용돌이의 단장으로 원초의 씨앗을 만들어 창세로 코어에 사용하세요. 전력을 공급하고 폭주 경고에 주의하며 우주를 키우세요."
+  },
+  "gui.singulo.handbook.goal.genesis_formed": {
+    "source": "Craft a Genesis Core in the Singularity Encapsulator. Use the Holo Projector on the core to place the frames and pylons.",
+    "translation": "특이점 캡슐화기에서 창세로 코어를 만드세요. 코어에 홀로그램 투영기를 사용해 틀과 기둥을 조립하세요."
+  },
+  "gui.singulo.handbook.goal.ruin_culture": {
+    "source": "Tune the compass at the shallow underground cache. Open the cache in the deeper ruins and bring back a Degraded Time Crystal Seed.",
+    "translation": "얕은 지하의 보관함에서 나침반을 조정하세요. 더 깊은 유적의 보관함을 열고 열화된 시간 결정 씨앗을 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_final": {
+    "source": "Tune the compass at the cache where you found the seed for your time crystal. Clear the next facility and open its cache.",
+    "translation": "시간 결정 씨앗을 찾은 보관함에서 나침반을 조정하세요. 다음 시설을 공략하고 보관함을 여세요."
+  },
+  "gui.singulo.handbook.goal.ruin_observation": {
+    "source": "Right-click the sky with your exploration compass. Open the cache at the surface ruins and bring back an Observation Log and a Degraded Control Unit.",
+    "translation": "탐험가의 나침반을 들고 하늘을 우클릭하세요. 지상의 유적에서 보관함을 열고 관측 로그와 열화된 제어 장치를 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_research": {
+    "source": "Tune the compass at the surface cache and search just underground. Bring back a Quantum Data Fragment and a Degraded Cold Atom Trap from the cache.",
+    "translation": "지상의 보관함에서 나침반을 조정한 뒤 얕은 지하의 유적을 찾으세요. 보관함에서 양자 데이터 조각과 열화된 냉각 원자 트랩을 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_sunken": {
+    "source": "Tune the compass at the cache where you found the Singularity Seed. In the deepest ruins, collect the Chapter of the Vortex and open the cache.",
+    "translation": "특이점 씨앗을 찾은 보관함에서 나침반을 조정하세요. 가장 깊은 유적에서 소용돌이의 단장을 얻고 보관함을 여세요."
+  },
+  "gui.singulo.handbook.goal.seed": {
+    "source": "Retrieve the Dormant Singularity Seed from the cache and awaken it in the Singularity Encapsulator.",
+    "translation": "보관함에서 휴면 특이점 씨앗을 꺼내 특이점 캡슐화기에서 깨우세요."
+  },
+  "gui.singulo.thermo.regulated": {
+    "source": "Using only %s K of the difference to keep the water source",
+    "translation": "수원을 유지하기 위해 발전에 쓰는 온도차를 %s K로 제한"
+  },
+  "gui.singulo.thermo.remaining": {
+    "source": "Cold source changes in about %s s at normal speed",
+    "translation": "저온원이 바뀌기까지 약 %s초 (기본 속도)"
+  },
   "howto.singulo.android_memory_blade": {
     "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
     "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
@@ -22046,5 +22122,17 @@
   "howto.singulo.void_dust": {
     "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
     "translation": "엔드에서 아래가 공허까지 뚫린 곳에 공허 수집기를 놓으세요. 전력 없이 분당 하나씩 모입니다."
+  },
+  "message.singulo.artificial_sky_panel.power": {
+    "source": "%s · %s/%s active · Needs %s FE/t",
+    "translation": "%s · %s/%s 작동 · 필요 전력 %s FE/t"
+  },
+  "message.singulo.artificial_sky_panel.receiver_hint": {
+    "source": "Check panel receiver",
+    "translation": "패널 수전기 확인"
+  },
+  "message.singulo.camera.public_notice": {
+    "source": "Anyone can view this camera. To restrict viewing, right-click it with an empty hand, change Viewing, then click Apply.",
+    "translation": "누구나 이 카메라 영상을 볼 수 있습니다. 공개 범위를 변경하려면 빈손으로 카메라를 우클릭하고 보기 권한을 선택한 다음 적용을 누르세요."
   }
 }

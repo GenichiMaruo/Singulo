@@ -1861,11 +1861,11 @@ def lang_files():
     import cosmic_content, logistics_content, food_content, cover_content
     import decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content
     import infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content
-    import camera_gui_text
+    import camera_gui_text, player_help_text
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text):
+                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')

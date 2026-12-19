@@ -21895,6 +21895,82 @@
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "選取空白通行證，再於編輯畫面按儲存並複製，即可將名單寫入兩張通行證。"
   },
+  "gui.singulo.black_hole_charge.loss": {
+    "source": "Warning! Destroyed machines and chests lose all contents.",
+    "translation": "警告！遭破壞的機器和箱子內的物品也會全部消失。"
+  },
+  "gui.singulo.camera.check_access": {
+    "source": "Check range and access",
+    "translation": "檢查發射距離與權限"
+  },
+  "gui.singulo.camera.check_panorama": {
+    "source": "A panoramic camera must be loaded",
+    "translation": "需要已載入的全景攝影機"
+  },
+  "gui.singulo.camera.check_security": {
+    "source": "A security or motion camera must be loaded",
+    "translation": "需要已載入的監視攝影機或移動偵測攝影機"
+  },
+  "gui.singulo.camera.check_source": {
+    "source": "Right-click the camera",
+    "translation": "右鍵點擊攝影機"
+  },
+  "gui.singulo.camera.signal_tip": {
+    "source": "You need both viewing and control access. If the camera is out of range, try a repeater or video cable.",
+    "translation": "需要檢視和操作權限。若超出無線範圍，可使用中繼器或視訊線纜。"
+  },
+  "gui.singulo.camera.sky_power_tip": {
+    "source": "Projection needs a panel receiver and %s FE/t per panel. Right-click a panel with an empty hand to change the sky and see how much power it needs.",
+    "translation": "投影需要面板受電器，每片面板消耗 %s FE/t。空手右鍵點擊面板可切換天空並查看所需電力。"
+  },
+  "gui.singulo.camera.wireless_cap": {
+    "source": "Limit %s m",
+    "translation": "無線上限 %s m"
+  },
+  "gui.singulo.camera.wireless_default": {
+    "source": "Default range %s m",
+    "translation": "預設發射距離 %s m"
+  },
+  "gui.singulo.handbook.goal.genesis_birth": {
+    "source": "Make a Primordial Seed from the Chapter of the Vortex and use it on the Genesis Core. Supply power and watch for runaway warnings as the universe grows.",
+    "translation": "用漩渦斷章製作原初之種，對創世爐核心使用。持續供電，留意失控預警，培育宇宙。"
+  },
+  "gui.singulo.handbook.goal.genesis_formed": {
+    "source": "Craft a Genesis Core in the Singularity Encapsulator. Use the Holo Projector on the core to place the frames and pylons.",
+    "translation": "在奇點封裝器中製作創世爐核心。對核心使用全像投影器，按照投影搭建框架和立柱。"
+  },
+  "gui.singulo.handbook.goal.ruin_culture": {
+    "source": "Tune the compass at the shallow underground cache. Open the cache in the deeper ruins and bring back a Degraded Time Crystal Seed.",
+    "translation": "在淺層地下的儲藏箱處校準羅盤。打開更深處遺跡中的儲藏箱，帶回退化的時間晶種。"
+  },
+  "gui.singulo.handbook.goal.ruin_final": {
+    "source": "Tune the compass at the cache where you found the seed for your time crystal. Clear the next facility and open its cache.",
+    "translation": "在找到時間晶種的儲藏箱處校準羅盤。攻克下一座設施並打開儲藏箱。"
+  },
+  "gui.singulo.handbook.goal.ruin_observation": {
+    "source": "Right-click the sky with your exploration compass. Open the cache at the surface ruins and bring back an Observation Log and a Degraded Control Unit.",
+    "translation": "手持探索羅盤對著天空按右鍵。在地表遺跡中打開儲藏箱，帶回觀測日誌和退化的控制單元。"
+  },
+  "gui.singulo.handbook.goal.ruin_research": {
+    "source": "Tune the compass at the surface cache and search just underground. Bring back a Quantum Data Fragment and a Degraded Cold Atom Trap from the cache.",
+    "translation": "在地表的儲藏箱處校準羅盤，尋找淺層地下的遺跡。從儲藏箱帶回量子資料片段和退化冷原子陷阱。"
+  },
+  "gui.singulo.handbook.goal.ruin_sunken": {
+    "source": "Tune the compass at the cache where you found the Singularity Seed. In the deepest ruins, collect the Chapter of the Vortex and open the cache.",
+    "translation": "在找到奇點種子的儲藏箱處校準羅盤。前往最深處的遺跡，取得漩渦斷章並打開儲藏箱。"
+  },
+  "gui.singulo.handbook.goal.seed": {
+    "source": "Retrieve the Dormant Singularity Seed from the cache and awaken it in the Singularity Encapsulator.",
+    "translation": "從儲藏箱中取出休眠奇點種子，在奇點封裝器中將其喚醒。"
+  },
+  "gui.singulo.thermo.regulated": {
+    "source": "Using only %s K of the difference to keep the water source",
+    "translation": "為保留水源，發電使用的溫差限制為 %s K"
+  },
+  "gui.singulo.thermo.remaining": {
+    "source": "Cold source changes in about %s s at normal speed",
+    "translation": "正常速度下低溫源將在約 %s 秒後變化"
+  },
   "howto.singulo.android_memory_blade": {
     "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
     "translation": "擊敗一台廢墟仿生人列印台派出的全部仿生人，有 50% 的機率獲得該型號的記憶。"
@@ -22046,5 +22122,17 @@
   "howto.singulo.void_dust": {
     "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
     "translation": "在終界將虛空收集器放在正下方直通虛空的位置。無需供電，每分鐘收集 1 個。"
+  },
+  "message.singulo.artificial_sky_panel.power": {
+    "source": "%s · %s/%s active · Needs %s FE/t",
+    "translation": "%s · %s/%s 片運作中 · 需要 %s FE/t"
+  },
+  "message.singulo.artificial_sky_panel.receiver_hint": {
+    "source": "Check panel receiver",
+    "translation": "檢查面板受電器"
+  },
+  "message.singulo.camera.public_notice": {
+    "source": "Anyone can view this camera. To restrict viewing, right-click it with an empty hand, change Viewing, then click Apply.",
+    "translation": "所有人均可觀看此攝影機的畫面。若要限制觀看範圍，請空手右鍵點擊攝影機，修改檢視權限後點擊「套用」。"
   }
 }
