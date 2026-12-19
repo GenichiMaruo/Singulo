@@ -21894,5 +21894,157 @@
   "gui.singulo.permit.blank_hint": {
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "빈 허가증을 선택한 후 편집 화면에서 저장 후 복사를 누르면 두 허가증에 명단이 저장됩니다."
+  },
+  "howto.singulo.android_memory_blade": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.android_memory_saber": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.android_memory_whip": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.annunciator_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lab_building": {
+    "source": "Check supply chests and research rooms in the Underground Android Laboratory.",
+    "translation": "지하 안드로이드 연구소의 보급품 상자와 실험실을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lab_furniture": {
+    "source": "Check the office, private rooms and kitchen in the Underground Android Laboratory.",
+    "translation": "지하 안드로이드 연구소의 사무실, 개인실, 주방을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lighting": {
+    "source": "Search Observation Post and Culture Facility caches or supply chests in the Underground Android Laboratory.",
+    "translation": "지표 관측소와 봉쇄 배양 시설의 보관고 또는 지하 안드로이드 연구소의 보급품 상자를 찾아보세요."
+  },
+  "howto.singulo.blueprint_pristine_ruin": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "연구동, 봉쇄 배양 시설, 최종 실험 시설의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.blueprint_rayleigh": {
+    "source": "In the Underground Android Laboratory, try the observation hut on the outdoor test ground first. Check research rooms too.",
+    "translation": "지하 안드로이드 연구소의 야외 시험장에 있는 관측 오두막을 먼저 살펴보세요. 실험실에도 있을 수 있습니다."
+  },
+  "howto.singulo.blueprint_ruin_glass": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "연구동, 봉쇄 배양 시설, 최종 실험 시설의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.blueprint_ruin_panels": {
+    "source": "Search Ruin Caches at Observation Posts and Research Buildings.",
+    "translation": "지표 관측소와 연구동의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.catalyst_stabilizer": {
+    "source": "Sometimes found in Sealed Containers with Temporal Locks in ruins.",
+    "translation": "폐허의 시간 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.control_cabinet": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.coolant_cladding": {
+    "source": "Look for blue-green panels along walls and pipes in the Sunken Reactor Sector.",
+    "translation": "가라앉은 노심 구획에서 벽과 배관을 덮은 청록색 판을 찾아보세요."
+  },
+  "howto.singulo.crystal_memory": {
+    "source": "Search Ruin Caches at Observation Posts and other ruins. Decode the memory at an Archive Terminal.",
+    "translation": "지표 관측소 등지의 폐허 보관고를 찾아보세요. 기록 보관 단말기에서 기록을 해독할 수 있습니다."
+  },
+  "howto.singulo.degenerate_nucleus": {
+    "source": "Defeat the Gravity Remnant in a Culture Facility for the first nucleus. Reconstruct more in a Precision Assembler with a Time Crystal Catalyst at stage 4.",
+    "translation": "첫 핵은 봉쇄 배양 시설의 중력 잔재를 처치해 얻으세요. 4단계부터 정밀 조립기에서 시간 결정 촉매로 추가 재구성할 수 있습니다."
+  },
+  "howto.singulo.dial_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.dimensional_pocket": {
+    "source": "Sometimes found in Sealed Containers with Singularity Locks in ruins.",
+    "translation": "폐허의 특이점 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.fruit_gel_cube": {
+    "source": "Use a Food Printer with 4 Sweet paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단맛 4입니다."
+  },
+  "howto.singulo.gravity_boots": {
+    "source": "Sometimes found in Sealed Containers with Quantum Locks in ruins.",
+    "translation": "폐허의 양자 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.honeycomb_cake": {
+    "source": "Use a Food Printer with 3 Carbohydrate paste and 4 Sweet paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 탄수화물 3 및 단맛 4입니다."
+  },
+  "howto.singulo.mimic_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.nutrient_bar": {
+    "source": "Use a Food Printer with 2 Protein paste and 4 Carbohydrate paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 2 및 탄수화물 4입니다."
+  },
+  "howto.singulo.operator_chair": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.operator_desk": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.overclock_chip": {
+    "source": "Look in Sealed Containers with Magnetic Locks in ruins, or win a rematch against an awakened guardian.",
+    "translation": "폐허의 자기 잠금 봉인 컨테이너에서 나올 수 있습니다. 각성한 수호자와 재대결해 이겨도 얻을 수 있습니다."
+  },
+  "howto.singulo.precision_actuator": {
+    "source": "Search Ruin Caches in the Android Hangar and Underground Android Laboratory. Check the laboratory research rooms too.",
+    "translation": "기체 격납고와 지하 안드로이드 연구소의 폐허 보관고를 찾아보세요. 연구소 실험실에서도 나옵니다."
+  },
+  "howto.singulo.printed_steak": {
+    "source": "Use a Food Printer with 8 Protein paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 8입니다."
+  },
+  "howto.singulo.raw_meteoric_iron": {
+    "source": "Mine Meteoric Iron Chunks or the Meteorite Core in a crater with an iron pickaxe or better.",
+    "translation": "운석 구덩이에서 철 곡괭이 이상으로 운철 덩어리나 운석 핵을 캐세요."
+  },
+  "howto.singulo.sealed_record": {
+    "source": "An unopened Sealed Container with a Singularity Lock in a ruin holds one record.",
+    "translation": "폐허의 미개봉 특이점 잠금 봉인 컨테이너에 하나씩 들어 있습니다."
+  },
+  "howto.singulo.sentinel_core": {
+    "source": "Defeat the Echo Sentinel in a Research Building for the first core. Reconstruct more in a Precision Assembler with a BE Condensate Catalyst at stage 3.",
+    "translation": "첫 핵은 연구동의 메아리 파수꾼을 처치해 얻으세요. 3단계부터 정밀 조립기에서 BE 응축 촉매로 추가 재구성할 수 있습니다."
+  },
+  "howto.singulo.spent_bose_condensate_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_muon_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_singularity_core": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_time_crystal_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spiral_pasta": {
+    "source": "Use a Food Printer with 2 Protein paste and 6 Carbohydrate paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 2 및 탄수화물 6입니다."
+  },
+  "howto.singulo.stardust": {
+    "source": "Break the Stardust Clusters on Meteorite Fusion Crust. Leave the crust in place for more to grow.",
+    "translation": "운석 용융각에 자라는 별가루 결정을 깨세요. 다시 자라도록 용융각은 그대로 두세요."
+  },
+  "howto.singulo.void_dust": {
+    "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
+    "translation": "엔드에서 아래가 공허까지 뚫린 곳에 공허 수집기를 놓으세요. 전력 없이 분당 하나씩 모입니다."
   }
 }

@@ -21894,5 +21894,157 @@
   "gui.singulo.permit.blank_hint": {
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "选择空白通行证，然后在编辑界面按保存并复制，即可将名单写入两张通行证。"
+  },
+  "howto.singulo.android_memory_blade": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.android_memory_saber": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.android_memory_whip": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.annunciator_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.blueprint_lab_building": {
+    "source": "Check supply chests and research rooms in the Underground Android Laboratory.",
+    "translation": "在地下仿生人研究所的物资箱和实验室中寻找。"
+  },
+  "howto.singulo.blueprint_lab_furniture": {
+    "source": "Check the office, private rooms and kitchen in the Underground Android Laboratory.",
+    "translation": "在地下仿生人研究所的办公室、单人房和厨房中寻找。"
+  },
+  "howto.singulo.blueprint_lighting": {
+    "source": "Search Observation Post and Culture Facility caches or supply chests in the Underground Android Laboratory.",
+    "translation": "在地表观测站和封闭培养设施的保管库或地下仿生人研究所的物资箱中寻找。"
+  },
+  "howto.singulo.blueprint_pristine_ruin": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "在研究楼、封闭培养设施和最终实验室的废墟保管库中寻找。"
+  },
+  "howto.singulo.blueprint_rayleigh": {
+    "source": "In the Underground Android Laboratory, try the observation hut on the outdoor test ground first. Check research rooms too.",
+    "translation": "优先寻找地下仿生人研究所室外试验场的观测小屋。实验室中也可能有。"
+  },
+  "howto.singulo.blueprint_ruin_glass": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "在研究楼、封闭培养设施和最终实验室的废墟保管库中寻找。"
+  },
+  "howto.singulo.blueprint_ruin_panels": {
+    "source": "Search Ruin Caches at Observation Posts and Research Buildings.",
+    "translation": "在地表观测站和研究楼的废墟保管库中寻找。"
+  },
+  "howto.singulo.catalyst_stabilizer": {
+    "source": "Sometimes found in Sealed Containers with Temporal Locks in ruins.",
+    "translation": "可能出现在遗迹的时间锁封印容器中。"
+  },
+  "howto.singulo.control_cabinet": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.coolant_cladding": {
+    "source": "Look for blue-green panels along walls and pipes in the Sunken Reactor Sector.",
+    "translation": "在沉没的炉心区寻找覆盖墙壁和管线的蓝绿色板材。"
+  },
+  "howto.singulo.crystal_memory": {
+    "source": "Search Ruin Caches at Observation Posts and other ruins. Decode the memory at an Archive Terminal.",
+    "translation": "在地表观测站等处的废墟保管库中寻找。可在档案终端解读记录。"
+  },
+  "howto.singulo.degenerate_nucleus": {
+    "source": "Defeat the Gravity Remnant in a Culture Facility for the first nucleus. Reconstruct more in a Precision Assembler with a Time Crystal Catalyst at stage 4.",
+    "translation": "首次需击败封闭培养设施的重力残渣。阶段 4 起可在精密组装台用时间晶体催化剂重构更多简并核。"
+  },
+  "howto.singulo.dial_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.dimensional_pocket": {
+    "source": "Sometimes found in Sealed Containers with Singularity Locks in ruins.",
+    "translation": "可能出现在遗迹的奇点锁封印容器中。"
+  },
+  "howto.singulo.fruit_gel_cube": {
+    "source": "Use a Food Printer with 4 Sweet paste.",
+    "translation": "用食品打印机制作。所需糊料为甜味 4。"
+  },
+  "howto.singulo.gravity_boots": {
+    "source": "Sometimes found in Sealed Containers with Quantum Locks in ruins.",
+    "translation": "可能出现在遗迹的量子锁封印容器中。"
+  },
+  "howto.singulo.honeycomb_cake": {
+    "source": "Use a Food Printer with 3 Carbohydrate paste and 4 Sweet paste.",
+    "translation": "用食品打印机制作。所需糊料为碳水化合物 3、甜味 4。"
+  },
+  "howto.singulo.mimic_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.nutrient_bar": {
+    "source": "Use a Food Printer with 2 Protein paste and 4 Carbohydrate paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 2、碳水化合物 4。"
+  },
+  "howto.singulo.operator_chair": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.operator_desk": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.overclock_chip": {
+    "source": "Look in Sealed Containers with Magnetic Locks in ruins, or win a rematch against an awakened guardian.",
+    "translation": "遗迹的磁力锁封印容器中可能有。再次击败觉醒的守卫也能获得。"
+  },
+  "howto.singulo.precision_actuator": {
+    "source": "Search Ruin Caches in the Android Hangar and Underground Android Laboratory. Check the laboratory research rooms too.",
+    "translation": "在机体格纳库和地下仿生人研究所的废墟保管库中寻找。研究所的实验室中也可能有。"
+  },
+  "howto.singulo.printed_steak": {
+    "source": "Use a Food Printer with 8 Protein paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 8。"
+  },
+  "howto.singulo.raw_meteoric_iron": {
+    "source": "Mine Meteoric Iron Chunks or the Meteorite Core in a crater with an iron pickaxe or better.",
+    "translation": "用铁镐或更好的镐在陨石坑中开采陨铁块或陨石核心。"
+  },
+  "howto.singulo.sealed_record": {
+    "source": "An unopened Sealed Container with a Singularity Lock in a ruin holds one record.",
+    "translation": "遗迹中未开启的奇点锁封印容器里有一份记录。"
+  },
+  "howto.singulo.sentinel_core": {
+    "source": "Defeat the Echo Sentinel in a Research Building for the first core. Reconstruct more in a Precision Assembler with a BE Condensate Catalyst at stage 3.",
+    "translation": "首次需击败研究楼的回响守卫。阶段 3 起可在精密组装台用玻色凝聚态催化剂重构更多核心。"
+  },
+  "howto.singulo.spent_bose_condensate_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_muon_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_singularity_core": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_time_crystal_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spiral_pasta": {
+    "source": "Use a Food Printer with 2 Protein paste and 6 Carbohydrate paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 2、碳水化合物 6。"
+  },
+  "howto.singulo.stardust": {
+    "source": "Break the Stardust Clusters on Meteorite Fusion Crust. Leave the crust in place for more to grow.",
+    "translation": "打碎陨石熔壳上生长的星尘晶簇。保留原地的熔壳，晶簇会再次生长。"
+  },
+  "howto.singulo.void_dust": {
+    "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
+    "translation": "在末地将虚空收集器放在正下方直通虚空的位置。无需供电，每分钟收集 1 个。"
   }
 }

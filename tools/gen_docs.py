@@ -7,6 +7,7 @@
 
 from advancements import ADVANCEMENTS, HIDDEN_ADVANCEMENTS, validate_advancements
 from descriptions import DESC, SUMMARY
+from finds_handbook import HOWTO
 from guide import CHAPTERS
 from guide_visuals import ACTION_TITLES, CAPTIONS, visuals_for
 
@@ -27,6 +28,7 @@ def descriptions(ctx, ja, en):
     """ctx: MOD, RECIPES, EXPLORE, RESTORED, STATIONS, warn"""
     MOD, RECIPES = ctx['MOD'], ctx['RECIPES']
     used_in = recipe_uses(RECIPES, ctx['RESTORED'])
+    missing = set(HOWTO)
 
     def en_name(n):
         return MOD[n][1] if n in MOD else n
@@ -60,12 +62,20 @@ def descriptions(ctx, ja, en):
             st_en = en.get(f'station.{MODID}.{ctx["STATIONS"].get(station, "")}', st_en)
             ja[f'howto.{MODID}.{iid}'] = f'作り方: {station}（段階{r["stage"]}）'
             en[f'howto.{MODID}.{iid}'] = f'Made in: {st_en} (stage {r["stage"]})'
+        if iid in HOWTO:
+            key = f'howto.{MODID}.{iid}'
+            if key in ja:
+                raise ValueError(f'Duplicate acquisition hint: {iid}')
+            ja[key], en[key] = HOWTO[iid]
+            missing.remove(iid)
         uses = [u for u in used_in.get(name, []) if u in MOD and MOD[u][2] != 'fluid']
         if uses:
             shown = uses[:5]
             more = len(uses) - len(shown)
             ja[f'uses.{MODID}.{iid}'] = '使い道: ' + '、'.join(shown) + (f' ほか{more}件' if more else '')
             en[f'uses.{MODID}.{iid}'] = 'Used in: ' + ', '.join(en_name(u) for u in shown) + (f' and {more} more' if more else '')
+    if missing:
+        raise ValueError(f'Unknown item in acquisition hints: {sorted(missing)}')
 
 
 def guide(ctx, ja, en):
