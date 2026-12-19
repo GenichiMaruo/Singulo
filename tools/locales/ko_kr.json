@@ -11952,8 +11952,8 @@
     "translation": "1단계 기계"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 철과 석탄으로 스틸 블렌드를 만들고, 용광로에서 강철 주괴로 제련합니다.\n2. 점토, 네더 석영, 뼛가루, 모래로 소성되지 않은 세라믹을 만들고, 화로에서 구워 화이트 세라믹 복합재로 만듭니다. 네더에 가기 전에는 네더 석영 대신 부싯돌 2개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
+    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 철과 석탄으로 스틸 블렌드를 만들고, 용광로에서 강철 주괴로 제련합니다.\n2. 점토, 네더 석영, 뼛가루, 모래로 소성되지 않은 세라믹을 만들고, 화로에서 구워 화이트 세라믹 복합재로 만듭니다. 네더에 가기 전에는 네더 석영 대신 부싯돌 1개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",

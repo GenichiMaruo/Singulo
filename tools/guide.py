@@ -33,18 +33,14 @@ CHAPTERS = [
          'Oxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.'),
         ('materials', '最初の素材',
          '1. 鉄と石炭で「鋼の素」を作り、溶鉱炉で鋼鉄インゴットにする。\n'
-         '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。'
-         '骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。'
-         'ネザーへ行く前なら、ネザー水晶の代わりに火打石2個でも作れる。\n'
+         '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
          '3. セラミック・レッドストーン・銅で「基礎回路」、鋼鉄とセラミックで「基礎フレーム」を作る。\n'
          'この3つ（鋼鉄・セラミック・回路）がほとんどの装置の材料です。',
          'First materials',
-         '1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make '
-         'unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white '
-         'ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed '
-         'from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make '
-         'basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese '
-         'three (steel, ceramic and circuits) go into almost every machine.'),
+         '1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n'
+         '2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n'
+         '3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\n'
+         'These three (steel, ceramic and circuits) go into almost every machine.'),
         ('power', '最初の電源',
          '「熱電発電機」は、高温のブロックと低温のブロックに挟むと温度差で発電します（温度差1Kにつき0.10 FE/t）。'
          'マグマブロック・燃えている焚き火や焼成炉を片側に、青氷や氷塊をもう片側に置きます。\n'

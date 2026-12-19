@@ -11952,8 +11952,8 @@
     "translation": "第一階段機器"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 用鐵和煤炭製作鋼混合物，在高爐中煉成鋼錠。\n2. 用黏土、地獄石英、骨粉和沙子製作未燒製陶瓷，在熔爐中燒成白色陶瓷複合材料。前往地獄之前，可用 2 個燧石代替地獄石英。骨粉可用粉碎方解石得到的石灰粉代替（製作台 1 個得 1 個，壓縮機得 2 個）。\n3. 用陶瓷、紅石和銅製作基本電路，用鋼和陶瓷製作基本框架。\n這三樣（鋼、陶瓷、電路）是幾乎所有裝置的材料。"
+    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 用鐵和煤炭製作鋼混合物，在高爐中煉成鋼錠。\n2. 用黏土、地獄石英、骨粉和沙子製作未燒製陶瓷，在熔爐中燒成白色陶瓷複合材料。前往地獄之前，可用 1 個燧石代替地獄石英。骨粉可用粉碎方解石得到的石灰粉代替（製作台 1 個得 1 個，壓縮機得 2 個）。\n3. 用陶瓷、紅石和銅製作基本電路，用鋼和陶瓷製作基本框架。\n這三樣（鋼、陶瓷、電路）是幾乎所有裝置的材料。"
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",
