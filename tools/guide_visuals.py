@@ -210,11 +210,12 @@ DIAGRAMS = {
         row('block.minecraft.blast_furnace', [item('steel_blend', 1)], [item('steel_ingot', 1)]),
     ],
     'stage1.power': [row('block.singulo.thermoelectric_generator',
-                         [item('minecraft:magma_block'), item('thermoelectric_generator'), item('minecraft:blue_ice')],
-                         reading='≈76 FE/t')],
+                         [item('minecraft:campfire'), item('thermoelectric_generator'), item('minecraft:water_bucket')],
+                         reading='20 FE/t')],
     'stage1.thermal_pairs': [
         row(title, [item(hot), item(cold)], reading=power)
         for title, hot, cold, power in [
+            ('block.minecraft.campfire', 'minecraft:campfire', 'minecraft:water_bucket', '20 FE/t'),
             ('block.minecraft.magma_block', 'minecraft:magma_block', 'minecraft:blue_ice', '≈76 FE/t'),
             ('guide.singulo.visual.active_kiln', 'kiln', 'minecraft:blue_ice', '≈66 FE/t'),
             ('block.minecraft.campfire', 'minecraft:campfire', 'minecraft:blue_ice', '≈56 FE/t'),

@@ -379,7 +379,7 @@
           "title": "block.singulo.thermoelectric_generator",
           "inputs": [
             {
-              "item": "minecraft:magma_block",
+              "item": "minecraft:campfire",
               "amount": ""
             },
             {
@@ -387,11 +387,11 @@
               "amount": ""
             },
             {
-              "item": "minecraft:blue_ice",
+              "item": "minecraft:water_bucket",
               "amount": ""
             }
           ],
-          "reading": "≈76 FE/t"
+          "reading": "20 FE/t"
         }
       ],
       "action": "guide.singulo.action.stage1.power",
@@ -402,6 +402,20 @@
     "stage1.thermal_pairs": {
       "icon": "minecraft:blue_ice",
       "rows": [
+        {
+          "title": "block.minecraft.campfire",
+          "inputs": [
+            {
+              "item": "minecraft:campfire",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:water_bucket",
+              "amount": ""
+            }
+          ],
+          "reading": "20 FE/t"
+        },
         {
           "title": "block.minecraft.magma_block",
           "inputs": [
