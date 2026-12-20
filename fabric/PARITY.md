@@ -1564,8 +1564,10 @@ A test-only sided item port now caps mass pellets at 64, rolls back uncommitted
 transfers, preserves named pellets, and restricts automation while armed or
 guarded as in the original. Its owner-setting and inventory regression passed
 on seed and reopen in [50503270284](https://github.com/GenichiMaruo/Singulo/actions/runs/50503270284).
-Player access to the pellet inventory, the normal-play item and menu, visuals, warnings,
-entity effects, and Survival activation remain unported. This does not change thrown charges or Penrose behavior.
+The test-only server controls now cover the original timer buttons, manual arming,
+disarming, owner/silent settings, and component-preserving owner pellet transfers.
+They reject out-of-range, stale and unauthorized access. The player-facing menu,
+normal-play item, visuals, warnings, entity effects, and Survival activation remain unported. This does not change thrown charges or Penrose behavior.
 
 The isolated pit now transfers already-mined items and installed modules to the
 existing owner cargo recovery on block replacement, without recovering pending

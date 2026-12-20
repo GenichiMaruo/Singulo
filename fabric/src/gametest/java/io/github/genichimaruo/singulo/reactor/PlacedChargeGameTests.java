@@ -28,6 +28,49 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class PlacedChargeGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
+    public void placedChargePlayerControlsRespectOwnerAndRange(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var rel = new BlockPos(3, 2, 3);
+        var pos = helper.absolutePos(rel);
+        var block = PlacedChargeGameTestRegistration.BLOCK;
+        helper.setBlock(rel, block);
+        var owner = helper.makeMockServerPlayerInLevel();
+        var guest = helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        guest.setGameMode(GameType.SURVIVAL);
+        owner.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+        guest.setPos(pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+        block.setPlacedBy(level, pos, level.getBlockState(pos), owner, ItemStack.EMPTY);
+        var charge = (PlacedChargeFixtureEntity) level.getBlockEntity(pos);
+        var hand = InteractionHand.MAIN_HAND;
+        var item = BuiltInRegistries.ITEM.get(SinguloFabric.id("mass_pellet"));
+        var held = new ItemStack(item, 32);
+        held.set(DataComponents.CUSTOM_NAME, Component.literal("Charge test supply"));
+        owner.setItemInHand(hand, held);
+        helper.assertTrue(!charge.applyControl(guest, 7) && charge.applyControl(owner, 7)
+                && charge.applyControl(owner, 6) && !charge.applyControl(guest, 0),
+                "Player controls did not honor owner settings");
+        helper.assertTrue(charge.loadFromHand(owner, hand) == 32 && owner.getItemInHand(hand).isEmpty()
+                && charge.unloadToEmptyHand(guest, hand) == 0, "Player transfer bypassed ownership or lost pellets");
+        helper.assertTrue(charge.applyControl(owner, 4) && !charge.applyControl(owner, 99)
+                && charge.applyControl(owner, 0) && charge.fuse() == 220, "Manual arming or timer adjustment failed");
+        helper.assertTrue(!charge.applyControl(owner, 2) && charge.unloadToEmptyHand(owner, hand) == 0,
+                "Armed charge permitted timer or inventory editing");
+        owner.setPos(pos.getX() + 20.5, pos.getY(), pos.getZ() + 0.5);
+        helper.assertTrue(!charge.applyControl(owner, 1) && charge.fuse() == 220,
+                "Distant owner was allowed to disarm");
+        owner.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+        helper.assertTrue(charge.applyControl(owner, 1) && charge.fuse() == -1
+                && charge.unloadToEmptyHand(owner, hand) == 32
+                && owner.getItemInHand(hand).getCount() == 32
+                && Component.literal("Charge test supply").equals(owner.getItemInHand(hand).get(DataComponents.CUSTOM_NAME))
+                && charge.pellets().getAmount() == 0, "Owner could not recover the original stack after disarming");
+        helper.setBlock(rel, Blocks.STONE);
+        helper.assertTrue(!charge.applyControl(owner, 0), "Stale block entity retained player control");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void placedChargeReservesPelletsAndOwnerSettings(GameTestHelper helper) {
         var level = helper.getLevel();
         var rel = new BlockPos(3, 2, 3);

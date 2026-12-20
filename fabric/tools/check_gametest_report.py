@@ -6,6 +6,7 @@ report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
     "placedchargereservespelletsandownersettings",
+    "placedchargeplayercontrolsrespectownerandrange",
     "placedchargerisingedgeandsavedfuse",
     "placedchargetickerrunsscopedterrainphases",
     "placedchargeerasesfilledstoragewithoutdroppingcontents",

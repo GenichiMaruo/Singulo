@@ -12,6 +12,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -58,6 +60,70 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
         return !guarded() || player.getUUID().equals(owner);
     }
 
+    private boolean canOperate(Player actor) {
+        return level instanceof ServerLevel server && actor.level() == server && actor.isAlive()
+                && !actor.isSpectator() && actor.getAbilities().mayBuild
+                && server.hasChunkAt(worldPosition) && server.getBlockEntity(worldPosition) == this
+                && actor.canInteractWithBlock(worldPosition, 1.0) && server.mayInteract(actor, worldPosition)
+                && mayUse(actor);
+    }
+
+    // Button numbering mirrors the original screen. The screen is not yet registered on Fabric.
+    boolean applyControl(Player actor, int button) {
+        if (!canOperate(actor)) return false;
+        if (button == 1) {
+            if (fuse == IDLE) return false;
+            disarm();
+            return true;
+        }
+        if (fuse != IDLE) return false;
+        return switch (button) {
+            case 0 -> { arm(); yield true; }
+            case 2, 3, 4, 5 -> {
+                setSeconds(seconds + switch (button) {
+                    case 2 -> -10;
+                    case 3 -> -1;
+                    case 4 -> 1;
+                    default -> 10;
+                });
+                yield true;
+            }
+            case 6 -> toggleSilent(actor);
+            case 7 -> toggleGuarded(actor);
+            default -> false;
+        };
+    }
+
+    // Test the player-side transfer contract without conflating it with the sided automation rules.
+    int loadFromHand(Player actor, InteractionHand hand) {
+        if (!canOperate(actor) || fuse != IDLE) return 0;
+        ItemStack held = actor.getItemInHand(hand);
+        if (!held.is(pelletItem())) return 0;
+        try (var tx = Transaction.openOuter()) {
+            int accepted = (int) pellets.insert(ItemVariant.of(held), held.getCount(), tx);
+            if (accepted > 0) {
+                tx.commit();
+                held.shrink(accepted);
+            }
+            return accepted;
+        }
+    }
+
+    int unloadToEmptyHand(Player actor, InteractionHand hand) {
+        if (!canOperate(actor) || fuse != IDLE || !actor.getItemInHand(hand).isEmpty()) return 0;
+        ItemVariant resource = pellets.getResource();
+        if (resource.isBlank()) return 0;
+        try (var tx = Transaction.openOuter()) {
+            int extracted = (int) pellets.extractForPlayer(resource, resource.toStack(1).getMaxStackSize(), tx);
+            if (extracted > 0) {
+                ItemStack output = resource.toStack(extracted);
+                tx.commit();
+                actor.setItemInHand(hand, output);
+            }
+            return extracted;
+        }
+    }
+
     boolean toggleGuarded(Player player) {
         UUID actor = player.getUUID();
         if (fuse != IDLE || !(level instanceof ServerLevel) || owner != null && !owner.equals(actor)) {
@@ -91,6 +157,10 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
         @Override public long extract(ItemVariant resource, long count, TransactionContext tx) {
             return fuse == IDLE && !guarded() && level instanceof ServerLevel ? super.extract(resource, count, tx) : 0;
         }
+        long extractForPlayer(ItemVariant resource, long count, TransactionContext tx) {
+            return super.extract(resource, count, tx);
+        }
+
         @Override protected void onFinalCommit() { setChanged(); }
 
         void restore(CompoundTag tag, HolderLookup.Provider registries) {
@@ -121,9 +191,13 @@ final class PlacedChargeFixtureEntity extends BlockEntity {
             powered = signal;
             setChanged();
             if (signal && fuse == IDLE) {
-                changeFuse(seconds * 20);
+                arm();
             }
         }
+    }
+
+    private void arm() {
+        if (fuse == IDLE && level instanceof ServerLevel) changeFuse(seconds * 20);
     }
 
     void disarm() {
