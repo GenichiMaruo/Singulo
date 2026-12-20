@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric.probe;
 
 import io.github.genichimaruo.singulo.fabric.ClientPumpProbe;
+import io.github.genichimaruo.singulo.fabric.ClientRuinProbe;
 import io.github.genichimaruo.singulo.client.BladeModel;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +24,11 @@ public final class ClientLaunchProbe implements ClientModInitializer {
     @Override public void onInitializeClient() {
         if (Boolean.getBoolean("singulo.fabric.probePump")) {
             var probe = new ClientPumpProbe();
+            ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+            return;
+        }
+        if (Boolean.getBoolean("singulo.fabric.probeRuin")) {
+            var probe = new ClientRuinProbe();
             ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
             return;
         }
