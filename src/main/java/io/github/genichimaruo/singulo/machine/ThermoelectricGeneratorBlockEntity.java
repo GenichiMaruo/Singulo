@@ -4,6 +4,8 @@ import io.github.genichimaruo.singulo.data.ThermalData;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,7 +39,8 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     static final int PUSH_PER_TICK = 2_000;
 
     public static final int D_HOT = 0, D_COLD = 1, D_RATE_X100 = 2, D_ENERGY = 3, D_CAPACITY = 4, D_TOLERANCE = 5,
-            D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, D_REGULATED = 11, D_MELT_SECONDS = 12, COUNT = 13;
+            D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, D_REGULATED = 11, D_MELT_SECONDS = 12,
+            D_KILN_RISK = 13, COUNT = 14;
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(20_000, 0, PUSH_PER_TICK, this::setChanged);
     private int hot;
@@ -47,6 +50,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     private BlockPos coldPos;
     private double rate;
     private boolean regulated;
+    private boolean kilnRisk;
     private double meltPerTick;
     private double meltProgress;
 
@@ -63,12 +67,13 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     public MachineReport report() {
         boolean noSource = hot <= 0 || cold <= 0;
         boolean melting = meltPerTick > 0;
-        MachineReport.State state = noSource || melting ? MachineReport.State.WARN
+        MachineReport.State state = noSource || melting || kilnRisk ? MachineReport.State.WARN
                 : rate > 0 ? MachineReport.State.RUN : MachineReport.State.IDLE;
-        var label = noSource ? net.minecraft.network.chat.Component.translatable("gui.singulo.thermo.none")
-                : melting ? net.minecraft.network.chat.Component.translatable("gui.singulo.thermo.melting", tolerance)
-                : net.minecraft.network.chat.Component.translatable(rate > 0 ? "gui.singulo.status.running" : "gui.singulo.status.idle");
-        return new MachineReport(state, label, coldDetails(regulated, tolerance, meltSeconds()), 0, 0,
+        var label = kilnRisk ? Component.translatable("gui.singulo.thermo.kiln_risk")
+                : noSource ? Component.translatable("gui.singulo.thermo.none")
+                : melting ? Component.translatable("gui.singulo.thermo.melting", tolerance)
+                : Component.translatable(rate > 0 ? "gui.singulo.status.running" : "gui.singulo.status.idle");
+        return new MachineReport(state, label, coldDetails(regulated, tolerance, meltSeconds(), kilnRisk), 0, 0,
                 energy.getEnergyStored(), energy.getMaxEnergyStored(), 0,
                 (int) Math.round(rate), net.minecraft.world.item.ItemStack.EMPTY, 0, java.util.List.of(), 0);
     }
@@ -99,11 +104,17 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         int bestTolerance = 0;
         boolean campfire = false;
         boolean water = false;
+        int kilnHeat = 0;
         BlockPos bestColdPos = null;
         for (Direction dir : Direction.values()) {
             BlockPos p = pos.relative(dir);
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
+            // 稼働前にも危険を知らせる。仮の温度は発電・蒸発の計算に使わない。
+            if (s.is(SinguloBlocks.MACHINES.get(MachineType.KILN).get())) {
+                ThermalData.Hot lit = ThermalData.INSTANCE.hot(s.setValue(AbstractMachineBlock.LIT, true));
+                if (lit != null) kilnHeat = lit.temperature();
+            }
             ThermalData.Hot h = ThermalData.INSTANCE.hot(s);
             if (h != null && h.temperature() > bestHot) {
                 bestHot = h.temperature();
@@ -127,6 +138,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         // 採用された組み合わせだけを制御する。溶岩などに焚き火を添えても水の消耗は防げない。
         boolean ultraWarm = level.dimensionType().ultraWarm();
         int delta = hot > 0 && coldPos != null ? Math.max(0, hot - cold) : 0;
+        kilnRisk = water && kilnHeat >= hot && kilnHeat - cold > tolerance;
         regulated = campfire && water && !ultraWarm && tolerance > 0 && delta > tolerance;
         if (regulated) {
             delta = tolerance;
@@ -140,11 +152,12 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     }
 
     /** 低温側ツールチップと工場モニターで同じ説明を使う。 */
-    public static List<Component> coldDetails(boolean regulated, int tolerance, int seconds) {
-        if (regulated) {
-            return List.of(Component.translatable("gui.singulo.thermo.regulated", tolerance));
-        }
-        return seconds > 0 ? List.of(Component.translatable("gui.singulo.thermo.remaining", seconds)) : List.of();
+    public static List<Component> coldDetails(boolean regulated, int tolerance, int seconds, boolean kilnRisk) {
+        List<Component> details = new ArrayList<>();
+        if (kilnRisk) details.add(Component.translatable("gui.singulo.thermo.kiln_tip"));
+        if (regulated) details.add(Component.translatable("gui.singulo.thermo.regulated", tolerance));
+        if (seconds > 0) details.add(Component.translatable("gui.singulo.thermo.remaining", seconds));
+        return details;
     }
 
     private void melt(Level level) {
@@ -186,6 +199,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
             case D_MELTING -> meltPerTick > 0 ? 1 : 0;
             case D_REGULATED -> regulated ? 1 : 0;
             case D_MELT_SECONDS -> meltSeconds();
+            case D_KILN_RISK -> kilnRisk ? 1 : 0;
             case D_FLUID -> -1;
             default -> 0;
         });

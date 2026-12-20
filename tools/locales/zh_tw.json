@@ -22386,5 +22386,21 @@
   "message.singulo.camera.public_notice": {
     "source": "Anyone can view this camera. To restrict viewing, right-click it with an empty hand, change Viewing, then click Apply.",
     "translation": "所有人均可觀看此攝影機的畫面。若要限制觀看範圍，請空手右鍵點擊攝影機，修改檢視權限後點擊「套用」。"
+  },
+  "gui.singulo.thermo.layout": {
+    "source": "Layout",
+    "translation": "配置範例"
+  },
+  "gui.singulo.thermo.layout_tip": {
+    "source": "Top view. Place a lit campfire and a water source on opposite sides of the generator. Run one Copper Wire from the front to the Kiln.",
+    "translation": "俯視圖。在發電機兩側分別放置點燃的營火和水源，在前方放一格銅導線，再接上燒製爐。"
+  },
+  "gui.singulo.thermo.kiln_risk": {
+    "source": "Move kiln",
+    "translation": "移開燒製爐"
+  },
+  "gui.singulo.thermo.kiln_tip": {
+    "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
+    "translation": "燒製爐緊貼發電機時，運轉產生的熱量會使水源蒸發。請在兩者之間放一格銅導線。"
   }
 }

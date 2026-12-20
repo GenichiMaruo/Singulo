@@ -371,6 +371,43 @@ public final class SinguloGameTests {
         });
     }
 
+    /** 隣の焼成炉は稼働前に予告。銅導線を挟めば水源を保てる。 */
+    @GameTest(template = EMPTY, timeoutTicks = 110)
+    public static void thermoelectricWarnsBeforeKilnHeatsWater(GameTestHelper helper) {
+        var gen = waterGenerator(helper);
+        var data = gen.syncData();
+        helper.setBlock(MACHINE.west(), Blocks.CAMPFIRE);
+        BlockPos adjacent = MACHINE.south();
+        helper.setBlock(adjacent, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+        helper.runAtTickTime(30, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELTING) == 0
+                            && gen.report().state() == MachineReport.State.WARN, "焼成炉の稼働前に水源の危険を予告しない");
+            MachineBlockEntity kiln = helper.getBlockEntity(adjacent);
+            kiln.energy().setEnergy(MachineType.ENERGY_CAPACITY);
+            kiln.items().setStackInSlot(0, new ItemStack(item("steel_blend")));
+        });
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_HOT) == 900
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS) > 0,
+                    "焼成炉の熱で蒸発する水源の残り時間が出ない");
+            helper.setBlock(adjacent, SinguloBlocks.COPPER_WIRE.get());
+            helper.setBlock(adjacent.south(), SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+            MachineBlockEntity kiln = helper.getBlockEntity(adjacent.south());
+            kiln.items().setStackInSlot(0, new ItemStack(item("steel_blend")));
+        });
+        helper.runAtTickTime(90, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 0
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_RATE_X100) == 2000
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1
+                            && gen.report().state() == MachineReport.State.RUN, "銅導線を挟んでも安定運転に戻らない");
+            helper.assertBlockPresent(Blocks.WATER, MACHINE.east());
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = EMPTY, timeoutTicks = 320)
     public static void thermoelectricWaterHeatSelectionAndCountdown(GameTestHelper helper) {
         var gen = waterGenerator(helper);

@@ -1,6 +1,18 @@
 """Machine diagnostics, next steps and safety notices."""
 
 UI = {
+    'gui.singulo.thermo.layout': (
+        '配置例',
+        'Layout'),
+    'gui.singulo.thermo.layout_tip': (
+        '上から見た配置例。熱電発電機の両側に火のついた焚き火と水源を置き、手前に銅導線を1本、その先に焼成炉を置きます。',
+        'Top view. Place a lit campfire and a water source on opposite sides of the generator. Run one Copper Wire from the front to the Kiln.'),
+    'gui.singulo.thermo.kiln_risk': (
+        '焼成炉を離す',
+        'Move kiln'),
+    'gui.singulo.thermo.kiln_tip': (
+        '焼成炉が発電機に接していると、稼働時の熱で水源が蒸発します。間に銅導線を1本挟んでください。',
+        'A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.'),
     'gui.singulo.thermo.regulated': (
         '水源を保つため、発電に使う温度差を %s K に制限',
         'Using only %s K of the difference to keep the water source'),
