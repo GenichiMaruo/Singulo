@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.item.CreativeCatalystItem;
 import io.github.genichimaruo.singulo.item.UsesItem;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
@@ -79,10 +80,56 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
                 menu.value(MachineBlockEntity.D_STRUCTURE), type().selectsRecipe() ? selectedHolder() : null);
     }
 
+    private int power(int field) {
+        return menu.value(MachineBlockEntity.powerIndex(type()) + field);
+    }
+
+    private boolean reducedPower() {
+        int paid = power(MachineBlockEntity.PAID);
+        return machineStatus() == MachineBlockEntity.Status.RUNNING && paid > 0
+                && paid < menu.value(MachineBlockEntity.D_USAGE) && power(MachineBlockEntity.ETA) > 0;
+    }
+
+    private Component speedLabel() {
+        return Component.translatable("gui.singulo.curve.speed",
+                PowerCurve.percent(Float.intBitsToFloat(power(MachineBlockEntity.SPEED))));
+    }
+
+    private static Component timeLeft(int seconds) {
+        int minutes = seconds / 60;
+        if (minutes == 0) return Component.translatable("tooltip.singulo.seconds", seconds);
+        return Component.translatable("tooltip.singulo.min_sec", minutes, seconds % 60);
+    }
+
+    private List<Component> processingDetails() {
+        List<Component> lines = new ArrayList<>();
+        int rated = menu.value(MachineBlockEntity.D_USAGE);
+        int paid = power(MachineBlockEntity.PAID);
+        if (rated > 0) {
+            // 1 FE の差も判別できるよう、ここでは単位を省略しない。
+            lines.add(Component.translatable("gui.singulo.curve.rated", String.format(java.util.Locale.ROOT, "%,d FE", rated)));
+            lines.add(Component.translatable("gui.singulo.curve.paid", String.format(java.util.Locale.ROOT, "%,d FE", paid)));
+            double ratio = (double) paid / rated;
+            lines.add(Component.translatable("gui.singulo.curve.supply", PowerCurve.percent(ratio)));
+            lines.add(speedLabel());
+            if (paid > 0) {
+                double speed = Float.intBitsToFloat(power(MachineBlockEntity.SPEED));
+                lines.add(Component.translatable("gui.singulo.curve.efficiency", PowerCurve.percent(Math.min(1, speed / ratio))));
+            }
+        }
+        int eta = power(MachineBlockEntity.ETA);
+        if (eta > 0) lines.add(Component.translatable("gui.singulo.curve.eta", timeLeft(eta)));
+        if (type() == MachineType.TIME_CRYSTAL_INCUBATOR && power(MachineBlockEntity.LIFETIME) > 0) {
+            lines.add(Component.translatable("gui.singulo.curve.life", UsesItem.lifetime(power(MachineBlockEntity.LIFETIME))));
+        }
+        return lines;
+    }
+
     /** ヘッダー右の状態。待機中で理由が分かれば、理由を短く出す。 */
     @Override
     protected Component statusText() {
         MachineBlockEntity.Status status = machineStatus();
+        if (reducedPower()) return speedLabel();
         if (status == MachineBlockEntity.Status.IDLE && idleReason != null
                 && idleReason.kind() != io.github.genichimaruo.singulo.machine.MachineDiagnosis.Kind.EMPTY) {
             return Component.translatable("gui.singulo.reason.label." + idleReason.kind().name().toLowerCase());
@@ -94,7 +141,7 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
     protected int statusColor() {
         boolean waiting = idleReason == null || idleReason.kind() == io.github.genichimaruo.singulo.machine.MachineDiagnosis.Kind.EMPTY;
         return switch (machineStatus()) {
-            case RUNNING -> GuiSkin.OK;
+            case RUNNING -> reducedPower() ? GuiSkin.WARN : GuiSkin.OK;
             case NOT_FORMED -> GuiSkin.BAD;
             case OFF -> GuiSkin.IDLE;
             case IDLE -> waiting ? GuiSkin.IDLE : GuiSkin.WARN;
@@ -106,7 +153,7 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
     protected Panel.Status status() {
         boolean waiting = idleReason == null || idleReason.kind() == io.github.genichimaruo.singulo.machine.MachineDiagnosis.Kind.EMPTY;
         return switch (machineStatus()) {
-            case RUNNING -> Panel.Status.RUN;
+            case RUNNING -> reducedPower() ? Panel.Status.WARN : Panel.Status.RUN;
             case IDLE -> waiting ? Panel.Status.IDLE : Panel.Status.WARN;
             case NO_POWER -> Panel.Status.NO_POWER;
             case OUTPUT_FULL -> Panel.Status.FULL;
@@ -130,12 +177,11 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
             case IDLE -> idleReason == null ? List.of() : idleReason.lines();
             case NO_POWER -> menu.value(MachineBlockEntity.D_USAGE) > menu.value(MachineBlockEntity.D_CAPACITY)
                     ? List.of(capacityReason(menu.value(MachineBlockEntity.D_USAGE)))
-                    : List.of(Component.translatable("gui.singulo.reason.no_power", io.github.genichimaruo.singulo.energy.EnergyText.of(menu.value(MachineBlockEntity.D_USAGE)),
-                    io.github.genichimaruo.singulo.energy.EnergyText.of(menu.value(MachineBlockEntity.D_ENERGY))));
+                    : List.of(Component.translatable("gui.singulo.curve.stopped"));
             case OUTPUT_FULL -> List.of(Component.translatable("gui.singulo.reason.output_full"));
             case NOT_FORMED -> List.of(Component.translatable("gui.singulo.reason.not_formed"));
             case OFF -> List.of(Component.translatable("gui.singulo.reason.off"));
-            case RUNNING -> List.of();
+            case RUNNING -> processingDetails();
         };
     }
 
@@ -635,7 +681,15 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
         }
         int progress = menu.value(MachineBlockEntity.D_PROGRESS);
         int max = Math.max(1, menu.value(MachineBlockEntity.D_MAX_PROGRESS));
-        Panel.arrow(g, skin, x + l.arrowX, y + l.arrowY, (double) progress / max);
+        double fraction = Float.intBitsToFloat(power(MachineBlockEntity.FRACTION));
+        Panel.arrow(g, skin, x + l.arrowX, y + l.arrowY, (progress + fraction) / max);
+        if (type() == MachineType.TIME_CRYSTAL_INCUBATOR && power(MachineBlockEntity.ETA) > 0) {
+            int top = y + MachineLayout.TOP + 1;
+            String speed = speedLabel().getString();
+            String line = speed + "  " + timeLeft(power(MachineBlockEntity.ETA)).getString();
+            Panel.icon(g, x + 25, top, Panel.Icon.HOURGLASS, reducedPower() ? GuiSkin.WARN : skin.dim());
+            g.drawString(font, font.width(line) > l.width - 42 ? speed : line, x + 35, top, skin.text(), false);
+        }
 
         if (type().massMode()) {
             int bx = x + l.modeX;
@@ -1149,14 +1203,20 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
                 return;
             }
         }
+        // 矢印は JEI のレシピ表示に使うので、電力の詳細はゲージと育成槽の速度欄に出す。
+        if (type() == MachineType.TIME_CRYSTAL_INCUBATOR && power(MachineBlockEntity.ETA) > 0
+                && Panel.inside(mouseX, mouseY, x + 25, y + MachineLayout.TOP, l.width - 32, 10)) {
+            List<Component> lines = processingDetails();
+            if (!lines.isEmpty()) {
+                Panel.tooltip(g, font, lines, 230, mouseX, mouseY);
+                return;
+            }
+        }
         if (Panel.inside(mouseX, mouseY, x + MachineLayout.ENERGY_X, y + l.energyY, 8, MachineLayout.BAR_HEIGHT)) {
-            int usage = menu.value(MachineBlockEntity.D_USAGE);
             List<Component> lines = new ArrayList<>(Panel.energyLines(menu.value(MachineBlockEntity.D_ENERGY),
                     menu.value(MachineBlockEntity.D_CAPACITY)));
-            if (usage > 0) {
-                lines.add(1, Component.translatable("gui.singulo.energy_rate", io.github.genichimaruo.singulo.energy.EnergyText.of(usage)));
-            }
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            lines.addAll(processingDetails());
+            Panel.tooltip(g, font, lines, 230, mouseX, mouseY);
             return;
         }
         for (int i = 0; i < type().tanks(); i++) {

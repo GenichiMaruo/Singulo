@@ -29,7 +29,7 @@ public enum MachineType {
     DEGENERATE_COMPACTOR("degenerate_compactor", 4, 4, 1, 1, 0, false),
     /** マルチブロック（5×5×5）。アクシオン凝縮体（出力タンク）とエキゾチック物質を作る。 */
     CASIMIR_CAVITY("casimir_cavity", 4, 6, 1, 1, 1, false),
-    /** 時間結晶触媒を育てる。電力が要求の80%を割った時間の割合だけ純度（寿命）が下がる。 */
+    /** 時間結晶触媒を育てる。給電不足でも完成した触媒は新品の寿命を持つ。 */
     TIME_CRYSTAL_INCUBATOR("time_crystal_incubator", 4, 5, 1, 0, 0, false),
     /** 人工星核・特異点の種・シンギュラリティ・コアを作り、アノマリー・サンプルを復元する。 */
     SINGULARITY_ENCAPSULATOR("singularity_encapsulator", 5, 6, 1, 0, 0, false),
@@ -64,6 +64,17 @@ public enum MachineType {
 
     public String id() {
         return id;
+    }
+
+    /** 定格に対する実消費の割合を何乗すると、加工の速さになるか。 */
+    public double powerExponent() {
+        return switch (this) {
+            case KILN, COMPRESSOR, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, PELTIER_COOLER -> 1.0;
+            case CATALYTIC_REACTOR, CRYOGENIC_COOLING_TOWER, ENTANGLEMENT_SYNTHESIZER,
+                    ECHO_RESONATOR, DEGENERATE_COMPACTOR -> 1.25;
+            case PARTICLE_ACCELERATOR, LASER_COOLER, CASIMIR_CAVITY, TIME_CRYSTAL_INCUBATOR,
+                    SINGULARITY_ENCAPSULATOR -> 1.5;
+        };
     }
 
     public int stage() {
