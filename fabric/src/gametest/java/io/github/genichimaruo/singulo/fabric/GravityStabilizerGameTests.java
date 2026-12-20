@@ -39,6 +39,7 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
         h.assertTrue(original.stage()==5 && original.time()==400 && original.energy()==100,
                 "Original gravity-stabilizer stage, ticks or working FE changed");
         int[] paid={0};
+        long[] startedAt={-1};
         boolean[] active={false};
         var power=EnergyStorage.SIDED.find(level,h.absolutePos(boardPos),Direction.DOWN);
         h.onEachTick(()->{
@@ -74,12 +75,20 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
                     default->throw new IllegalStateException("Unexpected original ingredient "+symbol);
                 });
             }
+            h.assertTrue(java.util.stream.IntStream.range(0,21).filter(i -> board.getItem(i).is(VoidCollector.DUST)).count()==4,
+                    "Collected dust was not installed in all four cells");
             h.assertTrue(dust==4,"Must use four actually collected Void Dust in the original cells");
             for(int x=0;x<4;x++)end.setBlockAndUpdate(source.east(x),Blocks.AIR.defaultBlockState());
             end.setChunkForced(source.getX()>>4,source.getZ()>>4,false);
+            startedAt[0]=level.getGameTime();
             active[0]=true;
         }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(board.getItem(machine.outputSlot()),"gravity_field_stabilizer",1),
-                "Expected original stabilizer after full cost and processing")).thenExecute(()->{
+                "Expected original stabilizer after full cost and processing; elapsed="
+                        + (level.getGameTime()-startedAt[0]) + ", paid ticks=" + paid[0]
+                        + ", progress=" + machine.progress() + ", state=" + machine.state()
+                        + ", stored FE=" + machine.energy().getAmount()
+                        + ", output=" + board.getItem(machine.outputSlot())
+                        + ", same machine=" + (level.getBlockEntity(h.absolutePos(boardPos))==machine))).thenExecute(()->{
             h.assertTrue(paid[0]==400 && machine.energy().getAmount()==0 && java.util.stream.IntStream.range(0,21).allMatch(i->board.getItem(i).isEmpty()),
                     "Expected exact original component consumption and 40,000 FE");
         }).thenSucceed();
