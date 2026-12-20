@@ -42,6 +42,11 @@ public final class RuinBuilding {
         }
         shapes("pristine_ruin_panel", block("pristine_ruin_panel", new Block(pristine())));
         shapes("pristine_ruin_tile", block("pristine_ruin_tiles", new Block(pristine())));
+        Block white = block("white_panel", new Block(whitePanel(SoundType.METAL)));
+        block("white_light_panel", new Block(whitePanel(SoundType.GLASS).lightLevel(state -> 15)));
+        block("white_panel_stairs", new StairBlock(white.defaultBlockState(), BlockBehaviour.Properties.ofLegacyCopy(white)));
+        block("white_panel_wall", new WallBlock(BlockBehaviour.Properties.ofLegacyCopy(white).forceSolidOn()));
+        // The original white slab uses a two-material state; never substitute a vanilla slab.
         block("pristine_ruin_pillar", new RotatedPillarBlock(pristine()));
         block("pristine_ruin_light", new Block(pristine().lightLevel(s -> 11)));
         for (String id : List.of("ruin_lamp", "ruin_lamp_amber", "ruin_lamp_verdant", "ruin_lamp_violet", "ruin_lamp_crimson")) {
@@ -62,6 +67,11 @@ public final class RuinBuilding {
     }
 
     public static Block[] translucentBlocks() { return GLASS.toArray(Block[]::new); }
+
+    private static BlockBehaviour.Properties whitePanel(SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3, 9)
+                .requiresCorrectToolForDrops().sound(sound);
+    }
 
     private static BlockBehaviour.Properties worn() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SAND)

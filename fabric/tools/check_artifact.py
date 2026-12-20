@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 100 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 106 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -112,6 +112,18 @@ with zipfile.ZipFile(path) as jar:
         ("singulo:sunken_reactor", 10), ("singulo:final_lab", 10), ("singulo:hangar", 10),
         ("singulo:android_lab", 10), ("singulo:culture_facility", 10),
     ], "Original Research avoidance list was edited or shortened")
+    for name in ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"):
+        for template in (
+            "assets/singulo/blockstates/{}.json", "assets/singulo/models/item/{}.json",
+            "data/singulo/loot_table/blocks/{}.json", "data/singulo/recipe/crafting/{}.json",
+        ):
+            asset = template.format(name)
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or changed original white panel resource: {asset}")
+    require(not names.intersection({"assets/singulo/blockstates/white_panel_slab.json",
+                                    "data/singulo/recipe/crafting/white_panel_slab.json",
+                                    "data/singulo/recipe/stonecutting/white_panel_slab.json"}),
+            "Unimplemented mixed white panel slab escaped the readiness gate")
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
@@ -280,6 +292,10 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        white_panel_labels = ("block.singulo." + name for name in
+                              ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
+        require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
+                f"Missing or changed white panel labels: {locale}")
         require(all(translated.get(key) == value for key, value in camera_labels[locale].items()),
                 f"Missing original camera labels: {locale}")
         require(translated.get("block.singulo.soundproof_panel") == soundproof["name"][locale],

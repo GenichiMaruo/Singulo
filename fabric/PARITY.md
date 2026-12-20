@@ -1594,3 +1594,20 @@ world with the first printed entities and all three fabricator types intact.
 Actions run 50616976145 passed this profile, including reopening; the still
 was taken before reopen and visibly shows the three variants. This fixture
 adds no registrations and does not test naturally placed fabricators.
+
+A separate client fixture generated an ordinary Survival world with seed 284092,
+used its naturally placed Observation Post fabricator without replacing it, and
+verified the Android's renderer, UUID and home across save and reopen.
+[Actions 50641878162](https://github.com/GenichiMaruo/Singulo/actions/runs/50641878162)
+passed; its screenshot shows the naturally printed Android. This confirms that
+one natural-site route, not all ruin variants or a complete playthrough.
+
+### Construction materials in ordinary Survival
+
+The original white panel, light panel, stairs and wall now register in the
+normal Fabric mod. They use upstream recipes, loot, models, names, harvest
+tiers and building tags. A fixture crafts both panel blocks through vanilla
+recipes and checks the stair and wall stonecutting recipes. The new recipe
+coverage is pending hosted verification. The mixed white-panel slab is kept
+out until its distinct mixed-material block state is ported; this does not
+yet unlock the Gravity Lift or Open Pit Station.

@@ -17,7 +17,8 @@ machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_co
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
-blocks = (*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
+white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall")
+blocks = (*white_panels, *machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -86,7 +87,10 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    write(path, state)
+    if name in white_panels:
+        copy(path)
+    else:
+        write(path, state)
 
 # Original visuals are useful to the isolated implementation, but do not activate recipes or registries.
 for name in (*isolated_quantum_items, *isolated_quantum_machines):
@@ -222,12 +226,17 @@ for name in ("compressed_block_1", "mass_pellet"):
     copy(data / "recipe/compressor" / f"{name}.json")
 copy(data / "mass_values/default.json")
 
+for name in white_panels:
+    copy(data / "recipe/crafting" / f"{name}.json")
+for name in ("white_panel_stairs", "white_panel_wall"):
+    copy(data / "recipe/stonecutting" / f"{name}.json")
+
 for filename in sorted(RUIN_RECIPES):
     copy(Path(filename))
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks)}
+ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks, *white_panels)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "motion_camera"]),

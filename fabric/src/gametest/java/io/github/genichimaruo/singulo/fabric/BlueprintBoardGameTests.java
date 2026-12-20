@@ -30,7 +30,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
     @Override
     public void onInitialize() {
         for (String id : new String[]{"quantum_computing_module", "coolant_cartridge", "empty_coolant_cartridge",
-                "white_panel", "holo_projector", "zero_gravity_block"}) {
+                "holo_projector", "zero_gravity_block"}) {
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
                     new SinguloItem(new Item.Properties(), 3, false));
         }

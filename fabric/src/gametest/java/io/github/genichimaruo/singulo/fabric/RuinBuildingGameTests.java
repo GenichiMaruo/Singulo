@@ -40,6 +40,44 @@ public final class RuinBuildingGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void survivalWhitePanelsCraftLightAndCutOriginalShapes(GameTestHelper h) {
+        var level = h.getLevel();
+        var recipes = level.getRecipeManager();
+        var ceramic = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("white_ceramic_composite")));
+        var steel = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_plate")));
+        var air = ItemStack.EMPTY;
+        var panelGrid = CraftingInput.of(3, 3, List.of(air, ceramic, air, ceramic, steel, ceramic, air, ceramic, air));
+        var panelRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, panelGrid, level).orElseThrow();
+        var panel = panelRecipe.value().assemble(panelGrid, level.registryAccess());
+        h.assertTrue(panelRecipe.id().equals(SinguloFabric.id("crafting/white_panel"))
+                && panel.is(block("white_panel").asItem()) && panel.getCount() == 8,
+                "Original steel and ceramic grid did not yield eight white BlockItems");
+        var lightGrid = CraftingInput.of(3, 3,
+                List.of(panel, panel, panel, panel, new ItemStack(Items.GLOWSTONE_DUST), panel, panel, panel, panel));
+        var lightRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, lightGrid, level).orElseThrow();
+        var light = lightRecipe.value().assemble(lightGrid, level.registryAccess());
+        h.assertTrue(lightRecipe.id().equals(SinguloFabric.id("crafting/white_light_panel"))
+                && light.is(block("white_light_panel").asItem()) && light.getCount() == 8
+                && block("white_light_panel").defaultBlockState().getLightEmission() == 15,
+                "Original panels and glowstone recipe did not produce the bright blocks");
+        for (String name : List.of("white_panel_stairs", "white_panel_wall")) {
+            var cutting = recipes.getAllRecipesFor(RecipeType.STONECUTTING).stream()
+                    .filter(r -> r.id().equals(SinguloFabric.id("stonecutting/" + name))).findFirst().orElseThrow();
+            var single = new net.minecraft.world.item.crafting.SingleRecipeInput(panel.copyWithCount(1));
+            var output = cutting.value().assemble(single, level.registryAccess());
+            h.assertTrue(cutting.value().matches(single, level) && output.is(block(name).asItem())
+                    && output.getCount() == 1 && block(name).defaultBlockState().is(BlockTags.NEEDS_IRON_TOOL),
+                    "Original white panel cut or harvest tier differs: " + name);
+        }
+        h.assertTrue(block("white_panel_stairs") instanceof StairBlock
+                && block("white_panel_stairs").defaultBlockState().is(BlockTags.STAIRS)
+                && block("white_panel_wall") instanceof WallBlock
+                && block("white_panel_wall").defaultBlockState().is(BlockTags.WALLS),
+                "White panel shape or vanilla connection tag differs");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void ruinPaletteKeepsShapesLightingAndGrading(GameTestHelper h) {
         var slate = block("mossy_ruin_panel_slab");
         var stairs = block("ruin_panel_stairs");
