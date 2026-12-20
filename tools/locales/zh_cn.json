@@ -22402,5 +22402,13 @@
   "gui.singulo.thermo.kiln_tip": {
     "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
     "translation": "烧制炉紧贴发电机时，运转产生的热量会使水源蒸发。请在两者之间放一格铜导线。"
+  },
+  "gui.singulo.reactor.harvest.wait": {
+    "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
+    "translation": "回收运行时，炉心质量降至 %s 或以下才会投入燃料。每颗燃料使质量增加 %s，质量上限为 %s。"
+  },
+  "gui.singulo.reactor.harvest.next": {
+    "source": "Next pellet in about %s s",
+    "translation": "约 %s 秒后投入下一颗燃料"
   }
 }

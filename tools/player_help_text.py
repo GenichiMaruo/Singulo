@@ -13,6 +13,12 @@ UI = {
     'gui.singulo.thermo.kiln_tip': (
         '焼成炉が発電機に接していると、稼働時の熱で水源が蒸発します。間に銅導線を1本挟んでください。',
         'A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.'),
+    'gui.singulo.reactor.harvest.wait': (
+        '回収運転では質量が%s以下になるまで燃料を待機させます。ペレット1個で質量が%s増え、上限は%sです。',
+        'Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.'),
+    'gui.singulo.reactor.harvest.next': (
+        '次のペレット投入まで約%s秒',
+        'Next pellet in about %s s'),
     'gui.singulo.thermo.regulated': (
         '水源を保つため、発電に使う温度差を %s K に制限',
         'Using only %s K of the difference to keep the water source'),
