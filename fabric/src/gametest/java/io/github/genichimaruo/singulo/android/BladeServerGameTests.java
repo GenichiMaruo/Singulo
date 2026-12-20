@@ -63,7 +63,7 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
     }
 
     @Override public void onInitialize() {
-        variants = RuinAndroidRegistration.register();
+        variants = RuinAndroidRegistration.registered();
         fixture = variants.blade();
         saberFixture = variants.saber();
         whipFixture = variants.whip();

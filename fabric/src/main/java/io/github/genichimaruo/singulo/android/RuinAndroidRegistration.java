@@ -11,10 +11,20 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
-/** Exact registry construction. Until real usage gates pass, only the isolated test mod calls it. */
+/** Shared registry entries for the loader, client renderers and isolated progression tests. */
 public record RuinAndroidRegistration(EntityType<BladeAndroid> blade, EntityType<WhipAndroid> whip,
                                       EntityType<SaberAndroid> saber, AndroidFabricatorBlock fabricator) {
-    public static RuinAndroidRegistration register() {
+    public static RuinAndroidRegistration registered() {
+        return Entries.INSTANCE;
+    }
+
+    // Fabric entrypoint ordering can differ when fixture mods are installed.
+    // Class initialization makes every entrypoint use the same registry objects.
+    private static final class Entries {
+        private static final RuinAndroidRegistration INSTANCE = register();
+    }
+
+    private static RuinAndroidRegistration register() {
         for (RuinAndroidKind kind : RuinAndroidKind.values()) {
             if (BuiltInRegistries.ENTITY_TYPE.containsKey(kind.entityId)) throw new IllegalStateException("Duplicate ruin Android " + kind.entityId);
         }

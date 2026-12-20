@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
-import io.github.genichimaruo.singulo.android.RuinAndroidRegistration;
 import io.github.genichimaruo.singulo.ruin.GradedStructure;
 import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
@@ -37,14 +36,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.storage.LevelResource;
 
-/** Dedicated disposable world only. No writes to the normal artifact or a production registry. */
+/** Dedicated disposable world only. Uses the runtime registry without adding or replacing entries. */
 public final class ObservationWorldgenProbe implements ModInitializer {
     private static final String PHASE = System.getProperty("singulo.fabric.observationPhase", "");
 
     @Override
     public void onInitialize() {
         check(PHASE.equals("seed") || PHASE.equals("reopen"), "Explicit observation phase required");
-        RuinAndroidRegistration.register(); // Original IDs, entity types and live fabricator, not a dummy block.
         ServerLifecycleEvents.SERVER_STARTED.register(ObservationWorldgenProbe::inspect);
     }
 

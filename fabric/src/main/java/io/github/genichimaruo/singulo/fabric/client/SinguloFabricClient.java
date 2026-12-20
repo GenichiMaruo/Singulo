@@ -25,8 +25,7 @@ import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.minecraft.client.renderer.RenderType;
 
 public final class SinguloFabricClient implements ClientModInitializer {
-    /** Bound in the same future activation as the exact three entity IDs, never with stand-ins. */
-    public static void registerRuinAndroidRenderers(io.github.genichimaruo.singulo.android.RuinAndroidRegistration variants) {
+    private static void registerRuinAndroidRenderers(io.github.genichimaruo.singulo.android.RuinAndroidRegistration variants) {
         EntityRendererRegistry.register(variants.blade(), io.github.genichimaruo.singulo.client.BladeRenderer::new);
         EntityRendererRegistry.register(variants.whip(), io.github.genichimaruo.singulo.client.RuinVariantRenderer::whip);
         EntityRendererRegistry.register(variants.saber(), io.github.genichimaruo.singulo.client.RuinVariantRenderer::saber);
@@ -43,6 +42,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(BladeModel.LAYER, BladeModel::createLayer);
         EntityModelLayerRegistry.registerModelLayer(BladeModel.SABER_LAYER, () -> BladeModel.createLayer(RuinAndroidKind.SABER));
         EntityModelLayerRegistry.registerModelLayer(BladeModel.WHIP_LAYER, () -> BladeModel.createLayer(RuinAndroidKind.WHIP));
+        registerRuinAndroidRenderers(io.github.genichimaruo.singulo.android.RuinAndroidRegistration.registered());
         EntityModelLayerRegistry.registerModelLayer(SecurityDroneRenderer.LAYER, SecurityDroneRenderer::createLayer);
         EntityRendererRegistry.register(FacilityEntities.SECURITY_DRONE, SecurityDroneRenderer::new);
         EntityRendererRegistry.register(FacilityEntities.HORIZON_BOLT, HorizonBoltRenderer::new);

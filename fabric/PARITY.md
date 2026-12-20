@@ -531,8 +531,8 @@ dependencies. No fabricated mode or loot and no natural placement exposure.
 ### Isolated natural Observation Post proof (not a playable release)
 `observationProbe` is a separate server source set and carries the five
 unchanged upstream Observation Post structure resources. The project already
-ports the original graded Jigsaw codec. The probe registers the real ruin
-components, finds the site using vanilla's structure locator with original
+ports the original graded Jigsaw codec. The probe uses the runtime ruin
+registry, finds the site using vanilla's structure locator with original
 biomes and spacing, then inspects the naturally generated chunks. It checks
 the cache, dock, sealed container and fabricator. A synthetic Survival
 player joins through the server player list, opens the generated cache
@@ -570,11 +570,11 @@ ported.
 
 Ordinary Survival Observation-to-assembly gate: the cache, Archive Terminal
 restoration, Cooling Tower nitrogen/coil, and first Precision Assembler all
-have active mechanics. The five-file original structure pack and hostile
-Android registry remain deliberately isolated. Before exposing the pack in
-normal worlds, the actual three hostile variant renderers and fabricator
-lifecycle must be switched on together and observed in-world with an actual
-player. Then verify the exact normal artifact's natural cache → archive
+have active mechanics. The original fabricator and three hostile Android
+variant IDs now share the normal Fabric registry, with their existing client
+renderers bound at startup. The five-file structure pack is still isolated
+until the variants and live fabricator lifecycle have been observed with a
+real player. Then verify the exact normal artifact's natural cache → archive
 restoration → cooling tower coil → first assembler path without fixture
 injection, and save/reopen the same disposable Survival world. The ordinary
 artifact still does not generate Observation Posts.
