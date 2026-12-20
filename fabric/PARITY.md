@@ -19,7 +19,7 @@ and disposable worlds; a successful build is not evidence of feature parity.
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
-| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally; observation sites do not. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally. Original Observation Post worldgen is now packaged in the normal experimental profile; its activation is pending exact CI evidence. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
 | Androids, commands and charging | Selected printing, charging, movement, home and weapon behavior covered by development tests. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
 | Blueprint, construction and Genesis Engine | Scanner and blueprint data, plus selected real-android construction jobs including save/resume and fluid placement, verified in test worlds. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
 | Endgame: astrophysics, multiblocks and dimensions | Selected machine chains and paid Penrose ignition/Hawking output work in test worlds with supplied prerequisites. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
@@ -161,7 +161,7 @@ is stored per dimension as in the original. The shaped meteor compass
 tracks an unmined core and clears its target after mining. Its original
 dial models and angle predicate are included; client visuals have not yet
 been checked. The original kiln can also turn raw meteoric iron into ingots as described
-below. Natural generation of unrelated observation sites is still disabled.
+below. Natural generation of other ruin types is still disabled.
 
 ### Precision assembly board and magnetic key
 
@@ -193,8 +193,9 @@ the saved phase, start tick, inventory and pending-loot flag. The original lid
 and item presentation are ported through Fabric's ordinary translucent/cutout
 draw layers; actual client visuals and shared cloud/depth work are pending.
 
-Naturally generated observation posts still need the original Android fabricator and a full structure test. The container's original board recipe is now enabled by the cooling tower below. Higher tiers
-remain unported.
+The original Android fabricator is registered in the normal profile, and
+the structure probe uses normal resources. The container's original board
+recipe is enabled by the cooling tower below. Higher tiers remain unported.
 
 
 ### Cooling tower, liquid nitrogen and coil progression
@@ -277,27 +278,24 @@ unverified.
 
 The memories do not print transport drones yet; the repair kit matches
 the original resource and recipe, but its Android consumer is not ported.
-Likewise, the jammer item, raid roles, Android fabricator and natural
-observation-post generation are not enabled.
+The jammer item and raid roles are not enabled.
 
 
 ### Android fabrication prerequisites
 
 The original Observation Post is a 19×19×19 template with no preset
 entities. Its original cache, tier-one guard dock and loot-bearing seal
-now have real Fabric implementations. The remaining unknown palette
-entry is the Android fabricator. It chooses one of the three original ruin
-Android types and prints actual guards; the guard AI, renderer, charging
-and all three loadouts must be available before enabling this template.
-The original graded jigsaw pool and 32/12 spacing with salt 19370501
-remain the target. No substitute block or altered layout is staged.
+have Fabric implementations. The runtime Android fabricator selects one of
+the original three ruin Android types. The normal pack includes the unmodified
+graded jigsaw pool and 32/12 spacing with salt 19370501. No substitute
+block or altered layout is staged.
 
 The original precision boards for the basic Android/cargo-drone kits,
 production, battery, backpack, liquid tank, and first armor, combat and
 work modules are now craftable. These are real materials and original
 equipment classes with unchanged ingredients, power and tool enchantment
-categories. The Android fabricator, owned Android equipment consumers,
-and transport-drone printer are not exposed.
+categories. The ruin fabricator is separate from player-owned production.
+The transport-drone printer and full player-owned equipment remain pending.
 
 ### Backlog added by the immutable 0.29.0 release
 
@@ -526,13 +524,14 @@ station clears the loaded unit's home without clearing its owner.
 
 Patrol, programs, multi-unit controls, wireless charging, shared leader/
 escort options, and full native-client menu/world acceptance are separate
-dependencies. No fabricated mode or loot and no natural placement exposure.
+dependencies. This fixture does not fake loot or prove natural placement.
 
-### Isolated natural Observation Post proof (not a playable release)
-`observationProbe` is a separate server source set and carries the five
-unchanged upstream Observation Post structure resources. The project already
-ports the original graded Jigsaw codec. The probe uses the runtime ruin
-registry, finds the site using vanilla's structure locator with original
+### Natural Observation Post in the normal Fabric profile
+The normal experimental JAR now includes the five unchanged upstream
+Observation Post structure resources. The separate `observationProbe`
+source set adds only verification code: no structure data or registration
+overrides. The project already ports the original graded Jigsaw codec.
+The probe uses the runtime ruin registry, finds the site using vanilla's structure locator with original
 biomes and spacing, then inspects the naturally generated chunks. It checks
 the cache, dock, sealed container and fabricator. A synthetic Survival
 player joins through the server player list, opens the generated cache
@@ -549,9 +548,9 @@ both `view-distance` and `simulation-distance` set to 3. From `fabric`, run
 `./gradlew runObservationProbe`, check `SINGULO_OBSERVATION_WORLDGEN_OK seed`
 and clean shutdown, then run `./gradlew runObservationProbe -PobservationPhase=reopen`
 and check the corresponding `reopen` marker. Never point this profile at a
-player's world. All five resources and probe code are explicitly barred from
-the distributed JAR; ordinary-world activation and the player-driven
-Survival acceptance above remain pending.
+player's world. The package audit requires the five original resources
+byte for byte and excludes probe code. Exact CI and player-driven Survival
+acceptance remain pending; the archive and cooling chain use staged inputs.
 
 ### Construction blueprint data foundation (0.29.0 format)
 The upstream 0.29.0 `RecordedStructure` supports 32×32×32
@@ -1582,3 +1581,14 @@ insertion; that regression and owner recovery both passed in Actions run
 Other adjacent storage and
 third-party claim integration are not ported, and ordinary Survival remains
 disabled for this station.
+
+### Runtime ruin Android client fixture
+
+An isolated development-client profile is configured to place the normal
+fabricator block for each of the three original kinds and let a nearby
+Survival player trigger printing. It checks the client receives the original
+entity IDs, resolves their renderers, and can reopen the same disposable
+world with the first printed entities and all three fabricator types intact.
+Actions run 50616976145 passed this profile, including reopening; the still
+was taken before reopen and visibly shows the three variants. This fixture
+adds no registrations and does not test naturally placed fabricators.

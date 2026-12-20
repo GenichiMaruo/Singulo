@@ -176,7 +176,9 @@ with zipfile.ZipFile(path) as jar:
         "worldgen/template_pool/ruins/observation_post.json", "structure/ruins/observation_post.nbt",
         "tags/worldgen/biome/has_structure/observation_post.json",
     ):
-        require(f"data/singulo/{observation_path}" not in names, f"Isolated Observation Post data leaked into the experiment: {observation_path}")
+        entry = f"data/singulo/{observation_path}"
+        require(entry in names and jar.read(entry) == (upstream / entry).read_bytes(),
+                f"Missing or modified original Observation Post data: {entry}")
     for clazz in ("android/AndroidLifecycle", "android/RuinAndroidRegistration", "android/AndroidUpgrades", "android/OwnedAndroidStation", "android/OwnedAndroidStationMenu", "android/OwnedAndroidStationMenus", "android/OwnedAndroidStationBlock", "client/OwnedAndroidStationScreen", "item/ShieldPermitItem", "fabric/RuinAndroidMemories", "android/RuinAndroid", "android/RuinAndroidKind",
                   "android/AndroidLaser", "android/SaberAndroid", "android/WhipAndroid", "android/AndroidCrescent", "client/AndroidCrescentRenderer", "android/BladeAndroid", "client/AndroidLaserRenderer", "client/BladeModel", "client/BladeRenderer", "client/RuinVariantRenderer", "client/ClipBuffers", "client/FxDraw",
                   "ruin/SecurityDrone", "ruin/HorizonBolt", "client/SecurityDroneRenderer", "client/HorizonBoltRenderer"):

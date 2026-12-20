@@ -73,29 +73,10 @@ tasks.register('stageSharedJava', Exec) {
             script.asFile, upstreamJava.asFile, sharedJava.get().asFile
 }
 
-def observationFiles = [
-        'data/singulo/structure/ruins/observation_post.nbt',
-        'data/singulo/tags/worldgen/biome/has_structure/observation_post.json',
-        'data/singulo/worldgen/structure/observation_post.json',
-        'data/singulo/worldgen/structure_set/observation_post.json',
-        'data/singulo/worldgen/template_pool/ruins/observation_post.json'
-]
 def observationPhase = providers.gradleProperty('observationPhase').getOrElse('seed')
 if (!(observationPhase in ['seed', 'reopen'])) {
     throw new GradleException('observationPhase must be seed or reopen')
 }
-tasks.register('stageObservationProbeData', Sync) {
-    into layout.buildDirectory.dir('generated/observationProbeData')
-    from(portResourceRoot) { include observationFiles }
-    doFirst {
-        observationFiles.each { path ->
-            if (!portResourceRoot.file(path).asFile.isFile()) {
-                throw new GradleException("Missing original Observation Post file: $path")
-            }
-        }
-    }
-}
-
 // Isolated authored fixture: keep the exact NBT off the normal resource path.
 def researchTemplate = 'data/singulo/structure/ruins/research_building.nbt'
 tasks.register('stageResearchTestData', Sync) {
@@ -118,7 +99,6 @@ sourceSets {
     observationProbe {
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
-        resources.srcDir(tasks.named('stageObservationProbeData'))
     }
     clientprobe {
         compileClasspath += main.output + main.compileClasspath

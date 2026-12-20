@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
+import io.github.genichimaruo.singulo.android.RuinAndroidRegistration;
 import io.github.genichimaruo.singulo.ruin.GradedStructure;
 import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
@@ -75,6 +76,8 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                     } else if (be instanceof GuardDockBlockEntity dock) {
                         site.put("dock@" + pos.toShortString(), Integer.toString(dock.tier()));
                     } else if (be instanceof AndroidFabricatorBlockEntity) {
+                        check(level.getBlockState(pos).is(RuinAndroidRegistration.registered().fabricator()),
+                                "Natural site used a different block for the runtime fabricator");
                         site.put("fabricator@" + pos.toShortString(), "present");
                     } else if (be instanceof io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity seal) {
                         check(seal.phase() == io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity.Phase.SEALED,

@@ -318,6 +318,9 @@ for name in ("magnetic_key", "sealed_container_1"):
     copy(data / "recipe/precision_assembler" / f"{name}.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")
+    copy(data / folder / "observation_post.json")
+copy(data / "worldgen/template_pool/ruins/observation_post.json")
+copy(data / "structure/ruins/observation_post.nbt")
 path = data / "thermal/default.json"
 thermal = read(path)
 thermal["hot"] = [entry for entry in thermal["hot"] if not entry["block"].startswith("singulo:") or entry["block"] == "singulo:kiln"]
