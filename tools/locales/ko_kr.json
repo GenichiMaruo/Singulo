@@ -22403,6 +22403,18 @@
     "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
     "translation": "소성로가 발전기에 닿으면 가동 중 열로 물 근원이 증발합니다. 사이에 구리 전선을 한 칸 놓으세요."
   },
+  "gui.singulo.genesis.screen.upkeep": {
+    "source": "Required %s/t",
+    "translation": "유지에 필요 %s/t"
+  },
+  "gui.singulo.genesis.screen.reserve": {
+    "source": "Using reserves",
+    "translation": "비축 전력 사용 중"
+  },
+  "gui.singulo.genesis.screen.shortfall": {
+    "source": "Stabilization stalls when reserves run out. Check generation and cable limits. Pause the feed to lower instability while fixing the supply.",
+    "translation": "비축 전력이 바닥나면 안정화가 멈춥니다. 발전량과 송전 한도를 확인하세요. 공급을 점검하는 동안 투입을 멈추면 불안정도가 낮아집니다."
+  },
   "gui.singulo.reactor.harvest.wait": {
     "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
     "translation": "회수 운전에서는 질량이 %s 이하가 될 때까지 연료 투입을 기다립니다. 펠릿 하나당 질량이 %s 증가하며 상한은 %s입니다."

@@ -22403,6 +22403,18 @@
     "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
     "translation": "烧制炉紧贴发电机时，运转产生的热量会使水源蒸发。请在两者之间放一格铜导线。"
   },
+  "gui.singulo.genesis.screen.upkeep": {
+    "source": "Required %s/t",
+    "translation": "维持所需 %s/t"
+  },
+  "gui.singulo.genesis.screen.reserve": {
+    "source": "Using reserves",
+    "translation": "正在使用储能"
+  },
+  "gui.singulo.genesis.screen.shortfall": {
+    "source": "Stabilization stalls when reserves run out. Check generation and cable limits. Pause the feed to lower instability while fixing the supply.",
+    "translation": "储能耗尽后，稳定化会停滞。请检查发电量与输电上限。调整供电时暂停投料可降低不稳定度。"
+  },
   "gui.singulo.reactor.harvest.wait": {
     "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
     "translation": "回收运行时，炉心质量降至 %s 或以下才会投入燃料。每颗燃料使质量增加 %s，质量上限为 %s。"

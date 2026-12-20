@@ -61,7 +61,8 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         return switch (stage()) {
             case GenesisCoreBlockEntity.UNFORMED -> Panel.Status.BROKEN;
             case GenesisCoreBlockEntity.CRADLE -> Panel.Status.IDLE;
-            case GenesisCoreBlockEntity.STABILIZING -> core != null && core.surgeTicks() > 0 ? Panel.Status.WARN : Panel.Status.RUN;
+            case GenesisCoreBlockEntity.STABILIZING -> core == null || core.surgeTicks() > 0 ? Panel.Status.WARN
+                    : !core.feeding() ? Panel.Status.IDLE : core.upkeepShortfall() ? Panel.Status.NO_POWER : Panel.Status.RUN;
             default -> Panel.Status.RUN;
         };
     }
@@ -69,7 +70,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
     @Override
     protected int statusColor() {
         return switch (status()) {
-            case BROKEN -> GuiSkin.BAD;
+            case BROKEN, NO_POWER -> GuiSkin.BAD;
             case WARN -> GuiSkin.WARN;
             case IDLE -> GuiSkin.IDLE;
             default -> GuiSkin.OK;
@@ -211,8 +212,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                 float k = core.instability() / 100F;
                 barRow(g, 52, Panel.Icon.FLAME, core.instability() > 60 ? RED : skin.dim(), k,
                         Mth.hsvToRgb(0.33F * (1 - k), 0.8F, 1) | 0xFF000000, List.of(Component.translatable("gui.singulo.genesis.screen.instability")));
-                boolean enough = core.intake() + 1 >= GenesisCoreBlockEntity.upkeep();
-                stat(g, OX + PX, 66, Panel.Icon.BOLT, enough ? Panel.GLOW : RED, intake + "/t", enough ? skin.text() : RED, List.of(intakeLine));
+                drawUpkeep(g, core);
             }
             case GenesisCoreBlockEntity.BIRTH -> barRow(g, 40, Panel.Icon.STAR, GOLD,
                     Math.min(1, core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_TICKS),
@@ -231,6 +231,25 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
             }
             default -> { }
         }
+    }
+
+    /** 種火の消費量の移動平均を引きずらず、直近の受電と維持費を同じ単位で比べる。 */
+    private void drawUpkeep(GuiGraphics g, GenesisCoreBlockEntity core) {
+        long input = core.stabilizationInput();
+        long need = GenesisCoreBlockEntity.upkeep();
+        Component issue = core.stabilizationIssue();
+        int color = !core.feeding() ? skin.dim() : core.upkeepShortfall() ? RED : issue != null ? GOLD : CYAN;
+        String actual = input < 0 ? "-" : GenesisCoreBlockEntity.formatFe(input);
+        Component received = Component.translatable("gui.singulo.genesis.screen.intake", actual);
+        Component required = Component.translatable("gui.singulo.genesis.screen.upkeep", GenesisCoreBlockEntity.formatFe(need));
+        List<Component> tip = new ArrayList<>();
+        if (input >= 0) tip.add(Component.translatable("gui.singulo.genesis.screen.intake", input + " FE"));
+        tip.add(Component.translatable("gui.singulo.genesis.screen.upkeep", need + " FE"));
+        if (!core.feeding()) tip.addAll(powerTooltip());
+        else if (issue != null) tip.add(Component.translatable("gui.singulo.genesis.screen.shortfall"));
+        stat(g, OX + PX, 66, Panel.Icon.IN, color, received.getString(), color, tip);
+        stat(g, OX + PX, 78, Panel.Icon.BOLT, Panel.GLOW, required.getString(), skin.text(), tip);
+        if (issue != null) stat(g, OX + PX, 90, Panel.Icon.INFO, color, issue.getString(), color, tip);
     }
 
     /** アイコン・横長のバー・% の1行（右の欄）。 */

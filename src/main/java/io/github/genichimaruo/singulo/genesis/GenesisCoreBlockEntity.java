@@ -102,7 +102,11 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     private long buffer;
     private long receivedThisTick;
     private long receivedTick = -1;
-    /** 直近の受電の速さ（FE/t、ならした値）。 */
+    /** 核の前回処理から今回までの受電量。送電側の tick が核の前でも後でも一度だけ数える。 */
+    private long receivedSinceTick;
+    private long stabilizationInput = -1;
+    private boolean upkeepShortfall;
+    /** 直近の消費の速さ（FE/t、ならした値）。 */
     private double intake;
     /** 種火に注いだ電力（FE）。 */
     private double charge;
@@ -173,10 +177,13 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         MachineReport.State state = switch (phase) {
             case UNFORMED -> MachineReport.State.BROKEN;
             case CRADLE -> MachineReport.State.IDLE;
-            case STABILIZING -> surgeTicks() > 0 ? MachineReport.State.WARN : MachineReport.State.RUN;
+            case STABILIZING -> surgeTicks() > 0 ? MachineReport.State.WARN
+                    : !feeding ? MachineReport.State.IDLE : upkeepShortfall ? MachineReport.State.NO_POWER : MachineReport.State.RUN;
             default -> MachineReport.State.RUN;
         };
-        return new MachineReport(state, Component.translatable("gui.singulo.genesis.phase." + phase), List.of(), 0, 0, buffer,
+        Component issue = phase == STABILIZING ? stabilizationIssue() : null;
+        return new MachineReport(state, Component.translatable("gui.singulo.genesis.phase." + phase),
+                issue == null ? List.of() : List.of(issue), 0, 0, buffer,
                 energy.capacity(), formed ? (int) Math.min(Integer.MAX_VALUE, Math.round(intake)) : 0, 0, ItemStack.EMPTY, 0, List.of(), 0);
     }
 
@@ -232,6 +239,24 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
 
     public double intake() {
         return intake;
+    }
+
+    /** 直近の安定化 tick で実際に受け取った FE（初回計測前は -1）。 */
+    public long stabilizationInput() {
+        return stabilizationInput;
+    }
+
+    public boolean upkeepShortfall() {
+        return feeding && upkeepShortfall;
+    }
+
+    @Nullable
+    public Component stabilizationIssue() {
+        if (!feeding) {
+            return Component.translatable(manualStop ? "gui.singulo.genesis.screen.feed_off" : "gui.singulo.genesis.screen.feed_redstone");
+        }
+        if (upkeepShortfall) return Component.translatable("gui.singulo.status.no_power");
+        return stabilizationInput >= 0 && stabilizationInput < upkeep() ? Component.translatable("gui.singulo.genesis.screen.reserve") : null;
     }
 
     public float synthFraction() {
@@ -305,6 +330,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             }
         }
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
+        stabilizationInput = formed && stage == STABILIZING ? receivedSinceTick : -1;
+        receivedSinceTick = 0;
+        upkeepShortfall = false;
         double movedThisTick = 0;
         switch (stage) {
             case KINDLING -> movedThisTick = tickKindling(level);
@@ -367,6 +395,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         long used = Math.min(buffer, need);
         buffer -= used;
         boolean powered = used >= need;
+        upkeepShortfall = !powered;
         // 暴走の兆し
         if (surgeTicks > 0) {
             surgeTicks--;
@@ -936,6 +965,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             if (!simulate && accepted > 0) {
                 buffer += accepted;
                 receivedThisTick += accepted;
+                receivedSinceTick += accepted;
             }
             return accepted;
         }
@@ -1052,6 +1082,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         formed = tag.getBoolean("formed");
         buffer = tag.getLong("buffer");
         intake = tag.getDouble("intake");
+        receivedSinceTick = 0;
+        stabilizationInput = tag.contains("stabilizationInput") ? tag.getLong("stabilizationInput") : -1;
+        upkeepShortfall = tag.getBoolean("upkeepShortfall");
         charge = tag.getDouble("charge");
         progress = tag.getDouble("progress");
         instability = tag.getFloat("instability");
@@ -1074,7 +1107,13 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        // 瞬時値は画面への同期だけ。再読み込みで古い電力不足を表示しない。
+        if (stage == STABILIZING) {
+            tag.putLong("stabilizationInput", stabilizationInput);
+            tag.putBoolean("upkeepShortfall", upkeepShortfall);
+        }
+        return tag;
     }
 
     @Nullable

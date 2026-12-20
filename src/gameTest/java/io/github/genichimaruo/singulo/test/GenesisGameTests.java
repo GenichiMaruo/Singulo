@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.MassSynthesis;
+import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -69,6 +70,41 @@ public final class GenesisGameTests {
         });
     }
 
+    /** 受電が 1 FE 足りないときの停止・十分な供給での再開・蓄えでの継続を区別する。 */
+    @GameTest(template = LARGE, timeoutTicks = 100)
+    public static void stabilizationReportsActualPower(GameTestHelper helper) {
+        GenesisCoreBlockEntity core = build(helper, false);
+        long need = GenesisCoreBlockEntity.upkeep();
+        long[] supply = {need - 1};
+        var registries = helper.getLevel().registryAccess();
+        helper.runAtTickTime(40, () -> {
+            var tag = core.saveCustomOnly(registries);
+            tag.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+            tag.putDouble("intake", GenesisCoreBlockEntity.maxInput());
+            core.loadCustomOnly(tag, registries);
+        });
+        helper.onEachTick(() -> core.energy().receiveLong(supply[0], false));
+        helper.runAtTickTime(45, () -> {
+            helper.assertTrue(core.stabilizationInput() == need - 1 && core.upkeepShortfall()
+                            && core.report().state() == MachineReport.State.NO_POWER && core.progressFraction() == 0,
+                    "種火の平均消費が高くても維持費不足を表示する");
+            var tag = core.getUpdateTag(registries);
+            helper.assertTrue(tag.getLong("stabilizationInput") == need - 1 && tag.getBoolean("upkeepShortfall"),
+                    "受電量と不足状態を画面に同期する");
+            supply[0] = need * 2;
+        });
+        helper.runAtTickTime(51, () -> {
+            helper.assertTrue(core.stabilizationInput() == need * 2 && core.stabilizationIssue() == null
+                            && core.progressFraction() > 0, "消費量を超える受電も表示し、安定化が再開する");
+            supply[0] = 0;
+        });
+        helper.runAtTickTime(54, () -> {
+            helper.assertTrue(core.stabilizationInput() == 0 && !core.upkeepShortfall() && core.stabilizationIssue() != null
+                            && core.report().state() == MachineReport.State.RUN, "蓄えで進めている間は電力不足と区別する");
+            helper.succeed();
+        });
+    }
+
     /** 赤石で安定化を止めると受電と進捗は止まる。炉内の蓄えだけは維持に使い、解除後は続きから進む。 */
     @GameTest(template = LARGE, timeoutTicks = 140)
     public static void redstoneStopsTheFeed(GameTestHelper helper) {
@@ -86,6 +122,8 @@ public final class GenesisGameTests {
             helper.setBlock(CORE.below(), Blocks.REDSTONE_BLOCK);
             helper.runAfterDelay(3, () -> {
                 helper.assertFalse(core.feeding(), "赤石信号で投入が止まる");
+                helper.assertTrue(!core.upkeepShortfall() && core.report().state() == MachineReport.State.IDLE,
+                        "赤石停止を電力不足と誤認しない");
                 helper.assertTrue(core.energy().receiveLong(1_000_000, false) == 0, "止めている間は受け取らない");
                 helper.assertTrue(core.energy().getEnergyStored() == 0 && core.progressFraction() == 0.5F,
                         "停止中は蓄えを使いきり、安定化の進捗は保つ");
