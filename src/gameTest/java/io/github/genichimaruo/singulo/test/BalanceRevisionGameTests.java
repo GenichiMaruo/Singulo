@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.machine.*;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -36,6 +38,108 @@ public final class BalanceRevisionGameTests {
 
     private static void tick(GameTestHelper h, ProbeStationBlockEntity station) {
         CatalystDeviceBlockEntity.serverTick(h.getLevel(), station.getBlockPos(), station.getBlockState(), station);
+    }
+
+    private static ProbeStationBlockEntity readyProbe(GameTestHelper h, String catalyst) {
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+        RuinDiscovery.record(player, "observation_post", new BlockPos(100, 64, 100));
+        var probe = station(h, 1);
+        probe.registerFrom(player);
+        probe.catalystSlot().setStackInSlot(0, item(catalyst));
+        return probe;
+    }
+
+    @GameTest(template = "empty")
+    public static void probePowerScalesSpeedWearAndReturnTime(GameTestHelper h) {
+        var probe = readyProbe(h, "time_crystal_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var fresh = probe.saveWithoutMetadata(registry);
+        int life = UsesHelper.remaining(probe.catalyst());
+        // 同じ新品の触媒で定格2,000 FEの40%・80%の両境界と、その前後を比べる。
+        for (int paid : new int[]{0, 1, 799, 800, 801, 1_200, 1_599, 1_600, 1_601, 1_999, 2_000}) {
+            probe.loadWithComponents(fresh, registry);
+            probe.energy().setEnergy(paid);
+            tick(h, probe);
+            var saved = probe.saveWithoutMetadata(registry);
+            var sync = probe.syncData();
+            double speed = Math.pow(paid / 2_000.0, 1.5);
+            double wear = paid == 0 ? 0 : Math.clamp(2.0 - paid / 1_600.0, 1, 1.5);
+            int seconds = paid == 0 ? 0 : (int) Math.ceil((ProbeStationBlockEntity.MISSION_TICKS - speed) / (20 * speed));
+            double used = life - UsesHelper.remaining(probe.catalyst()) + saved.getDouble("wear");
+            h.assertTrue(probe.energy().getEnergyStored() == 0 && sync.getInt(CatalystDeviceBlockEntity.D_USAGE) == paid,
+                    "Incorrect probe power draw at " + paid);
+            h.assertTrue(Math.abs(saved.getDouble("progress") - speed) < 1e-12
+                            && sync.getInt(CatalystDeviceBlockEntity.D_SPEED_X100) == Math.round(speed * 100)
+                            && sync.getInt(CatalystDeviceBlockEntity.D_VALUE) == seconds,
+                    "Probe speed or ETA did not use the actual supply at " + paid);
+            h.assertTrue(Math.abs(used - wear) < 1e-12
+                            && sync.getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == Math.round(wear * 100),
+                    "Probe wear changed discontinuously or was misreported at " + paid);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void probeKeepsPaidFractionUntilReturn(GameTestHelper h) {
+        var probe = readyProbe(h, "bose_condensate_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var saved = probe.saveWithoutMetadata(registry);
+        saved.putDouble("progress", ProbeStationBlockEntity.MISSION_TICKS - 1);
+        probe.loadWithComponents(saved, registry);
+        // 1段下の触媒で半速、1/4給電でさらに1/8。消耗は2倍 × 1.5倍。
+        probe.energy().setEnergy(500);
+        tick(h, probe);
+        var mid = probe.saveWithoutMetadata(registry);
+        double expected = ProbeStationBlockEntity.MISSION_TICKS - 1 + 1.0 / 16;
+        h.assertTrue(mid.getDouble("progress") == expected && probe.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 300,
+                "Tier and power multipliers did not stack");
+        var restored = station(h, 5);
+        restored.loadWithComponents(mid, registry);
+        tick(h, restored);
+        h.assertTrue(restored.status() == CatalystDeviceBlockEntity.Status.NO_POWER
+                        && restored.saveWithoutMetadata(registry).getDouble("progress") == expected,
+                "Reload or outage discarded a paid fraction of the final tick");
+        restored.energy().setEnergy(10_000);
+        tick(h, restored);
+        h.assertTrue(restored.saveWithoutMetadata(registry).getDouble("progress") == expected + 0.5,
+                "The resumed probe lost its half-speed catalyst");
+        tick(h, restored);
+        var done = restored.saveWithoutMetadata(registry);
+        h.assertTrue(done.getDouble("progress") == 0
+                        && done.getList("targets", Tag.TAG_COMPOUND).getCompound(0).getLong("next") > h.getLevel().getGameTime(),
+                "The restored mission did not complete");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void catalystWearRespectsConfigurationAndKeepsFieldRadius(GameTestHelper h) {
+        double threshold = ServerConfig.UNDERPOWER_THRESHOLD.get();
+        double factor = ServerConfig.UNDERPOWER_CONSUMPTION.get();
+        try {
+            ServerConfig.UNDERPOWER_THRESHOLD.set(0.5);
+            ServerConfig.UNDERPOWER_CONSUMPTION.set(2.0);
+            h.assertTrue(CatalystHelper.underpowerFactor(0.25) == 2 && CatalystHelper.underpowerFactor(0.375) == 1.5
+                            && CatalystHelper.underpowerFactor(0.5) == 1, "Custom wear curve ignored its settings");
+            ServerConfig.UNDERPOWER_THRESHOLD.set(0.0);
+            h.assertTrue(CatalystHelper.underpowerFactor(0) == 1 && CatalystHelper.underpowerFactor(0.01) == 1,
+                    "A zero threshold must disable extra wear");
+        } finally {
+            ServerConfig.UNDERPOWER_THRESHOLD.set(threshold);
+            ServerConfig.UNDERPOWER_CONSUMPTION.set(factor);
+        }
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.INERTIAL_STABILIZER.get());
+        InertialStabilizerBlockEntity field = h.getBlockEntity(pos);
+        field.catalystSlot().setStackInSlot(0, item("bose_condensate_catalyst"));
+        field.energy().setEnergy(1);
+        CatalystDeviceBlockEntity.serverTick(h.getLevel(), field.getBlockPos(), field.getBlockState(), field);
+        var edge = field.getBlockPos().east(InertialStabilizerBlockEntity.RADIUS);
+        h.assertTrue(field.protects(edge) && !field.protects(edge.east())
+                        && field.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 150,
+                "Low power changed the stabilizer radius or failed to increase wear");
+        CatalystDeviceBlockEntity.serverTick(h.getLevel(), field.getBlockPos(), field.getBlockState(), field);
+        h.assertTrue(!field.protects(edge), "The field stayed on without power");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
