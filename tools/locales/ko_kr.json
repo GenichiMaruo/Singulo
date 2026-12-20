@@ -22422,5 +22422,13 @@
   "gui.singulo.reactor.harvest.next": {
     "source": "Next pellet in about %s s",
     "translation": "다음 펠릿 투입까지 약 %s초"
+  },
+  "gui.singulo.catalyst.remaining": {
+    "source": "Remaining lifetime · %s",
+    "translation": "남은 수명　%s"
+  },
+  "tooltip.singulo.ticks": {
+    "source": "%s tick(s)",
+    "translation": "%s틱"
   }
 }

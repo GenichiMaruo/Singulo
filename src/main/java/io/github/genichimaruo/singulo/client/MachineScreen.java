@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.item.CreativeCatalystItem;
+import io.github.genichimaruo.singulo.item.UsesItem;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineLayout;
 import io.github.genichimaruo.singulo.machine.MachineMenu;
@@ -1134,6 +1136,11 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
             boolean empty = menu.getSlot(menuIndexOf(type().catalystSlot())).getItem().isEmpty();
             List<Component> loaded = loadedCatalystLines(menu.value(MachineBlockEntity.D_LOADED_ITEM), menu.value(MachineBlockEntity.D_LOADED_FILL), empty);
             if (loaded != null && (empty || mouseY >= y + l.catalystY + 17)) {
+                ItemStack active = menu.loadedCatalyst();
+                if (UsesItem.isCatalyst(active) && !(active.getItem() instanceof CreativeCatalystItem)) {
+                    loaded.add(1, Component.translatable("gui.singulo.catalyst.remaining",
+                            UsesItem.lifetime(menu.value(MachineBlockEntity.D_LOADED_USES))));
+                }
                 g.renderComponentTooltip(font, loaded, mouseX, mouseY);
                 return;
             }

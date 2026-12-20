@@ -28,6 +28,12 @@ UI = {
     'gui.singulo.reactor.harvest.next': (
         '次のペレット投入まで約%s秒',
         'Next pellet in about %s s'),
+    'gui.singulo.catalyst.remaining': (
+        '残り寿命\u3000%s',
+        'Remaining lifetime · %s'),
+    'tooltip.singulo.ticks': (
+        '%s tick',
+        '%s tick(s)'),
     'gui.singulo.thermo.regulated': (
         '水源を保つため、発電に使う温度差を %s K に制限',
         'Using only %s K of the difference to keep the water source'),
