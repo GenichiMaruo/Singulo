@@ -29,6 +29,7 @@ expected = {
     "panelmustbebetweenlistenerandsource", "panelblocksslantedandverticalsound",
     "openpitrecruitsownedandroidtoextractore",
     "openpitandroiddiscardsconfiguredoreandpersistscount",
+    "openpitpelletplanpreservesremainderandbackpressure",
     "installedmoduleschargeonlytheassignedcrewwithoutspendingworkreserve",
     "authoredresearchvaultfragmentmakesoriginalarchivecard",
     "originalresearchtemplateplacesfullpaletteandkeepsbootstate",

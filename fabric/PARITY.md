@@ -1516,7 +1516,11 @@ ordinary Survival.
 The isolated ore station also applies the original discard-filter module to
 mined drops. Retained drops still require output space before work commits;
 discarded drops are counted only after successful extraction, with the count
-saved under the original key. Mass-pellet conversion remains unavailable.
+saved under the original key. The isolated ore-extraction backend also routes
+filtered drops into the original mass-pellet recipe, retaining saved remainder
+and counters. A proposal reserves output before spending energy or removing ore;
+full output retries without spending. Its conversion/backpressure fixture awaits
+hosted testing. Normal Survival routing and adjacent overflow are not enabled.
 
 ### Isolated placed Black Hole Charge terrain backend
 
@@ -1608,6 +1612,6 @@ The original white panel, light panel, stairs and wall now register in the
 normal Fabric mod. They use upstream recipes, loot, models, names, harvest
 tiers and building tags. A fixture crafts both panel blocks through vanilla
 recipes and checks the stair and wall stonecutting recipes. The new recipe
-coverage is pending hosted verification. The mixed white-panel slab is kept
+coverage passed [Actions 50647131376](https://github.com/GenichiMaruo/Singulo/actions/runs/50647131376). The mixed white-panel slab is kept
 out until its distinct mixed-material block state is ported; this does not
 yet unlock the Gravity Lift or Open Pit Station.

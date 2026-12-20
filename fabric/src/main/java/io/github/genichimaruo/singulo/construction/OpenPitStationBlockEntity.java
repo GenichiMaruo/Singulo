@@ -31,6 +31,8 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     private static final int OUTPUT_SLOTS = 18, CAPACITY = 1_000_000, DEFAULT_MINE_FE = 100;
     private final net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> output =
             net.minecraft.core.NonNullList.withSize(OUTPUT_SLOTS, net.minecraft.world.item.ItemStack.EMPTY);
+    private io.github.genichimaruo.singulo.fabric.PelletPress press =
+            new io.github.genichimaruo.singulo.fabric.PelletPress();
     private long mined, discarded;
     private record WaitingOre(BlockPos pos, BlockState state, java.util.List<net.minecraft.world.item.ItemStack> drops) {}
     private WaitingOre awaitingSpace;
@@ -79,6 +81,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
             job = new OpenPitJob(worldPosition, owner, false, 0, plan.datum, OpenPitJob.UNSURVEYED, 0,
                     new BitSet(), new BitSet());
             restartSurvey(plan);
+            press.restart();
         } else {
             job = new OpenPitJob(worldPosition, owner, !job.paused(), job.lift(), job.layer(), job.top(), job.hill(),
                     job.done(), job.left());
@@ -302,10 +305,16 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         var claim = awaitingSpace;
         var drops = claim != null && claim.pos().equals(at) && claim.state() == old ? claim.drops()
                 : net.minecraft.world.level.block.Block.getDrops(old, server, at, null, worker == null ? actor : worker, tool);
+        var nextPress = modules.converts() ? press.copy() : null;
         long rejected = 0;
         for (var stack : drops) {
             if (modules.discards(stack)) {
-                rejected += stack.getCount();
+                int routing = nextPress == null ? 0 : planConversion(server, nextPress, pending, stack);
+                if (routing < 0) {
+                    awaitingSpace = new WaitingOre(at.immutable(), old, drops);
+                    return false;
+                }
+                if (routing == 0) rejected += stack.getCount();
             } else if (!planInsertion(pending, stack)) {
                 awaitingSpace = new WaitingOre(at.immutable(), old, drops);
                 return false;
@@ -317,6 +326,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
             return false;
         awaitingSpace = null;
         power.amount -= cost;
+        if (nextPress != null) press = nextPress;
         for (int i = 0; i < OUTPUT_SLOTS; i++) output.set(i, pending.get(i));
         candidates.removeLong(candidates.size() - 1);
         var done = job.done();
@@ -329,8 +339,23 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     }
 
     private boolean oreJobReady() {
-        // Refuse modes whose routing has not been ported, rather than silently discarding their effects.
-        return ores && prospected && job != null && !job.paused() && modules.oresOnly() && !modules.converts();
+        return ores && prospected && job != null && !job.paused() && modules.oresOnly();
+    }
+
+    // Test capacity before compressing; very large datapack mass values must not
+    // create unbounded stacks or consume ore, energy, or accumulated mass.
+    // Return -1 when blocked, 0 for massless discard, and 1 when converted.
+    static int planConversion(ServerLevel level, io.github.genichimaruo.singulo.fabric.PelletPress next,
+                              java.util.List<net.minecraft.world.item.ItemStack> pending,
+                              net.minecraft.world.item.ItemStack stack) {
+        var item = io.github.genichimaruo.singulo.fabric.PelletPress.pellet();
+        int count = next.forecast(level, java.util.List.of(stack));
+        if (count > 0) {
+            var pellets = new net.minecraft.world.item.ItemStack(item);
+            if (count > pending.size() * pellets.getMaxStackSize()
+                    || !planInsertion(pending, pellets.copyWithCount(count))) return -1;
+        }
+        return next.press(level, stack, ignored -> {}) ? 1 : 0;
     }
 
     private static boolean planInsertion(java.util.List<net.minecraft.world.item.ItemStack> slots,
@@ -383,6 +408,8 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         tag.putInt("energy", (int) power.amount);
         tag.putLong("mined", mined);
         tag.putLong("discarded", discarded);
+        press.saveMass(tag);
+        press.saveCounts(tag);
         var inventory = new CompoundTag();
         inventory.putInt("Size", OUTPUT_SLOTS);
         var entries = new net.minecraft.nbt.ListTag();
@@ -407,6 +434,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
         power.amount = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         mined = Math.max(0, tag.getLong("mined"));
         discarded = Math.max(0, tag.getLong("discarded"));
+        press.load(tag);
         output.clear();
         for (var raw : tag.getCompound("items").getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             var entry = (CompoundTag) raw;

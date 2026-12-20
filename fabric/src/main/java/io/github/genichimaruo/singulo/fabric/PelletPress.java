@@ -66,6 +66,15 @@ public final class PelletPress {
         return true;
     }
 
+    /** An isolated proposal: publish it only after the source operation commits. */
+    public PelletPress copy() {
+        var copy = new PelletPress();
+        copy.mass = mass;
+        copy.converted = converted;
+        copy.pellets = pellets;
+        return copy;
+    }
+
     public double mass() { return mass; }
     public long converted() { return converted; }
     public long pellets() { return pellets; }

@@ -278,6 +278,35 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         androidOreCycle(h, true);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void openPitPelletPlanPreservesRemainderAndBackpressure(GameTestHelper h) {
+        var level = h.getLevel();
+        var initial = new io.github.genichimaruo.singulo.fabric.PelletPress();
+        var tuff = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TUFF, 15);
+        var output = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        output.add(net.minecraft.world.item.ItemStack.EMPTY);
+        h.assertTrue(OpenPitStationBlockEntity.planConversion(level, initial, output, tuff) == 1
+                && initial.mass() == 15 && initial.pellets() == 0 && output.getFirst().isEmpty(),
+                "Mass below the original 16-unit recipe did not accumulate");
+        var blocked = initial.copy();
+        output.set(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+        var last = tuff.copyWithCount(1);
+        h.assertTrue(OpenPitStationBlockEntity.planConversion(level, blocked, output, last) == -1
+                && blocked.mass() == 15 && blocked.converted() == 15 && blocked.pellets() == 0
+                && output.getFirst().getCount() == 64, "A full output consumed material");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        initial.saveMass(tag);
+        initial.saveCounts(tag);
+        var reopened = new io.github.genichimaruo.singulo.fabric.PelletPress();
+        reopened.load(tag);
+        output.set(0, net.minecraft.world.item.ItemStack.EMPTY);
+        h.assertTrue(OpenPitStationBlockEntity.planConversion(level, reopened, output, last) == 1
+                && reopened.mass() == 0 && reopened.pellets() == 1 && reopened.converted() == 16
+                && output.getFirst().is(io.github.genichimaruo.singulo.fabric.PelletPress.pellet())
+                && output.getFirst().getCount() == 1, "Restored remainder did not produce exactly one pellet");
+        h.succeed();
+    }
+
     private static void androidOreCycle(GameTestHelper h, boolean discardIron) {
         var level = h.getLevel();
         var rel = new BlockPos(6, 2, 1);
