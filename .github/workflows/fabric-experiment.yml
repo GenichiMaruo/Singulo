@@ -36,6 +36,31 @@ jobs:
           bash ./gradlew --no-daemon --console=plain runGameTest -PpersistencePhase=reopen
           python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
           python3 tools/check_artifact.py build/libs/*-1.21.1-Fabric.jar
+      - name: Verify Observation Post progression and same-world reopen
+        working-directory: fabric
+        run: |
+          set -euo pipefail
+          mkdir -p run-observation-probe
+          test ! -e run-observation-probe/observation-probe
+          cat > run-observation-probe/server.properties <<'PROPERTIES'
+          level-name=observation-probe
+          level-seed=284092
+          level-type=minecraft:normal
+          generate-structures=true
+          server-ip=127.0.0.1
+          server-port=0
+          view-distance=3
+          simulation-distance=3
+          online-mode=true
+          PROPERTIES
+          printf '%s\n' 'eula=true' > run-observation-probe/eula.txt
+          for phase in seed reopen; do
+            timeout --kill-after=20s 300s bash ./gradlew --no-daemon --console=plain runObservationProbe -PobservationPhase="$phase" 2>&1 | tee "observation-$phase.log"
+            for checkpoint in WORLDGEN ARCHIVE COILS_MK1; do
+              grep -qF "SINGULO_OBSERVATION_${checkpoint}_OK $phase" "observation-$phase.log"
+            done
+            test -s run-observation-probe/observation-probe/singulo-observation-probe.txt
+          done
       - name: Check Linux software rendering
         id: graphics
         continue-on-error: true
