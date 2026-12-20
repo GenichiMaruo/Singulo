@@ -32,6 +32,7 @@ FORGE = constants("forge/JetForgeBlockEntity.java")
 GENESIS = constants("genesis/GenesisCoreBlockEntity.java")
 SMES = constants("machine/SmesCellBlockEntity.java")
 PELLET = read("recipe/compressor/mass_pellet.json")
+CRYSTAL = read("recipe/time_crystal_incubator/time_crystal_catalyst.json")
 INGOT = read("recipe/accretion_jet_forge/collapsar_ingot.json")
 SYNTHESIS = read("mass_synthesis/default.json")["entries"]
 MAX_OUTPUT = int(DEFAULT["penroseMaxOutput"])
@@ -59,6 +60,17 @@ class Genesis:
 
 OLD = Genesis(1_500 * GFE, GFE, 100 * MFE, GFE)  # 0.30.0
 RC = Genesis(*(int(DEFAULT["genesis" + key]) for key in ("SeedEnergy", "MaxInput", "Upkeep", "BaseCost")))
+
+
+def at_constant_power(work_ticks, rated, supplied):
+    """速度が供給率の1.5乗となる工程の所要tickと総FE。蓄電・加速・中断なし。"""
+    if supplied <= 0 or rated <= 0 or work_ticks <= 0:
+        raise ValueError("進行中の工程には正の時間・定格・供給量が必要です")
+    paid = min(rated, supplied)
+    # t = W × (R/P)^(3/2), E = P × t。各々の平方から求めて丸め誤差を避ける。
+    # 正の整数 N, D について ceil(sqrt(N/D)) = 1 + floor(sqrt((N-1)//D))。
+    n = work_ticks ** 2 * rated ** 3
+    return 1 + math.isqrt((n - 1) // paid ** 3), 1 + math.isqrt((n - 1) // paid)
 
 
 def pellet_fe(spin):
@@ -137,6 +149,13 @@ def forge(batch):
 
 
 def main():
+    print("時間結晶の定常運転　消費 FE/t / 所要 tick / 総 FE")
+    for supplied in (30_000, 27_000, 24_000, 23_999, 15_000):
+        ticks, total = at_constant_power(CRYSTAL["time"], CRYSTAL["energy"], supplied)
+        print(f"{supplied:,} / {ticks:,} / {total:,}")
+    for supplied in (int(DEFAULT["topologicalCableRate"]), RC.upkeep - 1, RC.upkeep):
+        ticks, total = at_constant_power(int(GENESIS["STABILIZE_TICKS"]), RC.upkeep, supplied)
+        print(f"安定化（中断なし）{supplied:,} FE/t、{ticks:,} tick、{total:,} FE")
     window = int(DEFAULT["ignitionWindowSeconds"]) * TPS
     ignition = int(DEFAULT["ignitionEnergy"])
     print(f"P炉点火 {ignition/window/MFE:g} MFE/t、SMESモジュール容量下限 {math.ceil(ignition/SMES['MODULE_CAPACITY'])}基、"

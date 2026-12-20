@@ -7,6 +7,29 @@ import rc_power_balance as power
 
 
 class PowerBalanceTests(unittest.TestCase):
+    def test_crystal_one_fe_steps(self):
+        rated, work = power.CRYSTAL["energy"], power.CRYSTAL["time"]
+        curve = power.at_constant_power
+        self.assertEqual(curve(work, rated, 23_999), (13_418, 322_000_498))
+        self.assertEqual(curve(work, rated, 24_000), (13_417, 321_993_789))
+        self.assertEqual(curve(work, rated, rated + 1), (9_600, 288_000_000))
+        previous = curve(work, rated, 1)
+        for supply in range(2, rated + 1):
+            ticks, energy = curve(work, rated, supply)
+            self.assertLessEqual(ticks, previous[0])
+            self.assertLessEqual(energy, previous[1])
+            self.assertLess((ticks - 1) * supply, energy)
+            self.assertLessEqual(energy, ticks * supply)
+            previous = ticks, energy
+
+    def test_genesis_active_time_and_partial_last_tick(self):
+        work, rated = int(power.GENESIS["STABILIZE_TICKS"]), power.RC.upkeep
+        self.assertEqual(power.at_constant_power(work, rated, rated), (4_800, 720 * power.GFE))
+        ticks, energy = power.at_constant_power(work, rated, rated - 1)
+        self.assertEqual(ticks, 4_801)
+        self.assertLess(energy - 720 * power.GFE, 2_402)
+        self.assertEqual(power.at_constant_power(work, rated, 100 * power.MFE)[0], 8_819)
+
     def test_full_rate_keeps_milestones_and_buffer_time(self):
         before, after = power.OLD, power.RC
         self.assertEqual(after.birth_energy(), 2_970 * power.GFE)
