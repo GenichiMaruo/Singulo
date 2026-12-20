@@ -19,7 +19,7 @@ and disposable worlds; a successful build is not evidence of feature parity.
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
-| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally. Original Observation Post worldgen is now packaged in the normal experimental profile; its activation is pending exact CI evidence. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally. Original Observation Post worldgen is now packaged in the normal experimental profile; generation, cache interaction and restart passed in hosted run 50629226135. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
 | Androids, commands and charging | Selected printing, charging, movement, home and weapon behavior covered by development tests. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
 | Blueprint, construction and Genesis Engine | Scanner and blueprint data, plus selected real-android construction jobs including save/resume and fluid placement, verified in test worlds. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
 | Endgame: astrophysics, multiblocks and dimensions | Selected machine chains and paid Penrose ignition/Hawking output work in test worlds with supplied prerequisites. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
@@ -549,8 +549,10 @@ both `view-distance` and `simulation-distance` set to 3. From `fabric`, run
 and clean shutdown, then run `./gradlew runObservationProbe -PobservationPhase=reopen`
 and check the corresponding `reopen` marker. Never point this profile at a
 player's world. The package audit requires the five original resources
-byte for byte and excludes probe code. Exact CI and player-driven Survival
-acceptance remain pending; the archive and cooling chain use staged inputs.
+byte for byte and excludes probe code. Hosted run 50629226135 passed generation, ordinary cache interaction and
+reopen. The archive and cooling chain still use staged inputs. The integrated
+client check for printing at the untouched natural station is separate; it
+is not evidence until its explicit natural-ruin marker passes.
 
 ### Construction blueprint data foundation (0.29.0 format)
 The upstream 0.29.0 `RecordedStructure` supports 32×32×32
@@ -571,12 +573,12 @@ Ordinary Survival Observation-to-assembly gate: the cache, Archive Terminal
 restoration, Cooling Tower nitrogen/coil, and first Precision Assembler all
 have active mechanics. The original fabricator and three hostile Android
 variant IDs now share the normal Fabric registry, with their existing client
-renderers bound at startup. The five-file structure pack is still isolated
-until the variants and live fabricator lifecycle have been observed with a
-real player. Then verify the exact normal artifact's natural cache → archive
-restoration → cooling tower coil → first assembler path without fixture
-injection, and save/reopen the same disposable Survival world. The ordinary
-artifact still does not generate Observation Posts.
+renderers bound at startup. The five original structure files are now in the normal experimental
+profile. Generation and cache consumption across restart passed in run
+50629226135. The three-variant client fixture passed separately, using placed
+stations. Test printing at the naturally generated station independently and
+verify an exact packaged-JAR Survival route through the archive, coils and
+first assembler without supplied intermediate materials.
 
 ### Powered construction scanner server slice (isolated)
 The original `construction_scanner` block and block entity and stage-three

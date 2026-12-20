@@ -134,8 +134,9 @@ loom {
                 runDir 'run-client-pump-probe'
                 vmArg '-Dsingulo.fabric.probePump=true'
             } else if (providers.gradleProperty('probeRuin').isPresent()) {
-                runDir 'run-client-ruin-probe'
+                runDir (providers.gradleProperty('naturalRuin').isPresent() ? 'run-client-natural-ruin-probe' : 'run-client-ruin-probe')
                 vmArg '-Dsingulo.fabric.probeRuin=true'
+                if (providers.gradleProperty('naturalRuin').isPresent()) vmArg '-Dsingulo.fabric.naturalRuin=true'
             } else {
                 runDir 'run-client-probe'
             }
@@ -209,7 +210,8 @@ tasks.named('runClientProbe') {
         // This is a disposable profile, not the options of a player's normal client.
         def dir = layout.projectDirectory.dir(providers.gradleProperty('probePump').isPresent()
                 ? 'run-client-pump-probe' : providers.gradleProperty('probeRuin').isPresent()
-                ? 'run-client-ruin-probe' : 'run-client-probe').asFile
+                ? (providers.gradleProperty('naturalRuin').isPresent() ? 'run-client-natural-ruin-probe' : 'run-client-ruin-probe')
+                : 'run-client-probe').asFile
         dir.mkdirs()
         def options = new File(dir, 'options.txt')
         if (!options.exists()) {
