@@ -48,11 +48,15 @@ with zipfile.ZipFile(path) as jar:
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
+    for kind, description in (("main", "common registration"), ("client", "client renderer registration")):
+        require(any(b"RuinAndroidRegistration" in jar.read(target.replace(".", "/") + ".class")
+                    for target in mod["entrypoints"][kind]),
+                f"Missing runtime ruin Android {description}")
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
-                        for token in (b"RuinAndroidRegistration", b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
+                        for token in (b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
                                       b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"Fulgurite", b"RuinRelayBlock", b"PressurePalette", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
-                "Experimental ruin Android or construction scanner types must not be enabled in production")
+                "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
