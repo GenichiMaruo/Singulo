@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
@@ -59,14 +60,14 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * まわりを引き寄せ、地平線に触れたものを飲み込む。制御核を壊すと、拘束されたまま野良ブラックホールとして炉心の中心に残り、
  * 同じ場所に組み直すと取り込む。
  * <ol>
- *   <li>予告（{@value #PRIME_TICKS} tick）: 素材を全部取り出してから（完成品の入る所があり、電力が1 tick ぶん溜まっているときだけ）、
+ *   <li>予告（{@value #PRIME_TICKS} tick）: 素材を全部取り出してから（完成品の入る所があり、通電しているときだけ）、
  *       警告灯が回り、素材が照射室の中央へ浮かぶ</li>
  *   <li>点火（{@value #IGNITE_TICKS} tick）: 拘束コイルが動き、降着円盤が明るくなって両極からジェットが出る（レシピの電力の1/4）</li>
  *   <li>収束（{@value #FOCUS_TICKS} tick）: 3つの収束リングが順に入り、太いプラズマが白く細いビームになる（1/2）</li>
  *   <li>照射（レシピの時間）: 素材に当て続ける（レシピの電力そのまま）</li>
  *   <li>仕上げ（{@value #FINISH_TICKS} tick）と冷却（{@value #COOL_TICKS} tick）: 閃光と衝撃波のあと、冷えた完成品を出力へ</li>
  * </ol>
- * 電力が足りない tick・形が崩れている間・読み込まれていない部分がある間・ブラックホールがない間は、進まずに待つ（素材も進み具合も失わない）。
+ * 加工中の点火・収束・照射は消費電力と定格の比の1.5乗で進む。停電・形が崩れている間・読み込まれていない部分がある間・ブラックホールがない間は、進まずに待つ（素材も進み具合も失わない）。
  * 完成品の入る所がなくなっていれば、冷却の終わりで待つ。形の判定は毎 tick {@value #VERIFY_PER_TICK} か所ずつ確かめる
  * （全体を一度に読まない）。保存するのは段階・進み具合・素材・完成品・電力で、読み込み直すと続きから進む。
  */
@@ -156,13 +157,22 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     private long buffer;
     private long receivedThisTick;
     private long receivedTick = -1;
+    /** 受電口と本体のtick順によらず、前回の本体更新から受けた分を集計する。 */
+    private double receivedSinceTick;
     /** 直近の受電の速さ（FE/t、ならした値。画面に出す）。 */
     private double intake;
+    /** 直近の本体更新で実際に使ったFE。工程の切り替わりでも報告用に残す。 */
+    private int lastConsumption;
     /** これまでに使った電力の合計（FE）。 */
     private long consumedTotal;
 
     private int phase = IDLE;
     private int phaseTicks;
+    /** 1 tickに満たない進捗は工程を移るまで繰り越す。 */
+    private double phaseFraction;
+    /** 画面と描画用。現在の工程で直近に支払ったFE。 */
+    private int phasePayment;
+    public static final double POWER_EXPONENT = 1.5;
     private int hold = OK;
     /** 加工中の素材（見せるための1個）と、できあがる物。 */
     private ItemStack working = ItemStack.EMPTY;
@@ -216,7 +226,19 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     // ------------------------------------------------------------------ 読み取り（描画・画面・テスト）
 
-    @Override public int remainingTicks() { return phase() == IDLE ? -1 : Math.clamp(exactTotalTicks() - exactElapsed(), 1, Integer.MAX_VALUE); }
+    @Override
+    public int remainingTicks() {
+        if (phase == IDLE) return -1;
+        // 今の工程は直近の速度で見積もる。次の工程からは必要電力が変わるので定格を使う。
+        double speed = phaseSpeed();
+        long remaining = exactTotalTicks() - exactElapsed();
+        if (speed > 0 && speed < 1) {
+            int current = duration(phase) - phaseTicks;
+            double estimate = remaining - current + Math.ceil((current - phaseFraction) / speed);
+            return (int) Math.clamp(estimate, 1, Integer.MAX_VALUE);
+        }
+        return Math.clamp(remaining, 1, Integer.MAX_VALUE);
+    }
 
     public int phase() {
         return phase;
@@ -226,7 +248,6 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     @Override
     public io.github.genichimaruo.singulo.machine.MachineReport report() {
         long stored = buffer, capacity = energy.capacity();
-        int using = (int) Math.min(Integer.MAX_VALUE, Math.round(intake));
         if (!formed && hold != UNLOADED) {
             return io.github.genichimaruo.singulo.machine.MachineReport.simple(io.github.genichimaruo.singulo.machine.MachineReport.State.BROKEN, forgeText("not_formed"), stored, capacity);
         }
@@ -247,7 +268,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         if (bh == BH_IGNITING) {
             int pct = ignitionCharged ? 100 : (int) Math.min(100, 100.0 * ignitionStored / Math.max(1, ignitionEnergy()));
             int secs = ignitionCharged ? Math.max(0, IGNITION_SEQUENCE_TICKS - ignitionElapsed) / 20 : Math.max(0, ignitionLeft) / 20;
-            return new io.github.genichimaruo.singulo.machine.MachineReport(io.github.genichimaruo.singulo.machine.MachineReport.State.RUN, forgeText("forge.igniting", pct, secs), List.of(), 0, 0, stored, capacity, using, 0,
+            return new io.github.genichimaruo.singulo.machine.MachineReport(io.github.genichimaruo.singulo.machine.MachineReport.State.RUN, forgeText("forge.igniting", pct, secs), List.of(), 0, 0, stored, capacity, lastConsumption, 0,
                     ItemStack.EMPTY, 0, List.of(), 0);
         }
         if (phase == IDLE) {
@@ -259,10 +280,15 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         int reportProgress = total > Integer.MAX_VALUE ? (int) (passed * (double) reportTotal / total) : (int) passed;
         net.minecraft.network.chat.Component running = forgeText("forge.running", forgeText("forge.phase." + phase),
                 passed / 20, total / 20);
+        List<net.minecraft.network.chat.Component> details = List.of();
+        if (phasePayment > 0 && phasePayment < demand(phase)) {
+            var speed = net.minecraft.network.chat.Component.translatable("gui.singulo.curve.speed", PowerCurve.percent(phaseSpeed()));
+            details = List.of(speed);
+        }
         return reason != null
                 ? new io.github.genichimaruo.singulo.machine.MachineReport(stopped, forgeText(reason), List.of(running), reportProgress, reportTotal, stored, capacity, 0, 0,
                 ItemStack.EMPTY, 0, List.of(), 0)
-                : new io.github.genichimaruo.singulo.machine.MachineReport(io.github.genichimaruo.singulo.machine.MachineReport.State.RUN, running, List.of(), reportProgress, reportTotal, stored, capacity, using, 0,
+                : new io.github.genichimaruo.singulo.machine.MachineReport(io.github.genichimaruo.singulo.machine.MachineReport.State.RUN, running, details, reportProgress, reportTotal, stored, capacity, lastConsumption, 0,
                 ItemStack.EMPTY, 0, List.of(), 0);
     }
 
@@ -272,6 +298,20 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     public int phaseTicks() {
         return phaseTicks;
+    }
+
+    public double phaseFraction() {
+        return phaseFraction;
+    }
+
+    public int phasePayment() {
+        return phasePayment;
+    }
+
+    public double phaseSpeed() {
+        if (phase == IDLE || hold != OK) return 0;
+        long need = demand(phase);
+        return need == 0 ? 1 : PowerCurve.speed((double) phasePayment / need, POWER_EXPONENT);
     }
 
     public int hold() {
@@ -417,6 +457,11 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     /** 段階 p の1 tick に使う電力（FE）。 */
     public long demand(int p) {
+        return phaseDemand(p, energyPerTick);
+    }
+
+    /** 画面の定格表示も実際の消費と同じ切り捨てを使う。 */
+    public static long phaseDemand(int p, long energyPerTick) {
         return switch (p) {
             case IGNITE -> energyPerTick / 4;
             case FOCUS -> energyPerTick / 2;
@@ -425,7 +470,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         };
     }
 
-    /** 1回の加工に使う電力の合計（FE）。 */
+    /** 全工程を定格で進めた場合の1回分の電力（FE）。 */
     public long energyPerRun() {
         return demand(IGNITE) * duration(IGNITE) + demand(FOCUS) * duration(FOCUS) + demand(IRRADIATE) * (long) irradiateTicks;
     }
@@ -564,7 +609,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             be.ignitionElapsed++;
         }
         if (be.phase != IDLE && be.hold == OK && be.phaseTicks < be.duration(be.phase)) {
-            be.phaseTicks++;
+            be.advanceClock(be.phaseSpeed());
         }
     }
 
@@ -573,8 +618,13 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         if ((level.getGameTime() + worldPosition.asLong()) % DRAIN_INTERVAL == 0) {
             drainContainers();
         }
-        intake = intake * 0.9 + (receivedTick == level.getGameTime() - 1 ? receivedThisTick : 0) * 0.1;
+        intake = intake * 0.9 + receivedSinceTick * 0.1;
+        // ブラックホールの点火中のみ、受電した分が直接点火に使われる。
+        lastConsumption = bh == BH_IGNITING ? (int) receivedSinceTick : 0;
+        receivedSinceTick = 0;
         int before = hold;
+        int previousPayment = phasePayment;
+        phasePayment = 0;
         if (!formed) {
             hold = unloaded ? UNLOADED : BROKEN;
         } else if (unloaded) {
@@ -593,11 +643,8 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         } else {
             advance(level);
         }
-        if (hold != before) {
+        if (hold != before || previousPayment == 0 && phasePayment > 0) {
             markSync();
-        }
-        if (phase != IDLE && level.getGameTime() % 10 == 0) {
-            hazards(level);
         }
         if (bh == BH_ACTIVE) {
             gravity(level);
@@ -864,7 +911,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     // ------------------------------------------------------------------ 加工
 
-    /** 材料をそろえられるか確かめ、そろえば全部取り出して予告を始める（完成品の入る所と、1 tick ぶんの電力があるときだけ）。 */
+    /** 材料をそろえられるか確かめ、そろえば全部取り出して予告を始める（完成品の入る所があり、通電しているときだけ）。 */
     private void tryStart(ServerLevel level) {
         for (RecipeHolder<MachineRecipe> h : recipes()) {
             MachineRecipe r = h.value();
@@ -880,7 +927,8 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
                 if (demand < 0 || demand > Integer.MAX_VALUE || count < 1 || count > r.result().getMaxStackSize()) continue;
                 take = plan(r, batch);
                 product = r.result().copyWithCount((int) count);
-                if (take != null && fluidsReady(r, batch) && fits(product) && buffer >= demand) break;
+                // 並列数は材料・冷媒・出力枠で決め、1 FEの差で予約数を変えない。
+                if (take != null && fluidsReady(r, batch) && fits(product) && (demand == 0 || buffer > 0)) break;
             }
             if (batch < 1) {
                 continue;
@@ -911,7 +959,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             irradiateTicks = Math.max(1, r.time());
             recipeId = h.id();
             phase = PRIME;
-            phaseTicks = 0;
+            resetClock();
             hold = OK;
             SinguloSounds.playAt(level, worldPosition, "jet_forge.warning", 2.5F, 1.0F);
             markSync();
@@ -985,16 +1033,26 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             return;
         }
         long need = demand(phase);
+        double speed = 1;
         if (need > 0) {
-            if (buffer < need) {
+            if (buffer <= 0) {
                 hold = NO_POWER;
                 return;
             }
-            buffer -= need;
-            consumedTotal += need;
+            phasePayment = (int) Math.min(buffer, need);
+            speed = PowerCurve.speed((double) phasePayment / need, POWER_EXPONENT);
+            if (phaseTicks == length - 1 && phaseFraction > 0 && phaseFraction + speed >= 1) {
+                // 最後の1 tickを使い切る前に終わる分は蓄電に残す。
+                phasePayment = PowerCurve.finalCost(phasePayment, (1 - phaseFraction) / speed);
+            }
+            buffer -= phasePayment;
+            consumedTotal += phasePayment;
+            lastConsumption = phasePayment;
         }
         hold = OK;
-        phaseTicks++;
+        if (!advanceClock(speed)) return;
+        // ダメージも工程の進み具合に合わせる。同じ進捗のまま再発生させない。
+        if (phaseTicks % 10 == 0) hazards(level);
         events(level);
         if (phaseTicks >= length && phase != COOL) {
             enter(level, phase + 1);
@@ -1007,9 +1065,26 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         }
     }
 
+    /** 同じ整数tickで待つ間に合図や効果音を繰り返さない。 */
+    private boolean advanceClock(double speed) {
+        if (speed < 1) {
+            phaseFraction += speed;
+            if (phaseFraction < 1) return false;
+            phaseFraction -= 1;
+        }
+        phaseTicks++;
+        return true;
+    }
+
+    private void resetClock() {
+        phaseTicks = 0;
+        phaseFraction = 0;
+        phasePayment = 0;
+    }
+
     private void enter(ServerLevel level, int next) {
         phase = next;
-        phaseTicks = 0;
+        resetClock();
         switch (next) {
             case IGNITE -> SinguloSounds.playAt(level, worldPosition, "jet_forge.spool", 3.0F, 1.0F);
             case IRRADIATE -> SinguloSounds.playAt(level, worldPosition, "jet_forge.beam_start", 3.5F, 1.0F);
@@ -1052,7 +1127,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         charged.clear();
         recipeId = null;
         phase = IDLE;
-        phaseTicks = 0;
+        resetClock();
         hold = OK;
         nextStart = level.getGameTime() + START_INTERVAL;
         markSync();
@@ -1136,6 +1211,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             case DeviceMenu.Forge.PHASE_TICK -> phaseTicks;
             case DeviceMenu.Forge.IRRADIATE_FE -> energyPerTick;
             case DeviceMenu.Forge.BATCH -> phase == IDLE ? parallelLimit() : batchSize;
+            case DeviceMenu.Forge.PAYMENT_FE -> phasePayment;
             default -> duration(i - DeviceMenu.Forge.FIRST_DURATION + PRIME);
         }, this);
     }
@@ -1385,13 +1461,11 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             long room = Math.min(maxInput() - receivedThisTick,
                     igniting ? (ignitionCharged ? 0 : ignitionEnergy() - ignitionStored) : capacity() - buffer);
             long accepted = Math.max(0, Math.min(amount, room));
-            if (!simulate && accepted > 0 && igniting) {
-                ignitionStored += accepted;
+            if (!simulate && accepted > 0) {
+                if (igniting) ignitionStored += accepted;
+                else buffer += accepted;
                 receivedThisTick += accepted;
-                setChanged();
-            } else if (!simulate && accepted > 0) {
-                buffer += accepted;
-                receivedThisTick += accepted;
+                receivedSinceTick += accepted;
                 setChanged();
             }
             return accepted;
@@ -1455,6 +1529,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         result = ItemStack.EMPTY;
         charged.clear();
         phase = IDLE;
+        resetClock();
         if (level instanceof ServerLevel server) {
             if (bh == BH_IGNITING) {
                 abortIgnition(server, null);
@@ -1536,6 +1611,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         tag.putInt("batch_size", batchSize);
         tag.putInt("phase", phase);
         tag.putInt("phase_ticks", phaseTicks);
+        if (phaseFraction > 0) tag.putDouble("phase_fraction", phaseFraction);
         tag.putInt("hold", hold);
         tag.putInt("energy_per_tick", energyPerTick);
         tag.putDouble("phase_time_multiplier", phaseTimeMultiplier);
@@ -1581,6 +1657,11 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         parallelUpgrade = tag.getBoolean("parallel_upgrade");
         batchSize = tag.contains("batch_size") ? Math.max(1, tag.getInt("batch_size")) : 1;
         phaseTicks = tag.getInt("phase_ticks");
+        double fraction = tag.getDouble("phase_fraction");
+        phaseFraction = fraction > 0 && fraction < 1 ? fraction : 0;
+        phasePayment = tag.contains("sync") ? tag.getInt("phase_payment") : 0;
+        lastConsumption = 0;
+        receivedSinceTick = 0;
         hold = tag.getInt("hold");
         energyPerTick = tag.getInt("energy_per_tick");
         phaseTimeMultiplier = tag.contains("phase_time_multiplier") ? tag.getDouble("phase_time_multiplier") : 1.0;
@@ -1623,6 +1704,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean("sync", true);
+        tag.putInt("phase_payment", phasePayment);
         tag.putBoolean("formed", formed);
         tag.putBoolean("core", hasCore());
         writeProcess(tag, registries);
@@ -1645,6 +1727,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     /** テスト用: 1回の加工の途中の状態を作る。 */
     public void forcePhase(int phase, int ticks) {
         this.phase = phase;
+        resetClock();
         this.phaseTicks = ticks;
         markSync();
     }
