@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.genesis;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
@@ -52,7 +53,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <ol>
  *   <li><b>揺籃</b>: 形ができたら、原初の種を核に使う</li>
  *   <li><b>種火</b>: genesisSeedEnergy（既定 2.25 TFE）を注ぐ。1 tick に受け取るのは genesisMaxInput（既定 1.5 GFE）まで</li>
- *   <li><b>安定化</b>: 維持の電力（genesisUpkeep、既定 150 MFE/t）を受けながら {@value #STABILIZE_TICKS} tick 進める。
+ *   <li><b>安定化</b>: 定格（genesisUpkeep、既定 150 MFE/t）なら {@value #STABILIZE_TICKS} tick。電力が不足すると供給率の1.5乗で進む。
  *       ときどき暴走の兆し（警報）が来る。そのあいだは<b>投入を止める</b>（素手で核を使って開く画面のスイッチか、核に赤石信号を入れる）と収まり、
  *       止めないと不安定度が跳ね上がる。不安定度が 100% になると崩落し、進みが戻る。重力の漏れ・記録の残響・引力の波も起きる。
  *       シールドの中なら暴走と事件が弱まり、Tシリンダーの加速の場の中なら速く進む</li>
@@ -105,7 +106,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     /** 核の前回処理から今回までの受電量。送電側の tick が核の前でも後でも一度だけ数える。 */
     private long receivedSinceTick;
     private long stabilizationInput = -1;
-    private boolean upkeepShortfall;
+    /** 直近の維持費の実支払い。受電量とは別に蓄えから使った分も含む。 */
+    private long stabilizationPaid = -1;
+    private double stabilizationSpeed;
     /** 直近の消費の速さ（FE/t、ならした値）。 */
     private double intake;
     /** 種火に注いだ電力（FE）。 */
@@ -178,13 +181,14 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             case UNFORMED -> MachineReport.State.BROKEN;
             case CRADLE -> MachineReport.State.IDLE;
             case STABILIZING -> surgeTicks() > 0 ? MachineReport.State.WARN
-                    : !feeding ? MachineReport.State.IDLE : upkeepShortfall ? MachineReport.State.NO_POWER : MachineReport.State.RUN;
+                    : !feeding ? MachineReport.State.IDLE : stabilizationOutage() ? MachineReport.State.NO_POWER : MachineReport.State.RUN;
             default -> MachineReport.State.RUN;
         };
         Component issue = phase == STABILIZING ? stabilizationIssue() : null;
+        long consumed = phase == STABILIZING ? Math.max(0, stabilizationPaid) : Math.round(intake);
         return new MachineReport(state, Component.translatable("gui.singulo.genesis.phase." + phase),
                 issue == null ? List.of() : List.of(issue), 0, 0, buffer,
-                energy.capacity(), formed ? (int) Math.min(Integer.MAX_VALUE, Math.round(intake)) : 0, 0, ItemStack.EMPTY, 0, List.of(), 0);
+                energy.capacity(), formed ? (int) Math.min(Integer.MAX_VALUE, consumed) : 0, 0, ItemStack.EMPTY, 0, List.of(), 0);
     }
 
     public boolean formed() {
@@ -246,8 +250,36 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         return stabilizationInput;
     }
 
+    public long stabilizationPaid() {
+        return stabilizationPaid;
+    }
+
     public boolean upkeepShortfall() {
-        return feeding && upkeepShortfall;
+        return feeding && stabilizationPaid >= 0 && stabilizationPaid < upkeep();
+    }
+
+    public boolean stabilizationOutage() {
+        return upkeepShortfall() && stabilizationPaid == 0;
+    }
+
+    /** 時間加速まで反映した安定化速度。投入停止中は蓄えがあっても進まない。 */
+    public double stabilizationSpeed() {
+        return feeding ? stabilizationSpeed : 0;
+    }
+
+    public double stabilizationSupply() {
+        long need = upkeep();
+        return need == 0 ? 1 : Math.max(0, stabilizationPaid) / (double) need;
+    }
+
+    /** 時間の場の倍率は電力そのものの変換効率には含めない。 */
+    public double stabilizationEfficiency() {
+        double ratio = stabilizationSupply();
+        return !feeding || ratio == 0 ? 0 : PowerCurve.speed(ratio, 1.5) / ratio;
+    }
+
+    public Component stabilizationRate() {
+        return Component.translatable("gui.singulo.curve.speed", PowerCurve.percent(stabilizationSpeed()));
     }
 
     @Nullable
@@ -255,7 +287,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         if (!feeding) {
             return Component.translatable(manualStop ? "gui.singulo.genesis.screen.feed_off" : "gui.singulo.genesis.screen.feed_redstone");
         }
-        if (upkeepShortfall) return Component.translatable("gui.singulo.status.no_power");
+        if (stabilizationOutage()) return Component.translatable("gui.singulo.status.no_power");
+        if (upkeepShortfall()) return stabilizationRate();
         return stabilizationInput >= 0 && stabilizationInput < upkeep() ? Component.translatable("gui.singulo.genesis.screen.reserve") : null;
     }
 
@@ -332,7 +365,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
         stabilizationInput = formed && stage == STABILIZING ? receivedSinceTick : -1;
         receivedSinceTick = 0;
-        upkeepShortfall = false;
+        stabilizationPaid = -1;
+        stabilizationSpeed = 0;
         double movedThisTick = 0;
         switch (stage) {
             case KINDLING -> movedThisTick = tickKindling(level);
@@ -394,8 +428,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         long need = upkeep();
         long used = Math.min(buffer, need);
         buffer -= used;
-        boolean powered = used >= need;
-        upkeepShortfall = !powered;
+        stabilizationPaid = used;
+        double ratio = stabilizationSupply();
+        double speed = PowerCurve.speed(ratio, 1.5);
         // 暴走の兆し
         if (surgeTicks > 0) {
             surgeTicks--;
@@ -410,7 +445,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 markSync();
             }
         } else {
-            instability += feeding ? 0.008F : -0.05F;
+            // 通常時の進捗1単位当たり、不足率に比例して最大0.008を上乗せ。
+            // 定格と完全停電、投入停止、警報中の増減は従来どおり。
+            instability += feeding ? 0.008F * (1 + (1 - ratio) * speed) : -0.05F;
             if (--nextSurge <= 0) {
                 surgeTicks = SURGE_WARN + SURGE_ACTIVE;
                 nextSurge = 600 + level.random.nextInt(300);
@@ -424,9 +461,16 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             collapse(level);
             return used;
         }
-        // 進み（投入していて、維持の電力が足りているときだけ）
-        if (feeding && powered) {
-            progress += TimeFields.state(level, worldPosition.above(5)) > 0 ? 1.5 : 1.0;
+        if (feeding && speed > 0) {
+            stabilizationSpeed = speed * (TimeFields.state(level, worldPosition.above(5)) > 0 ? 1.5 : 1.0);
+            // 完了する tick だけ、加速込みで実際に使う時間分を切り上げ、余りを蓄えに戻す。
+            double remaining = STABILIZE_TICKS - progress;
+            if (remaining < stabilizationSpeed) {
+                stabilizationPaid = PowerCurve.finalCost(used, remaining / stabilizationSpeed);
+                buffer += used - stabilizationPaid;
+                used = stabilizationPaid;
+            }
+            progress += stabilizationSpeed;
         }
         if (--nextEvent <= 0) {
             nextEvent = (shield ? 900 : 600) + level.random.nextInt(300);
@@ -1084,7 +1128,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         intake = tag.getDouble("intake");
         receivedSinceTick = 0;
         stabilizationInput = tag.contains("stabilizationInput") ? tag.getLong("stabilizationInput") : -1;
-        upkeepShortfall = tag.getBoolean("upkeepShortfall");
+        stabilizationPaid = tag.contains("stabilizationPaid") ? tag.getLong("stabilizationPaid") : -1;
+        stabilizationSpeed = tag.getDouble("stabilizationSpeed");
         charge = tag.getDouble("charge");
         progress = tag.getDouble("progress");
         instability = tag.getFloat("instability");
@@ -1111,7 +1156,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         // 瞬時値は画面への同期だけ。再読み込みで古い電力不足を表示しない。
         if (stage == STABILIZING) {
             tag.putLong("stabilizationInput", stabilizationInput);
-            tag.putBoolean("upkeepShortfall", upkeepShortfall);
+            tag.putLong("stabilizationPaid", stabilizationPaid);
+            tag.putDouble("stabilizationSpeed", stabilizationSpeed());
         }
         return tag;
     }

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreMenu;
 import io.github.genichimaruo.singulo.genesis.MassSynthesis;
@@ -62,7 +63,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
             case GenesisCoreBlockEntity.UNFORMED -> Panel.Status.BROKEN;
             case GenesisCoreBlockEntity.CRADLE -> Panel.Status.IDLE;
             case GenesisCoreBlockEntity.STABILIZING -> core == null || core.surgeTicks() > 0 ? Panel.Status.WARN
-                    : !core.feeding() ? Panel.Status.IDLE : core.upkeepShortfall() ? Panel.Status.NO_POWER : Panel.Status.RUN;
+                    : !core.feeding() ? Panel.Status.IDLE : core.stabilizationOutage() ? Panel.Status.NO_POWER : Panel.Status.RUN;
             default -> Panel.Status.RUN;
         };
     }
@@ -238,18 +239,27 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         long input = core.stabilizationInput();
         long need = GenesisCoreBlockEntity.upkeep();
         Component issue = core.stabilizationIssue();
-        int color = !core.feeding() ? skin.dim() : core.upkeepShortfall() ? RED : issue != null ? GOLD : CYAN;
+        int color = !core.feeding() ? skin.dim() : core.stabilizationOutage() ? RED : issue != null ? GOLD : CYAN;
         String actual = input < 0 ? "-" : GenesisCoreBlockEntity.formatFe(input);
         Component received = Component.translatable("gui.singulo.genesis.screen.intake", actual);
         Component required = Component.translatable("gui.singulo.genesis.screen.upkeep", GenesisCoreBlockEntity.formatFe(need));
         List<Component> tip = new ArrayList<>();
         if (input >= 0) tip.add(Component.translatable("gui.singulo.genesis.screen.intake", input + " FE"));
         tip.add(Component.translatable("gui.singulo.genesis.screen.upkeep", need + " FE"));
-        if (!core.feeding()) tip.addAll(powerTooltip());
-        else if (issue != null) tip.add(Component.translatable("gui.singulo.genesis.screen.shortfall"));
+        long paid = core.stabilizationPaid();
+        if (paid >= 0) tip.add(Component.translatable("gui.singulo.curve.paid", paid + " FE"));
+        if (!core.feeding()) {
+            tip.addAll(powerTooltip());
+        } else if (paid >= 0) {
+            tip.add(Component.translatable("gui.singulo.curve.supply", PowerCurve.percent(core.stabilizationSupply())));
+            tip.add(core.stabilizationRate());
+            tip.add(Component.translatable("gui.singulo.curve.efficiency", PowerCurve.percent(core.stabilizationEfficiency())));
+            if (issue != null) tip.add(Component.translatable("gui.singulo.genesis.screen.shortfall"));
+        }
         stat(g, OX + PX, 66, Panel.Icon.IN, color, received.getString(), color, tip);
         stat(g, OX + PX, 78, Panel.Icon.BOLT, Panel.GLOW, required.getString(), skin.text(), tip);
         if (issue != null) stat(g, OX + PX, 90, Panel.Icon.INFO, color, issue.getString(), color, tip);
+        else if (paid >= 0) stat(g, OX + PX, 90, Panel.Icon.SPEED, color, core.stabilizationRate().getString(), color, tip);
     }
 
     /** アイコン・横長のバー・% の1行（右の欄）。 */

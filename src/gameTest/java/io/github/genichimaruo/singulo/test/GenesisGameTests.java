@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.MassSynthesis;
 import io.github.genichimaruo.singulo.machine.MachineReport;
+import io.github.genichimaruo.singulo.machine.TimeFields;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -70,7 +71,7 @@ public final class GenesisGameTests {
         });
     }
 
-    /** 受電が 1 FE 足りないときの停止・十分な供給での再開・蓄えでの継続を区別する。 */
+    /** 定格を1 FE下回っても安定化は続く。実受電・実消費・蓄えの区別を画面と装置報告で確認。 */
     @GameTest(template = LARGE, timeoutTicks = 100)
     public static void stabilizationReportsActualPower(GameTestHelper helper) {
         GenesisCoreBlockEntity core = build(helper, false);
@@ -86,23 +87,110 @@ public final class GenesisGameTests {
         helper.onEachTick(() -> core.energy().receiveLong(supply[0], false));
         helper.runAtTickTime(45, () -> {
             helper.assertTrue(core.stabilizationInput() == need - 1 && core.upkeepShortfall()
-                            && core.report().state() == MachineReport.State.NO_POWER && core.progressFraction() == 0,
-                    "種火の平均消費が高くても維持費不足を表示する");
+                            && core.report().state() == MachineReport.State.RUN && core.progressFraction() > 0
+                            && core.report().consume() == need - 1 && core.report().details().contains(core.stabilizationRate()),
+                    "種火の平均に影響されず、定格を1 FE下回ったときの低速運転を表示する");
             var tag = core.getUpdateTag(registries);
-            helper.assertTrue(tag.getLong("stabilizationInput") == need - 1 && tag.getBoolean("upkeepShortfall"),
-                    "受電量と不足状態を画面に同期する");
+            helper.assertTrue(tag.getLong("stabilizationInput") == need - 1 && tag.getLong("stabilizationPaid") == need - 1
+                            && Math.abs(tag.getDouble("stabilizationSpeed") - Math.pow((need - 1.0) / need, 1.5)) < 1e-12,
+                    "受電量と消費量、安定化速度を画面に同期する");
             supply[0] = need * 2;
         });
         helper.runAtTickTime(51, () -> {
             helper.assertTrue(core.stabilizationInput() == need * 2 && core.stabilizationIssue() == null
-                            && core.progressFraction() > 0, "消費量を超える受電も表示し、安定化が再開する");
+                            && core.stabilizationPaid() == need && core.stabilizationSpeed() == 1,
+                    "消費量を超える受電も表示し、定格速度で進む");
             supply[0] = 0;
         });
         helper.runAtTickTime(54, () -> {
             helper.assertTrue(core.stabilizationInput() == 0 && !core.upkeepShortfall() && core.stabilizationIssue() != null
-                            && core.report().state() == MachineReport.State.RUN, "蓄えで進めている間は電力不足と区別する");
+                            && core.report().state() == MachineReport.State.RUN && core.stabilizationSpeed() == 1
+                            && core.stabilizationPaid() == need, "蓄えで進めている間は電力不足と区別する");
             helper.succeed();
         });
+    }
+
+    /** 実際に同じ炉を1 tickずつ動かし、消費量、進み、不安定度、停止状態を比較する。 */
+    @GameTest(template = LARGE)
+    public static void stabilizationUsesContinuousPowerCurve(GameTestHelper helper) {
+        GenesisCoreBlockEntity core = build(helper, false);
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        long need = GenesisCoreBlockEntity.upkeep();
+        var start = core.saveCustomOnly(registries);
+        start.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+        start.putBoolean("formed", true);
+        start.putBoolean("feeding", true);
+        for (long paid : new long[]{0, 1, need * 2 / 3, need - 1, need}) {
+            start.putLong("buffer", paid);
+            core.loadCustomOnly(start, registries);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            double ratio = paid / (double) need;
+            double speed = Math.pow(ratio, 1.5);
+            var after = core.saveCustomOnly(registries);
+            helper.assertTrue(core.stabilizationPaid() == paid && after.getLong("buffer") == 0,
+                    "蓄えから使った電力が合わない " + paid);
+            helper.assertTrue(Math.abs(after.getDouble("progress") - speed) <= speed * 1e-12
+                            && Math.abs(core.stabilizationSpeed() - speed) <= speed * 1e-12
+                            && Math.abs(core.stabilizationEfficiency() - Math.sqrt(ratio)) < 1e-12,
+                    "安定化の速度・効率が電力曲線と違う " + paid);
+            helper.assertTrue(Math.abs(core.instability() - 0.008 * (1 + (1 - ratio) * speed)) < 1e-8,
+                    "不安定度の増加が違う " + paid);
+            helper.assertTrue(core.report().state() == (paid == 0 ? MachineReport.State.NO_POWER : MachineReport.State.RUN),
+                    "完全停電だけが電力停止になる " + paid);
+            core.loadCustomOnly(after, registries);
+            helper.assertTrue(core.saveCustomOnly(registries).getDouble("progress") == after.getDouble("progress")
+                            && core.stabilizationInput() == -1 && core.stabilizationPaid() == -1,
+                    "再読込後は端数の進捗のみ保持して電力計測をやり直す");
+        }
+        // 安定化の最後は、定格でも部分給電でも残り時間分だけ消費する。
+        var finish = start.copy();
+        for (long available : new long[]{need, need * 2 / 3}) {
+            double remaining = available == need ? Math.scalb(1.0, -26) : 0.25;
+            finish.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS - remaining);
+            finish.putLong("buffer", available);
+            core.loadCustomOnly(finish, registries);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            long expected = (long) Math.ceil(available * remaining / Math.pow(available / (double) need, 1.5));
+            helper.assertTrue(core.stage() == GenesisCoreBlockEntity.BIRTH && core.stabilizationPaid() == expected
+                            && core.saveCustomOnly(registries).getLong("buffer") == available - expected,
+                    "安定化の完了時は必要分だけ切り上げて使う " + available);
+        }
+        // 加速は進行だけを1.5倍にし、供給率・電力効率そのものは変えない。
+        var lens = core.getBlockPos().above(5);
+        TimeFields.set(level, core.getBlockPos(), lens, 1, true);
+        try {
+            start.putLong("buffer", need);
+            core.loadCustomOnly(start, registries);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stabilizationSpeed() == 1.5 && core.stabilizationEfficiency() == 1
+                            && core.saveCustomOnly(registries).getDouble("progress") == 1.5,
+                    "加速下での安定化速度と電力効率を区別する");
+            finish.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS - 0.75);
+            finish.putLong("buffer", need);
+            core.loadCustomOnly(finish, registries);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stage() == GenesisCoreBlockEntity.BIRTH && core.stabilizationPaid() == (need + 1) / 2
+                            && core.saveCustomOnly(registries).getLong("buffer") == need / 2,
+                    "加速下で残り0.75なら半tick分だけ使う");
+        } finally {
+            TimeFields.remove(level, core.getBlockPos());
+        }
+
+        // 既存ワールドで維持費を0にしていた場合も、0/0にせず無給電で定格運転する。
+        var upkeep = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_UPKEEP;
+        try {
+            upkeep.set(0L);
+            start.putLong("buffer", 0);
+            core.loadCustomOnly(start, registries);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stabilizationSpeed() == 1 && !core.upkeepShortfall()
+                            && core.saveCustomOnly(registries).getDouble("progress") == 1,
+                    "維持費0なら電力不要で進む");
+        } finally {
+            upkeep.set(need);
+        }
+        helper.succeed();
     }
 
     /** 赤石で安定化を止めると受電と進捗は止まる。炉内の蓄えだけは維持に使い、解除後は続きから進む。 */
@@ -122,7 +210,8 @@ public final class GenesisGameTests {
             helper.setBlock(CORE.below(), Blocks.REDSTONE_BLOCK);
             helper.runAfterDelay(3, () -> {
                 helper.assertFalse(core.feeding(), "赤石信号で投入が止まる");
-                helper.assertTrue(!core.upkeepShortfall() && core.report().state() == MachineReport.State.IDLE,
+                helper.assertTrue(!core.upkeepShortfall() && core.stabilizationSpeed() == 0
+                                && core.report().state() == MachineReport.State.IDLE,
                         "赤石停止を電力不足と誤認しない");
                 helper.assertTrue(core.energy().receiveLong(1_000_000, false) == 0, "止めている間は受け取らない");
                 helper.assertTrue(core.energy().getEnergyStored() == 0 && core.progressFraction() == 0.5F,
