@@ -899,7 +899,7 @@ UI_LANG = {
     'gui.singulo.device.forge.phase.5': ('仕上げ', 'Finishing'),
     'gui.singulo.device.forge.phase.6': ('冷却', 'Cooling'),
     'gui.singulo.device.forge.power': ('蓄え %s / %s　受電 %s/t', 'Stored %s / %s · input %s/t'),
-    'gui.singulo.device.forge.demand': ('照射中に必要 %s/t（1回で約 %s）', 'Irradiation needs %s/t (about %s per run)'),
+    'gui.singulo.device.forge.demand': ('定格 %s/t（全工程を定格で加工すると %s）', 'Rated %s/t (%s per run at full power)'),
     'gui.singulo.device.forge.coolant': ('冷媒 %s / %s mB', 'Coolant %s / %s mB'),
     'gui.singulo.device.forge.core': ('特異点の種（シンギュラリティ・コアでもよい）: 点火で使い切り、炉心にブラックホールができる（点火中は外せない）',
                                       'Singularity Seed (or Singularity Core): used up on ignition to form the core black hole (locked while igniting)'),

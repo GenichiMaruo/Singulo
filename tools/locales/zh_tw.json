@@ -4264,8 +4264,8 @@
     "translation": "多數高階設備使用的 4 級催化劑。"
   },
   "desc.singulo.time_crystal_incubator": {
-    "source": "Grows time crystal catalysts. Underpowering lowers their purity.",
-    "translation": "培育時間晶體催化劑。電力不足會降低其純度。"
+    "source": "Grows Time Crystal Catalysts. Low power slows growth without shortening their lifetime.",
+    "translation": "培育時間晶體催化劑。供電不足會減慢培育速度，成品壽命不變。"
   },
   "desc.singulo.time_crystal_module": {
     "source": "A component containing time-crystal oscillations.",
@@ -6636,8 +6636,8 @@
     "translation": "奇點種子（也可以用奇點核心）：點火時消耗，在爐心形成黑洞（點火中無法取出）"
   },
   "gui.singulo.device.forge.demand": {
-    "source": "Irradiation needs %s/t (about %s per run)",
-    "translation": "照射時需要 %1$s/t（每次約 %2$s）"
+    "source": "Rated %s/t (%s per run at full power)",
+    "translation": "額定 %s/t（全程滿功率消耗 %s）"
   },
   "gui.singulo.device.forge.empties": {
     "source": "Emptied containers (multiblock ports push them out)",
@@ -11456,8 +11456,8 @@
     "translation": "催化劑槽及回收"
   },
   "guide.singulo.catalysts.tiers.body": {
-    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6); below 80% power, incomplete reactions make it wear ×1.5 faster.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
-    "translation": "緲子（2）、玻色凝聚態（3）、時間晶體（4）、奇點核心（5）。\n- 與裝置同級：標準\n- 高一級：速度 +25%，消耗 −20%（最多疊加到高兩級）\n- 低一級：速度 ×0.5，消耗 ×2（發電機輸出為額定的 25%）\n- 低兩級：無法使用\n剩餘越少，所需電力越多（最多 ×1.6）；電力低於 80% 時會因反應不完全而使消耗 ×1.5。\n這些規則適用於靠催化劑槽運轉的裝置（錨、穩定器、發電機、護盾等）。加工配方中作為材料列出的催化劑，只消耗固定的壽命（整個 1 個即新品 1 個的壽命）。同級或更高級的催化劑都能支付：每高一級，消耗 −20%、速度 +25%（最多兩級）。低級的催化劑無法支付。"
+    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6). Wear increases gradually below 80% power, reaching ×1.25 at 60% and ×1.5 at 40% or less.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
+    "translation": "緲子（2）、玻色凝聚態（3）、時間晶體（4）、奇點核心（5）。\n- 與裝置同級：標準\n- 高一級：速度 +25%，消耗 −20%（最多疊加到高兩級）\n- 低一級：速度 ×0.5，消耗 ×2（發電機輸出為額定的 25%）\n- 低兩級：無法使用\n剩餘量越少，所需電力越多，最高為原來的 1.6 倍。供電率低於 80% 後消耗逐漸增加，供電率為 60% 時消耗為 1.25 倍，降至 40% 或更低時為 1.5 倍。\n這些規則適用於靠催化劑槽運轉的裝置（錨、穩定器、發電機、護盾等）。加工配方中作為材料列出的催化劑，只消耗固定的壽命（整個 1 個即新品 1 個的壽命）。同級或更高級的催化劑都能支付：每高一級，消耗 −20%、速度 +25%（最多兩級）。低級的催化劑無法支付。"
   },
   "guide.singulo.catalysts.tiers.title": {
     "source": "Tiers and effects",
@@ -11604,8 +11604,8 @@
     "translation": "質量、輸出與點火"
   },
   "guide.singulo.factory_expansion.probes.body": {
-    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst.",
-    "translation": "探測器依序造訪已登記地點。檢查上次造訪後是否已過足夠時間，並為回收物留出輸出空間。待機時不消耗電力和催化劑。"
+    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%.",
+    "translation": "探測器依序造訪已登記地點。檢查上次造訪後是否已過足夠時間，並為回收物留出輸出空間。待機時不消耗電力和催化劑。出動速度與供電率的 1.5 次方成正比。僅提供一半所需電力時，速度降至約 35%。"
   },
   "guide.singulo.factory_expansion.probes.title": {
     "source": "When a probe is idle",
@@ -11648,8 +11648,8 @@
     "translation": "創世爐"
   },
   "guide.singulo.genesis.birth.body": {
-    "source": "Default upkeep is 150 MFE/t. Once the buffer drains, a single Topological Wire path (100 MFE/t) spends energy without making progress. Supply the full rate through a Horizon Bus.\nWhen the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.",
-    "translation": "預設維持功率為 150 MFE/t。緩衝耗盡後，一條拓撲導線路徑（100 MFE/t）只耗電而不推進。請用視界匯流排足量供電。\n警報響起時用核心開關或紅石暫停投入，解除後再恢復。暫停時停止接收電力，維持僅消耗內部儲能，充滿約夠 2 秒。"
+    "source": "Stabilization is rated at 150 MFE/t by default. Once the buffer runs out, a single Topological Wire path supplying 100 MFE/t gives about 54.4% of full speed. Working below the rated draw adds instability. Use a Horizon Bus for full speed.\nWhen the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.",
+    "translation": "穩定化的預設額定功率為 150 MFE/t。緩衝耗盡後，一條拓撲導線線路供應 100 MFE/t，進行速度約為 54.4%。供電不足會增加不穩定度，建議使用視界匯流排達到額定功率。\n警報響起時用核心開關或紅石暫停投入，解除後再恢復。暫停時停止接收電力，維持僅消耗內部儲能，充滿約夠 2 秒。"
   },
   "guide.singulo.genesis.birth.title": {
     "source": "Power during stabilization",
@@ -11756,8 +11756,8 @@
     "translation": "塌縮星錠"
   },
   "guide.singulo.jet_forge.run.body": {
-    "source": "Check the required power on the controller before ignition. A forging batch needs materials, coolant and a free product slot.\nIf power runs short, check stored energy and the delivery route before restoring the supply.",
-    "translation": "點火前在控制介面確認所需電力。鍛造需要材料、冷媒和空的成品槽。\n中途缺電時，先檢查儲能和輸電路線再恢復供電。"
+    "source": "Initial core ignition requires 25 GFE within 10 seconds by default. For each batch, provide materials, coolant, output space and power.\nDuring forging, ignition, focusing and irradiation each run at the power fraction for that phase raised to 1.5. Irradiating a Collapsar Ingot takes 250 MFE/t at full speed, or 1 GFE/t for four at once. At 600 MFE/t, four run at about 46.5% of full speed. Load fewer materials to reduce the batch size if progress is slow.",
+    "translation": "初次點燃爐心預設需要在 10 秒內供應 25 GFE。每批鍛造都需要備好材料、冷媒、輸出空間和電力。\n鍛造時，點火、收束和照射的速度分別為各階段供電比例的 1.5 次方。照射 1 個塌縮星錠的額定功率為 250 MFE/t，並行加工 4 個為 1 GFE/t。供應 600 MFE/t 時，4 個同時照射的速度約為 46.5%。若進度緩慢，可少放材料以減少並行數量。"
   },
   "guide.singulo.jet_forge.run.title": {
     "source": "How forging works",
@@ -11780,8 +11780,8 @@
     "translation": "電力與物流"
   },
   "guide.singulo.power.cables.body": {
-    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf a machine stalls while the battery is charged, follow the line from the source and check for low-capacity sections.",
-    "translation": "用銅導線連接發電機與設備。共用一段線纜的設備也共享其每刻的輸電能力。\n電池有電而機器停轉時，從電源沿線檢查容量較小的區段。"
+    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf processing is slow, trace the line from the source for bottlenecks. Divide actual draw, including stored energy, by rated draw to get the power fraction.\nThe Kiln and Precision Assembler run in proportion to this fraction. The Cooling Tower, Catalytic Reactor, Entanglement Synthesizer, Echo Resonator and Degenerate Compactor use the fraction raised to 1.25.\nThe Particle Accelerator, Laser Cooler, Time Crystal Incubator, C-Cavity and Singularity Encapsulator use an exponent of 1.5. Divide processing speed by the power fraction to get efficiency. Lower efficiency means more energy per batch.",
+    "translation": "用銅導線連接發電機與設備。共用一段線纜的設備也共享其每刻的輸電能力。\n加工緩慢時，從電源開始沿線查找輸電瓶頸。將實際耗電功率（含儲能供電）除以額定功率，即為供電比例。\n燒製爐和精密組裝台的速度與供電比例成正比。低溫冷卻塔、催化反應器、量子糾纏合成器、回聲共鳴器和簡併壓縮爐的速度為供電比例的 1.25 次方。\n粒子加速器、雷射冷卻器、時間晶體培育槽、卡西米爾腔和奇點封裝器則取供電比例的 1.5 次方。用加工速度除以供電比例即可算出能源效率。效率越低，每批消耗的電能越多。"
   },
   "guide.singulo.power.cables.title": {
     "source": "Cables",
@@ -11936,8 +11936,8 @@
     "translation": "第一階段：啟動"
   },
   "guide.singulo.stage1.flow.body": {
-    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.",
-    "translation": "先製作鋼和基礎電路，用銅導線把熱電發電機接到燒製爐或壓縮機。如果某個部件沒有製造配方，帶上探索羅盤出門看看。\n建造冷卻塔時可用氧氣煉鋼。7格高的塔連續生產液氮約需1,786 FE/t，供電不足時會保留加工進度。"
+    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower needs about 1,786 FE/t for full-speed nitrogen production. Less power slows production and increases the energy cost per batch.",
+    "translation": "先製作鋼和基礎電路，用銅導線把熱電發電機接到燒製爐或壓縮機。如果某個部件沒有製造配方，帶上探索羅盤出門看看。\n建造冷卻塔時可用氧氣煉鋼。7 格高的塔全速生產液態氮約需 1,786 FE/t。供電不足會降低生產速度，生產等量液態氮也會消耗更多電能。"
   },
   "guide.singulo.stage1.flow.title": {
     "source": "Stage 1 at a glance",
@@ -11976,8 +11976,8 @@
     "translation": "為冷卻塔煉鋼"
   },
   "guide.singulo.stage1.thermal_pairs.body": {
-    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
-    "translation": "冷方塊可以一直使用而不融化的組合（每台發電機的輸出）：\n- 營火＋水源：20 FE/t（主世界）\n- 岩漿塊＋藍冰：約 76 FE/t\n- 運轉中的燒製爐＋藍冰：約 66 FE/t\n- 營火＋藍冰：約 56 FE/t\n- 營火＋浮冰：約 55 FE/t\n熔岩太熱，即使藍冰也會在約 40 秒內變成浮冰並繼續融化；營火搭配雪或冰，不到 1 分鐘就會融化。\n第 2 階段每 100 mB 液態氮約需 25,000 FE。高度為 7 的冷卻塔工作時約需 1,786 FE/t，電力不足時會保留進度等待。初期可先用 2–4 台發電機交替運轉裝置，再擴大發電和儲能，不必一開始就滿足全速供電。"
+    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nAt full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at about 42% of full speed. Start with 2–4 generators, run one machine at a time and charge the buffer before starting the tower.",
+    "translation": "冷方塊可以一直使用而不融化的組合（每台發電機的輸出）：\n- 營火＋水源：20 FE/t（主世界）\n- 岩漿塊＋藍冰：約 76 FE/t\n- 運轉中的燒製爐＋藍冰：約 66 FE/t\n- 營火＋藍冰：約 56 FE/t\n- 營火＋浮冰：約 55 FE/t\n熔岩太熱，即使藍冰也會在約 40 秒內變成浮冰並繼續融化；營火搭配雪或冰，不到 1 分鐘就會融化。\n第 2 階段全速生產 100 mB 液態氮約需 25,000 FE。7 格高的塔額定功率約為 1,786 FE/t。供電減半時，生產速度約為 42%。起步時用 2 至 4 台發電機輪流為各台機器供電，開啟冷卻塔前先儲能。"
   },
   "guide.singulo.stage1.thermal_pairs.title": {
     "source": "Pairs that last",
@@ -12052,8 +12052,8 @@
     "translation": "壓縮鏈"
   },
   "guide.singulo.stage4.flow.body": {
-    "source": "If purity falls in the incubator, check the incoming power as well as stored energy. Aim for at least 80% of the requested rate.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
-    "translation": "培育槽純度下降時，除了儲能量，也要檢查即時供電，目標是達到需求的80%以上。\n對大型設備的控制器使用全像投影器，從底層逐層核對。"
+    "source": "If time crystals grow slowly, hover over the incubator energy bar to check power use and time remaining. Try pausing another machine or upgrading the cable.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
+    "translation": "時間晶體生長緩慢時，將游標移到培育槽的電量條上查看耗電功率和剩餘時間。可暫停其他機器或升級導線以增加供電。\n對大型設備的控制器使用全像投影器，從底層逐層核對。"
   },
   "guide.singulo.stage4.flow.title": {
     "source": "Stage 4 at a glance",
@@ -12068,8 +12068,8 @@
     "translation": "大型發電與自動化"
   },
   "guide.singulo.stage4.time.body": {
-    "source": "The incubator grows time crystals over 8 minutes of real running time. At 80% of the requested power (24 kFE/t) or more purity is kept; time spent below that lowers purity and lifetime.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. Crystals with less life left than that (used or low-purity ones) cannot be cut; lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
-    "translation": "培養槽以實際運行時間培育時間晶體，需8分鐘。供電達到需求的80%（24 kFE/t）以上時不降低純度；低於此值的時間占比會降低純度和壽命。\n爐心控制裝置、奇點封裝器、護盾塔核心等設備使用時間晶體模組。精密組裝台從催化劑槽中的晶體切取新品壽命的2/3（預設30分鐘），製成4個模組，餘下預設15分鐘仍可用於奇異物質加工或核心。剩餘壽命不足的晶體無法加工，壽命設定和預設也會按比例改變需求。建造與運行會爭用催化劑，建議準備兩個培養槽。\nC空腔是5×5×5的真空容器，頂底內側為鏡面，使用時間晶體催化劑製造奇異物質和軸子凝聚體。"
+    "source": "A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, about 11 min 11 s at 24 kFE/t and about 22 min 38 s at 15 kFE/t.\nGrowth speed is the power fraction raised to 1.5. At 24 kFE/t (80% of rated power), growth speed is about 71.6% and energy efficiency is about 89.4%.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. If the loaded crystal falls short, add another of the same kind to the reserve. Lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
+    "translation": "即使供電不足，培育完成的時間晶體催化劑也有完整壽命，預設 45 分鐘。遊戲刻速率正常時，以額定功率 30 kFE/t 培育需 8 分鐘，24 kFE/t 約需 11 分 11 秒，15 kFE/t 約需 22 分 38 秒。\n培育速度為供電比例的 1.5 次方。使用 24 kFE/t 時，供電比例為 80%，培育速度約為 71.6%，能源效率約為 89.4%。\n爐心控制裝置、奇點封裝器、護盾塔核心等設備使用時間晶體模組。精密組裝台從催化劑槽中的晶體切取新品壽命的2/3（預設30分鐘），製成4個模組，餘下預設15分鐘仍可用於奇異物質加工或核心。壽命不足時可放入同種備用催化劑補足。壽命設定和預設也會按比例改變需求。建造與運行會爭用催化劑，建議準備兩個培養槽。\nC空腔是5×5×5的真空容器，頂底內側為鏡面，使用時間晶體催化劑製造奇異物質和軸子凝聚體。"
   },
   "guide.singulo.stage4.time.title": {
     "source": "Time crystals and exotic matter",
@@ -22080,8 +22080,8 @@
     "translation": "中繼器與影像配線"
   },
   "guide.singulo.intro.units.body": {
-    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in the kiln costs 40 FE/t × 50 ticks = 2,000 FE. A 20 FE/t generator needs at least 100 ticks (5 seconds) to supply that much.\nIf a machine starts and stalls, check whether storage is draining and whether the cable can carry enough power. Try one machine at a time.",
-    "translation": "FE 表示能量，FE/t 表示每遊戲刻的能量，正常每秒 20 刻。k、M、G、T 每升一級乘以 1,000。一桶為 1,000 mB。\n燒製爐燒一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。發電量為 20 FE/t 時至少需要 100 刻（5 秒）。\n機器反覆啟停時，檢查儲能是否在下降、導線是否達到上限。先一次運轉一台機器。"
+    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in a kiln takes 40 FE/t × 50 ticks = 2,000 FE. With an empty buffer and a steady 20 FE/t, it runs at half speed and finishes in 100 ticks (5 seconds).\nIf processing is slow, compare actual power use with the rated draw. When both storage and supply run out, processing pauses. It resumes from the same point when power returns.",
+    "translation": "FE 表示能量，FE/t 表示每遊戲刻的能量，正常每秒 20 刻。k、M、G、T 每升一級乘以 1,000。一桶為 1,000 mB。\n燒製爐燒一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。即使沒有儲能，只要持續供應 20 FE/t，就能以一半速度在 100 刻（5 秒）內燒好。\n加工緩慢時，請比較實際耗電功率與額定功率。儲能耗盡且斷電時，加工會暫停並保留進度，恢復供電後繼續。"
   },
   "guide.singulo.intro.units.title": {
     "source": "Reading gauges and tanks",
@@ -22208,8 +22208,8 @@
     "translation": "製作1個量子運算模組"
   },
   "guide.singulo.stage4.growth.body": {
-    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Restoration stalls if the full power demand is not met.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
-    "translation": "在地下深處找到退化的時間晶種後，用時間晶體培育槽修復。催化劑槽放入玻色凝聚態催化劑，材料槽放入晶種、4個紫水晶碎片和1個量子糾纏元件。如果修復停滯，檢查供電是否滿足全部需求。\n將修復好的晶種放回材料槽，加入1個回聲碎片、2個量子糾纏元件和1塊相位同步板。培育也需要玻色凝聚態催化劑，每次消耗晶種的1次使用次數。"
+    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Both restoration and growth slow down on low power. After an outage, restore power to resume.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
+    "translation": "在地下深處找到退化的時間晶種後，用時間晶體培育槽修復。催化劑槽放入玻色凝聚態催化劑，材料槽放入晶種、4個紫水晶碎片和1個量子糾纏元件。供電不足會減慢修復和培育速度。斷電後恢復供電即可繼續。\n將修復好的晶種放回材料槽，加入1個回聲碎片、2個量子糾纏元件和1塊相位同步板。培育也需要玻色凝聚態催化劑，每次消耗晶種的1次使用次數。"
   },
   "guide.singulo.stage4.growth.title": {
     "source": "Restoring and growing a Time Crystal Seed",
@@ -22404,16 +22404,16 @@
     "translation": "燒製爐緊貼發電機時，運轉產生的熱量會使水源蒸發。請在兩者之間放一格銅導線。"
   },
   "gui.singulo.genesis.screen.upkeep": {
-    "source": "Required %s/t",
-    "translation": "維持所需 %s/t"
+    "source": "Rated %s/t",
+    "translation": "額定 %s/t"
   },
   "gui.singulo.genesis.screen.reserve": {
     "source": "Using reserves",
     "translation": "正在使用儲能"
   },
   "gui.singulo.genesis.screen.shortfall": {
-    "source": "Stabilization stalls when reserves run out. Check generation and cable limits. Pause the feed to lower instability while fixing the supply.",
-    "translation": "儲能耗盡後，穩定化會停滯。請檢查發電量與輸電上限。調整供電時暫停投料可降低不穩定度。"
+    "source": "Once reserves run out, low power slows stabilization and raises instability. Progress stops at zero power. Pause the feed while fixing supply.",
+    "translation": "儲能耗盡後，供電不足會減慢穩定化並增加不穩定度。供電為零時進度暫停。修復供電時請暫停投料。"
   },
   "gui.singulo.reactor.harvest.wait": {
     "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
@@ -22430,5 +22430,37 @@
   "tooltip.singulo.ticks": {
     "source": "%s tick(s)",
     "translation": "%s tick"
+  },
+  "gui.singulo.curve.speed": {
+    "source": "Speed %s",
+    "translation": "處理速度 %s"
+  },
+  "gui.singulo.curve.supply": {
+    "source": "Supply %s",
+    "translation": "供電率 %s"
+  },
+  "gui.singulo.curve.efficiency": {
+    "source": "Energy efficiency %s",
+    "translation": "能效 %s"
+  },
+  "gui.singulo.curve.paid": {
+    "source": "Draw %s/t",
+    "translation": "消耗 %s/t"
+  },
+  "gui.singulo.curve.rated": {
+    "source": "Rated %s/t",
+    "translation": "額定 %s/t"
+  },
+  "gui.singulo.curve.eta": {
+    "source": "About %s left",
+    "translation": "預計剩餘 %s"
+  },
+  "gui.singulo.curve.life": {
+    "source": "Lifetime when ready %s",
+    "translation": "成品壽命 %s"
+  },
+  "gui.singulo.curve.stopped": {
+    "source": "No power. Check storage and wiring.",
+    "translation": "供電已中斷。請檢查儲能和線路。"
   }
 }

@@ -1,6 +1,30 @@
 """Machine diagnostics, next steps and safety notices."""
 
 UI = {
+    'gui.singulo.curve.speed': (
+        '処理速度 %s',
+        'Speed %s'),
+    'gui.singulo.curve.supply': (
+        '供給率 %s',
+        'Supply %s'),
+    'gui.singulo.curve.efficiency': (
+        '電力効率 %s',
+        'Energy efficiency %s'),
+    'gui.singulo.curve.paid': (
+        '消費 %s/t',
+        'Draw %s/t'),
+    'gui.singulo.curve.rated': (
+        '定格 %s/t',
+        'Rated %s/t'),
+    'gui.singulo.curve.eta': (
+        '完成まで約 %s',
+        'About %s left'),
+    'gui.singulo.curve.life': (
+        '完成時の寿命 %s',
+        'Lifetime when ready %s'),
+    'gui.singulo.curve.stopped': (
+        '給電が止まっています。蓄電と配線を確認してください。',
+        'No power. Check storage and wiring.'),
     'gui.singulo.thermo.layout': (
         '配置例',
         'Layout'),
@@ -14,14 +38,14 @@ UI = {
         '焼成炉が発電機に接していると、稼働時の熱で水源が蒸発します。間に銅導線を1本挟んでください。',
         'A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.'),
     'gui.singulo.genesis.screen.upkeep': (
-        '維持に必要 %s/t',
-        'Required %s/t'),
+        '定格 %s/t',
+        'Rated %s/t'),
     'gui.singulo.genesis.screen.reserve': (
         '蓄えで補給中',
         'Using reserves'),
     'gui.singulo.genesis.screen.shortfall': (
-        '蓄えを使い切ると安定化が進みません。発電量と送電上限を確認してください。供給を直す間は投入を止めると不安定度が下がります。',
-        'Stabilization stalls when reserves run out. Check generation and cable limits. Pause the feed to lower instability while fixing the supply.'),
+        '蓄えが尽きると、電力不足で安定化が遅くなり、不安定度が上がります。給電がゼロなら進みません。送電を直す間は投入を止めましょう。',
+        'Once reserves run out, low power slows stabilization and raises instability. Progress stops at zero power. Pause the feed while fixing supply.'),
     'gui.singulo.reactor.harvest.wait': (
         '回収運転では質量が%s以下になるまで燃料を待機させます。ペレット1個で質量が%s増え、上限は%sです。',
         'Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.'),

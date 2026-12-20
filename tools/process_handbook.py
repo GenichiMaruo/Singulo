@@ -97,12 +97,12 @@ PAGES = {
     'stage4': [
         ('growth', '時間結晶の種を復元して育てる',
          '地下深くの遺構で見つけた劣化した時間結晶の種を、時間結晶育成槽で復元します。触媒枠にはBE凝縮触媒、材料枠には種、アメジストの欠片4個、量子もつれ素子1個を入れます。'
-         '復元が止まったら、要求電力を満たせているか確認してください。\n'
+         '復元も育成も、給電が少ないほど時間がかかります。停電で止まったら給電を戻すと続きから進みます。\n'
          '次に、復元した種を材料枠に戻し、残響の欠片1個、量子もつれ素子2個、位相同期板1枚を加えます。育成にもBE凝縮触媒が必要です。育てるたびに種の残り回数が1回減ります。',
          'Restoring and growing a Time Crystal Seed',
          'Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE '
          'Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element '
-         'to the material slots. Restoration stalls if the full power demand is not met.\n'
+         'to the material slots. Both restoration and growth slow down on low power. After an outage, restore power to resume.\n'
          'Return the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync '
          'Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.'),
     ],
