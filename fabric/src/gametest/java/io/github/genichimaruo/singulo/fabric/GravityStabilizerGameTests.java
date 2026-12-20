@@ -18,7 +18,15 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
     }
     private static ItemStack item(String id){return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)));}
 
-    @GameTest(template=EMPTY_STRUCTURE,timeoutTicks=1720)
+    // The cross-dimension forced chunk may not start ticking immediately.
+    private static final int END_CHUNK_START_BUDGET = 180;
+    // After the first progress update, allow each collector its full original cycle
+    // and two check intervals for position phasing and discrete progress.
+    private static final int COLLECTION_BUDGET = VoidCollector.MAX_TICKS + 2 * VoidCollector.CHECK_INTERVAL;
+    private static final int ASSEMBLY_BUDGET = 410; // 400 paid ticks plus server/test handoff.
+    private static final int TEST_BUDGET = END_CHUNK_START_BUDGET + COLLECTION_BUDGET + ASSEMBLY_BUDGET + 5;
+
+    @GameTest(template=EMPTY_STRUCTURE,timeoutTicks=TEST_BUDGET)
     public void gravityStabilizerUsesDustFromActualEndCollectors(GameTestHelper h){
         var level=h.getLevel();
         var end=level.getServer().getLevel(Level.END);
@@ -38,12 +46,37 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
                 .filter(r->r.id().equals(SinguloFabric.id("precision_assembler/gravity_field_stabilizer"))).findFirst().orElseThrow().value();
         h.assertTrue(original.stage()==5 && original.time()==400 && original.energy()==100,
                 "Original gravity-stabilizer stage, ticks or working FE changed");
+        long fixtureAt=level.getGameTime();
+        long[] firstCollectionAt={-1};
         int[] paid={0};
         long[] startedAt={-1};
         boolean[] active={false};
         var power=EnergyStorage.SIDED.find(level,h.absolutePos(boardPos),Direction.DOWN);
         h.onEachTick(()->{
-            if(active[0] && board.getItem(machine.outputSlot()).isEmpty() && machine.energy().getAmount()==0){
+            long now=level.getGameTime();
+            if(!active[0]){
+                if(firstCollectionAt[0]<0){
+                    for(int x=0;x<4;x++){
+                        if(end.getBlockEntity(source.east(x)) instanceof VoidCollector collector
+                                && collector.saveWithoutMetadata(end.registryAccess()).getDouble("progress")>0){
+                            firstCollectionAt[0]=now;
+                            break;
+                        }
+                    }
+                    h.assertTrue(firstCollectionAt[0]>=0 || now-fixtureAt<=END_CHUNK_START_BUDGET,
+                            "No End collector began processing after "+(now-fixtureAt)+" ticks");
+                } else {
+                    h.assertTrue(now-firstCollectionAt[0]<=COLLECTION_BUDGET,
+                            "End collectors did not all produce dust after "+(now-firstCollectionAt[0])+" processing ticks");
+                }
+                return;
+            }
+            if(board.getItem(machine.outputSlot()).isEmpty()){
+                h.assertTrue(now-startedAt[0]<=ASSEMBLY_BUDGET,
+                        "Assembler did not finish within "+ASSEMBLY_BUDGET+" ticks after dust was ready; paid="+paid[0]
+                                +", progress="+machine.progress()+", state="+machine.state());
+                if(machine.energy().getAmount()!=0)return;
+                h.assertTrue(paid[0]<400,"Assembler did not produce its output after consuming 40,000 FE");
                 try(var tx=Transaction.openOuter()){
                     h.assertTrue(power.insert(100,tx)==100,"Original energy receiver did not accept 100 FE");
                     tx.commit();paid[0]++;
@@ -81,6 +114,9 @@ public final class GravityStabilizerGameTests implements FabricGameTest, ModInit
             for(int x=0;x<4;x++)end.setBlockAndUpdate(source.east(x),Blocks.AIR.defaultBlockState());
             end.setChunkForced(source.getX()>>4,source.getZ()>>4,false);
             startedAt[0]=level.getGameTime();
+            h.assertTrue(firstCollectionAt[0]>=0,"Dust was not produced during this test");
+            com.mojang.logging.LogUtils.getLogger().info("Fabric stabilizer fixture: collector progress at +{} ticks, dust ready at +{} ticks",
+                    firstCollectionAt[0]-fixtureAt,startedAt[0]-fixtureAt);
             active[0]=true;
         }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(board.getItem(machine.outputSlot()),"gravity_field_stabilizer",1),
                 "Expected original stabilizer after full cost and processing; elapsed="
