@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.item.HandbookItem;
 import io.github.genichimaruo.singulo.supporter.SupporterCredits;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -81,7 +82,15 @@ public class HandbookScreen extends Screen {
     /** 「進み具合」の章を開いたときに出す現在の段階。 */
     private int progressStart;
 
-    private record Chapter(Component title, ItemStack icon, List<Page> pages) {}
+    private record Chapter(Component title, ItemStack icon, List<Page> pages) {
+        /** 章の入口と立体図は概要から、材料・手順のページは全文から開く。 */
+        boolean opensInDetail(int index) {
+            HandbookVisual visual = pages.get(index).visual;
+            if (visual == null || visual.blueprint() != null) return false;
+            boolean chapterIndex = index == 0 && pages.size() > 1;
+            return !visual.rows().isEmpty() || (!chapterIndex && !visual.links().isEmpty());
+        }
+    }
 
     private final List<Chapter> chapters = new ArrayList<>();
     /** 検索欄（文字があれば、左の一覧は章の代わりに、合うページの一覧になる）。 */
@@ -228,6 +237,7 @@ public class HandbookScreen extends Screen {
         blueprint = null;
         String query = searchBox != null ? searchBox.getValue() : lookupItem.isEmpty() ? "" : lookupItem.getHoverName().getString();
         if (showItem) select(chapters.size() - 1, 0);
+        else if (searchBox == null) details = chapters.get(chapter).opensInDetail(page);
         searchBox = new net.minecraft.client.gui.components.EditBox(font, left + 9, top + 22, listWidth - 6, SEARCH_H - 4,
                 Component.translatable("gui.singulo.handbook.search"));
         searchBox.setBordered(false);
@@ -338,7 +348,10 @@ public class HandbookScreen extends Screen {
                     JsonObject topic = visuals == null ? null : visuals.getAsJsonObject(p.getAsString());
                     if (topic != null && !canRead(topic, stage)) continue;
                     HandbookVisual visual = topic == null ? null : HandbookVisual.read(topic);
-                    pages.add(textPage(Component.translatable(key + ".title"), Component.translatable(key + ".body").getString(), visual));
+                    Component body = "intro.howto".equals(p.getAsString())
+                            ? Component.translatable(key + ".body", Component.keybind(HandbookItem.LOOKUP_KEY))
+                            : Component.translatable(key + ".body");
+                    pages.add(textPage(Component.translatable(key + ".title"), body.getString(), visual));
                     pageIds.add(p.getAsString());
                 }
                 if (pages.isEmpty()) continue;
@@ -602,24 +615,11 @@ public class HandbookScreen extends Screen {
         int y = bodyTop - scroll;
         linkAreas.clear();
         HandbookVisual visual = p.visual;
-        boolean route = visual != null && !visual.links().isEmpty();
+        boolean route = visual != null && visual.links().stream().anyMatch(targets::containsKey);
         hasFullText = visual != null && (details || route || !visual.rows().isEmpty() || visual.blueprint() != null);
         if (contents) {
             for (int i = 0; i < c.pages.size(); i++) {
                 y += drawCard(g, new Target(c, i), false, 0, px, y, pw - 4, mouseX, mouseY);
-            }
-        } else if (route && !details) {
-            if (chapter == 0) {
-                for (var seq : font.split(Component.translatable("guide.singulo.visual.start"), pw - 5)) {
-                    g.drawString(font, seq, px + 2, y, Panel.TEXT, false);
-                    y += 10;
-                }
-                y += 4;
-            }
-            int step = 1;
-            for (String id : visual.links()) {
-                Target t = targets.get(id);
-                if (t != null) y += drawCard(g, t, chapter == 0, step++, px, y, pw - 4, mouseX, mouseY);
             }
         } else if (visual != null && !details) {
             if (visual.caption() != null) {
@@ -650,6 +650,21 @@ public class HandbookScreen extends Screen {
         if (!contents && (details || visual == null || (!route && visual.caption() == null))) {
             for (Line line : p.lines) {
                 y += drawParagraph(g, line, px, y, pw, visual != null && !details);
+            }
+        }
+        // 本文を読んだまま関連項目へ進める。概要では本文を省き、図とリンクを先に見せる。
+        if (!contents && route) {
+            if (chapter == 0 && !details) {
+                for (var seq : font.split(Component.translatable("guide.singulo.visual.start"), pw - 5)) {
+                    g.drawString(font, seq, px + 2, y, Panel.TEXT, false);
+                    y += 10;
+                }
+                y += 4;
+            }
+            int step = 1;
+            for (String id : visual.links()) {
+                Target t = targets.get(id);
+                if (t != null) y += drawCard(g, t, chapter == 0, step++, px, y, pw - 4, mouseX, mouseY);
             }
         }
         float animation = (net.minecraft.Util.getMillis() % 800_000L) / 50F;
@@ -919,7 +934,7 @@ public class HandbookScreen extends Screen {
         page = p;
         resetScroll();
         blueprint = null;
-        details = false;
+        details = chapters.get(c).opensInDetail(p);
         contents = false;
         // H の一時ページで本のしおりを上書きしない。
         if (!lookupItem.isEmpty() && c == chapters.size() - 1) return;

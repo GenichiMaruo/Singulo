@@ -11720,8 +11720,8 @@
     "translation": "첫 배선과 배관"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.",
-    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 H를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다.\n제작대나 상자의 칸에서도 H로 찾아볼 수 있습니다. Esc를 누르면 원래 화면으로 돌아갑니다."
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 %1$s를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다.\n제작대나 상자의 칸에서도 %1$s로 찾아볼 수 있습니다. Esc를 누르면 원래 화면으로 돌아갑니다."
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",
@@ -11952,8 +11952,8 @@
     "translation": "1단계 기계"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 철과 석탄으로 스틸 블렌드를 만들고, 용광로에서 강철 주괴로 제련합니다.\n2. 점토, 네더 석영, 뼛가루, 모래로 소성되지 않은 세라믹을 만들고, 화로에서 구워 화이트 세라믹 복합재로 만듭니다. 네더에 가기 전에는 네더 석영 대신 부싯돌 1개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
+    "source": "1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 철 주괴 1개와 석탄 2개를 빈 칸 세 곳에 하나씩 놓아 스틸 블렌드 1개를 만드세요. 용광로에서 강철 주괴로 제련합니다.\n2. 제작대의 빈 칸 다섯 곳에 점토 덩이 2개, 네더 석영 1개, 뼛가루 1개, 모래 1개를 놓으면 소성되지 않은 세라믹 2개가 나옵니다. 화로에서 구워 화이트 세라믹 복합재로 만드세요. 네더에 가기 전에는 네더 석영 대신 부싯돌 1개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",
@@ -16200,8 +16200,8 @@
     "translation": "공허 %s%%: 약 %s초마다 공허의 먼지 1개"
   },
   "message.singulo.welcome": {
-    "source": "You received the Singulo Handbook. Right-click to open it",
-    "translation": "Singulo 핸드북을 받았습니다. 마우스 오른쪽 버튼을 클릭하여 엽니다."
+    "source": "You received the Singulo Handbook. Hold it and right-click to open it. In your inventory or a crafting table, hover over a Singulo item and press %s to look it up. Press Esc to return.",
+    "translation": "Singulo 핸드북을 받았습니다. 손에 들고 마우스 오른쪽 버튼을 눌러 여세요. 인벤토리나 제작대에서 Singulo 아이템에 마우스를 올리고 %s 키를 눌러 설명을 확인하세요. Esc를 누르면 원래 화면으로 돌아갑니다."
   },
   "message.singulo.work_link.added": {
     "source": "Linked to the work console at %s, %s, %s",

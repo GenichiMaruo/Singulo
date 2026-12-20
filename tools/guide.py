@@ -13,12 +13,12 @@ CHAPTERS = [
          'Try turning a difference in temperature into power. When a machine gives you trouble, open this book. More topics appear as you gain experience.'),
         ('howto', 'このハンドブックの使い方',
          '左で章を選び、アイコンを押すと解説が開きます。右上は章の目次です。図の素材にカーソルを合わせると名前が出ます。\n'
-         '持ち物にカーソルを合わせて H キーを押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。\n'
-         '作業台やチェストの中でもHで調べられます。Escで元の画面に戻ります。',
+         '持ち物にカーソルを合わせて %1$s を押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。\n'
+         '作業台やチェストの中でも %1$s で調べられます。Escで元の画面に戻ります。',
          'Using this book',
          'Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\n'
-         'Hover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\n'
-         'You can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.'),
+         'Hover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\n'
+         'You can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.'),
         ('units', '電力計とタンクの読み方',
          'FEは電力量、FE/tは1 tickに動く電力量です。通常は1秒に20 tick。k、M、G、Tの順に1,000倍ずつ増えます。液体や気体は1,000 mBでバケツ1杯分です。\n'
          '焼成炉でセラミックを1枚焼くには40 FE/t × 50 tick＝2,000 FE。発電が20 FE/tなら損失なしでも100 tick（5秒）分の電力が要ります。\n'
@@ -50,13 +50,13 @@ CHAPTERS = [
          'Gather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\n'
          'Use 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.'),
         ('materials', '最初の素材',
-         '1. 鉄と石炭で「鋼の素」を作り、溶鉱炉で鋼鉄インゴットにする。\n'
-         '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
+         '1. 鉄インゴット1個と石炭2個を1マスに1個ずつ、好きな位置に置くと「鋼の素」が1個できます。溶鉱炉で鋼鉄インゴットにします。\n'
+         '2. 作業台の好きな5マスに粘土玉2個、ネザー水晶1個、骨粉1個、砂1個を置くと「未焼成セラミック」が2枚できます。かまどで焼いてホワイトセラミック複合材にします。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
          '3. セラミック・レッドストーン・銅で「基礎回路」、鋼鉄とセラミックで「基礎フレーム」を作る。\n'
          'この3つ（鋼鉄・セラミック・回路）がほとんどの装置の材料です。',
          'First materials',
-         '1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n'
-         '2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n'
+         '1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n'
+         '2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n'
          '3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\n'
          'These three (steel, ceramic and circuits) go into almost every machine.'),
         ('power', '最初の電源',

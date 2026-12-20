@@ -866,7 +866,7 @@ UI_LANG = {
                                            '■ Shape: exhaust cup, core, three collimators and chamber in a line, 44×16×15\n■ Start: ignite a Singularity Seed with 25 GFE\n■ Materials: Collapsar Billet, 16 Mass Pellets, 1,000 mB liquid helium\n■ Power: 250 MFE/t for the 60 s irradiation'),
     'jei.singulo.mb.genesis_engine': ('■ 形: 核を八角形に囲む枠8個と、柱4本×3段　7×4×7\n■ 起動: 原初の種を核に使ってから、電力を注ぐ\n■ 完成後: 画面に登録した物を、電力から生み出す', '■ Shape: 8 frames in an octagon around the core and 4 pylons 3 high, 7×4×7\n■ Start: use a Primordial Seed on the core, then pour in power\n■ Once complete: makes the item chosen on its screen from power'),
     'message.singulo.multiblock.not_formed': ('%s はまだ完成していない', '%s is not complete yet'),
-    'message.singulo.welcome': ('Singuloハンドブックを受け取った。右クリックで開ける', 'You received the Singulo Handbook. Right-click to open it'),
+    'message.singulo.welcome': ('Singuloハンドブックを受け取った。手に持って右クリックで開く。持ち物や作業台では、Singuloのアイテムにカーソルを合わせて %s で調べ、Escで元の画面に戻る。', 'You received the Singulo Handbook. Hold it and right-click to open it. In your inventory or a crafting table, hover over a Singulo item and press %s to look it up. Press Esc to return.'),
     'gauntlet.singulo.area.cone': ('範囲: 前方の円錐', 'Area: forward cone'),
     'key.singulo.toggle_area': ('重力操作の範囲を切り替え', 'Toggle gravity tool area'),
     'key.singulo.handbook_lookup': ('ハンドブックで調べる', 'Look up in Handbook'),

@@ -323,7 +323,46 @@ public final class GuiReviewHarness {
                 capture(mc, "handbook-search-en-1280x800");
                 mc.screen.keyPressed(256, 0, 0);
                 require(mc, AndroidScreen.class);
+                mc.pushGuiLayer(new HandbookScreen());
+                phase = 32;
+            }
+            case 32 -> {
+                followHandbookLink(mc, "stage1.flow");
+                phase++;
+            }
+            case 33 -> {
+                followHandbookLink(mc, "stage1.supplies");
+                phase++;
+            }
+            case 34 -> {
+                verifyHandbookText(mc, "stage1.supplies");
+                int x = (int) field(mc.screen, "left") + (int) field(mc.screen, "listWidth") + 18;
+                int y = (int) field(mc.screen, "top") + (int) field(mc.screen, "bookHeight") - 12;
+                mc.screen.mouseScrolled(x, y - 30, 0, -1);
+                mc.screen.mouseClicked(x, y, 0);
+                if ((boolean) field(mc.screen, "details") || (int) field(mc.screen, "scroll") != 0) {
+                    throw new IllegalStateException("Handbook overview did not reopen at the top");
+                }
+                phase++;
+            }
+            case 35 -> {
+                followHandbookLink(mc, "stage1.materials");
+                verifyHandbookText(mc, "stage1.materials");
+                for (String topic : List.of("stage1.parts", "stage1.devices", "stage1.expedition", "stage1.power")) {
+                    mc.screen.keyPressed(262, 0, 0);
+                    verifyHandbookText(mc, topic);
+                }
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
+                mc.pushGuiLayer(new HandbookScreen());
+                phase++;
+            }
+            case 36 -> {
+                verifyHandbookText(mc, "stage1.power");
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
                 mc.player.closeContainer();
+                Singulo.LOGGER.info("SINGULO_HANDBOOK_TUTORIAL_COMPLETE");
                 Singulo.LOGGER.info("SINGULO_HANDBOOK_SEARCH_COMPLETE");
                 Singulo.LOGGER.info("SINGULO_GUI_COMPLETE 22");
                 // The machine screenshot runner reuses this player and verifies empty slots too.
@@ -348,6 +387,29 @@ public final class GuiReviewHarness {
                 else mc.stop();
             }
             default -> {}
+        }
+    }
+
+    private static void followHandbookLink(Minecraft mc, String topic) throws Exception {
+        require(mc, HandbookScreen.class);
+        Object target = ((java.util.Map<?, ?>) field(mc.screen, "targets")).get(topic);
+        for (Object area : (List<?>) field(mc.screen, "linkAreas")) {
+            if (field(area, "target") == target) {
+                mc.screen.mouseClicked((int) field(area, "x") + 4, (int) field(area, "y") + 4, 0);
+                return;
+            }
+        }
+        throw new IllegalStateException("Missing visible handbook link: " + topic);
+    }
+
+    private static void verifyHandbookText(Minecraft mc, String topic) throws Exception {
+        require(mc, HandbookScreen.class);
+        Object chapter = ((List<?>) field(mc.screen, "chapters")).get((int) field(mc.screen, "chapter"));
+        Object page = ((List<?>) field(chapter, "pages")).get((int) field(mc.screen, "page"));
+        if (!Component.translatable("guide.singulo." + topic + ".title").equals(field(page, "title"))
+                || !(boolean) field(mc.screen, "details") || (boolean) field(mc.screen, "contents")
+                || (int) field(mc.screen, "scroll") != 0 || ((List<?>) field(page, "lines")).isEmpty()) {
+            throw new IllegalStateException("Handbook did not open on the first paragraph: " + topic);
         }
     }
 

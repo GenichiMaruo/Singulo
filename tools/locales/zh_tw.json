@@ -11720,8 +11720,8 @@
     "translation": "初次接線與配管"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press H over a slot in a crafting table or chest. Press Esc to return to that screen.",
-    "translation": "先選章節，再點圖示。右上角可開啟目錄。將游標移到圖中的材料上可查看名稱。\n指向物品按 H 可從已開放的頁面查找說明，也可以搜尋機器或操作名稱。\n在工作台或箱子的欄位上也可按 H 查詢。按 Esc 回到原畫面。"
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "先選章節，再點圖示。右上角可開啟目錄。將游標移到圖中的材料上可查看名稱。\n指向物品按 %1$s 可從已開放的頁面查找說明，也可以搜尋機器或操作名稱。\n在工作台或箱子的欄位上也可按 %1$s 查詢。按 Esc 回到原畫面。"
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",
@@ -11952,8 +11952,8 @@
     "translation": "第一階段機器"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 用鐵和煤炭製作鋼混合物，在高爐中煉成鋼錠。\n2. 用黏土、地獄石英、骨粉和沙子製作未燒製陶瓷，在熔爐中燒成白色陶瓷複合材料。前往地獄之前，可用 1 個燧石代替地獄石英。骨粉可用粉碎方解石得到的石灰粉代替（製作台 1 個得 1 個，壓縮機得 2 個）。\n3. 用陶瓷、紅石和銅製作基本電路，用鋼和陶瓷製作基本框架。\n這三樣（鋼、陶瓷、電路）是幾乎所有裝置的材料。"
+    "source": "1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 將 1 個鐵錠和 2 個煤炭分別放在任意 3 格中，製成 1 個鋼混合物。在高爐中煉成鋼錠。\n2. 在製作台任意 5 格中分別放入 2 個黏土球、1 個地獄石英、1 個骨粉和 1 個沙子，製成 2 個未燒製陶瓷。在熔爐中燒成白色陶瓷複合材料。前往地獄之前，可用 1 個燧石代替地獄石英。骨粉可用粉碎方解石得到的石灰粉代替（製作台 1 個得 1 個，壓縮機得 2 個）。\n3. 用陶瓷、紅石和銅製作基本電路，用鋼和陶瓷製作基本框架。\n這三樣（鋼、陶瓷、電路）是幾乎所有裝置的材料。"
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",
@@ -16200,8 +16200,8 @@
     "translation": "虛空 %s%%：約每 %s 秒收集 1 個虛空之塵"
   },
   "message.singulo.welcome": {
-    "source": "You received the Singulo Handbook. Right-click to open it",
-    "translation": "你收到了 Singulo 手冊。按右鍵即可開啟"
+    "source": "You received the Singulo Handbook. Hold it and right-click to open it. In your inventory or a crafting table, hover over a Singulo item and press %s to look it up. Press Esc to return.",
+    "translation": "你收到了 Singulo 手冊。手持手冊按右鍵即可開啟。在物品欄或工作台中，將游標移到 Singulo 物品上，按 %s 查看說明，按 Esc 返回原畫面。"
   },
   "message.singulo.work_link.added": {
     "source": "Linked to the work console at %s, %s, %s",
