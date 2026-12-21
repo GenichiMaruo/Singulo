@@ -2982,7 +2982,15 @@ public final class AndroidGameTests {
         BladeAndroid a = worker(helper, false);
         var error = console.start(io.github.genichimaruo.singulo.test.harness.TestScope.player(helper), new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS),
                 4096, List.of(a.getUUID()), helper.absolutePos(DELIVERY));
-        helper.assertTrue(error == null, "Bulk order was rejected: " + error);
+        if (error != null) {
+            var planks = new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS);
+            helper.assertTrue(false, "Bulk order was rejected: " + error + "; links=" + console.links()
+                    + "; planks recipe=" + console.recipes().stream().anyMatch(e -> e.recipe().output().is(planks.getItem()))
+                    + "; linked stock=" + console.stock()
+                    + "; chest logs=" + countIn(helper, CHEST, net.minecraft.world.item.Items.OAK_LOG)
+                    + "; fixture chunks loaded=" + List.of(CONSOLE, SUPPLY, CHEST, DELIVERY, RACK, TABLE).stream()
+                    .map(p -> level.isLoaded(helper.absolutePos(p))).toList());
+        }
         var port = (io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity) io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper, DELIVERY);
         int[] delivered = {0};
         boolean[] buffered = {false};
