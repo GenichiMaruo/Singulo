@@ -74,7 +74,9 @@ public final class ConstructionRecordingGameTests {
         var second = loadedCard.get(SinguloComponents.CONSTRUCTION_END.get());
         h.assertTrue(machine.allowed(owner), "Scanner fixture denied interaction: owner=" + owner.position()
                 + ", scanner=" + machine.getBlockPos() + ", loaded=" + h.getLevel().isLoaded(machine.getBlockPos())
-                + ", mayInteract=" + h.getLevel().mayInteract(owner, machine.getBlockPos()));
+                + ", mayInteract=" + h.getLevel().mayInteract(owner, machine.getBlockPos())
+                + ", shielded=" + io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(
+                        h.getLevel(), machine.getBlockPos(), owner));
         h.assertTrue(first != null && second != null, "Scanner fixture lost corners: first=" + first + ", second=" + second);
         h.assertTrue(ConstructionScannerBlockEntity.validPosition(machine.getBlockPos(), BlockPos.min(first.pos(), second.pos()),
                 BlockPos.max(first.pos(), second.pos())), "Scanner fixture is out of range: scanner=" + machine.getBlockPos()

@@ -2984,7 +2984,13 @@ public final class AndroidGameTests {
                 4096, List.of(a.getUUID()), helper.absolutePos(DELIVERY));
         if (error != null) {
             var planks = new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS);
+            var actor = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
+                    console.owner() == null ? java.util.UUID.nameUUIDFromBytes(new byte[0]) : console.owner(), "[Singulo]"));
+            var chestPos = helper.absolutePos(CHEST);
             helper.assertTrue(false, "Bulk order was rejected: " + error + "; links=" + console.links()
+                    + "; shielded chest=" + io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, chestPos, actor)
+                    + "; chest capability=" + (level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK,
+                            chestPos, net.minecraft.core.Direction.NORTH) != null)
                     + "; planks recipe=" + console.recipes().stream().anyMatch(e -> e.recipe().output().is(planks.getItem()))
                     + "; linked stock=" + console.stock()
                     + "; chest logs=" + countIn(helper, CHEST, net.minecraft.world.item.Items.OAK_LOG)

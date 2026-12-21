@@ -161,6 +161,8 @@ public final class Stage5RomanceGameTests {
                 net.minecraft.core.Direction.SOUTH, 9);
         BlockPos core = SHIELD;
         ShieldTowerBlockEntity shield = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper,core);
+        // Towers can cover the next GameTest's structure; do not leak this test's permit policy.
+        TestScope.of(helper).defer(() -> shield.permit().setStackInSlot(0, ItemStack.EMPTY));
         keepPowered(helper, shield);
         shield.catalystSlot().insertItem(0, new ItemStack(item(catalyst)), false);
         return shield;

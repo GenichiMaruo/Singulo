@@ -80,6 +80,7 @@ public final class TeamSharingGameTests {
         var player = TestScope.player(helper);
         var permit = permitFor(UUID.randomUUID());
         shield.permit().setStackInSlot(0, permit);
+        TestScope.of(helper).defer(() -> shield.permit().setStackInSlot(0, ItemStack.EMPTY));
         helper.runAtTickTime(5, () -> {
             helper.assertTrue(shield.protectionLevel() > 0, "Shield fixture did not start: " + shield.status());
             var edge = shield.axis().east(io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.radius());
