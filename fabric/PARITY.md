@@ -966,9 +966,13 @@ The transfer canister names the two fluids separately. The normal tower can
 also fill the original Stage 3 helium cartridge from one empty cartridge and
 250 mB gaseous helium. At height ten the fill takes 125 ticks at 2,000 FE/t.
 A focused fixture stages gas through the real storage port and exercises
-blocked output and exact consumption. Cartridge draining, the Frost Module,
-the Laser Cooler, natural Survival progression and full client UI are not
-enabled by this slice.
+blocked output and exact consumption. Both original filled cartridges can
+now exchange whole liquid doses with sided fluid storage (including by
+right-click), without pipes. Nitrogen holds 100 mB and helium holds 250 mB
+of liquid, not gas. The transfer refuses a partial dose or an inventory
+without room for the resulting item. The Frost Module and Laser Cooler
+remain isolated or unported; this is not proof of natural Survival
+progression or full client UI.
 
 ### Echo Projector and Echo Sentinel arena (isolated)
 

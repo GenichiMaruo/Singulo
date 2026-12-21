@@ -101,8 +101,10 @@ public final class FluidCanister extends Item {
 
     static void registerInteractions() {
         FluidStorage.ITEM.registerForItems((stack, context) -> new Port(context), SinguloFabric.FLUID_CANISTER);
+        CoolantCartridges.registerStorage();
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (player.isSpectator() || !player.getItemInHand(hand).is(SinguloFabric.FLUID_CANISTER)) {
+            var item = player.getItemInHand(hand).getItem();
+            if (player.isSpectator() || (item != SinguloFabric.FLUID_CANISTER && !CoolantCartridges.isCartridge(item))) {
                 return InteractionResult.PASS;
             }
             var pos = hit.getBlockPos();
@@ -129,7 +131,8 @@ public final class FluidCanister extends Item {
     }
 
     static boolean interact(Player player, InteractionHand hand, Storage<FluidVariant> block) {
-        var port = new Port(context(player, hand));
+        var port = context(player, hand).find(FluidStorage.ITEM);
+        if (port == null) return false;
         for (var view : block.nonEmptyViews()) {
             var fluid = view.getResource();
             try (Transaction tx = Transaction.openOuter()) {
@@ -141,10 +144,12 @@ public final class FluidCanister extends Item {
             play(player, fluid, true);
             return true;
         }
-        var fluid = port.getResource();
-        if (fluid.isBlank()) return false;
+        var contents = port.nonEmptyViews().iterator();
+        if (!contents.hasNext()) return false;
+        var view = contents.next();
+        var fluid = view.getResource();
         try (Transaction tx = Transaction.openOuter()) {
-            long accepted = block.insert(fluid, port.getAmount(), tx);
+            long accepted = block.insert(fluid, view.getAmount(), tx);
             if (accepted <= 0 || port.extract(fluid, accepted, tx) != accepted) return false;
             tx.commit();
         }
