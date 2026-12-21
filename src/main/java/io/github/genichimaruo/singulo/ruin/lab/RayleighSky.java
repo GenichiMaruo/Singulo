@@ -33,12 +33,14 @@ public final class RayleighSky {
     }
 
     public static final class LightSnapshot {
-        private static final LightSnapshot EMPTY = new LightSnapshot(new Long2ObjectOpenHashMap<>());
+        private static final LightSnapshot EMPTY = new LightSnapshot(new Long2ObjectOpenHashMap<>(), LongSets.EMPTY_SET);
         private final Long2ObjectOpenHashMap<PanelDaylight> light;
+        private final LongSet seeds;
         private final LongSet nearbySections = new LongOpenHashSet();
 
-        private LightSnapshot(Long2ObjectOpenHashMap<PanelDaylight> light) {
+        private LightSnapshot(Long2ObjectOpenHashMap<PanelDaylight> light, LongSet seeds) {
             this.light = light;
+            this.seeds = seeds;
             light.defaultReturnValue(PanelDaylight.NONE);
             LongSet sections = new LongOpenHashSet();
             for (long pos : light.keySet()) sections.add(SectionPos.blockToSection(pos));
@@ -51,6 +53,16 @@ public final class RayleighSky {
 
         public int light(int x, int y, int z) { return light.get(BlockPos.asLong(x, y, z)).brightness(); }
         public boolean near(BlockPos pos) { return nearbySections.contains(SectionPos.asLong(pos)); }
+
+        /** The rebuild read only lit cells, the cells they spread into and each source's first cell. */
+        private boolean reads(long pos) {
+            if (light.containsKey(pos) || seeds.contains(pos)) return true;
+            for (Direction direction : DIRECTIONS) {
+                // A cell at 1 does not spread, so its neighbors were never read.
+                if (light.get(BlockPos.offset(pos, direction)).sky() > 1) return true;
+            }
+            return false;
+        }
     }
 
     private static PanelDaylight.Time source(BlockState state) {
@@ -90,13 +102,25 @@ public final class RayleighSky {
     /** Called by the light engine, including opacity, shape and LIT changes. Batch edits share one rebuild. */
     public static void changed(Level level, BlockPos pos) {
         Field field = FIELDS.get(level);
-        if (field == null) return;
         // The light worker must never wait for a rebuild which could depend on that worker.
+        if (field != null && dependsOn(field, pos)) field.invalidations.incrementAndGet();
+    }
+
+    /** Whether a light-property change at pos can alter the current field. Never locks. */
+    public static boolean dependsOn(Level level, BlockPos pos) {
+        Field field = FIELDS.get(level);
+        return field != null && dependsOn(field, pos);
+    }
+
+    private static boolean dependsOn(Field field, BlockPos pos) {
         // Full sunlight seeds downward only; any upward diffusion loses at least one per step.
-        if (pos.getY() <= field.highestAffectedY
-                && field.affectedChunks.containsKey(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4))) {
-            field.invalidations.incrementAndGet();
+        if (pos.getY() > field.highestAffectedY
+                || !field.affectedChunks.containsKey(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4))) {
+            return false;
         }
+        // A clean field stays exact when no block it read changes. A dirty field rereads
+        // every block, this one included, in its pending rebuild.
+        return field.snapshot.reads(pos.asLong());
     }
 
     // Updated only under the field lock; workers read the published ceiling, not the tree.
@@ -171,6 +195,7 @@ public final class RayleighSky {
             Long2ObjectOpenHashMap<PanelDaylight> light = new Long2ObjectOpenHashMap<>();
             light.defaultReturnValue(PanelDaylight.NONE);
             var sources = new EnumMap<PanelDaylight.Time, LongArrayList>(PanelDaylight.Time.class);
+            LongSet seeds = new LongOpenHashSet();
             Long2ObjectMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (long panel : field.panels) {
@@ -178,7 +203,10 @@ public final class RayleighSky {
                 LevelChunk chunk = loadedChunk(level, chunks, pos);
                 if (chunk == null) continue;
                 PanelDaylight.Time time = source(chunk.getBlockState(pos));
-                if (time != null) sources.computeIfAbsent(time, ignored -> new LongArrayList()).add(panel);
+                if (time == null) continue;
+                sources.computeIfAbsent(time, ignored -> new LongArrayList()).add(panel);
+                // A blocked first cell is read but stays unlit; clearing it must still invalidate.
+                seeds.add(BlockPos.offset(panel, Direction.DOWN));
             }
             // Brightest times first. A later wave can only improve a cell by reaching it with
             // more SKY light. Keep the brighter diffuse contribution when that happens.
@@ -194,7 +222,7 @@ public final class RayleighSky {
                     if (!entry.getValue().equals(previous.get(entry.getLongKey()))) field.changedSections.add(SectionPos.blockToSection(entry.getLongKey()));
                 }
             }
-            field.snapshot = new LightSnapshot(light);
+            field.snapshot = new LightSnapshot(light, seeds);
             // Keep notifications arriving during this rebuild pending for the next rebuild.
             field.builtVersion = version;
         } finally { field.building = false; }

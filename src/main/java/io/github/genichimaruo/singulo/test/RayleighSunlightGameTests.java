@@ -68,15 +68,30 @@ public final class RayleighSunlightGameTests {
         BlockPos high = near.atY(level.getMaxBuildHeight() - 1);
         h.assertTrue(high.getY() > near.getY() + 20, "Fixture too high for vertical range check");
         h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
-        var previous = RayleighSky.snapshot(level);
-        RayleighSky.changed(level, high);
-        h.assertTrue(sunlight(h, SAMPLE) == 15, "Unrelated change altered sunlight");
-        h.assertTrue(RayleighSky.snapshot(level) == previous, "Distant vertical change invalidated sunlight");
+        // Light workers of neighboring fixtures can dirty the shared field at any time.
+        // Check the decision itself, and compare snapshots only across non-rebuilding queries.
+        h.assertFalse(RayleighSky.dependsOn(level, high), "Distant vertical change invalidated sunlight");
         filterLayer(h, Blocks.STONE.defaultBlockState());
         RayleighSky.changed(level, near);
+        var dirty = RayleighSky.snapshot(level);
         h.assertTrue(RayleighSky.light(level, high) == 0, "Distant vertical query sees panel light");
-        h.assertTrue(RayleighSky.snapshot(level) == previous, "Distant vertical query rebuilt dirty sunlight");
+        h.assertTrue(RayleighSky.snapshot(level) == dirty, "Distant vertical query rebuilt dirty sunlight");
         h.assertTrue(sunlight(h, SAMPLE) == 0, "Nearby opacity change did not update sunlight");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyBlocksReadBySunlightInvalidateIt(GameTestHelper h) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
+        room(h, 6);
+        var level = h.getLevel();
+        BlockPos corner = new BlockPos(0, 3, 0), wall = new BlockPos(4, 3, 2);
+        h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
+        // Within the panel's chunk range and height, but no sunlit cell borders the sealed corner.
+        h.assertFalse(RayleighSky.dependsOn(level, h.absolutePos(corner)), "Unlit corner invalidates sunlight");
+        h.assertTrue(RayleighSky.dependsOn(level, h.absolutePos(wall)), "Wall beside sunlight is ignored");
+        h.setBlock(wall, Blocks.AIR);
+        h.assertTrue(sunlight(h, wall) > 0, "Opening the wall beside sunlight left it dark");
         h.succeed();
     }
 
