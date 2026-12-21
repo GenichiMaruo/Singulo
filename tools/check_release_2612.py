@@ -12,7 +12,7 @@ from check_gametests import check, inventory, require_manifest, DEFAULT_NAMESPAC
 from distribution_safety import check_jar
 
 # 26.1.2 is NeoForge-only, without Mekanism integration.
-COUNTS = {'neoforge': 1226}
+COUNTS = {'neoforge': 1229}
 NATIVE_LIBRARIES = (
     'linux-x86_64/libsingulo_native.so',
     'linux-aarch64/libsingulo_native.so',
