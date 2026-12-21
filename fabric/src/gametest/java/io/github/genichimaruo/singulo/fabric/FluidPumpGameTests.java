@@ -503,6 +503,60 @@ public final class FluidPumpGameTests implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void savedPumpPowerMovesWaterOnlyAfterOutletOpens(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        var pump = place(h, pos, Direction.UP);
+        var receiver = placeCooler(h, pos.east());
+        world.setBlockAndUpdate(pos.above(), WET_SLAB);
+        pump.setOpen(Direction.EAST, false);
+        var saved = pump.saveWithoutMetadata(world.registryAccess());
+        saved.putInt("energy", 115);
+        saved.putInt("prepaidMilliFe", 17);
+        pump.loadWithComponents(saved, world.registryAccess());
+        h.runAfterDelay(3, () -> {
+            var blocked = pump.saveWithoutMetadata(world.registryAccess());
+            h.assertTrue(water(receiver) == 0 && world.getBlockState(pos.above()) == WET_SLAB
+                    && blocked.getInt("energy") == 115
+                    && blocked.getLong("fabricPrepaidDropletCredit") == 17 * PumpTariff.DROPLETS_PER_MB,
+                    "Closed output drained an intake or changed stored power");
+            pump.loadWithComponents(blocked, world.registryAccess());
+            pump.setOpen(Direction.EAST, true);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(water(receiver) == BUCKET && world.getBlockState(pos.above()) == DRY_SLAB
+                        && pump.saveWithoutMetadata(world.registryAccess()).getInt("energy") == 10
+                        && pump.energy().getAmount() == 0, "Saved power did not pay for exactly one autonomous bucket");
+                world.setBlockAndUpdate(pos.above(), WET_SLAB);
+                h.runAfterDelay(3, () -> {
+                    h.assertTrue(water(receiver) == BUCKET && world.getBlockState(pos.above()) == WET_SLAB
+                            && pump.saveWithoutMetadata(world.registryAccess()).getInt("energy") == 10,
+                            "The pump moved a source without enough remaining power");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void abortedPumpPullRestoresItsSavedPower(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = h.absolutePos(PUMP);
+        var pump = place(h, pos, Direction.UP);
+        world.setBlockAndUpdate(pos.above(), WET_SLAB);
+        var saved = pump.saveWithoutMetadata(world.registryAccess());
+        saved.putInt("energy", 105);
+        pump.loadWithComponents(saved, world.registryAccess());
+        var outlet = FluidStorage.SIDED.find(world, pos, Direction.EAST);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(outlet.extract(WATER, BUCKET, tx) == BUCKET, "Existing pump power did not fund pull");
+        }
+        h.assertTrue(world.getBlockState(pos.above()) == WET_SLAB
+                && pump.saveWithoutMetadata(world.registryAccess()).getInt("energy") == 105,
+                "Aborting the pull spent existing power or changed the intake");
+        h.succeed();
+    }
+
     private static FluidPump place(GameTestHelper h, BlockPos pos, Direction intake) {
         var level = h.getLevel();
         level.setBlockAndUpdate(pos, SinguloFabric.FLUID_PUMP.defaultBlockState().setValue(FluidPumpBlock.INTAKE, intake));

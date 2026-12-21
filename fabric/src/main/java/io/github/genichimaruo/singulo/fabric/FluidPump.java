@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -43,9 +44,9 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
     private final Accounting accounting = new Accounting();
     private boolean distributing;
     private int closedMask;
-    private PumpState stats = new PumpState(Long.MIN_VALUE, -1, 0, 0, 0, 0);
+    private PumpState stats = new PumpState(Long.MIN_VALUE, -1, 0, 0, 0, 0, 0);
 
-    private record PumpState(long tick, long credit, long prepaid, int nextFace, long moved, long spent) {}
+    private record PumpState(long tick, long credit, long prepaid, int nextFace, long moved, long spent, int legacyFe) {}
     private final class Accounting extends SnapshotParticipant<PumpState> {
         @Override protected PumpState createSnapshot() { return stats; }
         @Override protected void readSnapshot(PumpState snapshot) { stats = snapshot; }
@@ -97,11 +98,22 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
     EnergyStorage energy() { return energy; }
 
     final class PowerInput implements EnergyStorage {
-        @Override public long insert(long offered, TransactionContext tx) { return pump(offered, tx); }
+        @Override public long insert(long offered, TransactionContext tx) { return offered <= 0 ? 0 : pump(offered, false, tx); }
         @Override public long extract(long offered, TransactionContext tx) { return 0; }
         @Override public long getAmount() { return 0; }
         @Override public long getCapacity() { return 0; }
         @Override public boolean supportsExtraction() { return false; }
+    }
+
+    static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, FluidPump pump) {
+        if (!(level instanceof ServerLevel world)) return;
+        var old = pump.stats;
+        if (old.legacyFe == 0 && (old.prepaid == 0 || PumpBalance.current(world.getServer())
+                .quote(-1, old.prepaid).affordable(0) == 0)) return;
+        try (var tx = Transaction.openOuter()) {
+            pump.pump(0, true, tx);
+            tx.commit();
+        }
     }
 
     private @Nullable Storage<FluidVariant> storage(ServerLevel world, Direction face) {
@@ -200,7 +212,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
             if (drainBlock && (max < FluidConstants.BUCKET || !fluid.equals(PumpSourceBlock.variant(world, source, block)))
                     || !drainBlock && !tank.supportsExtraction()) return 0;
             long limit = drainBlock ? FluidConstants.BUCKET : Math.min(max, PumpTariff.MAX_OFFER);
-            long wanted = price.charge(limit);
+            long wanted = Math.max(0, price.charge(limit) - old.legacyFe);
             EnergyStorage supplier = null;
             long offered = 0;
             for (Direction side : FACES) {
@@ -217,7 +229,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
                     }
                 }
             }
-            long affordable = price.affordable(offered);
+            long affordable = price.affordable(offered + old.legacyFe);
             long moved;
             if (drainBlock) {
                 if (affordable < limit || !PumpSourceBlock.reserve(world, source, block, transfer)) return 0;
@@ -231,7 +243,8 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
             long paid = price.charge(moved);
             // A supplier can disagree with its quote (e.g. it shares state with the source).
             // Abort the whole transfer instead of charging partial FE or delivering unpaid fluid.
-            if (paid > 0 && (supplier == null || supplier.extract(paid, transfer) != paid)) return 0;
+            long external = Math.max(0, paid - old.legacyFe);
+            if (external > 0 && (supplier == null || supplier.extract(external, transfer) != external)) return 0;
             account(transfer, tick, old, price, old.nextFace, moved, paid);
             transfer.commit();
             return moved;
@@ -245,16 +258,17 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         accounting.updateSnapshots(tx);
         long credit = price.remainingCredit(moved, paid);
         stats = new PumpState(tick, price.fixed() ? -1 : credit, price.fixed() ? credit : 0, nextFace,
-                (old.tick == tick ? old.moved : 0) + moved, (old.tick == tick ? old.spent : 0) + paid);
+                (old.tick == tick ? old.moved : 0) + moved, (old.tick == tick ? old.spent : 0) + paid,
+                old.legacyFe - (int) Math.min(old.legacyFe, paid));
     }
 
-    private long pump(long offered, TransactionContext tx) {
-        if (offered <= 0 || distributing || isRemoved() || !(level instanceof ServerLevel world)
+    private long pump(long offered, boolean internal, TransactionContext tx) {
+        if (distributing || isRemoved() || !(level instanceof ServerLevel world)
                 || !world.isLoaded(worldPosition) || world.getBlockEntity(worldPosition) != this) return 0;
         long tick = world.getGameTime();
         var old = stats;
         PumpTariff price = PumpBalance.current(world.getServer()).quote(old.tick == tick ? old.credit : -1, old.prepaid);
-        long budget = price.affordable(offered);
+        long budget = price.affordable(Math.min(offered, price.charge(PumpTariff.MAX_OFFER)) + old.legacyFe);
         if (budget <= 0) return 0;
         Direction input = intake();
         var sourcePos = worldPosition.relative(input);
@@ -287,11 +301,13 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
             }
             if (moved == 0 || sourceFluid != null && moved != limit) return 0;
             long paid = price.charge(moved);
-            // A zero receipt tells a caller it delivered no energy. It must not secretly move liquid.
-            if (paid == 0) return 0;
+            long external = Math.max(0, paid - old.legacyFe);
+            // An energy insertion returning zero must not secretly move liquid. Only the
+            // server tick can push against already-paid credit without a caller receipt.
+            if (!internal && external == 0) return 0;
             account(transfer, tick, old, price, nextFace, moved, paid);
             transfer.commit();
-            return paid;
+            return external;
         } finally {
             distributing = false;
         }
@@ -301,6 +317,7 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         super.saveAdditional(tag, registries);
         tag.putInt("closed", closedMask);
         tag.putInt("nextOutlet", stats.nextFace);
+        if (stats.legacyFe > 0) tag.putInt("energy", stats.legacyFe);
         if (stats.prepaid > 0) tag.putLong("fabricPrepaidDropletCredit", stats.prepaid);
         if (level != null && stats.tick == level.getGameTime()) {
             tag.putLong("deliveryTick", stats.tick);
@@ -314,11 +331,15 @@ final class FluidPump extends BlockEntity implements ExtendedScreenHandlerFactor
         super.loadAdditional(tag, registries);
         closedMask = tag.getInt("closed") & ((1 << FACES.length) - 1);
         int next = Math.floorMod(tag.getInt("nextOutlet"), FACES.length);
-        long prepaid = Math.clamp(tag.getLong("fabricPrepaidDropletCredit"), 0, PumpTariff.FIXED_DENOMINATOR - 1);
+        int legacyFe = Math.max(0, tag.getInt("energy"));
+        long storedCredit = tag.contains("fabricPrepaidDropletCredit")
+                ? tag.getLong("fabricPrepaidDropletCredit")
+                : (long) tag.getInt("prepaidMilliFe") * PumpTariff.DROPLETS_PER_MB;
+        long prepaid = Math.clamp(storedCredit, 0, PumpTariff.FIXED_DENOMINATOR - 1);
         stats = tag.contains("deliveryTick") && tag.contains("fabricDropletCredit")
                 ? new PumpState(tag.getLong("deliveryTick"), Math.clamp(tag.getLong("fabricDropletCredit"), -1, PumpTariff.FLOW_DENOMINATOR - 1 + (long) Integer.MAX_VALUE * PumpTariff.DROPLETS_PER_MB), prepaid,
-                        next, Math.max(0L, tag.getLong("fabricMovedDroplets")), Math.max(0L, tag.getLong("spentThisTick")))
-                : new PumpState(Long.MIN_VALUE, -1, prepaid, next, 0, 0);
+                        next, Math.max(0L, tag.getLong("fabricMovedDroplets")), Math.max(0L, tag.getLong("spentThisTick")), legacyFe)
+                : new PumpState(Long.MIN_VALUE, -1, prepaid, next, 0, 0, legacyFe);
     }
 
     @Override protected void collectImplicitComponents(DataComponentMap.Builder components) {
