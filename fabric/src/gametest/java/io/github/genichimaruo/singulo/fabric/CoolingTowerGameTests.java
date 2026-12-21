@@ -67,6 +67,17 @@ public final class CoolingTowerGameTests implements FabricGameTest {
                                     && energy.getAmount() == 0, "Coil recipe changed the item, fluid, use-count or energy cost");
                             var coils = bag.removeItem(machine.outputSlot(), 4);
                             var plate = item("steel_plate", 1);
+                            // The same four coils have two alternative uses; looking up a grid does not consume them.
+                            var coil = coils.copyWithCount(1);
+                            var cellGrid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(
+                                    plate.copy(), coil.copy(), plate.copy(), coil.copy(), item("basic_frame", 1), coil.copy(),
+                                    plate.copy(), coil.copy(), plate.copy()));
+                            var cell = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                                    cellGrid, level).orElseThrow();
+                            var craftedCell = cell.value().assemble(cellGrid, level.registryAccess());
+                            h.assertTrue(cell.id().equals(SinguloFabric.id("crafting/smes_cell"))
+                                    && craftedCell.is(SinguloFabric.SMES_CELL.asItem()) && craftedCell.getCount() == 1,
+                                    "Four actual tower coils did not match the original SMES Cell grid");
                             var redstone = new ItemStack(Items.REDSTONE);
                             var circuit = item("basic_circuit", 1);
                             var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.List.of(

@@ -187,7 +187,7 @@ for tag in ("ingots/steel", "plates/steel", "ingots/bismuth"):
 
 for group, name in (
     ("crafting", block), ("crafting", "thermocouple_module"), ("crafting", "basic_frame"),
-    ("crafting", "basic_circuit"), ("crafting", "capacity_upgrade_1"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
+    ("crafting", "basic_circuit"), ("crafting", "smes_cell"), ("crafting", "capacity_upgrade_1"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("blasting", "meteoric_iron_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"),
     ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
