@@ -122,7 +122,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         heliumGas = LaserCooler.HELIUM != null && (station.coolingTower() || station == ProcessingStation.COMPRESSOR)
                 ? new ProcessTank(FluidVariant.of(LaserCooler.HELIUM), station.coolingTower()) : null;
         // The compressor only exports gas; the tower takes gas and exports two distinct liquids.
-        // No helium port exists unless the isolated registry installed both genuine fluid types.
+        // Helium ports are available once the common fluid registry has installed both phases.
         var sided = new ArrayList<Storage<FluidVariant>>();
         for (var tank : new ProcessTank[]{water, hydrogen, oxygenProduct, nitrogen, heliumGas, liquidHelium}) {
             if (tank != null) sided.add(tank);
@@ -297,7 +297,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             return;
         }
         if (progress + 1 >= duration && recipe.minSize() > 0) {
-            // Do not liquefy on a cached formation if the player removed the tall section this tick.
+            // Recheck a tall-tower recipe if the player removed the upper section this tick.
             refreshTowerHeight();
             if (towerHeight < recipe.minSize()) {
                 state = towerHeight == 0 ? UNFORMED : IDLE;

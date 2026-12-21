@@ -133,12 +133,19 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             boolean liquefaction = LaserCooler.HELIUM != null && recipe.stage == 3 && recipe.minSize >= 10
                     && recipe.ingredients.isEmpty() && recipe.onlyFluid("singulo:helium") && recipe.result.isEmpty()
                     && recipe.fluidResults.size() == 1 && recipe.fluidResults.getFirst().id().equals("singulo:liquid_helium");
+            boolean heliumCartridge = LaserCooler.HELIUM != null && recipe.stage == 3 && recipe.minSize >= 10
+                    && recipe.onlyFluid("singulo:helium") && recipe.fluidResults.isEmpty()
+                    && EntanglementSynthesizer.matches(recipe.result, "helium_cartridge", 1)
+                    && recipe.ingredients.size() == 1
+                    && recipe.ingredients.getFirst().uses() == 0 && recipe.ingredients.getFirst().count() == 1
+                    && recipe.ingredients.getFirst().ingredient().test(new ItemStack(
+                            BuiltInRegistries.ITEM.get(SinguloFabric.id("empty_coolant_cartridge"))));
             boolean vesselWire = VesselAssembly.CONFINEMENT_RING != null && recipe.stage == 4
                     && EntanglementSynthesizer.matches(recipe.result, "topological_wire", 8)
                     && recipe.ingredients.size() == 2 && recipe.ingredients.stream().allMatch(part->part.uses() == 0)
                     && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty();
             return recipe.mass.isEmpty() && recipe.restore.isEmpty()
-                    && (recipe.stage == 2 && (nitrogen || processing || wire) || liquefaction || vesselWire)
+                    && (recipe.stage == 2 && (nitrogen || processing || wire) || liquefaction || heliumCartridge || vesselWire)
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported cooling tower recipe");
         }
         if (recipe.ingredients.stream().anyMatch(part -> part.uses() > 0))

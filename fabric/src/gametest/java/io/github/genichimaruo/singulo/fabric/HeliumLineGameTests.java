@@ -38,6 +38,56 @@ public final class HeliumLineGameTests implements FabricGameTest {
         }
     }
 
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 300)
+    public void fillsOriginalCartridgeWithoutConsumingBlockedInputs(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        var back = Direction.EAST;
+        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
+        form(h, pos, back, 10);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        // Full saved product tanks prevent unrelated nitrogen/liquefaction recipes
+        // from running as a fallback when the cartridge output is blocked.
+        long tankCapacity = 8 * FluidConstants.BUCKET;
+        var starting = tower.saveWithoutMetadata(level.registryAccess());
+        starting.putLong("nitrogen_droplets", tankCapacity);
+        starting.putLong("liquid_helium_droplets", tankCapacity);
+        tower.loadWithComponents(starting, level.registryAccess());
+        int fullTankMb = ProcessingMachine.WATER_CAPACITY_MB;
+        var port = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
+        h.assertTrue(port != null, "Cooling Tower has no gas port");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.insert(FluidVariant.of(LaserCooler.HELIUM), 250 * MB, tx) == 250 * MB,
+                    "Cooling Tower refused 250mB gaseous helium");
+            tx.commit();
+        }
+        tower.inventory().setItem(0, item("empty_coolant_cartridge"));
+        tower.inventory().setItem(tower.outputSlot(), new ItemStack(Items.STICK, 64));
+        feed(tower.energy(), 2000, h);
+        int[] paid = {1};
+        h.onEachTick(() -> {
+            if (tower.inventory().getItem(tower.outputSlot()).isEmpty() && tower.energy().getAmount() == 0) {
+                feed(tower.energy(), 2000, h);
+                paid[0]++;
+            }
+        });
+        h.startSequence().thenIdle(25).thenExecute(() -> {
+            h.assertTrue(tower.towerHeight() == 10 && tower.state() == ProcessingMachine.OUTPUT_FULL
+                    && tower.heliumGasAmount() == 250 * MB && tower.heliumAmount() == fullTankMb && tower.nitrogenAmount() == fullTankMb
+                    && tower.energy().getAmount() == 2000 && tower.progress() == 0
+                    && tower.inventory().getItem(0).is(item("empty_coolant_cartridge").getItem()),
+                    "Blocked cartridge consumed gas, a container, or FE");
+            tower.inventory().setItem(tower.outputSlot(), ItemStack.EMPTY);
+        }).thenWaitUntil(() -> h.assertTrue(
+                EntanglementSynthesizer.matches(tower.inventory().getItem(tower.outputSlot()), "helium_cartridge", 1),
+                "Cooling Tower did not fill the original cartridge")).thenExecute(() -> {
+            h.assertTrue(paid[0] == 125 && tower.energy().getAmount() == 0 && tower.heliumGasAmount() == 0
+                    && tower.heliumAmount() == fullTankMb && tower.nitrogenAmount() == fullTankMb && tower.inventory().getItem(0).isEmpty(),
+                    "Filling should consume exactly 250mB gas, one container and 125 paid ticks");
+        }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 1320)
     public void originalDeepStoneThroughGasLiquidAndLaser(GameTestHelper h) {
         var level = h.getLevel();

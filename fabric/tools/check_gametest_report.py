@@ -77,6 +77,7 @@ expected = {
     "originalentanglementarchivewireandnitrogenproducepair",
     "originallasercoolerresumesatomicdualfluidbose",
     "originaldeepstonethroughgasliquidandlaser",
+    "fillsoriginalcartridgewithoutconsumingblockedinputs",
     "originalechoemergesfightsandlosesprojection",
     "guardiancorepersistssealedecholinkwithoutduplicate",
     "guardiancompletionreceiptfixtureneverunsealsreplacement",

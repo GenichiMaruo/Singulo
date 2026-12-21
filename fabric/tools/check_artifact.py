@@ -116,7 +116,7 @@ with zipfile.ZipFile(path) as jar:
                   "assets/singulo/textures/item/superconducting_wire.png"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or modified original superconducting cable resource: {asset}")
-    for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
+    for cartridge in ("empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge"):
         group = "crafting" if cartridge.startswith("empty_") else "cryogenic_cooling_tower"
         for asset in (f"data/singulo/recipe/{group}/{cartridge}.json",
                       f"assets/singulo/models/item/{cartridge}.json",
@@ -320,7 +320,7 @@ with zipfile.ZipFile(path) as jar:
                               ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
                 f"Missing or changed white panel labels: {locale}")
-        for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
+        for cartridge in ("empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge"):
             key = f"item.singulo.{cartridge}"
             require(key in original and translated.get(key) == original[key],
                     f"Missing or changed coolant cartridge label: {locale}/{key}")

@@ -255,6 +255,8 @@ public final class SinguloFabric implements ModInitializer {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(stageTwo),
                     new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 2, false)));
         }
+        items.add(Registry.register(BuiltInRegistries.ITEM, id("helium_cartridge"),
+                new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 3, false)));
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
                 .title(Component.translatable("itemGroup.singulo")).icon(() -> new ItemStack(generatorItem))
                 .displayItems((parameters, output) -> {

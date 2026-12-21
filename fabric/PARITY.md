@@ -5,8 +5,8 @@ Reference: NeoForge [v0.28.0](https://github.com/GenichiMaruo/Singulo/tree/v0.28
 NeoForge [v0.29.0](https://github.com/GenichiMaruo/Singulo/tree/v0.29.0),
 `3a277e3062039946dc84ec927932cfc61c48004d`. Its shipped recipes,
 not older crafting instructions in the guide, define progression. The current
-completion target is NeoForge [v0.30.0](https://github.com/GenichiMaruo/Singulo/tree/v0.30.0)
-(see the delta audit below).
+completion target is NeoForge [v0.30.1](https://github.com/GenichiMaruo/Singulo/tree/v0.30.1);
+the 0.30.0 feature inventory and the 0.30.1 behavior delta are below.
 Keep existing releases intact. Interim builds must use the experimental branch
 and disposable worlds; a successful build is not evidence of feature parity.
 
@@ -962,9 +962,13 @@ Its extracted liquid actually runs the Laser Cooler cold-atoms recipe.
 The normal experimental JAR now registers both fluids and includes the
 original compressor and liquefaction recipes and helium-bearing-stone tag.
 The same test consumes those normal resources, not duplicate test copies.
-The transfer canister names the two fluids separately. The Laser Cooler,
-helium cartridges, natural Survival progression and full client UI remain
-separate work; this does not enable the isolated Laser Cooler in normal play.
+The transfer canister names the two fluids separately. The normal tower can
+also fill the original Stage 3 helium cartridge from one empty cartridge and
+250 mB gaseous helium. At height ten the fill takes 125 ticks at 2,000 FE/t.
+A focused fixture stages gas through the real storage port and exercises
+blocked output and exact consumption. Cartridge draining, the Frost Module,
+the Laser Cooler, natural Survival progression and full client UI are not
+enabled by this slice.
 
 ### Echo Projector and Echo Sentinel arena (isolated)
 
@@ -1456,6 +1460,16 @@ requirements remain open wherever this inventory does not show parity.
   and the placed Black Hole Charge changes. This list starts the 0.30.0
   audit, not a complete feature or compatibility claim.
 
+
+#### NeoForge 0.30.1 sunlight follow-up
+
+Compared the public 1.21.1 tags directly. [v0.30.1](https://github.com/GenichiMaruo/Singulo/tree/v0.30.1)
+(`802e98372d5d1bac52e46d830bfd2a7f5ffb0fbc`) changes the Rayleigh sunlight
+implementation and its tests, not registries, recipes, or world generation.
+When moving the sunlight path beyond the isolated Fabric panel-power profile,
+retain lock-free world snapshot reads, skip irrelevant block changes, and
+verify unchanged sunlight and daylight-detector behavior. This delta is
+tracked, not implemented or benchmarked in Fabric.
 
 #### Camera devices and artificial sky power
 

@@ -10,7 +10,7 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
@@ -317,7 +317,7 @@ for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_ba
              "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler", "empty_coolant_cartridge"):
     copy(data / "recipe/crafting" / f"{name}.json")
 for name in ("liquid_nitrogen", "superconducting_coil", "superconducting_wire", "coolant_cartridge",
-             "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled", "liquid_helium"):
+             "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled", "liquid_helium", "helium_cartridge"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 copy(data / "recipe/compressor/helium.json")
 copy(data / "tags/item/helium_bearing_stone.json")
