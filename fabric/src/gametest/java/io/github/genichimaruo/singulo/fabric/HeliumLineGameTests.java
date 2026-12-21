@@ -38,6 +38,57 @@ public final class HeliumLineGameTests implements FabricGameTest {
         }
     }
 
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 160)
+    public void quenchesWaterInOriginalTower(GameTestHelper h) {
+        quench(h, FluidVariant.of(Fluids.WATER), Items.PACKED_ICE);
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 160)
+    public void quenchesLavaInOriginalTower(GameTestHelper h) {
+        quench(h, FluidVariant.of(Fluids.LAVA), Items.OBSIDIAN);
+    }
+
+    private static void quench(GameTestHelper h, FluidVariant feedstock, net.minecraft.world.item.Item output) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        var back = Direction.EAST;
+        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
+        form(h, pos, back, 10);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        long fullNitrogen = 8 * FluidConstants.BUCKET; // Stops the free nitrogen recipe when output is blocked.
+        var initial = tower.saveWithoutMetadata(level.registryAccess());
+        initial.putLong("nitrogen_droplets", fullNitrogen);
+        tower.loadWithComponents(initial, level.registryAccess());
+        var port = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.insert(feedstock, FluidConstants.BUCKET, tx) == FluidConstants.BUCKET,
+                    "Tower refused the original quenching feed");
+            h.assertTrue(port.insert(FluidVariant.of(LaserCooler.HELIUM), MB, tx) == 0,
+                    "Tower mixed two fluids in its single feed tank");
+            tx.commit();
+        }
+        tower.inventory().setItem(tower.outputSlot(), new ItemStack(Items.STICK, 64));
+        feed(tower.energy(), 2000, h);
+        h.startSequence().thenIdle(25).thenExecute(() -> {
+            h.assertTrue(tower.state() == ProcessingMachine.OUTPUT_FULL && tower.progress() == 0
+                    && tower.energy().getAmount() == 2000 && tower.nitrogenAmount() == fullNitrogen,
+                    "Blocked quench consumed energy or nitrogen");
+            var saved = tower.saveWithoutMetadata(level.registryAccess());
+            tower.loadWithComponents(saved, level.registryAccess());
+            tower.inventory().setItem(tower.outputSlot(), ItemStack.EMPTY);
+        }).thenWaitUntil(() -> h.assertTrue(tower.inventory().getItem(tower.outputSlot()).is(output),
+                "The original quench did not finish after restoring its feed")).thenExecute(() -> {
+            h.assertTrue(tower.inventory().getItem(tower.outputSlot()).getCount() == 1
+                    && tower.energy().getAmount() == 0 && tower.nitrogenAmount() == fullNitrogen - 50 * MB,
+                    "The height-ten quench did not use exactly 2,000 FE and 50 mB of nitrogen");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(FluidVariant.of(LaserCooler.HELIUM), MB, tx) == MB,
+                        "Quenching did not empty the external feed tank");
+            }
+        }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 300)
     public void fillsOriginalCartridgeWithoutConsumingBlockedInputs(GameTestHelper h) {
         var level = h.getLevel();
@@ -129,7 +180,7 @@ public final class HeliumLineGameTests implements FabricGameTest {
         h.assertTrue(towerPort != null && compressorPort != null && laserPort != null, "Original machines lack sided transfer APIs");
         try (var tx = Transaction.openOuter()) {
             h.assertTrue(compressorPort.insert(gas, 3 * MB, tx) == 0 && towerPort.insert(liquid, 3 * MB, tx) == 0
-                    && towerPort.insert(nitrogen, 3 * MB, tx) == 0 && towerPort.insert(FluidVariant.of(Fluids.WATER), 3 * MB, tx) == 0
+                    && towerPort.insert(nitrogen, 3 * MB, tx) == 0
                     && laserPort.insert(gas, 3 * MB, tx) == 0, "An input accepted the wrong phase or material");
         }
 

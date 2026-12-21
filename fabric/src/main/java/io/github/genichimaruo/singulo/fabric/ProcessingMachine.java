@@ -55,6 +55,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     static final int WATER_CAPACITY_MB = 8_000;
     private static final long WATER_CAPACITY = 8 * FluidConstants.BUCKET;
     private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
+    private static final FluidVariant LAVA = FluidVariant.of(Fluids.LAVA);
     static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3, UNFORMED = 4;
 
     private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes) {}
@@ -120,7 +121,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         liquidHelium = LaserCooler.LIQUID_HELIUM != null && (station.laserCooler() || station.coolingTower())
                 ? new ProcessTank(FluidVariant.of(LaserCooler.LIQUID_HELIUM), station.laserCooler()) : null;
         heliumGas = LaserCooler.HELIUM != null && (station.coolingTower() || station == ProcessingStation.COMPRESSOR)
-                ? new ProcessTank(FluidVariant.of(LaserCooler.HELIUM), station.coolingTower()) : null;
+                ? station.coolingTower() ? new ProcessTank(FluidVariant.of(LaserCooler.HELIUM), true, WATER, LAVA)
+                        : new ProcessTank(FluidVariant.of(LaserCooler.HELIUM), false) : null;
         // The compressor only exports gas; the tower takes gas and exports two distinct liquids.
         // Helium ports are available once the common fluid registry has installed both phases.
         var sided = new ArrayList<Storage<FluidVariant>>();
@@ -197,7 +199,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
     long nitrogenAmount() { return nitrogen == null ? 0 : nitrogen.getAmount(); }
     long heliumAmount() { return liquidHelium == null ? 0 : liquidHelium.getAmount(); }
-    long heliumGasAmount() { return heliumGas == null ? 0 : heliumGas.getAmount(); }
+    long heliumGasAmount() { return feedAmount(heliumGas == null ? FluidVariant.blank() : heliumGas.accepted); }
+    private long feedAmount(FluidVariant kind) {
+        return heliumGas != null && kind.equals(heliumGas.getResource()) ? heliumGas.getAmount() : 0;
+    }
     ItemStack loadedCatalyst() { return loadedCatalyst.copy(); }
     int towerHeight() { return towerHeight; }
     int outputSlot() { return station.outputSlot(); }
@@ -361,7 +366,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
         if (station.assembly()) inputs.add(assemblyMagazine.pooled(slots, station.catalystSlot()));
-        var input = new ProcessingMachineRecipe.Input(inputs, waterAmount(), nitrogenAmount(), mass, heliumAmount(), heliumGasAmount());
+        var input = new ProcessingMachineRecipe.Input(inputs, station.coolingTower() ? feedAmount(WATER) : waterAmount(),
+                nitrogenAmount(), mass, heliumAmount(), heliumGasAmount(), station.coolingTower() ? feedAmount(LAVA) : 0);
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
             if (selectedMass == null && candidate.value().mass().isPresent() || candidate.value().minSize() > towerHeight) continue;
@@ -397,10 +403,16 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 case "singulo:liquid_helium" -> liquidHelium;
                 case "singulo:helium" -> heliumGas;
                 case "singulo:liquid_nitrogen" -> nitrogen;
-                case "minecraft:water", "singulo:oxygen" -> water;
+                case "minecraft:water" -> station.coolingTower() ? heliumGas : water;
+                case "minecraft:lava" -> station.coolingTower() ? heliumGas : null;
+                case "singulo:oxygen" -> water;
                 default -> null;
             };
-            if (tank == null || !tank.consume(ingredient.droplets(), tx)) return false;
+            if (tank == null || !tank.consume(switch (ingredient.fluid()) {
+                case "minecraft:water" -> WATER;
+                case "minecraft:lava" -> LAVA;
+                default -> tank.accepted;
+            }, ingredient.droplets(), tx)) return false;
         }
         return true;
     }
@@ -484,7 +496,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         if (nitrogen != null) tag.putLong("nitrogen_droplets", nitrogen.getAmount());
         if (liquidHelium != null) tag.putLong("liquid_helium_droplets", liquidHelium.getAmount());
-        if (heliumGas != null) tag.putLong("helium_gas_droplets", heliumGas.getAmount());
+        if (heliumGas != null) tag.putLong("helium_gas_droplets", heliumGasAmount());
+        if (station.coolingTower()) {
+            tag.putLong("tower_feed_water_droplets", feedAmount(WATER));
+            tag.putLong("tower_feed_lava_droplets", feedAmount(LAVA));
+        }
         if (station.assembly()) tag.put("magazine", assemblyMagazine.save(registries));
         if (station.laserCooler() && !loadedCatalyst.isEmpty()) {
             var magazine = new CompoundTag();
@@ -524,7 +540,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         if (nitrogen != null) nitrogen.restore(tag.getLong("nitrogen_droplets"));
         if (liquidHelium != null) liquidHelium.restore(tag.getLong("liquid_helium_droplets"));
-        if (heliumGas != null) heliumGas.restore(tag.getLong("helium_gas_droplets"));
+        if (heliumGas != null) {
+            long gas = tag.getLong("helium_gas_droplets");
+            long feedWater = station.coolingTower() ? tag.getLong("tower_feed_water_droplets") : 0;
+            long feedLava = station.coolingTower() ? tag.getLong("tower_feed_lava_droplets") : 0;
+            if (gas > 0) heliumGas.restore(gas);
+            else if (feedWater > 0) heliumGas.restore(feedWater, WATER);
+            else if (feedLava > 0) heliumGas.restore(feedLava, LAVA);
+            else heliumGas.restore(0);
+        }
         if (station.assembly()) assemblyMagazine.load(tag.getCompound("magazine"), registries);
         loadedCatalyst = station.laserCooler()
                 ? ItemStack.parse(registries, tag.getCompound("magazine").getCompound("loaded"))
@@ -581,19 +605,23 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private final class ProcessTank extends SingleFluidStorage {
         private final FluidVariant accepted;
         private final boolean input;
-        ProcessTank(FluidVariant accepted, boolean input) {
+        private final List<FluidVariant> alternateInputs;
+        ProcessTank(FluidVariant accepted, boolean input, FluidVariant... alternateInputs) {
             this.accepted = accepted;
             this.input = input;
+            this.alternateInputs = List.of(alternateInputs);
         }
         @Override protected long getCapacity(FluidVariant variant) { return WATER_CAPACITY; }
-        @Override protected boolean canInsert(FluidVariant variant) { return input && accepted.equals(variant); }
+        @Override protected boolean canInsert(FluidVariant variant) { return input && (accepted.equals(variant) || alternateInputs.contains(variant)); }
         @Override protected boolean canExtract(FluidVariant variant) { return !input; }
         @Override public boolean supportsInsertion() { return input; }
         @Override public boolean supportsExtraction() { return !input; }
 
-        void restore(long saved) {
+        void restore(long saved) { restore(saved, accepted); }
+
+        void restore(long saved, FluidVariant savedKind) {
             amount = Math.clamp(saved, 0, WATER_CAPACITY);
-            variant = amount == 0 ? FluidVariant.blank() : accepted;
+            variant = amount == 0 ? FluidVariant.blank() : savedKind;
         }
 
         void produce(long droplets, TransactionContext tx) {
@@ -602,8 +630,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             amount += droplets;
         }
 
-        boolean consume(long required, TransactionContext tx) {
-            if (required > amount || !accepted.equals(variant)) return false;
+        boolean consume(FluidVariant expected, long required, TransactionContext tx) {
+            if (required > amount || !expected.equals(variant)) return false;
             updateSnapshots(tx);
             amount -= required;
             if (amount == 0) variant = FluidVariant.blank();

@@ -317,7 +317,8 @@ for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_ba
              "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler", "empty_coolant_cartridge"):
     copy(data / "recipe/crafting" / f"{name}.json")
 for name in ("liquid_nitrogen", "superconducting_coil", "superconducting_wire", "coolant_cartridge",
-             "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled", "liquid_helium", "helium_cartridge"):
+             "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled", "liquid_helium", "helium_cartridge",
+             "packed_ice_from_water", "obsidian_from_lava"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 copy(data / "recipe/compressor/helium.json")
 copy(data / "tags/item/helium_bearing_stone.json")

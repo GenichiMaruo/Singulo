@@ -1651,8 +1651,12 @@ The normal cooling tower now includes the original liquid-nitrogen milling
 recipes for blaze rods, bones, and wool. A formed-tower fixture checks the
 original outputs and nitrogen costs using the tower's production ticker.
 Milling passed [Actions 50712332160](https://github.com/GenichiMaruo/Singulo/actions/runs/50712332160).
-Water/lava quenching requires a separate external fluid intake and is not
-enabled here.
+The original water and lava quenching recipes share the tower’s external
+feed tank with gaseous helium, without mixing feed types. Each recipe consumes
+one bucket of its feed and 50 mB of the tower’s nitrogen, producing one packed
+ice or obsidian. Both recipes use the normal registry. Focused GameTests cover
+blocked output, feed restoration and exact resource use; client tank display
+and Survival playthrough are not verified.
 
 ### Stage-two SMES Cell crafting
 
