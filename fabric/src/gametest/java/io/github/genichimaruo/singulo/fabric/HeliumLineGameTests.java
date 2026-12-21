@@ -54,7 +54,6 @@ public final class HeliumLineGameTests implements FabricGameTest {
         starting.putLong("nitrogen_droplets", tankCapacity);
         starting.putLong("liquid_helium_droplets", tankCapacity);
         tower.loadWithComponents(starting, level.registryAccess());
-        int fullTankMb = ProcessingMachine.WATER_CAPACITY_MB;
         var port = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
         h.assertTrue(port != null, "Cooling Tower has no gas port");
         try (var tx = Transaction.openOuter()) {
@@ -73,18 +72,24 @@ public final class HeliumLineGameTests implements FabricGameTest {
             }
         });
         h.startSequence().thenIdle(25).thenExecute(() -> {
-            h.assertTrue(tower.towerHeight() == 10 && tower.state() == ProcessingMachine.OUTPUT_FULL
-                    && tower.heliumGasAmount() == 250 * MB && tower.heliumAmount() == fullTankMb && tower.nitrogenAmount() == fullTankMb
-                    && tower.energy().getAmount() == 2000 && tower.progress() == 0
-                    && tower.inventory().getItem(0).is(item("empty_coolant_cartridge").getItem()),
-                    "Blocked cartridge consumed gas, a container, or FE");
+            h.assertTrue(tower.towerHeight() == 10 && tower.state() == ProcessingMachine.OUTPUT_FULL,
+                    "Formed tower did not report blocked cartridge output");
+            h.assertTrue(tower.heliumGasAmount() == 250 * MB && tower.heliumAmount() == tankCapacity
+                    && tower.nitrogenAmount() == tankCapacity, "Blocked cartridge changed a fluid tank");
+            h.assertTrue(tower.energy().getAmount() == 2000 && tower.progress() == 0,
+                    "Blocked cartridge spent FE or advanced progress");
+            h.assertTrue(tower.inventory().getItem(0).is(item("empty_coolant_cartridge").getItem()),
+                    "Blocked cartridge consumed the empty container");
             tower.inventory().setItem(tower.outputSlot(), ItemStack.EMPTY);
         }).thenWaitUntil(() -> h.assertTrue(
                 EntanglementSynthesizer.matches(tower.inventory().getItem(tower.outputSlot()), "helium_cartridge", 1),
                 "Cooling Tower did not fill the original cartridge")).thenExecute(() -> {
-            h.assertTrue(paid[0] == 125 && tower.energy().getAmount() == 0 && tower.heliumGasAmount() == 0
-                    && tower.heliumAmount() == fullTankMb && tower.nitrogenAmount() == fullTankMb && tower.inventory().getItem(0).isEmpty(),
-                    "Filling should consume exactly 250mB gas, one container and 125 paid ticks");
+            h.assertTrue(paid[0] == 125 && tower.energy().getAmount() == 0,
+                    "Filling did not use exactly 125 paid ticks");
+            h.assertTrue(tower.heliumGasAmount() == 0 && tower.inventory().getItem(0).isEmpty(),
+                    "Filling did not consume exactly 250mB of gas and one container");
+            h.assertTrue(tower.heliumAmount() == tankCapacity && tower.nitrogenAmount() == tankCapacity,
+                    "Filling changed the unrelated product tanks");
         }).thenSucceed();
     }
 
