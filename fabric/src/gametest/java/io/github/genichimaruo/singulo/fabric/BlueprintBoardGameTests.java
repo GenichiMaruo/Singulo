@@ -29,7 +29,7 @@ import java.util.stream.IntStream;
 public final class BlueprintBoardGameTests implements ModInitializer, FabricGameTest {
     @Override
     public void onInitialize() {
-        for (String id : new String[]{"quantum_computing_module", "coolant_cartridge", "empty_coolant_cartridge",
+        for (String id : new String[]{"quantum_computing_module",
                 "holo_projector", "zero_gravity_block"}) {
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
                     new SinguloItem(new Item.Properties(), 3, false));

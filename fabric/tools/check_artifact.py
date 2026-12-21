@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 106 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 108 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -99,6 +99,13 @@ with zipfile.ZipFile(path) as jar:
              "assets/singulo/blockstates/cosmic_muon_collector.json"} <= names,
             "Missing normal-profile Cosmic Muon Collector content")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
+        group = "crafting" if cartridge.startswith("empty_") else "cryogenic_cooling_tower"
+        for asset in (f"data/singulo/recipe/{group}/{cartridge}.json",
+                      f"assets/singulo/models/item/{cartridge}.json",
+                      f"assets/singulo/textures/item/{cartridge}.png"):
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or modified original coolant cartridge resource: {asset}")
     for label, original in (
         ("structure", "worldgen/structure"), ("structure_set", "worldgen/structure_set"),
         ("template_pool", "worldgen/template_pool/ruins"), ("biomes", "tags/worldgen/biome/has_structure"),
@@ -296,6 +303,10 @@ with zipfile.ZipFile(path) as jar:
                               ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
                 f"Missing or changed white panel labels: {locale}")
+        for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
+            key = f"item.singulo.{cartridge}"
+            require(key in original and translated.get(key) == original[key],
+                    f"Missing or changed coolant cartridge label: {locale}/{key}")
         require(all(translated.get(key) == value for key, value in camera_labels[locale].items()),
                 f"Missing original camera labels: {locale}")
         require(translated.get("block.singulo.soundproof_panel") == soundproof["name"][locale],

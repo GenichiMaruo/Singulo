@@ -1615,3 +1615,12 @@ recipes and checks the stair and wall stonecutting recipes. The new recipe
 coverage passed [Actions 50647131376](https://github.com/GenichiMaruo/Singulo/actions/runs/50647131376). The mixed white-panel slab is kept
 out until its distinct mixed-material block state is ported; this does not
 yet unlock the Gravity Lift or Open Pit Station.
+
+### Cold-chain cartridges in the normal profile
+
+The original empty and filled Stage 2 coolant cartridges register in the
+normal Fabric mod. The original four-cartridge crafting recipe and the
+cooling tower recipe (one empty cartridge and 100 mB of liquid nitrogen)
+are staged unchanged. The existing cold-chain fixture uses these normal
+registrations and recipes without test duplicates. Construction Scanner,
+Gravity Lift and the downstream Open Pit Station are not unlocked by this step.

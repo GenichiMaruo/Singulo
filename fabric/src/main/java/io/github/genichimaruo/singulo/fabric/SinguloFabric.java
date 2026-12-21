@@ -250,6 +250,10 @@ public final class SinguloFabric implements ModInitializer {
                 "carbon_dust", "zinc_dust", "zinc_ingot", "unfired_phosphor", "mass_pellet", "magnetic_key", "superconducting_coil", "bismuth_ingot")) {
             items.add(Registry.register(BuiltInRegistries.ITEM, id(item), new Item(new Item.Properties())));
         }
+        for (String cartridge : List.of("empty_coolant_cartridge", "coolant_cartridge")) {
+            items.add(Registry.register(BuiltInRegistries.ITEM, id(cartridge),
+                    new io.github.genichimaruo.singulo.item.SinguloItem(new Item.Properties(), 2, false)));
+        }
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("singulo"), FabricItemGroup.builder()
                 .title(Component.translatable("itemGroup.singulo")).icon(() -> new ItemStack(generatorItem))
                 .displayItems((parameters, output) -> {
