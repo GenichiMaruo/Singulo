@@ -1624,3 +1624,11 @@ cooling tower recipe (one empty cartridge and 100 mB of liquid nitrogen)
 are staged unchanged. The existing cold-chain fixture uses these normal
 registrations and recipes without test duplicates. Construction Scanner,
 Gravity Lift and the downstream Open Pit Station are not unlocked by this step.
+
+### Cryogenic milling in the normal profile
+
+The normal cooling tower now includes the original liquid-nitrogen milling
+recipes for blaze rods, bones, and wool. A formed-tower fixture checks the
+original outputs and nitrogen costs using the tower's production ticker.
+Water/lava quenching requires a separate external fluid intake and is not
+enabled here.

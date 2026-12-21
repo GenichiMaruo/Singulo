@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 108 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 111 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -99,6 +99,10 @@ with zipfile.ZipFile(path) as jar:
              "assets/singulo/blockstates/cosmic_muon_collector.json"} <= names,
             "Missing normal-profile Cosmic Muon Collector content")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for recipe in ("blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled"):
+        asset = f"data/singulo/recipe/cryogenic_cooling_tower/{recipe}.json"
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or modified original cryogenic milling recipe: {asset}")
     for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
         group = "crafting" if cartridge.startswith("empty_") else "cryogenic_cooling_tower"
         for asset in (f"data/singulo/recipe/{group}/{cartridge}.json",

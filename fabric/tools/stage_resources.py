@@ -316,7 +316,8 @@ for key, value in sounds.items():
 for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_band_from_packed_ice",
              "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler", "empty_coolant_cartridge"):
     copy(data / "recipe/crafting" / f"{name}.json")
-for name in ("liquid_nitrogen", "superconducting_coil", "coolant_cartridge"):
+for name in ("liquid_nitrogen", "superconducting_coil", "coolant_cartridge",
+             "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 for station, name in (
     ("crafting", "cosmic_muon_collector"), ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"), ("catalytic_reactor", "muon_catalyst"),

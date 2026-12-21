@@ -76,17 +76,39 @@ public final class CoolingTowerGameTests implements FabricGameTest {
                             h.assertTrue(mk1.id().equals(SinguloFabric.id("crafting/capacity_upgrade_1"))
                                     && mk1.value().assemble(grid, level.registryAccess()).is(SinguloFabric.CAPACITY_UPGRADE_1)
                                     && coils.isEmpty(), "Four actual tower coils did not match the original Mk1 grid");
-                            level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
-                            h.runAfterDelay(22, () -> {
-                                h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED
-                                        && amount(nitrogenPort) == mb(60), "A broken tower kept running or lost nitrogen");
-                                h.succeed();
-                            });
+                            mill(h, pos, machine, energy, nitrogenPort, new ItemStack(Items.BLAZE_ROD),
+                                    Items.BLAZE_POWDER, 4, 50, () ->
+                                mill(h, pos, machine, energy, nitrogenPort, new ItemStack(Items.BONE),
+                                        Items.BONE_MEAL, 6, 40, () ->
+                                    mill(h, pos, machine, energy, nitrogenPort, new ItemStack(Items.WHITE_WOOL),
+                                            Items.STRING, 4, 30, () -> {
+                                        level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+                                        h.runAfterDelay(22, () -> {
+                                            h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED
+                                                    && amount(nitrogenPort) == mb(30), "A broken tower kept running or lost nitrogen");
+                                            h.succeed();
+                                        });
+                                    })));
                         }));
                     });
                 });
             });
         });
+    }
+
+    private static void mill(GameTestHelper h, BlockPos pos, ProcessingMachine machine, EnergyStorage energy,
+                             net.fabricmc.fabric.api.transfer.v1.storage.Storage<FluidVariant> nitrogenPort,
+                             ItemStack input, net.minecraft.world.item.Item output, int count, int remainingMb,
+                             Runnable done) {
+        var bag = machine.inventory();
+        bag.setItem(0, input);
+        h.runAfterDelay(2, () -> processPaidTicks(h, pos, machine, energy, 14, 100, () -> {
+            var result = bag.removeItem(machine.outputSlot(), count);
+            h.assertTrue(result.is(output) && result.getCount() == count && bag.getItem(0).isEmpty()
+                            && amount(nitrogenPort) == mb(remainingMb),
+                    "Cryogenic milling changed the output, consumed input or nitrogen cost: " + output);
+            done.run();
+        }));
     }
 
     private static long amount(net.fabricmc.fabric.api.transfer.v1.storage.Storage<FluidVariant> storage) {
