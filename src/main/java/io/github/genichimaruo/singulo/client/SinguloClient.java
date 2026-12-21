@@ -91,6 +91,7 @@ public final class SinguloClient {
                 net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
         NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(ClientGalaxies::onClientTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
             ClientGalaxies.set(java.util.List.of(), java.util.List.of(), false);
             ClientRecords.set(java.util.List.of());
