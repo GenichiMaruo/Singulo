@@ -41,6 +41,22 @@ public final class RayleighSunlightGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void distantLightQueryDoesNotRebuildDirtyPanelField(GameTestHelper h) {
+        room(h, 6);
+        h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
+        var level = h.getLevel();
+        var previous = RayleighSky.snapshot(level);
+        filterLayer(h, Blocks.STONE.defaultBlockState());
+        RayleighSky.changed(level, h.absolutePos(SAMPLE));
+        var far = h.absolutePos(SAMPLE).offset(1_000_000, 0, 0);
+        h.assertTrue(RayleighSky.light(level, far) == 0, "Distant query sees panel light");
+        h.assertTrue(RayleighSky.snapshot(level) == previous, "Distant query rebuilt the field");
+        h.assertTrue(sunlight(h, SAMPLE) == 0, "Local query did not refresh the blocked sunlight");
+        h.assertTrue(RayleighSky.snapshot(level) != previous, "Local change did not publish a new snapshot");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void actualSkyAndRawLightEqualClearNoonEvenWithNightDarkening(GameTestHelper h) {
         room(h, 6);

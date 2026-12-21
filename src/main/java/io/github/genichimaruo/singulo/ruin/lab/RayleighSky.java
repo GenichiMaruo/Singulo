@@ -104,13 +104,20 @@ public final class RayleighSky {
     public static PanelDaylight sample(Level level, BlockPos pos) {
         Field field = FIELDS.get(level);
         if (field == null) return PanelDaylight.NONE;
+        long packed = pos.asLong();
         // Render/light workers only read a completed immutable snapshot. Never make a server
         // light worker wait for main-thread chunk access while holding the field lock.
         if (field.builtVersion != field.invalidations.get() && (level.isClientSide() ? field.ownerThread == Thread.currentThread()
                 : level.getServer() != null && level.getServer().isSameThread())) {
+            // A previously unlit position outside all active sources' reach cannot change.
+            // Keep refreshing where an old value may still need to be removed.
+            long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+            if (!field.affectedChunks.containsKey(chunk) && field.snapshot.light.get(packed) == PanelDaylight.NONE) {
+                return PanelDaylight.NONE;
+            }
             synchronized (field) { refresh(level, field); }
         }
-        return field.snapshot.light.get(pos.asLong());
+        return field.snapshot.light.get(packed);
     }
 
     public static int light(Level level, BlockPos pos) { return sample(level, pos).brightness(); }
