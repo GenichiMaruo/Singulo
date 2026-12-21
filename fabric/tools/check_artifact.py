@@ -81,8 +81,11 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 116 + len(ANDROID_PARTS),
-            f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
+    require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
+    expected_base_recipes = 117 + len(ANDROID_PARTS)  # Includes the original helium cartridge recipe.
+    actual_base_recipes = len(recipes - RUIN_RECIPES)
+    require(actual_base_recipes == expected_base_recipes,
+            f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
         "crafting/capacity_upgrade_1", "crafting/cooling_tower_controller", "crafting/precision_assembler", "precision_assembler/sealed_container_1",
