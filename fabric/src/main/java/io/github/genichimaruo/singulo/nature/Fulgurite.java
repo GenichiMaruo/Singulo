@@ -31,25 +31,24 @@ public final class Fulgurite {
     private static Block fulgurite;
     private static SoundEvent formationSound;
 
-    public static Block registerIsolated() {
+    public static void register(java.util.List<Item> items) {
         var blockId = SinguloFabric.id("fulgurite_block");
         fulgurite = Registry.register(BuiltInRegistries.BLOCK, blockId,
                 new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.GLASS)));
-        Registry.register(BuiltInRegistries.ITEM, blockId, new BlockItem(fulgurite, new Item.Properties()) {
+        items.add(Registry.register(BuiltInRegistries.ITEM, blockId, new BlockItem(fulgurite, new Item.Properties()) {
             @Override public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context,
                     java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
                 super.appendHoverText(stack, context, tooltip, flag);
                 SinguloItem.addStageLine(tooltip, 3);
             }
-        });
-        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("fulgurite"), new SinguloItem(new Item.Properties(), 3, false));
+        }));
+        items.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("fulgurite"), new SinguloItem(new Item.Properties(), 3, false)));
         var soundId = SinguloFabric.id("fulgurite.form");
         formationSound = Registry.register(BuiltInRegistries.SOUND_EVENT, soundId, SoundEvent.createVariableRangeEvent(soundId));
         // LightningBolt is a non-saveable vanilla entity, so load is the actual arrival event.
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof LightningBolt bolt) strike(level, bolt.blockPosition());
         });
-        return fulgurite;
     }
 
     /** strikeAt に雷が落ちた。避雷針ならその下、そうでなければ真下の砂を雷ガラス塊にする。作ったら true。 */

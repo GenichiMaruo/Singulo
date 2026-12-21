@@ -230,6 +230,7 @@ public final class SinguloFabric implements ModInitializer {
         io.github.genichimaruo.singulo.android.RuinAndroidRegistration.registered();
         AndroidParts.register(items);
         MeteorMaterials.registerItems(items);
+        io.github.genichimaruo.singulo.nature.Fulgurite.register(items);
         io.github.genichimaruo.singulo.ruin.RuinDiscovery.register();
         items.add(FLUID_CANISTER);
         items.add(CONTROL_UNIT);

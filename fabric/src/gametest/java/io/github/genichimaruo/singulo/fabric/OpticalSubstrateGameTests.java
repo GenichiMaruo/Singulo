@@ -1,7 +1,5 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import io.github.genichimaruo.singulo.nature.Fulgurite;
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -13,20 +11,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
-public final class OpticalSubstrateGameTests implements FabricGameTest, ModInitializer {
-    private static Block ore;
-
-    @Override public void onInitialize() { ore = Fulgurite.registerIsolated(); }
+public final class OpticalSubstrateGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700)
     public void originalLightningFeedsOpticsAndQuantumContainer(GameTestHelper h) {
         var level = h.getLevel();
+        var ore = BuiltInRegistries.BLOCK.get(SinguloFabric.id("fulgurite_block"));
         var sand = h.absolutePos(new BlockPos(3, 2, 3));
         var stone = h.absolutePos(new BlockPos(1, 2, 6));
         level.setBlockAndUpdate(sand, Blocks.RED_SAND.defaultBlockState());
@@ -38,6 +33,8 @@ public final class OpticalSubstrateGameTests implements FabricGameTest, ModIniti
         strike(h, sand.above(3));
         h.assertTrue(level.getBlockState(sand).is(ore) && level.getBlockState(sand.above(2)).is(Blocks.LIGHTNING_ROD),
                 "Actual vanilla bolt did not reach sand underneath stacked lightning rods");
+        strike(h, sand.above(3));
+        h.assertTrue(level.getBlockState(sand).is(ore), "A second bolt must not consume the formed glass");
         h.assertTrue(level.destroyBlock(sand, true), "Could not harvest the formed glass with standard block drops");
         var harvest = level.getEntitiesOfClass(ItemEntity.class, new AABB(sand).inflate(1),
                 drop -> drop.getItem().is(item("fulgurite", 1).getItem()));

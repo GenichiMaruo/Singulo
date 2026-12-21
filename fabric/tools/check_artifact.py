@@ -55,13 +55,12 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"Fulgurite", b"RuinRelayBlock", b"PressurePalette", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"PressurePalette", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
                                     "data/singulo/loot_table/blocks/sealed_container_2.json",
-                                    "data/singulo/loot_table/blocks/fulgurite_block.json",
                                     *(f"data/singulo/loot_table/blocks/{name}.json" for name in (
                                         "pressure_hull", "pressure_glass", "welded_hatch")) ,
                                     "data/singulo/loot_table/ruins/research_building.json",
@@ -107,6 +106,13 @@ with zipfile.ZipFile(path) as jar:
                   "data/singulo/tags/item/helium_bearing_stone.json"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or modified normal-profile helium resource: {asset}")
+    fulgurite_drop = "data/singulo/loot_table/blocks/fulgurite_block.json"
+    require(fulgurite_drop in names and jar.read(fulgurite_drop) == (upstream / fulgurite_drop).read_bytes()
+            and "singulo:fulgurite_block" in json.loads(
+                jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))["values"]
+            and any(b"Fulgurite" in jar.read(target.replace(".", "/") + ".class")
+                    for target in mod["entrypoints"]["main"]),
+            "Normal Fabric initialization or original Fulgurite harvest data is missing")
     smes_recipe = "data/singulo/recipe/crafting/smes_cell.json"
     require(smes_recipe in names and jar.read(smes_recipe) == (upstream / smes_recipe).read_bytes(),
             "The original SMES Cell crafting recipe is missing or modified")

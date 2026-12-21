@@ -238,7 +238,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks, *white_panels)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera"]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "motion_camera"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -248,7 +248,7 @@ for name, existing in (
         [*(f"singulo:{block}" for block in existing), *(x for x in original["values"]
          if isinstance(x, str) and x in ruin_ids)]))})
 
-for name in blocks:
+for name in (*blocks, "fulgurite_block"):
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")
 copy(data / "loot_table/sealed/tier_1.json")
