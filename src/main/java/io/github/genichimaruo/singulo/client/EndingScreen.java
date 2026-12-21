@@ -47,9 +47,9 @@ public class EndingScreen extends Screen {
         if (archivist) {
             lines.add(Component.translatable("ending.singulo.archivist").withStyle(s -> s.withColor(0xE8D8FF).withItalic(true)));
         }
-        long latest = ClientGalaxies.latest();
-        this.seed = latest != 0 ? latest : 0x5EEDL;
-        this.traits = latest != 0 ? ClientGalaxies.latestTraits() : 0;
+        // 種が0の銀河もあるので、一覧そのものが空のときだけ仮の種を使う。
+        this.seed = ClientGalaxies.seeds().isEmpty() ? 0x5EEDL : ClientGalaxies.latest();
+        this.traits = ClientGalaxies.latestTraits();
         Random rnd = new Random(seed);
         field = new float[160][];
         for (int i = 0; i < field.length; i++) {
@@ -124,7 +124,7 @@ public class EndingScreen extends Screen {
             int y = (int) (s[1] * height);
             g.fill(x, y, x + (int) s[4], y + (int) s[4], (alpha << 24) | 0xE8F0FF);
         }
-        // 生まれた銀河（斜めから見た渦）
+        // 生まれた銀河（創世炉の窓と同じ姿）
         galaxy(g, t, dawn);
         if (showingSupporters()) {
             renderSupporters(g, mouseX, mouseY, t);
@@ -142,7 +142,9 @@ public class EndingScreen extends Screen {
     private void renderStory(GuiGraphics g, float t) {
         // 言葉
         int maxWidth = Math.min(width - 40, 360);
-        int y = height / 2 + 34;
+        // 銀河は画面に合わせて大きくなる。字幕を腕の下まで下げ、狭い画面では折り返しの余白を残す。
+        int bottom = height / 2 - 40 + Math.round(Math.min(width, height) * 0.31F);
+        int y = Math.max(height / 2 + 34, Math.min(height - 86, bottom));
         for (int i = 0; i < lines.size(); i++) {
             float k = Mth.clamp((t - FIRST_LINE - i * LINE_GAP) / LINE_FADE, 0, 1);
             if (k <= 0) {
@@ -254,24 +256,6 @@ public class EndingScreen extends Screen {
         float cy = height / 2F - 40;
         float radius = Math.min(width, height) * 0.36F * (0.6F + 0.4F * dawn);
         float fadeForText = 1 - 0.55F * Mth.clamp((t - thanksAt()) / 60F, 0, 1);
-        float spin = t * 0.004F;
-        float cos = Mth.cos(0.35F);
-        GalaxyDraw.Shape shape = GalaxyDraw.shape(seed, traits);
-        // 中心のふくらみ（同心の四角を重ねて、ぼんやりと）
-        for (int k = 6; k >= 1; k--) {
-            float r = radius * 0.05F * k;
-            int alpha = (int) (26 * dawn * fadeForText);
-            g.fill((int) (cx - r), (int) (cy - r * cos * 0.6F), (int) (cx + r), (int) (cy + r * cos * 0.6F),
-                    (alpha << 24) | shape.coreRgb());
-        }
-        for (GalaxyDraw.Star s : shape.stars()) {
-            float a = s.angle() + spin * (1.6F - s.r());
-            float x = cx + Mth.cos(a) * s.r() * radius;
-            float y = cy + (Mth.sin(a) * s.r() * cos * 0.6F + s.y()) * radius;
-            float tw = 0.7F + 0.3F * Mth.sin(t * s.twinkle() + s.phase());
-            int alpha = (int) (235 * tw * dawn * fadeForText);
-            int size = s.size() > 0.024F ? 2 : 1;
-            g.fill((int) x, (int) y, (int) x + size, (int) y + size, (Math.max(0, alpha) << 24) | s.rgb());
-        }
+        GalaxyDraw.preview(g, cx, cy, radius, t, seed, traits, dawn * fadeForText);
     }
 }
