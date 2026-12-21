@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 /**
  * 銀河ホロ投影台の像（0.26.0）。台の上に、選んだ銀河の縮めた像（創世炉・夜空と同じ形と色）と、台から像へ広がる淡い光を描く。
  * <ul>
- * <li>光は {@link GlowDepth#of}（シェーダーパックを使っているときは、ふつうの半透明の光る面）で描くので、シェーダーパックでも崩れない</li>
+ * <li>光は {@link GlowDepth#late}（シェーダーパックを使っているときは、ふつうの半透明の光る面）で描くので、シェーダーパックでも崩れない</li>
  * <li>離れるほど星を間引いて描き（近くは760個、遠くは8つに1つ）、見える距離も卓上型64・大型128ブロックまでに抑える</li>
  * <li>像が台の外へはみ出すので、描く範囲は像の大きさまで広げ、台が画面の外でも像の見える間は描く</li>
  * </ul>
@@ -49,9 +49,9 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
             return;
         }
         boolean large = be.large();
-        float time = be.getLevel().getGameTime() + pt;
+        float time = be.getLevel().getGameTime() % 240000L + pt;
         Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
-        VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
+        VertexConsumer vc = FxDraw.lateGlow(buffers);
         float top = large ? 9 / 16F : 7 / 16F;
         float flicker = 0.9F + 0.06F * Mth.sin(time * 0.31F) + 0.04F * Mth.sin(time * 1.7F);
         pose.pushPose();
@@ -90,9 +90,9 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
         pose.pushPose();
         pose.translate(0, cy, 0);
-        GalaxyDraw.glow(pose, vc, camera, tilt, seed, traits, radius, 0.8F * flicker, 0, false);
-        GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, traits, radius, time * 0.004F, 1.2F * flicker, time, 0, false,
-                stride(distance, large));
+        float spin = GalaxyDraw.rotation(be.getLevel().getGameTime(), pt, 0.004);
+        GalaxyDraw.render(pose.last(), vc, right, up, tilt, shape, radius, spin, 1.1F * flicker, time, 0,
+                stride(distance, large), 1, GalaxyView.Target.WORLD);
         pose.popPose();
         pose.popPose();
     }
