@@ -60,6 +60,8 @@ public final class FluidCanister extends Item {
         if (variant.isOf(SinguloFabric.HYDROGEN)) return Component.translatable("fluid_type.singulo.hydrogen");
         if (variant.isOf(SinguloFabric.OXYGEN)) return Component.translatable("fluid_type.singulo.oxygen");
         if (variant.isOf(SinguloFabric.NITROGEN)) return Component.translatable("fluid_type.singulo.liquid_nitrogen");
+        if (variant.isOf(LaserCooler.HELIUM)) return Component.translatable("fluid_type.singulo.helium");
+        if (variant.isOf(LaserCooler.LIQUID_HELIUM)) return Component.translatable("fluid_type.singulo.liquid_helium");
         return FluidVariantAttributes.getName(variant);
     }
 

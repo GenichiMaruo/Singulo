@@ -78,11 +78,10 @@ with zipfile.ZipFile(path) as jar:
         "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
         "precision_assembler/laser_cooler", "precision_assembler/entanglement_synthesizer",
-        "compressor/helium", "cryogenic_cooling_tower/liquid_helium", "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
+        "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
     )}), "Isolated late-machine recipes escaped their registry profile")
-    require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
-            "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 114 + len(ANDROID_PARTS),
+    require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 116 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -99,6 +98,11 @@ with zipfile.ZipFile(path) as jar:
              "assets/singulo/blockstates/cosmic_muon_collector.json"} <= names,
             "Missing normal-profile Cosmic Muon Collector content")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for asset in ("data/singulo/recipe/compressor/helium.json",
+                  "data/singulo/recipe/cryogenic_cooling_tower/liquid_helium.json",
+                  "data/singulo/tags/item/helium_bearing_stone.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or modified normal-profile helium resource: {asset}")
     smes_recipe = "data/singulo/recipe/crafting/smes_cell.json"
     require(smes_recipe in names and jar.read(smes_recipe) == (upstream / smes_recipe).read_bytes(),
             "The original SMES Cell crafting recipe is missing or modified")

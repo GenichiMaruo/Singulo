@@ -21,7 +21,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Original cold-atom and Bose processing station; registry enabled only in the isolated server profile. */
+/** Normal helium fluids and the cold-atom station (the station itself remains isolated). */
 final class LaserCooler {
     static BlockEntityType<ProcessingMachine> TYPE;
     static Fluid HELIUM, LIQUID_HELIUM;
@@ -29,6 +29,11 @@ final class LaserCooler {
     private static PortCatalystItem muon;
 
     private LaserCooler() {}
+
+    static void registerFluids() {
+        HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("helium"), new ContainedGas());
+        LIQUID_HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("liquid_helium"), new ContainedGas());
+    }
 
     static Block registerIsolated() {
         var id = SinguloFabric.id("laser_cooler");
@@ -39,8 +44,6 @@ final class LaserCooler {
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, block).build());
-        HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("helium"), new ContainedGas());
-        LIQUID_HELIUM = Registry.register(BuiltInRegistries.FLUID, SinguloFabric.id("liquid_helium"), new ContainedGas());
         trap = material("cold_atom_trap", 2);
         worn = material("degraded_cold_atom_trap", 2);
         material("cold_atoms", 3);

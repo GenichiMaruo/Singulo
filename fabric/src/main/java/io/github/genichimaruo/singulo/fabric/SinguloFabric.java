@@ -213,6 +213,7 @@ public final class SinguloFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        LaserCooler.registerFluids();
         io.github.genichimaruo.singulo.construction.ConstructionComponents.register();
         ServerLifecycleEvents.SERVER_STARTING.register(PumpBalance::start);
         ServerLifecycleEvents.SERVER_STOPPED.register(PumpBalance::stop);
