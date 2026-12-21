@@ -70,6 +70,22 @@ public final class AstroGameTests {
         return h.getLevel().getBlockState(abs).useWithoutItem(h.getLevel(), player, hit);
     }
 
+    @GameTest(template = "empty")
+    public static void galaxyBirthSkipsConnectionsWithoutGalaxyChannel(GameTestHelper h) throws ReflectiveOperationException {
+        withGalaxies(h, List.of(11L), List.of(GalaxyTraits.RING));
+        ServerPlayer player = TestScope.loggedInPlayer(h, "astro_offline");
+        h.assertFalse(player.connection.hasChannel(io.github.genichimaruo.singulo.network.GalaxyPayload.TYPE),
+                "The test player unexpectedly negotiated galaxy packets");
+        var server = h.getLevel().getServer();
+        int special = GalaxyTraits.SPIRAL | (1 << 9);
+        GenesisGalaxies.add(server, 22L, special);
+        GenesisGalaxies.add(server, 22L, GalaxyTraits.BARRED);
+        GenesisGalaxies data = GenesisGalaxies.get(server);
+        h.assertTrue(data.seeds().equals(List.of(11L, 22L)) && data.traits().equals(List.of(GalaxyTraits.RING, special)),
+                "A missing channel or duplicate birth corrupted the saved sky");
+        h.succeed();
+    }
+
     /** 素手で使うたびに世界の銀河を順に選び、並びから消えても覚えた銀河を映し続ける。スニークで止める・映す。保存して読める。 */
     @GameTest(template = "empty")
     public static void projectorCyclesAndRemembersGalaxies(GameTestHelper h) throws ReflectiveOperationException {
@@ -90,10 +106,11 @@ public final class AstroGameTests {
         h.assertTrue(be.seed() == 11L, "The choice did not wrap around");
 
         // 夜空の並びから消えても映し続け、次に使うと今の並びの最初へ
-        withGalaxies(h, List.of(33L), List.of(0));
+        int special = GalaxyTraits.IRREGULAR | (1 << 9);
+        withGalaxies(h, List.of(33L), List.of(special));
         h.assertTrue(be.has() && be.seed() == 11L && be.traits() == barred, "The projector forgot its galaxy when the sky changed");
         use(h, player, at);
-        h.assertTrue(be.seed() == 33L && be.traits() == 0, "The next use did not move to the current first galaxy");
+        h.assertTrue(be.seed() == 33L && be.traits() == special, "The next use did not move to the current first galaxy");
 
         // スニークで止める・再び映す
         player.setShiftKeyDown(true);
@@ -105,7 +122,7 @@ public final class AstroGameTests {
         player.setShiftKeyDown(false);
 
         BlockEntity loaded = BlockEntity.loadStatic(h.absolutePos(at), h.getBlockState(at), saved, h.getLevel().registryAccess());
-        h.assertTrue(loaded instanceof GalaxyProjectorBlockEntity p && p.has() && p.seed() == 33L && !p.on(),
+        h.assertTrue(loaded instanceof GalaxyProjectorBlockEntity p && p.has() && p.seed() == 33L && p.traits() == special && !p.on(),
                 "The saved projector did not keep its galaxy and switch");
 
         // 大型は同じブロックエンティティで、大きいと分かる
@@ -276,7 +293,8 @@ public final class AstroGameTests {
      */
     @GameTest(template = "large", timeoutTicks = 200)
     public static void observatoryRecordsGalaxiesAndTheMoon(GameTestHelper h) throws ReflectiveOperationException {
-        int grandSpiral = GalaxyTraits.SPIRAL | (1 << 8);
+        // 特異点の有無によらず、元の形と大型の記録を残す。
+        int grandSpiral = GalaxyTraits.SPIRAL | (1 << 8) | (1 << 9);
         withGalaxies(h, List.of(501L, 502L), List.of(grandSpiral, GalaxyTraits.RING));
         SpaceRecords records = withRecords(h, 0);
         var level = h.getLevel();

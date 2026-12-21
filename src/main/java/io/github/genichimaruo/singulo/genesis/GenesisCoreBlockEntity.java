@@ -713,6 +713,10 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         }
         if (stage >= CRADLE && stage <= STABILIZING) {
             int next = GalaxyTraits.apply(galaxyTraits, stack);
+            if (next < 0 && GalaxyTraits.isSingularityCore(stack)) {
+                tell(player, "gui.singulo.genesis.fresh_core");
+                return true;
+            }
             if (next >= 0) {
                 if (next == galaxyTraits) {
                     player.displayClientMessage(Component.translatable("gui.singulo.genesis.trait_same", GalaxyTraits.describe(galaxyTraits)), true);
@@ -722,6 +726,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
+                setChanged();
                 level.playSound(null, worldPosition.above(5), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.2F);
                 level.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + LENS_Y, worldPosition.getZ() + 0.5,
                         24, 0.6, 0.6, 0.6, 0.02);
@@ -838,7 +843,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     /** クライアント側の見込み（腕を振るかどうか）。 */
     public boolean wouldUseItem(ItemStack stack) {
         return !stack.isEmpty() && (stage == CRADLE && stack.is(primordialSeed()) || stage == COMPLETE
-                || stage >= CRADLE && stage <= STABILIZING && GalaxyTraits.apply(galaxyTraits, stack) >= 0);
+                || stage >= CRADLE && stage <= STABILIZING
+                && (GalaxyTraits.isSingularityCore(stack) || GalaxyTraits.apply(galaxyTraits, stack) >= 0));
     }
 
     /** 素手で使ったとき: 創世炉の画面を開く（段階・進み・不安定度・投入の切り替え・出来上がった物の受け取り）。 */

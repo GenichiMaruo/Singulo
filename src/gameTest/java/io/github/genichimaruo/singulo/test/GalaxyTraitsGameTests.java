@@ -1,11 +1,21 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
+import io.github.genichimaruo.singulo.item.UsesData;
+import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.network.GalaxyPayload;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -26,6 +37,85 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class GalaxyTraitsGameTests {
     private static final BlockPos CORE = new BlockPos(4, 1, 4);
+
+    private static ItemStack singularityCore() {
+        return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("singularity_core")));
+    }
+
+    @GameTest(template = "empty")
+    public static void singularityGalaxyKeepsItsFormAndSyncsAlongsideLegacyGalaxies(GameTestHelper h) {
+        ItemStack core = singularityCore();
+        for (int form = GalaxyTraits.SPIRAL; form <= GalaxyTraits.IRREGULAR; form++) {
+            int original = GalaxyTraits.apply(GalaxyTraits.apply(form, new ItemStack(Items.BLACK_DYE)), new ItemStack(Items.NETHER_STAR));
+            int special = GalaxyTraits.apply(original, core);
+            h.assertTrue(!GalaxyTraits.singularity(original) && special == (original | (1 << 9))
+                            && GalaxyTraits.singularity(special) && GalaxyTraits.grand(special)
+                            && GalaxyTraits.form(special) == form && GalaxyTraits.dye(special) == DyeColor.BLACK,
+                    "Adding a singularity must preserve all existing traits, including form " + form);
+            h.assertTrue(GalaxySkyLayout.angularRadius(234L, original) == GalaxySkyLayout.angularRadius(234L, special),
+                    "A singularity must not change the reserved sky radius");
+        }
+        int traits = GalaxyTraits.apply(0, core);
+        traits = GalaxyTraits.apply(traits, new ItemStack(Items.ENDER_EYE));
+        traits = GalaxyTraits.apply(traits, new ItemStack(Items.LIME_DYE));
+        h.assertTrue(GalaxyTraits.singularity(traits) && GalaxyTraits.form(traits) == GalaxyTraits.RING
+                        && GalaxyTraits.dye(traits) == DyeColor.LIME && GalaxyTraits.apply(traits, core) == traits,
+                "Changing form or dye cleared the singularity");
+        GalaxyPayload packet = new GalaxyPayload(List.of(11L, 22L), List.of(0, traits), true);
+        var buffer = Unpooled.buffer();
+        try {
+            GalaxyPayload.STREAM_CODEC.encode(buffer, packet);
+            h.assertTrue(packet.equals(GalaxyPayload.STREAM_CODEC.decode(buffer)), "The sky packet lost the singularity flag");
+        } finally {
+            buffer.release();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "large")
+    public static void singularityGalaxyRequiresOneFreshCoreBeforeBirth(GameTestHelper h) {
+        h.setBlock(CORE, SinguloBlocks.GENESIS_CORE.get());
+        GenesisCoreBlockEntity core = h.getBlockEntity(CORE);
+        ServerPlayer player = TestScope.player(h);
+        player.setGameMode(GameType.SURVIVAL);
+        var registries = h.getLevel().registryAccess();
+        var before = core.saveWithoutMetadata(registries);
+        before.putBoolean("formed", true);
+        before.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+        core.loadWithComponents(before, registries);
+        int max = UsesHelper.baseMax(singularityCore());
+        for (var life : List.of(new UsesData(1, max, 0), new UsesData(0, max / 2, 0), new UsesData(0, max, 1))) {
+            ItemStack worn = singularityCore();
+            worn.set(SinguloComponents.USES.get(), life);
+            h.assertTrue(GalaxyTraits.apply(0, worn) == -1 && core.wouldUseItem(worn) && core.useItem(player, worn)
+                            && worn.getCount() == 1 && UsesHelper.get(worn).equals(life) && core.galaxyTraits() == 0,
+                    "A used or weakened core changed the galaxy or the item");
+        }
+        ItemStack stack = singularityCore().copyWithCount(2);
+        h.assertTrue(core.wouldUseItem(stack) && core.useItem(player, stack) && stack.getCount() == 1
+                        && GalaxyTraits.singularity(core.galaxyTraits()), "A fresh core was not spent exactly once");
+        core.loadWithComponents(core.saveWithoutMetadata(registries), registries);
+        h.assertTrue(GalaxyTraits.singularity(core.getUpdateTag(registries).getInt("galaxy_traits"))
+                        && core.useItem(player, stack) && stack.getCount() == 1, "Reload lost the flag or charged a second core");
+        var born = core.saveWithoutMetadata(registries);
+        born.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+        core.loadWithComponents(born, registries);
+        var memory = core.memoryItem(new ItemStack(SinguloBlocks.GENESIS_CORE.get()));
+        h.assertTrue(GalaxyTraits.singularity(memory.get(DataComponents.BLOCK_ENTITY_DATA).copyTag().getInt("galaxy_traits")),
+                "Breaking a completed engine lost its singularity");
+        core.useItem(player, new ItemStack(GenesisCoreBlockEntity.primordialSeed()));
+        h.assertTrue(core.stage() == GenesisCoreBlockEntity.KINDLING && !GalaxyTraits.singularity(core.galaxyTraits()),
+                "Reseeding copied a paid trait to the next galaxy");
+        player.setGameMode(GameType.CREATIVE);
+        h.assertTrue(core.useItem(player, stack) && GalaxyTraits.singularity(core.galaxyTraits()) && stack.getCount() == 1,
+                "Creative mode consumed a core");
+        before.putInt("stage", GenesisCoreBlockEntity.BIRTH);
+        core.loadWithComponents(before, registries);
+        player.setGameMode(GameType.SURVIVAL);
+        h.assertFalse(core.wouldUseItem(stack) || core.useItem(player, stack) || stack.isEmpty() || GalaxyTraits.singularity(core.galaxyTraits()),
+                "The singularity could still be changed during birth");
+        h.succeed();
+    }
 
     @GameTest(template = "large", timeoutTicks = 120)
     public static void materialsShapeTheGalaxyAndSeedsMakeMore(GameTestHelper h) throws ReflectiveOperationException {
@@ -45,10 +135,16 @@ public final class GalaxyTraitsGameTests {
         var load = GenesisGalaxies.class.getDeclaredMethod("load", CompoundTag.class, net.minecraft.core.HolderLookup.Provider.class);
         load.setAccessible(true);
         GenesisGalaxies old = (GenesisGalaxies) load.invoke(null, legacy, h.getLevel().registryAccess());
-        h.assertTrue(old.seeds().equals(java.util.List.of(11L, 22L)) && old.traits().equals(java.util.List.of(0, 0)),
+        h.assertTrue(old.seeds().equals(List.of(11L, 22L)) && old.traits().equals(List.of(0, 0)),
                 "Old galaxies do not load as plain spirals: " + old.traits());
         CompoundTag saved = old.save(new CompoundTag(), h.getLevel().registryAccess());
         h.assertTrue(saved.getIntArray("traits").length == 2, "Traits are not saved");
+        int ring = GalaxyTraits.apply(GalaxyTraits.RING, singularityCore());
+        saved.putIntArray("traits", new int[] {0, ring});
+        GenesisGalaxies mixed = (GenesisGalaxies) load.invoke(null, saved, h.getLevel().registryAccess());
+        h.assertTrue(mixed.traits().equals(List.of(0, ring))
+                        && mixed.save(new CompoundTag(), h.getLevel().registryAccess()).getIntArray("traits")[1] == ring,
+                "World save dropped a singularity or changed a legacy galaxy");
 
         // 炉を組む
         h.setBlock(CORE, SinguloBlocks.GENESIS_CORE.get());
@@ -59,8 +155,8 @@ public final class GalaxyTraitsGameTests {
             h.setBlock(CORE.offset(p), SinguloBlocks.SIMPLE.get("genesis_pylon").get());
         }
         GenesisCoreBlockEntity core = h.getBlockEntity(CORE);
-        ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
-        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);   // 仮のプレイヤーはクリエイティブで、素材が減らない
+        ServerPlayer player = TestScope.player(h);
+        player.setGameMode(GameType.SURVIVAL);   // 仮のプレイヤーはクリエイティブで、素材が減らない
         h.runAfterDelay(60, () -> {
             h.assertTrue(core.formed() && core.stage() >= GenesisCoreBlockEntity.CRADLE, "Not formed");
             // 揺籃: 染料と形の素材を使うと性質が変わり、1個ずつ減る。同じ素材をもう一度使っても減らない
