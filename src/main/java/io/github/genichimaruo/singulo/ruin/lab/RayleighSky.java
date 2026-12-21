@@ -1,11 +1,11 @@
 package io.github.genichimaruo.singulo.ruin.lab;
 
+import com.google.common.collect.MapMaker;
 import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
 import it.unimi.dsi.fastutil.longs.*;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.BlockPos;
@@ -20,7 +20,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 
 /** Local clear-sky lighting. Values never retain their Level and never load chunks. */
 public final class RayleighSky {
-    private static final Map<Level, Field> FIELDS = Collections.synchronizedMap(new WeakHashMap<>());
+    // Weak identity keys retain the world lifecycle without one shared monitor on light queries.
+    private static final Map<Level, Field> FIELDS = new MapMaker().weakKeys().makeMap();
+    private static final int MAX_DIFFUSION_STEPS = 15;
     private static final Direction[] DIRECTIONS = Direction.values();
     private RayleighSky() {}
 
@@ -31,12 +33,14 @@ public final class RayleighSky {
     }
 
     public static final class LightSnapshot {
-        private static final LightSnapshot EMPTY = new LightSnapshot(new Long2ObjectOpenHashMap<>());
+        private static final LightSnapshot EMPTY = new LightSnapshot(new Long2ObjectOpenHashMap<>(), LongSets.EMPTY_SET);
         private final Long2ObjectOpenHashMap<PanelDaylight> light;
+        private final LongSet seeds;
         private final LongSet nearbySections = new LongOpenHashSet();
 
-        private LightSnapshot(Long2ObjectOpenHashMap<PanelDaylight> light) {
+        private LightSnapshot(Long2ObjectOpenHashMap<PanelDaylight> light, LongSet seeds) {
             this.light = light;
+            this.seeds = seeds;
             light.defaultReturnValue(PanelDaylight.NONE);
             LongSet sections = new LongOpenHashSet();
             for (long pos : light.keySet()) sections.add(SectionPos.blockToSection(pos));
@@ -49,6 +53,16 @@ public final class RayleighSky {
 
         public int light(int x, int y, int z) { return light.get(BlockPos.asLong(x, y, z)).brightness(); }
         public boolean near(BlockPos pos) { return nearbySections.contains(SectionPos.asLong(pos)); }
+
+        /** The rebuild read only lit cells, the cells they spread into and each source's first cell. */
+        private boolean reads(long pos) {
+            if (light.containsKey(pos) || seeds.contains(pos)) return true;
+            for (Direction direction : DIRECTIONS) {
+                // A cell at 1 does not spread, so its neighbors were never read.
+                if (light.get(BlockPos.offset(pos, direction)).sky() > 1) return true;
+            }
+            return false;
+        }
     }
 
     private static PanelDaylight.Time source(BlockState state) {
@@ -66,14 +80,21 @@ public final class RayleighSky {
         Field field = FIELDS.computeIfAbsent(level, ignored -> new Field());
         synchronized (field) {
             if (level.isClientSide()) field.ownerThread = Thread.currentThread();
-            if (field.panels.add(pos.asLong())) index(field, pos, 1);
+            if (field.panels.add(pos.asLong())) {
+                updateHeightIndex(field, pos.getY(), 1);
+                index(field, pos, 1);
+            }
             field.invalidations.incrementAndGet();
         }
     }
     public static void unregister(Level level, BlockPos pos) {
         Field field = FIELDS.get(level);
         if (field != null) synchronized (field) {
-            if (field.panels.remove(pos.asLong())) { index(field, pos, -1); field.invalidations.incrementAndGet(); }
+            if (field.panels.remove(pos.asLong())) {
+                index(field, pos, -1);
+                updateHeightIndex(field, pos.getY(), -1);
+                field.invalidations.incrementAndGet();
+            }
         }
     }
     public static void forgetLevel(Level level) { FIELDS.remove(level); }
@@ -81,9 +102,33 @@ public final class RayleighSky {
     /** Called by the light engine, including opacity, shape and LIT changes. Batch edits share one rebuild. */
     public static void changed(Level level, BlockPos pos) {
         Field field = FIELDS.get(level);
-        if (field == null) return;
         // The light worker must never wait for a rebuild which could depend on that worker.
-        if (field.affectedChunks.containsKey(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4))) field.invalidations.incrementAndGet();
+        if (field != null && dependsOn(field, pos)) field.invalidations.incrementAndGet();
+    }
+
+    /** Whether a light-property change at pos can alter the current field. Never locks. */
+    public static boolean dependsOn(Level level, BlockPos pos) {
+        Field field = FIELDS.get(level);
+        return field != null && dependsOn(field, pos);
+    }
+
+    private static boolean dependsOn(Field field, BlockPos pos) {
+        // Full sunlight seeds downward only; any upward diffusion loses at least one per step.
+        if (pos.getY() > field.highestAffectedY
+                || !field.affectedChunks.containsKey(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4))) {
+            return false;
+        }
+        // A clean field can skip blocks it never read. While rebuilding, its old
+        // snapshot cannot tell which new cells have already been read.
+        return field.building || field.snapshot.reads(pos.asLong());
+    }
+
+    // Updated only under the field lock; workers read the published ceiling, not the tree.
+    private static void updateHeightIndex(Field field, int y, int delta) {
+        int count = field.sourceHeights.getOrDefault(y, 0) + delta;
+        if (count == 0) field.sourceHeights.remove(y); else field.sourceHeights.put(y, count);
+        field.highestAffectedY = field.sourceHeights.isEmpty()
+                ? Integer.MIN_VALUE : field.sourceHeights.lastKey() + MAX_DIFFUSION_STEPS;
     }
 
     private static void index(Field field, BlockPos panel, int delta) {
@@ -104,13 +149,21 @@ public final class RayleighSky {
     public static PanelDaylight sample(Level level, BlockPos pos) {
         Field field = FIELDS.get(level);
         if (field == null) return PanelDaylight.NONE;
+        long packed = pos.asLong();
         // Render/light workers only read a completed immutable snapshot. Never make a server
         // light worker wait for main-thread chunk access while holding the field lock.
         if (field.builtVersion != field.invalidations.get() && (level.isClientSide() ? field.ownerThread == Thread.currentThread()
                 : level.getServer() != null && level.getServer().isSameThread())) {
+            // An unlit position outside all active sources' reach cannot change.
+            // Preserve the refresh when an old value may have to be removed.
+            long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+            if ((pos.getY() > field.highestAffectedY || !field.affectedChunks.containsKey(chunk))
+                    && field.snapshot.light.get(packed) == PanelDaylight.NONE) {
+                return PanelDaylight.NONE;
+            }
             synchronized (field) { refresh(level, field); }
         }
-        return field.snapshot.light.get(pos.asLong());
+        return field.snapshot.light.get(packed);
     }
 
     public static int light(Level level, BlockPos pos) { return sample(level, pos).brightness(); }
@@ -142,6 +195,7 @@ public final class RayleighSky {
             Long2ObjectOpenHashMap<PanelDaylight> light = new Long2ObjectOpenHashMap<>();
             light.defaultReturnValue(PanelDaylight.NONE);
             var sources = new EnumMap<PanelDaylight.Time, LongArrayList>(PanelDaylight.Time.class);
+            LongSet seeds = new LongOpenHashSet();
             Long2ObjectMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (long panel : field.panels) {
@@ -149,7 +203,10 @@ public final class RayleighSky {
                 LevelChunk chunk = loadedChunk(level, chunks, pos);
                 if (chunk == null) continue;
                 PanelDaylight.Time time = source(chunk.getBlockState(pos));
-                if (time != null) sources.computeIfAbsent(time, ignored -> new LongArrayList()).add(panel);
+                if (time == null) continue;
+                sources.computeIfAbsent(time, ignored -> new LongArrayList()).add(panel);
+                // A blocked first cell is read but stays unlit; clearing it must still invalidate.
+                seeds.add(BlockPos.offset(panel, Direction.DOWN));
             }
             // Brightest times first. A later wave can only improve a cell by reaching it with
             // more SKY light. Keep the brighter diffuse contribution when that happens.
@@ -165,7 +222,7 @@ public final class RayleighSky {
                     if (!entry.getValue().equals(previous.get(entry.getLongKey()))) field.changedSections.add(SectionPos.blockToSection(entry.getLongKey()));
                 }
             }
-            field.snapshot = new LightSnapshot(light);
+            field.snapshot = new LightSnapshot(light, seeds);
             // Keep notifications arriving during this rebuild pending for the next rebuild.
             field.builtVersion = version;
         } finally { field.building = false; }
@@ -180,8 +237,8 @@ public final class RayleighSky {
         for (long panel : panels) {
             pos.set(panel);
             LevelChunk chunk = loadedChunk(level, chunks, pos);
-            if (chunk == null) continue;
             BlockState previous = null;
+            if (chunk == null) continue;
             for (int y = pos.getY() - 1; y >= level.getMinY(); y--) {
                 pos.setY(y);
                 BlockState state = chunk.getBlockState(pos);
@@ -241,11 +298,13 @@ public final class RayleighSky {
     private static final class Field {
         final LongSet panels = new LongOpenHashSet();
         final Map<Long, Integer> affectedChunks = new ConcurrentHashMap<>();
+        final TreeMap<Integer, Integer> sourceHeights = new TreeMap<>();
+        volatile int highestAffectedY = Integer.MIN_VALUE;
         Thread ownerThread;
         volatile LightSnapshot snapshot = LightSnapshot.EMPTY;
         LongSet changedSections = new LongOpenHashSet();
         final AtomicLong invalidations = new AtomicLong(1);
         volatile long builtVersion;
-        boolean building;
+        volatile boolean building;
     }
 }

@@ -69,6 +69,19 @@ public final class ConstructionRecordingGameTests {
         var machine = scanner(h);
         machine.inventory().setStackInSlot(0, owner.getMainHandItem());
         owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var loadedCard = machine.inventory().getStackInSlot(0);
+        var first = loadedCard.get(SinguloComponents.CONSTRUCTION_CORNER.get());
+        var second = loadedCard.get(SinguloComponents.CONSTRUCTION_END.get());
+        h.assertTrue(machine.allowed(owner), "Scanner fixture denied interaction: owner=" + owner.position()
+                + ", scanner=" + machine.getBlockPos() + ", loaded=" + h.getLevel().isLoaded(machine.getBlockPos())
+                + ", mayInteract=" + h.getLevel().mayInteract(owner, machine.getBlockPos())
+                + ", shielded=" + io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(
+                        h.getLevel(), machine.getBlockPos(), owner));
+        h.assertTrue(first != null && second != null, "Scanner fixture lost corners: first=" + first + ", second=" + second);
+        h.assertTrue(ConstructionScannerBlockEntity.validPosition(machine.getBlockPos(), BlockPos.min(first.pos(), second.pos()),
+                BlockPos.max(first.pos(), second.pos())), "Scanner fixture is out of range: scanner=" + machine.getBlockPos()
+                + ", first=" + first + ", second=" + second);
+        h.assertTrue(machine.energy().getEnergyStored() >= machine.scanCost(), "Scanner fixture lacks energy");
         h.assertTrue(machine.start(owner), "Scanner did not accept two corners");
         for (int i = 0; i < RecordedStructure.MAX_SIDE * ConstructionScannerBlockEntity.TICKS_PER_LAYER
                 && machine.scanBounds() != null; i++) machine.tick(h.getLevel());
