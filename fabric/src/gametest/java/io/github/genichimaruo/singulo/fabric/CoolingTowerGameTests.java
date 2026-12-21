@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class CoolingTowerGameTests implements FabricGameTest {
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 700)
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 800)
     public void towerTurnsPowerAndNitrogenIntoCoils(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(5, 2, 5));
@@ -92,19 +92,46 @@ public final class CoolingTowerGameTests implements FabricGameTest {
                                 mill(h, pos, machine, energy, nitrogenPort, new ItemStack(Items.BONE),
                                         Items.BONE_MEAL, 6, 40, () ->
                                     mill(h, pos, machine, energy, nitrogenPort, new ItemStack(Items.WHITE_WOOL),
-                                            Items.STRING, 4, 30, () -> {
+                                            Items.STRING, 4, 30, () ->
+                                        makeCable(h, pos, machine, energy, nitrogenPort, coil, () -> {
                                         level.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
                                         h.runAfterDelay(22, () -> {
                                             h.assertTrue(machine.towerHeight() == 0 && machine.state() == ProcessingMachine.UNFORMED
                                                     && amount(nitrogenPort) == mb(30), "A broken tower kept running or lost nitrogen");
                                             h.succeed();
                                         });
-                                    })));
+                                    }))));
                         }));
                     });
                 });
             });
         });
+    }
+
+    private static void makeCable(GameTestHelper h, BlockPos pos, ProcessingMachine machine, EnergyStorage energy,
+                                  net.fabricmc.fabric.api.transfer.v1.storage.Storage<FluidVariant> nitrogenPort,
+                                  ItemStack coil, Runnable done) {
+        var level = h.getLevel();
+        var bag = machine.inventory();
+        // An alternative use of a copy of the coil produced above, not another material source.
+        bag.setItem(0, coil.copy());
+        // The original 200-tick recipe runs in 143 paid ticks in this seven-level tower.
+        h.runAfterDelay(2, () -> processPaidTicks(h, pos, machine, energy, 143, 200, () -> {
+            var wire = bag.removeItem(machine.outputSlot(), 3);
+            h.assertTrue(wire.is(item("superconducting_wire", 1).getItem()) && wire.getCount() == 3
+                            && bag.getItem(0).isEmpty() && amount(nitrogenPort) == mb(30),
+                    "The normal wire recipe changed the output, consumed input or nitrogen cost");
+            var ceramic = item("white_ceramic_composite", 1);
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 1,
+                    java.util.List.of(ceramic, wire.split(1), ceramic.copy()));
+            var cable = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                    grid, level).orElseThrow();
+            var output = cable.value().assemble(grid, level.registryAccess());
+            h.assertTrue(cable.id().equals(SinguloFabric.id("crafting/superconducting_cable"))
+                            && output.is(SinguloFabric.SUPERCONDUCTING_CABLE.asItem()) && output.getCount() == 4,
+                    "Tower wire did not match the original four-cable crafting recipe");
+            done.run();
+        }));
     }
 
     private static void mill(GameTestHelper h, BlockPos pos, ProcessingMachine machine, EnergyStorage energy,

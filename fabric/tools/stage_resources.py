@@ -10,7 +10,7 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "empty_coolant_cartridge", "coolant_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
@@ -67,7 +67,7 @@ def model_refs(obj):
             model_refs(child)
 
 
-isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "superconducting_wire", "entangled_element", "quantum_key",
+isolated_quantum_items = ("quantum_data_fragment", "data_card_quantum_fragment", "entangled_element", "quantum_key",
                           "cold_atoms", "cold_atom_trap", "degraded_cold_atom_trap", "muon_catalyst", "spent_muon_catalyst",
                           "bose_condensate_catalyst", "spent_bose_condensate_catalyst")
 isolated_quantum_machines = ("entanglement_synthesizer", "laser_cooler")
@@ -189,7 +189,7 @@ for group, name in (
     ("crafting", block), ("crafting", "thermocouple_module"), ("crafting", "basic_frame"),
     ("crafting", "basic_circuit"), ("crafting", "smes_cell"), ("crafting", "capacity_upgrade_1"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("blasting", "meteoric_iron_ingot"), ("smelting", "white_ceramic_composite"),
-    ("crafting", "copper_wire"), ("crafting", "cover_frame"),
+    ("crafting", "copper_wire"), ("crafting", "cover_frame"), ("crafting", "superconducting_cable"),
     ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
     ("crafting", "fluid_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
     ("crafting", "archive_terminal"), ("archive_terminal", "restore_degraded_control_unit"),
@@ -316,7 +316,7 @@ for key, value in sounds.items():
 for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_band_from_packed_ice",
              "cooling_tower_heat_exchange_core_from_packed_ice", "precision_assembler", "empty_coolant_cartridge"):
     copy(data / "recipe/crafting" / f"{name}.json")
-for name in ("liquid_nitrogen", "superconducting_coil", "coolant_cartridge",
+for name in ("liquid_nitrogen", "superconducting_coil", "superconducting_wire", "coolant_cartridge",
              "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 for station, name in (

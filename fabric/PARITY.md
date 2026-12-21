@@ -14,7 +14,7 @@ and disposable worlds; a successful build is not evidence of feature parity.
 
 | System | State in this branch | Evidence needed for parity |
 |---|---|---|
-| Registry, tags, recipe progression and localization | Selected early items and 121 original recipes with their item tags, including the limestone/flint ceramic alternatives and hand-crafted steel plates. The normal SMES Cell recipe is now staged; the SMES Module and later cable tiers are pending their ingredients. | Registry IDs, default block states, five languages, upstream recipe IDs and obtainable survival progression through every tier. Carbon dust is restored in the original carbon tag. Complete the remaining item tag alternatives. |
+| Registry, tags, recipe progression and localization | Selected early items and 123 original recipes with their item tags, including the limestone/flint ceramic alternatives and hand-crafted steel plates. The normal SMES Cell recipe is now staged; the original superconducting wire and cable recipes are staged. The SMES Module and later cable tiers are pending their ingredients. | Registry IDs, default block states, five languages, upstream recipe IDs and obtainable survival progression through every tier. Carbon dust is restored in the original carbon tag. Complete the remaining item tag alternatives. |
 | Thermoelectric generation | Basic thermal data, melting, saved charge, energy output, original menu. Running kiln heat source at 900 K. Time-field interaction pending. | Test heat sources, cold-source changes, Nether, tunable coefficient and output, tooltips, time fields and reopening the same world. |
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, legacy pump stored FE, autonomous movement on prepaid FE, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
@@ -1641,3 +1641,12 @@ come from the normally craftable cooling tower; the extended tower fixture
 checks that the produced coils match the original grid. Energy storage,
 directional transfer and persistence use the existing tested SMES Cell,
 not a separate fixture block. The advanced SMES Module is not unlocked here.
+
+### Stage-two superconducting cable crafting
+
+The normal profile stages the original tower recipe for making three
+superconducting wires from one coil, and the original crafting recipe for
+making four cables with one wire and white ceramic. The fixture-only wire
+registration and duplicate recipe were removed. The tower GameTest exercises
+both recipes with a coil produced by the existing tower fixture; it does not
+establish an end-to-end Survival playthrough or unlock higher cable tiers.

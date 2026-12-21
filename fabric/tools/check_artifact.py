@@ -73,7 +73,7 @@ with zipfile.ZipFile(path) as jar:
             "Isolated Echo encounter rewards or incomplete research worldgen escaped their profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
-        "archive_terminal/data_card_quantum_fragment", "cryogenic_cooling_tower/superconducting_wire",
+        "archive_terminal/data_card_quantum_fragment",
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
         "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(not names.intersection({"data/singulo/tags/item/muon_catalysts.json", "data/singulo/tags/item/helium_bearing_stone.json"}),
             "Isolated muon or helium tag escaped its registry profile")
-    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 112 + len(ANDROID_PARTS),
+    require(RUIN_RECIPES <= recipes and len(recipes - RUIN_RECIPES) == 114 + len(ANDROID_PARTS),
             f"Missing ruin recipes or unexpected base recipe count: {len(recipes)}")
     require({f"data/singulo/recipe/{entry}.json" for entry in (
         "cryogenic_cooling_tower/liquid_nitrogen", "cryogenic_cooling_tower/superconducting_coil",
@@ -106,6 +106,12 @@ with zipfile.ZipFile(path) as jar:
         asset = f"data/singulo/recipe/cryogenic_cooling_tower/{recipe}.json"
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or modified original cryogenic milling recipe: {asset}")
+    for asset in ("data/singulo/recipe/cryogenic_cooling_tower/superconducting_wire.json",
+                  "data/singulo/recipe/crafting/superconducting_cable.json",
+                  "assets/singulo/models/item/superconducting_wire.json",
+                  "assets/singulo/textures/item/superconducting_wire.png"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or modified original superconducting cable resource: {asset}")
     for cartridge in ("empty_coolant_cartridge", "coolant_cartridge"):
         group = "crafting" if cartridge.startswith("empty_") else "cryogenic_cooling_tower"
         for asset in (f"data/singulo/recipe/{group}/{cartridge}.json",
