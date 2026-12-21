@@ -4807,6 +4807,10 @@
     "source": "grand",
     "translation": "거대 은하"
   },
+  "galaxy.singulo.singularity": {
+    "source": "Singularity galaxy",
+    "translation": "특이점 은하"
+  },
   "galaxy.singulo.separator": {
     "source": ", ",
     "translation": "·"
@@ -7732,8 +7736,8 @@
     "translation": "태어날 은하: %s"
   },
   "gui.singulo.genesis.screen.galaxy_tip": {
-    "source": "Use materials on the core before birth: a dye sets the arm color; a blaze rod makes it barred, a slime ball elliptical, an eye of ender a ring, magma cream irregular; a nether star makes it grand",
-    "translation": "태어나기 전에 핵에 재료를 사용하면 바뀐다: 염료는 나선팔의 색, 블레이즈 막대는 막대나선, 슬라임볼은 타원, 엔더의 눈은 고리, 마그마 크림은 불규칙, 네더의 별은 거대하게"
+    "source": "Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy. Add dye for color, a Nether Star for size or an unused Singularity Core for a singularity before stabilization ends.",
+    "translation": "안정화가 끝나기 전에 코어에 블레이즈 막대를 사용하면 막대나선, 슬라임볼은 타원, 엔더의 눈은 고리, 마그마 크림은 불규칙 은하가 됩니다. 염료로 색을 바꾸고 네더의 별로 크기를 키우거나 새 특이점 코어로 특이점을 더할 수 있습니다."
   },
   "gui.singulo.genesis.screen.instability": {
     "source": "Instability",
@@ -7806,6 +7810,10 @@
   "gui.singulo.genesis.trait_same": {
     "source": "Already set (%s)",
     "translation": "이미 그렇게 되어 있다 (%s)"
+  },
+  "gui.singulo.genesis.fresh_core": {
+    "source": "A singularity galaxy requires one unused Singularity Core.",
+    "translation": "특이점 은하를 만들려면 사용하지 않은 특이점 코어 1개가 필요합니다."
   },
   "gui.singulo.genesis.unformed": {
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
@@ -11664,8 +11672,8 @@
     "translation": "창세로 짓기"
   },
   "guide.singulo.genesis.galaxies.body": {
-    "source": "When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.",
-    "translation": "다음 코어를 준비할 때 안정화가 끝나기 전에 재료를 들고 코어에 사용해 보세요. 한 번에 하나씩 소모합니다. 코어 화면의 미리 보기에 마우스를 올리면 현재 설정을 확인할 수 있습니다."
+    "source": "Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\nThe default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\nYou can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\nLook up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\nUnder [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.",
+    "translation": "안정화가 끝나기 전에 재료를 들고 창세로 코어에 사용하세요. 설정을 바꿀 때마다 재료를 1개씩 소모합니다. 코어 화면의 미리 보기에 마우스를 올리면 현재 설정을 확인할 수 있습니다.\n기본 모양은 나선 은하입니다. 블레이즈 막대로 막대나선 은하, 슬라임볼로 타원 은하, 엔더의 눈으로 고리 은하, 마그마 크림으로 불규칙 은하를 만들 수 있습니다.\n어떤 모양이든 염료로 색을 바꾸고 네더의 별로 크기를 키울 수 있습니다. 여기에 사용하지 않은 특이점 코어를 1개 더하면 중심에 빛의 고리가 있는 특이점 은하가 됩니다.\n탄생 후 처음으로 별이 보이는 밤에 오버월드의 하늘을 올려다보세요. 약 30초에 걸쳐 은하가 모습을 드러냅니다. 다음 은하를 만들려면 코어에 원초의 씨앗을 다시 사용하세요.\nconfig/singulo-client.toml의 [render]에서 밝기(galaxyBrightness), 채도(galaxySaturation), 별 밀도(galaxyStarDensity)를 조절할 수 있습니다. 경량 모드인 별 모자이크를 사용하려면 galaxyLightweight를 true로 설정하세요."
   },
   "guide.singulo.genesis.galaxies.title": {
     "source": "Choosing and adding galaxies",

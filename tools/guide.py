@@ -667,9 +667,17 @@ CHAPTERS = [
          'A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\n'
          'Default cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).'),
         ('galaxies', '銀河を選ぶ・増やす',
-         '次の核を準備するときは、安定化が終わる前に素材を持って核に使ってみてください。素材は一個ずつ消費されます。画面の窓にカーソルを合わせると、今の設定を確認できます。',
+         '安定化が終わる前に、素材を持って創世炉の核に使います。設定を変えるたびに素材を1個消費します。画面の窓にカーソルを合わせると、今の設定を確認できます。\n'
+         '形は標準の渦巻のほか、ブレイズロッドで棒渦巻、スライムボールで楕円、エンダーアイで環状、マグマクリームで不規則にできます。\n'
+         'どの形にも染料で色を付け、ネザースターで大きくできます。さらに新品のシンギュラリティ・コアを1個使うと、中心に光の輪を持つ特異点銀河になります。\n'
+         '誕生後、初めて星が見える夜に地上で空を見上げてください。約30秒かけて銀河が姿を現します。次の銀河を作るには、核にもう一度原初の種を使います。\n'
+         'config/singulo-client.toml の [render] で、明るさ（galaxyBrightness）、彩度（galaxySaturation）、星の密度（galaxyStarDensity）を調整できます。軽量な「星のモザイク」に切り替えるには galaxyLightweight を true にします。',
          'Choosing and adding galaxies',
-         'When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.'),
+         'Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\n'
+         'The default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\n'
+         'You can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\n'
+         'Look up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\n'
+         'Under [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.'),
     ]),
     ('hazards', 'minecraft:tnt', '危険', 'Hazards', [
         ('list', '気をつけること',

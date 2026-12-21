@@ -4807,6 +4807,10 @@
     "source": "grand",
     "translation": "巨大星系"
   },
+  "galaxy.singulo.singularity": {
+    "source": "Singularity galaxy",
+    "translation": "奇点星系"
+  },
   "galaxy.singulo.separator": {
     "source": ", ",
     "translation": "・"
@@ -7732,8 +7736,8 @@
     "translation": "将要诞生的星系：%s"
   },
   "gui.singulo.genesis.screen.galaxy_tip": {
-    "source": "Use materials on the core before birth: a dye sets the arm color; a blaze rod makes it barred, a slime ball elliptical, an eye of ender a ring, magma cream irregular; a nether star makes it grand",
-    "translation": "诞生前对核心使用材料即可改变：染料决定旋臂颜色，烈焰棒变为棒旋星系，黏液球变为椭圆星系，末影之眼变为环状星系，岩浆膏变为不规则星系，下界之星使其变大"
+    "source": "Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy. Add dye for color, a Nether Star for size or an unused Singularity Core for a singularity before stabilization ends.",
+    "translation": "稳定完成前，对核心使用烈焰棒可形成棒旋星系，黏液球形成椭圆星系，末影之眼形成环状星系，岩浆膏形成不规则星系。还可用染料改色、下界之星放大、全新的奇点核心添加奇点。"
   },
   "gui.singulo.genesis.screen.instability": {
     "source": "Instability",
@@ -7806,6 +7810,10 @@
   "gui.singulo.genesis.trait_same": {
     "source": "Already set (%s)",
     "translation": "已经是这样了（%s）"
+  },
+  "gui.singulo.genesis.fresh_core": {
+    "source": "A singularity galaxy requires one unused Singularity Core.",
+    "translation": "形成奇点星系需要 1 个未使用过的奇点核心。"
   },
   "gui.singulo.genesis.unformed": {
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
@@ -11664,8 +11672,8 @@
     "translation": "建造创世炉"
   },
   "guide.singulo.genesis.galaxies.body": {
-    "source": "When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.",
-    "translation": "准备下一枚核心时，可以在稳定完成前手持材料对其使用。每次消耗一个物品。把鼠标移到核心界面的预览窗上可查看当前设置。"
+    "source": "Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\nThe default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\nYou can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\nLook up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\nUnder [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.",
+    "translation": "稳定完成前，手持材料对创世炉核心使用。每次更改设置会消耗 1 个材料。将鼠标移到核心界面的预览窗上可查看当前设置。\n默认形状为旋涡星系。使用烈焰棒可形成棒旋星系，黏液球形成椭圆星系，末影之眼形成环状星系，岩浆膏形成不规则星系。\n任何形状都能用染料改变颜色，用下界之星放大。再用 1 个未使用过的奇点核心，即可形成中心有光环的奇点星系。\n诞生后，在第一个能看见星星的夜晚仰望主世界的天空。星系会在约 30 秒内逐渐显现。对核心再次使用原初之种，即可开始创造下一个星系。\n在 config/singulo-client.toml 的 [render] 下可调整亮度（galaxyBrightness）、饱和度（galaxySaturation）和恒星密度（galaxyStarDensity）。将 galaxyLightweight 设为 true 即可切换至轻量的星光马赛克模式。"
   },
   "guide.singulo.genesis.galaxies.title": {
     "source": "Choosing and adding galaxies",

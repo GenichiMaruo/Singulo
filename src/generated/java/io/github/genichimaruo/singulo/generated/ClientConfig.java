@@ -11,6 +11,10 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue LENSING_WITH_SHADER_PACKS;
     public static final ModConfigSpec.BooleanValue DOPPLER_BEAMING;
     public static final ModConfigSpec.ConfigValue<String> LENSING_QUALITY;
+    public static final ModConfigSpec.DoubleValue GALAXY_BRIGHTNESS;
+    public static final ModConfigSpec.DoubleValue GALAXY_SATURATION;
+    public static final ModConfigSpec.DoubleValue GALAXY_STAR_DENSITY;
+    public static final ModConfigSpec.BooleanValue GALAXY_LIGHTWEIGHT;
     public static final ModConfigSpec.BooleanValue FORMATION_EFFECTS;
     public static final ModConfigSpec.DoubleValue FLASH_INTENSITY;
     public static final ModConfigSpec.DoubleValue SCREEN_SHAKE;
@@ -31,6 +35,10 @@ public final class ClientConfig {
         ModConfigSpec.BooleanValue LENSING_WITH_SHADER_PACKS_;
         ModConfigSpec.BooleanValue DOPPLER_BEAMING_;
         ModConfigSpec.ConfigValue<String> LENSING_QUALITY_;
+        ModConfigSpec.DoubleValue GALAXY_BRIGHTNESS_;
+        ModConfigSpec.DoubleValue GALAXY_SATURATION_;
+        ModConfigSpec.DoubleValue GALAXY_STAR_DENSITY_;
+        ModConfigSpec.BooleanValue GALAXY_LIGHTWEIGHT_;
         ModConfigSpec.BooleanValue FORMATION_EFFECTS_;
         ModConfigSpec.DoubleValue FLASH_INTENSITY_;
         ModConfigSpec.DoubleValue SCREEN_SHAKE_;
@@ -54,6 +62,14 @@ public final class ClientConfig {
         DOPPLER_BEAMING_ = b.define("dopplerBeaming", true);
         b.comment("歪み処理の解像度", "範囲: \"low\" / \"medium\" / \"high\"");
         LENSING_QUALITY_ = b.defineInList("lensingQuality", "high", java.util.Arrays.asList("low", "medium", "high"));
+        b.comment("創世炉が生む銀河の明るさ（1.0が標準）", "範囲: 0.25〜2.0");
+        GALAXY_BRIGHTNESS_ = b.defineInRange("galaxyBrightness", 1.0, 0.25, 2.0);
+        b.comment("銀河の彩度（0で白黒、1.0が標準）", "範囲: 0.0〜2.0");
+        GALAXY_SATURATION_ = b.defineInRange("galaxySaturation", 1.0, 0.0, 2.0);
+        b.comment("銀河に描く星の密度（1.0が標準。下げると描画が軽くなる）", "範囲: 0.25〜1.0");
+        GALAXY_STAR_DENSITY_ = b.defineInRange("galaxyStarDensity", 1.0, 0.25, 1.0);
+        b.comment("銀河を軽量な「星のモザイク」で描く（falseで標準の星雲表示）", "範囲: true / false");
+        GALAXY_LIGHTWEIGHT_ = b.define("galaxyLightweight", false);
         b.comment("マルチブロック形成時の光の演出", "範囲: true / false");
         FORMATION_EFFECTS_ = b.define("formationEffects", true);
         b.comment("ボスの出現と最期・創世炉の誕生・降着ジェット鍛造炉・Pリアクターなどの、視界を白く染める閃光の強さ（すべてに掛かる。0で閃光を描かない。攻撃の予告の光はそのまま）", "範囲: 0.0〜1.0");
@@ -87,6 +103,10 @@ public final class ClientConfig {
         LENSING_WITH_SHADER_PACKS = LENSING_WITH_SHADER_PACKS_;
         DOPPLER_BEAMING = DOPPLER_BEAMING_;
         LENSING_QUALITY = LENSING_QUALITY_;
+        GALAXY_BRIGHTNESS = GALAXY_BRIGHTNESS_;
+        GALAXY_SATURATION = GALAXY_SATURATION_;
+        GALAXY_STAR_DENSITY = GALAXY_STAR_DENSITY_;
+        GALAXY_LIGHTWEIGHT = GALAXY_LIGHTWEIGHT_;
         FORMATION_EFFECTS = FORMATION_EFFECTS_;
         FLASH_INTENSITY = FLASH_INTENSITY_;
         SCREEN_SHAKE = SCREEN_SHAKE_;
