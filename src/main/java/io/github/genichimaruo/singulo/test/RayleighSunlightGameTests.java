@@ -81,7 +81,7 @@ public final class RayleighSunlightGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void onlyBlocksReadBySunlightInvalidateIt(GameTestHelper h) {
+    public static void onlyBlocksReadBySunlightInvalidateIt(GameTestHelper h) throws ReflectiveOperationException {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(h);
         room(h, 6);
         var level = h.getLevel();
@@ -90,6 +90,23 @@ public final class RayleighSunlightGameTests {
         // Within the panel's chunk range and height, but no sunlit cell borders the sealed corner.
         h.assertFalse(RayleighSky.dependsOn(level, h.absolutePos(corner)), "Unlit corner invalidates sunlight");
         h.assertTrue(RayleighSky.dependsOn(level, h.absolutePos(wall)), "Wall beside sunlight is ignored");
+        var fields = RayleighSky.class.getDeclaredField("FIELDS");
+        fields.setAccessible(true);
+        Object field = ((java.util.Map<?, ?>) fields.get(null)).get(level);
+        var building = field.getClass().getDeclaredField("building");
+        building.setAccessible(true);
+        var invalidations = field.getClass().getDeclaredField("invalidations");
+        invalidations.setAccessible(true);
+        var version = (java.util.concurrent.atomic.AtomicLong) invalidations.get(field);
+        // The next snapshot can read this corner even though the previous one did not.
+        building.setBoolean(field, true);
+        try {
+            long before = version.get();
+            RayleighSky.changed(level, h.absolutePos(corner));
+            h.assertTrue(version.get() > before, "A change during a rebuild was lost");
+        } finally {
+            building.setBoolean(field, false);
+        }
         h.setBlock(wall, Blocks.AIR);
         h.assertTrue(sunlight(h, wall) > 0, "Opening the wall beside sunlight left it dark");
         h.succeed();

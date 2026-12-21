@@ -118,9 +118,9 @@ public final class RayleighSky {
                 || !field.affectedChunks.containsKey(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4))) {
             return false;
         }
-        // A clean field stays exact when no block it read changes. A dirty field rereads
-        // every block, this one included, in its pending rebuild.
-        return field.snapshot.reads(pos.asLong());
+        // During a rebuild, the next snapshot can depend on cells the old one did not read.
+        // Keep in-range worker changes pending without waiting on the field lock.
+        return field.building || field.snapshot.reads(pos.asLong());
     }
 
     // Updated only under the field lock; workers read the published ceiling, not the tree.
@@ -304,6 +304,6 @@ public final class RayleighSky {
         LongSet changedSections = new LongOpenHashSet();
         final AtomicLong invalidations = new AtomicLong(1);
         volatile long builtVersion;
-        boolean building;
+        volatile boolean building;
     }
 }
