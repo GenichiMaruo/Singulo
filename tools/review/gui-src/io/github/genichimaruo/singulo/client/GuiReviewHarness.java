@@ -69,7 +69,10 @@ public final class GuiReviewHarness {
                 }
             }
         }
-        if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) {
+        // A player and level exist before 26.1.2 finishes receiving chunks. The
+        // load screen can still close a review menu while that handshake is pending.
+        if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null
+                || mc.getConnection() == null || !mc.getConnection().hasClientLoaded()) {
             return;
         }
         if (phase == 29 && Boolean.getBoolean("singulo.machineGuiReview")) {
