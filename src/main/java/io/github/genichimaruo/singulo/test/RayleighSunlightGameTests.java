@@ -29,14 +29,15 @@ public final class RayleighSunlightGameTests {
         room(h, 6);
         h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
         var fields = RayleighSky.class.getDeclaredField("FIELDS"); fields.setAccessible(true);
-        Object rebuilding = ((java.util.Map<?, ?>) fields.get(null)).get(h.getLevel());
+        var levelIndex = (java.util.Map<?, ?>) fields.get(null);
+        Object rebuilding = levelIndex.get(h.getLevel());
         // Model the observed deadlock: the server owns the rebuild lock while lighting
         // must finish chunk initialization. Both worker notifications must return anyway.
-        synchronized (rebuilding) {
+        synchronized (levelIndex) { synchronized (rebuilding) {
             var block = java.util.concurrent.CompletableFuture.runAsync(() -> RayleighSky.changed(h.getLevel(), h.absolutePos(SAMPLE)));
             var chunk = java.util.concurrent.CompletableFuture.runAsync(() -> RayleighSky.chunkChanged(h.getLevel(), net.minecraft.world.level.ChunkPos.containing(h.absolutePos(SAMPLE))));
             java.util.concurrent.CompletableFuture.allOf(block, chunk).get(2, java.util.concurrent.TimeUnit.SECONDS);
-        }
+        } }
         h.assertTrue(sunlight(h, SAMPLE) == 15, "Worker notification broke rebuilt sunlight");
         h.succeed();
     }
@@ -54,6 +55,50 @@ public final class RayleighSunlightGameTests {
         h.assertTrue(RayleighSky.snapshot(level) == previous, "Distant query rebuilt the field");
         h.assertTrue(sunlight(h, SAMPLE) == 0, "Local query did not refresh the blocked sunlight");
         h.assertTrue(RayleighSky.snapshot(level) != previous, "Local change did not publish a new snapshot");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void changesFarAbovePanelDoNotInvalidateSunlight(GameTestHelper h) {
+        room(h, 6);
+        var level = h.getLevel();
+        BlockPos near = h.absolutePos(SAMPLE);
+        BlockPos high = near.atY(level.getMaxY());
+        h.assertTrue(high.getY() > near.getY() + 20, "Fixture too high for vertical range check");
+        h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
+        // Light workers of neighboring fixtures can dirty the shared field at any time.
+        // Check the decision itself, and compare snapshots only across non-rebuilding queries.
+        h.assertFalse(RayleighSky.dependsOn(level, high), "Distant vertical change invalidated sunlight");
+        filterLayer(h, Blocks.STONE.defaultBlockState());
+        RayleighSky.changed(level, near);
+        var dirty = RayleighSky.snapshot(level);
+        h.assertTrue(RayleighSky.light(level, high) == 0, "Distant vertical query sees panel light");
+        h.assertTrue(RayleighSky.snapshot(level) == dirty, "Distant vertical query rebuilt dirty sunlight");
+        h.assertTrue(sunlight(h, SAMPLE) == 0, "Nearby opacity change did not update sunlight");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void onlyBlocksReadBySunlightInvalidateIt(GameTestHelper h) throws Exception {
+        room(h, 6);
+        var level = h.getLevel();
+        BlockPos corner = new BlockPos(0, 3, 0), wall = new BlockPos(4, 3, 2);
+        h.assertTrue(sunlight(h, SAMPLE) == 15, "Missing sunlight fixture");
+        // Within the panel's chunk range and height, but no sunlit cell borders the sealed corner.
+        h.assertFalse(RayleighSky.dependsOn(level, h.absolutePos(corner)), "Unlit corner invalidates sunlight");
+        var fields = RayleighSky.class.getDeclaredField("FIELDS"); fields.setAccessible(true);
+        var field = ((java.util.Map<?, ?>) fields.get(null)).get(level);
+        var building = field.getClass().getDeclaredField("building"); building.setAccessible(true);
+        building.setBoolean(field, true);
+        try {
+            h.assertTrue(RayleighSky.dependsOn(level, h.absolutePos(corner)),
+                    "In-range notification was ignored during a rebuild of newly reachable cells");
+        } finally {
+            building.setBoolean(field, false);
+        }
+        h.assertTrue(RayleighSky.dependsOn(level, h.absolutePos(wall)), "Wall beside sunlight is ignored");
+        h.setBlock(wall, Blocks.AIR);
+        h.assertTrue(sunlight(h, wall) > 0, "Opening the wall beside sunlight left it dark");
         h.succeed();
     }
 
