@@ -48,13 +48,27 @@ with zipfile.ZipFile(path) as jar:
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
-    for kind, description in (("main", "common registration"), ("client", "client renderer registration")):
-        require(any(b"RuinAndroidRegistration" in jar.read(target.replace(".", "/") + ".class")
-                    for target in mod["entrypoints"][kind]),
-                f"Missing runtime ruin Android {description}")
+    entrypoints = {kind: [jar.read(target.replace(".", "/") + ".class") for target in mod["entrypoints"][kind]]
+                   for kind in ("main", "client")}
+    android = "io/github/genichimaruo/singulo/android/"
+    station_binder = android + "OwnedAndroidStationMenus"
+    station_entries = station_binder + "$Entries"
+    # The station and ruin Androids share one lazy common registry.
+    require(any(station_binder.encode() in data for data in entrypoints["main"])
+            and station_binder + ".class" in names and station_entries + ".class" in names
+            and station_entries.encode() in jar.read(station_binder + ".class"),
+            "Missing runtime Android station binding")
+    registry = jar.read(station_entries + ".class")
+    require((android + "RuinAndroidRegistration").encode() in registry and b"registered" in registry
+            and (android + "OwnedAndroidStationBlock").encode() in registry,
+            "Missing runtime ruin Android common registration through the station binder")
+    require(any(b"RuinAndroidRegistration" in data for data in entrypoints["client"]),
+            "Missing runtime ruin Android client renderer registration")
+    require(any(station_binder.encode() in data and b"OwnedAndroidStationScreen" in data
+                for data in entrypoints["client"]), "Missing runtime Android station client screen binding")
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
-                        for token in (b"OwnedAndroidStationMenus", b"OwnedAndroidStationBlock", b"ShieldPermitItem",
+                        for token in (b"ShieldPermitItem",
                                       b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"PressurePalette", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
