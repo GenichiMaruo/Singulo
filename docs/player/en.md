@@ -18,6 +18,7 @@ Superconductivity, particle accelerators, the Casimir effect and Hawking radiati
 - Put the Singulo JAR in `mods/`. Multiplayer needs the mod on both the client and server.
 - JEI is optional. Its integration shows machine recipes and multiblock construction information.
 - JEI’s + button transfers ingredients from your inventory. On a Precision Assembler it lays out one set of parts and supplies the separate catalyst slot. On other processing machines, Shift-click transfers as many sets as fit. Supply fluids and compressor mass separately.
+- Assembling controllers, machines and Mk2/Mk3 gear of stage 3 and above in the Precision Assembler takes 2,000 FE/t at stage 3, 20,000 FE/t at stage 4 and 100,000 FE/t at stage 5. A weaker supply only makes it slower; the energy per item stays the same. Frames, walls, panels and similar parts still take 100 FE/t.
 - Singulo supplies energy cables and Fluid Pipes for liquids and gases, so no other mod is needed. Compatible transport mods can provide item pipes.
 
 For building from source, see the [development instructions in the README](../../README.md#開発するには).
