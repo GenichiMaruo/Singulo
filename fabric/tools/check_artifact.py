@@ -191,9 +191,9 @@ with zipfile.ZipFile(path) as jar:
             require(asset_path in names and jar.read(asset_path) == (fabric_resources / asset_path).read_bytes(),
                     f"Changed camera asset: {asset_path}")
     for texture in ("panoramic_camera", "panoramic_camera_mount", "panoramic_camera_side"):
-        path = f"assets/singulo/textures/block/{texture}.png"
-        require(path in names and jar.read(path) == (fabric_resources / path).read_bytes(),
-                f"Changed panoramic camera texture: {path}")
+        texture_path = f"assets/singulo/textures/block/{texture}.png"
+        require(texture_path in names and jar.read(texture_path) == (fabric_resources / texture_path).read_bytes(),
+                f"Changed panoramic camera texture: {texture_path}")
     camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))
     for name in ("data/singulo/loot_table/sealed/tier_1.json",
                  "assets/singulo/models/block/sealed_container_1.json",
