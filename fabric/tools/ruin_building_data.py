@@ -14,3 +14,14 @@ RUIN_RECIPES = {
     *(f"data/singulo/recipe/crafting/{name}.json" for name in RUIN_BLOCKS),
     *(f"data/singulo/recipe/stonecutting/{name}.json" for name in RUIN_SHAPES),
 }
+
+# Shared lab furnishings and structural blocks, distinct from the old ruin
+# materials whose full blueprint recipes are already enabled.
+FACILITY_BLOCKS = (
+    "lab_panel", "lab_panel_lined", "lab_tiles", "control_cabinet", "coolant_cladding", "lab_frame",
+    "dial_panel", "mimic_panel", "annunciator_panel", "operator_desk", "operator_chair",
+    "paper_stack", "trash_bin", "server_rack", "facility_light", "emergency_light",
+    "lab_reactor_core", "power_conduit", "factory_conveyor",
+)
+FACILITY_RECIPES = {f"data/singulo/recipe/crafting/{name}.json"
+                    for name in ("facility_light", "emergency_light")}

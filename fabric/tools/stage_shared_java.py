@@ -137,3 +137,11 @@ for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item
     write(name, text)
 
 write("item/DecodedRecordItem.java", upstream("item/DecodedRecordItem.java"))
+
+
+# Loader-neutral original facility blocks: keep state, geometry and movement
+# behavior shared rather than maintaining divergent reimplementations.
+for name in ("ruin/lab/LabDecorBlock.java", "ruin/lab/LabFacingBlock.java",
+             "ruin/lab/LabPoweredBlock.java", "ruin/lab/InstrumentPanelBlock.java",
+             "ruin/FactoryConveyorBlock.java"):
+    write(name, upstream(name).replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable"))

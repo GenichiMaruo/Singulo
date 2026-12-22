@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
-from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES
 
 
 def require(condition, message):
@@ -95,7 +95,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 121 + len(ANDROID_PARTS)  # Includes the Android station assembly.
+    expected_base_recipes = 123 + len(ANDROID_PARTS)  # Includes the Android station assembly.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -307,7 +307,7 @@ with zipfile.ZipFile(path) as jar:
         *(f"item.singulo.{part}" for part in ("android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity")),
         "subtitles.singulo.security_drone.sputter", "subtitles.singulo.horizon_warden.bolt_hit",
         "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
-        *(f"block.singulo.{name}" for name in RUIN_BLOCKS),
+        *(f"block.singulo.{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS)),
         *(f"item.singulo.{name}" for name in RUIN_BLUEPRINTS), "item.singulo.blueprint.hint",
         "block.singulo.archive_terminal", "item.singulo.control_unit", "item.singulo.degraded_control_unit",
         "tooltip.singulo.uses", "tooltip.singulo.repairs", "tooltip.singulo.stage", "stage.singulo.1",
@@ -348,6 +348,10 @@ with zipfile.ZipFile(path) as jar:
                               ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
                 f"Missing or changed white panel labels: {locale}")
+        for facility in FACILITY_BLOCKS:
+            key = f"block.singulo.{facility}"
+            require(key in original and translated.get(key) == original[key],
+                    f"Missing or changed facility label: {locale}/{key}")
         for cartridge in ("empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge"):
             key = f"item.singulo.{cartridge}"
             require(key in original and translated.get(key) == original[key],
@@ -364,6 +368,16 @@ with zipfile.ZipFile(path) as jar:
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")
+    require(FACILITY_RECIPES <= recipes, "Missing original facility lighting recipes")
+    for facility in FACILITY_BLOCKS:
+        for pattern in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/item/{}.json",
+                        "data/singulo/loot_table/blocks/{}.json"):
+            asset = pattern.format(facility)
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or changed original facility resource: {asset}")
+    palette = "io/github/genichimaruo/singulo/fabric/LabFacilityPalette"
+    require(palette + ".class" in names and palette.encode() in jar.read(
+        "io/github/genichimaruo/singulo/fabric/RuinBuilding.class"), "Missing ordinary lab facility palette")
     for screen in ("ThermoelectricGeneratorScreen", "SmesScreen", "ProcessingMachineScreen", "FluidPumpScreen"):
         require(f"io/github/genichimaruo/singulo/client/{screen}.class" in names, f"Missing machine screen: {screen}")
     for entry in mod.get("jars", []):

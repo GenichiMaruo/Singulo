@@ -61,6 +61,7 @@ public final class RuinBuilding {
             tab.add(Registry.register(BuiltInRegistries.ITEM, BuiltInRegistries.BLOCK.getKey(block),
                     new BlockItem(block, new Item.Properties())));
         }
+        LabFacilityPalette.register(tab);
         for (String id : List.of("blueprint_ruin_panels", "blueprint_ruin_glass", "blueprint_pristine_ruin", "blueprint_lighting")) {
             tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id), new Blueprint()));
         }

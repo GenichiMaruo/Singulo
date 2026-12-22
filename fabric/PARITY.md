@@ -1703,3 +1703,24 @@ available through normal processing. The existing fluid-pipe fixture now
 crafts the copper-and-glass pipes first and uses their output in the original
 upgrade recipe. This enables acquisition of the second pipe tier, not the
 superfluid or horizon recipes and not an end-to-end Survival test.
+
+### Authored Research reward chain (fixture)
+The original Echo boss is actually defeated with accelerated player damage in
+the authored Research fixture; its two original core drops are picked up, one
+feeds the Stage-3 Laser Cooler board alongside 24,000 uses of Muon Catalyst
+produced from two real collector bundles. That exact integrated assembly and
+the separate guarded fragment-to-card chain passed both CI GameTest cycles
+(run 50969760353). This is not regular combat or natural Research worldgen;
+fixture-provided base parts, power and placed machines do not establish a full
+Survival route.
+
+### Shared lab facility palette
+The 19 original lab shells, furniture, instrumentation, powered blocks and
+conveyor register normally with their original resource IDs, state, light,
+geometry, harvest tags and unchanged loot. The two original lighting recipes
+use the already available lighting blueprint. The separate lab-building and
+furniture plans are not yet normally obtainable, so their recipes are not
+enabled here. LabPower restoration, desk monitor and terminal functionality,
+actual root-template placement, encounter controllers, model emissive parity
+and natural Sunken generation remain unverified or not implemented; no
+structure or encounter gates are removed. Runtime verification pending CI.

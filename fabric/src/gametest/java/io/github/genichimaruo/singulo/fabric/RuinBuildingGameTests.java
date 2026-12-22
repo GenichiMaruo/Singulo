@@ -1,6 +1,9 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import java.util.List;
+import io.github.genichimaruo.singulo.ruin.FactoryConveyorBlock;
+import io.github.genichimaruo.singulo.ruin.lab.InstrumentPanelBlock;
+import io.github.genichimaruo.singulo.ruin.lab.LabPoweredBlock;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -74,6 +77,20 @@ public final class RuinBuildingGameTests implements FabricGameTest {
                 && block("white_panel_wall") instanceof WallBlock
                 && block("white_panel_wall").defaultBlockState().is(BlockTags.WALLS),
                 "White panel shape or vanilla connection tag differs");
+        // Both original facility lighting recipes use the existing reusable lighting plan.
+        var lightingPlan = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("blueprint_lighting")));
+        lightingPlan.set(DataComponents.CUSTOM_NAME, Component.literal("Lighting plans"));
+        for (String name : List.of("facility_light", "emergency_light")) {
+            var top = new ItemStack(name.equals("facility_light") ? Items.REDSTONE : Items.RED_DYE);
+            var bottom = new ItemStack(name.equals("facility_light") ? Items.GLOWSTONE_DUST : Items.REDSTONE);
+            var grid = CraftingInput.of(3, 2, List.of(ceramic, top, ceramic, bottom, lightingPlan, bottom));
+            var lightRecipe2 = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+            var lights = lightRecipe2.value().assemble(grid, level.registryAccess());
+            h.assertTrue(lightRecipe2.id().equals(SinguloFabric.id("crafting/" + name))
+                    && lights.is(block(name).asItem()) && lights.getCount() == 4
+                    && ItemStack.matches(lightingPlan, lightRecipe2.value().getRemainingItems(grid).get(4)),
+                    "Original facility lighting craft or reusable blueprint differs: " + name);
+        }
         h.succeed();
     }
 
@@ -96,6 +113,46 @@ public final class RuinBuildingGameTests implements FabricGameTest {
                 "Joining two types of ruin glass should hide their shared face");
         h.assertTrue(BuiltInRegistries.STRUCTURE_TYPE.get(SinguloFabric.id("graded")) == RuinBuilding.GRADED,
                 "Original graded structure codec did not register");
+        var chair = block("operator_chair").defaultBlockState();
+        var pos = h.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        var level = h.getLevel();
+        h.assertTrue(chair.getShape(level, pos).bounds().maxY == 9.0 / 16.0
+                && block("operator_desk").defaultBlockState().getShape(level, pos).bounds().maxY == 14.0 / 16.0,
+                "Original lab furniture geometry differs");
+        var dial = block("dial_panel").defaultBlockState().setValue(InstrumentPanelBlock.CHANNEL, 2);
+        h.assertTrue(dial.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90)
+                .getValue(InstrumentPanelBlock.CHANNEL) == 2
+                && dial.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90)
+                .getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST,
+                "Instrument kind or orientation lost during authored rotation");
+        for (String name : List.of("facility_light", "emergency_light", "lab_reactor_core", "power_conduit", "server_rack")) {
+            var off = block(name).defaultBlockState();
+            int expectedOff = name.equals("emergency_light") ? 7 : name.equals("lab_reactor_core") ? 3 : 0;
+            int expectedOn = switch (name) {
+                case "facility_light", "lab_reactor_core" -> 15;
+                case "power_conduit" -> 10;
+                case "server_rack" -> 4;
+                default -> 0;
+            };
+            h.assertTrue(!off.getValue(LabPoweredBlock.POWERED) && off.getLightEmission() == expectedOff
+                    && off.setValue(LabPoweredBlock.POWERED, true).getLightEmission() == expectedOn,
+                    "Original facility powered/default light differences: " + name);
+        }
+        // The real conveyor uses the original capped tangent push only when running.
+        var conveyor = (FactoryConveyorBlock) block("factory_conveyor");
+        var moving = conveyor.defaultBlockState().setValue(FactoryConveyorBlock.FACING, Direction.EAST)
+                .setValue(FactoryConveyorBlock.RUNNING, true).setValue(FactoryConveyorBlock.WARN, true);
+        var cargo = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + .5, pos.getY() + 1,
+                pos.getZ() + .5, new ItemStack(Items.APPLE));
+        cargo.setDeltaMovement(new net.minecraft.world.phys.Vec3(0, .08, .03));
+        conveyor.stepOn(level, pos, moving, cargo);
+        conveyor.stepOn(level, pos, moving, cargo);
+        conveyor.stepOn(level, pos, moving, cargo);
+        var speed = cargo.getDeltaMovement();
+        h.assertTrue(Math.abs(speed.x - FactoryConveyorBlock.SPEED) < 1e-8
+                && speed.y == .08 && speed.z == .03, "Conveyor changed non-tangent motion or exceeded cap");
+        conveyor.stepOn(level, pos, moving.setValue(FactoryConveyorBlock.RUNNING, false), cargo);
+        h.assertTrue(cargo.getDeltaMovement().equals(speed), "Stopped conveyor applied motion");
         h.succeed();
     }
 

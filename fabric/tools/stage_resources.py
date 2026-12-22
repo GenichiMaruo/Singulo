@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
-from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES
 
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
@@ -18,7 +18,7 @@ cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_b
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall")
-blocks = (*white_panels, *machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS)
+blocks = (*white_panels, *machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -87,7 +87,7 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    if name in white_panels:
+    if name in (*white_panels, *FACILITY_BLOCKS):
         copy(path)
     else:
         write(path, state)
@@ -231,12 +231,12 @@ for name in white_panels:
 for name in ("white_panel_stairs", "white_panel_wall"):
     copy(data / "recipe/stonecutting" / f"{name}.json")
 
-for filename in sorted(RUIN_RECIPES):
+for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
     copy(Path(filename))
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks, *white_panels)}
+ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera", "android_station"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "motion_camera"]),

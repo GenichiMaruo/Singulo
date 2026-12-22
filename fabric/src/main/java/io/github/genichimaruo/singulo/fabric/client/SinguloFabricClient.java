@@ -68,6 +68,9 @@ public final class SinguloFabricClient implements ClientModInitializer {
                 SinguloFabric.SMES_CELL, SinguloFabric.SMES_MODULE, SinguloFabric.COPPER_WIRE,
                 SinguloFabric.SUPERCONDUCTING_CABLE, SinguloFabric.TOPOLOGICAL_WIRE, SinguloFabric.HORIZON_BUS,
                 SinguloFabric.COVER_FRAME, SinguloFabric.KILN, SinguloFabric.COMPRESSOR, SinguloFabric.FLUID_PUMP);
+        // The original rack powered model declares minecraft:cutout (NeoForge model metadata).
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(SinguloFabric.id("server_rack")));
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), RuinBuilding.translucentBlocks());
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), io.github.genichimaruo.singulo.fabric.CoolingTower.GLASS, io.github.genichimaruo.singulo.fabric.CoolingTower.GRATE);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FLUID_PIPE,
