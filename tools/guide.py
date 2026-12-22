@@ -75,7 +75,7 @@ CHAPTERS = [
          '・焚き火＋青氷: 約56 FE/t\n'
          '・焚き火＋氷塊: 約55 FE/t\n'
          '溶岩は熱すぎて、青氷でも約40秒で氷塊に変わり、さらに溶けていきます。焚き火に雪・氷を合わせると、1分足らずで溶けます。\n'
-         '段階2の液体窒素は定格運転で100 mBに約25,000 FE。高さ7の塔なら定格は約1,786 FE/t。供給率50%では速度は約42%です。最初は発電機2〜4台で装置を交互に使い、塔の稼働前に蓄電しておくと効率よく作れます。',
+         '段階2の液体窒素は定格運転で100 mBに約25,000 FE。高さ7の塔なら定格は約1,786 FE/t。供給率50%なら速度も50%で、必要な電力量は変わりません。最初は発電機2〜4台で装置を交互に使い、足りなければ増やしましょう。',
          'Pairs that last',
          'Pairs whose cold block never melts (output of one generator):\n'
          '- Campfire + water source: 20 FE/t (Overworld)\n'
@@ -84,7 +84,7 @@ CHAPTERS = [
          '- Campfire + blue ice: about 56 FE/t\n'
          '- Campfire + packed ice: about 55 FE/t\n'
          'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\n'
-         'At full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at about 42% of full speed. Start with 2–4 generators, run one machine at a time and charge the buffer before starting the tower.'),
+         'At full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at half speed and uses the same total energy. Start with 2–4 generators, run one machine at a time and add generators when you need more speed.'),
         ('machines', '段階1の装置',
          '焼成炉は焼く加工、圧縮機は板材の加工に使います。まず一回分だけ材料を入れ、電力と出力欄を確かめましょう。\n'
          '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。\n'
@@ -174,16 +174,16 @@ CHAPTERS = [
          'Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\n'
          'Attach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.'),
         ('time', '時間結晶とエキゾチック物質',
-         '時間結晶触媒は既定で寿命45分。電力が少なくても新品の寿命で完成します。等速時、定格の30 kFE/tで8分、24 kFE/tで約11分11秒、15 kFE/tで約22分38秒かかります。\n'
-         '育成速度は供給率の1.5乗です。24 kFE/tなら供給率80%、育成速度は約71.6%、電力効率は約89.4%です。\n'
+         '時間結晶触媒は既定で寿命45分。電力が少なくても新品の寿命で完成します。等速時、定格の30 kFE/tで8分、24 kFE/tで10分、15 kFE/tで16分かかります。\n'
+         '育成速度は供給率に比例します。電力を絞っても、完成までに使う電力量は変わりません。\n'
          '設備（炉心制御装置・特異点封入台・シールド発生塔コアなど）には、時間結晶を精密組立台で「時間結晶モジュール」に加工して使います。'
          '触媒枠の時間結晶から新品の寿命の2/3（既定の設定で30分）を切り出してモジュール4個にし、残り（既定で15分）の触媒はエキゾチック物質の加工やコアの材料に使えます。'
          '装填分の寿命が足りなければ同じ触媒を予備に入れて補えます。寿命の設定やプリセットを変えると、切り出す量も比例して変わります。'
          '設備用と運転用の取り合いになるので、育成槽は2台あると楽です。\n'
          'C空洞（5×5×5 の真空容器、天面と底面の内側が鏡面）は、時間結晶触媒を使ってエキゾチック物質とアクシオン凝縮体を作ります。',
          'Time crystals and exotic matter',
-         'A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, about 11 min 11 s at 24 kFE/t and about 22 min 38 s at 15 kFE/t.\n'
-         'Growth speed is the power fraction raised to 1.5. At 24 kFE/t (80% of rated power), growth speed is about 71.6% and energy efficiency is about 89.4%.\n'
+         'A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, 10 minutes at 24 kFE/t and 16 minutes at 15 kFE/t.\n'
+         'Growth speed is proportional to the power supplied. Reduced power does not change the total energy each crystal needs.\n'
          'Equipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts '
          'two thirds of a fresh crystal\'s life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) '
          'stays usable for exotic matter or as a core ingredient. If the loaded crystal falls short, add another of the same kind to the reserve. Lifetime '
@@ -286,13 +286,13 @@ CHAPTERS = [
         ('cables', 'ケーブル',
          '発電機と装置を銅導線でつなぎます。同じ線を通る装置は、その線が1 tickに運べる電力を分け合います。\n'
          '加工が遅いときは、電源から順に細い区間がないか見てみましょう。供給率は、蓄えも含めて実際に使えた電力を定格で割った値です。\n'
-         '焼成炉や精密組立台は供給率に比例して進みます。冷却塔・触媒反応器・量子もつれ合成器・残響共鳴器・縮退圧縮炉は供給率の1.25乗で進みます。\n'
-         '粒子加速器・レーザー冷却器・時間結晶育成槽・C空洞・特異点封入台は1.5乗です。電力効率は処理速度÷供給率で、低いほど完成までに多くの電力を使います。',
+         '加工装置の速さは供給率に比例します。電力が半分なら時間は2倍ですが、完成までに使う電力量は同じです。\n'
+         '降着ジェット鍛造炉、創世炉の安定化、探査機の出撃は供給率の1.5乗で進みます。電力が足りないと時間が余計に延び、完了までに使う電力量も増えます。',
          'Cables',
          'Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\n'
          'If processing is slow, trace the line from the source for bottlenecks. Divide actual draw, including stored energy, by rated draw to get the power fraction.\n'
-         'The Kiln and Precision Assembler run in proportion to this fraction. The Cooling Tower, Catalytic Reactor, Entanglement Synthesizer, Echo Resonator and Degenerate Compactor use the fraction raised to 1.25.\n'
-         'The Particle Accelerator, Laser Cooler, Time Crystal Incubator, C-Cavity and Singularity Encapsulator use an exponent of 1.5. Divide processing speed by the power fraction to get efficiency. Lower efficiency means more energy per batch.'),
+         'Processing machines run in proportion to this fraction. At half power, a batch takes twice as long but uses the same total energy.\n'
+         'The Accretion Jet Forge, Genesis Engine stabilization and probe missions run at the fraction raised to 1.5. Short of power, they slow down more sharply and use more energy in total.'),
         ('sides', '面ごとの設定',
          '装置の「面」で、送る面を出力、受ける面を入力にします。カーソルを合わせると、その面の隣にあるブロックが分かります。\n'
          '隣へ自動で送りたいときは、出力面と装置全体の自動排出を両方オンにします。電解槽は気体ごとに出す面を選べます。',
@@ -690,9 +690,9 @@ CHAPTERS = [
 # バランス調整後の増設・蓄電・自動回収の手順。
 CHAPTERS.append(('factory_expansion', 'singulo:smes_module', '工場の増設', 'Factory Expansion', [
     ('probes', '探査機が待機しているとき',
-     '探査機は登録した訪問先を順番に回ります。前回の訪問から時間がたっているか、回収物の出力欄に空きがあるかを確認してください。待機中は電力も触媒も使いません。出撃中の速度は供給率の1.5乗に比例します。必要電力の半分で飛ばすと、速度は約35%まで落ちます。',
+     '探査機は登録した訪問先を順番に回ります。前回の訪問から時間がたっているか、回収物の出力欄に空きがあるかを確認してください。待機中は電力も触媒も使いません。出撃中の速度は供給率の1.5乗に比例します。必要電力の半分で飛ばすと、速度は約35%まで落ちます。触媒の減りも同じ割合で遅くなりますが、供給率が80%を割ると出撃1回に使う量が増え、40%以下では通常の1.5倍です。',
      'When a probe is idle',
-     'Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%.'),
+     'Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%. Catalyst wear slows by the same amount, but below 80% power each mission uses more catalyst, up to ×1.5 at 40% or less.'),
 ]))
 
 for _chapter in CHAPTERS:

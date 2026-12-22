@@ -73,6 +73,14 @@ def at_constant_power(work_ticks, rated, supplied):
     return 1 + math.isqrt((n - 1) // paid ** 3), 1 + math.isqrt((n - 1) // paid)
 
 
+def crystal_at(supplied):
+    """加工機は供給率に比例して進む。時間結晶1回の所要tickと総FE。"""
+    work = CRYSTAL["time"] * CRYSTAL["energy"]
+    if supplied <= 0:
+        raise ValueError("進行中の工程には正の供給量が必要です")
+    return -(-work // min(CRYSTAL["energy"], supplied)), work
+
+
 def pellet_fe(spin):
     """PenroseReactorBlockEntity.efficiency と正の Math.round。"""
     a = min(1.0, max(0.0, spin))
@@ -151,7 +159,7 @@ def forge(batch):
 def main():
     print("時間結晶の定常運転　消費 FE/t / 所要 tick / 総 FE")
     for supplied in (30_000, 27_000, 24_000, 23_999, 15_000):
-        ticks, total = at_constant_power(CRYSTAL["time"], CRYSTAL["energy"], supplied)
+        ticks, total = crystal_at(supplied)
         print(f"{supplied:,} / {ticks:,} / {total:,}")
     for supplied in (int(DEFAULT["topologicalCableRate"]), RC.upkeep - 1, RC.upkeep):
         ticks, total = at_constant_power(int(GENESIS["STABILIZE_TICKS"]), RC.upkeep, supplied)

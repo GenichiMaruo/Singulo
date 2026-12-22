@@ -66,17 +66,6 @@ public enum MachineType {
         return id;
     }
 
-    /** 定格に対する実消費の割合を何乗すると、加工の速さになるか。 */
-    public double powerExponent() {
-        return switch (this) {
-            case KILN, COMPRESSOR, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, PELTIER_COOLER -> 1.0;
-            case CATALYTIC_REACTOR, CRYOGENIC_COOLING_TOWER, ENTANGLEMENT_SYNTHESIZER,
-                    ECHO_RESONATOR, DEGENERATE_COMPACTOR -> 1.25;
-            case PARTICLE_ACCELERATOR, LASER_COOLER, CASIMIR_CAVITY, TIME_CRYSTAL_INCUBATOR,
-                    SINGULARITY_ENCAPSULATOR -> 1.5;
-        };
-    }
-
     public int stage() {
         return stage;
     }

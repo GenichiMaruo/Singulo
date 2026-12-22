@@ -196,7 +196,7 @@ public abstract class CatalystDeviceBlockEntity extends BlockEntity implements M
     /** 触媒が新品のときの必要電力（FE/t）。発電機は 0。 */
     protected abstract int baseUsage(ItemStack catalyst);
 
-    /** 進捗を持つ装置だけが給電量に応じて減速する。シールド等の有効範囲は変えない。 */
+    /** 進捗を持つ装置だけが給電量に応じて減速し、触媒も同じ割合でゆっくり減る。シールド等の有効範囲は変えない。 */
     protected double speedAtSupply(double suppliedFraction) {
         return 1;
     }
@@ -305,8 +305,10 @@ public abstract class CatalystDeviceBlockEntity extends BlockEntity implements M
                 double factor = CatalystHelper.underpowerFactor(supplied);
                 status = factor > 1 ? Status.UNDERPOWERED : Status.RUNNING;
                 // 時間の場の中では触媒の減りも変わる（膨張なら半分、加速なら2倍）
-                double consumption = effect.consumption() * factor * TimeFields.wear(level, pos);
-                double speed = effect.speed() * speedAtSupply(supplied);
+                // 遅くなった分は減りも遅くする。仕事1回分の追加の消耗は factor だけになる
+                double pace = speedAtSupply(supplied);
+                double consumption = effect.consumption() * factor * pace * TimeFields.wear(level, pos);
+                double speed = effect.speed() * pace;
                 if (speed != effect.speed() || consumption != effect.consumption()) {
                     effect = new CatalystHelper.Effect(true, speed, consumption);
                 }

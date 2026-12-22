@@ -63,7 +63,7 @@ public final class BalanceRevisionGameTests {
             var saved = probe.saveWithoutMetadata(registry);
             var sync = probe.syncData();
             double speed = Math.pow(paid / 2_000.0, 1.5);
-            double wear = paid == 0 ? 0 : Math.clamp(2.0 - paid / 1_600.0, 1, 1.5);
+            double wear = paid == 0 ? 0 : speed * Math.clamp(2.0 - paid / 1_600.0, 1, 1.5);
             int seconds = paid == 0 ? 0 : (int) Math.ceil((ProbeStationBlockEntity.MISSION_TICKS - speed) / (20 * speed));
             double used = life - UsesHelper.remaining(probe.catalyst()) + saved.getDouble("wear");
             h.assertTrue(probe.energy().getEnergyStored() == 0 && sync.getInt(CatalystDeviceBlockEntity.D_USAGE) == paid,
@@ -79,6 +79,35 @@ public final class BalanceRevisionGameTests {
         h.succeed();
     }
 
+    /** 電力を絞った探査機は遅くなるが、出撃1回で減る触媒は通常の1.5倍を超えない。 */
+    @GameTest(template = "empty")
+    public static void probeMissionWearStaysBoundedAtLowPower(GameTestHelper h) {
+        var probe = readyProbe(h, "time_crystal_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var fresh = probe.saveWithoutMetadata(registry);
+        int life = UsesHelper.remaining(probe.catalyst());
+        for (int paid : new int[]{600, 1_000, 1_600}) {
+            probe.loadWithComponents(fresh, registry);
+            int limit = (int) Math.ceil(ProbeStationBlockEntity.MISSION_TICKS / Math.pow(paid / 4_000.0, 1.5));
+            int ticks = 0;
+            boolean away = false;
+            boolean returned = false;
+            while (!returned && ticks++ < limit) {
+                probe.energy().setEnergy(paid);
+                tick(h, probe);
+                boolean flying = probe.syncData().getInt(CatalystDeviceBlockEntity.D_VALUE) > 0;
+                returned = away && !flying;
+                away = flying;
+            }
+            h.assertTrue(returned, "The probe never returned at " + paid);
+            int used = life - UsesHelper.remaining(probe.catalyst());
+            h.assertTrue(used >= ProbeStationBlockEntity.MISSION_TICKS - 1
+                            && used <= ProbeStationBlockEntity.MISSION_TICKS * 1.5 + 1,
+                    "A mission at " + paid + " FE/t used " + used + " ticks of catalyst");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void probeKeepsPaidFractionUntilReturn(GameTestHelper h) {
         var probe = readyProbe(h, "bose_condensate_catalyst");
@@ -86,12 +115,12 @@ public final class BalanceRevisionGameTests {
         var saved = probe.saveWithoutMetadata(registry);
         saved.putDouble("progress", ProbeStationBlockEntity.MISSION_TICKS - 1);
         probe.loadWithComponents(saved, registry);
-        // 1段下の触媒で半速、1/4給電でさらに1/8。消耗は2倍 × 1.5倍。
+        // 1段下の触媒で半速、1/4給電でさらに1/8。消耗は2倍 × 1.5倍 × 1/8。
         probe.energy().setEnergy(500);
         tick(h, probe);
         var mid = probe.saveWithoutMetadata(registry);
         double expected = ProbeStationBlockEntity.MISSION_TICKS - 1 + 1.0 / 16;
-        h.assertTrue(mid.getDouble("progress") == expected && probe.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 300,
+        h.assertTrue(mid.getDouble("progress") == expected && probe.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 38,
                 "Tier and power multipliers did not stack");
         var restored = station(h, 5);
         restored.loadWithComponents(mid, registry);

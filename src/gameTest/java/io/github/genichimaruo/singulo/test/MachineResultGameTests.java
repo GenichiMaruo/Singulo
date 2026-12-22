@@ -75,15 +75,16 @@ public final class MachineResultGameTests {
         reactor.items().setStackInSlot(0, new ItemStack(Items.SAND, 2));
         reactor.automationFluids().fill(new FluidStack(Fluids.WATER, 250), FluidAction.EXECUTE);
         int out = reactor.type().outputSlot();
-        double duration = 200 / Math.pow(0.5, 1.25);
+        // 定格200 FE/tの60%。速度も60%で、合計は定格と同じ40,000 FE。
+        double duration = 200 / 0.6;
         for (int i = 1; i <= Math.ceil(duration); i++) {
-            reactor.energy().setEnergy(100);
+            reactor.energy().setEnergy(120);
             tick(h, reactor);
             if (i < duration) h.assertTrue(reactor.items().getStackInSlot(out).isEmpty()
                     && reactor.energy().getEnergyStored() == 0, "Unexpected result or power use at tick " + i);
         }
         h.assertTrue(reactor.items().getStackInSlot(out).is(Items.QUARTZ)
-                && reactor.energy().getEnergyStored() == 100 * (int) Math.ceil(duration) - (int) Math.ceil(100 * duration),
+                && reactor.energy().getEnergyStored() == 120 * 334 - 40_000,
                 "The reactor must charge only the used fraction of the last tick");
         h.succeed();
     }
@@ -279,10 +280,10 @@ public final class MachineResultGameTests {
     public static void incubatorStacksFreshCrystalsAfterPartialPowerAndReload(GameTestHelper h) {
         var machine = legacyGrowth(h, 2, stack("time_crystal_catalyst", 1));
         int growth = ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.get();
-        // 1/4給電なら速度は1/8。最初の3/8を保存し、残る5/8と合わせてちょうど1 tick進む。
+        // 1/8給電なら速度も1/8。最初の3/8を保存し、残る5/8と合わせてちょうど1 tick進む。
         for (int i = 0; i < 8; i++) {
             if (i == 3) machine = reload(h, machine, 3);
-            machine.energy().setEnergy(7_500);
+            machine.energy().setEnergy(3_750);
             tick(h, machine);
             h.assertTrue(machine.energy().getEnergyStored() == 0, "Partial growth did not spend the supplied energy");
             h.assertValueEqual(machine.syncData().getInt(MachineBlockEntity.D_PROGRESS), growth - 2 + (i + 1) / 8,

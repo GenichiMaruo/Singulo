@@ -225,21 +225,21 @@ public final class Stage4GameTests {
     public static void incubatorPreservesFractionAcrossPowerOffAndReload(GameTestHelper h) {
         MachineBlockEntity m = growingCrystal(h, 2);
         growthTick(h, m, 7_500);
-        checkGrowthDisplay(h, m, 7_500, 0.125, 0.125, 54_000);
+        checkGrowthDisplay(h, m, 7_500, 0.25, 0.25, 54_000);
         m.togglePower();
         growthTick(h, m, 30_000);
         h.assertValueEqual(m.status(), MachineBlockEntity.Status.OFF, "手動停止");
         h.assertValueEqual(m.energy().getEnergyStored(), 30_000, "停止中に電力を使った");
-        checkGrowthDisplay(h, m, 0, 0, 0.125, 54_000);
+        checkGrowthDisplay(h, m, 0, 0, 0.25, 54_000);
         var registries = h.getLevel().registryAccess();
         m.loadWithComponents(m.saveWithoutMetadata(registries), registries);
         h.assertTrue(!m.enabled(), "再読み込みで電源が入った");
         m.togglePower();
         growthTick(h, m, 0);
         h.assertValueEqual(m.status(), MachineBlockEntity.Status.NO_POWER, "無給電で停止しない");
-        checkGrowthDisplay(h, m, 0, 0, 0.125, 54_000);
-        for (int i = 0; i < 7; i++) growthTick(h, m, 7_500);
-        checkGrowthDisplay(h, m, 7_500, 0.125, 1, 54_000);
+        checkGrowthDisplay(h, m, 0, 0, 0.25, 54_000);
+        for (int i = 0; i < 3; i++) growthTick(h, m, 7_500);
+        checkGrowthDisplay(h, m, 7_500, 0.25, 1, 54_000);
         h.succeed();
     }
 
@@ -250,13 +250,13 @@ public final class Stage4GameTests {
         TimeFields.set(h.getLevel(), owner, m.getBlockPos(), 1, true);
         try {
             growthTick(h, m, 7_500);
-            checkGrowthDisplay(h, m, 7_500, 0.125, 0.125, 54_000);
+            checkGrowthDisplay(h, m, 7_500, 0.25, 0.25, 54_000);
             growthTick(h, m, 30_000);
-            checkGrowthDisplay(h, m, 30_000, 1, 1.125, 54_000);
+            checkGrowthDisplay(h, m, 30_000, 1, 1.25, 54_000);
             growthTick(h, m, 37_500);
-            checkGrowthDisplay(h, m, 37_500, 1.125, 2.25, 54_000);
+            checkGrowthDisplay(h, m, 37_500, 1.25, 2.5, 54_000);
             growthTick(h, m, 61_000);
-            checkGrowthDisplay(h, m, 60_000, 2, 4.25, 54_000);
+            checkGrowthDisplay(h, m, 60_000, 2, 4.5, 54_000);
             h.assertValueEqual(m.energy().getEnergyStored(), 1_000, "加速の上限を超えて電力を使った");
         } finally {
             TimeFields.remove(h.getLevel(), owner);
@@ -269,8 +269,7 @@ public final class Stage4GameTests {
         int x = 1;
         for (int power : new int[]{30_000, 24_000, 23_999}) {
             MachineBlockEntity m = growingCrystal(h, x++);
-            int duration = switch (power) { case 30_000 -> 9_600; case 24_000 -> 13_417; default -> 13_418; };
-            int expected = switch (power) { case 30_000 -> 288_000_000; case 24_000 -> 321_993_789; default -> 322_000_498; };
+            int duration = switch (power) { case 30_000 -> 9_600; case 24_000 -> 12_000; default -> 12_001; };
             for (int i = 1; i < duration; i++) growthTick(h, m, power);
             int output = m.type().outputSlot();
             h.assertTrue(m.items().getStackInSlot(output).isEmpty(), "育成が早く終わった " + power);
@@ -278,7 +277,31 @@ public final class Stage4GameTests {
             ItemStack out = m.items().getStackInSlot(output);
             h.assertTrue(out.is(item("time_crystal_catalyst")), "時間結晶触媒が育たない " + power);
             h.assertValueEqual(UsesHelper.remaining(out), 54_000, "電力不足で完成品の寿命が変わった");
-            h.assertValueEqual(power * duration - m.energy().getEnergyStored(), expected, "最終tickの消費 " + power);
+            h.assertValueEqual(power * duration - m.energy().getEnergyStored(), 288_000_000, "育成1回の消費 " + power);
+        }
+        h.succeed();
+    }
+
+    /** 給電を絞っても途中で止めても、育成1回の電力量は定格で育てたときと同じ。 */
+    @GameTest(template = EMPTY)
+    public static void incubatorUsesTheSameEnergyAtAnySupply(GameTestHelper h) {
+        // {最初の200 tick, 次の200 tick, その後} の給電と、完成までのtick数
+        int[][] cases = {{27_000, 27_000, 27_000, 10_667}, {15_000, 15_000, 15_000, 19_200},
+                {30_000, 0, 30_000, 9_800}, {23_999, 0, 24_000, 12_201}};
+        int x = 1;
+        for (int[] c : cases) {
+            MachineBlockEntity m = growingCrystal(h, x++);
+            int output = m.type().outputSlot();
+            long used = 0;
+            int ticks = 0;
+            while (m.items().getStackInSlot(output).isEmpty() && ticks < c[3] + 10) {
+                int power = c[Math.min(ticks / 200, 2)];
+                growthTick(h, m, power);
+                used += power - m.energy().getEnergyStored();
+                ticks++;
+            }
+            h.assertValueEqual(ticks, c[3], "完成までのtick数 " + c[0] + "→" + c[1] + "→" + c[2]);
+            h.assertValueEqual(used, 288_000_000L, "育成1回の消費 " + c[0] + "→" + c[1] + "→" + c[2]);
         }
         h.succeed();
     }
@@ -293,7 +316,7 @@ public final class Stage4GameTests {
         int rated = m.syncData().getInt(MachineBlockEntity.D_USAGE);
         h.assertTrue(rated > 1, "銅の加工を検出できなかった");
         growthTick(h, m, 1);
-        double speed = Math.pow(1.0 / rated, 1.5);
+        double speed = 1.0 / rated;
         checkGrowthDisplay(h, m, 1, speed, speed, 0);
         h.assertTrue(m.items().getStackInSlot(0).is(Items.COPPER_BLOCK), "完了前に銅ブロックを消費した");
         h.succeed();

@@ -8,11 +8,14 @@ import rc_power_balance as power
 
 class PowerBalanceTests(unittest.TestCase):
     def test_crystal_one_fe_steps(self):
-        rated, work = power.CRYSTAL["energy"], power.CRYSTAL["time"]
+        self.assertEqual(power.crystal_at(23_999), (12_001, 288_000_000))
+        self.assertEqual(power.crystal_at(24_000), (12_000, 288_000_000))
+        self.assertEqual(power.crystal_at(15_000), (19_200, 288_000_000))
+        self.assertEqual(power.crystal_at(power.CRYSTAL["energy"] + 1), (9_600, 288_000_000))
+
+    def test_reduced_power_curve_is_monotonic(self):
+        rated, work = 30_000, 9_600
         curve = power.at_constant_power
-        self.assertEqual(curve(work, rated, 23_999), (13_418, 322_000_498))
-        self.assertEqual(curve(work, rated, 24_000), (13_417, 321_993_789))
-        self.assertEqual(curve(work, rated, rated + 1), (9_600, 288_000_000))
         previous = curve(work, rated, 1)
         for supply in range(2, rated + 1):
             ticks, energy = curve(work, rated, supply)

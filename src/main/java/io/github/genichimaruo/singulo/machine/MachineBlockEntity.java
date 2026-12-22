@@ -723,8 +723,8 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     /**
-     * 加速中は全額を払える分から進める。最後の不足分だけ効率曲線に通すので、
-     * 加速器を置く前と同じ給電でも遅くならず、1 tick分の電力で2回進むこともない。
+     * 払えた電力に比例して進める。電力が足りなくても、1回分の合計は定格で動かしたときと同じ。
+     * 加速中は全額を払える分から進めるので、1 tick分の電力で2回進むこともない。
      */
     private void advance(int steps) {
         if (usage <= 0) {
@@ -742,7 +742,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             work -= workFraction;
         } else if (full < steps && available > cost) {
             int partial = available - cost;
-            double speed = PowerCurve.speed((double) partial / usage, type.powerExponent());
+            double speed = (double) partial / usage;
             double left = remaining - full - workFraction;
             if (speed >= left) {
                 cost += PowerCurve.finalCost(partial, left / speed);
