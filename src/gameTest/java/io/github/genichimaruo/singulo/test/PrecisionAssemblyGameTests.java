@@ -245,8 +245,11 @@ public final class PrecisionAssemblyGameTests {
         loadBoard(machine, board);
         tick(h, machine, 2);
         h.assertTrue(machine.report().progress() == 0 && machine.items().getStackInSlot(TYPE.outputSlot()).isEmpty(), "Unpowered assembly advanced");
-        machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
-        tick(h, machine, recipe.time());
+        // 段階5の組み立ては毎tick蓄電容量と同じだけ使うので、給電を続ける。
+        for (int i = 0; i < recipe.time(); i++) {
+            machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
+            tick(h, machine, 1);
+        }
         assertProduct(h, machine, recipe);
         h.succeed();
     }
