@@ -41,6 +41,16 @@ public final class FluidPipeGameTests implements FabricGameTest {
         h.assertTrue(result.id().equals(SinguloFabric.id("crafting/fluid_pipe"))
                         && output.is(SinguloFabric.FLUID_PIPE.asItem()) && output.getCount() == 16,
                 "Original copper and glass recipe should make sixteen pipes");
+        var steel = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_plate")));
+        var ceramic = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("white_ceramic_composite")));
+        var jacketGrid = CraftingInput.of(3, 3,
+                List.of(steel, ceramic, steel, output.copyWithCount(1), output.copyWithCount(1),
+                        output.copyWithCount(1), steel, ceramic, steel));
+        var jacket = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, jacketGrid, level).orElseThrow();
+        var jacketOutput = jacket.value().assemble(jacketGrid, level.registryAccess());
+        h.assertTrue(jacket.id().equals(SinguloFabric.id("crafting/vacuum_jacketed_pipe"))
+                        && jacketOutput.is(SinguloFabric.VACUUM_JACKETED_PIPE.asItem()) && jacketOutput.getCount() == 3,
+                "Three normally crafted pipes, steel plates and ceramic should yield three vacuum-jacketed pipes");
         h.assertTrue(SinguloFabric.FLUID_PIPE.rateMb() == 2_000 && SinguloFabric.VACUUM_JACKETED_PIPE.rateMb() == 32_000
                         && SinguloFabric.SUPERFLUID_CONDUIT.rateMb() == 512_000 && SinguloFabric.HORIZON_DUCT.rateMb() == Long.MAX_VALUE,
                 "Default pipe tier capacities changed");

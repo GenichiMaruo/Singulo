@@ -1689,3 +1689,13 @@ Regression fixtures cover an outlet reopening, an aborted pull, a round-trip
 through block-entity NBT and insufficient power. This does not generally
 migrate cross-loader world saves, the original pending-fluid buffer or custom
 bucket handlers; a saved Forge/NeoForge world has not been opened as Fabric.
+
+
+### Vacuum-jacketed pipes in the ordinary profile
+
+The original shaped recipe upgrades three ordinary pipes into three
+vacuum-jacketed pipes using steel plates and white ceramic composite, both
+available through normal processing. The existing fluid-pipe fixture now
+crafts the copper-and-glass pipes first and uses their output in the original
+upgrade recipe. This enables acquisition of the second pipe tier, not the
+superfluid or horizon recipes and not an end-to-end Survival test.

@@ -113,6 +113,9 @@ with zipfile.ZipFile(path) as jar:
             and any(b"Fulgurite" in jar.read(target.replace(".", "/") + ".class")
                     for target in mod["entrypoints"]["main"]),
             "Normal Fabric initialization or original Fulgurite harvest data is missing")
+    vacuum_recipe = "data/singulo/recipe/crafting/vacuum_jacketed_pipe.json"
+    require(vacuum_recipe in names and jar.read(vacuum_recipe) == (upstream / vacuum_recipe).read_bytes(),
+            "The original vacuum-jacketed pipe crafting recipe is missing or modified")
     smes_recipe = "data/singulo/recipe/crafting/smes_cell.json"
     require(smes_recipe in names and jar.read(smes_recipe) == (upstream / smes_recipe).read_bytes(),
             "The original SMES Cell crafting recipe is missing or modified")
