@@ -227,7 +227,7 @@ public final class SinguloFabric implements ModInitializer {
         FacilityEntities.register(items);
         DockMaterials.register(items);
         RuinAndroidMemories.register();
-        io.github.genichimaruo.singulo.android.RuinAndroidRegistration.registered();
+        items.add(io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.block().asItem());
         AndroidParts.register(items);
         MeteorMaterials.registerItems(items);
         io.github.genichimaruo.singulo.nature.Fulgurite.register(items);

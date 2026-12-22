@@ -83,8 +83,8 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         fabricatorType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, fabricatorId,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
                         .create(FixtureFabricator::new, fabricatorBlock).build());
-        stationMenu = OwnedAndroidStationMenus.register();
-        realStation = OwnedAndroidStationBlock.register(variants, stationMenu);
+        stationMenu = OwnedAndroidStationMenus.menu();
+        realStation = OwnedAndroidStationMenus.block();
         permitItem = io.github.genichimaruo.singulo.item.ShieldPermitItem.registerIsolated();
         var stationId = ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "owned_station_fixture");
         stationBlock = Registry.register(BuiltInRegistries.BLOCK, stationId,

@@ -106,21 +106,36 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
         board.setItem(14, item("superconducting_coil", 1));
         board.setItem(16, item("superconducting_coil", 1));
         payExactAndroidAssembly(h, pos, machine, "android_production_upgrade", 8);
+        board.setItem(machine.outputSlot(), ItemStack.EMPTY);
+        for (int slot : new int[]{4, 6}) board.setItem(slot, new ItemStack(Items.GLASS));
+        for (int slot : new int[]{5, 15}) board.setItem(slot, item("basic_circuit", 1));
+        for (int slot : new int[]{9, 11}) board.setItem(slot, item("superconducting_coil", 1));
+        for (int slot : new int[]{14, 16}) board.setItem(slot, item("ceramic_substrate", 1));
+        board.setItem(10, item("basic_frame", 1));
+        payExactAndroidAssembly(h, pos, machine, "android_station", 9, 200);
+        h.assertTrue(board.getItem(machine.outputSlot()).getItem() instanceof net.minecraft.world.item.BlockItem placed
+                        && placed.getBlock() == io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.block(),
+                "Original stage-two recipe did not produce the functional runtime station");
         h.succeed();
     }
 
     private static void payExactAndroidAssembly(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
                                                  String expected, int count) {
+        payExactAndroidAssembly(h, pos, machine, expected, count, 160);
+    }
+
+    private static void payExactAndroidAssembly(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
+                                                 String expected, int count, int ticks) {
         var board = machine.inventory();
         int output = machine.outputSlot();
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(machine.energy().insert(16_000, tx) == 16_000, "Wrong initial FE");
+            h.assertTrue(machine.energy().insert(100L * ticks, tx) == 100L * ticks, "Wrong initial FE");
             tx.commit();
         }
-        for (int i = 0; i < 159; i++) tick(h, pos, machine);
+        for (int i = 0; i < ticks - 1; i++) tick(h, pos, machine);
         int inputCount = 0;
         for (int slot = 0; slot < output; slot++) inputCount += board.getItem(slot).getCount();
-        h.assertTrue(machine.progress() == 159 && machine.energy().getAmount() == 100 && board.getItem(output).isEmpty()
+        h.assertTrue(machine.progress() == ticks - 1 && machine.energy().getAmount() == 100 && board.getItem(output).isEmpty()
                 && inputCount == count, "Original Android job completed early or consumed parts before completion: " + expected);
         tick(h, pos, machine);
         for (int slot = 0; slot < output; slot++) {

@@ -55,6 +55,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         ColorProviderRegistry.ITEM.register(FluidCanister::tint, SinguloFabric.FLUID_CANISTER);
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
+        registerOwnedStationScreen(io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.menu());
         MenuScreens.register(SinguloFabric.FLUID_PUMP_MENU, FluidPumpScreen::new);
         MenuScreens.register(io.github.genichimaruo.singulo.fabric.CosmicMuonCollector.MENU, io.github.genichimaruo.singulo.client.CosmicMuonScreen::new);
         MenuScreens.register(SinguloFabric.MACHINE_MENU, ProcessingMachineScreen::new);

@@ -81,7 +81,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 120 + len(ANDROID_PARTS)  # Includes both quenching recipes and the vacuum-jacketed pipe.
+    expected_base_recipes = 121 + len(ANDROID_PARTS)  # Includes the Android station assembly.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -269,15 +269,16 @@ with zipfile.ZipFile(path) as jar:
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original fabricator asset or loot: {entry}")
     for entry in ("assets/singulo/models/item/shield_permit.json", "assets/singulo/textures/item/shield_permit.png"):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed original permit asset: {entry}")
-    for block in ("ruin_android_fabricator", "android_station"):
-        loot = f"data/singulo/loot_table/blocks/{block}.json"
-        pending = f"assets/singulo/port_prerequisites/{block}_loot.json"
-        require(loot not in names and jar.read(pending) == (upstream / loot).read_bytes(),
-                f"Original loot changed or loaded without its item: {block}")
-    pending_station = "assets/singulo/port_prerequisites/android_station_recipe.json"
-    station_recipe = "data/singulo/recipe/precision_assembler/android_station.json"
-    require(station_recipe not in names and jar.read(pending_station) == (upstream / station_recipe).read_bytes(),
-            "Original station recipe changed or escaped its gate")
+    ruin_loot = "data/singulo/loot_table/blocks/ruin_android_fabricator.json"
+    pending = "assets/singulo/port_prerequisites/ruin_android_fabricator_loot.json"
+    require(ruin_loot not in names and jar.read(pending) == (upstream / ruin_loot).read_bytes(),
+            "Original ruin fabricator loot changed or loaded without an inventory item")
+    for asset in ("data/singulo/recipe/precision_assembler/android_station.json",
+                  "data/singulo/loot_table/blocks/android_station.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or modified original Android station data: {asset}")
+    tools = json.loads(jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))
+    require("singulo:android_station" in tools["values"], "The Android station lost its pickaxe harvest tag")
     pump_labels = {
         "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
         "block.singulo.android_station", "item.singulo.shield_permit", "gui.singulo.android_station.status.waiting",

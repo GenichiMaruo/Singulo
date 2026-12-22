@@ -238,7 +238,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *meteor_blocks, *white_panels)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera"]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "motion_camera", "android_station"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "motion_camera"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -265,15 +265,12 @@ for android in ("blade", "saber", "whip"):
 copy(data / "damage_type/tidal.json")
 copy(data / "loot_table/entities/facility_drone.json")
 copy(data / "loot_table/entities/facility_android.json")
-# A loot table referring to an intentionally unregistered item fails data reload.
-for block in ("ruin_android_fabricator", "android_station"):
-    dormant_loot = target / assets / f"port_prerequisites/{block}_loot.json"
-    dormant_loot.parent.mkdir(parents=True, exist_ok=True)
-    dormant_loot.write_bytes((source / data / f"loot_table/blocks/{block}.json").read_bytes())
-# Keep the exact original recipe outside the playable recipe registry until the station gate passes.
-pending_station = assets / "port_prerequisites/android_station_recipe.json"
-(target / pending_station).parent.mkdir(parents=True, exist_ok=True)
-(target / pending_station).write_bytes((source / data / "recipe/precision_assembler/android_station.json").read_bytes())
+# Ruin fabricators are not obtainable inventory blocks.
+dormant_loot = target / assets / "port_prerequisites/ruin_android_fabricator_loot.json"
+dormant_loot.parent.mkdir(parents=True, exist_ok=True)
+dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
+copy(data / "loot_table/blocks/android_station.json")
+copy(data / "recipe/precision_assembler/android_station.json")
 for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",
              "models/item/android_station.json", "models/block/boost_overlay.json",
              "textures/block/android_station_front.png", "textures/block/android_station_front_on.png",
