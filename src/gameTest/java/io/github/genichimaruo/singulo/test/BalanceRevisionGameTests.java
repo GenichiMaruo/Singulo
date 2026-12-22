@@ -266,18 +266,23 @@ public final class BalanceRevisionGameTests {
     }
     @GameTest(template = "empty")
     public static void smesRecipesRequireTheirMeaningfulShapedLayout(GameTestHelper h) {
+        var recipes = h.getLevel().getRecipeManager();
+        var recipe = recipes.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
+                .stream().filter(r -> r.id().equals(Singulo.id("crafting/smes_module_from_cell"))).findFirst().orElseThrow().value();
         var stacks = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
-        stacks.set(0, item("toroidal_magnetic_coil")); stacks.set(2, item("toroidal_magnetic_coil"));
-        stacks.set(3, item("coolant_cartridge")); stacks.set(5, item("coolant_cartridge"));
-        stacks.set(4, item("entangled_element")); stacks.set(7, item("time_crystal_module"));
-        var recipe = h.getLevel().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
-                .stream().filter(r -> r.id().equals(Singulo.id("crafting/smes_module"))).findFirst().orElseThrow().value();
-        h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe, "Module is not shaped");
-        h.assertTrue(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Correct layout rejected");
+        var correct = smesUpgradeInput(item("smes_cell"));
+        for (int i = 0; i < 9; i++) stacks.set(i, correct.getItem(i));
+        h.assertTrue(recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Correct layout rejected");
         java.util.Collections.swap(stacks, 4, 7);
-        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Arbitrary layout accepted");
-        stacks.set(4, ItemStack.EMPTY); stacks.set(7, ItemStack.EMPTY);
-        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Time part can be omitted");
+        h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Arbitrary layout accepted");
+        java.util.Collections.swap(stacks, 4, 7);
+        stacks.set(7, ItemStack.EMPTY);
+        h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Time part can be omitted");
+        // セルを使わないレシピは精密組立台だけにある
+        h.assertTrue(recipes.byKey(Singulo.id("crafting/smes_module")).isEmpty()
+                        && recipes.byKey(Singulo.id("precision_assembler/smes_module")).orElseThrow().value()
+                        instanceof io.github.genichimaruo.singulo.recipe.MachineRecipe,
+                "A new module must be assembled, not hand-crafted");
         h.succeed();
     }
 

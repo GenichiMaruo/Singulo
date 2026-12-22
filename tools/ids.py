@@ -719,6 +719,7 @@ VANILLA = {
     'コンパス': 'minecraft:compass',
     'スカルク': 'minecraft:sculk',
     'スカルクセンサー': 'minecraft:sculk_sensor',
+    'オブザーバー': 'minecraft:observer',
     'スライムボール': '#c:slime_balls',
     'ダイヤモンド': '#c:gems/diamond',
     'ネザースター': '#singulo:star_core',

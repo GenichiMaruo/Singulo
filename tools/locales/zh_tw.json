@@ -12496,8 +12496,8 @@
     "translation": "取得：修復退化的異常樣本"
   },
   "howto.singulo.anti_air_laser_tower": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.antigravity_module": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -12708,8 +12708,8 @@
     "translation": "製作：吸積噴流鍛造爐（階段5）"
   },
   "howto.singulo.collapsar_lining": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.collapsar_parallel_cassette": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12848,8 +12848,8 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.cosmic_frame": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.cosmic_muon_collector": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13128,8 +13128,8 @@
     "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.genesis_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
@@ -13148,8 +13148,8 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.grand_galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.gravitational_containment_tank": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13168,12 +13168,12 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.gravity_lift": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
-  },
-  "howto.singulo.gravity_panel_receiver": {
     "source": "Made in: Precision Assembler (stage 3)",
     "translation": "製作：精密組裝台（階段3）"
+  },
+  "howto.singulo.gravity_panel_receiver": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.gravity_well_trap": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13204,8 +13204,8 @@
     "translation": "製作：低溫冷卻塔（階段3）"
   },
   "howto.singulo.high_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "製作：精密組裝台（階段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.high_threat_lure_catalyst_2": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -13240,8 +13240,8 @@
     "translation": "製作：簡併壓縮爐（階段5）"
   },
   "howto.singulo.horizon_vault": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.hydrogen_fuel_cell": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13268,8 +13268,8 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.interferometer_arm": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.jammer_tower": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13296,8 +13296,8 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.jet_forge_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.jet_forge_foundation": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13368,12 +13368,12 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.large_battery_fluid_capsule": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.large_battery_packing_crate": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.laser_cooler": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13384,8 +13384,8 @@
     "translation": "製作：壓縮機（階段1）"
   },
   "howto.singulo.low_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "製作：精密組裝台（階段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.lure_beacon": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13520,12 +13520,12 @@
     "translation": "取得：地表觀測站的保管庫"
   },
   "howto.singulo.observatory_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.observatory_deck": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.open_pit_station": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13552,12 +13552,12 @@
     "translation": "製作：多方塊結構組裝（階段2）"
   },
   "howto.singulo.pasta_accumulator": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.pasta_conductor": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.pasta_laminate": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13840,8 +13840,8 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.smes_module": {
-    "source": "Made in: Crafting Table (stage 4)",
-    "translation": "製作：工作台（階段4）"
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "製作：精密組裝台（階段4）"
   },
   "howto.singulo.standby_dock": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13896,28 +13896,28 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.suspension_crown": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.suspension_reservoir": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.suspension_strut": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "製作：工作台（階段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "製作：精密組裝台（階段3）"
   },
   "howto.singulo.telescope_mount": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.telescope_objective": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.telescope_tube": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.temporal_key": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -13936,20 +13936,20 @@
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.tidal_draw_ring": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.tidal_filament": {
     "source": "Made in: Tidal Spindle (stage 5)",
     "translation": "製作：潮汐紡絲機（階段5）"
   },
   "howto.singulo.tidal_spindle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.tidal_spindle_cradle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.tiled_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -14120,8 +14120,8 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.wormhole_drone_beacon": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "製作：工作台（階段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.wormhole_generator": {
     "source": "Made in: Multiblock assembly (stage 5)",
@@ -14172,12 +14172,12 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.zero_gravity_block": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "製作：精密組裝台（階段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.zero_gravity_controller": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "製作：精密組裝台（階段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.zinc_dust": {
     "source": "Made in: Compressor (stage 1)",
@@ -20392,8 +20392,8 @@
     "translation": "用於：鏡板、卡西米爾腔控制器、卡西米爾腔真空幫浦、卡西米爾腔容器壁、卡西米爾腔磁屏蔽 等 2 個"
   },
   "uses.singulo.casimir_cavity_mirror_plate": {
-    "source": "Used in: C-Cavity",
-    "translation": "用於：卡西米爾腔"
+    "source": "Used in: C-Cavity, Reflector Panel",
+    "translation": "用於：卡西米爾腔、反射鏡面板"
   },
   "uses.singulo.casimir_cavity_pump": {
     "source": "Used in: C-Cavity",

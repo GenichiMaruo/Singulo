@@ -1,0 +1,38 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "c:plates/steel"
+      },
+      "count": 5
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_frame"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:casimir_cavity_mirror_plate"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ACA ",
+    " ABA ",
+    "  A  ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:observatory_deck",
+    "count": 4
+  }
+}

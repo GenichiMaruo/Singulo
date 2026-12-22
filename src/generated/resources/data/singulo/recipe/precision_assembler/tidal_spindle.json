@@ -1,0 +1,50 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 240,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:tidal_draw_ring"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:collapsar_ingot"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:gravity_field_stabilizer"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "singulo:exotic_matter"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " DCD ",
+    " BAB ",
+    " DED ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:tidal_spindle",
+    "count": 1
+  }
+}

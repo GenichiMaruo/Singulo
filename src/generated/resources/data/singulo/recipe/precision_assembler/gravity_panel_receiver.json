@@ -1,7 +1,7 @@
 {
   "type": "singulo:machine",
   "station": "precision_assembler",
-  "stage": 3,
+  "stage": 2,
   "time": 120,
   "energy": 100,
   "ingredients": [
