@@ -8,7 +8,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import java.util.function.Consumer;
 
 public final class CosmicMuonGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1420)
@@ -71,8 +74,14 @@ public final class CosmicMuonGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 3500)
     public void collectedMuonsProduceFiniteCatalystWithOnlyNitrogen(GameTestHelper h) {
-        var level = h.getLevel();
         var p = h.absolutePos(new BlockPos(2, 1, 2)).atY(201);
+        collectCatalyst(h, p, muon -> assembleWithCollectedCatalyst(h, p.east(2), muon,
+                (PortCatalystItem) muon.getItem()));
+    }
+
+    /** Supply the actual reactor product, never a default catalyst stack. */
+    public static void collectCatalyst(GameTestHelper h, BlockPos p, Consumer<ItemStack> onReady) {
+        var level = h.getLevel();
         var r = p.east();
         level.setBlockAndUpdate(p, CosmicMuonCollector.BLOCK.defaultBlockState());
         level.setBlockAndUpdate(r, SinguloFabric.CATALYTIC_REACTOR.defaultBlockState());
@@ -122,8 +131,54 @@ public final class CosmicMuonGameTests implements FabricGameTest {
                 h.assertTrue(state.getLong("water_droplets") == 25 * mb && state.getLong("nitrogen_droplets") == 5 * mb
                         && paid[0] - machine.energy().getAmount() == 80_000,
                         "Exact nitrogen/FE charges, with independent unchanged water");
-                assembleWithCollectedCatalyst(h, r.east(), inv.removeItem(5, 1), catalyst);
+                onReady.accept(inv.removeItem(5, 1));
             });
+    }
+
+    public static void assembleFirstLaserCooler(GameTestHelper h, BlockPos pos, ItemStack core, ItemStack muon) {
+        var level = h.getLevel();
+        var station = ProcessingStation.PRECISION_ASSEMBLER;
+        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var cooler = registry.get(SinguloFabric.id("laser_cooler"));
+        var catalyst = (PortCatalystItem) registry.get(SinguloFabric.id("muon_catalyst"));
+        var recipe = (ProcessingMachineRecipe) level.getRecipeManager()
+                .byKey(SinguloFabric.id("precision_assembler/laser_cooler")).orElseThrow().value();
+        h.assertTrue(core.getCount() == 1 && core.is(registry.get(SinguloFabric.id("sentinel_core")))
+                        && muon.is(catalyst) && catalyst.data(muon).remaining() == 24_000
+                        && recipe.stage() == 3 && recipe.time() == 240 && recipe.energy() == 100,
+                "Expected one real Echo core and the original twenty-four-thousand-use catalyst");
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var inv = machine.inventory();
+        for (int cell = 0; cell < station.outputSlot(); cell++) {
+            int square = ProcessingStation.assemblySquare(cell);
+            var part = switch (recipe.shape().get(square / 5).charAt(square % 5)) {
+                case 'A' -> new ItemStack(registry.get(SinguloFabric.id("basic_frame")));
+                case 'B' -> new ItemStack(Items.DIAMOND);
+                case 'C' -> new ItemStack(registry.get(SinguloFabric.id("superconducting_coil")));
+                case 'D' -> new ItemStack(registry.get(SinguloFabric.id("ceramic_substrate")));
+                case 'E' -> new ItemStack(Items.GLOWSTONE_DUST);
+                case 'F' -> core;
+                case ' ' -> ItemStack.EMPTY;
+                default -> throw new IllegalStateException("Unexpected original Laser Cooler board symbol");
+            };
+            inv.setItem(cell, part);
+        }
+        inv.setItem(station.catalystSlot(), muon);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(machine.energy().insert(24_000, tx) == 24_000, "Exact Laser Cooler budget did not fit");
+            tx.commit();
+        }
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(inv.getItem(station.outputSlot()).is(cooler),
+                "The original board did not turn the looted core into a Laser Cooler"))
+                .thenExecute(() -> h.assertTrue(machine.energy().getAmount() == 0
+                        && inv.getItem(station.catalystSlot()).isEmpty()
+                        && inv.getItem(station.spentSlot()).is(catalyst.spent)
+                        && inv.getItem(station.spentSlot()).getCount() == 1
+                        && inv.getItem(station.outputSlot()).getCount() == 1
+                        && java.util.stream.IntStream.range(0, station.outputSlot()).allMatch(i -> inv.getItem(i).isEmpty()),
+                        "The original craft must consume inputs, 24,000 FE and the full catalyst just once"))
+                .thenSucceed();
     }
 
     private static void assembleWithCollectedCatalyst(GameTestHelper h, BlockPos pos,

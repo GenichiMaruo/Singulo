@@ -5,6 +5,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 
 import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
 import io.github.genichimaruo.singulo.fabric.ArchiveTerminalGameTests;
+import io.github.genichimaruo.singulo.fabric.CosmicMuonGameTests;
 import io.github.genichimaruo.singulo.fabric.RuinCaches;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import java.io.IOException;
@@ -26,6 +27,8 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Rotation;
@@ -104,7 +107,7 @@ public final class ResearchTemplateGameTests implements FabricGameTest {
         h.succeed();
     }
 
-    @GameTest(template = "singulo:" + NAME, timeoutTicks = 420)
+    @GameTest(template = "singulo:" + NAME, timeoutTicks = 3900)
     public void authoredResearchVaultFragmentMakesOriginalArchiveCard(GameTestHelper h) {
         var level = h.getLevel();
         var origin = origin(h);
@@ -127,6 +130,18 @@ public final class ResearchTemplateGameTests implements FabricGameTest {
         player.teleportTo(approach.getX() + 0.5, approach.getY(), approach.getZ() + 0.5);
         player.setGameMode(GameType.SURVIVAL);
         h.assertTrue(player.getInventory().countItem(fragmentItem) == 0, "Challenger must not bring a fragment");
+        var coreItem = BuiltInRegistries.ITEM.get(SinguloFabric.id("sentinel_core"));
+        h.assertTrue(player.getInventory().countItem(coreItem) == 0, "Challenger must not bring a core");
+        var rooftop = origin.offset(39, 0, 11).atY(201);
+        ItemStack[] muon = {ItemStack.EMPTY}, recoveredCore = {ItemStack.EMPTY};
+        boolean[] archiveDone = {false};
+        CosmicMuonGameTests.collectCatalyst(h, rooftop, stack -> muon[0] = stack);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(archiveDone[0] && !muon[0].isEmpty(),
+                "Await the original Archive card and the collected muon catalyst"))
+                .thenExecute(() -> {
+                    h.assertTrue(player.getInventory().countItem(coreItem) == 1, "Second dropped core must remain with the challenger");
+                    CosmicMuonGameTests.assembleFirstLaserCooler(h, rooftop.east(2), recoveredCore[0], muon[0]);
+                });
         int[] won = {0};
         h.startSequence().thenWaitUntil(() -> {
             var boss = guardian.activeBoss(level);
@@ -153,7 +168,22 @@ public final class ResearchTemplateGameTests implements FabricGameTest {
             h.assertTrue(boss.hurt(level.damageSources().playerAttack(player), 100_000),
                     "The emerged boss rejected real player damage");
         }).thenWaitUntil(() -> h.assertTrue(!vault.isSealed() && guardian.encounterId() == null,
-                "The linked authored vault did not open after actual boss death")).thenExecute(() -> {
+                "The linked authored vault did not open after actual boss death")).thenIdle(12).thenExecute(() -> {
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(home).inflate(4),
+                    item -> item.getItem().is(coreItem));
+            h.assertTrue(player.getInventory().countItem(coreItem)
+                            + drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2,
+                    "The original Echo loot must yield exactly two cores outside the vault");
+            for (var drop : drops) {
+                player.setPos(drop.getX(), drop.getY(), drop.getZ());
+                drop.playerTouch(player);
+            }
+            h.assertTrue(player.getInventory().countItem(coreItem) == 2, "Normal item pickup did not recover both cores");
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                if (!player.getInventory().getItem(i).is(coreItem)) continue;
+                recoveredCore[0] = player.getInventory().removeItem(i, 1);
+                break;
+            }
             player.setPos(vaultPos.getX() + 0.5, vaultPos.getY(), vaultPos.getZ() + 1.5);
             ((RuinCacheBlock) RuinCaches.CACHE).useWithoutItem(vault.getBlockState(), level,
                     vaultPos, player, new BlockHitResult(Vec3.atCenterOf(vaultPos), Direction.SOUTH, vaultPos, false));
@@ -173,7 +203,7 @@ public final class ResearchTemplateGameTests implements FabricGameTest {
                         "Moving a fragment to the Archive changed the remaining loot");
                 var bench = BlockPos.betweenClosedStream(origin.offset(37, 2, 8), origin.offset(44, 4, 15))
                         .filter(pos -> level.getBlockState(pos).isAir()).findFirst().orElseThrow().immutable();
-                ArchiveTerminalGameTests.verifyRecoveredQuantumFragment(h, bench, recovered);
+                ArchiveTerminalGameTests.verifyRecoveredQuantumFragment(h, bench, recovered, () -> archiveDone[0] = true);
                 return;
             }
             h.fail("No looted fragment reached the Archive");

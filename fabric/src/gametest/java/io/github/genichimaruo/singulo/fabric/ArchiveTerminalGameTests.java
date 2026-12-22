@@ -159,7 +159,7 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
     }
 
     /** Shared with the authored Research Building test; receives an actual looted fragment. */
-    public static void verifyRecoveredQuantumFragment(GameTestHelper h, BlockPos pos, ItemStack looted) {
+    public static void verifyRecoveredQuantumFragment(GameTestHelper h, BlockPos pos, ItemStack looted, Runnable done) {
         var machine = place(h.getLevel(), pos);
         var inv = machine.inventory();
         var originalUses = looted.getOrDefault(SinguloFabric.USES, new UsesData(0, 16, 0));
@@ -175,7 +175,7 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
                             && new UsesData(1, 16, 0).equals(retained.get(SinguloFabric.USES))
                             && machine.energy().getAmount() == 0,
                     "The exact Archive recipe must spend one use, one blank card and 8,000 FE for a single copied card");
-            h.succeed();
+            done.run();
         });
     }
 
