@@ -1745,3 +1745,14 @@ without requesting restoration again; its CI is pending. Vending, lab Rayleigh p
 chain and the boss's unseal invocation are not enabled by this fixture. Desk
 monitor, whole-template placement, natural generation and model emissive parity
 remain incomplete. No encounter or structure gate has been removed.
+
+### Food printer ingredients, cartridges and outputs
+
+The original three ingredient tags, five printed food items, and food
+cartridge are registered in the normal profile. The original crafting grid
+makes the cartridge. Its original food_paste component carries both variety
+and quantity; malformed values behave as empty on the server and client.
+Nutritional values, effects, item art and cartridge tint are from the stable
+reference. The five outputs are usable as food in creative; the printer
+block, powered processing, Survival production and its interface are not
+enabled yet. No alternate crafting recipes were added for the outputs.

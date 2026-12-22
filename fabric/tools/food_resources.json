@@ -1,0 +1,72 @@
+{
+  "en_us": {
+    "item.singulo.food_cartridge": "Food Cartridge",
+    "item.singulo.nutrient_bar": "Nutrient Bar",
+    "item.singulo.printed_steak": "Layered Steak",
+    "item.singulo.spiral_pasta": "Spiral Pasta",
+    "item.singulo.honeycomb_cake": "Honeycomb Cake",
+    "item.singulo.fruit_gel_cube": "Fruit Gel Cube",
+    "item.singulo.food_cartridge.filled": "Food Cartridge (%s)",
+    "tooltip.singulo.food_cartridge.empty": "Empty (holds %s paste)",
+    "tooltip.singulo.food_cartridge.amount": "%s paste %s / %s",
+    "food_paste.singulo.protein": "Protein",
+    "food_paste.singulo.carb": "Carbohydrate",
+    "food_paste.singulo.sweet": "Sweet"
+  },
+  "ja_jp": {
+    "item.singulo.food_cartridge": "フードカートリッジ",
+    "item.singulo.nutrient_bar": "栄養バー",
+    "item.singulo.printed_steak": "積層ステーキ",
+    "item.singulo.spiral_pasta": "らせんパスタ",
+    "item.singulo.honeycomb_cake": "ハニカムケーキ",
+    "item.singulo.fruit_gel_cube": "フルーツゼリーキューブ",
+    "item.singulo.food_cartridge.filled": "フードカートリッジ（%s）",
+    "tooltip.singulo.food_cartridge.empty": "空（ペーストを %s まで入れられる）",
+    "tooltip.singulo.food_cartridge.amount": "%sのペースト %s / %s",
+    "food_paste.singulo.protein": "タンパク質",
+    "food_paste.singulo.carb": "炭水化物",
+    "food_paste.singulo.sweet": "甘味"
+  },
+  "ko_kr": {
+    "item.singulo.food_cartridge": "푸드 카트리지",
+    "item.singulo.nutrient_bar": "영양 바",
+    "item.singulo.printed_steak": "적층 스테이크",
+    "item.singulo.spiral_pasta": "나선 파스타",
+    "item.singulo.honeycomb_cake": "허니콤 케이크",
+    "item.singulo.fruit_gel_cube": "과일 젤리 큐브",
+    "item.singulo.food_cartridge.filled": "푸드 카트리지(%s)",
+    "tooltip.singulo.food_cartridge.empty": "비어 있음(페이스트 %s까지)",
+    "tooltip.singulo.food_cartridge.amount": "%s 페이스트 %s / %s",
+    "food_paste.singulo.protein": "단백질",
+    "food_paste.singulo.carb": "탄수화물",
+    "food_paste.singulo.sweet": "단맛"
+  },
+  "zh_cn": {
+    "item.singulo.food_cartridge": "食品墨盒",
+    "item.singulo.nutrient_bar": "营养棒",
+    "item.singulo.printed_steak": "层叠牛排",
+    "item.singulo.spiral_pasta": "螺旋意面",
+    "item.singulo.honeycomb_cake": "蜂巢蛋糕",
+    "item.singulo.fruit_gel_cube": "水果果冻块",
+    "item.singulo.food_cartridge.filled": "食品墨盒（%s）",
+    "tooltip.singulo.food_cartridge.empty": "空（可装 %s 份糊料）",
+    "tooltip.singulo.food_cartridge.amount": "%s糊料 %s / %s",
+    "food_paste.singulo.protein": "蛋白质",
+    "food_paste.singulo.carb": "碳水化合物",
+    "food_paste.singulo.sweet": "甜味"
+  },
+  "zh_tw": {
+    "item.singulo.food_cartridge": "食品墨匣",
+    "item.singulo.nutrient_bar": "營養棒",
+    "item.singulo.printed_steak": "層疊牛排",
+    "item.singulo.spiral_pasta": "螺旋義大利麵",
+    "item.singulo.honeycomb_cake": "蜂巢蛋糕",
+    "item.singulo.fruit_gel_cube": "水果果凍塊",
+    "item.singulo.food_cartridge.filled": "食品墨匣（%s）",
+    "tooltip.singulo.food_cartridge.empty": "空（可裝 %s 份糊料）",
+    "tooltip.singulo.food_cartridge.amount": "%s糊料 %s / %s",
+    "food_paste.singulo.protein": "蛋白質",
+    "food_paste.singulo.carb": "碳水化合物",
+    "food_paste.singulo.sweet": "甜味"
+  }
+}

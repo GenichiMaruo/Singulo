@@ -222,6 +222,7 @@ public final class SinguloFabric implements ModInitializer {
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
         CosmicMuonCollector.register(items);
+        io.github.genichimaruo.singulo.food.FoodItems.register(items);
         items.add(PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000));
         RuinBuilding.register(items);
         RuinCaches.register(items);
