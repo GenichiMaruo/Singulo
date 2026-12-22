@@ -1,12 +1,17 @@
 package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
@@ -14,6 +19,16 @@ public final class CameraSessionGameTests implements FabricGameTest {
     @GameTest(template = "singulo:cold_chain")
     public void panoramicPresetIsLocalAndRequiresAuthorizedSource(GameTestHelper h) {
         var level = h.getLevel();
+        var glass = new ItemStack(Blocks.GLASS);
+        var empty = ItemStack.EMPTY;
+        var grid = CraftingInput.of(3, 3, List.of(empty, glass, empty,
+                glass, new ItemStack(Items.AMETHYST_SHARD), glass,
+                empty, new ItemStack(SinguloFabric.SECURITY_CAMERA), empty));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        var output = recipe.value().assemble(grid, level.registryAccess());
+        h.assertTrue(recipe.id().equals(SinguloFabric.id("crafting/panoramic_camera"))
+                && output.is(SinguloFabric.PANORAMIC_CAMERA.asItem()) && output.getCount() == 1,
+                "The original crafting grid did not produce the normal panoramic camera");
         var controllerPos = new BlockPos(1, 15, 4);
         var sourcePos = new BlockPos(5, 15, 4);
         var directionalPos = sourcePos.south();
@@ -21,7 +36,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.setBlock(controllerPos, fixtures);
         h.setBlock(sourcePos.below(), Blocks.STONE);
         h.setBlock(directionalPos.below(), Blocks.STONE);
-        h.setBlock(sourcePos, CameraTransportGameTestRegistration.PANORAMIC_CAMERA.defaultBlockState()
+        h.setBlock(sourcePos, SinguloFabric.PANORAMIC_CAMERA.defaultBlockState()
                 .setValue(CameraBlock.FACING, Direction.UP));
         h.setBlock(directionalPos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
         var owner = h.makeMockServerPlayerInLevel();
@@ -35,7 +50,9 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var open = CameraBlockEntity.Access.PUBLIC;
         var locked = CameraBlockEntity.Access.PRIVATE;
         var absolute = h.absolutePos(sourcePos);
-        h.assertTrue(source.configure(owner, "Panorama", 64, open, locked, Set.of()), "Could not configure panorama");
+        h.assertTrue(source.getType() == SinguloFabric.CAMERA_ENTITY && source.panoramic()
+                && source.configure(owner, "Panorama", 64, open, locked, Set.of())
+                && !source.steerLocally(owner, 20, 10), "Production panoramic camera lost its type or fixed-lens behavior");
         owner.setPos(h.absoluteVec(controllerPos.above().getCenter()));
         h.assertTrue(control.configure(owner, "Sky", 64, open, locked, Set.of()), "Could not configure sky controller");
         h.assertTrue(!control.select(guest, absolute, 179, -41, 140, 2)

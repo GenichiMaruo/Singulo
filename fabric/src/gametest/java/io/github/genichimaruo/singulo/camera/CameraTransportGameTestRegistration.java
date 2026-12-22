@@ -12,8 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Fixture graph devices only. No item, recipe, assets, or registration in the production mod. */
 public final class CameraTransportGameTestRegistration implements ModInitializer {
-    static Block VIDEO_CABLE, CAMERA_REPEATER, CAMERA_CONTROLLER, CAMERA_MONITOR, SKY_PANEL_CONTROLLER, PANORAMIC_CAMERA;
-    static BlockEntityType<CameraBlockEntity> PANORAMIC_CAMERA_ENTITY;
+    static Block VIDEO_CABLE, CAMERA_REPEATER, CAMERA_CONTROLLER, CAMERA_MONITOR, SKY_PANEL_CONTROLLER;
     static BlockEntityType<CameraRepeaterBlockEntity> CAMERA_REPEATER_ENTITY;
     static BlockEntityType<CameraControllerBlockEntity> CAMERA_CONTROLLER_ENTITY;
     static BlockEntityType<CameraMonitorBlockEntity> CAMERA_MONITOR_ENTITY;
@@ -31,15 +30,6 @@ public final class CameraTransportGameTestRegistration implements ModInitializer
                 new CameraControllerBlock(Block.Properties.of(), false));
         SKY_PANEL_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_sky_controller"),
                 new CameraControllerBlock(Block.Properties.of(), true));
-        PANORAMIC_CAMERA = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_panorama"),
-                new CameraBlock(Block.Properties.of().noOcclusion(), true) {
-                    @Override public CameraBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-                        return new CameraBlockEntity(PANORAMIC_CAMERA_ENTITY, pos, state);
-                    }
-                });
-        PANORAMIC_CAMERA_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_panorama"),
-                FabricBlockEntityTypeBuilder.create((pos, state) -> new CameraBlockEntity(PANORAMIC_CAMERA_ENTITY, pos, state),
-                        PANORAMIC_CAMERA).build());
         CAMERA_MONITOR = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_monitor"),
                 new CameraMonitorBlock(Block.Properties.of()));
         CAMERA_REPEATER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_repeater"),

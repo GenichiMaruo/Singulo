@@ -1483,7 +1483,11 @@ tracked, not implemented or benchmarked in Fabric.
 
 #### Camera devices and artificial sky power
 
-Directional and motion camera blocks and their recipes are implemented.
+Directional, panoramic and motion camera blocks and their original recipes
+are in the normal JAR. The panoramic camera uses the original block ID,
+shared camera block-entity ID, and unmodified model and loot. Its fixed-lens
+behavior and authorization feed the isolated controller preset test; this
+does not enable the normal controller, client views or artificial-sky projection.
 Server-side tests exercise directional state, motion detection and the states
 used by the Minecraft redstone signal. Normal camera display and client
 visuals are not verified.

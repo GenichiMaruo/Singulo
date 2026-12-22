@@ -1,22 +1,27 @@
 {
   "en_us": {
     "block.singulo.security_camera": "Security Camera",
-    "block.singulo.motion_camera": "Motion Detection Camera"
+    "block.singulo.motion_camera": "Motion Detection Camera",
+    "block.singulo.panoramic_camera": "Panoramic Camera"
   },
   "ja_jp": {
     "block.singulo.security_camera": "監視カメラ",
-    "block.singulo.motion_camera": "動体検知カメラ"
+    "block.singulo.motion_camera": "動体検知カメラ",
+    "block.singulo.panoramic_camera": "全天球カメラ"
   },
   "ko_kr": {
     "block.singulo.security_camera": "감시 카메라",
-    "block.singulo.motion_camera": "동작 감지 카메라"
+    "block.singulo.motion_camera": "동작 감지 카메라",
+    "block.singulo.panoramic_camera": "파노라마 카메라"
   },
   "zh_cn": {
     "block.singulo.security_camera": "监控摄像头",
-    "block.singulo.motion_camera": "移动侦测摄像头"
+    "block.singulo.motion_camera": "移动侦测摄像头",
+    "block.singulo.panoramic_camera": "全景摄像头"
   },
   "zh_tw": {
     "block.singulo.security_camera": "監視攝影機",
-    "block.singulo.motion_camera": "移動偵測攝影機"
+    "block.singulo.motion_camera": "移動偵測攝影機",
+    "block.singulo.panoramic_camera": "全景攝影機"
   }
 }

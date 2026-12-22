@@ -104,12 +104,14 @@ public final class SinguloFabric implements ModInitializer {
                     .persistent(com.mojang.serialization.Codec.BOOL).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL).build());
     public static final Block SECURITY_CAMERA = Registry.register(BuiltInRegistries.BLOCK, id("security_camera"),
             new io.github.genichimaruo.singulo.camera.CameraBlock(cameraProperties(), false));
+    public static final Block PANORAMIC_CAMERA = Registry.register(BuiltInRegistries.BLOCK, id("panoramic_camera"),
+            new io.github.genichimaruo.singulo.camera.CameraBlock(cameraProperties(), true));
     public static final Block MOTION_CAMERA = Registry.register(BuiltInRegistries.BLOCK, id("motion_camera"),
             new io.github.genichimaruo.singulo.camera.MotionCameraBlock(cameraProperties()));
     public static final BlockEntityType<io.github.genichimaruo.singulo.camera.CameraBlockEntity> CAMERA_ENTITY =
             Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("security_camera"),
                     FabricBlockEntityTypeBuilder.create(io.github.genichimaruo.singulo.camera.CameraBlockEntity::create,
-                            SECURITY_CAMERA, MOTION_CAMERA).build());
+                            SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA).build());
 
     private static BlockBehaviour.Properties cameraProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3.0F, 6.0F)
@@ -241,7 +243,7 @@ public final class SinguloFabric implements ModInitializer {
                 new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, MOTION_CAMERA, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
