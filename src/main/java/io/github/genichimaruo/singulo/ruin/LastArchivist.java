@@ -675,7 +675,8 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
             playSound(SinguloSounds.get("last_archivist.judgment_aim"), 4.0F, 0.5F + elapsed / WINGS_CHARGE);
         }
         if (elapsed == WINGS_CHARGE - 30) {
-            playSound(SinguloSounds.get("last_archivist.nova_charge"), 5.0F, 0.8F);
+            // 通常の新星の50 tick 分を、翼の発射までの30 tick に合わせる。
+            playSound(SinguloSounds.get("last_archivist.nova_charge"), 5.0F, NOVA_CHARGE / 30.0F);
         }
         if (elapsed == WINGS_CHARGE) {
             playSound(SinguloSounds.get("last_archivist.nova"), 6.0F, 0.7F);

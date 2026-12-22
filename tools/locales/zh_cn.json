@@ -17935,6 +17935,10 @@
     "source": "Laser burns",
     "translation": "激光灼烧"
   },
+  "subtitles.singulo.horizon_warden.melee": {
+    "source": "Warden blade strikes",
+    "translation": "视界守卫的刀刃击中目标"
+  },
   "subtitles.singulo.horizon_warden.phase": {
     "source": "Armor bursts off",
     "translation": "外装崩飞"
