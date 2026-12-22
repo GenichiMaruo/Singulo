@@ -40,6 +40,15 @@ final class ScytheRig {
         return Grasp.of(-2 + 4.5F * s, -4.5F, -3.6F - 4 * c, new Vector3f(s, -lift, -c), new Vector3f(c, 0, s), -4.5F, 1);
     }
 
+    /** 逆向きに斬り上げる途中の持ち方。刃を返して、turn の減る向きへ刃先を向ける。 */
+    static Grasp back(float turn, float lift) {
+        float s = Mth.sin(turn * Mth.DEG_TO_RAD), c = Mth.cos(turn * Mth.DEG_TO_RAD);
+        return Grasp.of(-2 + 4.5F * s, -4.5F - 1.5F * lift, -3.6F - 4 * c, new Vector3f(s, -lift, -c), new Vector3f(-c, 0, -s), -4.5F, 1);
+    }
+
+    /** 腰の後ろの円刃を取る所と、前へ投げきった左手の位置。 */
+    static final Vector3f RING_DOCK = new Vector3f(4.6F, -0.8F, 3.2F), RING_THROW = new Vector3f(3.2F, -7.4F, -8);
+
     private static final float UPPER = 4.5F, FORE = 4.4F;
 
     private static Quaternionf rotation(ModelPart part) {
@@ -47,10 +56,16 @@ final class ScytheRig {
     }
 
     private static void rotate(ModelPart part, Quaternionf q, float weight) {
-        Vector3f e = q.getEulerAnglesZYX(new Vector3f());
+        Vector3f e = angles(q);
         part.xRot = turn(part.xRot, e.x, weight);
         part.yRot = turn(part.yRot, e.y, weight);
         part.zRot = turn(part.zRot, e.z, weight);
+    }
+
+    /** 部品の回転（ZYX の順）に直した角度。JOML 1.10.5 の getEulerAnglesZYX は多くの向きで違う値を返すので、行列から求める。 */
+    static Vector3f angles(Quaternionf q) {
+        Matrix3f m = new Matrix3f().rotation(q);
+        return new Vector3f((float) Math.atan2(m.m12, m.m22), (float) Math.asin(Mth.clamp(-m.m02, -1, 1)), (float) Math.atan2(m.m01, m.m00));
     }
 
     private static float turn(float from, float to, float weight) {

@@ -32,6 +32,9 @@ public final class AndroidAnimationReview {
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_HOOK, ScytheAndroid.HOOK);
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_TOTALITY, ScytheAndroid.TOTALITY);
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_TOTALITY_CUT, ScytheAndroid.CUT);
+        measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_RISE, ScytheAndroid.RISE);
+        measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_RINGS, ScytheAndroid.RINGS);
+        measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_GRAND, ScytheAndroid.GRAND);
         checkLidsAndFlight(mc);
         renderShiftWithOneBuffer(mc);
         var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level);

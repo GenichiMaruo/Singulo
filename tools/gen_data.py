@@ -3439,6 +3439,13 @@ SOUNDS = {
     'android.scythe_hook': ('android/scythe_hook', '重力が敵をたぐり寄せる', 'Gravity reels foes in', 20),
     'android.scythe_totality': ('android/scythe_totality', '黒い太陽が開く', 'A black sun opens', 32),
     'android.scythe_totality_cut': ('android/scythe_totality_cut', '日食が斬り閉じられる', 'The eclipse is cut shut', 40),
+    'android.scythe_rise': ('android/scythe_rise', '返し刃が斬り上げる', 'Scythe slashes back up', 16),
+    'android.scythe_rings': ('android/scythe_rings', '円刃が飛び、手に戻る', 'Ring blades fly out and return', 24),
+    'android.scythe_shadow': ('android/scythe_shadow', '影の中へ沈む', 'Android sinks into its shadow', 16),
+    'android.scythe_shadow_cut': ('android/scythe_shadow_cut', '影の中から斬りつける', 'A cut from the shadows', 18),
+    'android.scythe_grand_call': ('android/scythe_grand_call', 'エクリプスが仲間を呼ぶ', 'Eclipse calls its allies', 32),
+    'android.scythe_grand': ('android/scythe_grand', '四つの光が黒い太陽を育てる', 'Four lights feed a black sun', 40),
+    'android.scythe_grand_cut': ('android/scythe_grand_cut', '四重皆既が斬り閉じられる', 'The Fourfold Totality is cut shut', 48),
     'android.scythe_play': ('android/scythe_play', '手のひらに小さな日食が灯る', 'A tiny eclipse lights a palm', 8),
     # 0.24.0 九尾
     'nine_tails.drone': ('boss/nine_tails_drone', None, None, 64),

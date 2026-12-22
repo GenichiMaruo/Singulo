@@ -421,6 +421,72 @@ def totality_cut(d, seed):
                (crush * 0.8, 0.05), (thump(44, 0.85, 0.06, seed) * 1.5, 0.045), (_ring(seed + 3, 1244, 0.9, CERAMIC) * 0.26, 0.1))
 
 
+@recipe('android.scythe_rise')
+def rise(d, seed):
+    # 5 tick目（0.25秒）に当たる。刃を返す短い間のあと、下から上へ抜ける。
+    lift = sine(glide(148, 412, 0.3, 0.8)) * perc(0.3, 0.02, 0.24) * 0.2
+    return mix((_catch(seed, 214) * 0.24, 0.02), (_air(seed, 0.42, 230, 1840, 0.42, 1.3), 0.09), (_cut(seed, 0.28, 0.46) * 0.6, 0.2),
+               (lift, 0.2), (_ring(seed, 587, 0.52, _EDGE) * 0.4, 0.26))
+
+
+@recipe('android.scythe_rings')
+def rings(d, seed):
+    # 投げる → 0.5秒で折り返す → 1秒で手に戻る。2枚の円刃は、わずかに違う速さで空気を刻む。
+    dur = 1.02
+    far = env([(0, 1), (0.5, 0.42), (dur, 1)], dur)
+    whirl = sum(noise(dur, seed + i, 620 + 160 * i, 2900 + 420 * i) * (0.5 + 0.5 * sine(np.full_like(far, 17.5 + 1.9 * i), phase=1.4 * i)) ** 2
+                for i in range(2))
+    hum_ = sine(glide(702, 628, dur)) * 0.08 + sine(glide(711, 640, dur)) * 0.07
+    return mix(_cut(seed, 0.22, 0.4) * 0.55, (whirl * 0.42 + hum_) * far * env([(0, 0), (0.05, 1), (0.97, 1), (dur, 0)], dur),
+               (_ring(seed, 698, 0.5, _EDGE) * 0.3, 0.01), (_catch(seed + 2, 262) * 0.62, 0.99), (_ring(seed + 3, 784, 0.42, _EDGE) * 0.26, 1.0))
+
+
+@recipe('android.scythe_shadow')
+def shadow_sink(d, seed):
+    # 0.55秒で沈みきる。明るい音から順に、足元の円へ飲まれて消える。
+    dur = 0.62
+    fall = sine(glide(466, 58, dur, 1.5)) * env([(0, 0), (0.08, 1), (0.5, 0.8), (dur, 0)], dur) * 0.5
+    drawn = noise(dur, seed, 90, 760) * env([(0, 0), (0.45, 1), (0.55, 0)], dur) * 0.55
+    return mix(fall, drawn, _air(seed, 0.55, 2300, 150, 0.7, 1.6) * 0.45, (thump(49, 0.36, 0.1, seed) * 0.9, 0.5),
+               _ring(seed, 622, 0.5, CERAMIC) * 0.2)
+
+
+@recipe('android.scythe_shadow_cut')
+def shadow_cut(d, seed):
+    return mix(_air(seed, 0.4, 310, 2150, 0.2, 1.2) * 0.8, _cut(seed, 0.32, 0.55) * 0.75, (_ring(seed, 554, 0.72, _EDGE) * 0.5, 0.03),
+               (thump(61, 0.4, 0.09, seed) * 0.85, 0.03), (_ring(seed + 1, 1108, 0.5, CERAMIC) * 0.16, 0.06))
+
+
+@recipe('android.scythe_grand_call', level=BIG)
+def grand_call(d, seed):
+    # 仲間を呼ぶ4つの音。最後の音は残り、そろうのを待つ。
+    tones = [(_ring(seed + i, f, 1.15 - 0.16 * i, CERAMIC) * (0.34 + 0.06 * i), 0.16 * i) for i, f in enumerate((311, 392, 466, 622))]
+    swell = hum(78, 1.3, seed=seed) * env([(0, 0), (0.7, 0.7), (1.3, 0)], 1.3)
+    return mix(swell, *tones)
+
+
+@recipe('android.scythe_grand', level=BOSS)
+def grand(d, seed):
+    # 2.8秒。3つの光が順に加わって和音になり、一閃の手前で息をのむ。
+    dur = 2.95
+    u = t_axis(dur) / dur
+    body = hum(37, dur, seed=seed) * env([(0, 0), (0.6, 1), (2.6, 1), (2.8, 0.1), (dur, 0)], dur)
+    chord = sum(sine(np.full_like(u, f)) * env([(0, 0), (0.15 + 0.3 * i, 0), (0.55 + 0.3 * i, 1), (2.6, 1), (2.8, 0), (dur, 0)], dur) * (0.12 + 0.05 * lfo(2.3 + i, dur))
+                for i, f in enumerate((155.6, 233.1, 311.1, 466.2)))
+    swirl = noise(dur, seed, 95, 1050) * (0.14 + 0.36 * u ** 1.5) * env([(0, 0), (0.5, 1), (2.65, 1), (2.8, 0), (dur, 0)], dur)
+    rising = sine(glide(104, 415, dur, 1.6)) * 0.14 * u * env([(0, 0), (2.65, 1), (2.8, 0), (dur, 0)], dur)
+    return mix(body, chord, swirl, rising, thump(41, 0.8, 0.1, seed) * 0.9)
+
+
+@recipe('android.scythe_grand_cut', level=BOSS, punch_db=2)
+def grand_cut(d, seed):
+    # 0.15秒に当たる。4本の刃が続けて走り、黒い太陽がつぶれる。
+    blades = [(_cut(seed + i, 0.3, 0.5) * (0.7 - 0.08 * i), 0.045 * i) for i in range(4)]
+    rings_ = [(_ring(seed + 5 + i, f, 1.5 - 0.15 * i, _EDGE) * 0.34, 0.06 + 0.045 * i) for i, f in enumerate((311, 392, 466, 622))]
+    crush = noise(1.1, seed + 9, 38, 390) * perc(1.1, 0.01, 0.7)
+    return mix(*blades, *rings_, (crush, 0.12), (thump(36, 1.15, 0.05, seed) * 1.7, 0.13), (_air(seed, 0.8, 1700, 90, 0.15, 1.1) * 0.6, 0.1))
+
+
 @recipe('android.scythe_play', level=-26)
 def palm_eclipse(d, seed):
     return mix(_ring(seed, 622, 0.7, CERAMIC) * 0.5, (_ring(seed + 1, 933, 0.62, CERAMIC) * 0.32, 0.12),

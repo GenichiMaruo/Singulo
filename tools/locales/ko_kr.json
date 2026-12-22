@@ -2304,8 +2304,8 @@
     "translation": "광검형 안드로이드의 설계를 기록한, 판독 단자가 달린 소형 크리스털 메모리. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
   "desc.singulo.android_memory_scythe": {
-    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "대낫형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 최후의 기록자의 광륜에서 옮겨 적은 것으로, 결정 앞을 검은 달이 천천히 가로지릅니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up). With three allied androids of different types nearby, an Eclipse can use a joint finisher.",
+    "translation": "대낫형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 최후의 기록자의 광륜에서 옮겨 적은 것으로, 결정 앞을 검은 달이 천천히 가로지릅니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음). 서로 다른 타입의 동료 안드로이드 3대가 곁에 있으면 힘을 합친 필살기를 사용합니다."
   },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -22550,5 +22550,33 @@
   "gui.singulo.work_console.error.not_assembler": {
     "source": "%s is made at a Precision Assembler (put a Work Location Card holding one on the left of a recipe rack row)",
     "translation": "%s은(는) 정밀 조립기에서 만듭니다(정밀 조립기를 기록한 작업 위치 카드를 레시피 선반 줄의 왼쪽에 두세요)"
+  },
+  "subtitles.singulo.android.scythe_rise": {
+    "source": "Scythe slashes back up",
+    "translation": "되돌린 낫이 베어 올린다"
+  },
+  "subtitles.singulo.android.scythe_rings": {
+    "source": "Ring blades fly out and return",
+    "translation": "고리 칼날이 날아갔다 돌아온다"
+  },
+  "subtitles.singulo.android.scythe_shadow": {
+    "source": "Android sinks into its shadow",
+    "translation": "그림자 속으로 가라앉는다"
+  },
+  "subtitles.singulo.android.scythe_shadow_cut": {
+    "source": "A cut from the shadows",
+    "translation": "그림자 속에서 베어 낸다"
+  },
+  "subtitles.singulo.android.scythe_grand_call": {
+    "source": "Eclipse calls its allies",
+    "translation": "이클립스가 동료를 부른다"
+  },
+  "subtitles.singulo.android.scythe_grand": {
+    "source": "Four lights feed a black sun",
+    "translation": "네 빛이 검은 태양을 키운다"
+  },
+  "subtitles.singulo.android.scythe_grand_cut": {
+    "source": "The Fourfold Totality is cut shut",
+    "translation": "사중 개기식이 베여 닫힌다"
   }
 }

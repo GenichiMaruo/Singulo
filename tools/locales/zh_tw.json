@@ -2304,8 +2304,8 @@
     "translation": "記錄了光劍型仿生人設計、帶讀取端子的小型水晶記憶體。放入仿生人組裝站即可列印該型號（不會消耗）。"
   },
   "desc.singulo.android_memory_scythe": {
-    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
-    "translation": "記錄大鐮型仿生人設計的小型水晶記憶體。由最後的記錄者的光環轉錄而來，一輪黑月緩緩掠過晶體。放入仿生人組裝站即可列印該型號（不會消耗）。"
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up). With three allied androids of different types nearby, an Eclipse can use a joint finisher.",
+    "translation": "記錄大鐮型仿生人設計的小型水晶記憶體。由最後的記錄者的光環轉錄而來，一輪黑月緩緩掠過晶體。放入仿生人組裝站即可列印該型號（不會消耗）。附近有三台不同類型的同伴仿生人時，可以使出合力大招。"
   },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -22550,5 +22550,33 @@
   "gui.singulo.work_console.error.not_assembler": {
     "source": "%s is made at a Precision Assembler (put a Work Location Card holding one on the left of a recipe rack row)",
     "translation": "%s 在精密組裝台製作（請把記錄了精密組裝台的作業位置卡放在配方架該行左側）"
+  },
+  "subtitles.singulo.android.scythe_rise": {
+    "source": "Scythe slashes back up",
+    "translation": "回刃向上斬起"
+  },
+  "subtitles.singulo.android.scythe_rings": {
+    "source": "Ring blades fly out and return",
+    "translation": "環刃飛出並返回"
+  },
+  "subtitles.singulo.android.scythe_shadow": {
+    "source": "Android sinks into its shadow",
+    "translation": "沉入影中"
+  },
+  "subtitles.singulo.android.scythe_shadow_cut": {
+    "source": "A cut from the shadows",
+    "translation": "自影中斬出"
+  },
+  "subtitles.singulo.android.scythe_grand_call": {
+    "source": "Eclipse calls its allies",
+    "translation": "Eclipse 呼喚同伴"
+  },
+  "subtitles.singulo.android.scythe_grand": {
+    "source": "Four lights feed a black sun",
+    "translation": "四道光芒滋養黑日"
+  },
+  "subtitles.singulo.android.scythe_grand_cut": {
+    "source": "The Fourfold Totality is cut shut",
+    "translation": "四重全食被斬閉"
   }
 }

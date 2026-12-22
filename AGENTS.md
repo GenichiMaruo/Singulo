@@ -66,6 +66,8 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 
 - Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
 - Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
+- JOML 1.10.5 `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
+- One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.
 
 ## Windows

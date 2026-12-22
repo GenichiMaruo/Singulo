@@ -2565,6 +2565,69 @@
       }
     ]
   },
+  "android.scythe_rise": {
+    "subtitle": "subtitles.singulo.android.scythe_rise",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_rise",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "android.scythe_rings": {
+    "subtitle": "subtitles.singulo.android.scythe_rings",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_rings",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "android.scythe_shadow": {
+    "subtitle": "subtitles.singulo.android.scythe_shadow",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_shadow",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "android.scythe_shadow_cut": {
+    "subtitle": "subtitles.singulo.android.scythe_shadow_cut",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_shadow_cut",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "android.scythe_grand_call": {
+    "subtitle": "subtitles.singulo.android.scythe_grand_call",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_grand_call",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "android.scythe_grand": {
+    "subtitle": "subtitles.singulo.android.scythe_grand",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_grand",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "android.scythe_grand_cut": {
+    "subtitle": "subtitles.singulo.android.scythe_grand_cut",
+    "sounds": [
+      {
+        "name": "singulo:android/scythe_grand_cut",
+        "attenuation_distance": 48
+      }
+    ]
+  },
   "android.scythe_play": {
     "subtitle": "subtitles.singulo.android.scythe_play",
     "sounds": [

@@ -568,7 +568,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             return 3;               // 手入れの途中で接敵したら、腰に寄せていた上体から抜刀につなぐ
         }
         if (a == ScytheAndroid.STATE_REAP_WINDUP && b == ScytheAndroid.STATE_REAP
-                || a == ScytheAndroid.STATE_TOTALITY && b == ScytheAndroid.STATE_TOTALITY_CUT) {
+                || a == ScytheAndroid.STATE_TOTALITY && b == ScytheAndroid.STATE_TOTALITY_CUT
+                || a == ScytheAndroid.STATE_GRAND_CALL && b == ScytheAndroid.STATE_GRAND
+                || a == ScytheAndroid.STATE_GRAND && b == ScytheAndroid.STATE_GRAND_CUT
+                || a == ScytheAndroid.STATE_SHADOW && b == ScytheAndroid.STATE_SHADOW_CUT) {
             return 0;               // 引ききった構えから、そのまま振り抜く
         }
         if (ScytheAndroid.combat(b)) return 4;
@@ -885,6 +888,18 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             }
             case ScytheAndroid.STATE_TOTALITY_CUT -> scytheSweep(t, 2.2F, 10, ScytheAndroid.CUT - 10, 78);
             case ScytheAndroid.STATE_PLAY -> scythePlay(t, age);
+            case ScytheAndroid.STATE_RISE -> scytheRise(t);
+            case ScytheAndroid.STATE_RINGS -> scytheRings(t);
+            case ScytheAndroid.STATE_SHADOW -> scytheSink(ease(t / 5));
+            case ScytheAndroid.STATE_SHADOW_CUT -> {
+                float swing = t - ScytheAndroid.SHADOW_HIT + 2;
+                if (swing < 0) scytheWindup(1, ScytheRig.REST);
+                else scytheSweep(swing, 2.4F, 7, ScytheAndroid.SHADOW_CUT - ScytheAndroid.SHADOW_HIT - 5, 70);
+            }
+            // 呼びかけから黒い太陽が閉じるまで、皆既と同じ構えを切れ目なく続ける
+            case ScytheAndroid.STATE_GRAND_CALL -> scytheChannel(t, 10000, frameAge);
+            case ScytheAndroid.STATE_GRAND -> scytheChannel(t + 10, ScytheAndroid.GRAND + 10, frameAge);
+            case ScytheAndroid.STATE_GRAND_CUT -> scytheSweep(t, 2.2F, 15, ScytheAndroid.GRAND_CUT - 15, 78);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_PROD -> medicProd(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_REPAIR -> medicRepair(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_BARRIER -> medicBarrier(t);
@@ -945,6 +960,18 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
                 && !(android instanceof GunnerAndroid && GunnerAndroid.combat(state))
                 && !SparkAndroid.combat(state) && !ShiftAndroid.combat(state) && !ScytheAndroid.combat(state)) {
             gestureOverlay(android, pt);
+        }
+        if (state == RuinAndroid.STATE_ASSIST) {
+            // 大鎌型の合技に力を貸す: 左手を、頭上の黒い太陽へ高くかざす
+            float k = ease(t / 6), tremble = Mth.sin(age * 1.5F) * 0.025F;
+            armL.xRot = Mth.lerp(k, armL.xRot, -2.45F + tremble);
+            armL.yRot = Mth.lerp(k, armL.yRot, 0);
+            armL.zRot = Mth.lerp(k, armL.zRot, -0.12F);
+            forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.12F);
+            torso.xRot -= 0.08F * k;
+            head.xRot -= 0.25F * k;
+            legL.xRot = Mth.lerp(k, legL.xRot, -0.22F);
+            legR.xRot = Mth.lerp(k, legR.xRot, 0.22F);
         }
         if (android.napping()) {
             // 昼寝: 頭を前へ垂らして、ゆっくり息をする
@@ -1440,6 +1467,58 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         backHair.xRot += 0.3F * u * k;
         skirtTail.zRot += 0.6F * u * k;
         skirtLeft.zRot -= 0.35F * u * k;
+    }
+
+    /** 返し刃: 刃を返して左下へ沈め、右上へ斬り上げる。体は逆へねじれ、伸び上がる。 */
+    private void scytheRise(float t) {
+        float in = ease(t / 3.2F), u = easeOut((t - 3.6F) / 2.4F), k = 1 - ease((t - 9) / 5);
+        hold(ScytheRig.REST.mix(ScytheRig.back(Mth.lerp(u, 78, -78), Mth.lerp(u, -0.45F, 0.75F)), k), 0);
+        torso.yRot += Mth.lerp(u, -0.85F * in, 0.8F) * k;
+        torso.xRot += Mth.lerp(u, 0.3F * in, -0.12F) * k;
+        head.yRot -= Mth.lerp(u, -0.55F * in, 0.5F) * k;
+        hips.y += Mth.lerp(u, 2.2F * in, 0.2F) * k;
+        hips.yRot += 0.3F * u * k;
+        legR.xRot = Mth.lerp(k, legR.xRot, -0.55F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, Mth.lerp(u, 0.8F, 0.25F));
+        legL.xRot = Mth.lerp(k, legL.xRot, 0.45F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, Mth.lerp(u, 0.7F, 0.2F));
+        ponytail.zRot += 0.8F * u * k * hairSide;
+        backHair.xRot -= 0.15F * u * k;
+        skirtTail.zRot -= 0.5F * u * k;
+        skirtRight.zRot += 0.35F * u * k;
+    }
+
+    /** 月輪: 左手を腰の後ろへ回して円刃を取り、前へ投げる。戻ってきたら受けて、腰へ戻す。大鎌は右手に立てたまま。 */
+    private void scytheRings(float t) {
+        hold(ScytheRig.REST, 0);
+        float take = ease(t / 4.2F), cast = easeOut((t - 4.8F) / 2.6F), caught = t - ScytheAndroid.RINGS_CATCH;
+        float stow = ease((caught - 1.5F) / 4.5F), out = cast * (1 - stow);
+        var hand = new org.joml.Vector3f(ScytheRig.RING_DOCK).lerp(ScytheRig.RING_THROW, out);
+        hand.x += 3 * Mth.sin(Mth.PI * out);                    // 体の外側を回す
+        if (caught > 0) hand.z += 1.6F * Mth.sin(Mth.PI * Mth.clamp(caught / 3, 0, 1));
+        ScytheRig.reach(armL, forearmL, hand, take);
+        float wind = take * (1 - cast), lean = cast * (1 - stow);
+        torso.yRot += -0.5F * wind + 0.45F * lean - 0.3F * stow * (1 - ease((caught - 5) / 2));
+        torso.xRot += 0.18F * lean;
+        head.yRot += 0.4F * wind - 0.4F * lean;
+        hips.y += 0.7F * Math.max(wind, lean);
+        legL.xRot = Mth.lerp(lean, legL.xRot, 0.3F);
+        legR.xRot = Mth.lerp(lean, legR.xRot, -0.4F);
+        shinR.xRot = Mth.lerp(lean, shinR.xRot, 0.4F);
+        ponytail.xRot += 0.25F * lean;
+    }
+
+    /** 影渡り: 大鎌を抱えるように身をかがめる（体を黒い円へ縮めるのは AndroidRenderer）。 */
+    private void scytheSink(float k) {
+        hold(ScytheRig.REST, 0);
+        torso.xRot += 0.45F * k;
+        head.xRot += 0.3F * k;
+        hips.y += 3 * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.9F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 1.3F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.1F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 0.9F);
+        ponytail.xRot -= 0.5F * k;
     }
 
     /** 引き寄せ: 刃を下へ向けて遠くへ伸ばし、引っ掛けるように手前へ引く。 */

@@ -137,6 +137,11 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
     @Override
     protected void scale(RuinAndroid android, PoseStack pose, float partialTick) {
         pose.scale(SCALE, SCALE, SCALE);
+        if (android instanceof io.github.genichimaruo.singulo.android.ScytheAndroid scythe) {
+            // 影渡り: 足元の黒い円へ、体ごと細く縮んで沈む（床の下へは動かさないので、薄い床やガラスでも透けて見えない）
+            float gone = ScytheGear.sunk(scythe, partialTick);
+            if (gone > 0) pose.scale(1 - 0.6F * gone, Math.max(0.02F, 1 - gone), 1 - 0.6F * gone);
+        }
     }
 
     /**
@@ -202,7 +207,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             ShiftGear.renderFx(shift, partialTick, pose, buffers, from);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.ScytheAndroid scythe) {
-            ScytheGear.renderFx(scythe, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation());
+            ScytheGear.renderFx(scythe, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), light);
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
