@@ -81,7 +81,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 119 + len(ANDROID_PARTS)  # Includes both original quenching recipes.
+    expected_base_recipes = 120 + len(ANDROID_PARTS)  # Includes both quenching recipes and the vacuum-jacketed pipe.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
