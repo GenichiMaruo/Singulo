@@ -18,6 +18,7 @@ Minecraft 1.21.1 / NeoForge / Java 21。作業対象のブランチと`gradle.pr
 | 翻訳 | 英日原稿と`tools/locales/`。`source`も一致させる |
 | 実際の加工補正 | `src/main/java/.../recipe/RecipeTweaks.java`。ティア・寿命・設定補正を含む |
 | 機械の枠と能力 | `machine/`、`multiblock/`、`reactor/`などの実装 |
+| 効果音 | イベント名・字幕・距離・再生補正は `tools/gen_data.py` の `SOUNDS` と `SOUND_PLAYBACK`。波形は `tools/sounds/recipes.py` から読み込む各分野のファイル |
 | GameTest | `src/gameTest/java/` |
 
 `src/generated/`は生成物。直接修正せず、生成元を変更して以下を実行する。
@@ -30,6 +31,18 @@ python3 tools/check_models.py
 ```
 
 生成前にレシピの段階・循環・設定・枠数を検証する。不要な画像エンコード差分や構造物NBTの再圧縮だけの差分まで混ぜない。アイテムIDや既存NBTの意味を理由なく変えない。
+
+## 効果音を変更する
+
+効果音を追加するときは既存の登録順を保ち、SOUNDS の末尾に追加する。イベントごとに固有のパスを使う。音源はデータ生成より先に書き出す。通常のビルドには同梱の Ogg Vorbis を使う。
+
+```sh
+uv run --no-project --python 3.12 --with numpy --with scipy --with soundfile python tools/sounds/render.py --only 'boss/horizon_warden_melee$'
+uv run --no-project --python 3.12 --with numpy --with scipy --with soundfile python tools/sounds/render.py --verify
+uv run --no-project --python 3.12 --with pillow tools/gen_data.py
+```
+
+`--only` は拡張子と連番を除く出力パスの正規表現。省略すると全音源を書き直す。`--check` は宣言の対応だけを検査し、`--verify` は全音源を復号してピーク・無音・重複・ループの長さと継ぎ目も調べる。
 
 ## 精密組立台のレシピを編集する
 

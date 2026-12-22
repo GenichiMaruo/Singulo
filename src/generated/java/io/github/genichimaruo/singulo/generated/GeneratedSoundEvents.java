@@ -300,6 +300,7 @@ public final class GeneratedSoundEvents {
             "nine_tails.death",
             "nine_tails.shield",
             "nine_tails.shield_reflect",
-            "blueprint_table.write"
+            "blueprint_table.write",
+            "horizon_warden.melee"
     );
 }

@@ -17935,6 +17935,10 @@
     "source": "Laser burns",
     "translation": "레이저가 태운다"
   },
+  "subtitles.singulo.horizon_warden.melee": {
+    "source": "Warden blade strikes",
+    "translation": "지평선 감시자의 칼날이 적중한다"
+  },
   "subtitles.singulo.horizon_warden.phase": {
     "source": "Armor bursts off",
     "translation": "외장이 튕겨 나간다"
