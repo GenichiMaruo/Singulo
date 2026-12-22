@@ -31,7 +31,11 @@ public final class HullRepairerGameTests implements FabricGameTest, ModInitializ
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 220)
     public void authenticHullRepairerFliesAndFiresWithoutReleasingGuardedRelay(GameTestHelper h) {
         var level = h.getLevel();
-        var home = new BlockPos(12_305_000, level.getMinBuildHeight() + 10, 12_300_008);
+        // This tests a fresh encounter, not a reload. The seed fixture leaves a
+        // live actor behind, which the duplicate-guardian check correctly sees.
+        boolean reopen = "reopen".equals(System.getProperty("singulo.fabric.persistencePhase", "standard"));
+        var home = new BlockPos(reopen ? 12_305_128 : 12_305_000,
+                level.getMinBuildHeight() + 10, 12_300_008);
         var relayBlock = RuinRelayBlockEntity.RELAY;
         // Private arena avoids influencing unrelated GameTest actors/scaling.
         for (int cx = (home.getX() - 12) >> 4; cx <= (home.getX() + 12) >> 4; cx++) {
@@ -47,6 +51,8 @@ public final class HullRepairerGameTests implements FabricGameTest, ModInitializ
     private void activateGuardedRelay(GameTestHelper h, BlockPos home, RuinRelayBlock relayBlock) {
         var level = h.getLevel();
         for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) level.setBlockAndUpdate(home.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        h.assertTrue(level.getEntitiesOfClass(HullRepairer.class, new AABB(home).inflate(HullRepairer.ARENA + 4),
+                actor -> home.equals(actor.home())).isEmpty(), "Fresh repairer arena contains an actor from a prior test");
         level.setBlockAndUpdate(home, relayBlock.defaultBlockState());
         var relay = (RuinRelayBlockEntity) level.getBlockEntity(home);
         CompoundTag authored = new CompoundTag();
