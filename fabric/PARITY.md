@@ -1734,9 +1734,10 @@ graphical client click.
 The original timed reactor console and chunk-section LabPower scheduler are
 wired into an isolated fixture. Its test uses the console interaction rather
 than skipping the startup, and distinguishes ignition, restoration, wired
-bulkheads, and the separate pressure-hull unseal operation. Pending sections
-persist in the original SavedData format; a same-world reopen with pending
-unloaded work is not yet tested. Vending, lab Rayleigh panels, the advancement
+bulkheads, and the separate pressure-hull unseal operation. The staged startup passed both GameTest cycles (run 51030942969). Pending
+sections retain the original SavedData format. A separate regression now
+queues restoration in an unloaded chunk and opens the same test world again
+without requesting restoration again; its CI is pending. Vending, lab Rayleigh panels, the advancement
 chain and the boss's unseal invocation are not enabled by this fixture. Desk
 monitor, whole-template placement, natural generation and model emissive parity
-remain incomplete. No encounter or structure gate has been removed. CI pending.
+remain incomplete. No encounter or structure gate has been removed.

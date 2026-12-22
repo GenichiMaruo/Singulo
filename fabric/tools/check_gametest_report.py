@@ -63,6 +63,7 @@ expected = {
     "originalframedragmovesentitiesandonlyitsbrakesegmentstops",
     "pressurepaletteprotectsactualblocksandverifieswiredroute",
     "reactorstartupseparatesignitionrestoreandunsealing",
+    "labpowerresumesunloadedsectionsafterrestart",
     "sunkenrelaychargesanddrainsbeforeonlyitswiredgateopens",
     "originallightningfeedsopticsandquantumcontainer",
     "originalquantumsealkeepsonetimeauthenticloot",

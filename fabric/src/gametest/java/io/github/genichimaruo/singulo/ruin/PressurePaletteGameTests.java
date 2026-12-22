@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
+import io.github.genichimaruo.singulo.ruin.lab.LabPower;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -86,6 +88,64 @@ public final class PressurePaletteGameTests implements FabricGameTest, ModInitia
             io.github.genichimaruo.singulo.ruin.lab.LabPower.unseal(level, area);
             h.assertTrue(!PressureHullBlock.isSealed(level.getBlockState(hull)), "Separate unseal action did not release hull");
             h.succeed();
+        });
+    }
+
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void labPowerResumesUnloadedSectionsAfterRestart(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = h.getLevel();
+        // The same disposable world is opened twice by the workflow. This chunk
+        // is far from the spawn and all other test fixtures.
+        var first = new BlockPos(96_002, 64, -96_002);
+        var top = first.above(32);
+        var source = level.getChunkSource();
+        int x = first.getX() >> 4, z = first.getZ() >> 4;
+        h.assertTrue(source.getChunkNow(x, z) == null, "Lab persistence chunk must start unloaded");
+        if (!phase.equals("reopen")) {
+            h.assertTrue(LabPower.restore(level, BoundingBox.fromCorners(first, top)) == 0,
+                    "Restore cannot change blocks in an unloaded chunk");
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(source.getChunkNow(x, z) == null, "Queued restoration must not load its chunk");
+                if (phase.equals("seed")) h.succeed();
+                else loadLabSectionWitnesses(h, first);
+            });
+        } else {
+            // Do not issue a new restore request. Only the saved queue may light these blocks.
+            loadLabSectionWitnesses(h, first);
+        }
+    }
+
+    private static void loadLabSectionWitnesses(GameTestHelper h, BlockPos first) {
+        var level = h.getLevel();
+        var lamp = facilityBlock("facility_light").defaultBlockState();
+        level.getChunkAt(first);
+        for (int dy = 0; dy <= 32; dy += 16) level.setBlockAndUpdate(first.above(dy), lamp);
+        var outside = first.east();
+        level.setBlockAndUpdate(outside, lamp);
+        checkLabSectionProgress(h, first, outside, 0, 8);
+    }
+
+    private static void checkLabSectionProgress(GameTestHelper h, BlockPos first, BlockPos outside,
+                                                int previous, int ticksLeft) {
+        h.runAfterDelay(1, () -> {
+            var level = h.getLevel();
+            // Keep the test's destination loaded as a player would. The scheduler
+            // still runs through the actual end-of-world-tick callback.
+            level.getChunkAt(first);
+            int lit = 0;
+            for (int dy = 0; dy <= 32; dy += 16) {
+                if (level.getBlockState(first.above(dy)).getLightEmission() == 15) lit++;
+            }
+            h.assertTrue(lit >= previous && lit - previous <= 2, "Restoration exceeded two sections per tick");
+            h.assertTrue(level.getBlockState(outside).getLightEmission() == 0,
+                    "Restoration mutated a block outside the saved bounds");
+            if (lit == 3) h.succeed();
+            else {
+                h.assertTrue(ticksLeft > 1, "Queued sections did not resume when their chunk loaded");
+                checkLabSectionProgress(h, first, outside, lit, ticksLeft - 1);
+            }
         });
     }
 
