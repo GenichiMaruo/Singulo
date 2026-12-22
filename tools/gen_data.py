@@ -981,6 +981,7 @@ UI_LANG = {
     'gui.singulo.android.nickname.spark': ('エクレール', 'Eclair'),
     'gui.singulo.android.nickname.shift': ('ルナール', 'Renard'),
     'gui.singulo.android.nickname.medic': ('メリス', 'Melisse'),
+    'gui.singulo.android.nickname.scythe': ('エクリプス', 'Eclipse'),
     'gui.singulo.android.rename': ('クリックで名前を変える', 'Click to rename'),
     'gui.singulo.android.dismantle': ('解体する（2回押す）', 'Dismantle (press twice)'),
     'gui.singulo.android.rename.reset': ('名前を元に戻す', 'Reset name'),
@@ -1581,6 +1582,7 @@ UI_LANG = {
     'entity.singulo.spark_android': ('放電型アンドロイド「エクレール」', 'Spark Android "Eclair"'),
     'entity.singulo.shift_android': ('換装型アンドロイド「ルナール」', 'Shift Android "Renard"'),
     'entity.singulo.medic_android': ('支援型アンドロイド「メリス」', 'Medic Android "Melisse"'),
+    'entity.singulo.scythe_android': ('大鎌型アンドロイド「エクリプス」', 'Scythe Android "Eclipse"'),
     'entity.singulo.android_crescent': ('斬撃波', 'Crescent Slash'),
     'entity.singulo.android_laser': ('光柱', 'Light Pillar'),
     'entity.singulo.horizon_warden': ('ホライズン・ウォーデン', 'Horizon Warden'),
@@ -1762,6 +1764,7 @@ UI_LANG = {
     'item.singulo.spark_android_spawn_egg': ('放電型アンドロイドのスポーンエッグ', 'Spark Android Spawn Egg'),
     'item.singulo.shift_android_spawn_egg': ('換装型アンドロイドのスポーンエッグ', 'Shift Android Spawn Egg'),
     'item.singulo.medic_android_spawn_egg': ('支援型アンドロイドのスポーンエッグ', 'Medic Android Spawn Egg'),
+    'item.singulo.scythe_android_spawn_egg': ('大鎌型アンドロイドのスポーンエッグ', 'Scythe Android Spawn Egg'),
     'gui.singulo.detector.result': ('重力波を検出: %s、%s', 'Gravitational waves detected: %s, %s'),
     'gui.singulo.detector.none': ('重力異常は見つからなかった', 'No gravity anomaly found'),
     'gui.singulo.detector.no_power': ('観測には %s FE が必要', 'An observation needs %s FE'),
@@ -2268,7 +2271,7 @@ def textures():
     save(portable_printer.entity_texture(), te / 'portable_printer.png')
     save(portable_printer.entity_texture(portable_printer.MK2), te / 'portable_printer_2.png')
     for egg in ('blade_android', 'whip_android', 'saber_android', 'axe_android', 'bit_android', 'gunner_android', 'katana_android',
-                'spark_android', 'shift_android', 'medic_android'):
+                'spark_android', 'shift_android', 'medic_android', 'scythe_android'):
         write_json(ASSETS / 'models' / 'item' / f'{egg}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 
     # 遺構の建材: 同じ白いパネルが黄ばみ、ひび割れ、苔に覆われたもの
@@ -3431,6 +3434,12 @@ SOUNDS = {
     'android.shift_change': ('android/shift_change', '尾の道具が組み変わる', 'Tail tool changes', 12),
     'android.shift_sanpen': ('android/shift_sanpen', '狐火が尾に集まる', 'Foxfire gathers in the tail', 24),
     'android.shift_tend': ('android/shift_tend', '尾をなでる', 'Tail is groomed', 8),
+    # 1.0.0 大鎌型「エクリプス」
+    'android.scythe_reap': ('android/scythe_reap', '大鎌が刈り取る', 'Scythe reaps', 16),
+    'android.scythe_hook': ('android/scythe_hook', '重力が敵をたぐり寄せる', 'Gravity reels foes in', 20),
+    'android.scythe_totality': ('android/scythe_totality', '黒い太陽が開く', 'A black sun opens', 32),
+    'android.scythe_totality_cut': ('android/scythe_totality_cut', '日食が斬り閉じられる', 'The eclipse is cut shut', 40),
+    'android.scythe_play': ('android/scythe_play', '手のひらに小さな日食が灯る', 'A tiny eclipse lights a palm', 8),
     # 0.24.0 九尾
     'nine_tails.drone': ('boss/nine_tails_drone', None, None, 64),
     'nine_tails.ambient': ('boss/nine_tails_ambient', '九尾の房がさざめく', 'Nine Tails rustles', 24),
@@ -4361,7 +4370,7 @@ TAB_GROUPS = [
         'android_armor_plate', 'android_armor_plate_2', 'android_armor_plate_3', 'android_weapon_module', 'android_weapon_module_2', 'android_weapon_module_3', 'heavy_strike_module', 'rapid_strike_module', 'drain_module', 'piercing_module', 'frost_module', 'warden_breaker_module',
         'android_memory_blade', 'android_memory_whip', 'android_memory_saber',
         'android_memory_axe', 'android_memory_bit', 'android_memory_gunner', 'android_memory_katana', 'android_memory_spark', 'android_memory_shift',
-        'android_memory_medic',
+        'android_memory_medic', 'android_memory_scythe',
         'android_work_console', 'android_supply_port', 'android_delivery_port', 'android_recipe_rack',
         'android_workbench', 'advanced_android_workbench', 'quantum_android_workbench',
         'work_location_card', 'area_card', 'survey_glasses', 'recipe_card', 'procedure_card', 'program_card', 'factory_controller',
@@ -4485,7 +4494,7 @@ TAB_GROUPS = [
     ('スポーンエッグ', [
         'blade_android_spawn_egg', 'whip_android_spawn_egg', 'saber_android_spawn_egg', 'axe_android_spawn_egg',
         'bit_android_spawn_egg', 'shift_android_spawn_egg', 'gunner_android_spawn_egg', 'katana_android_spawn_egg', 'spark_android_spawn_egg',
-        'medic_android_spawn_egg',
+        'medic_android_spawn_egg', 'scythe_android_spawn_egg',
         'security_drone_spawn_egg',
         # ボスのスポーンエッグはタブに出さない（/give でだけ渡す。Java の SinguloItems.HIDDEN）
     ]),

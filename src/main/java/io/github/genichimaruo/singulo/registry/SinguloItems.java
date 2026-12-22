@@ -321,6 +321,9 @@ public final class SinguloItems {
     /** 換装型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
     public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
+    /** 大鎌型のスポーンエッグ（一覧には出さない。/give で取る）。 */
+    public static final DeferredItem<DeferredSpawnEggItem> SCYTHE_ANDROID_SPAWN_EGG = ITEMS.register("scythe_android_spawn_egg",
+            () -> new DeferredSpawnEggItem(SinguloEntities.SCYTHE_ANDROID, 0xF2F0F6, 0x221E2A, new Item.Properties()));
     /** 支援型のスポーンエッグ（0.26.0）。 */
     public static final DeferredItem<DeferredSpawnEggItem> MEDIC_ANDROID_SPAWN_EGG = ITEMS.register("medic_android_spawn_egg",
             () -> new DeferredSpawnEggItem(SinguloEntities.MEDIC_ANDROID, 0xF6D6DE, 0x7CFFC0, new Item.Properties()));
@@ -434,15 +437,15 @@ public final class SinguloItems {
 
     /** クリエイティブタブの並び順（用途ごと、その中は段階順）。 */
     public static final List<DeferredItem<? extends Item>> TAB_ORDER = new ArrayList<>();
-    /** 隠し型（射撃型・刀型・放電型・換装型）とボスのスポーンエッグ、隠し型のメモリと残光の翼は、クリエイティブタブと JEI の一覧から隠す。 */
+    /** 隠し型（射撃型・刀型・放電型・換装型・大鎌型）とボスのスポーンエッグ、隠し型のメモリと残光の翼は、クリエイティブタブと JEI の一覧から隠す。 */
     public static final java.util.Set<String> HIDDEN = java.util.Set.of("gunner_android_spawn_egg", "android_memory_gunner", "afterglow_wings",
             "katana_android_spawn_egg", "android_memory_katana", "spark_android_spawn_egg", "android_memory_spark",
             "horizon_warden_spawn_egg", "echo_sentinel_spawn_egg", "gravity_remnant_spawn_egg", "ergosphere_leviathan_spawn_egg",
             "last_archivist_spawn_egg", "foundry_overseer_spawn_egg", "nine_tails_spawn_egg",
-            "shift_android_spawn_egg", "android_memory_shift");
+            "shift_android_spawn_egg", "android_memory_shift", "scythe_android_spawn_egg", "android_memory_scythe");
     /** 段階に関係なく、名前を紫（エピック）にするアイテム（とても珍しい物）。 */
     private static final java.util.Set<String> EPIC = java.util.Set.of("android_memory_gunner", "android_memory_katana", "android_memory_spark",
-            "android_memory_shift");
+            "android_memory_shift", "android_memory_scythe");
 
     static {
         // 装置ブロック

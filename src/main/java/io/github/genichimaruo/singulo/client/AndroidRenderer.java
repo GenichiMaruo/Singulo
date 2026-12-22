@@ -51,7 +51,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         KATANA("katana_android", KatanaAndroid.ACCENT, AndroidModel.KATANA_LAYER, false),
         SPARK("spark_android", SparkAndroid.ACCENT, AndroidModel.SPARK_LAYER, false),
         SHIFT("shift_android", io.github.genichimaruo.singulo.android.ShiftAndroid.ACCENT, AndroidModel.SHIFT_LAYER, false),
-        MEDIC("medic_android", io.github.genichimaruo.singulo.android.MedicAndroid.ACCENT, AndroidModel.MEDIC_LAYER, false);
+        MEDIC("medic_android", io.github.genichimaruo.singulo.android.MedicAndroid.ACCENT, AndroidModel.MEDIC_LAYER, false),
+        SCYTHE("scythe_android", io.github.genichimaruo.singulo.android.ScytheAndroid.ACCENT, AndroidModel.SCYTHE_LAYER, false);
 
         final ResourceLocation texture;
         final ResourceLocation glow;
@@ -113,6 +114,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         addLayer(new SparkLayer(this));
         addLayer(new ShiftLayer(this));
         addLayer(new MedicLayer(this));
+        addLayer(new ScytheLayer(this));
         addLayer(new Solar(this));
         addLayer(new RaidCommanderLayer(this));          // 防衛戦の指揮官の背中の光の陣
         addLayer(new RaidBreakerLayer(this));            // 防衛戦の破砕型の装甲
@@ -198,6 +200,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift && shift.lineFlash() > 0) {
             Vec3 from = muzzle(android, shift.lineFrom().subtract(shift.getPosition(partialTick)));
             ShiftGear.renderFx(shift, partialTick, pose, buffers, from);
+        }
+        if (android instanceof io.github.genichimaruo.singulo.android.ScytheAndroid scythe) {
+            ScytheGear.renderFx(scythe, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation());
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
@@ -1690,6 +1695,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 case SHIFT -> 0xC6E8C8;
                 case BIT -> 0x323A62;
                 case MEDIC -> 0xF6D6DE;
+                case SCYTHE -> 0xF2F0F6;
             };
         }
 
@@ -3370,6 +3376,21 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             if (android instanceof SparkAndroid spark) {
                 SparkGear.renderGear(getParentModel(), pose, buffers, light, spark, partialTick, age);
                 sparkAnchors = SparkGear.anchors(getParentModel(), new org.joml.Matrix4f(base).invert().mul(pose.last().pose()));
+            }
+        }
+    }
+
+    /** 大鎌型の黒い光輪と大鎌（{@link ScytheGear}）。 */
+    final class ScytheLayer extends RenderLayer<RuinAndroid, AndroidModel> {
+        ScytheLayer(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float age, float netHeadYaw, float headPitch) {
+            if (android instanceof io.github.genichimaruo.singulo.android.ScytheAndroid scythe) {
+                ScytheGear.renderGear(getParentModel(), pose, buffers, light, scythe, partialTick, age);
             }
         }
     }

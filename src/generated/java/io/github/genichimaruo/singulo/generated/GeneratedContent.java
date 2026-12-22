@@ -141,6 +141,7 @@ public final class GeneratedContent {
             new ItemDef("android_memory_spark", "item", 5, 0),
             new ItemDef("android_memory_shift", "item", 4, 0),
             new ItemDef("android_memory_medic", "item", 3, 0),
+            new ItemDef("android_memory_scythe", "item", 5, 0),
             new ItemDef("canned_soda", "item", 1, 0),
             new ItemDef("sports_drink", "item", 1, 0),
             new ItemDef("energy_drink", "item", 1, 0),
@@ -486,6 +487,7 @@ public final class GeneratedContent {
             "android_memory_spark",
             "android_memory_shift",
             "android_memory_medic",
+            "android_memory_scythe",
             "android_work_console",
             "android_supply_port",
             "android_delivery_port",
@@ -865,6 +867,7 @@ public final class GeneratedContent {
             "katana_android_spawn_egg",
             "spark_android_spawn_egg",
             "medic_android_spawn_egg",
+            "scythe_android_spawn_egg",
             "security_drone_spawn_egg"
     );
 

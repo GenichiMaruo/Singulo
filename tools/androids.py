@@ -128,6 +128,15 @@ VARIANTS = {
         'seed': 71,
         'inner': True,
     },
+    # 大鎌型「エクリプス」: 白銀の髪に黒のインナーカラーと、日食の縁の白い光（黒い光輪と大鎌は描画で出す）
+    'scythe_android': {
+        'hair': ((242, 240, 246), (218, 215, 226), (172, 167, 184)),
+        'streak': ((34, 30, 42), (20, 18, 26)),
+        'accent': (255, 244, 222),
+        'iris': ((112, 78, 22), (246, 196, 92)),
+        'seed': 73,
+        'inner': True,
+    },
     # ビット型「ノクス」: 紺の髪に菫のひと房
     'bit_android': {
         'hair': ((50, 58, 98), (36, 42, 76), (24, 28, 54)),
@@ -1051,7 +1060,37 @@ def shift_memory(accent, Image):
     return sheet
 
 
-ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory}
+def scythe_memory(accent, Image):
+    """大鎌型のアニメーションつきの小型クリスタルメモリ（縦に並べた16コマ）。
+
+    明るい結晶の前を、黒い月が左から右へ横切る。真ん中で4コマ止まり（皆既）、その間だけ月の縁が白く光って、表示灯が灯る。
+    """
+    base = memory_icon(accent, Image, crystal=(255, 240, 208), crystal_shading=0.3)
+    sheet = Image.new('RGBA', (16, 16 * MEMORY_FRAMES), (0, 0, 0, 0))
+    path = (-6, -5, -4, -3, -2, -1, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6)
+    for f, dx in enumerate(path):
+        im = base.copy()
+        px = im.load()
+        total = dx == 0
+        for y in range(2, 10):
+            for x in range(5, 11):
+                d = ((x - 7.5 - dx) ** 2 + (y - 5.5) ** 2) ** 0.5
+                r, g, b, a = px[x, y]
+                if d < 2.0:
+                    px[x, y] = (18, 15, 24, 255)
+                elif total and d < 3.0:
+                    k = 1 if f in (7, 8) else 0.7
+                    px[x, y] = tuple(int(c + (h - c) * k) for c, h in zip((r, g, b), (255, 252, 240))) + (255,)
+                elif total:
+                    px[x, y] = (int(r * 0.6), int(g * 0.56), int(b * 0.6), a)     # 皆既の間は空が暗くなる
+        lamp = 1.0 if total else 0.35
+        px[11, 11] = tuple(int(c * lamp) for c in accent) + (255,)
+        sheet.paste(im, (0, 16 * f))
+    return sheet
+
+
+ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory,
+                     'scythe': scythe_memory}
 
 
 def memory_icon(accent, Image, *, crystal=None, crystal_shading=0.45):

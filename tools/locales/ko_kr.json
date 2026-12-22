@@ -2303,6 +2303,10 @@
     "source": "A compact crystal memory with a reader, holding the design of the Saber Android. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "광검형 안드로이드의 설계를 기록한, 판독 단자가 달린 소형 크리스털 메모리. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
   },
+  "desc.singulo.android_memory_scythe": {
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "대낫형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 최후의 기록자의 광륜에서 옮겨 적은 것으로, 결정 앞을 검은 달이 천천히 가로지릅니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
+  },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "전환형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 구미호의 꼬리 구조를 꼬리 하나에 옮긴 것으로, 결정 속을 푸르스름한 여우불이 돕니다. 기체 격납고의 보관고를 처음 열면 얻습니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
@@ -2444,8 +2448,8 @@
     "translation": "폐허의 기록을 데이터 카드에 옮기고, 열화된 부품을 수리하며, 크리스털 메모리를 읽어 냅니다."
   },
   "desc.singulo.archivist_halo": {
-    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue.",
-    "translation": "최후의 기록자가 쓰고 있던 광륜입니다. 지금도 조용히 따뜻하며, 희미하게 옛말을 속삭입니다."
+    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue. Deep inside sleeps one design that was never printed. A Singularity Encapsulator can copy it into a crystal.",
+    "translation": "최후의 기록자가 쓰고 있던 광륜입니다. 지금도 조용히 따뜻하며, 희미하게 옛말을 속삭입니다. 그 안쪽에 한 번도 출력된 적 없는 설계가 하나 잠들어 있습니다. 특이점 캡슐화기라면 결정에 옮겨 적을 수 있습니다."
   },
   "desc.singulo.area_card": {
     "source": "Sneak-use two blocks to record the area between them as corners (up to 128 blocks per side; one card is split off a stack). Sneak-use again to record anew; sneak-use on nothing to clear it. Used on the Routes page of the work console and assembly station for the area a waypoint covers and for no-entry zones.",
@@ -4723,6 +4727,10 @@
     "source": "Security Drone",
     "translation": "경비 드론"
   },
+  "entity.singulo.scythe_android": {
+    "source": "Scythe Android \"Eclipse\"",
+    "translation": "대낫형 안드로이드 \"이클립스\""
+  },
   "entity.singulo.shift_android": {
     "source": "Shift Android \"Renard\"",
     "translation": "전환형 안드로이드 \"르나르\""
@@ -5090,6 +5098,10 @@
   "gui.singulo.android.nickname.saber": {
     "source": "Soleil",
     "translation": "솔레이유"
+  },
+  "gui.singulo.android.nickname.scythe": {
+    "source": "Eclipse",
+    "translation": "이클립스"
   },
   "gui.singulo.android.nickname.shift": {
     "source": "Renard",
@@ -5794,6 +5806,10 @@
   "gui.singulo.android_upgrade_bench.weapon.saber": {
     "source": "Sword waves: +1 wave, fanned out",
     "translation": "참격파 +1개(부채꼴로 펼쳐짐)"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.scythe": {
+    "source": "Pull and totality radius +1 block, black sun lasts +0.5 s",
+    "translation": "끌어당기기와 개기식의 반경 +1블록, 검은 태양이 열려 있는 시간 +0.5초"
   },
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
@@ -12539,6 +12555,10 @@
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "제작: 특이점 캡슐화기(5단계)"
   },
+  "howto.singulo.android_memory_scythe": {
+    "source": "Made in: Singularity Encapsulator (stage 5)",
+    "translation": "제작: 특이점 캡슐화기(5단계)"
+  },
   "howto.singulo.awakening_record_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "제작: 특이점 캡슐화기(5단계)"
@@ -14363,6 +14383,10 @@
     "source": "Compact Crystal Memory (Saber)",
     "translation": "소형 크리스털 메모리(광검형)"
   },
+  "item.singulo.android_memory_scythe": {
+    "source": "Compact Crystal Memory (Scythe)",
+    "translation": "소형 크리스털 메모리(대낫형)"
+  },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
     "translation": "소형 크리스털 메모리(전환형)"
@@ -15386,6 +15410,10 @@
   "item.singulo.shield_permit.reset": {
     "source": "Only %s is registered now",
     "translation": "등록을 %s만 남겼습니다"
+  },
+  "item.singulo.scythe_android_spawn_egg": {
+    "source": "Scythe Android Spawn Egg",
+    "translation": "대낫형 안드로이드 생성 알"
   },
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
@@ -17323,6 +17351,26 @@
     "source": "Float ring inflates",
     "translation": "튜브가 부풀어 오름"
   },
+  "subtitles.singulo.android.scythe_hook": {
+    "source": "Gravity reels foes in",
+    "translation": "중력이 적을 끌어당긴다"
+  },
+  "subtitles.singulo.android.scythe_play": {
+    "source": "A tiny eclipse lights a palm",
+    "translation": "손바닥에 작은 일식이 켜진다"
+  },
+  "subtitles.singulo.android.scythe_reap": {
+    "source": "Scythe reaps",
+    "translation": "대낫이 베어 낸다"
+  },
+  "subtitles.singulo.android.scythe_totality": {
+    "source": "A black sun opens",
+    "translation": "검은 태양이 열린다"
+  },
+  "subtitles.singulo.android.scythe_totality_cut": {
+    "source": "The eclipse is cut shut",
+    "translation": "일식이 베여 닫힌다"
+  },
   "subtitles.singulo.android.shift_change": {
     "source": "Tail tool changes",
     "translation": "꼬리 도구가 바뀐다"
@@ -18538,6 +18586,10 @@
   "summary.singulo.android_memory_saber": {
     "source": "The design for printing Saber Androids.",
     "translation": "광검형 안드로이드를 출력할 수 있는 설계."
+  },
+  "summary.singulo.android_memory_scythe": {
+    "source": "The design for printing Scythe Androids.",
+    "translation": "대낫형 안드로이드를 출력할 수 있는 설계."
   },
   "summary.singulo.android_memory_shift": {
     "source": "The design for printing Shift Androids.",
@@ -20307,6 +20359,10 @@
     "source": "Used in: Singularity Core, Primordial Seed",
     "translation": "사용처: 특이점 코어, 원초의 씨앗"
   },
+  "uses.singulo.archivist_halo": {
+    "source": "Used in: Compact Crystal Memory (Scythe)",
+    "translation": "사용처: 소형 크리스털 메모리(대낫형)"
+  },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
@@ -20528,8 +20584,8 @@
     "translation": "사용처: 깨진 폐허 패널 계단, 깨진 폐허 패널 반 블록, 깨진 폐허 패널 담장"
   },
   "uses.singulo.crystal_memory": {
-    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4)",
-    "translation": "사용처: 디코딩된 기록, 유인 촉매(4단계)"
+    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4), Compact Crystal Memory (Scythe)",
+    "translation": "사용처: 디코딩된 기록, 유인 촉매(4단계), 소형 크리스털 메모리(대낫형)"
   },
   "uses.singulo.culture_data": {
     "source": "Used in: Data Card (Culture Data)",
@@ -20668,8 +20724,8 @@
     "translation": "사용처: 봉인 컨테이너 (특이점 잠금)"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 42 more",
-    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 42개"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 43 more",
+    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 43개"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -20732,8 +20788,8 @@
     "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 중력 우물 함정"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
-    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 8개"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 9 more",
+    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 9개"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -20952,8 +21008,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 39개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 40 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 40개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",

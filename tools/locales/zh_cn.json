@@ -2303,6 +2303,10 @@
     "source": "A compact crystal memory with a reader, holding the design of the Saber Android. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "记录了光剑型仿生人设计、带读取端子的小型水晶存储器。放入仿生人组装站即可打印该型号（不会消耗）。"
   },
+  "desc.singulo.android_memory_scythe": {
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up).",
+    "translation": "记录大镰型仿生人设计的小型水晶存储器。由最后的记录者的光环转录而来，一轮黑月缓缓掠过晶体。放入仿生人组装站即可打印该型号（不会消耗）。"
+  },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "记录换装型仿生人设计的小型水晶存储器。把九尾的尾巴构造移植到一条尾巴上，晶体中有青白色的狐火环绕。第一次打开机体格纳库的保管库时获得。放入仿生人组装站即可打印该型号（不会消耗）。"
@@ -2444,8 +2448,8 @@
     "translation": "将废墟记录抄写到数据卡上，修复劣化的零件，并读取水晶存储器。"
   },
   "desc.singulo.archivist_halo": {
-    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue.",
-    "translation": "最后的记录者曾戴着的光环。至今仍静静地温热着，隐约低语着古老的语言。"
+    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue. Deep inside sleeps one design that was never printed. A Singularity Encapsulator can copy it into a crystal.",
+    "translation": "最后的记录者曾戴着的光环。至今仍静静地温热着，隐约低语着古老的语言。深处沉睡着一份从未被打印过的设计。奇点封装器可以把它转录到晶体中。"
   },
   "desc.singulo.area_card": {
     "source": "Sneak-use two blocks to record the area between them as corners (up to 128 blocks per side; one card is split off a stack). Sneak-use again to record anew; sneak-use on nothing to clear it. Used on the Routes page of the work console and assembly station for the area a waypoint covers and for no-entry zones.",
@@ -4723,6 +4727,10 @@
     "source": "Security Drone",
     "translation": "警卫无人机"
   },
+  "entity.singulo.scythe_android": {
+    "source": "Scythe Android \"Eclipse\"",
+    "translation": "大镰型仿生人“艾克莉普丝”"
+  },
   "entity.singulo.shift_android": {
     "source": "Shift Android \"Renard\"",
     "translation": "换装型仿生人“露娜尔”"
@@ -5090,6 +5098,10 @@
   "gui.singulo.android.nickname.saber": {
     "source": "Soleil",
     "translation": "索蕾伊"
+  },
+  "gui.singulo.android.nickname.scythe": {
+    "source": "Eclipse",
+    "translation": "艾克莉普丝"
   },
   "gui.singulo.android.nickname.shift": {
     "source": "Renard",
@@ -5794,6 +5806,10 @@
   "gui.singulo.android_upgrade_bench.weapon.saber": {
     "source": "Sword waves: +1 wave, fanned out",
     "translation": "斩击波 +1 道（呈扇形展开）"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.scythe": {
+    "source": "Pull and totality radius +1 block, black sun lasts +0.5 s",
+    "translation": "牵引与全食的半径 +1 格，黑日持续时间 +0.5 秒"
   },
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
@@ -12539,6 +12555,10 @@
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "制作：奇点封装器（阶段5）"
   },
+  "howto.singulo.android_memory_scythe": {
+    "source": "Made in: Singularity Encapsulator (stage 5)",
+    "translation": "制作：奇点封装器（阶段5）"
+  },
   "howto.singulo.awakening_record_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "制作：奇点封装器（阶段5）"
@@ -14363,6 +14383,10 @@
     "source": "Compact Crystal Memory (Saber)",
     "translation": "小型水晶存储器（光剑型）"
   },
+  "item.singulo.android_memory_scythe": {
+    "source": "Compact Crystal Memory (Scythe)",
+    "translation": "小型水晶存储器（大镰型）"
+  },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
     "translation": "小型水晶存储器（换装型）"
@@ -15386,6 +15410,10 @@
   "item.singulo.shield_permit.reset": {
     "source": "Only %s is registered now",
     "translation": "目前仅登记 %1$s"
+  },
+  "item.singulo.scythe_android_spawn_egg": {
+    "source": "Scythe Android Spawn Egg",
+    "translation": "大镰型仿生人刷怪蛋"
   },
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
@@ -17323,6 +17351,26 @@
     "source": "Float ring inflates",
     "translation": "游泳圈鼓起"
   },
+  "subtitles.singulo.android.scythe_hook": {
+    "source": "Gravity reels foes in",
+    "translation": "重力将敌人拉近"
+  },
+  "subtitles.singulo.android.scythe_play": {
+    "source": "A tiny eclipse lights a palm",
+    "translation": "掌心亮起小小的日食"
+  },
+  "subtitles.singulo.android.scythe_reap": {
+    "source": "Scythe reaps",
+    "translation": "大镰收割"
+  },
+  "subtitles.singulo.android.scythe_totality": {
+    "source": "A black sun opens",
+    "translation": "黑日张开"
+  },
+  "subtitles.singulo.android.scythe_totality_cut": {
+    "source": "The eclipse is cut shut",
+    "translation": "日食被斩断闭合"
+  },
   "subtitles.singulo.android.shift_change": {
     "source": "Tail tool changes",
     "translation": "尾部工具变换"
@@ -18538,6 +18586,10 @@
   "summary.singulo.android_memory_saber": {
     "source": "The design for printing Saber Androids.",
     "translation": "可打印光剑型仿生人的设计。"
+  },
+  "summary.singulo.android_memory_scythe": {
+    "source": "The design for printing Scythe Androids.",
+    "translation": "可打印大镰型仿生人的设计。"
   },
   "summary.singulo.android_memory_shift": {
     "source": "The design for printing Shift Androids.",
@@ -20307,6 +20359,10 @@
     "source": "Used in: Singularity Core, Primordial Seed",
     "translation": "用于：奇点核心、原初之种"
   },
+  "uses.singulo.archivist_halo": {
+    "source": "Used in: Compact Crystal Memory (Scythe)",
+    "translation": "用于：小型水晶存储器（大镰型）"
+  },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
@@ -20528,8 +20584,8 @@
     "translation": "用于：破裂的废墟面板楼梯、破裂的废墟面板台阶、破裂的废墟面板墙"
   },
   "uses.singulo.crystal_memory": {
-    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4)",
-    "translation": "用于：已解读的记录、诱引催化剂（阶段4）"
+    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4), Compact Crystal Memory (Scythe)",
+    "translation": "用于：已解读的记录、诱引催化剂（阶段4）、小型水晶存储器（大镰型）"
   },
   "uses.singulo.culture_data": {
     "source": "Used in: Data Card (Culture Data)",
@@ -20668,8 +20724,8 @@
     "translation": "用于：封印容器（奇点锁）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 42 more",
-    "translation": "用于：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 42 个"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 43 more",
+    "translation": "用于：视界总线、重力场稳定器、微型黑洞容器、黑洞炸弹、霍金收集器 等 43 个"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -20732,8 +20788,8 @@
     "translation": "用于：高威胁诱引催化剂（阶段2）、高威胁诱引催化剂（阶段3）、高威胁诱引催化剂（阶段4）、高威胁诱引催化剂（阶段5）、重力井陷阱"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
-    "translation": "用于：微型黑洞容器、奇点核心、奇点锁钥匙、觉醒记录核、觉醒回响核 等 8 个"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 9 more",
+    "translation": "用于：微型黑洞容器、奇点核心、奇点锁钥匙、觉醒记录核、觉醒回响核 等 9 个"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -20952,8 +21008,8 @@
     "translation": "用于：程序卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
-    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 39 个"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 40 more",
+    "translation": "用于：量子热机、引力波探测器、中微子观测站、简并压缩炉控制器、卡西米尔腔控制器 等 40 个"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",

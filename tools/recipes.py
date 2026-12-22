@@ -1346,6 +1346,11 @@ SHAPED['動体検知カメラ'] = ((' M ', 'RCR', ' S '), {'M': '監視カメラ
 for _name in ('カメラ中継器', '有線映像ケーブル', '監視サーバー', '分割監視モニター', '携帯監視端末', '動体検知カメラ'):
     RECIPES[_name]['shape'] = SHAPED[_name]
 
+# 1.0.0 大鎌型「エクリプス」: 最後の記録者が必ず落とす光輪から、眠っていた設計を読み出す（運に左右されない。メモリは減らない）
+R('小型クリスタルメモリ（大鎌型）', 5, '特異点封入台',
+  {'記録者の光輪': 1, 'クリスタルメモリ': 1, 'H凝縮体': 2, 'エキゾチック物質': 4, '量子演算モジュール': 1}, t=120, fe=1_000_000, cat='tool',
+  note='最後の記録者の光輪に眠っていた設計を、結晶に写し取る')
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

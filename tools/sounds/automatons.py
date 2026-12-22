@@ -384,6 +384,49 @@ def grooming(d, seed):
     taps = [(_ring(seed + i, 831 + 43 * i, 0.121, CERAMIC) * 0.19, i * 0.047) for i in range(5)]
     return mix(_air(seed, 0.362, 1470, 720, 0.41, 0.91) * 0.37, *taps)
 
+# 大鎌型。長い刃の低い風切りに、内へ吸い込まれる重い音を合わせる。
+
+@recipe('android.scythe_reap', variants=2)
+def reap(d, seed):
+    # 刃は2 tick目に当たる。長い刃なので、刀より低く、遅れて鳴り終わる。
+    return mix(_air(seed, 0.44, 1420, 168, 0.29, 1.2), _cut(seed, 0.34, 0.52) * 0.62,
+               (_ring(seed, 512, 0.46, _EDGE) * 0.42, 0.07), (thump(72, 0.3, 0.12, seed) * 0.55, 0.06))
+
+
+@recipe('android.scythe_hook')
+def hook(d, seed):
+    # 8 tick目（0.4秒）に引く。そこまでは内へ吸い上げ、引いた所で重く締まる。
+    draw = glide(68, 214, 0.42, 1.6)
+    pull = fm(draw, 1.01, 0.7) * env([(0, 0), (0.36, 1), (0.42, 0)], 0.42)
+    return mix(pull * 0.72, _air(seed, 0.44, 210, 1720, 0.9, 1.9) * 0.6, (thump(52, 0.42, 0.14, seed) * 1.15, 0.4),
+               (_ring(seed, 436, 0.42, _EDGE) * 0.42, 0.41))
+
+
+@recipe('android.scythe_totality', level=BOSS)
+def totality(d, seed):
+    # 開く（0.4秒）→ 引き込みが続く → 2.2秒の一閃の手前で息をのむ。改造でのびた分は余韻でつなぐ。
+    dur = 2.6
+    u = t_axis(dur) / dur
+    body = hum(43, dur, seed=seed) * env([(0, 0), (0.4, 1), (2.0, 0.9), (dur, 0)], dur)
+    fall = sine(glide(311, 104, dur, 0.7)) * (0.2 + 0.1 * lfo(3.1, dur)) * env([(0, 0), (0.3, 1), (dur, 0)], dur)
+    swirl = noise(dur, seed, 120, 940) * (0.16 + 0.26 * u) * (0.75 + 0.25 * lfo(2.3, dur)) * env([(0, 0), (0.5, 1), (2.1, 1), (dur, 0)], dur)
+    halo = _ring(seed, 622, 1.9, CERAMIC) * 0.4
+    return mix(body, fall, swirl, halo, thump(47, 0.62, 0.1, seed) * 0.95, (_ring(seed + 1, 933, 1.2, _EDGE)[::-1] * 0.22, 0.95))
+
+
+@recipe('android.scythe_totality_cut', level=BIG, punch_db=2)
+def totality_cut(d, seed):
+    crush = noise(0.7, seed + 7, 48, 420) * perc(0.7, 0.01, 0.46)
+    return mix(_cut(seed, 0.36, 0.6), (_air(seed, 0.5, 1900, 130, 0.2, 1.1) * 0.7, 0.01), (_ring(seed, 466, 1.25, _EDGE) * 0.8, 0.04),
+               (crush * 0.8, 0.05), (thump(44, 0.85, 0.06, seed) * 1.5, 0.045), (_ring(seed + 3, 1244, 0.9, CERAMIC) * 0.26, 0.1))
+
+
+@recipe('android.scythe_play', level=-26)
+def palm_eclipse(d, seed):
+    return mix(_ring(seed, 622, 0.7, CERAMIC) * 0.5, (_ring(seed + 1, 933, 0.62, CERAMIC) * 0.32, 0.12),
+               _air(seed, 0.6, 340, 1100, 0.6, 1.4) * 0.16)
+
+
 # 飛行音。アンドロイドの左右のノズル、荷物を運ぶローター、ジェット、反重力。
 
 @machine('android.thruster')

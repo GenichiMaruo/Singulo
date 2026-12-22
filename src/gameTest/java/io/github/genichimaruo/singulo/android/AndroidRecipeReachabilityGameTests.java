@@ -55,8 +55,8 @@ public final class AndroidRecipeReachabilityGameTests {
             BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("mekanism", id)).ifPresent(known::add);
         known.addAll(List.of(Fluids.WATER, Fluids.LAVA));
         explorationLoot(level, known);
-        // Lightning, boss chapter awards and memory recovery are implemented in world/entity code.
-        for (String name : ("fulgurite fulgurite_block echo_chapter gravity_chapter horizon_chapter android_memory_blade "
+        // Lightning, boss awards (chapters, the Last Archivist halo) and memory recovery are implemented in world/entity code.
+        for (String name : ("fulgurite fulgurite_block archivist_halo echo_chapter gravity_chapter horizon_chapter android_memory_blade "
                 + "android_memory_axe android_memory_whip android_memory_bit android_memory_saber android_memory_gunner "
                 + "drone_memory drone_memory_jet drone_memory_gravity").split(" ")) known.add(item(name));
 

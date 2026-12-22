@@ -58,6 +58,7 @@ UI = {
     'gui.singulo.android_upgrade_bench.weapon.katana': ('紅一閃の追い斬り +1回', 'Crimson flash: +1 follow-up cut'),
     'gui.singulo.android_upgrade_bench.weapon.spark': ('アークの連鎖 +1体', 'Arc chain: +1 target'),
     'gui.singulo.android_upgrade_bench.weapon.shift': ('1回目と3回目: 砲の弾 +1発。2回目: 道具を変える時間が短くなる', '1st and 3rd: +1 cannon shot. 2nd: faster tool changes'),
+    'gui.singulo.android_upgrade_bench.weapon.scythe': ('引き寄せと皆既の届く半径 +1ブロック・黒い太陽が開いている時間 +0.5秒', 'Pull and totality radius +1 block, black sun lasts +0.5 s'),
     'gui.singulo.android_upgrade_bench.start': ('改良', 'Upgrade'),
     'gui.singulo.android_upgrade_bench.stop': ('やめる', 'Stop'),
     'gui.singulo.android_upgrade_bench.tier': ('改良 %s / %s 段', 'Upgraded %s / %s'),
