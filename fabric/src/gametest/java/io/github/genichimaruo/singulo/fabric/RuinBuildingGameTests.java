@@ -4,6 +4,8 @@ import java.util.List;
 import io.github.genichimaruo.singulo.ruin.FactoryConveyorBlock;
 import io.github.genichimaruo.singulo.ruin.lab.InstrumentPanelBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabPoweredBlock;
+import io.github.genichimaruo.singulo.ruin.lab.LabTerminalBlock;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -138,6 +140,21 @@ public final class RuinBuildingGameTests implements FabricGameTest {
                     && off.setValue(LabPoweredBlock.POWERED, true).getLightEmission() == expectedOn,
                     "Original facility powered/default light differences: " + name);
         }
+        var terminal = (LabTerminalBlock) block("lab_terminal");
+        var terminalState = terminal.defaultBlockState().setValue(LabTerminalBlock.LOG, 15)
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
+        level.setBlockAndUpdate(pos, terminalState);
+        h.assertTrue(level.getBlockState(pos).getValue(LabTerminalBlock.LOG) == 15
+                && terminalState.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST
+                && terminalState.getLightEmission() == 4 && terminalState.is(BlockTags.MINEABLE_WITH_PICKAXE),
+                "Lab terminal lost its authored log, facing, light or tool tag");
+        for (int log = 0; log < 16; log++) {
+            Component[] lines = LabTerminalBlock.lines(log);
+            h.assertTrue(((TranslatableContents) lines[0].getContents()).getKey().equals("lab.singulo.log." + log + ".title")
+                    && ((TranslatableContents) lines[1].getContents()).getKey().equals("lab.singulo.log." + log),
+                    "Lab terminal selected the wrong record " + log);
+        }
+        level.removeBlock(pos, false);
         // The real conveyor uses the original capped tangent push only when running.
         var conveyor = (FactoryConveyorBlock) block("factory_conveyor");
         var moving = conveyor.defaultBlockState().setValue(FactoryConveyorBlock.FACING, Direction.EAST)

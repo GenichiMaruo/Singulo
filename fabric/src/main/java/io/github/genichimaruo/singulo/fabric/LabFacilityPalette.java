@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.ruin.lab.InstrumentPanelBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabDecorBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabFacingBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabPoweredBlock;
+import io.github.genichimaruo.singulo.ruin.lab.LabTerminalBlock;
 import java.util.List;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -58,6 +59,8 @@ final class LabFacilityPalette {
         register(tab, "power_conduit", new LabPoweredBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
                 .strength(8, 30).requiresCorrectToolForDrops().sound(SoundType.METAL)
                 .lightLevel(s -> s.getValue(LabPoweredBlock.POWERED) ? 10 : 0), true));
+        register(tab, "lab_terminal", new LabTerminalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                .strength(4, 9).requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(s -> 4)));
         register(tab, "factory_conveyor", new FactoryConveyorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                 .strength(2, 6).sound(SoundType.METAL)));
     }

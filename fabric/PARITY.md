@@ -1720,7 +1720,14 @@ conveyor register normally with their original resource IDs, state, light,
 geometry, harvest tags and unchanged loot. The two original lighting recipes
 use the already available lighting blueprint. The separate lab-building and
 furniture plans are not yet normally obtainable, so their recipes are not
-enabled here. LabPower restoration, desk monitor and terminal functionality,
-actual root-template placement, encounter controllers, model emissive parity
-and natural Sunken generation remain unverified or not implemented; no
-structure or encounter gates are removed. Runtime verification pending CI.
+enabled here. The palette passed both GameTest runs and the remapped JAR audit
+at bef327b8 (CI 50988117775).
+
+The original lore terminal now registers normally and reads the matching
+record title and body on use, retaining all 16 authored log indices and five
+original locales. It is not the desk monitor or archive terminal, and this
+does not enable natural placement or add any crafting recipe. Runtime
+verification of the new terminal is pending CI. LabPower restoration, desk
+monitor functionality, actual root-template placement, encounter controllers,
+model emissive parity and natural Sunken generation remain unverified or not
+implemented; no structure or encounter gates are removed.

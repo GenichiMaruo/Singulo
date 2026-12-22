@@ -143,5 +143,5 @@ write("item/DecodedRecordItem.java", upstream("item/DecodedRecordItem.java"))
 # behavior shared rather than maintaining divergent reimplementations.
 for name in ("ruin/lab/LabDecorBlock.java", "ruin/lab/LabFacingBlock.java",
              "ruin/lab/LabPoweredBlock.java", "ruin/lab/InstrumentPanelBlock.java",
-             "ruin/FactoryConveyorBlock.java"):
+             "ruin/lab/LabTerminalBlock.java", "ruin/FactoryConveyorBlock.java"):
     write(name, upstream(name).replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable"))

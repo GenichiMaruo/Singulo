@@ -21,7 +21,8 @@ FACILITY_BLOCKS = (
     "lab_panel", "lab_panel_lined", "lab_tiles", "control_cabinet", "coolant_cladding", "lab_frame",
     "dial_panel", "mimic_panel", "annunciator_panel", "operator_desk", "operator_chair",
     "paper_stack", "trash_bin", "server_rack", "facility_light", "emergency_light",
-    "lab_reactor_core", "power_conduit", "factory_conveyor",
+    "lab_reactor_core", "power_conduit", "factory_conveyor", "lab_terminal",
 )
+LAB_LOG_KEYS = tuple(f"lab.singulo.log.{index}{suffix}" for index in range(16) for suffix in ("", ".title"))
 FACILITY_RECIPES = {f"data/singulo/recipe/crafting/{name}.json"
                     for name in ("facility_light", "emergency_light")}

@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
-from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES, LAB_LOG_KEYS
 
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
@@ -140,7 +140,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
         "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "stage.singulo.3", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
-        "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS,
+        "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS, *LAB_LOG_KEYS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
         "block.singulo.ruin_android_fabricator", "block.singulo.android_station",

@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
-from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES
+from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES, LAB_LOG_KEYS
 
 
 def require(condition, message):
@@ -348,8 +348,7 @@ with zipfile.ZipFile(path) as jar:
                               ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
                 f"Missing or changed white panel labels: {locale}")
-        for facility in FACILITY_BLOCKS:
-            key = f"block.singulo.{facility}"
+        for key in (*(f"block.singulo.{facility}" for facility in FACILITY_BLOCKS), *LAB_LOG_KEYS):
             require(key in original and translated.get(key) == original[key],
                     f"Missing or changed facility label: {locale}/{key}")
         for cartridge in ("empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge"):
