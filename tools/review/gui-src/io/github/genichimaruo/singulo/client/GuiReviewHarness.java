@@ -120,16 +120,26 @@ public final class GuiReviewHarness {
             }
             case 7 -> {
                 capture(mc, "console-record-crafting");
+                recordCorner(mc);
                 mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
                 phase++;
             }
             case 8 -> {
+                if (!assemblyShown) {
+                    assemblyShown = true;                 // 作業台の次は精密組立台。もう一度押すと加工
+                    capture(mc, "console-record-assembly");
+                    recordCorner(mc);
+                    mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
+                    return;
+                }
                 capture(mc, "console-record-processing");
+                recordCorner(mc);
                 mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
                 phase++;
             }
             case 9 -> {
                 capture(mc, "console-record-procedure");
+                recordCorner(mc);
                 var method = WorkConsoleScreen.class.getDeclaredMethod("openPicking", ItemStack.class);
                 method.setAccessible(true);
                 ((Popup) field(mc.screen, "recordPop")).open = false;
@@ -636,6 +646,20 @@ public final class GuiReviewHarness {
         Singulo.LOGGER.info("SINGULO_GUI_CAPTURE {}", name);
     }
 
+    private static int[] recordCorner;
+    private static boolean assemblyShown;
+
+    /** レシピ登録の窓は、モードで大きさが変わっても右上（切り替えボタンの場所）が動かない。 */
+    private static void recordCorner(Minecraft mc) throws Exception {
+        var pop = (Popup) field(mc.screen, "recordPop");
+        int[] corner = {pop.x + pop.w, pop.y};
+        if (recordCorner != null && !java.util.Arrays.equals(corner, recordCorner)) {
+            throw new IllegalStateException("Record window moved from " + java.util.Arrays.toString(recordCorner) + " to " + java.util.Arrays.toString(corner));
+        }
+        recordCorner = corner;
+        Singulo.LOGGER.info("SINGULO_GUI_RECORD_WINDOW {}x{}", pop.w, pop.h);
+    }
+
     private static void openAndroid(Minecraft mc) {
         UUID playerId = mc.player.getUUID();
         mc.getSingleplayerServer().execute(() -> {
@@ -719,6 +743,10 @@ public final class GuiReviewHarness {
         var rack = (RecipeRackBlockEntity) level.getBlockEntity(RACK);
         rack.items().setStackInSlot(0, table);
         rack.items().setStackInSlot(1, card);
+        var module = io.github.genichimaruo.singulo.machine.MachineBlockEntity.stationRecipes(level,
+                io.github.genichimaruo.singulo.machine.MachineType.PRECISION_ASSEMBLER).stream().map(r -> r.value())
+                .filter(r -> r.hasAssemblyShape() && r.ingredients().stream().anyMatch(r::assemblyCatalyst)).findFirst().orElseThrow();
+        console.setMachineProcess(module, java.util.List.of());
         console.setGrid(grid);
         console.encoder().setItem(WorkConsoleBlockEntity.STOCK, item("recipe_card").copyWithCount(4));
         prepared = true;

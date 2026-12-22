@@ -464,6 +464,7 @@ CHAPTERS = [
          'If a place cannot be reached, the order is cancelled.'),
         ('process', '加工・手順・採掘',
          '指令台の「記録」のモードボタンで、記録する種類を切り替えます。\n'
+         '・精密組立台: 実物と同じ盤と触媒の欄に見本を置くと、作る物が自動で決まる（JEI の「+」でレシピどおりに並ぶ）。レシピ棚の行の左には、精密組立台を記録した作業位置カードを置く。\n'
          '・加工: かまどや装置のレシピ。左に入れる物、右に出てくる物（ほかに出てくる副産物も2つまで）を置き、ホイールで数を変える（JEI の「+」でも置ける）。アンドロイドは装置に素材を入れ、できた物を取り出す（面は自動。記録'
          'の「入」「出」のボタンで決めることもできる）。長くかかる加工は、待つあいだにほかの作業（受け持つほかの注文も）をして、できたら取りに戻る。副産物は素材置き場へ戻す。燃料や電力は自分で用意する。2分たっても進まなければ、注'
          '文は取り消される。\n'
@@ -473,6 +474,8 @@ CHAPTERS = [
          '掘らない。掘る物がない状態が30秒続くと取り消される。',
          'Processing, procedures and mining',
          "The mode button in the console's Record tab switches what you record.\n"
+         '- Assembler: place patterns on the same board and catalyst slot as the real Precision Assembler, and the product is worked out for you '
+         "(JEI's + button lays out the whole recipe). Put a Work Location Card holding a Precision Assembler on the left of the recipe rack row.\n"
          '- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus '
          "up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and t"
          'ake the results out (the faces are chosen automatically, or set them with the In and Out buttons when recordin'

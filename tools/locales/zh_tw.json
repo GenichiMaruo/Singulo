@@ -9952,8 +9952,8 @@
     "translation": "工作台"
   },
   "gui.singulo.recipe_encoder.mode.hint": {
-    "source": "Switch what is recorded. Crafting: made at a crafting table. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
-    "translation": "切換要記錄的種類。工作台：在工作台製作。加工：從上方放入熔爐或裝置，從下方取出。步驟：在步驟卡上記錄放入、取出、採掘的步驟"
+    "source": "Switch what is recorded. Crafting: made at a crafting table. Assembler: made at a precision assembler. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
+    "translation": "切換要記錄的種類。工作台：在工作台製作。精密組裝台：在精密組裝台組裝。加工：從上方放入熔爐或裝置，從下方取出。步驟：在步驟卡上記錄放入、取出、採掘的步驟"
   },
   "gui.singulo.recipe_encoder.mode.procedure": {
     "source": "Procedure",
@@ -11344,8 +11344,8 @@
     "translation": "巡邏警備"
   },
   "guide.singulo.androids.process.body": {
-    "source": "The mode button in the console's Record tab switches what you record.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
-    "translation": "用指令台「記錄」的模式按鈕切換要記錄的種類。\n・加工：熔爐和裝置的配方。左邊放放入的物品，右邊放產出的物品（另可放最多 2 個副產物），用滾輪變更數量（也可用 JEI 的「+」）。仿生人把材料放入裝置，取出產物（面會自動決定，也可以在記錄時用「入」「出」按鈕指定）。耗時較長的加工，會在等待期間去做其他作業（包括承擔的其他訂單），完成後再回來取。副產物放回資材存放處。燃料和電力需自己準備。2 分鐘沒有進展時，訂單會被取消。\n・步驟：在步驟卡上記錄最多 8 個放入、取出、採掘的步驟。放入作業位置卡來複製位置，在物品欄放入物品後按「新增」。在右邊放產物後記錄。步驟卡自帶位置，所以可以放在配方架的任意一行。\n・採掘：只有裝有採掘升級的仿生人會執行。用 2 張作業位置卡決定範圍後，從上層開始挖，直到收集到所需物品（也可用於刷石機）。無法破壞的方塊、液體、容器、受護盾保護的地方不會挖。沒有可挖的東西持續 30 秒時會取消。"
+    "source": "The mode button in the console's Record tab switches what you record.\n- Assembler: place patterns on the same board and catalyst slot as the real Precision Assembler, and the product is worked out for you (JEI's + button lays out the whole recipe). Put a Work Location Card holding a Precision Assembler on the left of the recipe rack row.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
+    "translation": "用指令台「記錄」的模式按鈕切換要記錄的種類。\n・精密組裝台：在與實物相同的組裝盤和催化劑欄放置樣本，成品會自動確定（JEI 的「+」會依配方擺好）。在配方架該行左側放置記錄了精密組裝台的作業位置卡。\n・加工：熔爐和裝置的配方。左邊放放入的物品，右邊放產出的物品（另可放最多 2 個副產物），用滾輪變更數量（也可用 JEI 的「+」）。仿生人把材料放入裝置，取出產物（面會自動決定，也可以在記錄時用「入」「出」按鈕指定）。耗時較長的加工，會在等待期間去做其他作業（包括承擔的其他訂單），完成後再回來取。副產物放回資材存放處。燃料和電力需自己準備。2 分鐘沒有進展時，訂單會被取消。\n・步驟：在步驟卡上記錄最多 8 個放入、取出、採掘的步驟。放入作業位置卡來複製位置，在物品欄放入物品後按「新增」。在右邊放產物後記錄。步驟卡自帶位置，所以可以放在配方架的任意一行。\n・採掘：只有裝有採掘升級的仿生人會執行。用 2 張作業位置卡決定範圍後，從上層開始挖，直到收集到所需物品（也可用於刷石機）。無法破壞的方塊、液體、容器、受護盾保護的地方不會挖。沒有可挖的東西持續 30 秒時會取消。"
   },
   "guide.singulo.androids.process.title": {
     "source": "Processing, procedures and mining",
@@ -22474,5 +22474,25 @@
   "gui.singulo.curve.stopped": {
     "source": "No power. Check storage and wiring.",
     "translation": "供電已中斷。請檢查儲能和線路。"
+  },
+  "gui.singulo.recipe_encoder.mode.assembly": {
+    "source": "Assembler",
+    "translation": "精密組裝台"
+  },
+  "gui.singulo.recipe_encoder.assembly.result.hint": {
+    "source": "The product appears here when the board and catalyst match a Precision Assembler recipe (the + button in JEI lays out the whole recipe)",
+    "translation": "組裝盤的擺放和催化劑符合精密組裝台配方時，成品會顯示在這裡（JEI 的「+」會依配方擺好）"
+  },
+  "gui.singulo.recipe_encoder.assembly.catalyst.hint": {
+    "source": "The catalyst pattern. Click with a catalyst to place a copy (it is not used up). Leave it empty for recipes without a catalyst",
+    "translation": "催化劑樣本。拿著催化劑點擊即可放置（物品不會減少）。不使用催化劑的配方請留空"
+  },
+  "tooltip.singulo.recipe_card.assembly": {
+    "source": "Assembled at a Precision Assembler",
+    "translation": "在精密組裝台組裝"
+  },
+  "gui.singulo.work_console.error.not_assembler": {
+    "source": "%s is made at a Precision Assembler (put a Work Location Card holding one on the left of a recipe rack row)",
+    "translation": "%s 在精密組裝台製作（請把記錄了精密組裝台的作業位置卡放在配方架該行左側）"
   }
 }

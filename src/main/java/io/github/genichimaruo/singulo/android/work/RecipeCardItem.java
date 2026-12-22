@@ -53,7 +53,9 @@ public class RecipeCardItem extends Item {
             tooltip.add(Component.translatable("tooltip.singulo.recipe_card.variants").withStyle(ChatFormatting.DARK_AQUA));
         }
         if (data.processing()) {
-            tooltip.add(Component.translatable("tooltip.singulo.recipe_card.processing").withStyle(ChatFormatting.DARK_AQUA));
+            boolean assembly = context.level() != null && AndroidAssembly.find(context.level(), data) != null;
+            tooltip.add(Component.translatable(assembly ? "tooltip.singulo.recipe_card.assembly" : "tooltip.singulo.recipe_card.processing")
+                    .withStyle(ChatFormatting.DARK_AQUA));
             if ((data.faces() & ~RecipeData.FUEL_FILL) != RecipeData.DEFAULT_FACES) {
                 tooltip.add(Component.translatable("tooltip.singulo.recipe_card.faces",
                         Component.translatable("gui.singulo.recipe_encoder.face." + data.inputFaceKey()),
