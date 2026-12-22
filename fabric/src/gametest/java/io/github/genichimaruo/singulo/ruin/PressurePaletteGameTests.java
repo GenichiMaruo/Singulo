@@ -28,7 +28,71 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class PressurePaletteGameTests implements FabricGameTest, ModInitializer {
-    @Override public void onInitialize() { PressurePalette.registerIsolated(); }
+    @Override public void onInitialize() {
+        PressurePalette.registerIsolated();
+        io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlock.registerIsolated();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 125)
+    public void reactorStartupSeparatesIgnitionRestoreAndUnsealing(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(new BlockPos(2, 2, 2));
+        var core = p.east();
+        var conduit = p.south();
+        var light = p.south(2);
+        var emergency = p.south(3);
+        var bulkhead = p.south(4);
+        var wired = p.south(5);
+        var hull = p.east().south();
+        var outside = p.west();
+        var area = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(p, wired.east());
+        var console = io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlock.CONSOLE;
+        var powered = io.github.genichimaruo.singulo.ruin.lab.LabPoweredBlock.POWERED;
+        var seal = PressurePalette.HULL.defaultBlockState().setValue(PressureHullBlock.SEALED, true);
+        var closed = RuinRelayBlockEntity.BULKHEAD.defaultBlockState();
+        var normalLight = facilityBlock("facility_light").defaultBlockState();
+        level.setBlockAndUpdate(p, console.defaultBlockState());
+        level.setBlockAndUpdate(core, facilityBlock("lab_reactor_core").defaultBlockState());
+        level.setBlockAndUpdate(conduit, facilityBlock("power_conduit").defaultBlockState());
+        level.setBlockAndUpdate(light, normalLight);
+        level.setBlockAndUpdate(emergency, facilityBlock("emergency_light").defaultBlockState());
+        level.setBlockAndUpdate(bulkhead, closed);
+        level.setBlockAndUpdate(wired, closed.setValue(BulkheadBlock.WIRED, true));
+        level.setBlockAndUpdate(hull, seal);
+        level.setBlockAndUpdate(outside, normalLight);
+        var reactor = (io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlockEntity) level.getBlockEntity(p);
+        reactor.setFacility(area);
+        var player = h.makeMockServerPlayerInLevel();
+        var click = new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
+        h.assertTrue(console.useWithoutItem(level.getBlockState(p), level, p, player, click).consumesAction()
+                && reactor.starting() && !reactor.powered(), "Original use did not start the delayed restoration");
+        h.runAtTickTime(40, () -> h.assertTrue(!level.getBlockState(core).getValue(powered)
+                && !level.getBlockState(conduit).getValue(powered) && !reactor.powered(),
+                "Core/conduit ignited before the startup midpoint"));
+        h.runAtTickTime(65, () -> h.assertTrue(level.getBlockState(core).getValue(powered)
+                && level.getBlockState(conduit).getValue(powered) && !level.getBlockState(light).getValue(powered)
+                && !level.getBlockState(bulkhead).getValue(BulkheadBlock.OPEN) && !reactor.powered(),
+                "Midpoint must energize only the core and conduit"));
+        h.runAtTickTime(110, () -> {
+            h.assertTrue(reactor.powered() && !reactor.starting()
+                    && level.getBlockState(p).getValue(io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlock.POWERED)
+                    && level.getBlockState(light).getLightEmission() == 15
+                    && level.getBlockState(emergency).getLightEmission() == 0
+                    && level.getBlockState(bulkhead).getValue(BulkheadBlock.OPEN)
+                    && !level.getBlockState(wired).getValue(BulkheadBlock.OPEN)
+                    && !level.getBlockState(outside).getValue(powered)
+                    && PressureHullBlock.isSealed(level.getBlockState(hull)),
+                    "Restoration must affect the authored area without opening wired gates or unsealing hull");
+            io.github.genichimaruo.singulo.ruin.lab.LabPower.unseal(level, area);
+            h.assertTrue(!PressureHullBlock.isSealed(level.getBlockState(hull)), "Separate unseal action did not release hull");
+            h.succeed();
+        });
+    }
+
+    private static net.minecraft.world.level.block.Block facilityBlock(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id(id));
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
     public void pressurePaletteProtectsActualBlocksAndVerifiesWiredRoute(GameTestHelper h) {

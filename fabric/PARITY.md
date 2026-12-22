@@ -1726,8 +1726,17 @@ at bef327b8 (CI 50988117775).
 The original lore terminal now registers normally and reads the matching
 record title and body on use, retaining all 16 authored log indices and five
 original locales. It is not the desk monitor or archive terminal, and this
-does not enable natural placement or add any crafting recipe. Runtime
-verification of the new terminal is pending CI. LabPower restoration, desk
-monitor functionality, actual root-template placement, encounter controllers,
-model emissive parity and natural Sunken generation remain unverified or not
-implemented; no structure or encounter gates are removed.
+does not enable natural placement or add any crafting recipe. Terminal states
+and all record indices passed both CI GameTest runs (run 51006894222), not a
+graphical client click.
+
+### Lab reactor restoration (isolated profile)
+The original timed reactor console and chunk-section LabPower scheduler are
+wired into an isolated fixture. Its test uses the console interaction rather
+than skipping the startup, and distinguishes ignition, restoration, wired
+bulkheads, and the separate pressure-hull unseal operation. Pending sections
+persist in the original SavedData format; a same-world reopen with pending
+unloaded work is not yet tested. Vending, lab Rayleigh panels, the advancement
+chain and the boss's unseal invocation are not enabled by this fixture. Desk
+monitor, whole-template placement, natural generation and model emissive parity
+remain incomplete. No encounter or structure gate has been removed. CI pending.

@@ -115,7 +115,7 @@ copy(guardian_state)
 # Presentation only: registries and loot remain gated to the isolated test profile.
 for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector", "singularity_seed", "singularity_core", "hawking_condensate"):
     model_ref("singulo:item/" + name)
-for part in ("ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake", "void_collector", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
+for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake", "void_collector", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
     model_ref("singulo:item/" + part)
     state = assets / "blockstates" / (part + ".json")
     model_refs(read(state))
@@ -164,7 +164,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
-                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container."))}})
+                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container.", "lab.singulo.reactor."))}})
 
 # Keep the four exact authored Research manifests inert, with all original references.
 # None of their worldgen entries can load until all actual neighborhoods and palette types are ported.
