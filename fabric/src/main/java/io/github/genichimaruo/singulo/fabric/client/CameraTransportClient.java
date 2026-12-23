@@ -27,6 +27,10 @@ public final class CameraTransportClient {
                 controlToken = reply.token();
                 lastSnapshot = world.getGameTime();
                 controller = new Controller(reply.device(), reply.snapshot(), false);
+                if (!reply.snapshot().panoramic()) {
+                    context.client().setScreen(new io.github.genichimaruo.singulo.client.CameraControlScreen(
+                            reply.token(), reply.device(), net.minecraft.network.chat.Component.translatable("block.singulo.camera_controller")));
+                }
             } else if (controlToken == reply.token() && controller != null) {
                 switch (reply.status()) {
                     case SNAPSHOT -> {
@@ -80,7 +84,10 @@ public final class CameraTransportClient {
         return control(ControlAction.APPLY, selection);
     }
 
-    public static void closeController() {
+    public static boolean activeController(long token) { return controller() != null && controlToken == token; }
+
+    public static void closeController(long token) {
+        if (!activeController(token)) return;
         control(ControlAction.CLOSE, null);
         clearControl();
     }

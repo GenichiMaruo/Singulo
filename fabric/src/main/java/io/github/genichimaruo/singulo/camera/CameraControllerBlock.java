@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.camera;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import java.util.function.Supplier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** 監視カメラの操作盤と、全天球映像を投影する人工空パネルの制御盤。 */
 public final class CameraControllerBlock extends HorizontalDirectionalBlock implements EntityBlock, WiredVideoTerminal {
@@ -53,6 +57,21 @@ public final class CameraControllerBlock extends HorizontalDirectionalBlock impl
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (panoramic || player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty()
+                || player.isSpectator() || !player.isAlive() || !player.mayBuild()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer actor) || !(level.getBlockEntity(pos) instanceof CameraControllerBlockEntity control))
+            return InteractionResult.PASS;
+        if (!control.canControl(actor)) {
+            actor.displayClientMessage(Component.translatable("gui.singulo.camera.denied"), true);
+            return InteractionResult.CONSUME;
+        }
+        CameraTransportNetworking.openControl(actor, control);
+        return InteractionResult.CONSUME;
     }
 
     @Override

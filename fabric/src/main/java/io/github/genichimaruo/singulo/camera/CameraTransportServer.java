@@ -45,16 +45,16 @@ final class CameraTransportServer {
     }
 
     ViewReply openView(ServerPlayer actor, CameraMonitorBlockEntity device) {
+        if (device == null || !device.usableBy(actor)) return null;
         long now = now(actor);
-        var state = players.get(actor);
-        if (state != null && throttled(now, state.viewOpened, MIN_OPEN_TICKS)) return null;
+        var state = players.computeIfAbsent(actor, ignored -> new State());
+        if (throttled(now, state.viewOpened, MIN_OPEN_TICKS)) return null;
+        state.viewOpened = now; // Bound nearby link checks even while no source is available.
         var view = CameraViewSession.open(actor, device);
         if (view == null) return null;
-        if (state == null) state = players.computeIfAbsent(actor, ignored -> new State());
         if (state.view != null) state.view.session.close(actor);
         long token = nextToken++;
         state.view = new View(token, view);
-        state.viewOpened = now;
         return new ViewReply(token, ViewStatus.OPEN, device.getBlockPos(), null);
     }
 

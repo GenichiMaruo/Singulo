@@ -8,26 +8,21 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
-/** Fixture graph devices only. No item, recipe, assets, or registration in the production mod. */
+/** The sky controller remains isolated until the artificial-sky projection path is ready. */
 public final class CameraTransportGameTestRegistration implements ModInitializer {
-    static Block CAMERA_CONTROLLER, CAMERA_MONITOR, SKY_PANEL_CONTROLLER;
-    static BlockEntityType<CameraControllerBlockEntity> CAMERA_CONTROLLER_ENTITY;
-    static BlockEntityType<CameraMonitorBlockEntity> CAMERA_MONITOR_ENTITY;
+    static Block SKY_PANEL_CONTROLLER;
+    static BlockEntityType<CameraControllerBlockEntity> SKY_PANEL_CONTROLLER_ENTITY;
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", path);
     }
 
     @Override public void onInitialize() {
-        CAMERA_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_controller"),
-                new CameraControllerBlock(Block.Properties.of(), false, () -> CAMERA_CONTROLLER_ENTITY));
-        SKY_PANEL_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_sky_controller"),
-                new CameraControllerBlock(Block.Properties.of(), true, () -> CAMERA_CONTROLLER_ENTITY));
-        CAMERA_MONITOR = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_monitor"),
-                new CameraMonitorBlock(Block.Properties.of(), () -> CAMERA_MONITOR_ENTITY));
-        CAMERA_CONTROLLER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_controller"),
-                FabricBlockEntityTypeBuilder.create((pos, state) -> new CameraControllerBlockEntity(CAMERA_CONTROLLER_ENTITY, pos, state), CAMERA_CONTROLLER, SKY_PANEL_CONTROLLER).build());
-        CAMERA_MONITOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_monitor"),
-                FabricBlockEntityTypeBuilder.create((pos, state) -> new CameraMonitorBlockEntity(CAMERA_MONITOR_ENTITY, pos, state), CAMERA_MONITOR).build());
+        var id = id("camera_test_sky_controller");
+        SKY_PANEL_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id,
+                new CameraControllerBlock(Block.Properties.of(), true, () -> SKY_PANEL_CONTROLLER_ENTITY));
+        SKY_PANEL_CONTROLLER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
+                FabricBlockEntityTypeBuilder.create((pos, state) ->
+                        new CameraControllerBlockEntity(SKY_PANEL_CONTROLLER_ENTITY, pos, state), SKY_PANEL_CONTROLLER).build());
     }
 }

@@ -28,6 +28,8 @@ public final class CameraNetwork {
 
     private static final int LIMIT = 128;
 
+    public static int limit() { return LIMIT; }
+
     /** These are trusted-server operations, not packet endpoints. */
     public static boolean canView(ServerPlayer viewer, CameraBlockEntity receiver, CameraBlockEntity source) {
         return viewer != null && receiver != null && source != null && receiver.canView(viewer) && source.canView(viewer)

@@ -3,7 +3,13 @@ package io.github.genichimaruo.singulo.camera;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import java.util.function.Supplier;
@@ -31,6 +37,20 @@ public final class CameraMonitorBlock extends CameraFacingBlock {
             if (neighbor.is(this) && neighbor.getValue(FACING).getAxis() != face.getAxis()) return neighbor;
         }
         return super.getStateForPlacement(context);
+    }
+
+    /** Until the original passive renderer is available, check the actual routed link on interaction. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty()
+                || player.isSpectator() || !player.isAlive()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer actor) || !(level.getBlockEntity(pos) instanceof CameraMonitorBlockEntity monitor))
+            return InteractionResult.PASS;
+        if (CameraTransportNetworking.openMonitor(actor, monitor)) {
+            actor.displayClientMessage(Component.translatable("gui.singulo.camera.fabric_monitor_linked"), true);
+        }
+        return InteractionResult.CONSUME;
     }
 
     @Override

@@ -42,13 +42,12 @@ with zipfile.ZipFile(path) as jar:
     for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock",
                 "CameraControlSession", "CameraViewSession", "CameraControllerBlock", "CameraControllerBlockEntity",
                 "CameraMonitorBlock", "CameraMonitorBlockEntity",
-                "CameraTransportWire", "CameraTransportServer", "CameraTransportNetworking"):
+                "CameraTransportWire", "CameraTransportServer", "CameraTransportNetworking", "CameraControllerRegistration"):
         require(transport + cls + ".class" in names, f"Missing video transport logic: {cls}")
     require(not names.intersection({f"{prefix}/{device}.json"
                                     for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting")
-                                    for device in ("camera_controller", "camera_monitor", "sky_panel_controller",
-                                                   "surveillance_server", "split_monitor")}),
-            "Isolated camera controller and playback must not stage player-facing assets or recipes")
+                                    for device in ("sky_panel_controller", "surveillance_server", "split_monitor", "portable_monitor")}),
+            "Gated camera projection and advanced displays must not stage player-facing recipes")
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
@@ -57,9 +56,12 @@ with zipfile.ZipFile(path) as jar:
     require(any((transport + "CameraTransportNetworking").encode() in entrypoint for entrypoint in entrypoints["main"])
             and any(b"CameraTransportClient" in entrypoint for entrypoint in entrypoints["client"]),
             "Camera transport codecs and client handlers must be bound on both sides")
-    gated = ("CameraControllerBlock", "CameraMonitorBlock")
-    require(not any((transport + cls).encode() in entrypoint for cls in gated for entrypoint in entrypoints["main"]),
-            "A monitor or controller is registered before its player interface is available")
+    require(any((transport + "CameraControllerRegistration").encode() in entrypoint for entrypoint in entrypoints["main"]),
+            "Missing directional controller/monitor registration")
+    client_transport = "io/github/genichimaruo/singulo/fabric/client/CameraTransportClient.class"
+    screen = "io/github/genichimaruo/singulo/client/CameraControlScreen"
+    require(screen + ".class" in names and client_transport in names and screen.encode() in jar.read(client_transport),
+            "The directional controller must open the authenticated stock screen")
     for cls in ("CameraRepeaterBlock", "VideoCableBlock"):
         require(any((transport + cls).encode() in entrypoint for entrypoint in entrypoints["main"]),
                 f"Missing normal video block registration: {cls}")
@@ -105,7 +107,7 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 134 + len(ANDROID_PARTS)  # Includes the three available laser cooling recipes.
+    expected_base_recipes = 136 + len(ANDROID_PARTS)  # Includes laser cooling and directional video devices.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -315,7 +317,7 @@ with zipfile.ZipFile(path) as jar:
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
-    video_devices = ("camera_repeater", "video_cable")
+    video_devices = ("camera_repeater", "video_cable", "camera_controller", "camera_monitor")
     video_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in video_devices}
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
@@ -339,11 +341,14 @@ with zipfile.ZipFile(path) as jar:
             asset = template.format(device)
             require(asset in names and jar.read(asset) == (fabric_resources / asset).read_bytes(),
                     f"Missing or altered stock video device resource: {asset}")
-    for asset in ("assets/singulo/blockstates/camera_repeater.json",
-                  "assets/singulo/models/block/camera_repeater.json",
+    for asset in (*(f"assets/singulo/blockstates/{name}.json"
+                    for name in ("camera_repeater", "camera_controller", "camera_monitor")),
+                  *(f"assets/singulo/models/block/{name}.json"
+                    for name in ("camera_repeater", "camera_controller", "camera_monitor")),
                   *(f"assets/singulo/models/block/video_cable_{part}.json" for part in ("arm", "core", "straight")),
                   *(f"assets/singulo/textures/block/{name}.png"
-                    for name in ("camera_repeater", "camera_repeater_glow", "video_cable", "video_cable_end"))):
+                    for name in ("camera_repeater", "camera_repeater_glow", "video_cable", "video_cable_end",
+                                 "camera_controller", "camera_controller_glow", "camera_monitor"))):
         require(asset in names and jar.read(asset) == (fabric_resources / asset).read_bytes(),
                 f"Missing or altered stock video device model: {asset}")
     video_state = "assets/singulo/blockstates/video_cable.json"

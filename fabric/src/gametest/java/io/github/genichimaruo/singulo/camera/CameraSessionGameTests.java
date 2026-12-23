@@ -97,8 +97,8 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var wire = new BlockPos(6, 15, 4);
         h.setBlock(sourcePos.below(), Blocks.STONE);
         h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
-        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
-        var tile = CameraTransportGameTestRegistration.CAMERA_MONITOR.defaultBlockState().setValue(CameraMonitorBlock.FACING, Direction.SOUTH);
+        h.setBlock(controlPos, CameraControllerRegistration.CONTROLLER);
+        var tile = CameraControllerRegistration.MONITOR.defaultBlockState().setValue(CameraMonitorBlock.FACING, Direction.SOUTH);
         h.setBlock(monitorPos, tile);
         h.setBlock(farTile, tile);
         var owner = h.makeMockServerPlayerInLevel();
@@ -124,7 +124,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.assertTrue(saved.getLong("Camera") == sourceAbs.asLong() && !control.getUpdateTag(level.registryAccess()).contains("Camera"),
                 "Controller failed to save or leaked the source position to tracking clients");
         h.setBlock(controlPos, Blocks.AIR);
-        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
+        h.setBlock(controlPos, CameraControllerRegistration.CONTROLLER);
         CameraControllerBlockEntity reopened = h.getBlockEntity(controlPos);
         reopened.loadWithComponents(saved, level.registryAccess());
         var watch = CameraViewSession.open(guest, display);
@@ -160,7 +160,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var controlPos = new BlockPos(1, 15, 4);
         var sourcePos = new BlockPos(10, 15, 4);
         var sourceAbsolute = h.absolutePos(sourcePos);
-        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
+        h.setBlock(controlPos, CameraControllerRegistration.CONTROLLER);
         h.setBlock(sourcePos.below(), Blocks.STONE);
         h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
         for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 15, 4), SinguloFabric.VIDEO_CABLE);
@@ -224,8 +224,8 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var controlPos = new BlockPos(1, 15, 4);
         var monitorPos = controlPos.south();
         var sourcePos = new BlockPos(5, 15, 4);
-        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
-        h.setBlock(monitorPos, CameraTransportGameTestRegistration.CAMERA_MONITOR.defaultBlockState()
+        h.setBlock(controlPos, CameraControllerRegistration.CONTROLLER);
+        h.setBlock(monitorPos, CameraControllerRegistration.MONITOR.defaultBlockState()
                 .setValue(CameraMonitorBlock.FACING, Direction.SOUTH));
         h.setBlock(sourcePos.below(), Blocks.STONE);
         h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
@@ -300,6 +300,45 @@ public final class CameraSessionGameTests implements FabricGameTest {
                 h.succeed();
             });
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void productionCameraControllerCraftsFromOriginalMonitor(GameTestHelper h) {
+        var level = h.getLevel();
+        var glass = new ItemStack(Blocks.GLASS);
+        var whitePanel = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("white_panel")));
+        var basicCircuit = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("basic_circuit")));
+        var steelPlate = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_plate")));
+        var wire = new ItemStack(SinguloFabric.COPPER_WIRE);
+        var redstone = new ItemStack(Items.REDSTONE);
+        var monitorGrid = CraftingInput.of(3, 3, List.of(whitePanel, glass, whitePanel, glass,
+                basicCircuit, glass, whitePanel, glass, whitePanel));
+        var manager = level.getRecipeManager();
+        var monitorRecipe = manager.getRecipeFor(RecipeType.CRAFTING, monitorGrid, level).orElseThrow();
+        var monitorStack = monitorRecipe.value().assemble(monitorGrid, level.registryAccess());
+        h.assertTrue(monitorRecipe.id().equals(SinguloFabric.id("crafting/camera_monitor"))
+                && monitorStack.is(CameraControllerRegistration.MONITOR.asItem()) && monitorStack.getCount() == 4,
+                "Original monitor grid did not craft four production blocks");
+        var controlGrid = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, monitorStack.copyWithCount(1), ItemStack.EMPTY,
+                redstone, basicCircuit, redstone, steelPlate, wire, steelPlate));
+        var controlRecipe = manager.getRecipeFor(RecipeType.CRAFTING, controlGrid, level).orElseThrow();
+        var controlStack = controlRecipe.value().assemble(controlGrid, level.registryAccess());
+        h.assertTrue(controlRecipe.id().equals(SinguloFabric.id("crafting/camera_controller"))
+                && controlStack.is(CameraControllerRegistration.CONTROLLER.asItem()) && controlStack.getCount() == 1,
+                "Original control grid did not craft a production controller from the original monitor");
+        var cpos = new BlockPos(1, 1, 1);
+        h.setBlock(cpos, CameraControllerRegistration.CONTROLLER);
+        h.setBlock(cpos.south(), CameraControllerRegistration.MONITOR);
+        CameraControllerBlockEntity control = h.getBlockEntity(cpos);
+        CameraMonitorBlockEntity monitor = h.getBlockEntity(cpos.south());
+        h.assertTrue(control.getType() == CameraControllerRegistration.controllerType()
+                && monitor.getType() == CameraControllerRegistration.monitorType()
+                && net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(control.getType())
+                        .equals(SinguloFabric.id("camera_controller"))
+                && net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(monitor.getType())
+                        .equals(SinguloFabric.id("camera_monitor")),
+                "Production controller and monitor block-entity IDs differ from the original");
+        h.succeed();
     }
 
     private static <T> T roundTrip(GameTestHelper h,
