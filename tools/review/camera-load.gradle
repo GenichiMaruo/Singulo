@@ -1,6 +1,6 @@
 // ./gradlew --no-configuration-cache -I tools/review/camera-load.gradle runClient [-PloadScenes=monitor,sky] [-PloadMs=4000] [-PwithIris]
 // 監視カメラ・人工空・レイリー散乱パネルの枚数と画質を変え、描画時間を build/camera-load/result.tsv に書き出す。
-// build/gametest/world/level.dat が必要（GameTest を1回実行すると作られる）。
+// build/gametest/gametestserver/gametestworld が必要（GameTest を1回実行すると作られる）。
 allprojects {
     afterEvaluate {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
@@ -10,8 +10,7 @@ allprojects {
         def load = sourceSets.create('cameraLoad') {
             java.srcDir(file('tools/review/camera-load-src'))
             java.srcDir(file('tools/review/camera-src'))
-            java.srcDir(file('tools/review/showcase-src'))
-            java.include '**/CameraLoad*.java', '**/CameraSmokeLink.java', '**/ShowcaseSeed.java'
+            java.include '**/CameraLoad*.java', '**/CameraSmokeLink.java'
             compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
             runtimeClasspath += sourceSets.main.runtimeClasspath
         }
@@ -21,12 +20,13 @@ allprojects {
             dependencies.add('localRuntime', 'maven.modrinth:iris:t3ruzodq') { transitive = false }
         }
         neoForge.mods.getByName(project.mod_id).modSourceSets.set([sourceSets.main, load])
-        def seed = tasks.register('seedCameraLoad', JavaExec) {
+        def seed = tasks.register('seedCameraLoad') {
             dependsOn(load.classesTaskName)
-            classpath = load.runtimeClasspath
-            mainClass = 'io.github.genichimaruo.singulo.android.ShowcaseSeed'
-            args file('build/gametest/world/level.dat').absolutePath, new File(clientDir, 'saves/' + worldName).absolutePath
-            doFirst {
+            doLast {
+                // 26.1.2 は地形の設定を level.dat の外に置くので、data ごと写す
+                def tested = file('build/gametest/gametestserver/gametestworld')
+                if (!new File(tested, 'level.dat').isFile()) throw new GradleException("Run GameTests first to produce ${tested}")
+                project.copy { from tested; include 'level.dat', 'data/minecraft/world_gen_settings.dat'; into new File(clientDir, 'saves/' + worldName) }
                 clientDir.mkdirs()
                 def shaders = new File(clientDir, 'shaderpacks/CameraLoad/shaders')
                 shaders.mkdirs()
