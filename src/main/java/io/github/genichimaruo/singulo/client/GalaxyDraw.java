@@ -275,13 +275,17 @@ final class GalaxyDraw {
         g.pose().popPose();
     }
 
+    /** 設定の明るさ。 */
+    private static double strength() {
+        return ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
+    }
+
     static void render(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                        Shape shape, float radius, float spin, float brightness, float time, float heat,
                        int stride, float birth, GalaxyView.Target target) {
         if (radius < 0.0001F || brightness <= 0.003F || birth <= 0) return;
-        double strength = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
         double density = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_STAR_DENSITY.get() : 1;
-        var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength), target);
+        var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);
         view.draw(time, heat, stride, birth, (float) density);
     }
 
@@ -294,7 +298,6 @@ final class GalaxyDraw {
     /** 展示の銀河に重ねる足し合わせの光（vc は {@link JetForgeRenderTypes#GLOW}）。 */
     static void glow(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                      Shape shape, float radius, float spin, float brightness, int stride) {
-        double strength = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
-        new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength), GalaxyView.Target.GLOW).glow(stride);
+        new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), GalaxyView.Target.GLOW).glow(stride);
     }
 }

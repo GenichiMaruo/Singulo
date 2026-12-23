@@ -8,7 +8,6 @@ import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;

@@ -7,7 +7,6 @@ import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
