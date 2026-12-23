@@ -27,6 +27,9 @@ public final class ArtificialSkyPowerGameTests implements FabricGameTest, net.fa
                         && level.getLightEngine().getRawBrightness(absolute, 15) > 0,
                 "Powered original ceiling ID did not project sky through the engine");
         h.setBlock(under, Blocks.OBSIDIAN);
+        h.assertTrue(level.getBlockState(absolute).is(Blocks.OBSIDIAN)
+                        && level.getBlockState(absolute).getLightBlock(level, absolute) > 0,
+                "Opaque fixture was not installed");
         h.assertTrue(RayleighSky.sample(level, absolute).sky() == 0,
                 "Opaque block failed to invalidate the projected field");
         h.setBlock(under, Blocks.AIR);
