@@ -14,6 +14,9 @@ from ids import MOD
 
 # 隠し進捗（達成するまで一覧に出ない）
 HIDDEN_ADVANCEMENTS = {'archivist', 'android_memory_collection'}
+# 素材をすべて手に入れるまで JEI に出さないレシピの完成品（SecretRecipes.RESULTS と同じ）。
+# 表示のない進捗 secret_recipe/<完成品> が、素材ごとの入手を記録する。素材はレシピから取る
+SECRET_RECIPES = ['android_memory_scythe']
 ANDROID_MEMORIES = sorted(item for item, _, _ in MOD.values() if item.startswith('android_memory_'))
 
 ADVANCEMENTS = [

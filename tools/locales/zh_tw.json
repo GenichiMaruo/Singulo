@@ -20584,8 +20584,8 @@
     "translation": "用於：破裂的廢墟面板樓梯、破裂的廢墟面板半磚、破裂的廢墟面板牆"
   },
   "uses.singulo.crystal_memory": {
-    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4), Compact Crystal Memory (Scythe)",
-    "translation": "用於：解碼記錄、誘引催化劑（階段4）、小型水晶記憶體（大鐮型）"
+    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4)",
+    "translation": "用於：解碼記錄、誘引催化劑（階段4）"
   },
   "uses.singulo.culture_data": {
     "source": "Used in: Data Card (Culture Data)",
@@ -20724,8 +20724,8 @@
     "translation": "用於：封印容器（奇點鎖）"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 43 more",
-    "translation": "用於：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 43 個"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 42 more",
+    "translation": "用於：視界匯流排、重力場穩定器、微型黑洞容器、黑洞炸彈、霍金收集器 等 42 個"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -20788,8 +20788,8 @@
     "translation": "用於：高威脅誘引催化劑（階段2）、高威脅誘引催化劑（階段3）、高威脅誘引催化劑（階段4）、高威脅誘引催化劑（階段5）、重力井陷阱"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 9 more",
-    "translation": "用於：微型黑洞容器、奇點核心、奇點鎖鑰匙、覺醒記錄核、覺醒回聲核 等 9 個"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
+    "translation": "用於：微型黑洞容器、奇點核心、奇點鎖鑰匙、覺醒記錄核、覺醒回聲核 等 8 個"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -21008,8 +21008,8 @@
     "translation": "用於：程式卡"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 40 more",
-    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 40 個"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
+    "translation": "用於：量子熱機、重力波探測器、微中子觀測站、簡併壓縮爐控制器、卡西米爾腔控制器 等 39 個"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",

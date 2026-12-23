@@ -1,7 +1,7 @@
 """Validate the generated progression tree, criteria, icons and handbook index."""
 import json
 from pathlib import Path
-from advancements import ADVANCEMENTS, HIDDEN_ADVANCEMENTS, validate_advancements
+from advancements import ADVANCEMENTS, HIDDEN_ADVANCEMENTS, SECRET_RECIPES, validate_advancements
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'src/generated/resources/data/singulo/advancement'
@@ -39,4 +39,14 @@ for aid, parent, icon, frame, cond, stage, *_ in ADVANCEMENTS:
         for key in ('title', 'description'):
             if adv['display'][key]['translate'] not in translations:
                 raise ValueError(f'{aid}: missing {lang} {key}')
+recipes = [json.loads(p.read_text()) for p in (DATA.parent / 'recipe').rglob('*.json')]
+if {p.stem for p in (DATA / 'secret_recipe').glob('*.json')} != set(SECRET_RECIPES):
+    raise ValueError('Secret recipe advancements differ')
+for item in SECRET_RECIPES:
+    adv = json.loads((DATA / 'secret_recipe' / f'{item}.json').read_text())
+    made = [r for r in recipes if r.get('result', {}).get('id') == f'singulo:{item}']
+    if len(made) != 1 or {f'singulo:{c}' for c in adv['criteria']} != {i['ingredient']['item'] for i in made[0]['ingredients']}:
+        raise ValueError(f'{item}: criteria do not match the ingredients')
+    if set(adv) != {'criteria'}:
+        raise ValueError(f'{item}: a display or optional criteria would reveal the recipe early')
 print(f'{len(expected)} advancements: tree, criteria, icons, handbook and 5 languages validated')

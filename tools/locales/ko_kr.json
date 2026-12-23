@@ -20584,8 +20584,8 @@
     "translation": "사용처: 깨진 폐허 패널 계단, 깨진 폐허 패널 반 블록, 깨진 폐허 패널 담장"
   },
   "uses.singulo.crystal_memory": {
-    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4), Compact Crystal Memory (Scythe)",
-    "translation": "사용처: 디코딩된 기록, 유인 촉매(4단계), 소형 크리스털 메모리(대낫형)"
+    "source": "Used in: Decoded Record, Lure Catalyst (Stage 4)",
+    "translation": "사용처: 디코딩된 기록, 유인 촉매(4단계)"
   },
   "uses.singulo.culture_data": {
     "source": "Used in: Data Card (Culture Data)",
@@ -20724,8 +20724,8 @@
     "translation": "사용처: 봉인 컨테이너 (특이점 잠금)"
   },
   "uses.singulo.exotic_matter": {
-    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 43 more",
-    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 43개"
+    "source": "Used in: Horizon Bus, Gravity Field Stabilizer, Micro Black Hole Vessel, Black Hole Bomb, H-Collector and 42 more",
+    "translation": "사용처: 지평선 버스, 중력장 안정기, 소형 블랙홀 용기, 블랙홀 폭탄, 호킹 수집기 외 42개"
   },
   "uses.singulo.facility_imprinter_2": {
     "source": "Used in: Facility Imprinter (Stage 3)",
@@ -20788,8 +20788,8 @@
     "translation": "사용처: 고위협 유인 촉매(2단계), 고위협 유인 촉매(3단계), 고위협 유인 촉매(4단계), 고위협 유인 촉매(5단계), 중력 우물 함정"
   },
   "uses.singulo.hawking_condensate": {
-    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 9 more",
-    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 9개"
+    "source": "Used in: Micro Black Hole Vessel, Singularity Core, Singularity Key, Awakened Record Core, Awakened Echo Core and 8 more",
+    "translation": "사용처: 소형 블랙홀 용기, 특이점 코어, 특이점 잠금 열쇠, 각성의 기록핵, 각성의 메아리핵 외 8개"
   },
   "uses.singulo.helium_cartridge": {
     "source": "Used in: Frost Module",
@@ -21008,8 +21008,8 @@
     "translation": "사용처: 프로그램 카드"
   },
   "uses.singulo.quantum_computing_module": {
-    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 40 more",
-    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 40개"
+    "source": "Used in: Quantum Heat Engine, Gravitational Wave Detector, Neutrino Observatory, Degenerate Compactor Controller, C-Cavity Controller and 39 more",
+    "translation": "사용처: 양자 열기관, 중력파 검출기, 중성미자 관측소, 축퇴 압축로 제어기, 카시미르 공동 제어기 외 39개"
   },
   "uses.singulo.quantum_data_fragment": {
     "source": "Used in: Data Card (Quantum Data Fragment)",

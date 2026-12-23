@@ -5,7 +5,7 @@
 - 進捗: data/singulo/advancement/*.json と advancement.singulo.* の文
 """
 
-from advancements import ADVANCEMENTS, HIDDEN_ADVANCEMENTS, validate_advancements
+from advancements import ADVANCEMENTS, HIDDEN_ADVANCEMENTS, SECRET_RECIPES, validate_advancements
 from descriptions import DESC, SUMMARY
 from finds_handbook import HOWTO
 from guide import CHAPTERS
@@ -69,6 +69,9 @@ def descriptions(ctx, ja, en):
             ja[key], en[key] = HOWTO[iid]
             missing.remove(iid)
         uses = [u for u in used_in.get(name, []) if u in MOD and MOD[u][2] != 'fluid']
+        if len(uses) > 1:
+            # ほかにも使い道のある素材からは、隠しレシピの存在を明かさない
+            uses = [u for u in uses if MOD[u][0] not in SECRET_RECIPES]
         if uses:
             shown = uses[:5]
             more = len(uses) - len(shown)
@@ -143,5 +146,11 @@ def advancements(ctx, ja, en):
         if aid in HIDDEN_ADVANCEMENTS:
             entry['hidden'] = True
         out.append(entry)
+    # 素材ごとに入手を記録する、表示のない進捗（素材がそろうと JEI にレシピを出す）
+    for name, r in ctx['RECIPES'].items():
+        if name in ctx['MOD'] and ctx['MOD'][name][0] in SECRET_RECIPES:
+            ingredients = [ctx['MOD'][n][0] for n in r['inputs']]
+            ctx['write_json'](ctx['DATA'] / 'advancement' / 'secret_recipe' / f"{ctx['MOD'][name][0]}.json",
+                              {'criteria': {item: item_criterion(item) for item in ingredients}})
     # ハンドブックが段階ごとに並べるための一覧
     ctx['write_json'](ctx['ASSETS'] / 'guide' / 'advancements.json', {'advancements': out})

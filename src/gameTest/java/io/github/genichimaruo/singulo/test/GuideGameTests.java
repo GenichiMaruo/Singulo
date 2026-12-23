@@ -134,6 +134,34 @@ public final class GuideGameTests {
         }
     }
 
+    /** 隠しレシピは、素材を1種類ずつでもすべて手に入れたときにだけ JEI へ出せる。素材はレシピと一致する。 */
+    @GameTest(template = EMPTY)
+    public static void secretRecipesAreRevealedOnlyAfterEveryIngredient(GameTestHelper helper) {
+        ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        try {
+            var inventory = player.getInventory();
+            for (String result : io.github.genichimaruo.singulo.recipe.SecretRecipes.RESULTS) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(result));
+                var recipe = helper.getLevel().getRecipeManager()
+                        .getAllRecipesFor(io.github.genichimaruo.singulo.registry.SinguloRecipes.MACHINE.get()).stream()
+                        .map(net.minecraft.world.item.crafting.RecipeHolder::value).filter(r -> r.result().is(item)).findFirst().orElseThrow();
+                for (var input : recipe.ingredients()) {
+                    helper.assertFalse(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result),
+                            "素材がそろう前にレシピを見せた: " + result);
+                    var material = input.ingredient().getItems()[0].copyWithCount(1);
+                    inventory.setItem(0, material);
+                    net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, material);
+                    inventory.removeItemNoUpdate(0);
+                }
+                helper.assertTrue(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result),
+                        "素材がそろってもレシピを見せない: " + result);
+            }
+            helper.succeed();
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
+
     /** ログアウト中の注文完了を保存し、再起動後のログインで本人だけへ通知する。 */
     @GameTest(template = EMPTY)
     public static void offlineMilestonesSurviveSaveAndAreDeliveredOnce(GameTestHelper helper) {
