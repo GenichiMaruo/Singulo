@@ -5,7 +5,7 @@ on:
     branches: [feature/0.19.0]
   pull_request:
     branches: [1.21.1, main, feature/0.19.0]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
@@ -18,9 +18,7 @@ jobs:
   build-and-gametest:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -47,7 +45,7 @@ jobs:
       - name: Build and run required GameTests
         shell: bash
         run: |
-          bash ./gradlew --daemon --max-workers=2 build runGameTestServer -PtestTickRate=200
+          bash ./gradlew --daemon build runGameTestServer -PtestTickRate=200
       - name: Require all NeoForge GameTests and a safe distribution JAR
         run: python3 tools/check_release_1211.py --loader neoforge --build-dir build
       - name: Prepare disposable GUI review world
@@ -56,7 +54,7 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
-        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
+        run: xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview
       - name: Require GUI captures
         run: |
           test "$(ls build/gui-review/screenshots/*.png | wc -l)" -eq 273
@@ -67,46 +65,6 @@ jobs:
           grep -q 'SINGULO_JEI_SYNC_COMPLETE' build/gui-review/logs/latest.log
       - name: Verify inventory pixels in exported PNGs
         run: python3 tools/review/check_gui_png.py
-      - name: Verify cosmic screen values and independent port tooltips in five languages
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
-        run: |
-          python3 tools/review/prepare_gui.py --cosmic
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
-          grep -q 'SINGULO_MACHINE_GUI_COMPLETE 35' build/cosmic-gui-review/logs/latest.log
-          test "$(grep -c 'SINGULO_COSMIC_GUI_REGIONS ' build/cosmic-gui-review/logs/latest.log)" -eq 35
-          test "$(ls build/cosmic-gui-review/screenshots/machine-*.png | wc -l)" -eq 35
-      - name: Verify cosmic geometry and release shaders on resource reload
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
-        run: |
-          python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient
-          grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
-          grep -q 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads' build/cosmic-review/logs/latest.log
-          grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
-          grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/cosmic-review/logs/latest.log
-          grep -q 'SINGULO_COSMIC_SHADER_RELOAD_COMPLETE 2 replaced and released programs' build/cosmic-review/logs/latest.log
-          test "$(ls build/cosmic-review/screenshots/cosmic-*.png | wc -l)" -eq 18
-      - name: Verify opaque occlusion across Fancy and Fabulous graphics
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
-        run: |
-          python3 tools/review/prepare_occlusion.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/occlusion.gradle runClient
-          grep -q 'SINGULO_OCCLUSION_COMPLETE 9' build/occlusion-review/logs/latest.log
-      - name: Verify fifteen gravitational lenses on a real software-rendered client
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
-        run: |
-          python3 tools/review/prepare_lensing.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/lensing.gradle runClient
-          grep -q 'SINGULO_LENSING_MANY_COMPLETE traced=15' build/lensing-review/logs/latest.log
-          grep -q 'SINGULO_LENSING_FRAME_TIME holes=15' build/lensing-review/logs/latest.log
       - name: Save build outputs and validation logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -123,21 +81,25 @@ jobs:
             build/gui-review/inventory-pixels.json
             build/gui-review/machine-font-metrics.tsv
             build/gui-review/machine-pixels.json
-            build/occlusion-review/screenshots/
-            build/occlusion-review/logs/
-            build/lensing-review/screenshots/
-            build/lensing-review/logs/
-            build/cosmic-gui-review/screenshots/
-            build/cosmic-gui-review/logs/
-            build/cosmic-review/screenshots/
-            build/cosmic-review/logs/
 
-  sodium-lighting:
+  # 実クライアントの確認は1本ごとに起動し直すので、順番に走らせると長い。互いに頼らない組に分けて同時に走らせる。
+  # 組とジョブの名前を変えるときは、公開用の検証ツールの一覧（tools/verified_release_1211.py）も合わせる。
+  client-review:
+    name: client-review (${{ matrix.name }})
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: screens, reviews: [cosmic-gui, lensing] }
+          - { name: effects, reviews: [cosmic, occlusion] }
+          - { name: sodium-lighting, reviews: [sodium-rayleigh, sodium-rejoin] }
+          - { name: sodium-effects, reviews: [sodium-cosmic, ponder] }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      ALSOFT_DRIVERS: 'null'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -150,20 +112,51 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - name: Prepare disposable light review world
+      - name: Install validation dependencies
+        run: python3 -m pip install -r tools/review/requirements.txt
+      - name: Prepare a small tested world for the clients
         run: |
           classes=$(python3 tools/check_gametests.py --namespaces singulo_rayleigh --list-classes)
           test -n "$classes"
-          bash ./gradlew --daemon --max-workers=2 runGameTestServer -PtestNamespace=singulo_rayleigh "-PtestClasses=$classes"
+          bash ./gradlew --daemon runGameTestServer -PtestNamespace=singulo_rayleigh "-PtestClasses=$classes"
           python3 tools/check_gametests.py --namespaces singulo_rayleigh
-          python3 tools/review/prepare_rayleigh.py
-          python3 -m pip install -r tools/review/requirements.txt
-      - name: Compare real Sodium and DH sunlight against clear noon
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
+      - name: Verify cosmic screen values and independent port tooltips in five languages
+        if: contains(matrix.reviews, 'cosmic-gui')
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
+          python3 tools/review/prepare_gui.py --cosmic
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/gui.gradle runClient -PmachineGuiReview -PcosmicGuiReview
+          grep -q 'SINGULO_MACHINE_GUI_COMPLETE 35' build/cosmic-gui-review/logs/latest.log
+          test "$(grep -c 'SINGULO_COSMIC_GUI_REGIONS ' build/cosmic-gui-review/logs/latest.log)" -eq 35
+          test "$(ls build/cosmic-gui-review/screenshots/machine-*.png | wc -l)" -eq 35
+      - name: Verify cosmic geometry and release shaders on resource reload
+        if: contains(matrix.reviews, 'cosmic')
+        run: |
+          python3 tools/review/prepare_gui.py --cosmic-world
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/cosmic.gradle runClient
+          grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
+          grep -q 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads' build/cosmic-review/logs/latest.log
+          grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
+          grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/cosmic-review/logs/latest.log
+          grep -q 'SINGULO_COSMIC_SHADER_RELOAD_COMPLETE 2 replaced and released programs' build/cosmic-review/logs/latest.log
+          test "$(ls build/cosmic-review/screenshots/cosmic-*.png | wc -l)" -eq 18
+      - name: Verify opaque occlusion across Fancy and Fabulous graphics
+        if: contains(matrix.reviews, 'occlusion')
+        run: |
+          python3 tools/review/prepare_occlusion.py
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/occlusion.gradle runClient
+          grep -q 'SINGULO_OCCLUSION_COMPLETE 9' build/occlusion-review/logs/latest.log
+      - name: Verify fifteen gravitational lenses on a real software-rendered client
+        if: contains(matrix.reviews, 'lensing')
+        run: |
+          python3 tools/review/prepare_lensing.py
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout --kill-after=30s 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/lensing.gradle runClient
+          grep -q 'SINGULO_LENSING_MANY_COMPLETE traced=15' build/lensing-review/logs/latest.log
+          grep -q 'SINGULO_LENSING_FRAME_TIME holes=15' build/lensing-review/logs/latest.log
+      - name: Compare real Sodium and DH sunlight against clear noon
+        if: contains(matrix.reviews, 'sodium-rayleigh')
+        run: |
+          python3 tools/review/prepare_rayleigh.py
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/rayleigh.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_SODIUM_LIGHTMAP_BIND_COMPLETE 256' build/rayleigh-review/logs/latest.log
           grep -q 'SINGULO_SODIUM_POWER_CYCLES_COMPLETE 4' build/rayleigh-review/logs/latest.log
@@ -178,19 +171,15 @@ jobs:
           python3 tools/review/check_rayleigh_png.py build/rayleigh-review/screenshots
           cp build/rayleigh-review/logs/latest.log build/rayleigh-review/logs/lighting.log
       - name: Re-enter with visible Rayleigh panels in the same client
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
+        if: contains(matrix.reviews, 'sodium-rejoin')
         run: |
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/rejoin.gradle runClient -PwithSodium
           grep -q 'SINGULO_REJOIN_COMPLETE 5' build/rayleigh-review/logs/latest.log
       - name: Verify real Create Ponder preview and lightmap state restoration
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
+        if: contains(matrix.reviews, 'ponder')
         run: |
           python3 tools/review/prepare_ponder.py
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/ponder.gradle runClient -PwithSodium
           grep -q 'SINGULO_PONDER_LIGHTING_COMPLETE borrowed-level 256-pixels nested-scope exception-cleanup' build/ponder-review/logs/latest.log
           grep -q 'SINGULO_PONDER_CAPTURE_COMPLETE' build/ponder-review/logs/latest.log
           grep -q 'SINGULO_FLYWHEEL_WORLD_LIGHT_COMPLETE' build/ponder-review/logs/latest.log
@@ -198,36 +187,31 @@ jobs:
           grep -q 'AndroidWeaponTerrainMixin applied: terrain draws' build/ponder-review/logs/latest.log
           python3 tools/review/check_ponder_png.py
       - name: Verify cosmic effects and shader reload with Sodium and Distant Horizons
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          ALSOFT_DRIVERS: 'null'
+        if: contains(matrix.reviews, 'sodium-cosmic')
         run: |
           python3 tools/review/prepare_gui.py --cosmic-world
-          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --max-workers=2 --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
+          xvfb-run -a -s "-screen 0 1280x800x24" timeout 300s bash ./gradlew --daemon --no-configuration-cache -I tools/review/cosmic.gradle runClient -PwithSodium -PwithDistantHorizons
           grep -q 'SINGULO_COSMIC_COMPLETE 18' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases' build/cosmic-review/logs/latest.log
           grep -q 'SINGULO_COSMIC_SHADER_RELOAD_COMPLETE 2 replaced and released programs' build/cosmic-review/logs/latest.log
-      - name: Save Sodium lighting evidence
+      - name: Save review evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sodium-lighting-${{ github.sha }}
+          name: client-review-${{ matrix.name }}-${{ github.sha }}-attempt-${{ github.run_attempt }}
           compression-level: 1
+          if-no-files-found: warn
           path: |
-            build/rayleigh-review/logs/
-            build/rayleigh-review/screenshots/
-            build/ponder-review/logs/
-            build/ponder-review/screenshots/
-            build/cosmic-review/logs/
-            build/cosmic-review/screenshots/
+            build/gametest/logs/
+            build/*-review*/logs/
+            build/*-review*/screenshots/
+            build/*-review*/machine-font-metrics.tsv
 
   optional-mekanism:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -241,7 +225,7 @@ jobs:
         run: |
           classes=$(python3 tools/check_gametests.py --namespaces singulo_mekanism --list-classes)
           test -n "$classes"
-          bash ./gradlew --daemon --max-workers=2 runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism "-PtestClasses=$classes"
+          bash ./gradlew --daemon runGameTestServer -PwithMekanism -PtestNamespace=singulo_mekanism "-PtestClasses=$classes"
       - name: Require completed nonempty integration tests
         run: |
           python3 tools/check_gametests.py --namespaces singulo_mekanism

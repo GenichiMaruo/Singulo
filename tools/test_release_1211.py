@@ -19,7 +19,7 @@ class ProvenanceTests(unittest.TestCase):
             'actions/runs/1': {'status': 'completed', 'conclusion': 'success', 'event': 'pull_request',
                               'path': '.github/workflows/pr-validation.yml', 'head_repository': {'full_name': 'owner/repo'},
                               'head_sha': self.sha, 'run_attempt': 1},
-            'actions/runs/1/jobs?per_page=100': {'jobs': [{'id': 1, 'name': n, 'conclusion': 'success', 'started_at': '2026-11-08T10:00:00Z', 'completed_at': '2026-11-08T10:10:00Z'} for n in ['build-and-gametest', 'optional-mekanism', 'sodium-lighting']]},
+            'actions/runs/1/jobs?per_page=100': {'jobs': [{'id': 1, 'name': n, 'conclusion': 'success', 'started_at': '2026-11-08T10:00:00Z', 'completed_at': '2026-11-08T10:10:00Z'} for n in ['build-and-gametest', *sorted(release.VALIDATION_JOBS - {'build-and-gametest'})]]},
             'git/ref/tags/v0.8.1': {'object': {'type': 'commit', 'sha': self.sha}},
             'git/commits/' + self.sha: {'tree': {'sha': self.tree}},
             'git/commits/' + self.tested: {'tree': {'sha': self.tree}},
@@ -88,10 +88,15 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'native builds'):
             self.inspect()
 
-    def test_sodium_lighting_failure_blocks_upload(self):
-        self.data['actions/runs/1/jobs?per_page=100']['jobs'][2]['conclusion'] = 'failure'
-        with self.assertRaisesRegex(RuntimeError, 'Sodium lighting validation'):
-            self.inspect()
+    def test_any_client_review_failure_blocks_upload(self):
+        reviews = [j for j in self.data['actions/runs/1/jobs?per_page=100']['jobs'] if j['name'].startswith('client-review')]
+        self.assertEqual(len(reviews), 4)
+        for job in reviews:
+            with self.subTest(job=job['name']):
+                job['conclusion'] = 'failure'
+                with self.assertRaisesRegex(RuntimeError, 'every client review'):
+                    self.inspect()
+                job['conclusion'] = 'success'
 
     def test_missing_artifact_is_rejected(self):
         self.data['actions/runs/1/artifacts?per_page=100']['artifacts'].pop()
