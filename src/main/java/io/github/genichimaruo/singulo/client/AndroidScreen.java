@@ -424,7 +424,9 @@ public class AndroidScreen extends FramedScreen<AndroidMenu> {
         skin = GuiSkin.android(accent());
         clearStats();
         drawFrame(g, mouseX, mouseY);
-        AndroidFace.draw(g, leftPos + 7, topPos + 4, accent());
+        RuinAndroid shown = menu.android();
+        AndroidFace.draw(g, leftPos + 7, topPos + 4,
+                shown == null ? io.github.genichimaruo.singulo.android.AndroidKind.BLADE : shown.kind());
         drawTabs(g, mouseX, mouseY);
         if (gearPage()) {
             renderGear(g, mouseX, mouseY);

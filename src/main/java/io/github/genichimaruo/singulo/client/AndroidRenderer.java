@@ -1689,19 +1689,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
 
         /** 型ごとの髪の色（tools/androids.py の型ごとの色の hair の明るい色）。付け毛をアンドロイド自身の髪に合わせる。 */
         static int hairColor(io.github.genichimaruo.singulo.android.AndroidKind kind) {
-            return switch (kind) {
-                case BLADE -> 0xEEF1F7;
-                case WHIP -> 0x2C2A38;
-                case SABER -> 0xE2E6EE;
-                case AXE -> 0xBA6646;
-                case GUNNER -> 0xCCE4F6;
-                case KATANA -> 0x28222A;
-                case SPARK -> 0x4A4E58;
-                case SHIFT -> 0xC6E8C8;
-                case BIT -> 0x323A62;
-                case MEDIC -> 0xF6D6DE;
-                case SCYTHE -> 0xF2F0F6;
-            };
+            return io.github.genichimaruo.singulo.generated.GeneratedAndroidColors.BY_KIND.get(kind.id).hair();
         }
 
         /**

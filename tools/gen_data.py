@@ -3556,6 +3556,27 @@ def sound_entries():
     return out
 
 
+def android_colors():
+    """画面のアイコンと付け毛が使う、型ごとの髪と瞳の色（テクスチャと同じ androids.VARIANTS から作る）。"""
+    def h(c):
+        return '0x%02X%02X%02X' % c
+    rows = ',\n'.join(f'            Map.entry("{name.removesuffix("_android")}", new Colors('
+                      + ', '.join(h(c) for c in (*pal['hair'], *pal['iris'])) + '))'
+                      for name, pal in androids.VARIANTS.items())
+    JAVA.mkdir(parents=True, exist_ok=True)
+    (JAVA / 'GeneratedAndroidColors.java').write_text(
+        f'package {PKG}.generated;\n\n'
+        'import java.util.Map;\n\n'
+        '/** Generated from tools/androids.py. */\n'
+        'public final class GeneratedAndroidColors {\n'
+        '    /** 髪（明・影・深い影）と瞳（深・明）。 */\n'
+        '    public record Colors(int hair, int hairShade, int hairDeep, int iris, int irisLight) {}\n\n'
+        '    /** 型の名前（AndroidKind.id）→ 色。 */\n'
+        f'    public static final Map<String, Colors> BY_KIND = Map.ofEntries(\n{rows}\n    );\n\n'
+        '    private GeneratedAndroidColors() {}\n'
+        '}\n', encoding='utf-8')
+
+
 def sound_files_and_registry(entries):
     write_json(ASSETS / 'sounds.json', entries)
     names = ',\n'.join(f'            "{name}"' for name in SOUNDS)
@@ -4935,6 +4956,7 @@ def main():
             shutil.rmtree(d)
     recipes, skipped = recipe_files()
     sound_files_and_registry(sounds)
+    android_colors()
     lang_files()
     models()
     textures()

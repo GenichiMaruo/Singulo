@@ -205,6 +205,18 @@ public final class AndroidUpgradeGameTests {
         return a;
     }
 
+    /** 画面の顔のアイコンと付け毛の色は、どの型にもあり、別の型の色を借りない。 */
+    @GameTest(template = EMPTY)
+    public static void everyKindHasItsOwnFaceColors(GameTestHelper h) {
+        var colors = io.github.genichimaruo.singulo.generated.GeneratedAndroidColors.BY_KIND;
+        var seen = new java.util.HashSet<Object>();
+        for (AndroidKind kind : AndroidKind.values()) {
+            h.assertTrue(colors.containsKey(kind.id), kind + " の髪と瞳の色がない");
+            h.assertTrue(seen.add(colors.get(kind.id)), kind + " の髪と瞳の色がほかの型と同じ");
+        }
+        h.succeed();
+    }
+
     /** 武器の改造: 型ごとの数が、改造の回数だけ増える。回数は手元へも送る（鞭の長さ・衝撃波の描画に使う）。 */
     @GameTest(template = EMPTY)
     public static void weaponModificationsScaleEachKind(GameTestHelper h) {
