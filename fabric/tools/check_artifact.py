@@ -95,7 +95,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 125 + len(ANDROID_PARTS)  # Includes the original food cartridge.
+    expected_base_recipes = 126 + len(ANDROID_PARTS)  # Includes the original food cartridge and printer.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -122,6 +122,9 @@ with zipfile.ZipFile(path) as jar:
     food_source = Path(__file__).resolve().parents[1] / "src/main/resources"
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
+    food_printer_recipe = "data/singulo/recipe/crafting/food_printer.json"
+    require(food_printer_recipe in recipes and jar.read(food_printer_recipe) == (upstream / food_printer_recipe).read_bytes(),
+            "Missing or altered original food printer crafting recipe")
     food_labels = json.loads(Path(__file__).with_name("food_resources.json").read_text(encoding="utf-8"))
     for locale, expected in food_labels.items():
         lang = json.loads(jar.read(f"assets/singulo/lang/{locale}.json"))
