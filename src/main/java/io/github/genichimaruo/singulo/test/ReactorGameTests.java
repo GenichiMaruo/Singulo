@@ -259,6 +259,9 @@ public final class ReactorGameTests {
         helper.runAtTickTime(3, () -> r.forceCore(2000, 0));
         // 日の光で燃えないハスク（テストの時刻によって死なないように）
         net.minecraft.world.entity.monster.Husk zombie = helper.spawn(EntityType.HUSK, CENTER.offset(-7, -6, -7));
+        // 自分で歩くと炉心の真下まで来ることがある。引力だけで動かす
+        zombie.goalSelector.removeAllGoals(goal -> true);
+        zombie.targetSelector.removeAllGoals(goal -> true);
         Vec3 c = Vec3.atCenterOf(helper.absolutePos(CENTER));
         helper.runAtTickTime(80, () -> {
             helper.assertTrue(zombie.isAlive(), "リングの外で死んだ");
