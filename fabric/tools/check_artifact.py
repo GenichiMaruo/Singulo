@@ -78,7 +78,7 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
@@ -98,7 +98,7 @@ with zipfile.ZipFile(path) as jar:
         "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
         "precision_assembler/laser_cooler", "precision_assembler/entanglement_synthesizer",
-        "precision_assembler/quantum_key", "precision_assembler/sealed_container_2",
+        "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
@@ -136,6 +136,35 @@ with zipfile.ZipFile(path) as jar:
         base = [part for part in original["multipart"] if "boosted" not in part.get("when", {})]
         require(len(base) == 8 and json.loads(jar.read(asset)) == {"multipart": base},
                 f"Wrong Fabric blockstate for {machine}: expected all original facing/lit models, without boost overlay")
+    void_class = b"io/github/genichimaruo/singulo/fabric/VoidCollector"
+    require(void_class.decode() + ".class" in names and any(void_class in code for code in entrypoints["main"]),
+            "Missing normal Void Collector registration")
+    require(not any(name.rsplit("/", 1)[-1] == "void_collector.json" for name in recipes),
+            "Void Collector assembly is gated until its original ingredients are available")
+    void_state = "assets/singulo/blockstates/void_collector.json"
+    original_void_state = json.loads((upstream / void_state).read_bytes())
+    original_void_state["multipart"] = [part for part in original_void_state["multipart"]
+                                        if "boosted" not in part.get("when", {})]
+    require(json.loads(jar.read(void_state)) == original_void_state,
+            "Void Collector is missing original facing or operating states")
+    for asset in ("assets/singulo/models/block/void_collector.json",
+                  "assets/singulo/models/block/void_collector_on.json",
+                  "assets/singulo/models/item/void_collector.json", "assets/singulo/models/item/void_dust.json",
+                  "assets/singulo/textures/block/void_collector_front.png",
+                  "assets/singulo/textures/block/void_collector_front_on.png",
+                  "assets/singulo/textures/block/void_collector_front_on.png.mcmeta",
+                  "assets/singulo/textures/item/void_dust.png", "data/singulo/loot_table/blocks/void_collector.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered original Void Collector resource: {asset}")
+    collection = "void_collector.collect"
+    sound_defs = "assets/singulo/sounds.json"
+    require(json.loads(jar.read(sound_defs)).get(collection) == json.loads((upstream / sound_defs).read_bytes())[collection],
+            "Missing or altered Void Collector sound event")
+    sound = "assets/singulo/sounds/machine/void_collector_collect.ogg"
+    require(sound in names and jar.read(sound) == (upstream.parent.parent / "main/resources" / sound).read_bytes(),
+            "Missing or altered Void Collector audio")
+    pickaxes = json.loads(jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))["values"]
+    require("singulo:void_collector" in pickaxes, "Void Collector is missing its original harvest tag")
     pressure_palette = b"io/github/genichimaruo/singulo/ruin/PressurePalette"
     require(pressure_palette.decode() + ".class" in names
             and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),
@@ -419,6 +448,11 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        collector_labels = ("block.singulo.void_collector", "desc.singulo.void_collector", "item.singulo.void_dust",
+                            "stage.singulo.4", "subtitles.singulo.void_collector.collect",
+                            "message.singulo.void_collector.idle", "message.singulo.void_collector.rate")
+        require(all(k in original and translated.get(k) == original[k] for k in collector_labels),
+                f"Missing or changed Void Collector label: {locale}")
         pressure_labels = (f"block.singulo.{name}" for name in pressure_blocks)
         require(all(k in original and translated.get(k) == original[k] for k in pressure_labels),
                 f"Missing or changed pressure material label: {locale}")

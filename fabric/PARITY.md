@@ -1194,10 +1194,18 @@ body contact, later attacks/forms, victory, rewards, normal registration and
 natural generation are still gated. Client rendering/playback and a full
 restart at the attack are unverified.
 
-### Isolated End Void Collector
-Original End-only Void Dust accumulation and extraction with persisted progress.
-Ordinary registration and the original Stage-4 machine recipe remain unavailable;
-Stage-5 stabilizer and Singularity Key handling still lack other authentic inputs.
+### End Void Collector (normal profile, Creative acquisition only)
+The original collector, dust, block entity and collection sound now register in
+ordinary Fabric games. Creative can place it; only an unobstructed column to
+the bottom of the End collects dust (one per 1,200 eligible ticks, no energy).
+Right-click collects what fits and leaves any remainder in the one-slot output;
+vanilla hoppers and the Fabric item port support extraction, never insertion.
+Original block drops, material tier, appearance resources and saved output/progress
+are retained. The original Stage-4 recipe is still gated on its authentic inputs
+(Nihonium Frame, Quantum Computing Module, Optical Lattice Substrate and the
+finite Bose catalyst). This is not a Survival acquisition route. Time-field
+boosts, full-world restart and the active appearance/audio in a client are not
+verified or claimed here.
 
 ### Isolated stage-five Gravity Field Stabilizer
 The exact original 21-cell board recipe uses three Exotic Matter, two Optical

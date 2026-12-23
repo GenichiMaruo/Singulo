@@ -10,10 +10,10 @@ target = Path(sys.argv[2]).resolve()
 items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
-         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
+         "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", "void_dust", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
 meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")
 block = "thermoelectric_generator"
-machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
+machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor", "void_collector")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
 video_devices = ("camera_repeater", "video_cable")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
@@ -115,13 +115,15 @@ model_refs(read(guardian_state))
 copy(guardian_state)
 
 # Presentation only: registries and loot remain gated to the isolated test profile.
-for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector", "singularity_seed", "singularity_core", "hawking_condensate"):
+for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector", "singularity_seed", "singularity_core", "hawking_condensate"):
     model_ref("singulo:item/" + name)
-for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "frame_drag_floor", "drag_brake", "void_collector", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
+for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "frame_drag_floor", "drag_brake", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
     model_ref("singulo:item/" + part)
     state = assets / "blockstates" / (part + ".json")
     model_refs(read(state))
     copy(state)
+
+copy(assets / "textures/block/void_collector_front_on.png.mcmeta")
 
 # The pressure materials have no original crafting recipe or standalone worldgen.
 for part in pressure_shell:
@@ -150,7 +152,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "tooltip.singulo.overclock_rates", "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
-        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "stage.singulo.3", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
+        "gui.singulo.status.no_power", "gui.singulo.status.output_full", "gui.singulo.generator_slots.water", "gui.singulo.cache.sealed", "tooltip.singulo.stage", "tooltip.singulo.creative_only", "stage.singulo.1", "stage.singulo.2", "stage.singulo.3", "stage.singulo.4", "tooltip.singulo.worn_out", "tooltip.singulo.beyond_repair",
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS, *LAB_LOG_KEYS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
@@ -170,7 +172,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
                  {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
-                  "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "block.singulo.void_collector", "subtitles.singulo.void_collector.collect",
+                  "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "desc.singulo.void_collector", "subtitles.singulo.void_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()

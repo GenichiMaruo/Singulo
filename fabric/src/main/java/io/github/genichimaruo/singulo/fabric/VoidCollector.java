@@ -1,6 +1,14 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.SinguloItem;
+import java.util.Iterator;
+import java.util.List;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,9 +23,10 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Original End-only passive Void Dust acquisition; registration stays isolated. */
+/** Original End-only passive Void Dust collector. Its assembly recipe awaits the original Stage-4 inputs. */
 public final class VoidCollector extends BlockEntity implements WorldlyContainer {
     static final int MAX_TICKS = 1200, CHECK_INTERVAL = 20;
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -31,12 +40,21 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
 
     private VoidCollector(BlockPos pos, BlockState state) { super(TYPE,pos,state); }
 
-    static void registerIsolated() {
+    static void register(List<Item> creativeItems) {
         var id = SinguloFabric.id("void_collector");
         BLOCK = Registry.register(BuiltInRegistries.BLOCK,id,new CollectorBlock());
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,id,FabricBlockEntityTypeBuilder.create(VoidCollector::new,BLOCK).build());
-        Registry.register(BuiltInRegistries.ITEM,id,new BlockItem(BLOCK,new Item.Properties()));
+        creativeItems.add(Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(BLOCK, new Item.Properties()) {
+            @Override
+            public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                super.appendHoverText(stack, context, tooltip, flag);
+                SinguloItem.addStageLine(tooltip, 4);
+                tooltip.add(Component.translatable("desc.singulo.void_collector"));
+            }
+        }));
         DUST = Registry.register(BuiltInRegistries.ITEM,SinguloFabric.id("void_dust"),new SinguloItem(new Item.Properties(),4,false));
+        creativeItems.add(DUST);
+        ItemStorage.SIDED.registerForBlockEntity((collector, side) -> collector.automation, TYPE);
         var sound = SinguloFabric.id("void_collector.collect");
         COLLECT = Registry.register(BuiltInRegistries.SOUND_EVENT,sound,SoundEvent.createVariableRangeEvent(sound));
     }
@@ -51,7 +69,8 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
 
     private void tick(Level level,BlockPos pos,BlockState state) {
         if ((level.getGameTime()+pos.asLong())%CHECK_INTERVAL!=0) return;
-        boolean active=overVoid(level,pos);
+        boolean active = overVoid(level,pos);
+        double previous = progress;
         if (active) {
             progress += CHECK_INTERVAL/(double)MAX_TICKS;
             while (progress>=1) {
@@ -65,16 +84,56 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
             }
         }
         if (state.getValue(LIT)!=active) level.setBlockAndUpdate(pos,state.setValue(LIT,active));
-        setChanged();
+        if (progress != previous) setChanged();
     }
 
     private void collect(Player player) {
-        var stack=removeItem(0,64);
-        if (!stack.isEmpty() && !player.getInventory().add(stack)) player.drop(stack,false);
+        if (!output.isEmpty()) {
+            var inventory = player.getInventory();
+            int before = inventory.countItem(output.getItem());
+            inventory.add(output.copy());
+            // A Creative inventory can report success without storing overflow.
+            // Measure the amount actually received before removing it from the block.
+            int transferred = inventory.countItem(output.getItem()) - before;
+            if (transferred > 0) removeItem(0, transferred);
+        }
         player.displayClientMessage(overVoid(level,worldPosition)
                 ? Component.translatable("message.singulo.void_collector.rate",100,60)
                 : Component.translatable("message.singulo.void_collector.idle"),true);
     }
+
+    private boolean live() {
+        return level != null && !level.isClientSide && !isRemoved() && level.isLoaded(worldPosition)
+                && level.getBlockEntity(worldPosition) == this;
+    }
+
+    private final Storage<ItemVariant> automation = new Storage<>() {
+        private final InventoryStorage inventory = InventoryStorage.of(VoidCollector.this, null);
+
+        @Override public boolean supportsInsertion() { return false; }
+
+        @Override public long insert(ItemVariant variant, long amount, TransactionContext transaction) { return 0; }
+
+        @Override public long extract(ItemVariant variant, long amount, TransactionContext transaction) {
+            if (!live() || variant.isBlank() || !variant.equals(ItemVariant.of(DUST))) return 0;
+            return inventory.getSlot(0).extract(variant, amount, transaction);
+        }
+
+        @Override public Iterator<StorageView<ItemVariant>> iterator() {
+            if (!live()) return List.<StorageView<ItemVariant>>of().iterator();
+            var slot = inventory.getSlot(0);
+            StorageView<ItemVariant> view = new StorageView<>() {
+                @Override public boolean isResourceBlank() { return slot.isResourceBlank(); }
+                @Override public ItemVariant getResource() { return slot.getResource(); }
+                @Override public long getAmount() { return slot.getAmount(); }
+                @Override public long getCapacity() { return slot.getCapacity(); }
+                @Override public long extract(ItemVariant variant, long amount, TransactionContext transaction) {
+                    return automation.extract(variant, amount, transaction);
+                }
+            };
+            return List.of(view).iterator();
+        }
+    };
 
     public int getContainerSize(){ return 1; }
     public boolean isEmpty(){ return output.isEmpty(); }
@@ -112,8 +171,17 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
     }
 
     static final class CollectorBlock extends BaseEntityBlock {
-        CollectorBlock(){super(BlockBehaviour.Properties.of().strength(3.5F,6F).requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(s->s.getValue(LIT)?7:0));registerDefaultState(stateDefinition.any().setValue(LIT,false).setValue(FACING,Direction.NORTH));}
-        @Override protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec(){return simpleCodec(p->new CollectorBlock());}
+        CollectorBlock() {
+            this(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3.5F, 6F)
+                    .requiresCorrectToolForDrops().sound(SoundType.METAL).lightLevel(s -> s.getValue(LIT) ? 7 : 0));
+        }
+        private CollectorBlock(Properties properties) {
+            super(properties);
+            registerDefaultState(stateDefinition.any().setValue(LIT, false).setValue(FACING, Direction.NORTH));
+        }
+        @Override protected com.mojang.serialization.MapCodec<? extends BaseEntityBlock> codec() {
+            return simpleCodec(CollectorBlock::new);
+        }
         @Override protected RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){builder.add(FACING,LIT);}
         @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext c){return defaultBlockState().setValue(FACING,c.getHorizontalDirection().getOpposite());}
@@ -124,7 +192,10 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
             return l.isClientSide?null:createTickerHelper(t,TYPE,(world,pos,state,be)->be.tick(world,pos,state));
         }
         @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos p,Player player,BlockHitResult hit){
-            if(!l.isClientSide && l.getBlockEntity(p) instanceof VoidCollector collector) collector.collect(player);
+            if (player.isSpectator()) return InteractionResult.PASS;
+            if (!l.isClientSide && l.getBlockEntity(p) instanceof VoidCollector collector && collector.stillValid(player)) {
+                collector.collect(player);
+            }
             return InteractionResult.sidedSuccess(l.isClientSide);
         }
         @Override protected void onRemove(BlockState old,Level l,BlockPos p,BlockState next,boolean moving){
