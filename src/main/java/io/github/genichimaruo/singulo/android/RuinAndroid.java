@@ -2624,9 +2624,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return mode != MODE_PROGRAM || program == null || program.autoFight();
     }
 
-    /** 手がふさがっているか（作業指令台の作業中か、プログラムを動かしている）。暇なときの充電・修理・暮らしをしない。 */
+    /** 手がふさがっているか（作業指令台の作業中か、合技に呼ばれているか、プログラムを動かしている）。暇なときの充電・修理・暮らしをしない。 */
     boolean busy() {
-        return isWorking() || mode == MODE_PROGRAM && program != null && program.runnable();
+        return isWorking() || assisting != null && assisting.gathersAssist(this) || mode == MODE_PROGRAM && program != null && program.runnable();
     }
 
     /** 仲間に呼ばれた: その相手を迎え撃つ（持ち場から離れていても）。 */

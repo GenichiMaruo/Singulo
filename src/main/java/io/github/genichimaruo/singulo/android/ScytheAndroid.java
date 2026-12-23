@@ -426,9 +426,10 @@ public class ScytheAndroid extends RuinAndroid {
     }
 
     private boolean ringsClear(Vec3 hand, Vec3 turn, float open) {
+        // 帰りは左右が入れ替わって別の道を通るので、手に戻るまで調べる
         for (int side = -1; side <= 1; side += 2) {
             Vec3 last = hand;
-            for (int t = RINGS_THROW + 2; t <= RINGS_TURN; t += 2) {
+            for (int t = RINGS_THROW + 1; t <= RINGS_CATCH; t++) {
                 Vec3 at = ringAt(hand, turn, side, t, open);
                 if (blocked(last, at)) return false;
                 last = at;
@@ -748,7 +749,7 @@ public class ScytheAndroid extends RuinAndroid {
                 case STATE_GRAND -> {
                     getNavigation().stop();
                     face(core());
-                    if (!partners.stream().allMatch(a -> a.assists(ScytheAndroid.this))) {
+                    if (!alliesHold()) {
                         endGrand(300);                          // 1体でも欠けたら、黒い太陽は閉じてしまう
                         return;
                     }
@@ -757,6 +758,10 @@ public class ScytheAndroid extends RuinAndroid {
                 }
                 case STATE_GRAND_CUT -> {
                     getNavigation().stop();
+                    if (t <= GRAND_HIT && !alliesHold()) {
+                        endGrand(300);                          // 当たる瞬間までは、全員の力がいる
+                        return;
+                    }
                     if (t == GRAND_HIT) grandCut(level);
                     if (t >= GRAND_CUT) {
                         endGrand(1000 + random.nextInt(200));
@@ -809,6 +814,10 @@ public class ScytheAndroid extends RuinAndroid {
             float yaw = Mth.approachDegrees(yBodyRot, want, step);
             setYRot(yaw);
             yBodyRot = yaw;
+        }
+
+        private boolean alliesHold() {
+            return partners.stream().allMatch(a -> a.assists(ScytheAndroid.this));
         }
 
         private void endGrand(int wait) {
