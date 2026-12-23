@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.fabric.ClientFoodPrinterProbe;
 import io.github.genichimaruo.singulo.fabric.ClientPumpProbe;
 import io.github.genichimaruo.singulo.fabric.ClientRuinProbe;
 import io.github.genichimaruo.singulo.client.BladeModel;
+import io.github.genichimaruo.singulo.client.DirectionalCaptureProbe;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,6 +26,11 @@ public final class ClientLaunchProbe implements ClientModInitializer {
     private boolean requested;
 
     @Override public void onInitializeClient() {
+        if (Boolean.getBoolean("singulo.fabric.probeDirectionalCapture")) {
+            var probe = new DirectionalCaptureProbe();
+            ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+            return;
+        }
         if (Boolean.getBoolean("singulo.fabric.probeCameraController")) {
             var probe = new ClientCameraControllerProbe();
             ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
