@@ -1756,3 +1756,14 @@ Nutritional values, effects, item art and cartridge tint are from the stable
 reference. The five outputs are usable as food in creative; the printer
 block, powered processing, Survival production and its interface are not
 enabled yet. No alternate crafting recipes were added for the outputs.
+
+### Original powered food printer (isolated profile)
+
+The original shaped printer has its seven-slot inventory, typed cartridge
+feeding, selection/automatic mode, exact paste reservation at job start and
+20 FE/tick printing. Jobs stop without power and retain paid paste and progress
+in the original NBT layout. Test-only registration exercises original food
+production using the real tick loop and a serialized block-entity reload,
+plus output blocking and transactional power. This is not a whole-world
+printer persistence test. Normal registration, recipe, item automation,
+player-facing screen and the moving-part renderer remain disabled/unported.
