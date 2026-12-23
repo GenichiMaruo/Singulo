@@ -17,6 +17,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 
 /**
@@ -144,6 +145,12 @@ final class AssemblyCards {
         }
         if (best != null) return best;
         for (CraftingRecipe crafting : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (ours(crafting.getId()) && crafting instanceof ShapelessRecipe shapeless) {
+                RecipeData data = fewer(level, shapeless, card);
+                if (data != null) return data;
+            }
+        }
+        for (CraftingRecipe crafting : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
             if (ours(crafting.getId()) && crafting instanceof ShapedRecipe shaped
                     && ItemStack.isSameItem(shaped.getResultItem(level.registryAccess()), card.output())) {
                 RecipeData data = table(level, shaped, card);
@@ -161,6 +168,38 @@ final class AssemblyCards {
     private static ItemStack sample(RecipeData card, Ingredient ingredient, int cell) {
         if (cell >= 0 && !card.grid().get(cell).isEmpty() && ingredient.test(card.grid().get(cell))) return card.grid().get(cell);
         return card.grid().stream().filter(s -> !s.isEmpty() && ingredient.test(s)).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /**
+     * 並べ方の決まっていないレシピの材料が減ったとき、カードにある物だけで今のレシピに足りれば、余った欄を空けた記録。
+     * できる物か数が違う、または材料が足りなければ null。
+     */
+    @Nullable
+    private static RecipeData fewer(ServerLevel level, ShapelessRecipe recipe, RecipeData card) {
+        ItemStack output = recipe.getResultItem(level.registryAccess());
+        boolean[] used = new boolean[card.grid().size()];
+        if (!ItemStack.isSameItem(output, card.output()) || output.getCount() != card.output().getCount()
+                || !assign(recipe.getIngredients(), 0, card.grid(), used)) return null;
+        List<ItemStack> grid = new ArrayList<>();
+        List<String> alts = new ArrayList<>();
+        for (int cell = 0; cell < used.length; cell++) {
+            grid.add(used[cell] ? card.grid().get(cell) : ItemStack.EMPTY);
+            alts.add(used[cell] && cell < card.alts().size() ? card.alts().get(cell) : "");
+        }
+        var input = CraftingInput.of(3, 3, RecipeData.crafting(grid, card.output(), alts).gridList());
+        return recipe.matches(input, level) ? RecipeData.crafting(grid, recipe.assemble(input, level.registryAccess()), alts) : null;
+    }
+
+    /** 材料 index から後ろを、まだ使っていない別々の欄に割り当てる（1つの欄が2つの材料に合うこともあるので、合わなければ戻ってやり直す）。 */
+    private static boolean assign(List<Ingredient> parts, int index, List<ItemStack> grid, boolean[] used) {
+        if (index == parts.size()) return true;
+        for (int cell = 0; cell < used.length; cell++) {
+            if (used[cell] || grid.get(cell).isEmpty() || !parts.get(index).test(grid.get(cell))) continue;
+            used[cell] = true;
+            if (assign(parts, index + 1, grid, used)) return true;
+            used[cell] = false;
+        }
+        return false;
     }
 
     /** 作業台のまま材料だけが変わったレシピ。変わっていない欄の「同じ種類の別の物も使う」は引き継ぐ。 */
