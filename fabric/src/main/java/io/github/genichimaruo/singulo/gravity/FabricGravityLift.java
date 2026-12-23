@@ -29,7 +29,8 @@ public final class FabricGravityLift extends BlockEntity {
     public static final int MAX_LENGTH = 32, SCAN_INTERVAL = 10;
     static final double SPEED = 0.6;
     public static final double[] SPEEDS = {0.25, 0.4, SPEED, 0.8, 1.0};
-    static final int DEFAULT_SPEED = 2, STYLES = 3;
+    static final int DEFAULT_SPEED = 2;
+    public static final int STYLES = 3;
     static final double RADIUS = 0.75, PLATE = -0.5 + 5 / 16.0;
 
     final SimpleEnergyStorage energy = new SimpleEnergyStorage(CAPACITY, MAX_INTAKE, 0) {

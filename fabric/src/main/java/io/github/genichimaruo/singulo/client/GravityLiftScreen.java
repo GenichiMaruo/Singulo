@@ -130,7 +130,7 @@ public class GravityLiftScreen extends FramedScreen<GravityLiftMenu> {
                 press(BUTTON_X, y, SMALL, mouseX, mouseY, false, down));
         Panel.labelButton(g, font, skin, leftPos + BUTTON_X + BUTTON_W - SMALL, topPos + y, SMALL, BUTTON_H, Component.literal("+"),
                 press(BUTTON_X + BUTTON_W - SMALL, y, SMALL, mouseX, mouseY, false, up));
-        LiftText.fitCentered(g, font, value, leftPos + BUTTON_X + SMALL + 1, topPos + y + 3, BUTTON_W - 2 * SMALL - 2, skin.text());
+        SharedGuiText.fitCentered(g, font, value, leftPos + BUTTON_X + SMALL + 1, topPos + y + 3, BUTTON_W - 2 * SMALL - 2, skin.text());
     }
 
     @Override
