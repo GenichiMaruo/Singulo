@@ -8,13 +8,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** The monitor resolves one adjacent controller from its loaded, coplanar monitor group. */
 public final class CameraMonitorBlockEntity extends BlockEntity {
     private static final int MAX_TILES = 64;
 
-    public CameraMonitorBlockEntity(BlockPos pos, BlockState state) {
-        super(CameraTransportGameTestRegistration.CAMERA_MONITOR_ENTITY, pos, state);
+    CameraMonitorBlockEntity(BlockEntityType<CameraMonitorBlockEntity> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     boolean usableBy(ServerPlayer viewer) {

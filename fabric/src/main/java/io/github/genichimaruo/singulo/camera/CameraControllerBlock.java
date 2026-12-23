@@ -12,6 +12,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
@@ -19,8 +21,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 public final class CameraControllerBlock extends HorizontalDirectionalBlock implements EntityBlock, WiredVideoTerminal {
     private final boolean panoramic;
 
-    public CameraControllerBlock(Properties properties, boolean panoramic) {
+    private final Supplier<BlockEntityType<CameraControllerBlockEntity>> entityType;
+
+    CameraControllerBlock(Properties properties, boolean panoramic, Supplier<BlockEntityType<CameraControllerBlockEntity>> entityType) {
         super(properties);
+        this.entityType = entityType;
         this.panoramic = panoramic;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
@@ -37,7 +42,7 @@ public final class CameraControllerBlock extends HorizontalDirectionalBlock impl
 
     @Override
     protected MapCodec<CameraControllerBlock> codec() {
-        return simpleCodec(p -> new CameraControllerBlock(p, panoramic));
+        return simpleCodec(p -> new CameraControllerBlock(p, panoramic, entityType));
     }
 
     @Override
@@ -52,6 +57,6 @@ public final class CameraControllerBlock extends HorizontalDirectionalBlock impl
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CameraControllerBlockEntity(pos, state);
+        return new CameraControllerBlockEntity(entityType.get(), pos, state);
     }
 }

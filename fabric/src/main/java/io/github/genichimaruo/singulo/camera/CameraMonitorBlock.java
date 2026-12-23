@@ -5,19 +5,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import java.util.function.Supplier;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** 同じ平面に並べた表示面で1枚の映像を共有する。 */
 public final class CameraMonitorBlock extends CameraFacingBlock {
-    private static final MapCodec<CameraMonitorBlock> CODEC = simpleCodec(CameraMonitorBlock::new);
+    private final Supplier<BlockEntityType<CameraMonitorBlockEntity>> entityType;
 
-    public CameraMonitorBlock(Properties properties) {
+    CameraMonitorBlock(Properties properties, Supplier<BlockEntityType<CameraMonitorBlockEntity>> entityType) {
         super(properties);
+        this.entityType = entityType;
     }
 
     @Override
     protected MapCodec<CameraMonitorBlock> codec() {
-        return CODEC;
+        return simpleCodec(p -> new CameraMonitorBlock(p, entityType));
     }
 
     @Override
@@ -32,6 +35,6 @@ public final class CameraMonitorBlock extends CameraFacingBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new CameraMonitorBlockEntity(pos, state);
+        return new CameraMonitorBlockEntity(entityType.get(), pos, state);
     }
 }

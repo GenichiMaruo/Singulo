@@ -1508,10 +1508,18 @@ traverses loaded chunks, bounds relay hops and cable count, and checks view
 and control at both endpoints. It does not cache access or expose a transport
 packet by itself.
 
-Controllers and monitors remain test-only. The graph and session tests now
-use production cables, repeaters and cameras, while the new crafting and
-physical-cable tests target the normal registry and recipes. No live video,
-network UI, same-world video installation reopen or client visuals are verified.
+Controller selection, presets and monitor subscriptions share common server code.
+A controller interaction is bound to one player and the live device: it exposes
+only reachable sources the caller may both view and operate, bounds snapshot size
+and refresh rate, and expires. The selected coordinate is not exposed if access
+is revoked. Apply/Unlink close the session and recheck live authority and route.
+Monitor subscriptions serve metadata only, not rendered frames.
+
+Controller, monitor and sky-panel controller registration remains restricted to
+the test profile until there is an actual player-facing screen and display path.
+The graph and session tests use production cables, repeaters and cameras.
+No controller or display recipes, network UI, rendered feeds or same-world
+video installation reopen are verified or enabled in the normal profile.
 
 ##### Isolated artificial-sky power
 

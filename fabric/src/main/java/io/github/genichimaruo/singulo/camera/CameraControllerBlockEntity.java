@@ -9,6 +9,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** A directional controller owns its selected camera position; monitors never save a duplicate link. */
 public final class CameraControllerBlockEntity extends CameraBlockEntity {
@@ -18,8 +19,8 @@ public final class CameraControllerBlockEntity extends CameraBlockEntity {
 
     record Projection(BlockPos source, int yaw, int pitch, int roll, int quality) {}
 
-    public CameraControllerBlockEntity(BlockPos pos, BlockState state) {
-        super(CameraTransportGameTestRegistration.CAMERA_CONTROLLER_ENTITY, pos, state);
+    CameraControllerBlockEntity(BlockEntityType<CameraControllerBlockEntity> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override public boolean panoramic() {
@@ -30,20 +31,23 @@ public final class CameraControllerBlockEntity extends CameraBlockEntity {
         return select(actor, targetPos, yaw, pitch, 0, 0);
     }
 
-    /** Trusted-server operation only; no player packet or renderer is connected in this profile. */
+    boolean canControl(ServerPlayer actor) {
+        return editableBy(actor) && canView(actor) && canOperate(actor);
+    }
+
+    /** Trusted-server operation only; validate the live block and both endpoints on every apply. */
     boolean select(ServerPlayer actor, BlockPos targetPos, int yaw, int pitch, int roll, int quality) {
         boolean panorama = panoramic();
         int maxYaw = panorama ? 180 : 90;
-        if (!editableBy(actor) || !canView(actor) || !canOperate(actor)
+        if (!canControl(actor)
                 || yaw < -maxYaw || yaw > maxYaw || pitch < -90 || pitch > 90
                 || roll < -180 || roll > 180 || quality < 0 || quality > MAX_QUALITY
                 || !panorama && (roll != 0 || quality != 0)) return false;
         if (targetPos != null) {
             var level = actor.serverLevel();
-            if (level.isOutsideBuildHeight(targetPos) || !level.isLoaded(targetPos) || !level.mayInteract(actor, targetPos)
-                    || ShieldTower.locked(level, targetPos, actor)
+            if (level.isOutsideBuildHeight(targetPos) || !level.isLoaded(targetPos)
                     || !(level.getBlockEntity(targetPos) instanceof CameraBlockEntity target)
-                    || target.panoramic() != panorama || !CameraNetwork.canOperate(actor, this, target)) return false;
+                    || !canControlSource(actor, target) || !CameraNetwork.canOperate(actor, this, target)) return false;
             if (!panorama) target.aim(yaw, pitch);
         }
         if (!panorama || targetPos == null) yaw = pitch = roll = quality = 0;
@@ -59,18 +63,33 @@ public final class CameraControllerBlockEntity extends CameraBlockEntity {
         return true;
     }
 
+    boolean canControlSource(ServerPlayer actor, CameraBlockEntity source) {
+        var level = actor.serverLevel();
+        var pos = source.getBlockPos();
+        return source.getBlockState().getBlock() instanceof CameraBlock
+                && source.panoramic() == panoramic() && level.isLoaded(pos)
+                && source.canView(actor) && source.canOperate(actor)
+                && level.mayInteract(actor, pos) && !ShieldTower.locked(level, pos, actor);
+    }
+
     boolean hasSelection() { return cameraPos != null; }
 
     CameraBlockEntity visibleSource(ServerPlayer viewer) {
-        return panoramic() ? null : sourceFor(viewer);
+        return panoramic() ? null : selectedSource(viewer);
     }
 
     Projection projectionFor(ServerPlayer viewer) {
-        var camera = panoramic() ? sourceFor(viewer) : null;
+        var camera = panoramic() ? selectedSource(viewer) : null;
         return camera == null ? null : new Projection(camera.getBlockPos(), projectionYaw, projectionPitch, roll, quality);
     }
 
-    private CameraBlockEntity sourceFor(ServerPlayer viewer) {
+    CameraControlSession.Selection selectionFor(CameraBlockEntity camera) {
+        return panoramic()
+                ? new CameraControlSession.Selection(camera.getBlockPos(), projectionYaw, projectionPitch, roll, quality)
+                : new CameraControlSession.Selection(camera.getBlockPos(), camera.yaw(), camera.pitch(), 0, 0);
+    }
+
+    CameraBlockEntity selectedSource(ServerPlayer viewer) {
         if (viewer == null || cameraPos == null || !canView(viewer)) return null;
         var level = viewer.serverLevel();
         if (level.isOutsideBuildHeight(cameraPos) || !level.isLoaded(cameraPos)

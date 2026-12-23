@@ -20,14 +20,14 @@ public final class CameraTransportGameTestRegistration implements ModInitializer
 
     @Override public void onInitialize() {
         CAMERA_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_controller"),
-                new CameraControllerBlock(Block.Properties.of(), false));
+                new CameraControllerBlock(Block.Properties.of(), false, () -> CAMERA_CONTROLLER_ENTITY));
         SKY_PANEL_CONTROLLER = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_sky_controller"),
-                new CameraControllerBlock(Block.Properties.of(), true));
+                new CameraControllerBlock(Block.Properties.of(), true, () -> CAMERA_CONTROLLER_ENTITY));
         CAMERA_MONITOR = Registry.register(BuiltInRegistries.BLOCK, id("camera_test_monitor"),
-                new CameraMonitorBlock(Block.Properties.of()));
+                new CameraMonitorBlock(Block.Properties.of(), () -> CAMERA_MONITOR_ENTITY));
         CAMERA_CONTROLLER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_controller"),
-                FabricBlockEntityTypeBuilder.create(CameraControllerBlockEntity::new, CAMERA_CONTROLLER, SKY_PANEL_CONTROLLER).build());
+                FabricBlockEntityTypeBuilder.create((pos, state) -> new CameraControllerBlockEntity(CAMERA_CONTROLLER_ENTITY, pos, state), CAMERA_CONTROLLER, SKY_PANEL_CONTROLLER).build());
         CAMERA_MONITOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_test_monitor"),
-                FabricBlockEntityTypeBuilder.create(CameraMonitorBlockEntity::new, CAMERA_MONITOR).build());
+                FabricBlockEntityTypeBuilder.create((pos, state) -> new CameraMonitorBlockEntity(CAMERA_MONITOR_ENTITY, pos, state), CAMERA_MONITOR).build());
     }
 }

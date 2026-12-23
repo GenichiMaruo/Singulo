@@ -36,11 +36,12 @@ with zipfile.ZipFile(path) as jar:
                        "/PlacedChargeGameTestRegistration.class", "/PlacedChargeTerrainDriver.class"))
         or "/PlacedChargeTerrain$" in name or "/PlacedChargeFixtureBlock$" in name or "/PlacedChargeFixtureEntity$" in name for name in names),
         "Isolated placed-charge terrain and drop suppression must stay out of the mod jar")
-    require(not any(name.endswith(("/CameraTransportGameTestRegistration.class", "/CameraViewSession.class",
-                                    "/CameraControllerBlockEntity.class", "/CameraMonitorBlockEntity.class")) for name in names),
-            "Isolated camera controller and playback classes must stay out of the production JAR")
+    require(not any(name.endswith("/CameraTransportGameTestRegistration.class") for name in names),
+            "Camera integration fixtures must stay out of the production JAR")
     transport = "io/github/genichimaruo/singulo/camera/"
-    for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock"):
+    for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock",
+                "CameraControlSession", "CameraViewSession", "CameraControllerBlock", "CameraControllerBlockEntity",
+                "CameraMonitorBlock", "CameraMonitorBlockEntity"):
         require(transport + cls + ".class" in names, f"Missing video transport logic: {cls}")
     require(not names.intersection({f"{prefix}/{device}.json"
                                     for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting")
@@ -52,6 +53,9 @@ with zipfile.ZipFile(path) as jar:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     entrypoints = {kind: [jar.read(target.replace(".", "/") + ".class") for target in mod["entrypoints"][kind]]
                    for kind in ("main", "client")}
+    gated = ("CameraControllerBlock", "CameraMonitorBlock")
+    require(not any((transport + cls).encode() in entrypoint for cls in gated for entrypoint in entrypoints["main"]),
+            "A monitor or controller is registered before its player interface is available")
     for cls in ("CameraRepeaterBlock", "VideoCableBlock"):
         require(any((transport + cls).encode() in entrypoint for entrypoint in entrypoints["main"]),
                 f"Missing normal video block registration: {cls}")

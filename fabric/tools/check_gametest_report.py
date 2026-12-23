@@ -18,7 +18,7 @@ expected = {
     "placedchargeseparatesphasesandrechecksterrainbeforeerasing",
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
     "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
-    "panoramicpresetislocalandrequiresauthorizedsource",
+    "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",
     "replacingpitrecoversonlyownedcontentsonce",
     "pitoutletkeepsremaindersandrejectsunauthorizedtargets",
     "gravityliftpaysforrealcargoandrestoresitssettings",

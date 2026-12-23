@@ -154,4 +154,68 @@ public final class CameraSessionGameTests implements FabricGameTest {
             });
         });
     }
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 80)
+    public void controllerInteractionFiltersAppliesAndCloses(GameTestHelper h) {
+        var world = h.getLevel();
+        var controlPos = new BlockPos(1, 15, 4);
+        var sourcePos = new BlockPos(10, 15, 4);
+        var sourceAbsolute = h.absolutePos(sourcePos);
+        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
+        h.setBlock(sourcePos.below(), Blocks.STONE);
+        h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 15, 4), SinguloFabric.VIDEO_CABLE);
+        CameraControllerBlockEntity control = h.getBlockEntity(controlPos);
+        CameraBlockEntity source = h.getBlockEntity(sourcePos);
+        var owner = h.makeMockServerPlayerInLevel();
+        var viewer = h.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        viewer.setGameMode(GameType.SURVIVAL);
+        owner.setPos(h.absoluteVec(sourcePos.above().getCenter()));
+        viewer.setPos(h.absoluteVec(controlPos.above().getCenter()));
+        var open = CameraBlockEntity.Access.PUBLIC;
+        var privateAccess = CameraBlockEntity.Access.PRIVATE;
+        h.assertTrue(source.configure(owner, "Wired camera", 8, open, CameraBlockEntity.Access.PERMIT, Set.of(viewer.getUUID())),
+                "Could not establish the camera permit policy");
+        var interaction = CameraControlSession.open(viewer, control);
+        h.assertTrue(interaction != null && interaction.query(owner) == null,
+                "Controller request was not bound to the active viewer");
+        var first = interaction.query(viewer);
+        h.assertTrue(first != null && !first.linked() && first.selection() == null
+                && first.sources().contains(new CameraControlSession.Source(sourceAbsolute, "Wired camera", 0, 0, 8))
+                && interaction.query(viewer) == null, "Initial snapshot missed the wired camera or bypassed throttling");
+
+        var unloaded = sourceAbsolute.offset(50_000, 0, 50_000);
+        h.assertTrue(!world.isLoaded(unloaded) && !interaction.apply(viewer, unloaded, 0, 0, 0, 0)
+                && !world.isLoaded(unloaded) && !interaction.apply(viewer, sourceAbsolute, 91, 0, 0, 0)
+                && !interaction.apply(owner, sourceAbsolute, 20, -8, 0, 0) && !control.hasSelection(),
+                "A wrong actor, unloaded endpoint or invalid angle changed the controller");
+        h.assertTrue(interaction.apply(viewer, sourceAbsolute, 20, -8, 0, 0) && interaction.closed()
+                && source.yaw() == 20 && source.pitch() == -8
+                && !interaction.apply(viewer, null, 0, 0, 0, 0), "Apply did not steer or close the interaction");
+
+        var observe = CameraControlSession.open(viewer, control);
+        var afterApply = observe == null ? null : observe.query(viewer);
+        h.assertTrue(afterApply != null && afterApply.linked()
+                && new CameraControlSession.Selection(sourceAbsolute, 20, -8, 0, 0).equals(afterApply.selection()),
+                "Reopening the controller did not reflect the saved selection");
+        var idle = CameraControlSession.open(viewer, control);
+        h.assertTrue(idle != null && source.configure(owner, "Private source", 8, privateAccess, privateAccess, Set.of()),
+                "Could not open the idle interaction or revoke the source permit");
+        h.runAfterDelay(22, () -> {
+            var revoked = observe.query(viewer);
+            h.assertTrue(revoked != null && revoked.linked() && revoked.selection() == null
+                    && revoked.sources().stream().noneMatch(entry -> sourceAbsolute.equals(entry.position())),
+                    "After revocation the saved source position or name was still disclosed");
+            h.assertTrue(!observe.apply(viewer, sourceAbsolute, 0, 0, 0, 0), "Revoked steering was accepted");
+        });
+        h.runAfterDelay(64, () -> {
+            h.assertTrue(idle.query(viewer) == null && idle.closed(), "Inactive controller session did not expire");
+            h.setBlock(controlPos, Blocks.AIR);
+            h.assertTrue(observe.query(viewer) == null && observe.closed(), "Removed controller retained an active session");
+            owner.discard();
+            viewer.discard();
+            h.succeed();
+        });
+    }
+
 }
