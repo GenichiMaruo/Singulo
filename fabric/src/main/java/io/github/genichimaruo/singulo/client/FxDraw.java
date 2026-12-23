@@ -146,6 +146,11 @@ final class FxDraw {
     }
 
     static void box(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1,
+                            int light, int rgb) {
+        box(pose, vc, x0, y0, z0, x1, y1, z1, light, rgb, 255);
+    }
+
+    static void box(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1,
                             int light, int rgb, int alpha) {
         box(pose, vc, x0, y0, z0, x1, y1, z1, light, rgb, alpha, true);
     }
