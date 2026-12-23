@@ -53,7 +53,7 @@ public class FoundryOverseerRenderer extends EntityRenderer<FoundryOverseer> {
         float lift = 5 * descend - 1.6F * death + 0.08F * Mth.sin(t * 0.08F);
         boolean awakened = e.awakened();
         int accent = awakened ? AWAKENED : ORANGE;
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         Vec3 origin = e.getPosition(partialTick);
 
         // ---- 不透明な部分（ケーブル・コア・檻・爪・プレス）

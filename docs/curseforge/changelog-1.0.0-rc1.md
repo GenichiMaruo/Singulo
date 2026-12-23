@@ -41,6 +41,7 @@ This is a release candidate for 1.0.0, for Minecraft 1.20.1 (Forge and NeoForge)
 - Camera feeds no longer freeze the game for a moment every second or so. The more cameras you watched, the worse it was.
 - Opening and leaving a world is much quicker on Minecraft 1.20.1, because the game no longer works out the shapes of cables and pipes again every time. It could stop for ten seconds or more.
 - On Minecraft 1.20.1, looking away from a camera monitor and back no longer makes the game use a little more memory each time.
+- Security cameras no longer lose their picture while The Last Archivist is in view, and the glow around bosses now faces the camera that is filming it.
 - Panoramic feeds at high quality are much lighter with shader packs, and large walls of artificial sky and Rayleigh panels take less time to draw.
 - Flying androids no longer get stuck at a corner and skip blocks while mining an open pit.
 - On Minecraft 1.20.1, sandstone, concrete, concrete powder, music discs and scutes can now be made by mass synthesis.

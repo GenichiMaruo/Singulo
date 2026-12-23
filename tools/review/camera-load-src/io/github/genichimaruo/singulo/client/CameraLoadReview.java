@@ -242,7 +242,27 @@ public final class CameraLoadReview {
         }
     }
 
+    /** 監視カメラの前に生き物を1体ずつ置き、プレイヤーが向きを変えても映像が変わらないことを確かめる。 */
+    private static void facing() {
+        BlockPos pos = camera(0, false);
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-7, -4, -12), pos.offset(7, 6, -1))) put(p, Blocks.AIR.defaultBlockState());
+        var source = (io.github.genichimaruo.singulo.camera.CameraBlockEntity) level.getBlockEntity(pos);
+        try (var terrain = new CameraTerrain(level, pos); var capture = new CameraCapture(false, CameraProjection.SIZE);
+             var output = new DynamicTexture(CameraFeeds.WIDTH, CameraFeeds.HEIGHT, false)) {
+            terrain.update(1, Long.MAX_VALUE);
+            CameraSmokeFacing.check(level, pos, () -> {
+                capture.capture(source, terrain, 0, 0, null, output, 0);
+                int[] pixels = new int[CameraFeeds.WIDTH * CameraFeeds.HEIGHT];
+                for (int i = 0; i < pixels.length; i++) {
+                    pixels[i] = output.getPixels().getPixelRGBA(i % CameraFeeds.WIDTH, i / CameraFeeds.WIDTH);
+                }
+                return pixels;
+            });
+        }
+    }
+
     private static void scenes() {
+        SCENES.put("facing", () -> cpu(CameraLoadReview::facing));
         SCENES.put("base-monitor", () -> look(180, -5));
         for (int n : new int[]{1, 4, 12}) SCENES.put("monitor-" + n, () -> monitors(n));
         SCENES.put("monitor-12-changing", () -> { monitors(12); changes = 4; });

@@ -63,7 +63,7 @@ public class ErgosphereLeviathanRenderer extends EntityRenderer<ErgosphereLeviat
         float emergeT = emerge * ErgosphereLeviathan.EMERGE_TICKS;
         float death = e.deathProgress(partialTick);
         Vec3 origin = e.getPosition(partialTick);
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         Vec3 core = Vec3.atBottomCenterOf(e.homePos()).add(0, 1.0, 0);
         boolean hasHome = !e.homePos().equals(net.minecraft.core.BlockPos.ZERO);
         int state = e.state();
