@@ -63,7 +63,7 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 - Judge a run by Gradle's exit code and the test count. Piping through `tail` or `grep` hides a failed build. Failures print to the console; everything else is in `build/<loader>/gametest/logs/latest.log`.
 - GameTests run side by side at a random origin: stay in `helper.getBounds()` and fix positions and randomness. One run per worktree at a time.
 - A rare failure is a real bug until explained. Do not add retries or longer timeouts. To measure it, generate many copies of the test in their own batches (the server ignores `attempts`).
-- By eye: `bash ./gradlew -Ploader=forge -I tools/review/showcase.gradle runClient`. Each new exhibit gets its own marker file.
+- By eye: `bash ./gradlew -Ploader=forge --no-configuration-cache -I tools/review/<name>.gradle runClient`, after its `prepare_*.py`. One client review per worktree at a time: they share the compiled classes.
 
 ## Rendering traps
 
