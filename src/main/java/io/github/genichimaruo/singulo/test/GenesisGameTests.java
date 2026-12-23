@@ -415,6 +415,17 @@ public final class GenesisGameTests {
         helper.succeed();
     }
 
+    /** 1.21.1 と名前の違うタグやIDの物も作れる（以前は表の行がどのアイテムにも当たらず、作れなかった）。 */
+    @GameTest(template = LARGE)
+    public static void renamedLegacyItemsCanBeSynthesized(GameTestHelper helper) {
+        for (net.minecraft.world.item.Item item : new net.minecraft.world.item.Item[] {Items.SANDSTONE, Items.RED_SANDSTONE,
+                Items.WHITE_CONCRETE, Items.BLACK_CONCRETE, Items.LIGHT_BLUE_CONCRETE_POWDER, Items.MUSIC_DISC_13, Items.SCUTE}) {
+            helper.assertTrue(MassSynthesis.INSTANCE.entry(new ItemStack(item)) != null, item + " が作れない");
+        }
+        helper.assertTrue(io.github.genichimaruo.singulo.data.MassValues.INSTANCE.massOf(new ItemStack(Items.SANDSTONE)) > 0, "砂岩に質量値がない");
+        helper.succeed();
+    }
+
     /** 質量生成の電力は希少度ごとに10倍。表にない物は作れず、ネザースターは伝説（希少度4）。 */
     @GameTest(setupTicks = 20, template = LARGE)
     public static void synthesisCostScalesByRarity(GameTestHelper helper) {

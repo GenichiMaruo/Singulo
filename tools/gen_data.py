@@ -4174,6 +4174,11 @@ def sealed_loot():
         write_json(DATA / 'loot_table' / 'sealed' / f'tier_{tier}.json', {'type': 'minecraft:chest', 'pools': pools})
 
 
+# 1.20.1 の染料の色
+DYE_COLORS = ('white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+              'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black')
+
+
 def mass_values():
     """設計書「質量値の既定値と設定」の表。1ブロックあたり。インゴット・粉はブロックの1/9。"""
     entries = [
@@ -4182,7 +4187,7 @@ def mass_values():
         ('#minecraft:dirt', 0.5), ('#forge:sand', 0.5), ('#forge:gravels', 0.5), ('minecraft:snow_block', 0.5),
         ('minecraft:clay', 0.5), ('minecraft:mud', 0.5),
         ('#forge:cobblestone', 1), ('#forge:stone', 1), ('#minecraft:stone_bricks', 1), ('#forge:netherracks', 1),
-        ('#forge:sandtone/blocks', 1), ('minecraft:end_stone', 1), ('minecraft:tuff', 1), ('minecraft:calcite', 1),
+        ('#forge:sandstone', 1), ('minecraft:end_stone', 1), ('minecraft:tuff', 1), ('minecraft:calcite', 1),
         ('minecraft:andesite', 1), ('minecraft:diorite', 1), ('minecraft:granite', 1),
         ('minecraft:deepslate', 1.2), ('minecraft:cobbled_deepslate', 1.2), ('minecraft:basalt', 1.2),
         ('minecraft:smooth_basalt', 1.2), ('minecraft:blackstone', 1.2), ('#forge:obsidians', 1.2),
@@ -4213,9 +4218,11 @@ def mass_synthesis():
     forge:ingots・forge:plates には Singulo の鋼が入るので、金属は種類ごとのタグで指定する。"""
     entries = [
         # 0: ありふれた物（石・土・木・植物・食べ物・色）
-        ('#forge:stone', 1, 0), ('#forge:cobblestone', 1, 0), ('#minecraft:stone_bricks', 1, 0), ('#forge:sandtone/blocks', 1, 0),
+        ('#forge:stone', 1, 0), ('#forge:cobblestone', 1, 0), ('#minecraft:stone_bricks', 1, 0), ('#forge:sandstone', 1, 0),
         ('#minecraft:dirt', 0.5, 0), ('#forge:sand', 0.5, 0), ('#forge:gravels', 0.5, 0), ('#forge:netherracks', 1, 0),
-        ('#forge:obsidians', 1.2, 0), ('#minecraft:terracotta', 1, 0), ('#forge:concretes', 1, 0), ('#forge:concrete_powders', 0.5, 0),
+        ('#forge:obsidians', 1.2, 0), ('#minecraft:terracotta', 1, 0),
+        # Forge 1.20.1 にはコンクリートのタグがないので、色ごとに書く
+        *((f'minecraft:{c}_concrete', 1, 0) for c in DYE_COLORS), *((f'minecraft:{c}_concrete_powder', 0.5, 0) for c in DYE_COLORS),
         ('#forge:glass_blocks', 0.5, 0), ('#forge:glass_panes', 0.2, 0),
         ('minecraft:end_stone', 1, 0), ('minecraft:deepslate', 1.2, 0), ('minecraft:cobbled_deepslate', 1.2, 0),
         ('minecraft:tuff', 1, 0), ('minecraft:calcite', 1, 0), ('minecraft:andesite', 1, 0), ('minecraft:diorite', 1, 0),
@@ -4267,12 +4274,12 @@ def mass_synthesis():
         ('minecraft:blaze_powder', 0.15, 2), ('minecraft:breeze_rod', 0.3, 2), ('minecraft:ghast_tear', 0.2, 2),
         ('minecraft:phantom_membrane', 0.2, 2), ('minecraft:prismarine_shard', 0.2, 2),
         ('minecraft:prismarine_crystals', 0.2, 2), ('minecraft:sponge', 0.5, 2), ('minecraft:nautilus_shell', 0.3, 2),
-        ('minecraft:turtle_scute', 0.2, 2), ('minecraft:rabbit_foot', 0.1, 2), ('minecraft:goat_horn', 0.2, 2),
+        ('minecraft:scute', 0.2, 2), ('minecraft:rabbit_foot', 0.1, 2), ('minecraft:goat_horn', 0.2, 2),
         ('minecraft:golden_apple', 0.8, 2), ('minecraft:experience_bottle', 0.2, 2), ('minecraft:name_tag', 0.2, 2),
         ('minecraft:saddle', 0.5, 2), ('minecraft:trial_key', 0.2, 2), ('minecraft:sculk_catalyst', 1, 2),
         ('minecraft:sculk_sensor', 0.5, 2), ('minecraft:sculk_shrieker', 1, 2),
         ('minecraft:zombie_head', 0.5, 2), ('minecraft:skeleton_skull', 0.5, 2), ('minecraft:creeper_head', 0.5, 2),
-        ('minecraft:piglin_head', 0.5, 2), ('#forge:music_discs', 0.2, 2), ('#minecraft:trim_templates', 0.5, 2),
+        ('minecraft:piglin_head', 0.5, 2), ('#minecraft:music_discs', 0.2, 2), ('#minecraft:trim_templates', 0.5, 2),
         # 3: 稀少な物（ネザライト・深層・海の秘宝）
         ('minecraft:netherite_scrap', 0.6, 3), ('minecraft:netherite_ingot', 20 / 9, 3), ('minecraft:netherite_block', 20, 3),
         ('minecraft:ancient_debris', 2, 3), ('minecraft:netherite_upgrade_smithing_template', 0.5, 3),

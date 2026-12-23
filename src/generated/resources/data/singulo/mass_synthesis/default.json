@@ -16,7 +16,7 @@
       "tier": 0
     },
     {
-      "tag": "forge:sandtone/blocks",
+      "tag": "forge:sandstone",
       "mass": 1,
       "tier": 0
     },
@@ -51,12 +51,162 @@
       "tier": 0
     },
     {
-      "tag": "forge:concretes",
+      "item": "minecraft:white_concrete",
       "mass": 1,
       "tier": 0
     },
     {
-      "tag": "forge:concrete_powders",
+      "item": "minecraft:orange_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:magenta_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:light_blue_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:yellow_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:lime_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:pink_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:gray_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:light_gray_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:cyan_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:purple_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:blue_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:brown_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:green_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:red_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:black_concrete",
+      "mass": 1,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:white_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:orange_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:magenta_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:light_blue_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:yellow_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:lime_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:pink_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:gray_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:light_gray_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:cyan_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:purple_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:blue_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:brown_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:green_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:red_concrete_powder",
+      "mass": 0.5,
+      "tier": 0
+    },
+    {
+      "item": "minecraft:black_concrete_powder",
       "mass": 0.5,
       "tier": 0
     },
@@ -756,7 +906,7 @@
       "tier": 2
     },
     {
-      "item": "minecraft:turtle_scute",
+      "item": "minecraft:scute",
       "mass": 0.2,
       "tier": 2
     },
@@ -831,7 +981,7 @@
       "tier": 2
     },
     {
-      "tag": "forge:music_discs",
+      "tag": "minecraft:music_discs",
       "mass": 0.2,
       "tier": 2
     },
