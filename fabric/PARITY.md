@@ -1144,9 +1144,9 @@ not claimed. Sunken Reactor and dependent worldgen remain disabled.
 ### Sunken Reactor dependency: frame-drag ring
 The original tangent force (0.13 maximum contribution along travel, capped
 increment, no vertical/lateral change or creative-flight force) and irreversible
-same-segment 48×8 brake are isolated with original stage-one IDs and graphics.
+same-segment 48×8 brake now register in the normal profile with the original IDs and graphics.
 The real site lookup uses only already loaded starts and exact authored pieces;
-the isolated fixture without natural Sunken uses the original local bounds.
+manual layouts without natural Sunken use the original local bounds.
 The last platform's wired relay is a separate authentic encounter step: operating
 a brake does not activate it or bypass defenders. Floor/brake states are vanilla
 persistent block state. As upstream, a one-shot brake only scans loaded chunks,
@@ -1542,11 +1542,15 @@ viewer only. Tests exercise the actual codecs and server dispatch state with
 world fixtures; an installed client exchanging packets and rendering the original
 control screen is still unverified. No monitor pixels are sent.
 
-Controller, monitor and sky-panel controller registration remains restricted to
-the test profile until there is an actual player-facing screen and display path.
-The graph and session tests use production cables, repeaters and cameras.
-No controller or display recipes, network UI, rendered feeds or same-world
-video installation reopen are verified or enabled in the normal profile.
+The normal profile now registers the original directional controller and
+monitor, with their original recipes and block-entity IDs. Nearby empty-hand
+controller interaction opens the real selection screen; users can select an
+authorized camera, change yaw and pitch, apply the result or unlink. A linked
+monitor can confirm that the same route is authorized, but it does not yet show
+live pixels. Preview, access editing, sky-panel controller, surveillance server,
+split and portable displays remain gated. The game test covers the original
+monitor-to-controller recipe. Real controller UI interaction and live feed
+rendering are separate verification gates.
 
 ##### Isolated artificial-sky power
 
@@ -1844,3 +1848,27 @@ threshold. The probe saved a screenshot and passed its own marker check.
 This supersedes the earlier fixture-only statement about opening the station
 screen. It does not test a linked Android following these controls, or an
 end-to-end fresh Survival path.
+
+
+### Opaque mixed panel slabs, laser cooling and powered zero gravity
+
+The original white and black opaque panel slabs can now stack with either
+material on top, using the original recipes, paired block-state and two
+original drops. Mining, pick and explosion resistance use the target layer.
+Original dynamic border rendering and target-layer sound are not equivalent
+yet. Collapsar and transparent mixed variants are still gated.
+
+The ordinary Laser Cooler uses real sided item, liquid and energy ports.
+Original recipes for restoring worn traps, producing cold atoms and making
+Bose catalyst are enabled. The test restores a worn trap with original
+helium and FE cost, then reuses that exact trap. The original screen,
+ordinary assembly from Sentinel loot, optical-substrate cooling and Frost
+Module acquisition were not unlocked by this change.
+
+The ordinary Zero Gravity Block and Gravity Panel Receiver use the two
+original Stage-3 assembly boards. One receiver supplies its loaded connected
+panels at 30 FE per panel per tick; a powered panel reduces entity gravity
+within the original default five-block height and provides fall protection.
+Adjustable height, low/high and multiple receiver parity, and the normal
+Gravity Lift route remain incomplete. Runtime confirmation of this new
+five-feature batch is pending.
