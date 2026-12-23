@@ -21,8 +21,28 @@ public final class SinguloSounds {
     private static final Map<String, DeferredHolder<SoundEvent, SoundEvent>> BY_NAME = new HashMap<>();
 
     static {
-        for (String name : GeneratedSoundEvents.IDS) {
-            BY_NAME.put(name, REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Singulo.id(name))));
+        for (int i = 0; i < GeneratedSoundEvents.IDS.size(); i++) {
+            String name = GeneratedSoundEvents.IDS.get(i);
+            int distance = GeneratedSoundEvents.DISTANCES.get(i);
+            BY_NAME.put(name, REGISTER.register(name, () -> new RangedSound(Singulo.id(name), distance)));
+        }
+    }
+
+    /**
+     * 聞こえる距離まで届く効果音。バニラの可変距離の音は、音量1以下だとサーバーが16ブロックまでしか送らず、
+     * sounds.json の attenuation_distance を長くしても途中で途切れる。音量で伸びる距離（16×音量）はそのまま残す。
+     */
+    private static final class RangedSound extends SoundEvent {
+        private final float distance;
+
+        RangedSound(net.minecraft.resources.ResourceLocation id, float distance) {
+            super(id, 16, false);
+            this.distance = distance;
+        }
+
+        @Override
+        public float getRange(float volume) {
+            return Math.max(distance, super.getRange(volume));
         }
     }
 

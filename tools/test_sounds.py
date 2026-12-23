@@ -21,7 +21,9 @@ class SoundTests(unittest.TestCase):
                            and any(isinstance(t, ast.Name) and t.id == 'SOUNDS' for t in n.targets))
 
     def test_registry_and_subtitles(self):
-        self.assertEqual(re.findall(r'"([^"]+)"', REGISTRY.read_text(encoding='utf-8')), list(self.sources))
+        java = REGISTRY.read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'"([^"]+)"', java), list(self.sources))
+        self.assertEqual([int(n) for n in re.findall(r'^ +(\d+),?$', java, re.M)], [s[3] for s in self.sources.values()])
         self.assertEqual(set(self.events), set(self.sources))
         for lang in ('ja_jp', 'en_us', 'ko_kr', 'zh_cn', 'zh_tw'):
             strings = json.loads((ASSETS / f'lang/{lang}.json').read_text(encoding='utf-8'))

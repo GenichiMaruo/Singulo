@@ -14,6 +14,7 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 
 ### Sound
 - Every Singulo sound effect has been remade. Machines, androids and bosses that used to share sounds can now be told apart, and boss warning sounds match their attacks.
+- Quiet sounds with a long range, such as an android assembling its railgun or the Echo Sentinel aiming its lance, are no longer cut off 16 blocks away.
 
 ### Balance and power
 - Machines now run in proportion to the power they receive. Half the power means half the speed for the same total energy, and progress is kept during an outage. Jet forge firing and Genesis stabilization still lose efficiency when underpowered.

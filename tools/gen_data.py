@@ -3559,6 +3559,7 @@ def sound_entries():
 def sound_files_and_registry(entries):
     write_json(ASSETS / 'sounds.json', entries)
     names = ',\n'.join(f'            "{name}"' for name in SOUNDS)
+    distances = ',\n'.join(f'            {dist}' for _, _, _, dist in SOUNDS.values())
     JAVA.mkdir(parents=True, exist_ok=True)
     (JAVA / 'GeneratedSoundEvents.java').write_text(
         f'package {PKG}.generated;\n\n'
@@ -3567,6 +3568,8 @@ def sound_files_and_registry(entries):
         'public final class GeneratedSoundEvents {\n'
         '    private GeneratedSoundEvents() {}\n\n'
         f'    public static final List<String> IDS = List.of(\n{names}\n    );\n'
+        '    /** 聞こえる距離（ブロック）。IDS と同じ順。 */\n'
+        f'    public static final List<Integer> DISTANCES = List.of(\n{distances}\n    );\n'
         '}\n', encoding='utf-8')
 
 
