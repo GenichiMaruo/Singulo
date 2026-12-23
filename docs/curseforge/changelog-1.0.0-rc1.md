@@ -22,7 +22,7 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 
 ### Balance and power
 - Machines now run in proportion to the power they receive. Half the power means half the speed for the same total energy, and progress is kept during an outage. Jet forge firing and Genesis stabilization still lose efficiency when underpowered.
-- In new worlds, the Genesis Engine needs 2.25 TFE to kindle (was 1.5) and 150 MFE/t to stabilize (was 100), accepts up to 1.5 GFE/t, and mass synthesis costs 1.5 times as much. Existing worlds keep the values saved in their server config.
+- In new worlds, the Genesis Engine needs 2.25 TFE to kindle (was 1.5) and 150 MFE/t to stabilize (was 100), accepts up to 1.5 GFE/t, and mass synthesis costs 1.5 times as much. Existing worlds move to the new values once, on first load, unless any of these four settings was changed.
 - 26 late-game machines and parts moved from the crafting table to the Precision Assembler. Their ingredients are the same, except that Reflector Panels need one Mirror Plate for every four.
 - Controllers, machines and Mk2/Mk3 gear of stage 3 and above take more power to assemble: 2,000, 20,000 and 100,000 FE/t at stages 3, 4 and 5.
 - Low- and high-gravity panels, Zero-G blocks and the Panel Power Receiver are available from stage 2. The Motion Detection Camera uses an observer instead of a sculk sensor, and Unfired Ceramic needs half as much flint.
