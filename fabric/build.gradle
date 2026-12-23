@@ -131,7 +131,10 @@ loom {
         clientProbe {
             inherit client
             source sourceSets.clientprobe
-            if (providers.gradleProperty('probeFoodPrinter').isPresent()) {
+            if (providers.gradleProperty('probeAndroidStation').isPresent()) {
+                runDir 'run-client-android-station-probe'
+                vmArg '-Dsingulo.fabric.probeAndroidStation=true'
+            } else if (providers.gradleProperty('probeFoodPrinter').isPresent()) {
                 runDir 'run-client-food-printer-probe'
                 vmArg '-Dsingulo.fabric.probeFoodPrinter=true'
             } else if (providers.gradleProperty('probePump').isPresent()) {
@@ -212,7 +215,8 @@ tasks.named('runGameTest') {
 tasks.named('runClientProbe') {
     doFirst {
         // This is a disposable profile, not the options of a player's normal client.
-        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeFoodPrinter').isPresent()
+        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeAndroidStation').isPresent()
+                ? 'run-client-android-station-probe' : providers.gradleProperty('probeFoodPrinter').isPresent()
                 ? 'run-client-food-printer-probe' : providers.gradleProperty('probePump').isPresent()
                 ? 'run-client-pump-probe' : providers.gradleProperty('probeRuin').isPresent()
                 ? (providers.gradleProperty('naturalRuin').isPresent() ? 'run-client-natural-ruin-probe' : 'run-client-ruin-probe')
