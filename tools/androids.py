@@ -475,8 +475,10 @@ def paint(pal, Image):
     hair_face(f['up'], strands=False)
     for i in range(7):
         put(x0 + min(7, 2 + i // 2), y0 + i, hair_sh)  # 分け目
-    put(x0 + (1 if mirror else 6), y0 + 0, streak)
-    put(x0 + (1 if mirror else 6), y0 + 1, streak)
+    # ひと房の続き: 前髪と同じ列を、額の縁（上の面は絵の下端が顔の側）から後ろへ伸ばす
+    put(x0 + sc, y1 - 1, streak)
+    put(x0 + sc, y1 - 2, streak)
+    put(x0 + sc, y1 - 3, streak_sh)
     # 上の角を1ドットずつ抜いて、頭の丸みを出す
     clear = (0, 0, 0)
     x0, y0, x1, y1 = f['up']
@@ -522,6 +524,7 @@ def paint(pal, Image):
                 for x in range(x0, x1):
                     put(x, y1 - 2, streak)
                     put(x, y1 - 1, streak_sh)
+            line(f['down'], streak_sh, lit=False)              # 毛先の裏まで色を続ける
 
     f = part('ponytail')
     for k in f:
@@ -534,6 +537,7 @@ def paint(pal, Image):
             put(x, y1 - 1, streak_sh)
     x0, y0, x1, y1 = f['up']
     line((x0, y0, x1, y1), accent)
+    line(f['down'], streak_sh, lit=False)
 
     # アホ毛: 横から見て縦3・横2のコの字（下の棒が頭に乗り、前で折り返して、上の棒が後ろへ）。縁の細い面は描かない
     f = part('ahoge')
