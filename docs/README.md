@@ -129,7 +129,7 @@
 
 ## 1.0.0-rc1（開発中）
 
-- [変更履歴（下書き）](curseforge/changelog-1.0.0-rc1.md)
+- [変更履歴](curseforge/changelog-1.0.0-rc1.md)
 - [初めての工房から創世までの確認手順](1.0.0-rc1/README.md)
 - [燃料供給、送電、並列鍛造と質量生成の計算](1.0.0-rc1/power.md)
 - [終盤の装置の製作場所・段階・組み立て電力の見直し](1.0.0-rc1/recipes.md)

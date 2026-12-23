@@ -271,7 +271,7 @@ python3 tools/balance_audit.py
 python3 tools/rc_progression.py
 python3 tools/rc_power_balance.py
 python3 -m unittest discover -s tools -p 'test_*.py'
-bash ./gradlew --max-workers=2 -Pmod_version=1.0.0-rc1 build runGameTestServer -PtestTickRate=200
+bash ./gradlew --max-workers=2 build runGameTestServer -PtestTickRate=200
 ```
 
-テスト用JARはビルド時の指定で1.0.0-rc1と識別します。ソースの通常ビルドのバージョンはリリース作業まで0.30.1です。
+ソースのバージョンは1.0.0-rc1です。
