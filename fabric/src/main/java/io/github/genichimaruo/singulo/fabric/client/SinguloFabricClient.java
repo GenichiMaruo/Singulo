@@ -37,6 +37,16 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.event.client.player.ClientPickBlockGatherCallback.EVENT.register((player, hit) -> {
+            if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
+                    && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                var state = player.level().getBlockState(blockHit.getBlockPos());
+                if (state.getBlock() instanceof io.github.genichimaruo.singulo.fabric.MixedPanelSlab) {
+                    return io.github.genichimaruo.singulo.fabric.MixedPanelSlab.pick(state, blockHit);
+                }
+            }
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        });
         CameraTransportClient.register();
         // The original controller model declares a cutout layer in NeoForge model metadata.
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),

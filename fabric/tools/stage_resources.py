@@ -19,9 +19,11 @@ video_devices = ("camera_repeater", "video_cable", "camera_controller", "camera_
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall", "white_glass_panel", "white_star_glass_panel")
+opaque_pair_slabs = ("white_panel_slab", "black_reinforced_panel_slab")
+opaque_pair_items = ("black_reinforced_panel", *opaque_pair_slabs)
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
-blocks = (*gravity_blocks, *white_panels, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+blocks = (*gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -90,10 +92,26 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    if name in (*white_panels, *FACILITY_BLOCKS, *gravity_blocks):
+    if name in (*white_panels, *opaque_pair_items, *FACILITY_BLOCKS, *gravity_blocks):
         copy(path)
     else:
         write(path, state)
+
+# The itemless mixed slab keeps only the genuine white and black states.
+# Collapsar and translucent variants wait for their own material implementations.
+opaque_mixed_state = assets / "blockstates/mixed_panel_slab.json"
+opaque_mixed = read(opaque_mixed_state)
+opaque_mixed["variants"] = {key: value for key, value in opaque_mixed["variants"].items()
+                            if "collapsar" not in key}
+model_refs(opaque_mixed)
+write(opaque_mixed_state, opaque_mixed)
+opaque_mixed_loot = data / "loot_table/blocks/mixed_panel_slab.json"
+layer_loot = read(opaque_mixed_loot)
+for pool in layer_loot["pools"]:
+    for entry in pool["entries"]:
+        entry["children"] = [child for child in entry["children"]
+                             if child["name"] != "singulo:collapsar_reinforced_panel_slab"]
+write(opaque_mixed_loot, layer_loot)
 
 # Original visuals are useful to the isolated implementation, but do not activate recipes or registries.
 for name in (*isolated_quantum_items, *isolated_quantum_machines):
@@ -244,7 +262,9 @@ copy(data / "mass_values/default.json")
 
 for name in white_panels:
     copy(data / "recipe/crafting" / f"{name}.json")
-for name in ("white_panel_stairs", "white_panel_wall"):
+for name in opaque_pair_items:
+    copy(data / "recipe/crafting" / f"{name}.json")
+for name in ("white_panel_stairs", "white_panel_wall", *opaque_pair_slabs):
     copy(data / "recipe/stonecutting" / f"{name}.json")
 
 for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
@@ -252,7 +272,7 @@ for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell, *gravity_blocks)}
+ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
@@ -265,6 +285,9 @@ for name, existing in (
         [*(f"singulo:{block}" for block in existing), *(x for x in original["values"]
          if isinstance(x, str) and x in ruin_ids)]))})
 
+slab_item_tag = Path("data/minecraft/tags/item/slabs.json")
+write(slab_item_tag, {"replace": False, "values": [name for name in read(slab_item_tag)["values"]
+                                                  if name in {f"singulo:{slab}" for slab in opaque_pair_slabs}]})
 for name in (*blocks, "fulgurite_block"):
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")

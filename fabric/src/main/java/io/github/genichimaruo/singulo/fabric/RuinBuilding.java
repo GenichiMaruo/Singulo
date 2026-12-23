@@ -48,7 +48,16 @@ public final class RuinBuilding {
         block("white_panel_wall", new WallBlock(BlockBehaviour.Properties.ofLegacyCopy(white).forceSolidOn()));
         glass("white_glass_panel", MapColor.SNOW, 3, 9, SoundType.METAL);
         glass("white_star_glass_panel", MapColor.SNOW, 3, 9, SoundType.METAL);
-        // The original white slabs use two-material states; never substitute a vanilla slab.
+        Block black = block("black_reinforced_panel", new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                .strength(20.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
+        block("white_panel_slab", new MixedPanelSlab.PairSlab(MixedPanelSlab.Panel.WHITE,
+                BlockBehaviour.Properties.ofLegacyCopy(white)));
+        block("black_reinforced_panel_slab", new MixedPanelSlab.PairSlab(MixedPanelSlab.Panel.BLACK,
+                BlockBehaviour.Properties.ofLegacyCopy(black)));
+        // Only the original representative slabs are inventory items.
+        MixedPanelSlab.BLOCK = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("mixed_panel_slab"),
+                new MixedPanelSlab(BlockBehaviour.Properties.ofLegacyCopy(black).mapColor(state ->
+                        state.getValue(MixedPanelSlab.UPPER) == MixedPanelSlab.Panel.WHITE ? MapColor.SNOW : MapColor.COLOR_BLACK)));
         block("pristine_ruin_pillar", new RotatedPillarBlock(pristine()));
         block("pristine_ruin_light", new Block(pristine().lightLevel(s -> 11)));
         for (String id : List.of("ruin_lamp", "ruin_lamp_amber", "ruin_lamp_verdant", "ruin_lamp_violet", "ruin_lamp_crimson")) {

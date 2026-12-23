@@ -107,7 +107,7 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 136 + len(ANDROID_PARTS)  # Includes laser cooling and directional video devices.
+    expected_base_recipes = 143 + len(ANDROID_PARTS)  # Includes laser, video, zero gravity and opaque slabs.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -219,6 +219,17 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or altered original frame-drag resource: {asset}")
     require(not any(name.rsplit("/", 1)[-1] in {"frame_drag_floor.json", "drag_brake.json"} for name in recipes),
             "Frame-drag ruin blocks must not gain recipes")
+    sky_package = "io/github/genichimaruo/singulo/sky/"
+    require(any((sky_package + "ArtificialSkyBlocks").encode() in entry for entry in entrypoints["main"])
+            and b"registerGravity" in jar.read(sky_package + "ArtificialSkyBlocks.class"),
+            "Missing normal gravity panel registration")
+    for device in ("zero_gravity_block", "gravity_panel_receiver"):
+        for asset in (f"data/singulo/recipe/precision_assembler/{device}.json",
+                      f"data/singulo/loot_table/blocks/{device}.json",
+                      f"assets/singulo/blockstates/{device}.json",
+                      f"assets/singulo/models/item/{device}.json"):
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or altered original gravity resource: {asset}")
     pressure_blocks = ("pressure_hull", "pressure_glass", "welded_hatch")
     require(not names.intersection({f"data/singulo/{kind}/{site}.json"
                                     for kind in ("worldgen/structure", "worldgen/structure_set", "worldgen/template_pool/ruins")
@@ -312,8 +323,49 @@ with zipfile.ZipFile(path) as jar:
     require(not names.intersection({f"{prefix}/{block}.json"
                                     for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting",
                                                    "data/singulo/recipe/stonecutting")
-                                    for block in ("white_panel_slab", "white_glass_panel_slab")}),
-            "Unimplemented mixed white panel slab escaped the readiness gate")
+                                    for block in ("white_glass_panel_slab", "black_reinforced_glass_slab",
+                                                  "collapsar_reinforced_panel_slab", "mixed_panel_glass_slab",
+                                                  "mixed_glass_slab", "mixed_collapsar_glass_slab")}),
+            "Unimplemented mixed glass or Collapsar slab escaped the readiness gate")
+    stock_slabs = ("white_panel_slab", "black_reinforced_panel_slab")
+    for block in (*stock_slabs, "black_reinforced_panel"):
+        for template in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/item/{}.json",
+                         "data/singulo/loot_table/blocks/{}.json", "data/singulo/recipe/crafting/{}.json"):
+            asset = template.format(block)
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or changed opaque panel material asset: {asset}")
+    for block in stock_slabs:
+        asset = f"data/singulo/recipe/stonecutting/{block}.json"
+        require(asset in recipes and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing original opaque slab cutting recipe: {asset}")
+    mixed_opaque = "assets/singulo/blockstates/mixed_panel_slab.json"
+    upstream_mixed = json.loads((upstream / mixed_opaque).read_bytes())
+    upstream_mixed["variants"] = {key: value for key, value in upstream_mixed["variants"].items()
+                                  if "collapsar" not in key}
+    require(json.loads(jar.read(mixed_opaque)) == upstream_mixed,
+            "Mixed slab must keep the original White/Black states and their models")
+    for model in ("mixed_panel_slab_white_black", "mixed_panel_slab_black_white"):
+        asset = f"assets/singulo/models/block/{model}.json"
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or changed original mixed slab model: {asset}")
+    mixed_loot = "data/singulo/loot_table/blocks/mixed_panel_slab.json"
+    upstream_loot = json.loads((upstream / mixed_loot).read_bytes())
+    for pool in upstream_loot["pools"]:
+        for entry in pool["entries"]:
+            entry["children"] = [child for child in entry["children"]
+                                 if child["name"] != "singulo:collapsar_reinforced_panel_slab"]
+    require(json.loads(jar.read(mixed_loot)) == upstream_loot
+            and "assets/singulo/models/item/mixed_panel_slab.json" not in names,
+            "Mixed slab must drop its two halves and have no inventory model")
+    slab_ids = {f"singulo:{name}" for name in stock_slabs}
+    for category in ("block", "item"):
+        values = set(json.loads(jar.read(f"data/minecraft/tags/{category}/slabs.json"))["values"])
+        require(slab_ids <= values and "singulo:mixed_panel_slab" not in values,
+                f"Missing slab or erroneous double-slab membership in {category} tags")
+    for tag in ("mineable/pickaxe", "needs_iron_tool"):
+        values = set(json.loads(jar.read(f"data/minecraft/tags/block/{tag}.json"))["values"])
+        require(slab_ids | {"singulo:black_reinforced_panel", "singulo:mixed_panel_slab"} <= values,
+                f"Wrong opaque panel harvest tier: {tag}")
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
@@ -522,7 +574,8 @@ with zipfile.ZipFile(path) as jar:
         require(all(k in original and translated.get(k) == original[k] for k in pressure_labels),
                 f"Missing or changed pressure material label: {locale}")
         white_panel_labels = ("block.singulo." + name for name in
-                              ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall", "white_glass_panel", "white_star_glass_panel"))
+                              ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall", "white_glass_panel",
+                               "white_star_glass_panel", *stock_slabs, "black_reinforced_panel"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),
                 f"Missing or changed white panel labels: {locale}")
         for key in (*(f"block.singulo.{facility}" for facility in FACILITY_BLOCKS), *LAB_LOG_KEYS):
