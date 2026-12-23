@@ -61,6 +61,9 @@ final class SkyGalaxyRenderer {
 
         PoseStack pose = new PoseStack();
         pose.mulPose(event.getModelViewMatrix());
+        // 歩行の揺れで、遠くの星や月と別々に動いて見えないようにする
+        Vector3f follow = GalaxySkyLayout.followStars(event.getProjectionMatrix(), event.getModelViewMatrix(), dist);
+        pose.translate(follow.x, follow.y, follow.z);
         pose.mulPose(sky);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // 半透明・深度テストあり・深度書き込みなし。
@@ -77,7 +80,7 @@ final class SkyGalaxyRenderer {
             float radius = dist * (float) GalaxySkyLayout.size(seed)
                     * (GalaxyTraits.grand(traits) ? (float) GalaxySkyLayout.GRAND_SCALE : 1F);   // ネザースターの大きな銀河
             // 視野外の銀河は誕生の波や光芒まで含めて判定し、頂点の生成と半透明面の並べ替えを省く。
-            Vector3f offset = sky.transform(dir.toVector3f()).mul(dist);
+            Vector3f offset = sky.transform(dir.toVector3f()).mul(dist).add(follow);
             Vec3 center = eye.add(offset.x, offset.y, offset.z);
             float side = 2.6F * radius;
             if (!event.getFrustum().isVisible(AABB.ofSize(center, side, side, side))) continue;

@@ -8,8 +8,10 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 - The Scythe Android "Eclipse" gathers enemies into one place and cuts them down together. With three of your androids of different kinds nearby, she can lead a joint finisher. Look for her design near the very end of the story.
 
 ### Galaxies
-- Galaxies born from the Genesis Engine are now drawn as nebulae and stars, and look the same in the engine, on hologram projectors, in the ending and in the night sky. Galaxies in existing worlds keep their shape, color and size.
+- Galaxies born from the Genesis Engine are now drawn as nebulae and stars, and look the same in the engine, on hologram projectors, in the ending and in the night sky. Galaxies in existing worlds keep their shape and color.
+- Galaxies in the night sky are 1.5 times larger, and are spaced further apart so that they never overlap each other or the moon.
 - A new galaxy waits for a clear night and pauses its reveal while you have a screen open or cannot see, so you do not miss it.
+- Galaxies in the night sky no longer sway apart from the stars and the moon while you walk.
 - New client settings: `galaxyBrightness`, `galaxySaturation`, `galaxyStarDensity` and `galaxyLightweight`.
 
 ### Sound

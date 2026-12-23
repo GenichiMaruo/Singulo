@@ -2,18 +2,19 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** 1回の描画。円盤の座標系と、光芒や重力レンズ用のカメラの座標系を持つ。長さの単位は銀河の半径。 */
+/** 1回の描画。円盤の座標系と、光芒や重力レンズ用の、目に正対する座標系を持つ。長さの単位は銀河の半径。 */
 final class GalaxyView {
     private final PoseStack.Pose pose;
     private final VertexConsumer vc;
     private final Vector3f right, up, toward, xAxis, zAxis, normal;
     private final GalaxyDraw.Shape shape;
-    private final float radius, brightness;
+    private final float radius, brightness, grain;
     enum Target { WORLD, SKY, GUI }
     private final Target target;
 
@@ -21,9 +22,11 @@ final class GalaxyView {
                GalaxyDraw.Shape shape, float radius, float spin, float brightness, Target target) {
         this.pose = pose;
         this.vc = vc;
-        this.right = right;
-        this.up = up;
-        this.toward = right.cross(up, new Vector3f());
+        this.right = new Vector3f(right);
+        this.up = new Vector3f(up);
+        float distance = target == Target.GUI ? 0 : GalaxySkyLayout.faceEye(pose.pose(), this.right, this.up);   // GUI は平行投影
+        grain = target == Target.SKY ? Math.min(1, GalaxySkyLayout.STAR_GRAIN * distance / radius) : 1;
+        this.toward = this.right.cross(this.up, new Vector3f());
         Quaternionf frame = new Quaternionf(tilt).rotateY(-spin);
         xAxis = frame.transform(new Vector3f(1, 0, 0));
         zAxis = frame.transform(new Vector3f(0, 0, 1));
@@ -125,7 +128,7 @@ final class GalaxyView {
     private void stars(float time, float heat, int stride, float density, float arrival) {
         GalaxyDraw.Star[] stars = shape.stars();
         int count = Math.round(stars.length * density / (stride * (shape.mosaic() ? 2 : 1)));
-        float scale = (shape.mosaic() ? 0.94F : 0.56F) * Mth.sqrt(stride);
+        float scale = (shape.mosaic() ? 0.94F : 0.56F) * Mth.sqrt(stride) * grain;
         for (int i = 0; i < count; i++) {
             GalaxyDraw.Star star = stars[i];
             float r = star.r();

@@ -28,6 +28,10 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * 創世炉の銀河の性質（0.21.0）: 生まれる前に素材を核に使うと形・色・大きさが決まり、完成した炉に原初の種を使うと次の銀河を生める。
@@ -186,6 +190,71 @@ public final class GalaxyTraitsGameTests {
             h.assertTrue(tag.getBoolean("reborn"), "The engine does not remember that it was reborn");
             h.succeed();
         });
+    }
+
+    /** 銀河の中心のブラックホール: 手前へ浮かせて描いても、画面のどこに映っても、どの向きへ見回しても、円盤の中心に重なる。 */
+    @GameTest(template = "empty")
+    public static void galaxyCoreStaysCenteredFromEveryViewAngle(GameTestHelper h) {
+        java.util.Random rnd = new java.util.Random(93);
+        double worst = 0, untreated = 0;
+        for (int trial = 0; trial < 300; trial++) {
+            Matrix4f projection = new Matrix4f().setPerspective(70 * Mth.DEG_TO_RAD, 16 / 9F, 0.05F, 1024);
+            Quaternionf camera = new Quaternionf().rotateY(rnd.nextFloat() * Mth.TWO_PI).rotateX(rnd.nextFloat() * 3 - 1.5F);
+            float dist = 3 + rnd.nextFloat() * 9, radius = dist * 0.36F;
+            Vector3f center = camera.transform(new Vector3f(2 * rnd.nextFloat() - 1, rnd.nextFloat() - 0.5F, -1).normalize(dist));
+            Matrix4f pose = new Matrix4f().rotation(camera.conjugate(new Quaternionf())).translate(center);
+            Vector3f right = camera.transform(new Vector3f(1, 0, 0)), up = camera.transform(new Vector3f(0, 1, 0));
+            Matrix4f all = new Matrix4f(projection).mul(pose);
+            Vector3f middle = all.transformProject(new Vector3f());
+            Vector3f plain = all.transformProject(right.cross(up, new Vector3f()).mul(0.3F * radius));
+            GalaxySkyLayout.faceEye(pose, right, up);
+            Vector3f toward = right.cross(up, new Vector3f());
+            Vector3f core = all.transformProject(new Vector3f(toward).mul(0.3F * radius));
+            h.assertTrue(Math.abs(right.length() - 1) < 1e-4F && Math.abs(up.length() - 1) < 1e-4F && Math.abs(right.dot(up)) < 1e-4F
+                    && toward.dot(center) < 0, "The galaxy axes are not an upright frame facing the eye");
+            h.assertTrue(up.dot(camera.transform(new Vector3f(0, 1, 0))) > 0, "The galaxy is drawn upside down");
+            worst = Math.max(worst, Math.hypot(core.x - middle.x, core.y - middle.y));
+            untreated = Math.max(untreated, Math.hypot(plain.x - middle.x, plain.y - middle.y));
+        }
+        h.assertTrue(untreated > 0.05, "The test views do not move the core off center: " + untreated);
+        h.assertTrue(worst < 0.0005, "The core leaves the center of its galaxy: " + worst);
+        h.succeed();
+    }
+
+    /**
+     * 歩行の揺れ: 近くに縮めて描く銀河が、距離100の星や月と画面の同じ場所に見え続ける。
+     * 揺れが投影の行列に入る場合（通常）と、視点変換の行列に入る場合（シェーダーパック）の両方で確かめる。
+     */
+    @GameTest(template = "empty")
+    public static void walkingSwaysSkyGalaxiesTogetherWithTheStars(GameTestHelper h) {
+        java.util.Random rnd = new java.util.Random(141);
+        float dist = 12;
+        double worst = 0, untreated = 0;
+        for (int trial = 0; trial < 200; trial++) {
+            float phase = rnd.nextFloat() * Mth.TWO_PI;
+            // GameRenderer.bobView と同じ形の揺れ（いちばん大きいとき）
+            Matrix4f bob = new Matrix4f().translate(Mth.sin(phase) * 0.05F, -Math.abs(Mth.cos(phase)) * 0.1F, 0)
+                    .rotateZ(Mth.sin(phase) * 0.3F * Mth.DEG_TO_RAD).rotateX(Math.abs(Mth.cos(phase - 0.2F)) * 0.5F * Mth.DEG_TO_RAD);
+            Matrix4f projection = new Matrix4f().setPerspective(70 * Mth.DEG_TO_RAD, 16 / 9F, 0.05F, 1024);
+            Matrix4f view = new Matrix4f().rotateX(rnd.nextFloat() * 3 - 1.5F).rotateY(rnd.nextFloat() * Mth.TWO_PI);
+            // 画面の中に見えている向き
+            Vector3f dir = view.invert(new Matrix4f()).transformDirection(
+                    new Vector3f(rnd.nextFloat() - 0.5F, rnd.nextFloat() - 0.5F, -1).normalize());
+            boolean shaderPack = trial % 2 == 1;
+            Matrix4f p = shaderPack ? projection : new Matrix4f(projection).mul(bob);
+            Matrix4f v = shaderPack ? new Matrix4f(bob).mul(view) : view;
+            Matrix4f all = new Matrix4f(p).mul(v);
+            Vector3f star = all.transformProject(new Vector3f(dir).mul(GalaxySkyLayout.STAR_DISTANCE));
+            Vector3f galaxy = all.transformProject(new Vector3f(dir).mul(dist).add(GalaxySkyLayout.followStars(p, v, dist)));
+            Vector3f plain = all.transformProject(new Vector3f(dir).mul(dist));
+            worst = Math.max(worst, Math.hypot(star.x - galaxy.x, star.y - galaxy.y));
+            untreated = Math.max(untreated, Math.hypot(star.x - plain.x, star.y - plain.y));
+        }
+        h.assertTrue(untreated > 0.008, "The test bob does not separate the galaxies from the stars: " + untreated);
+        h.assertTrue(worst < 0.0005, "Galaxies sway apart from the stars: " + worst);
+        Vector3f still = GalaxySkyLayout.followStars(new Matrix4f().setPerspective(1.2F, 1.5F, 0.05F, 1024), new Matrix4f().rotateY(1), dist);
+        h.assertTrue(still.length() < 1e-6F, "Galaxies move although the view does not bob: " + still);
+        h.succeed();
     }
 
     /**
