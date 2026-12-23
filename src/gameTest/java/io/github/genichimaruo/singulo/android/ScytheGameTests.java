@@ -33,6 +33,10 @@ public final class ScytheGameTests {
     private ScytheGameTests() {}
 
     private static void floor(GameTestHelper helper) {
+        // 床が構造ブロックを上書きすると範囲を取れなくなるので、先に覚える
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.snapshotBounds(helper);
+        // 前のテストの敵が近くに残ると、群れの数に入る
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateQuietProgramFixture(helper);
         for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 14, 0, 14)) {
             helper.setBlock(p, Blocks.STONE);
         }
@@ -130,7 +134,7 @@ public final class ScytheGameTests {
     }
 
     /** 引き寄せ: 離れた相手を目の前へまとめる。壁の向こう、敵でないモブ、吹き飛ばしを受けない相手は動かない。 */
-    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves", timeoutTicks = 60)
+    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves_2", timeoutTicks = 60)
     public static void hookGathersDistantFoes(GameTestHelper helper) {
         floor(helper);
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 2));
@@ -194,7 +198,7 @@ public final class ScytheGameTests {
     }
 
     /** 目の前が壁なら、黒い太陽は壁の手前に開く（壁の中や向こうに出ない）。 */
-    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves")
+    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves_3")
     public static void coreOpensInFrontOfWalls(GameTestHelper helper) {
         floor(helper);
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 5));
@@ -249,7 +253,7 @@ public final class ScytheGameTests {
     }
 
     /** ボスには刃が当たるだけで、引き寄せも黒い太陽も位置を動かさない。 */
-    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves", timeoutTicks = 60)
+    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves_4", timeoutTicks = 60)
     public static void bossesAreNotDragged(GameTestHelper helper) {
         floor(helper);
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 3));
@@ -265,7 +269,7 @@ public final class ScytheGameTests {
     }
 
     /** 返し刃: 刈り取りの直後でも当たり、相手をその場で浮かせる（間合いから押し出さない）。 */
-    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves", timeoutTicks = 60)
+    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_moves_5", timeoutTicks = 60)
     public static void riseLiftsFoesInPlace(GameTestHelper helper) {
         floor(helper);
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 5));
@@ -320,7 +324,7 @@ public final class ScytheGameTests {
     }
 
     /** 円刃は壁の手前で折り返し、狭い通路では横へふくらまない。 */
-    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_rings")
+    @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_rings_2")
     public static void ringBladesStayInsideWalls(GameTestHelper helper) {
         floor(helper);
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 2));
