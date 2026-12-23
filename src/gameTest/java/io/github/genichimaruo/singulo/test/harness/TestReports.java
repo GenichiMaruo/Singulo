@@ -40,15 +40,16 @@ public final class TestReports implements TestReporter {
         if (event.getServer() instanceof GameTestServer && output != null) {
             active = new TestReports(Path.of(output));
             GlobalTestReporter.replaceWith(active);
-            releaseChunksBetweenBatches((GameTestServer) event.getServer());
+            wrapBatches((GameTestServer) event.getServer());
         }
     }
 
     /**
      * 1.20.1 のバニラは、テストごとに強制読み込みした5×5チャンクを最後まで放さない。終わったテストの分まで tick し続け、
      * 後のテストほど遅くなる。新しい版のバニラと同じく、1つのバッチが終わるたびに放す。
+     * また、チャンクが動き出すのを待たずにテストを始めるので、遅いPCでは最初の数tickに何も動かない。これも待ってから始める。
      */
-    private static void releaseChunksBetweenBatches(GameTestServer server) {
+    private static void wrapBatches(GameTestServer server) {
         try {
             for (var field : GameTestServer.class.getDeclaredFields()) {
                 if (!Collection.class.isAssignableFrom(field.getType()) || Modifier.isStatic(field.getModifiers())) continue;
@@ -56,7 +57,14 @@ public final class TestReports implements TestReporter {
                 var batches = (Collection<?>) field.get(server);
                 if (batches.isEmpty() || !batches.stream().allMatch(GameTestBatch.class::isInstance)) continue;
                 field.set(server, batches.stream().map(GameTestBatch.class::cast).map(batch -> new GameTestBatch(batch.getName(),
-                        batch.getTestFunctions(), batch::runBeforeBatchFunction, level -> {
+                        batch.getTestFunctions(), level -> {
+                            var chunks = level.getForcedChunks().longStream()
+                                    .mapToObj(chunk -> new ChunkPos(chunk).getWorldPosition()).toList();
+                            if (!TestFixtures.awaitEntityTicking(level, chunks)) {
+                                throw new IllegalStateException("GameTest chunks did not start ticking: " + batch.getName());
+                            }
+                            batch.runBeforeBatchFunction(level);
+                        }, level -> {
                             batch.runAfterBatchFunction(level);
                             for (long chunk : level.getForcedChunks().toLongArray()) {
                                 level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);

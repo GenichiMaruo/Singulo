@@ -150,15 +150,7 @@ public final class TestFixtures {
                 level.getChunk(x, z);
                 chunks.add(new BlockPos(x << 4, 0, z << 4));
             }
-            java.util.function.BooleanSupplier ready = () -> chunks.stream().allMatch(level::isPositionEntityTicking);
-            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
-            level.getServer().managedBlock(() -> {
-                // Ticket promotion is owned by the chunk event loop, not just the
-                // server queue. Pump it while waiting without advancing world ticks.
-                level.getChunkSource().pollTask();
-                return ready.getAsBoolean() || System.nanoTime() >= deadline;
-            });
-            helper.assertTrue(ready.getAsBoolean(), "Fixture chunks did not become entity-ticking before setup");
+            helper.assertTrue(awaitEntityTicking(level, chunks), "Fixture chunks did not become entity-ticking before setup");
             if (!fixtureTracking) {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(TestFixtures::trackFixtureEntity);
                 fixtureTracking = true;
@@ -199,6 +191,19 @@ public final class TestFixtures {
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Cannot isolate GameTest fixture", ex);
         }
+    }
+
+    /** Wait, without advancing the game clock, until entities tick at every position. False after 30 seconds. */
+    static boolean awaitEntityTicking(net.minecraft.server.level.ServerLevel level, java.util.List<BlockPos> positions) {
+        java.util.function.BooleanSupplier ready = () -> positions.stream().allMatch(level::isPositionEntityTicking);
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        level.getServer().managedBlock(() -> {
+            // Ticket promotion is owned by the chunk event loop, not just the
+            // server queue. Pump it while waiting without advancing world ticks.
+            while (level.getChunkSource().pollTask()) { if (ready.getAsBoolean()) return true; }
+            return ready.getAsBoolean() || System.nanoTime() >= deadline;
+        });
+        return ready.getAsBoolean();
     }
 
     /** For sole-member batches: clear stray mobs from earlier fixtures before spawning the test actors. */
