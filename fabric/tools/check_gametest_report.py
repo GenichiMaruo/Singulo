@@ -19,6 +19,7 @@ expected = {
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
     "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
     "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",
+    "fabriccamerapacketsrespectownercodecandlifecycle",
     "replacingpitrecoversonlyownedcontentsonce",
     "pitoutletkeepsremaindersandrejectsunauthorizedtargets",
     "gravityliftpaysforrealcargoandrestoresitssettings",

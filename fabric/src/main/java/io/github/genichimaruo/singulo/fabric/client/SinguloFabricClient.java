@@ -37,6 +37,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        CameraTransportClient.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
                 io.github.genichimaruo.singulo.client.GravityBootsClient::onClientTick);
         EntityModelLayerRegistry.registerModelLayer(BladeModel.LAYER, BladeModel::createLayer);

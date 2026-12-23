@@ -38,7 +38,7 @@ public final class CameraControlSession {
     }
 
     public Snapshot query(ServerPlayer actor) {
-        if (!usableBy(actor)) return null;
+        if (!active(actor)) return null;
         long now = actor.serverLevel().getGameTime();
         if (queried && now - lastQuery < MIN_QUERY_TICKS) return null;
         queried = true;
@@ -58,13 +58,13 @@ public final class CameraControlSession {
     }
 
     public boolean apply(ServerPlayer actor, BlockPos source, int yaw, int pitch, int roll, int quality) {
-        if (!usableBy(actor) || !controller.select(actor, source, yaw, pitch, roll, quality)) return false;
+        if (!active(actor) || !controller.select(actor, source, yaw, pitch, roll, quality)) return false;
         // Like the original Apply/Unlink action, a successful commit closes the interaction.
         closed = true;
         return true;
     }
 
-    private boolean usableBy(ServerPlayer actor) {
+    boolean active(ServerPlayer actor) {
         if (closed || actor != owner) return false;
         if (!controller.canControl(actor)) {
             closed = true;

@@ -1534,6 +1534,14 @@ and refresh rate, and expires. The selected coordinate is not exposed if access
 is revoked. Apply/Unlink close the session and recheck live authority and route.
 Monitor subscriptions serve metadata only, not rendered frames.
 
+Fabric now registers the bounded request/reply codecs and client receivers.
+Only a trusted, nearby server-side device interaction can open a session.
+Subsequent requests reference one active token belonging to that connection, and
+disconnect/world shutdown/idle cleanup discards it. Replies go to the authorized
+viewer only. Tests exercise the actual codecs and server dispatch state with
+world fixtures; an installed client exchanging packets and rendering the original
+control screen is still unverified. No monitor pixels are sent.
+
 Controller, monitor and sky-panel controller registration remains restricted to
 the test profile until there is an actual player-facing screen and display path.
 The graph and session tests use production cables, repeaters and cameras.

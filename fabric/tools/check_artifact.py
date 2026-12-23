@@ -41,7 +41,8 @@ with zipfile.ZipFile(path) as jar:
     transport = "io/github/genichimaruo/singulo/camera/"
     for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock",
                 "CameraControlSession", "CameraViewSession", "CameraControllerBlock", "CameraControllerBlockEntity",
-                "CameraMonitorBlock", "CameraMonitorBlockEntity"):
+                "CameraMonitorBlock", "CameraMonitorBlockEntity",
+                "CameraTransportWire", "CameraTransportServer", "CameraTransportNetworking"):
         require(transport + cls + ".class" in names, f"Missing video transport logic: {cls}")
     require(not names.intersection({f"{prefix}/{device}.json"
                                     for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting")
@@ -53,6 +54,9 @@ with zipfile.ZipFile(path) as jar:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     entrypoints = {kind: [jar.read(target.replace(".", "/") + ".class") for target in mod["entrypoints"][kind]]
                    for kind in ("main", "client")}
+    require(any((transport + "CameraTransportNetworking").encode() in entrypoint for entrypoint in entrypoints["main"])
+            and any(b"CameraTransportClient" in entrypoint for entrypoint in entrypoints["client"]),
+            "Camera transport codecs and client handlers must be bound on both sides")
     gated = ("CameraControllerBlock", "CameraMonitorBlock")
     require(not any((transport + cls).encode() in entrypoint for cls in gated for entrypoint in entrypoints["main"]),
             "A monitor or controller is registered before its player interface is available")

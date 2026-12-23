@@ -218,4 +218,102 @@ public final class CameraSessionGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 95)
+    public void fabricCameraPacketsRespectOwnerCodecAndLifecycle(GameTestHelper h) {
+        var world = h.getLevel();
+        var controlPos = new BlockPos(1, 15, 4);
+        var monitorPos = controlPos.south();
+        var sourcePos = new BlockPos(5, 15, 4);
+        h.setBlock(controlPos, CameraTransportGameTestRegistration.CAMERA_CONTROLLER);
+        h.setBlock(monitorPos, CameraTransportGameTestRegistration.CAMERA_MONITOR.defaultBlockState()
+                .setValue(CameraMonitorBlock.FACING, Direction.SOUTH));
+        h.setBlock(sourcePos.below(), Blocks.STONE);
+        h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        CameraControllerBlockEntity controller = h.getBlockEntity(controlPos);
+        CameraMonitorBlockEntity monitor = h.getBlockEntity(monitorPos);
+        CameraBlockEntity camera = h.getBlockEntity(sourcePos);
+        var actor = h.makeMockServerPlayerInLevel();
+        var guest = h.makeMockServerPlayerInLevel();
+        actor.setGameMode(GameType.SURVIVAL);
+        guest.setGameMode(GameType.SURVIVAL);
+        actor.setPos(h.absoluteVec(monitorPos.above().getCenter()));
+        guest.setPos(h.absoluteVec(monitorPos.above().getCenter()));
+        var transport = new CameraTransportServer();
+        var opened = transport.openControl(actor, controller);
+        h.assertTrue(opened != null, "Authorized control interaction did not open");
+        var decoded = roundTrip(h, CameraTransportWire.ControlReply.CODEC, opened);
+        h.assertTrue(opened.equals(decoded) && decoded.status() == CameraTransportWire.ControlStatus.OPEN
+                && decoded.device().equals(h.absolutePos(controlPos)) && transport.openControl(actor, controller) == null,
+                "The real controller snapshot did not round-trip or opening bypassed its cooldown");
+        long token = decoded.token();
+        var source = h.absolutePos(sourcePos);
+        var pick = new CameraControlSession.Selection(source, 20, -8, 0, 0);
+        var apply = new CameraTransportWire.ControlRequest(token, CameraTransportWire.ControlAction.APPLY, pick);
+        var decodedApply = roundTrip(h, CameraTransportWire.ControlRequest.CODEC, apply);
+        h.assertTrue(apply.equals(decodedApply) && transport.control(guest, decodedApply) == null
+                && !controller.hasSelection(), "One player's packet may not address another player's session");
+        var invalidSetting = new CameraTransportWire.ControlRequest(token, CameraTransportWire.ControlAction.APPLY,
+                new CameraControlSession.Selection(source, 0, 91, 0, 0));
+        boolean rejected = false;
+        try {
+            roundTrip(h, CameraTransportWire.ControlRequest.CODEC, invalidSetting);
+        } catch (io.netty.handler.codec.DecoderException expected) {
+            rejected = true;
+        }
+        h.assertTrue(rejected, "Out-of-range camera pitch was decoded");
+        var applied = transport.control(actor, decodedApply);
+        h.assertTrue(applied != null && applied.status() == CameraTransportWire.ControlStatus.APPLIED
+                && controller.hasSelection() && transport.control(actor, decodedApply) == null,
+                "Apply did not consume its session exactly once");
+
+        var view = transport.openView(actor, monitor);
+        h.assertTrue(view != null && view.equals(roundTrip(h, CameraTransportWire.ViewReply.CODEC, view))
+                && view.frame() == null, "The authorized open reply did not identify the monitor without leaking frame data");
+        var fetch = roundTrip(h, CameraTransportWire.ViewRequest.CODEC,
+                new CameraTransportWire.ViewRequest(view.token(), CameraTransportWire.ViewAction.REFRESH));
+        h.assertTrue(transport.view(actor, fetch) == null && transport.view(guest, fetch) == null,
+                "A monitor sent data before its refresh interval or to a different player");
+        h.runAfterDelay(6, () -> {
+            var reply = transport.view(actor, fetch);
+            h.assertTrue(reply != null && reply.status() == CameraTransportWire.ViewStatus.FRAME
+                    && new CameraViewSession.Frame(source, 20, -8).equals(reply.frame())
+                    && reply.equals(roundTrip(h, CameraTransportWire.ViewReply.CODEC, reply)),
+                    "The routed monitor metadata did not survive the actual wire codec");
+            transport.disconnect(actor);
+            h.assertTrue(transport.view(actor, fetch) == null, "Disconnected session still held a monitor");
+            var fresh = transport.openView(actor, monitor);
+            h.assertTrue(fresh != null && fresh.token() != view.token() && transport.view(actor, fetch) == null,
+                    "A newly opened monitor accepted stale session packets");
+            h.runAfterDelay(62, () -> {
+                var notices = new java.util.ArrayList<net.minecraft.network.protocol.common.custom.CustomPacketPayload>();
+                transport.tick(world.getServer(), (recipient, packet) -> {
+                    h.assertTrue(recipient == actor, "Session close was delivered to a different player");
+                    notices.add(packet);
+                });
+                h.assertTrue(notices.equals(List.of(new CameraTransportWire.ViewReply(
+                        fresh.token(), CameraTransportWire.ViewStatus.CLOSED, null, null)))
+                        && transport.view(actor, new CameraTransportWire.ViewRequest(
+                        fresh.token(), CameraTransportWire.ViewAction.REFRESH)) == null,
+                        "The server tick did not expire and remove the idle monitor session");
+                actor.discard();
+                guest.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    private static <T> T roundTrip(GameTestHelper h,
+            net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, T> codec, T data) {
+        var raw = io.netty.buffer.Unpooled.buffer();
+        try {
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(raw, h.getLevel().registryAccess());
+            codec.encode(buf, data);
+            var decoded = codec.decode(buf);
+            h.assertTrue(!buf.isReadable(), "Camera payload left unread bytes after a round-trip");
+            return decoded;
+        } finally {
+            raw.release();
+        }
+    }
+
 }
