@@ -82,7 +82,7 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"HullRepairerEncounter", b"LeviathanEncounter", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
@@ -198,6 +198,26 @@ with zipfile.ZipFile(path) as jar:
     require(pressure_palette.decode() + ".class" in names
             and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),
             "Missing normal pressure material registry or client render layer")
+    frame_drag_package = "io/github/genichimaruo/singulo/ruin/"
+    frame_drag_classes = ("FrameDragPalette", "FrameDragFloorBlock", "DragBrakeBlock")
+    require(all(frame_drag_package + cls + ".class" in names for cls in frame_drag_classes)
+            and any((frame_drag_package + "FrameDragPalette").encode() in entry for entry in entrypoints["main"]),
+            "Missing normal registration of the frame-drag ring blocks")
+    frame_drag_assets = (
+        "blockstates/frame_drag_floor.json", "blockstates/drag_brake.json",
+        "models/block/frame_drag_floor.json", "models/block/frame_drag_floor_active.json",
+        "models/block/drag_brake.json", "models/block/drag_brake_engaged.json",
+        "models/item/frame_drag_floor.json", "models/item/drag_brake.json",
+        "textures/block/frame_drag_floor.png", "textures/block/frame_drag_floor_active.png",
+        "textures/block/frame_drag_floor_side.png", "textures/block/drag_brake_side.png",
+        "textures/block/drag_brake_side_engaged.png", "textures/block/drag_brake_top.png",
+    )
+    for suffix in frame_drag_assets:
+        asset = f"assets/singulo/{suffix}"
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered original frame-drag resource: {asset}")
+    require(not any(name.rsplit("/", 1)[-1] in {"frame_drag_floor.json", "drag_brake.json"} for name in recipes),
+            "Frame-drag ruin blocks must not gain recipes")
     pressure_blocks = ("pressure_hull", "pressure_glass", "welded_hatch")
     require(not names.intersection({f"data/singulo/{kind}/{site}.json"
                                     for kind in ("worldgen/structure", "worldgen/structure_set", "worldgen/template_pool/ruins")

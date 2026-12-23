@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import io.github.genichimaruo.singulo.item.SinguloItem;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,19 +20,20 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Nullable;
 
-/** Original frame drag blocks. Only the isolated profile calls registration. */
-final class FrameDragPalette {
+/** Original room blocks. Registration alone does not enable any structure generation. */
+public final class FrameDragPalette {
     static FrameDragFloorBlock FLOOR;
     static DragBrakeBlock BRAKE;
     private static final ResourceKey<Structure> SUNKEN = ResourceKey.create(Registries.STRUCTURE, SinguloFabric.id("sunken_reactor"));
 
     private FrameDragPalette() {}
 
-    static void registerIsolated() {
+    public static void register(List<Item> creativeItems) {
         FLOOR = register("frame_drag_floor", new FrameDragFloorBlock(properties()
                 .lightLevel(s -> s.getValue(FrameDragFloorBlock.ACTIVE) ? 4 : 0)));
         BRAKE = register("drag_brake", new DragBrakeBlock(properties()
                 .lightLevel(s -> s.getValue(DragBrakeBlock.ENGAGED) ? 10 : 3)));
+        creativeItems.addAll(List.of(FLOOR.asItem(), BRAKE.asItem()));
     }
 
     private static BlockBehaviour.Properties properties() {
@@ -58,7 +60,7 @@ final class FrameDragPalette {
     @Nullable static Route route(ServerLevel level, BlockPos brake) {
         var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(SUNKEN);
         if (structure == null) {
-            // Original local reach is tested only in the isolated profile, which has no natural reactor.
+            // Preserve the original local reach for manual layouts before reactor worldgen is present.
             return (world, pos) -> world.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
         }
         var start = loadedStart(level, structure, brake);
