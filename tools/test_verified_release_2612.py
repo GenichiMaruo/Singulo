@@ -114,6 +114,9 @@ class ProvenanceTests(unittest.TestCase):
     def test_dirty_checkout(self):
         with patch.object(release,'git',return_value=' M modified'),self.assertRaises(RuntimeError):
             release.inspect('owner/repo',1,self.tag,self.source)
+    def test_tag_format(self):
+        for tag in ('v0.30.1-26.1.2N','v1.0.0-rc1-26.1.2N'): self.assertRegex(tag,'^'+release.TAG+'$')
+        for tag in ('v1.0.0-26.1.2','v1.0.0-rc0-26.1.2N','v1.0.0-rc1-1.20.1N'): self.assertNotRegex(tag,'^'+release.TAG+'$')
     def test_wrong_minecraft(self):
         (self.source/'gradle.properties').write_text('mod_version=0.19.0\nminecraft_version=1.21.1\nmod_name=Singulo')
         with self.assertRaises(RuntimeError): self.inspect()
