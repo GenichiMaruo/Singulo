@@ -1116,9 +1116,12 @@ adds Sunken Reactor; Hangar adds Final Lab; Android Laboratory adds Hangar;
 Culture Facility adds Android Laboratory, and Research Building references
 all five. None of these missing sets can be substituted or disabled.
 
-The isolated original relay/bulkhead palette now retains rotated/mirrored
-station wiring, shared state and charge tags, actual item consumption and
-layered draining. Guarded relay spawns remain unavailable and fail closed.
+The original relay and bulkhead now register with their original block/item
+IDs and Stage 1 Creative entries. The existing Survival interaction test uses
+the normal registries to exercise rotated/mirrored wiring, shared state, charge
+item consumption and layered draining. No recipes or natural placement were
+added. Guarded relay spawns still require their original encounter and remain
+unavailable in the normal profile.
 The original root Sunken Reactor template still needs the pressure shell/
 glass, drag-floor and brake, tier-four lock/rewards, authored stage-five vault
 and real mid-boss and Ergosphere encounter; the fixture does not implement

@@ -89,7 +89,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public static BulkheadBlock BULKHEAD;
     static BlockEntityType<RuinRelayBlockEntity> TYPE;
 
-    public static void registerIsolated() {
+    public static void register(List<net.minecraft.world.item.Item> creativeItems) {
         var id = SinguloFabric.id("ruin_relay");
         RELAY = Registry.register(BuiltInRegistries.BLOCK, id, new RuinRelayBlock(unbreakable()
                 .lightLevel(s -> s.getValue(RuinRelayBlock.ACTIVE) ? 13 : 5)));
@@ -97,6 +97,20 @@ public class RuinRelayBlockEntity extends BlockEntity {
                 new BulkheadBlock(unbreakable().pushReaction(PushReaction.BLOCK)));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 FabricBlockEntityTypeBuilder.create(RuinRelayBlockEntity::new, RELAY).build());
+        registerItem("ruin_relay", RELAY, creativeItems);
+        registerItem("bulkhead", BULKHEAD, creativeItems);
+    }
+
+    private static void registerItem(String name, Block block, List<net.minecraft.world.item.Item> creativeItems) {
+        var item = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(name),
+                new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()) {
+                    @Override public void appendHoverText(ItemStack stack, TooltipContext context,
+                            List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+                        super.appendHoverText(stack, context, tooltip, flag);
+                        io.github.genichimaruo.singulo.item.SinguloItem.addStageLine(tooltip, 1);
+                    }
+                });
+        creativeItems.add(item);
     }
 
     private static BlockBehaviour.Properties unbreakable() {

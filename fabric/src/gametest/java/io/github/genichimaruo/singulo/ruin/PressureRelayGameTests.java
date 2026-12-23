@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,8 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-public final class PressureRelayGameTests implements ModInitializer, FabricGameTest {
-    @Override public void onInitialize() { RuinRelayBlockEntity.registerIsolated(); }
+public final class PressureRelayGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 150)
     public void sunkenRelayChargesAndDrainsBeforeOnlyItsWiredGateOpens(GameTestHelper h) {
@@ -31,6 +29,13 @@ public final class PressureRelayGameTests implements ModInitializer, FabricGameT
         var unrelated = door.south(2);
         var block = RuinRelayBlockEntity.RELAY;
         var panel = RuinRelayBlockEntity.BULKHEAD;
+        for (var name : new String[]{"ruin_relay", "bulkhead"}) {
+            var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id(name);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
+            h.assertTrue(item instanceof net.minecraft.world.item.BlockItem blockItem
+                    && blockItem.getBlock() == net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id),
+                    "Missing production block/item pair: " + id);
+        }
         var normal = block.defaultBlockState().setValue(RuinRelayBlock.FORWARD, Direction.SOUTH);
         var flipped = normal.setValue(RuinRelayBlock.MIRRORED, true).setValue(RuinRelayBlock.WATERLOGGED, true);
         var wired = panel.defaultBlockState().setValue(BulkheadBlock.WIRED, true);
