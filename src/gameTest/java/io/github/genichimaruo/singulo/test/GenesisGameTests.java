@@ -298,6 +298,38 @@ public final class GenesisGameTests {
         helper.succeed();
     }
 
+    /** 前の版の設定ファイルは、創世炉の電力を変えていなければ今の既定値になり、1つでも変えてあれば4つとも残る。 */
+    @GameTest(template = LARGE)
+    public static void oldPowerSettingsMoveToNewDefaults(GameTestHelper helper) {
+        var version = io.github.genichimaruo.singulo.generated.ServerConfig.SETTINGS_VERSION;
+        var values = java.util.List.of(io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_SEED_ENERGY,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_MAX_INPUT,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_UPKEEP,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_BASE_COST);
+        long[] old = {1_500_000_000_000L, 1_000_000_000L, 100_000_000L, 1_000_000_000L};
+        int versionBefore = version.get();
+        var before = values.stream().map(v -> v.get()).toList();
+        try {
+            for (int changed = -1; changed < 4; changed++) {
+                version.set(4);
+                for (int i = 0; i < 4; i++) values.get(i).set(i == changed ? old[i] / 2 : old[i]);
+                helper.assertTrue(io.github.genichimaruo.singulo.data.ConfigMigration.apply(), "前の版の設定を直す");
+                for (int i = 0; i < 4; i++) {
+                    long want = changed < 0 ? values.get(i).getDefault() : i == changed ? old[i] / 2 : old[i];
+                    helper.assertTrue(values.get(i).get() == want, "変えた項目 " + changed + " のとき、" + i + " 番目が " + values.get(i).get());
+                }
+            }
+            // 直したあとで前の値に戻した人の設定は、もう触らない
+            for (int i = 0; i < 4; i++) values.get(i).set(old[i]);
+            helper.assertFalse(io.github.genichimaruo.singulo.data.ConfigMigration.apply(), "今の版の設定は直さない");
+            helper.assertTrue(values.get(0).get() == old[0], "戻した値が残る");
+        } finally {
+            version.set(versionBefore);
+            for (int i = 0; i < 4; i++) values.get(i).set(before.get(i));
+        }
+        helper.succeed();
+    }
+
     /** 受電の上限をとても大きく設定しても（設定で許される範囲）、蓄えの大きさがあふれずに受電できる。 */
     @GameTest(template = LARGE)
     public static void hugeInputSettingStillAccepts(GameTestHelper helper) {
