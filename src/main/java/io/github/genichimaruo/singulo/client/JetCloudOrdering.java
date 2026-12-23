@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
-/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens. */
+/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens, or behind late glow drawn together with any lens. */
 public final class JetCloudOrdering {
     private JetCloudOrdering() {}
 

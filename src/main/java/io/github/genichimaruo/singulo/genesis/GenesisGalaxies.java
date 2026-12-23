@@ -50,8 +50,9 @@ public class GenesisGalaxies extends SavedData {
             data.setDirty();
             // 0.26.0: 動いている天文観測所が、銀河の生まれた重力波を記録する
             io.github.genichimaruo.singulo.astro.SpaceRecords.onGalaxyBorn(server);
+            // fresh は末尾の銀河を再生する。重複時に別の銀河の誕生を繰り返さない。
+            SinguloNetwork.sendToAllPlayers(data.payload(true));
         }
-        io.github.genichimaruo.singulo.network.SinguloNetwork.sendToAllPlayers(data.payload(true));
     }
 
     private GalaxyPayload payload(boolean fresh) {
@@ -59,9 +60,8 @@ public class GenesisGalaxies extends SavedData {
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null
-                && player.connection != null && player.connection.connection.channel() != null) {
-            io.github.genichimaruo.singulo.network.SinguloNetwork.sendToPlayer(player, get(player.getServer()).payload(false));
+        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) {
+            SinguloNetwork.sendToPlayer(player, get(player.getServer()).payload(false));
         }
     }
 

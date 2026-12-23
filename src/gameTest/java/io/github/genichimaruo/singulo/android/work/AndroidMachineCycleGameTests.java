@@ -99,13 +99,17 @@ public final class AndroidMachineCycleGameTests {
         }
 
         var sync = machine.syncData();
+        int fraction = MachineBlockEntity.powerIndex(machine.type()) + MachineBlockEntity.FRACTION;
         var power = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, pos, Direction.UP);
         if (power == null) throw new IllegalStateException("no energy input");
         boolean finished = false;
         for (int tick = 0; tick < recipe.time() * 4 + 128; tick++) {
             power.receiveEnergy(Integer.MAX_VALUE, false);
             MachineBlockEntity.serverTick(level, pos, machine.getBlockState(), machine);
-            if (machine.status() == MachineBlockEntity.Status.RUNNING && sync.getInt(MachineBlockEntity.D_PROGRESS) == 0) {
+            // With a weak supply the first tick can advance less than one whole unit.
+            // A completed cycle resets both the whole and fractional progress.
+            if (machine.status() == MachineBlockEntity.Status.RUNNING
+                    && sync.getInt(MachineBlockEntity.D_PROGRESS) == 0 && sync.getInt(fraction) == 0) {
                 finished = true;
                 break;
             }

@@ -175,7 +175,7 @@ class ArtifactPromotionTests(unittest.TestCase):
                 (root / 'full/reports/gametest/results.json').write_text(json.dumps(report))
                 gui = root / 'full/gui-review'
                 (gui / 'screenshots').mkdir(parents=True)
-                for index in range(272):
+                for index in range(273):
                     (gui / 'screenshots' / f'{index}.png').touch()
                 (gui / 'logs').mkdir()
                 markers = ['SINGULO_GUI_COMPLETE 22', 'SINGULO_SEARCH_COMPLETE', 'SINGULO_JEI_SYNC_COMPLETE']

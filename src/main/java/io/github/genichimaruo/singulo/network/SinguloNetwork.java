@@ -20,8 +20,11 @@ import io.github.genichimaruo.singulo.camera.CameraPermitGrant;
 /** Versioned Forge 1.20.1 channel; handlers execute on the game thread. */
 public final class SinguloNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(Singulo.id("main"),
-            () -> "13", "13"::equals, "13"::equals);
+            () -> "14", "14"::equals, "14"::equals);
     public static void register() {
+        CHANNEL.messageBuilder(SecretRecipesPayload.class, 30, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SecretRecipesPayload::encode).decoder(SecretRecipesPayload::decode)
+                .consumerMainThread((p, c) -> SecretRecipesPayload.handle(p)).add();
         CHANNEL.messageBuilder(CameraPermitGrant.class, 29, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CameraPermitGrant::encode).decoder(CameraPermitGrant::decode)
                 .consumerMainThread((p, c) -> CameraPermitGrant.handle(p)).add();

@@ -1,0 +1,38 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "forge:plates/steel"
+      },
+      "count": 5
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_circuit"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " A A ",
+    " BCB ",
+    " AAA ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:telescope_mount",
+    "count": 1
+  }
+}

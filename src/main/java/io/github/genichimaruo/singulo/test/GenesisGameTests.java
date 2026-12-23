@@ -3,6 +3,8 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.MassSynthesis;
+import io.github.genichimaruo.singulo.machine.MachineReport;
+import io.github.genichimaruo.singulo.machine.TimeFields;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,6 +50,8 @@ public final class GenesisGameTests {
                 helper.assertTrue(core.useItem(player, seed), "原初の種を使える");
                 helper.assertTrue(core.stage() == GenesisCoreBlockEntity.KINDLING, "種火が始まる");
                 long max = GenesisCoreBlockEntity.maxInput();
+                helper.assertTrue(core.energy().receiveEnergy(Integer.MAX_VALUE, true) == Math.min(max, Integer.MAX_VALUE),
+                        "通常のFEポートでも受電上限まで投入できる");
                 long first = core.energy().receiveLong(max * 3, false);
                 long second = core.energy().receiveLong(max, false);
                 helper.assertTrue(first == max && second == 0, "1 tick に受け取るのは上限まで: " + first + ", " + second);
@@ -69,7 +73,131 @@ public final class GenesisGameTests {
         });
     }
 
-    /** 核に赤石信号を入れると投入が止まり、電力を受け取らない（暴走の兆しへの備え）。 */
+    /** 定格を1 FE下回っても安定化は続く。実受電・実消費・蓄えの区別を画面と装置報告で確認。 */
+    @GameTest(setupTicks = 20, template = LARGE, timeoutTicks = 100)
+    public static void stabilizationReportsActualPower(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        GenesisCoreBlockEntity core = build(helper, false);
+        long need = GenesisCoreBlockEntity.upkeep();
+        long[] supply = {need - 1};
+        var registries = helper.getLevel().registryAccess();
+        helper.runAtTickTime(40, () -> {
+            var tag = core.saveWithoutMetadata();
+            tag.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+            tag.putDouble("intake", GenesisCoreBlockEntity.maxInput());
+            core.load(tag);
+        });
+        helper.onEachTick(() -> core.energy().receiveLong(supply[0], false));
+        helper.runAtTickTime(45, () -> {
+            helper.assertTrue(core.stabilizationInput() == need - 1 && core.upkeepShortfall()
+                            && core.report().state() == MachineReport.State.RUN && core.progressFraction() > 0
+                            && core.report().consume() == need - 1 && core.report().details().contains(core.stabilizationRate()),
+                    "種火の平均に影響されず、定格を1 FE下回ったときの低速運転を表示する");
+            var tag = core.getUpdateTag();
+            helper.assertTrue(tag.getLong("stabilizationInput") == need - 1 && tag.getLong("stabilizationPaid") == need - 1
+                            && Math.abs(tag.getDouble("stabilizationSpeed") - Math.pow((need - 1.0) / need, 1.5)) < 1e-12,
+                    "受電量と消費量、安定化速度を画面に同期する");
+            supply[0] = need * 2;
+        });
+        helper.runAtTickTime(51, () -> {
+            helper.assertTrue(core.stabilizationInput() == need * 2 && core.stabilizationIssue() == null
+                            && core.stabilizationPaid() == need && core.stabilizationSpeed() == 1,
+                    "消費量を超える受電も表示し、定格速度で進む");
+            supply[0] = 0;
+        });
+        helper.runAtTickTime(54, () -> {
+            helper.assertTrue(core.stabilizationInput() == 0 && !core.upkeepShortfall() && core.stabilizationIssue() != null
+                            && core.report().state() == MachineReport.State.RUN && core.stabilizationSpeed() == 1
+                            && core.stabilizationPaid() == need, "蓄えで進めている間は電力不足と区別する");
+            helper.succeed();
+        });
+    }
+
+    /** 実際に同じ炉を1 tickずつ動かし、消費量、進み、不安定度、停止状態を比較する。 */
+    @GameTest(setupTicks = 20, template = LARGE)
+    public static void stabilizationUsesContinuousPowerCurve(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        GenesisCoreBlockEntity core = build(helper, false);
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        long need = GenesisCoreBlockEntity.upkeep();
+        var start = core.saveWithoutMetadata();
+        start.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+        start.putBoolean("formed", true);
+        start.putBoolean("feeding", true);
+        for (long paid : new long[]{0, 1, need * 2 / 3, need - 1, need}) {
+            start.putLong("buffer", paid);
+            core.load(start);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            double ratio = paid / (double) need;
+            double speed = Math.pow(ratio, 1.5);
+            var after = core.saveWithoutMetadata();
+            helper.assertTrue(core.stabilizationPaid() == paid && after.getLong("buffer") == 0,
+                    "蓄えから使った電力が合わない " + paid);
+            helper.assertTrue(Math.abs(after.getDouble("progress") - speed) <= speed * 1e-12
+                            && Math.abs(core.stabilizationSpeed() - speed) <= speed * 1e-12
+                            && Math.abs(core.stabilizationEfficiency() - Math.sqrt(ratio)) < 1e-12,
+                    "安定化の速度・効率が電力曲線と違う " + paid);
+            helper.assertTrue(Math.abs(core.instability() - 0.008 * (1 + (1 - ratio) * speed)) < 1e-8,
+                    "不安定度の増加が違う " + paid);
+            helper.assertTrue(core.report().state() == (paid == 0 ? MachineReport.State.NO_POWER : MachineReport.State.RUN),
+                    "完全停電だけが電力停止になる " + paid);
+            core.load(after);
+            helper.assertTrue(core.saveWithoutMetadata().getDouble("progress") == after.getDouble("progress")
+                            && core.stabilizationInput() == -1 && core.stabilizationPaid() == -1,
+                    "再読込後は端数の進捗のみ保持して電力計測をやり直す");
+        }
+        // 安定化の最後は、定格でも部分給電でも残り時間分だけ消費する。
+        var finish = start.copy();
+        for (long available : new long[]{need, need * 2 / 3}) {
+            double remaining = available == need ? Math.scalb(1.0, -26) : 0.25;
+            finish.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS - remaining);
+            finish.putLong("buffer", available);
+            core.load(finish);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            long expected = (long) Math.ceil(available * remaining / Math.pow(available / (double) need, 1.5));
+            helper.assertTrue(core.stage() == GenesisCoreBlockEntity.BIRTH && core.stabilizationPaid() == expected
+                            && core.saveWithoutMetadata().getLong("buffer") == available - expected,
+                    "安定化の完了時は必要分だけ切り上げて使う " + available);
+        }
+        // 加速は進行だけを1.5倍にし、供給率・電力効率そのものは変えない。
+        var lens = core.getBlockPos().above(5);
+        TimeFields.set(level, core.getBlockPos(), lens, 1, true);
+        try {
+            start.putLong("buffer", need);
+            core.load(start);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stabilizationSpeed() == 1.5 && core.stabilizationEfficiency() == 1
+                            && core.saveWithoutMetadata().getDouble("progress") == 1.5,
+                    "加速下での安定化速度と電力効率を区別する");
+            finish.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS - 0.75);
+            finish.putLong("buffer", need);
+            core.load(finish);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stage() == GenesisCoreBlockEntity.BIRTH && core.stabilizationPaid() == (need + 1) / 2
+                            && core.saveWithoutMetadata().getLong("buffer") == need / 2,
+                    "加速下で残り0.75なら半tick分だけ使う");
+        } finally {
+            TimeFields.remove(level, core.getBlockPos());
+        }
+
+        // 既存ワールドで維持費を0にしていた場合も、0/0にせず無給電で定格運転する。
+        var upkeep = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_UPKEEP;
+        try {
+            upkeep.set(0L);
+            start.putLong("buffer", 0);
+            core.load(start);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            helper.assertTrue(core.stabilizationSpeed() == 1 && !core.upkeepShortfall()
+                            && core.saveWithoutMetadata().getDouble("progress") == 1,
+                    "維持費0なら電力不要で進む");
+        } finally {
+            upkeep.set(need);
+        }
+        helper.succeed();
+    }
+
+    /** 赤石で安定化を止めると受電と進捗は止まる。炉内の蓄えだけは維持に使い、解除後は続きから進む。 */
     @GameTest(setupTicks = 20, template = LARGE, timeoutTicks = 140)
     public static void redstoneStopsTheFeed(GameTestHelper helper) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
@@ -77,14 +205,30 @@ public final class GenesisGameTests {
         ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
         helper.runAfterDelay(50, () -> {
             helper.assertTrue(core.useItem(player, new ItemStack(GenesisCoreBlockEntity.primordialSeed())), "種火が始まる");
+            long upkeep = GenesisCoreBlockEntity.upkeep();
+            var registries = helper.getLevel().registryAccess();
+            var midway = core.saveWithoutMetadata();
+            midway.putInt("stage", GenesisCoreBlockEntity.STABILIZING);
+            midway.putDouble("progress", GenesisCoreBlockEntity.STABILIZE_TICKS / 2.0);
+            midway.putLong("buffer", upkeep * 2);
+            core.load(midway);
             helper.setBlock(CORE.below(), Blocks.REDSTONE_BLOCK);
-            helper.runAfterDelay(2, () -> {
+            helper.runAfterDelay(3, () -> {
                 helper.assertFalse(core.feeding(), "赤石信号で投入が止まる");
+                helper.assertTrue(!core.upkeepShortfall() && core.stabilizationSpeed() == 0
+                                && core.report().state() == MachineReport.State.IDLE,
+                        "赤石停止を電力不足と誤認しない");
                 helper.assertTrue(core.energy().receiveLong(1_000_000, false) == 0, "止めている間は受け取らない");
+                helper.assertTrue(core.energy().getEnergyStored() == 0 && core.progressFraction() == 0.5F,
+                        "停止中は蓄えを使いきり、安定化の進捗は保つ");
                 helper.setBlock(CORE.below(), Blocks.AIR);
                 helper.runAfterDelay(2, () -> {
                     helper.assertTrue(core.feeding(), "信号を切ると再開する");
-                    helper.succeed();
+                    helper.assertTrue(core.energy().receiveLong(upkeep, false) == upkeep, "維持電力を受け取る");
+                    helper.runAfterDelay(2, () -> {
+                        helper.assertTrue(core.progressFraction() > 0.5F, "停止前の進捗から安定化が進む");
+                        helper.succeed();
+                    });
                 });
             });
         });
@@ -159,6 +303,38 @@ public final class GenesisGameTests {
         helper.assertTrue(moved.stage() == GenesisCoreBlockEntity.COMPLETE, "置き直しても完成のまま: " + moved.stage());
         helper.assertTrue(moved.galaxySeed() == 12345L, "銀河の記憶が残る");
         helper.assertTrue(moved.template().is(Items.EMERALD), "作る物も残る");
+        helper.succeed();
+    }
+
+    /** 前の版の設定ファイルは、創世炉の電力を変えていなければ今の既定値になり、1つでも変えてあれば4つとも残る。 */
+    @GameTest(setupTicks = 20, template = LARGE)
+    public static void oldPowerSettingsMoveToNewDefaults(GameTestHelper helper) {
+        var version = io.github.genichimaruo.singulo.generated.ServerConfig.SETTINGS_VERSION;
+        var values = java.util.List.of(io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_SEED_ENERGY,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_MAX_INPUT,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_UPKEEP,
+                io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_BASE_COST);
+        long[] old = {1_500_000_000_000L, 1_000_000_000L, 100_000_000L, 1_000_000_000L};
+        int versionBefore = version.get();
+        var before = values.stream().map(v -> v.get()).toList();
+        try {
+            for (int changed = -1; changed < 4; changed++) {
+                version.set(4);
+                for (int i = 0; i < 4; i++) values.get(i).set(i == changed ? old[i] / 2 : old[i]);
+                helper.assertTrue(io.github.genichimaruo.singulo.data.ConfigMigration.apply(), "前の版の設定を直す");
+                for (int i = 0; i < 4; i++) {
+                    long want = changed < 0 ? values.get(i).getDefault() : i == changed ? old[i] / 2 : old[i];
+                    helper.assertTrue(values.get(i).get() == want, "変えた項目 " + changed + " のとき、" + i + " 番目が " + values.get(i).get());
+                }
+            }
+            // 直したあとで前の値に戻した人の設定は、もう触らない
+            for (int i = 0; i < 4; i++) values.get(i).set(old[i]);
+            helper.assertFalse(io.github.genichimaruo.singulo.data.ConfigMigration.apply(), "今の版の設定は直さない");
+            helper.assertTrue(values.get(0).get() == old[0], "戻した値が残る");
+        } finally {
+            version.set(versionBefore);
+            for (int i = 0; i < 4; i++) values.get(i).set(before.get(i));
+        }
         helper.succeed();
     }
 
@@ -346,8 +522,10 @@ public final class GenesisGameTests {
                 break;
             }
         }
-        double perPellet = io.github.genichimaruo.singulo.generated.ServerConfig.PENROSE_ENERGY_PER_PELLET.get()
-                * io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.efficiency(1.0);
+        // Pリアクターが実際に蓄える1個分と同じ倍率・丸めで比較する。
+        double perPellet = Math.round(io.github.genichimaruo.singulo.generated.ServerConfig.PENROSE_ENERGY_PER_PELLET.get()
+                * io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.efficiency(1.0)
+                * io.github.genichimaruo.singulo.generated.ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
         double yieldPerMass = perPellet / io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity.PELLET_MASS;
         StringBuilder bad = new StringBuilder();
         for (var entry : cost.entrySet()) {

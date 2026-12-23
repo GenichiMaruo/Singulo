@@ -13,10 +13,20 @@ CHAPTERS = [
          'Try turning a difference in temperature into power. When a machine gives you trouble, open this book. More topics appear as you gain experience.'),
         ('howto', 'このハンドブックの使い方',
          '左で章を選び、アイコンを押すと解説が開きます。右上は章の目次です。図の素材にカーソルを合わせると名前が出ます。\n'
-         '持ち物にカーソルを合わせて H キーを押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。',
+         '持ち物にカーソルを合わせて %1$s を押すと、読めるページから関連する説明を探せます。検索欄には装置の名前や困っている操作を入れてください。\n'
+         '作業台やチェストの中でも %1$s で調べられます。Escで元の画面に戻ります。',
          'Using this book',
          'Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\n'
-         'Hover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.'),
+         'Hover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\n'
+         'You can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.'),
+        ('units', '電力計とタンクの読み方',
+         'FEは電力量、FE/tは1 tickに動く電力量です。通常は1秒に20 tick。k、M、G、Tの順に1,000倍ずつ増えます。液体や気体は1,000 mBでバケツ1杯分です。\n'
+         '焼成炉でセラミック1枚を焼くには40 FE/t × 50 tick＝2,000 FE。蓄えがなくても20 FE/tを送り続ければ、速度は半分で100 tick（5秒）で焼けます。\n'
+         '加工が遅いときは、実際に使っている電力と定格を比べましょう。蓄えが尽きて給電も切れると進捗を保って止まり、給電が戻ると再開します。',
+         'Reading gauges and tanks',
+         'FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\n'
+         'Firing one ceramic in a kiln takes 40 FE/t × 50 ticks = 2,000 FE. With an empty buffer and a steady 20 FE/t, it runs at half speed and finishes in 100 ticks (5 seconds).\n'
+         'If processing is slow, compare actual power use with the rated draw. When both storage and supply run out, processing pauses. It resumes from the same point when power returns.'),
         ('basics', '最初の配線と配管',
          '銅導線で発電機と加工装置をつなぎます。液体や気体には液体パイプを使います。\n'
          '流れないときは、装置の「面」で、送る側が出力、受ける側が入力になっているか確かめてください。',
@@ -27,62 +37,62 @@ CHAPTERS = [
     ('stage1', 'singulo:thermoelectric_generator', '段階1 起動', 'Stage 1: Startup', [
         ('flow', '段階1の流れ',
          'まず鋼鉄と基礎回路を作り、熱電発電機を銅導線で焼成炉や圧縮機につなぎます。工場で作り方が見つからない部品に出会ったら、探索コンパスを手に外へ。\n'
-         '冷却塔の準備には酸素製鋼が便利です。高さ7の塔が液体窒素を連続製造するときの目安は1,786 FE/t。給電が足りない間も加工の進み具合は保たれます。',
+         '冷却塔の準備には酸素製鋼が便利です。高さ7の塔が液体窒素を定格で作る目安は1,786 FE/t。給電が少ないと生産が遅くなり、同じ量を作るのに多くの電力を使います。',
          'Stage 1 at a glance',
          'Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\n'
-         'Oxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.'),
+         'Oxygen steelmaking helps when building a cooling tower. A height-7 tower needs about 1,786 FE/t for full-speed nitrogen production. Less power slows production and increases the energy cost per batch.'),
+        ('supplies', '初めの工房の買い物リスト',
+         '熱電発電機1台、焼成炉1台、銅導線8本を作る目安です。溶鉱炉1台とかまどを用意します。\n'
+         '鉄16、銅13（どちらもインゴット）、レッドストーン8、石炭16、粘土玉18、火打石9、砂9、骨粉9。燃料に別途石炭4個、電源用に焚き火と水バケツも用意します。\n'
+         '先に鉄8と石炭16で鋼の素を作り、溶鉱炉で鋼鉄8個にします。未焼成セラミックは9回作って18枚。かまどで17枚焼き、余り1枚は動作確認用に。鋼鉄を焼いた溶鉱炉を回収して焼成炉の材料にします。',
+         'First workshop supplies',
+         'For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\n'
+         'Gather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\n'
+         'Use 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.'),
         ('materials', '最初の素材',
-         '1. 鉄と石炭で「鋼の素」を作り、溶鉱炉で鋼鉄インゴットにする。\n'
-         '2. 粘土・ネザー水晶・骨粉・砂で「未焼成セラミック」を作り、かまどでホワイトセラミック複合材にする。'
-         '骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。'
-         'ネザーへ行く前なら、ネザー水晶の代わりに火打石2個でも作れる。\n'
+         '1. 鉄インゴット1個と石炭2個を1マスに1個ずつ、好きな位置に置くと「鋼の素」が1個できます。溶鉱炉で鋼鉄インゴットにします。\n'
+         '2. 作業台の好きな5マスに粘土玉2個、ネザー水晶1個、骨粉1個、砂1個を置くと「未焼成セラミック」が2枚できます。かまどで焼いてホワイトセラミック複合材にします。骨粉の代わりに、方解石を砕いた石灰粉でもよい（作業台で1個から1個、圧縮機なら2個）。ネザーへ行く前なら、ネザー水晶の代わりに火打石1個でも作れる。\n'
          '3. セラミック・レッドストーン・銅で「基礎回路」、鋼鉄とセラミックで「基礎フレーム」を作る。\n'
          'この3つ（鋼鉄・セラミック・回路）がほとんどの装置の材料です。',
          'First materials',
-         '1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make '
-         'unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white '
-         'ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed '
-         'from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make '
-         'basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese '
-         'three (steel, ceramic and circuits) go into almost every machine.'),
+         '1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n'
+         '2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n'
+         '3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\n'
+         'These three (steel, ceramic and circuits) go into almost every machine.'),
         ('power', '最初の電源',
-         '「熱電発電機」は、高温のブロックと低温のブロックに挟むと温度差で発電します（温度差1Kにつき0.10 FE/t）。'
-         'マグマブロック・燃えている焚き火や焼成炉を片側に、青氷や氷塊をもう片側に置きます。\n'
-         '低温のブロックには保てる温度差があり、超えると溶けて別のブロックに変わります（水は蒸発します）。'
-         '溶けない組み合わせは次のページを見てください。\n'
-         '電力は銅導線でつなぎます。長くつなぐと少しずつ損失があります。',
+         '通常世界で、火のついた焚き火・熱電発電機・水源を横一列に。水源は1マスの穴にためます。焚き火と水源なら温度差を200 Kに抑え、既定で20 FE/tを維持します。流水では発電できません。\n'
+         '別の面から銅導線を1本挟んで焼成炉につなぎ、余った未焼成セラミックを試しに焼きます。発電機に焼成炉が直接触れると、稼働時は高温の焼成炉が優先され、水源も蒸発します。\n'
+         '低温源が変化するまでの時間は発電機で確認できます。満充電でも熱は伝わります。',
          'First power',
-         'The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot '
-         '(a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\n'
-         'Each cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). '
-         'See the next page for pairs that last.\n'
-         'Connect machines with copper wire.'),
+         'In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\n'
+         'Run a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\n'
+         'Check the generator for time left before the cold block changes. Heat still flows with a full battery.'),
         ('thermal_pairs', '溶けない組み合わせ',
          '低温のブロックが溶けずに使い続けられる組み合わせ（発電機1台の出力）:\n'
+         '・焚き火＋水源: 20 FE/t（通常世界）\n'
          '・マグマブロック＋青氷: 約76 FE/t（いちばんおすすめ）\n'
          '・焼成炉（稼働中）＋青氷: 約66 FE/t\n'
          '・焚き火＋青氷: 約56 FE/t\n'
          '・焚き火＋氷塊: 約55 FE/t\n'
-         '溶岩は熱すぎて、青氷でも約40秒で氷塊に変わり、さらに溶けていきます。焚き火に水・雪・氷を合わせると、1分足らずで溶けます。\n'
-         '段階2の液体窒素は100 mBに約25,000 FE。高さ7の塔では稼働中に約1,786 '
-         'FE/tを使います。給電不足なら進捗を保って待つので、初期は2〜4台で装置を交互に動かし、必要に応じて発電機や蓄電を増やします。定速運転を最初から満たす必要はありません。',
+         '溶岩は熱すぎて、青氷でも約40秒で氷塊に変わり、さらに溶けていきます。焚き火に雪・氷を合わせると、1分足らずで溶けます。\n'
+         '段階2の液体窒素は定格運転で100 mBに約25,000 FE。高さ7の塔なら定格は約1,786 FE/t。供給率50%なら速度も50%で、必要な電力量は変わりません。最初は発電機2〜4台で装置を交互に使い、足りなければ増やしましょう。',
          'Pairs that last',
          'Pairs whose cold block never melts (output of one generator):\n'
+         '- Campfire + water source: 20 FE/t (Overworld)\n'
          '- Magma block + blue ice: about 76 FE/t (best)\n'
          '- Running kiln + blue ice: about 66 FE/t\n'
          '- Campfire + blue ice: about 56 FE/t\n'
          '- Campfire + packed ice: about 55 FE/t\n'
-         'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, '
-         'snow or ice melt them in under a minute.\n'
-         'Stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while '
-         'working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a '
-         'time. Add generation and storage as needed.'),
+         'Lava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\n'
+         'At full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at half speed and uses the same total energy. Start with 2–4 generators, run one machine at a time and add generators when you need more speed.'),
         ('machines', '段階1の装置',
          '焼成炉は焼く加工、圧縮機は板材の加工に使います。まず一回分だけ材料を入れ、電力と出力欄を確かめましょう。\n'
-         '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。',
+         '電解槽で水を分けるときは、両方の出力タンクに空きが必要です。気体を別々に運びたいときは、面設定でそれぞれの出口を選んでください。\n'
+         '氷が近くにないときは、ペルチェ冷却器に水1,000 mBと60 FE/tを10秒分供給します。圧縮機で氷4個を氷塊1個に、氷塊4個を青氷1個にできます。',
          'Stage 1 machines',
          'Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\n'
-         'When splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.'),
+         'When splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\n'
+         'No ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.'),
         ('steel', '冷却塔用の鋼鉄を作る',
          '鋼鉄4個に使う石炭は、鋼の素なら8個、酸素製鋼なら2個です。\n'
          '電解槽で水バケツ1杯分を分解し、酸素500 mBを焼成炉へ。もう一方の水素1,000 mBは別のタンクに取っておけます。',
@@ -147,10 +157,10 @@ CHAPTERS = [
     ]),
     ('stage4', 'singulo:time_crystal_catalyst', '段階4 時間', 'Stage 4: Temporal', [
         ('flow', '段階4の流れ',
-         '育成槽の純度が下がるときは、蓄電量だけでなく供給中の電力も見てください。要求電力の8割が目安です。\n'
+         '時間結晶の育成が遅いときは、育成槽の電力ゲージで消費電力と残り時間を確認してください。別の装置を止めるか、導線を強化すると給電を増やせます。\n'
          '大型設備はコントローラーにホロ投影機を使い、足元の段から順に確かめましょう。',
          'Stage 4 at a glance',
-         'If purity falls in the incubator, check the incoming power as well as stored energy. Aim for at least 80% of the requested rate.\n'
+         'If time crystals grow slowly, hover over the incubator energy bar to check power use and time remaining. Try pausing another machine or upgrading the cable.\n'
          'Use the Holo Projector on a large machine’s controller and check the structure from the bottom up.'),
         ('compression', '圧縮の連鎖',
          '圧縮機の質量モードで質量値のある素材を「質量」に変え、圧縮ブロックLv1→Lv2→Lv3 と固めます。'
@@ -164,19 +174,19 @@ CHAPTERS = [
          'Degenerate Compactor (a closed 5×5×5 press) makes degenerate matter shells and reactor shell blocks.\n'
          'Attach a Strange Matter Collector to the outside of the accelerator ring for one block every 8 runs at any charge level. Use 32 blocks to halve the liquid nitrogen cost of a shell.'),
         ('time', '時間結晶とエキゾチック物質',
-         '時間結晶育成槽は、実際に動いた時間で触媒を育てます（8分）。要求の80%（24 kFE/t）以上の電力なら純度は落ちません。'
-         'それを割った時間の割合だけ純度が下がり、寿命も短くなります。\n'
+         '時間結晶触媒は既定で寿命45分。電力が少なくても新品の寿命で完成します。等速時、定格の30 kFE/tで8分、24 kFE/tで10分、15 kFE/tで16分かかります。\n'
+         '育成速度は供給率に比例します。電力を絞っても、完成までに使う電力量は変わりません。\n'
          '設備（炉心制御装置・特異点封入台・シールド発生塔コアなど）には、時間結晶を精密組立台で「時間結晶モジュール」に加工して使います。'
          '触媒枠の時間結晶から新品の寿命の2/3（既定の設定で30分）を切り出してモジュール4個にし、残り（既定で15分）の触媒はエキゾチック物質の加工やコアの材料に使えます。'
-         '残りの寿命がそれに満たない触媒（使いかけ・純度の低いもの）からは作れません。寿命の設定やプリセットを変えると、切り出す量も比例して変わります。'
+         '装填分の寿命が足りなければ同じ触媒を予備に入れて補えます。寿命の設定やプリセットを変えると、切り出す量も比例して変わります。'
          '設備用と運転用の取り合いになるので、育成槽は2台あると楽です。\n'
          'C空洞（5×5×5 の真空容器、天面と底面の内側が鏡面）は、時間結晶触媒を使ってエキゾチック物質とアクシオン凝縮体を作ります。',
          'Time crystals and exotic matter',
-         'The incubator grows time crystals over 8 minutes of real running time. At 80% of the requested power (24 kFE/t) or more purity is kept; '
-         'time spent below that lowers purity and lifetime.\n'
+         'A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, 10 minutes at 24 kFE/t and 16 minutes at 15 kFE/t.\n'
+         'Growth speed is proportional to the power supplied. Reduced power does not change the total energy each crystal needs.\n'
          'Equipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts '
          'two thirds of a fresh crystal\'s life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) '
-         'stays usable for exotic matter or as a core ingredient. Crystals with less life left than that (used or low-purity ones) cannot be cut; lifetime '
+         'stays usable for exotic matter or as a core ingredient. If the loaded crystal falls short, add another of the same kind to the reserve. Lifetime '
          'settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\n'
          'The C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.'),
         ('power', '大型発電と自動化',
@@ -246,7 +256,7 @@ CHAPTERS = [
         ('tiers', 'ティアと効き方',
          'ミュオン（2）・BE凝縮（3）・時間結晶（4）・シンギュラリティ・コア（5）。\n'
          '・装置と同じティア: 標準\n・1つ上: 速度+25%、減り−20%（2つ上まで重なる）\n・1つ下: 速度0.5倍、減り2倍（発電機は出力が定格の25%）\n・2つ下: 使えない\n'
-         '残りが減るほど必要電力が増え（最大1.6倍）、電力が80%を割ると不完全反応で減りが1.5倍になります。\n'
+         '残量が減ると必要電力が最大1.6倍に増えます。供給率が80%を割ると消耗が徐々に増え、60%で1.25倍、40%以下で1.5倍です。\n'
          'この決まりは触媒枠で「運転」する装置（アンカー・スタビライザー・発電機・シールドなど）のものです。加工装置のレシピに材料として書かれた触媒は、'
          '寿命を決まった分だけ使います（丸ごと1個なら新品1個ぶん）。そのティア以上の触媒で払え、上位の触媒は1段ごとに減りが−20%・速さが+25%（2段まで）。'
          '下位の触媒では払えません。',
@@ -254,8 +264,8 @@ CHAPTERS = [
          'Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: '
          'standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: '
          '×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a '
-         'catalyst wears down, the power it needs rises (up to ×1.6); below 80% power, incomplete reactions '
-         'make it wear ×1.5 faster.\nThese rules apply to devices that run on a catalyst slot (anchors, '
+         'catalyst wears down, the power it needs rises (up to ×1.6). Wear increases gradually below 80% power, '
+         'reaching ×1.25 at 60% and ×1.5 at 40% or less.\nThese rules apply to devices that run on a catalyst slot (anchors, '
          'stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an '
          "ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst "
          'of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower '
@@ -275,10 +285,14 @@ CHAPTERS = [
     ('power', 'singulo:copper_wire', '電力と輸送', 'Power and Logistics', [
         ('cables', 'ケーブル',
          '発電機と装置を銅導線でつなぎます。同じ線を通る装置は、その線が1 tickに運べる電力を分け合います。\n'
-         '蓄電があるのに装置が止まるときは、電源から順に細い区間がないか見てみましょう。',
+         '加工が遅いときは、電源から順に細い区間がないか見てみましょう。供給率は、蓄えも含めて実際に使えた電力を定格で割った値です。\n'
+         '加工装置の速さは供給率に比例します。電力が半分なら時間は2倍ですが、完成までに使う電力量は同じです。\n'
+         '降着ジェット鍛造炉、創世炉の安定化、探査機の出撃は供給率の1.5乗で進みます。電力が足りないと時間が余計に延び、完了までに使う電力量も増えます。',
          'Cables',
          'Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\n'
-         'If a machine stalls while the battery is charged, follow the line from the source and check for low-capacity sections.'),
+         'If processing is slow, trace the line from the source for bottlenecks. Divide actual draw, including stored energy, by rated draw to get the power fraction.\n'
+         'Processing machines run in proportion to this fraction. At half power, a batch takes twice as long but uses the same total energy.\n'
+         'The Accretion Jet Forge, Genesis Engine stabilization and probe missions run at the fraction raised to 1.5. Short of power, they slow down more sharply and use more energy in total.'),
         ('sides', '面ごとの設定',
          '装置の「面」で、送る面を出力、受ける面を入力にします。カーソルを合わせると、その面の隣にあるブロックが分かります。\n'
          '隣へ自動で送りたいときは、出力面と装置全体の自動排出を両方オンにします。電解槽は気体ごとに出す面を選べます。',
@@ -450,6 +464,7 @@ CHAPTERS = [
          'If a place cannot be reached, the order is cancelled.'),
         ('process', '加工・手順・採掘',
          '指令台の「記録」のモードボタンで、記録する種類を切り替えます。\n'
+         '・精密組立台: 実物と同じ盤と触媒の欄に見本を置くと、作る物が自動で決まる（JEI の「+」でレシピどおりに並ぶ）。レシピ棚の行の左には、精密組立台を記録した作業位置カードを置く。\n'
          '・加工: かまどや装置のレシピ。左に入れる物、右に出てくる物（ほかに出てくる副産物も2つまで）を置き、ホイールで数を変える（JEI の「+」でも置ける）。アンドロイドは装置に素材を入れ、できた物を取り出す（面は自動。記録'
          'の「入」「出」のボタンで決めることもできる）。長くかかる加工は、待つあいだにほかの作業（受け持つほかの注文も）をして、できたら取りに戻る。副産物は素材置き場へ戻す。燃料や電力は自分で用意する。2分たっても進まなければ、注'
          '文は取り消される。\n'
@@ -459,6 +474,8 @@ CHAPTERS = [
          '掘らない。掘る物がない状態が30秒続くと取り消される。',
          'Processing, procedures and mining',
          "The mode button in the console's Record tab switches what you record.\n"
+         '- Assembler: place patterns on the same board and catalyst slot as the real Precision Assembler, and the product is worked out for you '
+         "(JEI's + button lays out the whole recipe). Put a Work Location Card holding a Precision Assembler on the left of the recipe rack row.\n"
          '- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus '
          "up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and t"
          'ake the results out (the faces are chosen automatically, or set them with the In and Out buttons when recordin'
@@ -634,34 +651,36 @@ CHAPTERS = [
     ('genesis', 'singulo:genesis_core', '創世炉', 'Genesis Engine', [
         ('build', '創世炉を組む',
          '核と同じ段に枠を置き、斜めの枠の上に柱を積みます。層別図で高さを見比べてください。\n'
-         '構造が認識されたら、核を素手で使って受電と進み具合を確認できます。',
+         '構造が認識されたら、核を素手で使って受電と進み具合を確認できます。\n'
+         '原初の種を使う前に送電を確認しましょう。既定では種火に2.25 TFE、受電上限は1.5 GFE/t。上限を保つと75秒です。サーバー設定で変わります。',
          'Building the Genesis Engine',
          'Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\n'
-         'Once the structure forms, use the core with an empty hand to check power and progress.'),
+         'Once the structure forms, use the core with an empty hand to check power and progress.\n'
+         'Check the supply before using a Primordial Seed. By default kindling requires 2.25 TFE, or 75 seconds at the 1.5 GFE/t intake limit. Server settings can change these values.'),
         ('birth', '安定化中の給電',
-         '警報が鳴ったら、核の画面のスイッチかレッドストーン信号で投入を一時停止します。警報が収まったら再開してください。\n'
-         '停止中も維持用の電力を使います。進み具合と蓄電量は別々に確認しましょう。',
+         '安定化の定格は既定で150 MFE/tです。蓄えが尽きた後、トポロジカル導線1経路で100 MFE/tを送ると速度は約54.4%になります。低電力で進めるほど不安定度が増すので、ホライズン・バスで定格を目指しましょう。\n'
+         '警報が鳴ったら核のスイッチかレッドストーン信号で投入を止め、収まったら再開します。停止中は受電も止まり、内部の蓄えだけが維持に使われます。満充電で約2秒分です。',
          'Power during stabilization',
-         'When the alarm sounds, pause the feed with the core’s switch or a redstone signal. Resume once the alarm clears.\n'
-         'Upkeep still draws power while paused. Check stored energy as well as progress.'),
+         'Stabilization is rated at 150 MFE/t by default. Once the buffer runs out, a single Topological Wire path supplying 100 MFE/t gives about 54.4% of full speed. Working below the rated draw adds instability. Use a Horizon Bus for full speed.\n'
+         'When the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.'),
         ('synth', '質量生成',
-         '宇宙を生んだ創世炉は、電力から物を作り出せます。核を素手で使って画面を開き、作りたい物を左の枠に登録してください'
-         '（物を持って核を使っても登録できます）。完成品は画面右のスロットから受け取れます（下からホッパーなどで取り出すこともできます）。\n'
-         '1個に必要な電力 = 質量 × 1 GFE × 10^希少度。希少度は 0（石・土など）から 4（ネザースター・エリトラ・ドラゴンの卵など）まであり、'
-         '希少な物ほど桁違いに電力を食います。宇宙を生んだ核は壊しても記憶を宿したままで、別の場所に置き直せばそのまま使えます（ただし、溜めた電力と作りかけの進み具合は引き継がれません。高価な物を作っている途中では壊さないこと）。'
-         '作れる物はデータパック（mass_synthesis）で変えられます。',
+         '宇宙を生んだ創世炉は、電力から物を作り出せます。核を素手で使って画面を開き、作りたい物を左の枠に登録してください（物を持って核を使っても登録できます）。完成品は画面右のスロットから受け取れます（下からホッパーなどで取り出すこともできます）。\n'
+         '既定の消費電力（1個） = 質量 × 1.5 GFE × 10^希少度。希少度は 0（石・土など）から 4（ネザースター・エリトラ・ドラゴンの卵など）まであり、希少な物ほど桁違いに電力を食います。宇宙を生んだ核は壊しても記憶を宿したままで、別の場所に置き直せばそのまま使えます（ただし、溜めた電力と作りかけの進み具合は引き継がれません。高価な物を作っている途中では壊さないこと）。作れる物はデータパック（mass_synthesis）で変えられます。',
          'Mass synthesis',
-         'A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open '
-         'its screen and put the item you want in the left frame (or use the item on the core). Collect '
-         'results from the slot on the right (or pull them from below with a hopper).\nCost per item = mass × 1 '
-         'GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer '
-         'items cost orders of magnitude more power. A broken core keeps the memory of its universe and works '
-         'again wherever you place it, but stored power and partial progress are lost, so do not break it in '
-         'the middle of an expensive item. The list of items is a datapack (mass_synthesis).'),
+         'A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\n'
+         'Default cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).'),
         ('galaxies', '銀河を選ぶ・増やす',
-         '次の核を準備するときは、安定化が終わる前に素材を持って核に使ってみてください。素材は一個ずつ消費されます。画面の窓にカーソルを合わせると、今の設定を確認できます。',
+         '安定化が終わる前に、素材を持って創世炉の核に使います。設定を変えるたびに素材を1個消費します。画面の窓にカーソルを合わせると、今の設定を確認できます。\n'
+         '形は標準の渦巻のほか、ブレイズロッドで棒渦巻、スライムボールで楕円、エンダーアイで環状、マグマクリームで不規則にできます。\n'
+         'どの形にも染料で色を付け、ネザースターで大きくできます。さらに新品のシンギュラリティ・コアを1個使うと、中心に光の輪を持つ特異点銀河になります。\n'
+         '誕生後、初めて星が見える夜に地上で空を見上げてください。約30秒かけて銀河が姿を現します。次の銀河を作るには、核にもう一度原初の種を使います。\n'
+         'config/singulo-client.toml の [render] で、明るさ（galaxyBrightness）、彩度（galaxySaturation）、星の密度（galaxyStarDensity）を調整できます。軽量な「星のモザイク」に切り替えるには galaxyLightweight を true にします。',
          'Choosing and adding galaxies',
-         'When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.'),
+         'Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\n'
+         'The default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\n'
+         'You can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\n'
+         'Look up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\n'
+         'Under [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.'),
     ]),
     ('hazards', 'minecraft:tnt', '危険', 'Hazards', [
         ('list', '気をつけること',
@@ -674,9 +693,9 @@ CHAPTERS = [
 # バランス調整後の増設・蓄電・自動回収の手順。
 CHAPTERS.append(('factory_expansion', 'singulo:smes_module', '工場の増設', 'Factory Expansion', [
     ('probes', '探査機が待機しているとき',
-     '探査機は登録した訪問先を順番に回ります。前回の訪問から時間がたっているか、回収物の出力欄に空きがあるかを確認してください。待機中は電力も触媒も使いません。',
+     '探査機は登録した訪問先を順番に回ります。前回の訪問から時間がたっているか、回収物の出力欄に空きがあるかを確認してください。待機中は電力も触媒も使いません。出撃中の速度は供給率の1.5乗に比例します。必要電力の半分で飛ばすと、速度は約35%まで落ちます。触媒の減りも同じ割合で遅くなりますが、供給率が80%を割ると出撃1回に使う量が増え、40%以下では通常の1.5倍です。',
      'When a probe is idle',
-     'Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst.'),
+     'Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%. Catalyst wear slows by the same amount, but below 80% power each mission uses more catalyst, up to ×1.5 at 40% or less.'),
 ]))
 
 for _chapter in CHAPTERS:
@@ -684,11 +703,11 @@ for _chapter in CHAPTERS:
         _chapter[4].append(('limits', '質量・出力・点火の目安',
             '金属の圧縮Lv2は質量81です。鉄・銅ブロックは1個で質量3なので、Lv1に3ブロック、Lv2に27ブロック（インゴット243個相当）を使います。鉄だけでなく銅も選べます。専用部品の熱電対・熱交換コアは用途が限られるので、最初から大量に作りすぎる必要はありません。\n'
             'Pリアクターは50 GFEを10秒以内に受け取って点火します。2 GFEのSMESモジュールなら容量上は25基が最低です。1基の出力上限は100 MFE/tなので、少なくとも3基を並列に接続し、全体を250 MFE/t以上で送れるようにします。\n'
-            '質量500・スピン0の点火直後は、燃料供給を維持して約28.6 MFE/tです。2.1 GFE/tは転送上限で、最初からその量を発電するわけではありません。',
+            '新しい炉心は回収運転で始まります。質量500から476以下になるまでペレットは入りません。発電運転で質量500・スピン0なら燃料が十分なときの理論出力は約28.6 MFE/t。送電上限は2.1 GFE/tです。',
             'Mass, output and ignition',
             'Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\n'
             'The P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\n'
-            'At initial mass 500 and spin 0, sustained generation with fuel supply is about 28.6 MFE/t. The 2.1 GFE/t transfer cap is not the initial generation rate.'))
+            'A new core starts in harvest mode at mass 500. Pellets wait until mass drops to 476 or less. In power mode, mass 500 and spin 0 give a theoretical 28.6 MFE/t with enough fuel. Transfer is capped at 2.1 GFE/t.'))
 
 # 0.15.0: 降着ジェット鍛造炉（創世炉の章のすぐあと）
 CHAPTERS.insert([c[0] for c in CHAPTERS].index('genesis') + 1, ('jet_forge', 'singulo:jet_forge_core', '降着ジェット鍛造炉', 'Accretion Jet Forge', [
@@ -699,11 +718,11 @@ CHAPTERS.insert([c[0] for c in CHAPTERS].index('genesis') + 1, ('jet_forge', 'si
      'Project the structure from its controller to position the base and rings. Keep the beam path and the space around the core clear.\n'
      'For material and coolant transfer, replace foundation blocks with multiblock ports.'),
     ('run', '鍛造の流れ',
-     '点火前に制御画面で必要な電力を確認してください。鍛造には材料、冷媒、完成品の空き枠が必要です。\n'
-     '途中で電力が不足したら、蓄電量と送電経路を確かめてから給電を戻しましょう。',
+     '最初に炉心を作る点火には、既定で10秒以内に25 GFEが必要です。加工には材料、冷媒、完成品の空き枠と電力を用意します。\n'
+     '加工中の点火・収束・照射は、各工程の供給率の1.5乗で進みます。コラプサー・インゴットの照射は1個で250 MFE/t、4個並列なら1 GFE/tが定格です。600 MFE/tでは4個分の照射が約46.5%の速度になるので、遅いときは材料を減らして並列数を抑えましょう。',
      'How forging works',
-     'Check the required power on the controller before ignition. A forging batch needs materials, coolant and a free product slot.\n'
-     'If power runs short, check stored energy and the delivery route before restoring the supply.'),
+     'Initial core ignition requires 25 GFE within 10 seconds by default. For each batch, provide materials, coolant, output space and power.\n'
+     'During forging, ignition, focusing and irradiation each run at the power fraction for that phase raised to 1.5. Irradiating a Collapsar Ingot takes 250 MFE/t at full speed, or 1 GFE/t for four at once. At 600 MFE/t, four run at about 46.5% of full speed. Load fewer materials to reduce the batch size if progress is slow.'),
     ('ingot', 'コラプサー・インゴット',
      'ブラックホールのジェットで鍛えた地金です。コラプサー内張り、事象の地平線倉庫、ワームホール航路標識のほか、鍛造炉の並列カセットやワームホール縫合アップグレードにも使います'
      '（共通タグ c:ingots/collapsar・ID singulo:collapsar_ingot）。\n'
@@ -754,3 +773,18 @@ next(c for c in CHAPTERS if c[0] == 'androids')[4].append(_OPEN_PIT_PAGE)
 from black_hole_charge_content import GUIDE_PAGE as _BLACK_HOLE_CHARGE_PAGE
 _romance = next(c for c in CHAPTERS if c[0] == 'romance')[4]
 _romance.insert([p[0] for p in _romance].index('gear') + 1, _BLACK_HOLE_CHARGE_PAGE)
+
+# 実際に操作する章から、関連する材料や機器を引けるようにする。
+import camera_handbook
+import process_handbook
+import ruin_handbook
+import workshop_handbook
+
+CHAPTERS.insert(next(i for i, c in enumerate(CHAPTERS) if c[0] == 'power') + 1, camera_handbook.CHAPTER)
+_pages = {chapter[0]: chapter[4] for chapter in CHAPTERS}
+for _cid, _extra in process_handbook.PAGES.items():
+    _pages[_cid].extend(_extra)
+_pages['ruins'].extend(ruin_handbook.PAGES)
+
+_materials = next(i for i, p in enumerate(_pages['stage1']) if p[0] == 'materials')
+_pages['stage1'][_materials + 1:_materials + 1] = workshop_handbook.PAGES

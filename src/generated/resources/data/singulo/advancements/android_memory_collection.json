@@ -99,6 +99,18 @@
         ]
       }
     },
+    "android_memory_scythe": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "singulo:android_memory_scythe"
+            ]
+          }
+        ]
+      }
+    },
     "android_memory_shift": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {

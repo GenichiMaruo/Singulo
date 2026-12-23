@@ -22,7 +22,7 @@ import net.minecraftforge.items.SlotItemHandler;
  * 作業指令台の画面。スロット: 0 許可証（つながりのページ）、1〜9 記録の見本（物は減らない）、10 作る物（表示だけ）、
  * 11 記録したカード、12 未記録のカードのストック、13〜14 加工モードの、ほかに出てくる物、15〜16 手順モードの作業位置カード、
  * 17 手順モードの物、18 加工モードの燃料（記録のページ。メニューのスロット番号 = 記録の欄の番号 + 1）、19〜45 納品箱、
- * そのあとプレイヤーの持ち物。
+ * そのあとプレイヤーの持ち物36、最後に精密組立台モードの見本（盤の21マスと触媒。{@link #SLOT_BOARD} から）。
  * 注文できる物や進み具合は、サーバーから {@link WorkConsoleViewPayload} で届く。ボタン: 0 記録、1 見本を消す、2 カードのレシピを消す、
  * 3 モードの切り替え、4 手順の種類の切り替え、5 手順を足す、{@link #BUTTON_REMOVE_STEP} から 手順を消す、
  * {@link #BUTTON_ADJUST} から 数の増減（スロットごとに4つ: +1、-1、+10、-10）。
@@ -45,7 +45,15 @@ public class WorkConsoleMenu extends BlockEntityMenu {
      * 下の段: 左にモードごとのボタン（作業台は「同じ種類」、加工は3つの面）、右端にカードのストック・記録したカード・レシピ消去。
      * 手順モードは、左に手順の一覧、その右に作業位置カード2枚・物・作る物と、種類・足す・数のボタン。囲みの線どうしは重ねない。
      */
-    public static final int RECORD_BODY_H = 88;
+    public static final int RECORD_W = 246, RECORD_BODY_H = 88, BOARD_BODY_H = 102;
+    /**
+     * 作業台モードは燃料とほかに出てくる物の欄がないので、見本・矢印・作る物を右へ寄せる量。窓は、余った左を縮めた幅にする。
+     * 右端の列（モード・記録・カード）は、どのモードでも同じ場所。
+     */
+    public static final int CRAFT_SHIFT = 44, CRAFT_W = 178, BOARD_W = 214;
+    /** 精密組立台モード: 左に盤（実際の盤と同じ、四隅のない5×5）、右に矢印と作る物、その下に触媒と副産物。 */
+    public static final int BOARD_X = 40, BOARD_Y = 6, BOARD_ARROW_X = 138, BOARD_RESULT_X = 166, BOARD_RESULT_Y = 42,
+            BOARD_CATALYST_X = 141, BOARD_LOW_Y = 78;
     public static final int GRID_X = 32, GRID_Y = 6, RESULT_X = 122, RESULT_Y = 24;
     public static final int BUTTON_X = 190, BUTTON_W = 48, BUTTON_H = 14;
     public static final int MODE_X = BUTTON_X, MODE_Y = 6, ENCODE_X = BUTTON_X, ENCODE_Y = 24, CLEAR_X = BUTTON_X, CLEAR_Y = 42;
@@ -68,7 +76,8 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     public static final int OUTBOX_X = INV_X, OUTBOX_Y = 35;
     public static final int SLOT_PERMIT = 0, SLOT_GRID = 1, SLOT_RESULT = 10, SLOT_CARD = 11, SLOT_STOCK = 12, SLOT_EXTRA = 13,
             SLOT_LOC_A = 15, SLOT_LOC_B = 16, SLOT_PITEM = 17, SLOT_FUEL = 18, SLOT_OUTBOX = 19,
-            SLOT_ROUTE = SLOT_OUTBOX + WorkConsoleBlockEntity.OUTBOX_SLOTS, OWN = SLOT_ROUTE + PathRule.SLOTS;
+            SLOT_ROUTE = SLOT_OUTBOX + WorkConsoleBlockEntity.OUTBOX_SLOTS, OWN = SLOT_ROUTE + PathRule.SLOTS,
+            SLOT_BOARD = OWN + 36, SLOT_BOARD_CATALYST = SLOT_BOARD + AssemblyCards.CELLS, BOARD_END = SLOT_BOARD + AssemblyCards.SIZE;
     /** 経路のページ: 4行（経由地点・対象範囲・進入禁止ゾーン2つ）。 */
     public static final int ROUTE_X = 24, ROUTE_Y = 37, ROUTE_ROW = 19;
     public static final int[] ROUTE_COL_X = {ROUTE_X, ROUTE_X + 38, ROUTE_X + 90, ROUTE_X + 108};
@@ -79,7 +88,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     /** 加工モードの、燃料を持ってくる量のボタン（燃料の欄の下）。 */
     public static final int FUEL_MODE_X = 6, FUEL_MODE_Y = 46, FUEL_MODE_W = 22, FUEL_MODE_H = 11;
     /** 作業台モードの「同じ種類の別の物も使う」をまとめて切り替えるアイコンのボタン（下の段の左）。 */
-    public static final int VARIANTS_X = 32, VARIANTS_Y = 69, VARIANTS_W = 16, VARIANTS_H = 12;
+    public static final int VARIANTS_X = 32 + CRAFT_SHIFT, VARIANTS_Y = 69, VARIANTS_W = 16, VARIANTS_H = 12;
     /** 加工モードの面のボタン（下の段に3つ: 入れる面・取り出す面・燃料の面。アイコンと面の名前）。 */
     public static final int FACE_X = 32, FACE_Y = 68, FACE_W = 48, FACE_H = 14, FACE_GAP = 2;
     /** 手順の数の上限・レバーの扱いのボタン（種類のボタンの下）。BUTTON_OPTION から +1、-1、+10、-10。 */
@@ -87,6 +96,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
 
     private final BlockPos pos;
     private final Container encoder;
+    private final Container board;
     private final Player player;
     /** 記録のモード（0: 作業台、1: 加工）。 */
     private final net.minecraft.world.inventory.ContainerData mode;
@@ -99,11 +109,22 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     private CompoundTag view;
     private int viewVersion;
 
-    public WorkConsoleMenu(int id, Inventory inventory, BlockPos pos, IItemHandler permit, Container encoder, Container outbox,
+    /** モードごとの、レシピ登録の窓の幅。 */
+    public static int recordWidth(int mode) {
+        return mode == WorkConsoleBlockEntity.MODE_CRAFTING ? CRAFT_W : mode == WorkConsoleBlockEntity.MODE_ASSEMBLY ? BOARD_W : RECORD_W;
+    }
+
+    /** モードごとの、レシピ登録の窓の中身の高さ。 */
+    public static int recordBodyHeight(int mode) {
+        return mode == WorkConsoleBlockEntity.MODE_ASSEMBLY ? BOARD_BODY_H : RECORD_BODY_H;
+    }
+
+    public WorkConsoleMenu(int id, Inventory inventory, BlockPos pos, IItemHandler permit, Container encoder, Container board, Container outbox,
                            IItemHandler routes, net.minecraft.world.inventory.ContainerData mode) {
         super(SinguloMenus.ANDROID_WORK_CONSOLE.get(), id, inventory, pos);
         this.pos = pos;
         this.encoder = encoder;
+        this.board = board;
         this.player = inventory.player;
         this.mode = mode;
         addDataSlots(mode);
@@ -119,7 +140,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
             addSlot(new EncoderSlot(encoder, i, GRID_X + (i % 3) * 18, GRID_Y + (i / 3) * 18, false) {
                 @Override
                 public boolean isActive() {
-                    return super.isActive() && mode() != WorkConsoleBlockEntity.MODE_PROCEDURE;
+                    return super.isActive() && (mode() == WorkConsoleBlockEntity.MODE_CRAFTING || processing());
                 }
             });
         }
@@ -141,7 +162,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
             addSlot(new EncoderSlot(encoder, WorkConsoleBlockEntity.EXTRA + i, EXTRA_X + i * 18, EXTRA_Y, false) {
                 @Override
                 public boolean isActive() {
-                    return super.isActive() && processing();
+                    return super.isActive() && (processing() || assembly() && hasItem());
                 }
             });
         }
@@ -200,6 +221,16 @@ public class WorkConsoleMenu extends BlockEntityMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
         }
+        for (int i = 0; i < AssemblyCards.SIZE; i++) {
+            int square = i < AssemblyCards.CELLS ? io.github.genichimaruo.singulo.recipe.MachineRecipe.assemblySquare(i) : -1;
+            addSlot(new EncoderSlot(board, i, square < 0 ? BOARD_CATALYST_X : BOARD_X + square % 5 * 18,
+                    square < 0 ? BOARD_LOW_Y : BOARD_Y + square / 5 * 18, false) {
+                @Override
+                public boolean isActive() {
+                    return super.isActive() && assembly();
+                }
+            });
+        }
     }
 
     /** 記録のページのスロット。見本と作る物は、取り出しも入れることもできない（見本はクリックで置く）。 */
@@ -238,7 +269,8 @@ public class WorkConsoleMenu extends BlockEntityMenu {
 
     public static WorkConsoleMenu client(int id, Inventory inventory, FriendlyByteBuf buf) {
         return new WorkConsoleMenu(id, inventory, buf.readBlockPos(), new ItemStackHandler(1),
-                new SimpleContainer(WorkConsoleBlockEntity.ENCODER_SLOTS), new SimpleContainer(WorkConsoleBlockEntity.OUTBOX_SLOTS),
+                new SimpleContainer(WorkConsoleBlockEntity.ENCODER_SLOTS), new SimpleContainer(AssemblyCards.SIZE),
+                new SimpleContainer(WorkConsoleBlockEntity.OUTBOX_SLOTS),
                 new ItemStackHandler(PathRule.SLOTS), new net.minecraft.world.inventory.SimpleContainerData(5));
     }
 
@@ -250,6 +282,11 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     /** 記録のモードが加工か。 */
     public boolean processing() {
         return mode() == WorkConsoleBlockEntity.MODE_PROCESSING;
+    }
+
+    /** 記録のモードが精密組立台か。 */
+    public boolean assembly() {
+        return mode() == WorkConsoleBlockEntity.MODE_ASSEMBLY;
     }
 
     /** 手順モードで、次に足す手順の種類。 */
@@ -280,7 +317,17 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     /** 見本の欄（物は減らない。見本、作る物、ほかに出てくる物、手順の物）。 */
     public boolean isGhost(int slotId) {
         return slotId >= SLOT_GRID && slotId <= SLOT_RESULT || slotId >= SLOT_EXTRA && slotId < SLOT_LOC_A || slotId == SLOT_PITEM
-                || slotId == SLOT_FUEL;
+                || slotId == SLOT_FUEL || isBoard(slotId);
+    }
+
+    /** 精密組立台モードの見本の欄（盤の21マスと触媒）。 */
+    public static boolean isBoard(int slotId) {
+        return slotId >= SLOT_BOARD && slotId < BOARD_END;
+    }
+
+    /** レシピ登録の窓の中の欄。 */
+    public static boolean isRecordSlot(int slotId) {
+        return slotId >= SLOT_GRID && slotId < SLOT_OUTBOX || isBoard(slotId);
     }
 
     private static int encoderIndex(int slotId) {
@@ -331,9 +378,23 @@ public class WorkConsoleMenu extends BlockEntityMenu {
     @Override
     public void clicked(int slotId, int button, ClickType type, Player player) {
         boolean grid = slotId >= SLOT_GRID && slotId < SLOT_GRID + WorkConsoleBlockEntity.GRID;
+        if (isBoard(slotId)) {
+            if (assembly() && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE)) {
+                ItemStack sample = getCarried().copyWithCount(1);
+                if (slotId == SLOT_BOARD_CATALYST) {
+                    io.github.genichimaruo.singulo.registry.SinguloComponents.remove(sample, io.github.genichimaruo.singulo.registry.SinguloComponents.USES.get());     // 使いかけでも新品の見本として置く
+                }
+                board.setItem(slotId - SLOT_BOARD, sample);
+                if (!player.level().isClientSide && player.level().getBlockEntity(pos) instanceof WorkConsoleBlockEntity c) {
+                    c.updateResult();
+                }
+                broadcastChanges();
+            }
+            return;
+        }
         if (grid || isGhost(slotId)) {
-            boolean counted = mode() != WorkConsoleBlockEntity.MODE_CRAFTING;
-            if ((grid || counted) && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE)) {
+            boolean counted = processing() || mode() == WorkConsoleBlockEntity.MODE_PROCEDURE;
+            if ((grid && !assembly() || counted) && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE)) {
                 ItemStack carried = getCarried();
                 int count = counted && button == 0 ? carried.getCount() : 1;
                 ItemStack fluid = counted && slotId != SLOT_FUEL ? FluidSamples.fromContainer(carried) : ItemStack.EMPTY;
@@ -418,7 +479,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
         if (id >= BUTTON_ADJUST) {
             int slotId = (id - BUTTON_ADJUST) / 4;
             int kind = (id - BUTTON_ADJUST) % 4;
-            if (isGhost(slotId)) {
+            if (isGhost(slotId) && !isBoard(slotId)) {
                 c.adjustGhost(encoderIndex(slotId), new int[] {1, -1, 10, -10}[kind]);
                 return true;
             }
@@ -452,7 +513,7 @@ public class WorkConsoleMenu extends BlockEntityMenu {
         ItemStack original = stack.copy();
         if (index == SLOT_PERMIT || index == SLOT_CARD || index == SLOT_STOCK || index == SLOT_LOC_A || index == SLOT_LOC_B
                 || index >= SLOT_OUTBOX && index < OWN) {     // 納品箱・経路の欄から持ち物へ
-            if (!moveItemStackTo(stack, OWN, slots.size(), true)) {
+            if (!moveItemStackTo(stack, OWN, SLOT_BOARD, true)) {
                 return ItemStack.EMPTY;
             }
         } else if (index >= OWN) {

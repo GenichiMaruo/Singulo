@@ -309,10 +309,35 @@ public final class ReactorGameTests {
                 e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
         clearAmbient.run();
         helper.onEachTick(clearAmbient);
+        var data = r.syncData();
+        int eta = PenroseReactorBlockEntity.D_HARVEST_FEED_SECS;
         long[] ignitionTick = {-1};
+        // 既定値では質量476以下になるまで3245 tick、その後43 tickで最初の1個。表示と実際の消費を照合する。
+        helper.onEachTick(() -> {
+            long elapsed = ignitionTick[0] < 0 ? -1 : helper.getTick() - ignitionTick[0];
+            if (elapsed == 3287) {
+                helper.assertTrue(!r.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL).isEmpty(), "予測より早く燃料を消費した");
+                helper.assertTrue(data.getInt(eta) == 1, "投入直前の端数を含めた予測が違う");
+            } else if (elapsed == 3288) {
+                helper.assertTrue(r.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL).isEmpty(), "予測時刻に投入されない");
+                helper.assertTrue(data.getInt(eta) == 0, "燃料切れで投入予測が残る");
+            }
+        });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(r.isFormed(), "炉の形成待ち"))
-                .thenExecute(() -> { clearAmbient.run(); r.forceCore(PenroseReactorBlockEntity.START_MASS, 0); ignitionTick[0] = helper.getTick(); })
+                .thenExecute(() -> {
+                    clearAmbient.run();
+                    r.forceCore(PenroseReactorBlockEntity.START_MASS, 0);
+                    ignitionTick[0] = helper.getTick();
+                    r.toggleHarvestMode();
+                    helper.assertTrue(data.getInt(eta) == 0, "燃料なしで投入時刻を表示している");
+                    r.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL, new ItemStack(item("mass_pellet")));
+                    helper.assertTrue(!r.report().details().isEmpty(), "回収運転の投入待ちの理由がない");
+                    r.setFeedInterval(1200);
+                    helper.assertTrue(data.getInt(eta) == 223, "手動投入間隔が予測に反映されない");
+                    r.setFeedInterval(0);
+                    helper.assertTrue(data.getInt(eta) == 165, "点火直後の投入予測が違う: " + data.getInt(eta));
+                })
                 .thenWaitUntil(() -> {
                     helper.assertTrue(r.mass() <= PenroseReactorBlockEntity.START_MASS + 1e-6,
                             "無給餌の試験へ外部の質量が混入した: " + r.mass());
@@ -369,6 +394,7 @@ public final class ReactorGameTests {
         r.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL, new ItemStack(item("mass_pellet"), 64));
         helper.runAtTickTime(3, () -> {
             r.forceCore(470, 0);
+            helper.assertTrue(r.syncData().getInt(PenroseReactorBlockEntity.D_HARVEST_FEED_SECS) == 0, "発電運転で回収待ちを表示している");
             r.toggleHarvestMode();
         });
         helper.runAtTickTime(150, () -> {

@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -349,6 +351,115 @@ public final class SinguloGameTests {
             int energy = gen.energy().getEnergyStored();
             helper.assertTrue(energy >= 55 * 40 && energy <= 56 * 60, "発電量が設計値から外れている: " + energy);
             helper.assertBlockPresent(Blocks.BLUE_ICE, MACHINE.east());
+            helper.succeed();
+        });
+    }
+
+    private static ThermoelectricGeneratorBlockEntity waterGenerator(GameTestHelper helper) {
+        helper.setBlock(MACHINE, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());
+        BlockPos source = MACHINE.east();
+        helper.setBlock(source.below(), Blocks.STONE);
+        helper.setBlock(source.east(), Blocks.STONE);
+        helper.setBlock(source.north(), Blocks.STONE);
+        helper.setBlock(source.south(), Blocks.STONE);
+        helper.setBlock(source, Blocks.WATER);
+        return io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, MACHINE);
+    }
+
+    @GameTest(setupTicks = 20, template = EMPTY, timeoutTicks = 470)
+    public static void thermoelectricCampfireWaterStaysStable(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        var gen = waterGenerator(helper);
+        helper.setBlock(MACHINE.west(), Blocks.CAMPFIRE);
+        var data = gen.syncData();
+        // 制御なしでは 120000 / (800 - 293 - 200) ≈ 391 tick で蒸発する。
+        helper.runAtTickTime(430, () -> {
+            helper.assertBlockPresent(Blocks.WATER, MACHINE.east());
+            int energy = gen.energy().getEnergyStored();
+            helper.assertTrue(energy >= 20 * 410 && energy <= 20 * 431, "水源で 20 FE/t を維持できない: " + energy);
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELTING) == 0
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS) == 0
+                            && gen.report().state() == MachineReport.State.RUN, "安定運転の表示が誤っている");
+            helper.setBlock(MACHINE.west(), Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
+        });
+        helper.runAtTickTime(450, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_RATE_X100) == 0
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 0, "消した焚き火が発電している");
+            helper.succeed();
+        });
+    }
+
+    /** 隣の焼成炉は稼働前に予告。銅導線を挟めば水源を保てる。 */
+    @GameTest(setupTicks = 20, template = EMPTY, timeoutTicks = 110)
+    public static void thermoelectricWarnsBeforeKilnHeatsWater(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        var gen = waterGenerator(helper);
+        var data = gen.syncData();
+        helper.setBlock(MACHINE.west(), Blocks.CAMPFIRE);
+        BlockPos adjacent = MACHINE.south();
+        helper.setBlock(adjacent, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+        helper.runAtTickTime(30, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELTING) == 0
+                            && gen.report().state() == MachineReport.State.WARN, "焼成炉の稼働前に水源の危険を予告しない");
+            MachineBlockEntity kiln = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, adjacent);
+            kiln.energy().setEnergy(MachineType.ENERGY_CAPACITY);
+            kiln.items().setStackInSlot(0, new ItemStack(item("steel_blend")));
+        });
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 1
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_HOT) == 900
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS) > 0,
+                    "焼成炉の熱で蒸発する水源の残り時間が出ない");
+            helper.setBlock(adjacent, SinguloBlocks.COPPER_WIRE.get());
+            helper.setBlock(adjacent.south(), SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+            MachineBlockEntity kiln = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, adjacent.south());
+            kiln.items().setStackInSlot(0, new ItemStack(item("steel_blend")));
+        });
+        helper.runAtTickTime(90, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_KILN_RISK) == 0
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_RATE_X100) == 2000
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1
+                            && gen.report().state() == MachineReport.State.RUN, "銅導線を挟んでも安定運転に戻らない");
+            helper.assertBlockPresent(Blocks.WATER, MACHINE.east());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = EMPTY, timeoutTicks = 320)
+    public static void thermoelectricWaterHeatSelectionAndCountdown(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
+        var gen = waterGenerator(helper);
+        helper.setBlock(MACHINE.west(), Blocks.SOUL_CAMPFIRE);
+        var data = gen.syncData();
+        helper.runAtTickTime(30, () -> {
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_RATE_X100) == 2000
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 1, "魂の焚き火と水源で安定しない");
+            gen.energy().setEnergy(gen.energy().getMaxEnergyStored());
+            helper.setBlock(MACHINE.above(), Blocks.MAGMA_BLOCK);
+        });
+        helper.runAtTickTime(60, () -> {
+            // 1000 K のマグマが優先され、70.7 FE/t。満充電でも 120000 / (707 - 200) ≈ 237 tick で蒸発する。
+            int seconds = data.getInt(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS);
+            helper.assertTrue(data.getInt(ThermoelectricGeneratorBlockEntity.D_RATE_X100) == 7070
+                            && data.getInt(ThermoelectricGeneratorBlockEntity.D_REGULATED) == 0
+                            && seconds >= 10 && seconds <= 12 && gen.report().state() == MachineReport.State.WARN,
+                    "強い熱源への切り替え後の出力か残り時間が誤っている: " + seconds);
+        });
+        helper.runAtTickTime(150, () -> {
+            int seconds = data.getInt(ThermoelectricGeneratorBlockEntity.D_MELT_SECONDS);
+            helper.assertTrue(seconds >= 6 && seconds <= 7, "水源の残り時間が減っていない: " + seconds);
+            var registries = helper.getLevel().registryAccess();
+            var saved = gen.saveWithoutMetadata();
+            helper.setBlock(MACHINE, Blocks.STONE);
+            helper.setBlock(MACHINE, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());
+            ThermoelectricGeneratorBlockEntity restored = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, MACHINE);
+            restored.load(saved);
+        });
+        helper.runAtTickTime(300, () -> {
+            helper.assertBlockPresent(Blocks.AIR, MACHINE.east());
             helper.succeed();
         });
     }

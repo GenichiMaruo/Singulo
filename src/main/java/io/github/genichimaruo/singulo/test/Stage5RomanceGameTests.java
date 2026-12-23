@@ -10,7 +10,6 @@ import io.github.genichimaruo.singulo.machine.CatalystDeviceBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.machine.TimeFields;
 import io.github.genichimaruo.singulo.machine.TiplerCylinderBlockEntity;
-import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -45,7 +44,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class Stage5RomanceGameTests {
     private static final String EMPTY = "empty";
-    private static final String TALL = "tall";
     private static final String HUGE = "huge";
 
     private Stage5RomanceGameTests() {}

@@ -216,6 +216,13 @@ class DistributionTests(unittest.TestCase):
         self.write_jar()
         return source
 
+    def test_release_candidates_use_the_standard_distribution_rules(self):
+        self.assertEqual(release.version_tuple('1.0.0-rc1'), (1, 0, 0))
+        self.assertEqual(release.version_tuple('0.30.1'), (0, 30, 1))
+        for bad in ('1.0', '1.0.0-rc0', '1.0.0-beta', '1.0.0-rc1-test'):
+            with self.subTest(version=bad), self.assertRaisesRegex(RuntimeError, 'Unsupported release version'):
+                release.version_tuple(bad)
+
     def test_current_release_counts_match_exact_inventory(self):
         from collections import Counter
         import verified_release

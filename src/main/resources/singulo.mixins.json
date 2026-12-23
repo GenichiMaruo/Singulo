@@ -34,6 +34,8 @@
   "client": [
     "LegacyStockCountMixin",
     "GameRendererAccessor",
+    "CameraTerrainLevelMixin",
+    "CameraTerrainLightMixin",
     "SoundproofPanelMixin",
     "AndroidWeaponTerrainMixin",
     "LegacyTerrainShaderAlphaMixin",

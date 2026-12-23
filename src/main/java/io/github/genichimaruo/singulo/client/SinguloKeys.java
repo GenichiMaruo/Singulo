@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.genichimaruo.singulo.item.GravityGauntletItem;
+import io.github.genichimaruo.singulo.item.HandbookItem;
 import io.github.genichimaruo.singulo.network.ToggleAreaPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -16,7 +17,7 @@ public final class SinguloKeys {
     public static final KeyMapping TOGGLE_AREA = new KeyMapping("key.singulo.toggle_area", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G, "key.categories.singulo");
     /** カーソルを合わせた物（画面の外では手に持った物）の、ハンドブックのページを開く。 */
-    public static final KeyMapping HANDBOOK = new KeyMapping("key.singulo.handbook_lookup", InputConstants.Type.KEYSYM,
+    public static final KeyMapping HANDBOOK = new KeyMapping(HandbookItem.LOOKUP_KEY, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_H, "key.categories.singulo");
     /** 掛けている測量メガネの診断の表示を次へ（0.26.0）。 */
     public static final KeyMapping SURVEY_MODE = new KeyMapping("key.singulo.survey_mode", InputConstants.Type.KEYSYM,

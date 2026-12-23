@@ -61,7 +61,7 @@ public final class RayleighLighting {
             for (long packed : changed) {
                 // Flywheel's cached instances listen to light changes independently of terrain rebuilds.
                 if (relightInstances) mc.level.getChunkSource().onLightUpdate(LightLayer.SKY, SectionPos.of(packed));
-                mc.levelRenderer.setSectionDirtyWithNeighbors(SectionPos.x(packed), SectionPos.y(packed), SectionPos.z(packed));
+                mc.level.setSectionDirtyWithNeighbors(SectionPos.x(packed), SectionPos.y(packed), SectionPos.z(packed));
             }
         } finally {
             schedulingLightUpdates = false;

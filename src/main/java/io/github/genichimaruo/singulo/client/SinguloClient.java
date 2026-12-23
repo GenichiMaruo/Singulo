@@ -41,6 +41,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloClient::addWingLayers);
         modBus.addListener(GravitationalLensing::registerShaders);
         modBus.addListener(CameraAtlas::registerShaders);
+        modBus.addListener(CameraFeeds::modelsChanged);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
@@ -69,6 +70,8 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(SinguloClient::onTooltip);
         MinecraftForge.EVENT_BUS.addListener(SinguloClient::sizeTooltip);
         MinecraftForge.EVENT_BUS.addListener(CameraFeeds::beforeFrame);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Load event) -> CameraFeeds.chunkChanged(event));
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Unload event) -> CameraFeeds.chunkChanged(event));
         MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGH, GlowDepth::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
@@ -92,12 +95,11 @@ public final class SinguloClient {
                 net.minecraftforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
         MinecraftForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         MinecraftForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
-        MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
-        MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
-        MinecraftForge.EVENT_BUS.addListener(ArsenalNotice::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(ClientGalaxies::onClientTick);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
             ClientGalaxies.set(java.util.List.of(), java.util.List.of(), false);
             ClientRecords.set(java.util.List.of());
+            ClientSecretRecipes.set(java.util.List.of());
             clearWorldState();
         });
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.LevelEvent.Unload e) -> {
@@ -232,6 +234,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.SPARK_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SPARK));
         event.registerEntityRenderer(SinguloEntities.SHIFT_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SHIFT));
         event.registerEntityRenderer(SinguloEntities.MEDIC_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.MEDIC));
+        event.registerEntityRenderer(SinguloEntities.SCYTHE_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SCYTHE));
         event.registerEntityRenderer(SinguloEntities.ANDROID_CRESCENT.get(), AndroidCrescentRenderer::new);
         event.registerEntityRenderer(SinguloEntities.ANDROID_LASER.get(), AndroidLaserRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_WARDEN.get(), HorizonWardenRenderer::new);
@@ -352,6 +355,7 @@ public final class SinguloClient {
         event.registerLayerDefinition(AndroidModel.SPARK_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SPARK));
         event.registerLayerDefinition(AndroidModel.SHIFT_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SHIFT));
         event.registerLayerDefinition(AndroidModel.MEDIC_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.MEDIC));
+        event.registerLayerDefinition(AndroidModel.SCYTHE_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SCYTHE));
         event.registerLayerDefinition(HorizonWardenRenderer.LAYER, HorizonWardenRenderer::createLayer);
     }
 

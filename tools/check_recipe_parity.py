@@ -11,7 +11,7 @@ if overlap:
     raise SystemExit(f'0.26.0 recipe additions overlap the 0.25.0 baseline: {sorted(overlap)}')
 expected = {**base['recipes'], **addition['recipes']}
 sources = [base["source"], addition["source"]]
-for version in ("0.27.0", "0.28.0", "0.29.0", "0.30.0"):
+for version in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "1.0.0-rc1"):
     current = json.loads((ROOT / f'docs/{version}/recipe-parity-1.20.1.json').read_text(encoding="utf8"))
     for removed in current['removed']:
         if removed not in expected:

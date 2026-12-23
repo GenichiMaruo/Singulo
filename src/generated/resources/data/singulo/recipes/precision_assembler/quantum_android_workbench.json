@@ -3,7 +3,7 @@
   "station": "precision_assembler",
   "stage": 4,
   "time": 240,
-  "energy": 100,
+  "energy": 20000,
   "ingredients": [
     {
       "ingredient": {

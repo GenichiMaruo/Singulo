@@ -34,7 +34,7 @@ final class CameraAtlas implements AutoCloseable {
     }
 
     static boolean available() {
-        return shader != null && !GravitationalLensing.shaderPackInUse();
+        return shader != null;
     }
 
     /** 同じ解像度のカメラで描画先を共有し、撮影中だけ映像テクスチャを接続する。 */

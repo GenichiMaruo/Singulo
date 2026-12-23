@@ -1,31 +1,49 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.genesis.GalaxyBirths;
 import java.util.List;
-import net.minecraft.Util;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FogType;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * 夜空の銀河（サーバーの GenesisGalaxies から受け取る）。種と同じ並びで性質（GalaxyTraits）を持つ。
  * 新しく生まれた銀河は、しばらくかけて現れる。
  */
 public final class ClientGalaxies {
-    private static List<Long> seeds = List.of();
+    private static final GalaxyBirths BIRTHS = new GalaxyBirths();
     private static List<Integer> traits = List.of();
-    private static long freshSeed;
-    private static long freshSince = Long.MIN_VALUE;
 
     private ClientGalaxies() {}
 
     public static void set(List<Long> newSeeds, List<Integer> newTraits, boolean fresh) {
-        seeds = List.copyOf(newSeeds);
+        BIRTHS.sync(newSeeds, fresh);
         traits = List.copyOf(newTraits);
-        if (fresh && !seeds.isEmpty()) {
-            freshSeed = seeds.get(seeds.size() - 1);
-            freshSince = Util.getMillis();
-        }
+    }
+
+    /** 空が霧や状態異常で見えない間は、描画も誕生時計も止める。 */
+    static boolean clearView(Camera camera) {
+        return camera.getFluidInCamera() == FogType.NONE
+                && !(camera.getEntity() instanceof LivingEntity viewer
+                && (viewer.hasEffect(MobEffects.BLINDNESS) || viewer.hasEffect(MobEffects.DARKNESS)));
+    }
+
+    static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !BIRTHS.pending()) return;
+        Minecraft mc = Minecraft.getInstance();
+        var level = mc.level;
+        boolean visible = level != null && level.dimension() == Level.OVERWORLD && !mc.isPaused() && mc.screen == null
+                && level.getStarBrightness(1) >= 0.1F && level.getRainLevel(1) == 0
+                && clearView(mc.gameRenderer.getMainCamera());
+        BIRTHS.tick(visible, visible ? level.getTimeOfDay(1) : 0);
     }
 
     static List<Long> seeds() {
-        return seeds;
+        return BIRTHS.seeds();
     }
 
     /** i 番目の銀河の性質（届いていなければ 0）。 */
@@ -33,21 +51,22 @@ public final class ClientGalaxies {
         return i < traits.size() ? traits.get(i) : 0;
     }
 
-    /** 現れ具合（0〜1）。新しい銀河は約10秒かけて現れる。 */
+    /** 現れ具合（0〜1）。夜空が見える時間だけで30秒。 */
     static float appear(long seed) {
-        if (seed != freshSeed || freshSince == Long.MIN_VALUE) {
-            return 1;
-        }
-        return Math.min(1, (Util.getMillis() - freshSince) / 10_000F);
+        return appear(seed, 1);
+    }
+
+    static float appear(long seed, float partialTick) {
+        return BIRTHS.progress(seed, partialTick);
     }
 
     /** いちばん新しい銀河（なければ 0）。 */
     static long latest() {
-        return seeds.isEmpty() ? 0 : seeds.get(seeds.size() - 1);
+        return seeds().isEmpty() ? 0 : seeds().get(seeds().size() - 1);
     }
 
     /** いちばん新しい銀河の性質（なければ 0）。 */
     static int latestTraits() {
-        return seeds.isEmpty() ? 0 : traits(seeds.size() - 1);
+        return seeds().isEmpty() ? 0 : traits(seeds().size() - 1);
     }
 }

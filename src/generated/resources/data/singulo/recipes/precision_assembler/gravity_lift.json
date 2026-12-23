@@ -1,0 +1,56 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 160,
+  "energy": 2000,
+  "ingredients": [
+    {
+      "ingredient": {
+        "tag": "forge:glass/colorless"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:zero_gravity_block"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "forge:ender_pearls"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "tag": "forge:plates/steel"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_circuit"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ABA ",
+    " CDC ",
+    " EFE ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:gravity_lift",
+    "count": 1
+  }
+}

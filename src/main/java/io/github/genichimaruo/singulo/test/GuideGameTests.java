@@ -132,6 +132,51 @@ public final class GuideGameTests {
         }
     }
 
+    /** 隠しレシピは、鍵になる素材を手に入れたときに JEI へ出せる。ほかの素材だけでは出さない。鍵はレシピの素材に含まれる。 */
+    @GameTest(setupTicks = 20, template = EMPTY)
+    public static void secretRecipesAreRevealedByTheirKeyIngredient(GameTestHelper helper) {
+        ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
+        try {
+            for (var secret : java.util.Map.of("android_memory_scythe", "archivist_halo").entrySet()) {
+                String result = secret.getKey();
+                helper.assertTrue(io.github.genichimaruo.singulo.recipe.SecretRecipes.RESULTS.contains(result), "隠しレシピではない: " + result);
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(result));
+                var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(secret.getValue()));
+                var recipe = helper.getLevel().getRecipeManager()
+                        .getAllRecipesFor(io.github.genichimaruo.singulo.registry.SinguloRecipes.MACHINE.get()).stream()
+                        .filter(r -> r.result().is(item)).findFirst().orElseThrow();
+                var materials = new java.util.ArrayList<>(recipe.ingredients().stream()
+                        .map(input -> input.ingredient().getItems()[0].copyWithCount(1)).toList());
+                helper.assertTrue(materials.removeIf(stack -> stack.is(key)), "鍵の素材がレシピにない: " + result);
+                materials.add(new ItemStack(key));             // 鍵を最後に渡す
+                for (var material : materials) {
+                    helper.assertFalse(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result),
+                            "鍵の素材より前にレシピを見せた: " + result);
+                    obtain(player, material);
+                }
+                helper.assertTrue(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result),
+                        "鍵の素材を手に入れてもレシピを見せない: " + result);
+                // 鍵だけでも見せる（ほかの素材の入手は問わない）
+                var record = player.server.getAdvancements().getAdvancement(Singulo.id("secret_recipe/" + result));
+                for (String criterion : record.getCriteria().keySet()) player.getAdvancements().revoke(record, criterion);
+                helper.assertFalse(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result), "記録を消せていない");
+                obtain(player, new ItemStack(key));
+                helper.assertTrue(io.github.genichimaruo.singulo.recipe.SecretRecipes.revealed(player).contains(result),
+                        "鍵の素材だけではレシピを見せない: " + result);
+            }
+            helper.succeed();
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
+
+    private static void obtain(ServerPlayer player, ItemStack material) {
+        var inventory = player.getInventory();
+        inventory.setItem(0, material);
+        net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, material);
+        inventory.removeItemNoUpdate(0);
+    }
+
     /** ログアウト中の注文完了を保存し、再起動後のログインで本人だけへ通知する。 */
     @GameTest(template = EMPTY)
     public static void offlineMilestonesSurviveSaveAndAreDeliveredOnce(GameTestHelper helper) {
