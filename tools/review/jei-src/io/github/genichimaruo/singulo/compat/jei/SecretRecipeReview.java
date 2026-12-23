@@ -24,8 +24,8 @@ final class SecretRecipeReview {
             server.execute(() -> {
                 var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 player.getInventory().clearContent();
-                var found = server.getAdvancements().get(Singulo.id("secret_recipe/android_memory_scythe"));
-                for (String key : found.value().criteria().keySet()) player.getAdvancements().revoke(found, key);
+                var found = server.getAdvancements().getAdvancement(Singulo.id("secret_recipe/android_memory_scythe"));
+                for (String key : found.getCriteria().keySet()) player.getAdvancements().revoke(found, key);
             });
             cleared = true;
             wait = 20;

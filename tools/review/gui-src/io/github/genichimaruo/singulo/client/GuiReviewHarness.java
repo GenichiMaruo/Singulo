@@ -361,7 +361,7 @@ public final class GuiReviewHarness {
                 verifyHandbookText(mc, "stage1.supplies");
                 int x = (int) field(mc.screen, "left") + (int) field(mc.screen, "listWidth") + 18;
                 int y = (int) field(mc.screen, "top") + (int) field(mc.screen, "bookHeight") - 12;
-                mc.screen.mouseScrolled(x, y - 30, 0, -1);
+                mc.screen.mouseScrolled(x, y - 30, -1);
                 mc.screen.mouseClicked(x, y, 0);
                 if ((boolean) field(mc.screen, "details") || (int) field(mc.screen, "scroll") != 0) {
                     throw new IllegalStateException("Handbook overview did not reopen at the top");
