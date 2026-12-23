@@ -155,13 +155,14 @@ public final class AndroidGuardGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 360)
+    // 隣のテストの後片付けが、よける相手を消すことがあるので、1つずつ走らせる
+    @GameTest(template = EMPTY, batch = "guard_detour_1", timeoutTicks = 360)
     public static void returningGuardWalksAroundStationaryAlly(GameTestHelper helper) {
         walksAroundAlly(helper, 2);
     }
 
     /** 歩き出した所のすぐ先に仲間がいても、引いたばかりの経路のまま仲間の中を通り抜けない。 */
-    @GameTest(template = EMPTY, timeoutTicks = 360)
+    @GameTest(template = EMPTY, batch = "guard_detour_2", timeoutTicks = 360)
     public static void returningGuardWalksAroundAllyRightInFront(GameTestHelper helper) {
         walksAroundAlly(helper, 1.5);
     }
