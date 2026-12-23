@@ -30,7 +30,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
     @Override
     public void onInitialize() {
         for (String id : new String[]{"quantum_computing_module",
-                "holo_projector", "zero_gravity_block"}) {
+                "holo_projector"}) {
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
                     new SinguloItem(new Item.Properties(), 3, false));
         }
@@ -294,6 +294,9 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
         }).thenWaitUntil(() -> assertOutput(h, board, "zero_gravity_block", 4)).thenExecute(() -> {
             checkSpent(h, board, paid[7], 100);
             var gravityBlocks = board.inventory().removeItem(board.outputSlot(), 4);
+            h.assertTrue(gravityBlocks.getItem() instanceof net.minecraft.world.item.BlockItem placement
+                            && placement.getBlock() instanceof io.github.genichimaruo.singulo.gravity.GravityPanelBlock,
+                    "Zero-gravity board output is not a real placeable panel");
             coilAndLift[1] = craft(h, "gravity_lift", 1, glass, gravityBlocks.split(1), glass,
                     coilAndLift[0].split(1), pearl, coilAndLift[0].split(1), steel, circuit, steel);
             h.assertTrue(gravityBlocks.getCount() == 3 && coilAndLift[0].isEmpty() && panels.getCount() == 4,
@@ -389,6 +392,77 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                             && station.saveWithoutMetadata(level.registryAccess()).getUUID("owner").equals(owner.getUUID()),
                     "Placed board output did not create a station claimed by its placer");
         }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 175)
+    public void stageThreeReceiverPowersOriginalZeroGravityField(GameTestHelper h) {
+        var boardPos = new BlockPos(2, 2, 1);
+        h.setBlock(boardPos, SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine board = h.getBlockEntity(boardPos);
+        var receiverRecipe = recipe(h, "gravity_panel_receiver");
+        h.assertTrue(receiverRecipe.stage() == 3 && receiverRecipe.time() == 120
+                && receiverRecipe.energy() == 100, "Original receiver board cost changed");
+        arrange(board, receiverRecipe, ch -> switch (ch) {
+            case 'A' -> item("basic_frame");
+            case 'B' -> item("superconducting_coil");
+            case 'C' -> item("basic_circuit");
+            case 'D' -> item("steel_plate");
+            default -> throw new IllegalArgumentException();
+        });
+        var receiverAt = new BlockPos(3, 2, 4);
+        var panelAt = receiverAt.east();
+        var secondAt = panelAt.east();
+        var zero = BuiltInRegistries.BLOCK.get(SinguloFabric.id("zero_gravity_block"));
+        var receiver = BuiltInRegistries.BLOCK.get(SinguloFabric.id("gravity_panel_receiver"));
+        var powered = io.github.genichimaruo.singulo.gravity.GravityPanelBlock.POWERED;
+        var level = h.getLevel();
+        var pos = h.absolutePos(panelAt);
+        var above = net.minecraft.world.phys.Vec3.atBottomCenterOf(pos.above());
+        int[] paid = {0};
+        boolean[] supply = {true};
+        h.onEachTick(() -> {
+            if (paid[0] < 120 && board.energy().getAmount() == 0) {
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(board.energy().insert(100, tx) == 100, "Board rejected exact work energy");
+                    tx.commit();
+                    paid[0]++;
+                }
+            }
+            if (supply[0] && h.getBlockState(receiverAt).is(receiver)) {
+                var port = team.reborn.energy.api.EnergyStorage.SIDED.find(level, h.absolutePos(receiverAt), Direction.NORTH);
+                try (var tx = Transaction.openOuter()) {
+                    port.insert(30, tx);
+                    tx.commit();
+                }
+            }
+        });
+        var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, panelAt.above());
+        pig.setNoAi(true);
+        h.startSequence().thenWaitUntil(() -> assertOutput(h, board, "gravity_panel_receiver", 1))
+                .thenExecute(() -> {
+                    checkSpent(h, board, paid[0], 120);
+                    var built = board.inventory().removeItem(board.outputSlot(), 1);
+                    h.assertTrue(built.getItem() instanceof net.minecraft.world.item.BlockItem placement
+                            && placement.getBlock() == receiver, "Board output is not the ordinary receiver");
+                    h.setBlock(receiverAt, receiver);
+                    h.setBlock(panelAt, zero);
+                    h.setBlock(secondAt, zero);
+                    pig.setPos(above.x, above.y, above.z);
+                    pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                }).thenWaitUntil(() -> {
+                    h.assertTrue(h.getBlockState(panelAt).getValue(powered)
+                                    && !h.getBlockState(secondAt).getValue(powered),
+                            "Thirty FE must fund exactly the nearest complete panel");
+                    h.assertTrue(io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig),
+                            "Living tick did not apply the original gravity modifier");
+                    h.assertTrue(io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level, above.x, above.y + 4.99, above.z)
+                                    && !io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level, above.x, above.y + 5, above.z),
+                            "Field height is not the original default of five blocks");
+                }).thenExecute(() -> supply[0] = false).thenWaitUntil(() -> {
+                    h.assertTrue(!h.getBlockState(panelAt).getValue(powered)
+                                    && !io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig),
+                            "Unpaid panel kept the field or the entity modifier");
+                }).thenSucceed();
     }
 
     private static ItemStack craft(GameTestHelper h, String id, int count, ItemStack... slots) {

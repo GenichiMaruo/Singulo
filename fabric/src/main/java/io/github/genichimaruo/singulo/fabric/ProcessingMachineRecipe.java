@@ -215,6 +215,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                         || EntanglementSynthesizer.matches(result, "construction_scanner", 1)
                         || EntanglementSynthesizer.matches(result, "construction_station", 1))
                     || time == 100 && EntanglementSynthesizer.matches(result, "zero_gravity_block", 4)
+                    || time == 120 && EntanglementSynthesizer.matches(result, "gravity_panel_receiver", 1)
                     || time == 160 && EntanglementSynthesizer.matches(result, "blueprint_table", 1)
                     || time == 280 && EntanglementSynthesizer.matches(result, "open_pit_station", 1));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null

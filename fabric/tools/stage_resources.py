@@ -20,7 +20,8 @@ pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_du
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall", "white_glass_panel", "white_star_glass_panel")
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
-blocks = (*white_panels, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
+blocks = (*gravity_blocks, *white_panels, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -89,7 +90,7 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    if name in (*white_panels, *FACILITY_BLOCKS):
+    if name in (*white_panels, *FACILITY_BLOCKS, *gravity_blocks):
         copy(path)
     else:
         write(path, state)
@@ -251,7 +252,7 @@ for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell)}
+ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell, *gravity_blocks)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
@@ -294,6 +295,8 @@ copy(data / "tags/item/muon_catalysts.json")
 copy(data / "loot_table/blocks/laser_cooler.json")
 copy(data / "loot_table/blocks/android_station.json")
 copy(data / "recipe/precision_assembler/android_station.json")
+for name in gravity_blocks:
+    copy(data / "recipe/precision_assembler" / f"{name}.json")
 for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",
              "models/item/android_station.json", "models/block/boost_overlay.json",
              "textures/block/android_station_front.png", "textures/block/android_station_front_on.png",

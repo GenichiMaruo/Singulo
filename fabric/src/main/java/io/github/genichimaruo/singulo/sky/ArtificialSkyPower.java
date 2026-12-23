@@ -15,7 +15,7 @@ final class ArtificialSkyPower {
     static final long FE_PER_PANEL = 20;
     static final int MAX_NODES = 1 << 20;
 
-    enum Kind { RECEIVER, PANEL, CABLE, NONE }
+    enum Kind { RECEIVER, PANEL, ZERO, CABLE, NONE }
 
     interface Area {
         /** Null means unavailable; never load or force a chunk during discovery. */
@@ -42,7 +42,7 @@ final class ArtificialSkyPower {
         visited.add(receiver.immutable());
         while (!queue.isEmpty()) {
             var from = queue.remove();
-            if (from.kind() == Kind.PANEL) panels.add(from.pos());
+            if (from.kind() == Kind.PANEL || from.kind() == Kind.ZERO) panels.add(from.pos());
             for (var side : Direction.values()) {
                 var next = from.pos().relative(side);
                 if (!add(area, queue, visited, next, false, side, maxNodes)) return new Discovery(List.of(), false);
@@ -64,7 +64,7 @@ final class ArtificialSkyPower {
         Kind kind = area.kind(state);
         // This slice cannot safely arbitrate more than one receiver.
         if (!corner && kind == Kind.RECEIVER) return false;
-        if (kind != Kind.PANEL && kind != Kind.CABLE) return true;
+        if (kind != Kind.PANEL && kind != Kind.ZERO && kind != Kind.CABLE) return true;
         if (corner && (kind != Kind.PANEL || state.getValue(BlockStateProperties.FACING) != side.getOpposite())) return true;
         if (visited.size() >= maxNodes) return false;
         visited.add(pos);
@@ -72,12 +72,31 @@ final class ArtificialSkyPower {
         return true;
     }
 
-    /** Apply one receiver tick with a fixed FE receipt. No carried energy or freely restored lit state. */
+    static long cost(Area area, BlockPos pos) {
+        BlockState state = area.loaded(pos);
+        if (state == null) return Long.MAX_VALUE;
+        return switch (area.kind(state)) {
+            case PANEL -> FE_PER_PANEL;
+            case ZERO -> io.github.genichimaruo.singulo.gravity.ZeroGravity.BASE_COST;
+            default -> Long.MAX_VALUE;
+        };
+    }
+
+    /** Pay only whole panels. A detached panel may not spend the retained ingress. */
     static long tick(Area area, Discovery now, List<BlockPos> previous, long available) {
-        int affordable = now.complete() ? (int) Math.min(now.panels().size(), Math.max(0, available) / FE_PER_PANEL) : 0;
-        var paid = new HashSet<BlockPos>(now.panels().subList(0, affordable));
+        var paid = new HashSet<BlockPos>();
+        long spent = 0;
+        if (now.complete()) {
+            for (BlockPos pos : now.panels()) {
+                long price = cost(area, pos);
+                if (price <= available - spent) {
+                    spent += price;
+                    paid.add(pos);
+                }
+            }
+        }
         for (BlockPos pos : previous) if (!paid.contains(pos)) area.powered(pos, false);
-        for (BlockPos pos : now.panels()) area.powered(pos, paid.contains(pos));
-        return FE_PER_PANEL * affordable;
+        for (BlockPos pos : now.panels()) if (paid.contains(pos)) area.powered(pos, true);
+        return spent;
     }
 }
