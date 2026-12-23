@@ -157,6 +157,17 @@ public final class AndroidGuardGameTests {
 
     @GameTest(template = EMPTY, timeoutTicks = 360)
     public static void returningGuardWalksAroundStationaryAlly(GameTestHelper helper) {
+        walksAroundAlly(helper, 2);
+    }
+
+    /** 歩き出した所のすぐ先に仲間がいても、引いたばかりの経路のまま仲間の中を通り抜けない。 */
+    @GameTest(template = EMPTY, timeoutTicks = 360)
+    public static void returningGuardWalksAroundAllyRightInFront(GameTestHelper helper) {
+        walksAroundAlly(helper, 1.5);
+    }
+
+    /** 止まった仲間から distance ブロック離れた所から歩き出す。 */
+    private static void walksAroundAlly(GameTestHelper helper, double distance) {
         floor(helper);
         station(helper, 1);
         Vec3 dock = Vec3.atBottomCenterOf(helper.absolutePos(STATION).above());
@@ -172,7 +183,8 @@ public final class AndroidGuardGameTests {
         });
         helper.runAtTickTime(RuinAndroid.PRINT_TICKS + 30, () -> {
             RuinAndroid guard = androids(helper).get(0);
-            guard.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(4))));
+            Vec3 away = Vec3.atBottomCenterOf(helper.absolutePos(STATION.east(3))).subtract(middle);
+            guard.moveTo(middle.add(away.scale(distance)));
             walker[0] = guard;
             helper.succeedWhen(() -> {
                 helper.assertTrue(detoured[0] && guard.position().distanceToSqr(dock) < 0.1,

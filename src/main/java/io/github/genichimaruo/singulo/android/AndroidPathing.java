@@ -40,10 +40,11 @@ final class AndroidPathing {
                     && y >= peerCell.getY() && y < peerCell.getY() + 2;
         }
 
-        boolean yieldTo(RuinAndroid peer) {
-            if (isDone() || level.getGameTime() - lastPeerRepath <= 20) return false;
+        void yieldTo(RuinAndroid peer) {
+            if (isDone() || level.getGameTime() - lastPeerRepath <= 20) return;
             BlockPos occupied = peer.blockPosition();
-            for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
+            // 引いたばかりの経路は今いるマスから始まるので、2マス先まで見るには3つ要る
+            for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 3); i++) {
                 if (!path.getNodePos(i).equals(occupied)) continue;
                 net.minecraft.world.level.pathfinder.Path original = path;
                 peerCell = occupied;
@@ -55,9 +56,8 @@ final class AndroidPathing {
                     peerCell = null;
                 }
                 if (path == null || !path.canReach()) path = original;
-                return path != original;
+                return;
             }
-            return false;
         }
     }
 

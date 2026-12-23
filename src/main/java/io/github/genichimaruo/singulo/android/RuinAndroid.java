@@ -4643,13 +4643,6 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     private void approachDock(Vec3 dock, double speed) {
         var navigation = getNavigation();
-        // On legacy clients synchronized allies can overlap before vanilla calls push; check the nearby path first.
-        if (navigation instanceof AndroidPathing.Ground ground && !ground.isDone()) {
-            for (RuinAndroid peer : level().getEntitiesOfClass(RuinAndroid.class, getBoundingBox().inflate(2, 0.8, 2),
-                    peer -> peer != this && isAlliedTo(peer) && peer.isAlliedTo(this) && !peer.walking())) {
-                if (ground.yieldTo(peer)) return;
-            }
-        }
         // In 1.20.1 moveTo(x,y,z) permits a goal one block away, including the adjacent platform.
         var exact = navigation.createPath(BlockPos.containing(dock), 0);
         if (exact != null && exact.canReach()) {
@@ -4664,6 +4657,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             }
         } else if (navigation.isDone()) {
             navigation.moveTo(dock.x, dock.y, dock.z, speed);
+        }
+        // On legacy clients synchronized allies can overlap before vanilla calls push, so check the nearby path here.
+        // A path made just now needs it too: the next call comes only after the guard has walked into the ally.
+        if (navigation instanceof AndroidPathing.Ground ground && !ground.isDone()) {
+            for (RuinAndroid peer : level().getEntitiesOfClass(RuinAndroid.class, getBoundingBox().inflate(2, 0.8, 2),
+                    peer -> peer != this && isAlliedTo(peer) && peer.isAlliedTo(this) && !peer.walking())) {
+                ground.yieldTo(peer);
+            }
         }
     }
 
