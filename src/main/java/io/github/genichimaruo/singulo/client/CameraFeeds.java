@@ -8,9 +8,12 @@ import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraPreviewPayload;
 import io.github.genichimaruo.singulo.camera.CameraNetwork;
 import io.github.genichimaruo.singulo.camera.SplitMonitorBlockEntity;
+import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -22,7 +25,10 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.lwjgl.opengl.GL13;
 
 /** 表示中のカメラだけを次のフレームの冒頭で更新する。画面の描画中には撮影しない。 */
@@ -38,6 +44,11 @@ public final class CameraFeeds {
     // 通常カメラと全天球の各解像度で描画先を共有する。
     private static final CameraCapture[] CAPTURES = new CameraCapture[2 + CameraControllerBlockEntity.MAX_QUALITY];
     private static final long[] LAST_CAPTURE = new long[CAPTURES.length];
+    /** 地形の組み直しに1コマで使う時間。まだ何も映せない画面があるときだけ長くする。 */
+    private static final long BUILD_NANOS = 1_000_000, FIRST_BUILD_NANOS = 3_000_000;
+    /** 撮影に掛かった時間のこの倍だけ次の撮影を待つ。重い環境でも、撮影が描画時間の約1割を超えて続かない。 */
+    private static final int CAPTURE_REST = 8;
+    private static long captureAfter;
     private static ClientLevel world;
     private static ResourceLocation black, locked;
     private static int frame;
@@ -92,8 +103,7 @@ public final class CameraFeeds {
         }
 
         void capture(long now, float partial) {
-            var terrain = TERRAIN.computeIfAbsent(source, camera -> new CameraTerrain());
-            terrain.update(world, key.camera, now);
+            var terrain = TERRAIN.get(source);
             int index = captureIndex();
             int size = CameraProjection.SIZE << quality;
             if (CAPTURES[index] == null) CAPTURES[index] = new CameraCapture(key.panoramic, size);
@@ -269,6 +279,81 @@ public final class CameraFeeds {
         return feed.ready ? feed.image : black();
     }
 
+    /** ブロックか明るさが変わったセクション。隣の区画の面と陰影も変わるため、呼ぶ側が周りを含めて渡す。 */
+    public static void sectionChanged(Level level, int sx, int sy, int sz) {
+        if (level != world) return;
+        for (CameraTerrain terrain : TERRAIN.values()) terrain.invalidate(sx, sy, sz);
+    }
+
+    public static void blockChanged(Level level, BlockPos pos) {
+        if (level != world || TERRAIN.isEmpty()) return;
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        for (int sx = (x - 1) >> 4; sx <= (x + 1) >> 4; sx++) {
+            for (int sy = (y - 1) >> 4; sy <= (y + 1) >> 4; sy++) {
+                for (int sz = (z - 1) >> 4; sz <= (z + 1) >> 4; sz++) sectionChanged(level, sx, sy, sz);
+            }
+        }
+    }
+
+    static void chunkChanged(ChunkEvent event) {
+        if (event.getLevel() != world) return;
+        var pos = event.getChunk().getPos();
+        for (CameraTerrain terrain : TERRAIN.values()) terrain.invalidateColumn(pos.x, pos.z);
+    }
+
+    /** リソースの読み直しでテクスチャの位置が変わると、組み終えた頂点は使えない。 */
+    static void modelsChanged(ModelEvent.BakingCompleted event) {
+        TERRAIN.values().forEach(CameraTerrain::close);
+        TERRAIN.clear();
+    }
+
+    /** 表示中のカメラの地形を、何も映せないものから順に、決めた時間だけ組み進める。 */
+    private static void buildTerrain(long now) {
+        List<CameraTerrain> waiting = null;
+        for (Feed feed : FEEDS.values()) {
+            if (feed.requested != frame || now < feed.retryAfter || camera(feed.key.camera) != feed.source) continue;
+            var terrain = TERRAIN.computeIfAbsent(feed.source, camera -> new CameraTerrain(world, camera.getBlockPos()));
+            terrain.referencedFrame = frame;
+            terrain.lastUse = now;
+            if (!terrain.pending(now) || waiting != null && waiting.contains(terrain)) continue;
+            if (waiting == null) waiting = new ArrayList<>();
+            waiting.add(terrain);
+        }
+        if (waiting == null) return;
+        waiting.sort(Comparator.comparing(CameraTerrain::ready).thenComparingLong(terrain -> terrain.served));
+        long deadline = System.nanoTime() + (waiting.getFirst().ready() ? BUILD_NANOS : FIRST_BUILD_NANOS);
+        try (var state = new WeaponTransparency.LensLayerState(3)) {
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            for (CameraTerrain terrain : waiting) {
+                terrain.served = frame;
+                try {
+                    terrain.update(now, deadline);
+                } catch (RuntimeException ex) {
+                    fail(terrain, ex);
+                }
+                if (System.nanoTime() >= deadline) return;
+            }
+        }
+    }
+
+    /** 失敗した描画の書きかけの頂点を別のカメラで使わない。操作中も再試行の間隔を守る。 */
+    private static void fail(CameraTerrain terrain, RuntimeException ex) {
+        for (var it = TERRAIN.entrySet().iterator(); it.hasNext();) {
+            var entry = it.next();
+            if (entry.getValue() != terrain) continue;
+            it.remove();
+            terrain.close();
+            for (Feed feed : FEEDS.values()) {
+                if (feed.source != entry.getKey()) continue;
+                feed.monitors = Set.of();
+                feed.ready = false;
+                feed.retryAfter = Util.getMillis() + 5000;
+            }
+            Singulo.LOGGER.warn("Could not capture camera at {}", entry.getKey().getBlockPos(), ex);
+            return;
+        }
+    }
+
     private static void releaseCapture(int index) {
         CameraCapture capture = CAPTURES[index];
         if (capture == null) return;
@@ -311,30 +396,31 @@ public final class CameraFeeds {
             if (CAPTURES[i] == null || !changed && !FEEDS.isEmpty() && now - LAST_CAPTURE[i] <= 2500) continue;
             releaseCapture(i);
         }
+        boolean paused = world == null || mc.player == null || mc.getOverlay() != null;
+        if (!paused) buildTerrain(now);
         // 連結枚数に関係なく1フレームにつき最大1台。古い映像から順番に更新する。
         Feed next = null;
         for (Feed feed : FEEDS.values()) {
-            if (feed.requested != frame || !feed.due(now)) continue;
+            if (feed.requested != frame || !feed.due(now) || !feed.angleChanged && System.nanoTime() < captureAfter) continue;
+            var terrain = TERRAIN.get(feed.source);
+            if (terrain == null || !terrain.ready()) continue;
             if (next == null || feed.updated < next.updated) next = feed;
         }
         frame++;
-        if (next == null || world == null || mc.player == null || mc.getOverlay() != null) return;
+        if (next == null || paused) return;
         CameraBlockEntity source = camera(next.key.camera);
         if (source != next.source || source.facing() != next.face) return;
         next.updated = now;
         next.angleChanged = false;
+        long begin = System.nanoTime();
         try (var state = new WeaponTransparency.LensLayerState(3)) {
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             next.capture(now, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         } catch (RuntimeException ex) {
-            // 失敗した描画の書きかけの頂点を別のカメラで使わない。操作中も再試行の間隔を守る。
             releaseCapture(next.captureIndex());
-            var terrain = TERRAIN.remove(next.source);
-            if (terrain != null) terrain.close();
-            next.monitors = Set.of();
-            next.ready = false;
-            next.retryAfter = Util.getMillis() + 5000;
-            Singulo.LOGGER.warn("Could not capture camera at {}", next.key.camera, ex);
+            fail(TERRAIN.get(next.source), ex);
         }
+        long end = System.nanoTime();
+        captureAfter = end + CAPTURE_REST * (end - begin);
     }
 }

@@ -18,29 +18,32 @@ final class CameraSmokeBenchmark {
 
     static void run(ClientLevel level, BlockPos security, BlockPos sphere) {
         try (var state = new WeaponTransparency.LensLayerState(3);
-             var terrain = new CameraTerrain()) {
+             var terrain = new CameraTerrain(level, security); var around = new CameraTerrain(level, sphere)) {
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             CameraBlockEntity camera = (CameraBlockEntity) level.getBlockEntity(security);
             CameraBlockEntity dome = (CameraBlockEntity) level.getBlockEntity(sphere);
-            measure("terrain", 2, i -> terrain.update(level, security, 1000L * (i + 1)));
+            measure("terrain", 2, i -> {
+                try (var fresh = new CameraTerrain(level, security)) { fresh.update(1, Long.MAX_VALUE); }
+            });
+            terrain.update(1, Long.MAX_VALUE);
             try (var capture = new CameraCapture(false, SIZE);
                  var output = new DynamicTexture(CameraFeeds.WIDTH, CameraFeeds.HEIGHT, false)) {
                 measure("monitor", 10, i -> capture.capture(camera, terrain, i % 45, 0, null, output, 0));
             }
-            terrain.update(level, sphere, 100_000);
+            around.update(1, Long.MAX_VALUE);
             try (var capture = new CameraCapture(true, SIZE);
                  var output = new DynamicTexture(2 * SIZE, SIZE, false)) {
                 for (boolean preview : new boolean[]{true, false}) {
                     measure(preview ? "preview" : "panel", 5, i -> {
                         int yaw = i % 90;
-                        capture.capture(dome, terrain, yaw, 0,
+                        capture.capture(dome, around, yaw, 0,
                                 new CameraProjection(dome.facing(), yaw, 0, 0, preview), output, 0);
                     });
                 }
                 try (var panel = new DynamicTexture(2 * SIZE, SIZE, false)) {
                     measure("preview+panel", 5, i -> {
                         int yaw = i % 90;
-                        capture.capture(dome, terrain, yaw, 0,
+                        capture.capture(dome, around, yaw, 0,
                                 new CameraProjection(dome.facing(), yaw, 0, 0, true), output, 0);
                         if (!capture.projectAgain(new CameraProjection(dome.facing(), yaw, 0, 0, false), panel)) {
                             throw new AssertionError("missing shared projection");
