@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /** Extracts custom mesh data while world access is safe; submission retains no live block entity. */
@@ -93,6 +95,10 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
         finally { GlowDepth.endExtract(); }
         state.geometry = capture.finish();
     }
+    /** 記録する形の座標（ブロックの角が原点）での、目の位置。記録中の PoseStack にはカメラの位置が入っていない。 */
+    static Vector3f eye(BlockEntity be) {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().position().subtract(Vec3.atLowerCornerOf(be.getBlockPos())).toVector3f();
+    }
     protected abstract void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay);
     @Override public final void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         submitGeometry(state.geometry, pose, collector);
@@ -110,7 +116,7 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
                 if (outlineColor != 0 && (batch.type().isOutline() || batch.type().outline().isPresent())) {
                     // Mirror ModelFeatureRenderer: use the dedicated outline source, flushed by
                     // LevelRenderer.endOutlineBatch before outline post-processing, not the normal source.
-                    var outlines = net.minecraft.client.Minecraft.getInstance().renderBuffers().outlineBufferSource();
+                    var outlines = Minecraft.getInstance().renderBuffers().outlineBufferSource();
                     outlines.setColor(outlineColor);
                     batch.mesh().emit(transform, outlines.getBuffer(batch.type()));
                 }

@@ -268,7 +268,7 @@ final class GalaxyDraw {
         if (radius < 0.1F || brightness <= 0) return;
         Shape shape = shape(seed, traits);
         // 光芒は円盤の外へ伸びるので、描く範囲は余裕を持たせる
-        g.submitGuiElementRenderState(new GuiMeshState(g, cx, cy, radius * 2.6F, (pose, vc) -> render(pose, vc, new Vector3f(1, 0, 0),
+        g.submitGuiElementRenderState(new GuiMeshState(g, cx, cy, radius * 2.6F, (pose, vc) -> render(pose, new Vector3f(), vc, new Vector3f(1, 0, 0),
                 new Vector3f(0, 1, 0), new Quaternionf().rotationX(-0.68F), shape, radius,
                 time * 0.004F, brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI)));
     }
@@ -278,24 +278,25 @@ final class GalaxyDraw {
         return ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
     }
 
-    static void render(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+    /** eye は、pose の変換後の座標での目の位置（{@link SnapshotBlockRenderer#eye}。空はカメラが原点、GUI は使わない）。 */
+    static void render(PoseStack.Pose pose, Vector3f eye, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                        Shape shape, float radius, float spin, float brightness, float time, float heat,
                        int stride, float birth, GalaxyView.Target target) {
         if (radius < 0.0001F || brightness <= 0.003F || birth <= 0) return;
         double density = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_STAR_DENSITY.get() : 1;
-        var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);
+        var view = new GalaxyView(pose, eye, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);
         view.draw(time, heat, stride, birth, (float) density);
     }
 
     /** 展示の銀河の後ろに敷く淡い夜空（vc は {@link FxDraw#lateGlow}）。 */
-    static void backdrop(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+    static void backdrop(PoseStack.Pose pose, Vector3f eye, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                          Shape shape, float radius, float strength) {
-        new GalaxyView(pose, vc, right, up, tilt, shape, radius, 0, 1, GalaxyView.Target.WORLD).backdrop(strength);
+        new GalaxyView(pose, eye, vc, right, up, tilt, shape, radius, 0, 1, GalaxyView.Target.WORLD).backdrop(strength);
     }
 
     /** 展示の銀河に重ねる足し合わせの光（vc は {@link JetForgeRenderTypes#GLOW}）。 */
-    static void glow(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+    static void glow(PoseStack.Pose pose, Vector3f eye, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                      Shape shape, float radius, float spin, float brightness, int stride) {
-        new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), GalaxyView.Target.GLOW).glow(stride);
+        new GalaxyView(pose, eye, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), GalaxyView.Target.GLOW).glow(stride);
     }
 }

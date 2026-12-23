@@ -22,13 +22,13 @@ final class GalaxyView {
     enum Target { WORLD, SKY, GUI, GLOW }
     private final Target target;
 
-    GalaxyView(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+    GalaxyView(PoseStack.Pose pose, Vector3f eye, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
                GalaxyDraw.Shape shape, float radius, float spin, float brightness, Target target) {
         this.pose = pose;
         this.vc = vc;
         this.right = new Vector3f(right);
         this.up = new Vector3f(up);
-        float distance = target == Target.GUI ? 0 : GalaxySkyLayout.faceEye(pose.pose(), this.right, this.up);   // GUI は平行投影
+        float distance = target == Target.GUI ? 0 : GalaxySkyLayout.faceEye(pose.pose(), eye, this.right, this.up);   // GUI は平行投影
         grain = target == Target.SKY ? Math.min(1, GalaxySkyLayout.STAR_GRAIN * distance / radius) : 1;
         this.toward = this.right.cross(this.up, new Vector3f());
         Quaternionf frame = new Quaternionf(tilt).rotateY(-spin);

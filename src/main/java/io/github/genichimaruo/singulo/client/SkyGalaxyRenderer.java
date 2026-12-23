@@ -114,7 +114,7 @@ final class SkyGalaxyRenderer {
                     .rotateX(shape.tilt() * Mth.DEG_TO_RAD).rotateY(rnd.nextFloat() * Mth.TWO_PI);
             pose.pushPose();
             pose.translate(dir.x * dist, dir.y * dist, dir.z * dist);
-            GalaxyDraw.render(pose.last(), vc, right, up, tilt, shape, radius, state.spin(), bright, state.time(), 0, 1,
+            GalaxyDraw.render(pose.last(), new Vector3f(), vc, right, up, tilt, shape, radius, state.spin(), bright, state.time(), 0, 1,
                     galaxy.appear(), GalaxyView.Target.SKY);
             pose.popPose();
         }

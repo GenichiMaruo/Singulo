@@ -135,7 +135,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         Quaternionf tilt = new Quaternionf().rotationX(0.35F).rotateY(time * 0.002F);
         Vector3f right = camera.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
-        GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+        GalaxyDraw.render(pose.last(), eye(be), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
                 1.0F + 1.3F * p, time * (raging ? 0.09F : 0.03F), 0.55F + 0.45F * p * calm, time, 0.5F - 0.4F * p, 1, 1, GalaxyView.Target.WORLD);
         if (!GalaxyTraits.singularity(be.galaxyTraits())) {
             FxDraw.billboard(pose, vc, camera, 0.8F, 0xFFFFFF, 220);
@@ -187,7 +187,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
             pose.pushPose();
             pose.translate(0, Y, 0);
             Quaternionf tilt = new Quaternionf().rotationX(0.35F);
-            GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(protoSeed, be.galaxyTraits()),
+            GalaxyDraw.render(pose.last(), eye(be), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(protoSeed, be.galaxyTraits()),
                     2.3F * shrink, time * 0.03F + k * k * k * 30, 1F, time, k, 1, 1, GalaxyView.Target.WORLD);
             FxDraw.billboard(pose, vc, camera, 1.0F + 2.0F * k, 0xFFFFFF, 255);
             for (int i = 0; i < 28; i++) {
@@ -243,7 +243,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         float finalRadius = radius;
         float finalBright = bright;
         at(pose, Y + finalRise, () -> {
-            GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+            GalaxyDraw.render(pose.last(), eye(be), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
                     finalRadius, spin, finalBright, time, heat, 1, 1, GalaxyView.Target.WORLD);
         });
         if (b < span) {
@@ -307,7 +307,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         Quaternionf tilt = new Quaternionf().rotationX(0.3F);
         float radius = 2.4F * (0.6F + 0.4F * k);
         at(pose, Y, () -> {
-            GalaxyDraw.render(pose.last(), vc, right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+            GalaxyDraw.render(pose.last(), eye(be), vc, right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
                     radius, time * 0.004F, 0.95F * k, time, 0, 1, 1, GalaxyView.Target.WORLD);
         });
         lens(be.lens(), 1.2F, 0.18F * k);

@@ -48,12 +48,12 @@ public final class GalaxySkyLayout {
 
     /**
      * 銀河の正面（画面の右 right・上 up）を、カメラの軸から「銀河の中心から目へ向かう向き」に直す。pose は中心を原点とする描画の行列で、
-     * 目はその視点（変換後の原点）。カメラの軸のままだと、中心から手前へ浮かせて描くブラックホールが、画面の端へ寄るほど円盤の中心から外れる。
+     * eye は、その変換後の座標での目の位置（ブロックの描画は、カメラではなくブロックの角を原点に記録する）。カメラの軸のままだと、中心から手前へ浮かせて描くブラックホールが、画面の端へ寄るほど円盤の中心から外れる。
      *
      * @return 中心から目までの距離
      */
-    public static float faceEye(Matrix4f pose, Vector3f right, Vector3f up) {
-        Vector3f toward = pose.invert(new Matrix4f()).transformPosition(new Vector3f());
+    public static float faceEye(Matrix4f pose, Vector3f eye, Vector3f right, Vector3f up) {
+        Vector3f toward = pose.invert(new Matrix4f()).transformPosition(eye, new Vector3f());
         float distance = toward.length();
         if (!toward.isFinite() || distance < 1e-4F) return 0;
         toward.div(distance);

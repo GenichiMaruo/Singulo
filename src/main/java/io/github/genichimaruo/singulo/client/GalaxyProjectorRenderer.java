@@ -107,13 +107,14 @@ public class GalaxyProjectorRenderer extends SnapshotBlockRenderer<GalaxyProject
         pose.translate(0, cy, 0);
         float spin = GalaxyDraw.rotation(be.getLevel().getGameTime(), pt, 0.004);
         float day = ambient(light, pt);
-        GalaxyDraw.backdrop(pose.last(), vc, right, up, tilt, shape, radius, Mth.clamp((day - 0.2F) / 0.6F, 0, 1));
-        GalaxyDraw.render(pose.last(), vc, right, up, tilt, shape, radius, spin, 1.1F * flicker, time, 0,
+        Vector3f local = eye(be);
+        GalaxyDraw.backdrop(pose.last(), local, vc, right, up, tilt, shape, radius, Mth.clamp((day - 0.2F) / 0.6F, 0, 1));
+        GalaxyDraw.render(pose.last(), local, vc, right, up, tilt, shape, radius, spin, 1.1F * flicker, time, 0,
                 stride(distance, large), 1, GalaxyView.Target.WORLD);
         // 足し合わせの光を重ねる。まわりが明るいほど強くして、昼でも光って見えるようにする
         float power = flicker * Mth.lerp(day, 0.6F, 1F);
         VertexConsumer glow = late.getBuffer(JetForgeRenderTypes.GLOW);
-        GalaxyDraw.glow(pose.last(), glow, right, up, tilt, shape, radius, spin, power, stride(distance, large));
+        GalaxyDraw.glow(pose.last(), local, glow, right, up, tilt, shape, radius, spin, power, stride(distance, large));
         pose.popPose();
         pose.popPose();
     }

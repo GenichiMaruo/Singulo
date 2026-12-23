@@ -209,7 +209,13 @@ public final class GalaxyTraitsGameTests {
             Matrix4f all = new Matrix4f(projection).mul(pose);
             Vector3f middle = all.transformProject(new Vector3f());
             Vector3f plain = all.transformProject(right.cross(up, new Vector3f()).mul(0.3F * radius));
-            GalaxySkyLayout.faceEye(pose, right, up);
+            // カメラを原点とする行列と、ブロックの角を原点とする行列（目は corner だけ離れた所）で、同じ向きになる
+            Vector3f corner = new Vector3f(rnd.nextFloat() * 20 - 10, rnd.nextFloat() * 20 - 10, rnd.nextFloat() * 20 - 10);
+            Vector3f localRight = new Vector3f(right), localUp = new Vector3f(up);
+            GalaxySkyLayout.faceEye(new Matrix4f().translate(new Vector3f(center).sub(corner)), corner.negate(new Vector3f()), localRight, localUp);
+            GalaxySkyLayout.faceEye(pose, new Vector3f(), right, up);
+            h.assertTrue(localRight.distance(right) < 1e-3F && localUp.distance(up) < 1e-3F,
+                    "A galaxy recorded relative to its block does not face the eye");
             Vector3f toward = right.cross(up, new Vector3f());
             Vector3f core = all.transformProject(new Vector3f(toward).mul(0.3F * radius));
             h.assertTrue(Math.abs(right.length() - 1) < 1e-4F && Math.abs(up.length() - 1) < 1e-4F && Math.abs(right.dot(up)) < 1e-4F
