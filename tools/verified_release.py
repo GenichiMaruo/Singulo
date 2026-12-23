@@ -19,6 +19,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Release candidates (1.0.0-rc1) are published through the same checks.
 TAG = r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?-1\.20\.1([FN])(?:-r[1-9][0-9]*)?'
+# Every job of pr-validation.yml. test_actions_safety.py keeps this list and the workflow in step.
+VALIDATION_JOBS = {'build-and-gametest (forge)', 'build-and-gametest (neoforge)', 'optional-mekanism',
+                   'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)',
+                   'client-review (screens-forge)', 'client-review (effects-forge)', 'client-review (models-forge)',
+                   'client-review (lighting-forge)', 'client-review (screens-neoforge)'}
 
 
 def source_identity(source, tag, loader):
@@ -68,9 +73,7 @@ def inspect(repo, run_id, tag, source, loader):
             and run["head_repository"]["full_name"] == repo):
         raise RuntimeError("Source must be a successful PR or 1.20.1 branch validation in this repository")
     jobs = api(repo, f"actions/runs/{run_id}/jobs?per_page=100")["jobs"]
-    expected_jobs = {'build-and-gametest (forge)', 'build-and-gametest (neoforge)',
-                     'optional-mekanism', 'renderer-lighting',
-                     'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)'}
+    expected_jobs = set(VALIDATION_JOBS)
     # 0.24.0 introduced three separate native producers. Require their exact
     # successful jobs. In the Java-only release the native jobs still protect
     # the optional Rust sources independently of the production artifacts.

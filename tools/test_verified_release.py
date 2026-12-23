@@ -16,9 +16,8 @@ class UnifiedReleaseTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.source = Path(self.tmp.name)
         (self.source / 'gradle.properties').write_text('mod_version=0.8.1\nminecraft_version=1.20.1\nmod_name=Singulo\n')
-        jobs = ['build-and-gametest (forge)', 'build-and-gametest (neoforge)',
-                'optional-mekanism', 'renderer-lighting',
-                'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)']
+        builds = ['build-and-gametest (forge)', 'build-and-gametest (neoforge)']
+        jobs = [*builds, *sorted(release.VALIDATION_JOBS - set(builds))]
         self.responses = {
             'actions/runs/1': {'conclusion': 'success', 'status': 'completed',
                               'event': 'pull_request', 'path': '.github/workflows/pr-validation.yml',

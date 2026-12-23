@@ -4,6 +4,8 @@
 
 Minecraft 1.20.1 / Java 17 / Forge・NeoForge。各ローダーで全 GameTest と配布 JAR の確認を行う。共有の互換テストは Forge で行う。
 
+CIの実クライアントの確認は、`pr-validation.yml` の `client-review` で組に分けて同時に走らせる。組ごとに `singulo_rayleigh` のGameTestで小さなワールドを作り、それを使って起動する。確認を追加するときは、`if: contains(matrix.reviews, '…')` を付けた手順を足し、いちばん短い組の `reviews` に入れる。組を増やすときは [`verified_release.py`](../../tools/verified_release.py) のジョブ一覧にも加える（食い違いは `test_actions_safety.py` が見つける）。PRの題名や本文を直しても、CIは走らない。
+
 テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
 ```sh
