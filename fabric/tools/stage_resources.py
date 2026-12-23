@@ -23,7 +23,7 @@ opaque_pair_slabs = ("white_panel_slab", "black_reinforced_panel_slab")
 opaque_pair_items = ("black_reinforced_panel", *opaque_pair_slabs)
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
-blocks = (*gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+blocks = ("gravity_lift", *gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -92,7 +92,7 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    if name in (*white_panels, *opaque_pair_items, *FACILITY_BLOCKS, *gravity_blocks):
+    if name in (*white_panels, *opaque_pair_items, *FACILITY_BLOCKS, *gravity_blocks, "gravity_lift"):
         copy(path)
     else:
         write(path, state)
@@ -168,7 +168,8 @@ camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").rea
 soundproof_resources = json.loads(Path(__file__).with_name("soundproof_resources.json").read_text(encoding="utf-8"))
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
-    names = {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
+    lift_keys = {key for key in read(filename) if key.startswith("gui.singulo.gravity_lift.")}
+    names = lift_keys | {"gui.singulo.status.off"} | {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
         "tooltip.singulo.overclock_rates", "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
         "tooltip.singulo.fluid_pipe.capacity", "tooltip.singulo.fluid_pipe.unlimited",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen", "fluid_type.singulo.liquid_helium", "fluid_type.singulo.helium", "gui.singulo.reactor.state.unformed", "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
@@ -274,7 +275,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", *video_devices]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "gravity_lift", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
@@ -312,6 +313,7 @@ dormant_loot = target / assets / "port_prerequisites/ruin_android_fabricator_loo
 dormant_loot.parent.mkdir(parents=True, exist_ok=True)
 dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
 copy(data / "recipe/crafting/food_printer.json")
+copy(data / "recipe/crafting/gravity_lift.json")
 for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst"):
     copy(data / "recipe/laser_cooler" / f"{name}.json")
 copy(data / "tags/item/muon_catalysts.json")

@@ -25,20 +25,20 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Original lift plate and redstone state. Only registered for isolated server tests. */
-final class FabricGravityLiftBlock extends Block implements EntityBlock {
+/** Original lift plate and redstone state. Registered in ordinary Fabric worlds. */
+public final class FabricGravityLiftBlock extends Block implements EntityBlock {
     static BlockEntityType<FabricGravityLift> TYPE;
 
-    static FabricGravityLiftBlock registerIsolated() {
+    public static void register(java.util.List<net.minecraft.world.item.Item> items) {
         var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id("gravity_lift");
         var block = Registry.register(BuiltInRegistries.BLOCK, id,
                 new FabricGravityLiftBlock(Properties.of().strength(3).noOcclusion().lightLevel(s -> s.getValue(LIT) ? 9 : 0)));
-        Registry.register(BuiltInRegistries.ITEM, id,
-                new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties()));
+        items.add(Registry.register(BuiltInRegistries.ITEM, id,
+                new net.minecraft.world.item.BlockItem(block, new net.minecraft.world.item.Item.Properties())));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(FabricGravityLift::new, block).build());
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((entity, side) -> entity.energy, TYPE);
-        return block;
+        GravityLiftMenu.register();
     }
 
     public static final MapCodec<FabricGravityLiftBlock> CODEC = simpleCodec(FabricGravityLiftBlock::new);
@@ -107,6 +107,22 @@ final class FabricGravityLiftBlock extends Block implements EntityBlock {
             level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL);
         }
         if (level.getBlockEntity(pos) instanceof FabricGravityLift be) be.rescanSoon();
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)
+                || !(level.getBlockEntity(pos) instanceof FabricGravityLift lift)
+                || !GravityLiftMenu.allowed(sp, lift)) return net.minecraft.world.InteractionResult.PASS;
+        sp.openMenu(new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory<BlockPos>() {
+            @Override public BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) { return pos; }
+            @Override public net.minecraft.network.chat.Component getDisplayName() { return getName(); }
+            @Override public GravityLiftMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inv,
+                    net.minecraft.world.entity.player.Player player) { return new GravityLiftMenu(id, pos, lift); }
+        });
+        return net.minecraft.world.InteractionResult.CONSUME;
     }
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new FabricGravityLift(pos, state); }

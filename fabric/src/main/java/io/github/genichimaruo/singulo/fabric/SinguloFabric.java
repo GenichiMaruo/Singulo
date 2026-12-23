@@ -249,6 +249,7 @@ public final class SinguloFabric implements ModInitializer {
         LaserCooler.register(items);
         RuinBuilding.register(items);
         io.github.genichimaruo.singulo.sky.ArtificialSkyBlocks.registerGravity(items);
+        io.github.genichimaruo.singulo.gravity.FabricGravityLiftBlock.register(items);
         io.github.genichimaruo.singulo.ruin.PressurePalette.register(items);
         io.github.genichimaruo.singulo.ruin.RuinRelayBlockEntity.register(items);
         io.github.genichimaruo.singulo.ruin.FrameDragPalette.register(items);

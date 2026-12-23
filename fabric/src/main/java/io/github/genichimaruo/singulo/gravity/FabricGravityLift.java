@@ -23,18 +23,21 @@ import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /** Carriage in the isolated profile; client-side motion uses the paid, synchronized shaft. */
-final class FabricGravityLift extends BlockEntity {
+public final class FabricGravityLift extends BlockEntity {
     static final int CAPACITY = 100_000, MAX_INTAKE = 4_000;
     static final int IDLE_FE = 20, CARRY_FE = 80;
-    static final int MAX_LENGTH = 32, SCAN_INTERVAL = 10;
+    public static final int MAX_LENGTH = 32, SCAN_INTERVAL = 10;
     static final double SPEED = 0.6;
-    static final double[] SPEEDS = {0.25, 0.4, SPEED, 0.8, 1.0};
+    public static final double[] SPEEDS = {0.25, 0.4, SPEED, 0.8, 1.0};
     static final int DEFAULT_SPEED = 2, STYLES = 3;
     static final double RADIUS = 0.75, PLATE = -0.5 + 5 / 16.0;
 
     final SimpleEnergyStorage energy = new SimpleEnergyStorage(CAPACITY, MAX_INTAKE, 0) {
         @Override protected void onFinalCommit() { setChanged(); }
     };
+    public static final int D_ENERGY = 0, D_CAPACITY = 1, D_LENGTH = 2, D_LIMIT = 3, D_CARRIED = 4, D_FLAGS = 5, D_SPEED = 6, D_STYLE = 7, COUNT = 8;
+    public static final int F_REVERSE = 1, F_ANGLED = 2, F_SIDEWAYS = 4, F_POWERED = 8, F_LIT = 16;
+    long lastPress = Long.MIN_VALUE;
     int length, carried, limit = MAX_LENGTH, speed = DEFAULT_SPEED, style;
     private long nextScan;
 

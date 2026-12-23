@@ -107,7 +107,7 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 143 + len(ANDROID_PARTS)  # Includes laser, video, zero gravity and opaque slabs.
+    expected_base_recipes = 144 + len(ANDROID_PARTS)  # Includes laser, video, zero gravity and opaque slabs.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -230,6 +230,10 @@ with zipfile.ZipFile(path) as jar:
                       f"assets/singulo/models/item/{device}.json"):
             require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                     f"Missing or altered original gravity resource: {asset}")
+    for asset in ("data/singulo/recipe/crafting/gravity_lift.json", "data/singulo/loot_table/blocks/gravity_lift.json",
+                  "assets/singulo/blockstates/gravity_lift.json", "assets/singulo/models/item/gravity_lift.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered original Gravity Lift resource: {asset}")
     pressure_blocks = ("pressure_hull", "pressure_glass", "welded_hatch")
     require(not names.intersection({f"data/singulo/{kind}/{site}.json"
                                     for kind in ("worldgen/structure", "worldgen/structure_set", "worldgen/template_pool/ruins")

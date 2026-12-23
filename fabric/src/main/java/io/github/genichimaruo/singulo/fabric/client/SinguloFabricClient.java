@@ -69,6 +69,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         ColorProviderRegistry.ITEM.register(FluidCanister::tint, SinguloFabric.FLUID_CANISTER);
         ColorProviderRegistry.ITEM.register(io.github.genichimaruo.singulo.food.FoodItems::tint,
                 io.github.genichimaruo.singulo.food.FoodItems.CARTRIDGE);
+        MenuScreens.register(io.github.genichimaruo.singulo.gravity.GravityLiftMenu.TYPE, io.github.genichimaruo.singulo.client.GravityLiftScreen::new);
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
         MenuScreens.register(io.github.genichimaruo.singulo.food.FoodPrinterBlock.menu(),

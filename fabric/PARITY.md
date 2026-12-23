@@ -1875,3 +1875,17 @@ within the original default five-block height and provides fall protection.
 Adjustable height, low/high and multiple receiver parity, and the normal
 Gravity Lift route remain incomplete. Runtime confirmation of this new
 five-feature batch is pending.
+
+### Ordinary Gravity Lift and control menu
+
+The original shaped recipe now places the real powered Gravity Lift in normal
+Fabric worlds, using existing steel plate, basic circuit, superconducting coil,
+and the Stage-3 Zero Gravity Block path. Original lit/unlit models, block loot,
+and menu strings are staged in all five locales. Right-click opens the original
+controls; server edits require the same live block, open menu, local interaction
+permission and range, and are limited to one accepted edit per tick. Existing
+carriage tests now exercise the ordinary registration and also check control
+authorization, redstone, energy accounting and settings persistence.
+Staged assets were checked against the upstream bytes. Hosted compile and
+runtime confirmation, first-person carriage and the original shaft-effect
+renderer remain outstanding; Open Pit Station remains separately gated.
