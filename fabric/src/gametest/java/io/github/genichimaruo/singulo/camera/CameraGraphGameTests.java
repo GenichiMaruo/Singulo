@@ -41,7 +41,10 @@ public final class CameraGraphGameTests implements FabricGameTest {
         for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 5, 4), SinguloFabric.VIDEO_CABLE);
         h.assertTrue(CameraNetwork.canView(guest, receiver, source) && !CameraNetwork.canOperate(guest, receiver, source)
                 && CameraNetwork.canOperate(owner, receiver, source), "View and operation differed from endpoint rules");
-        h.assertTrue(CameraNetwork.discoverFor(guest, receiver).equals(List.of(source)), "Wired discovery must retain the source identity once");
+        var discovered = CameraNetwork.discoverFor(guest, receiver);
+        h.assertTrue(inFixture(h, discovered).equals(List.of(source)),
+                "Wired discovery must retain the source identity once (discovered positions: "
+                        + discovered.stream().map(CameraBlockEntity::getBlockPos).toList() + ")");
         var broken = new BlockPos(5, 5, 4);
         h.setBlock(broken, SinguloFabric.COPPER_WIRE);
         h.assertTrue(!CameraNetwork.canView(guest, receiver, source), "Power cable carried a video feed");
@@ -51,14 +54,14 @@ public final class CameraGraphGameTests implements FabricGameTest {
                 "Repeater must route to the source without extending permissions");
         h.assertTrue(source.configure(owner, "Source", 8, restricted, open, Set.of()), "Could not change source permissions");
         h.assertTrue(!CameraNetwork.canView(guest, receiver, source) && !CameraNetwork.canOperate(guest, receiver, source)
-                && CameraNetwork.discoverFor(guest, receiver).isEmpty(), "Public operation exposed private source");
+                && inFixture(h, CameraNetwork.discoverFor(guest, receiver)).isEmpty(), "Public operation exposed private source");
         h.assertTrue(receiver.configure(guest, "Receiver", 8, restricted, restricted, Set.of()), "Could not change receiver permissions");
         h.assertTrue(!CameraNetwork.canView(owner, receiver, source), "Source owner bypassed private receiver");
         var outside = h.absolutePos(receivePos).offset(50000, 0, 50000);
         h.assertTrue(!level.isLoaded(outside) && !CameraNetwork.inRange(level, outside, source) && !level.isLoaded(outside),
                 "Disconnected/unloaded origin was reached or loaded");
         h.setBlock(sourcePos, Blocks.AIR);
-        h.assertTrue(!CameraNetwork.canView(guest, receiver, source) && CameraNetwork.discoverFor(guest, receiver).isEmpty(),
+        h.assertTrue(!CameraNetwork.canView(guest, receiver, source) && inFixture(h, CameraNetwork.discoverFor(guest, receiver)).isEmpty(),
                 "Removed camera remained available");
         owner.discard(); guest.discard();
         h.succeed();
@@ -76,6 +79,14 @@ public final class CameraGraphGameTests implements FabricGameTest {
         assertOriginalCraft(h, cable, "video_cable", SinguloFabric.VIDEO_CABLE.asItem(), 8);
         assertOriginalCraft(h, repeater, "camera_repeater", SinguloFabric.CAMERA_REPEATER.asItem(), 1);
         h.succeed();
+    }
+
+    // Discovery deliberately spans nearby loaded chunks. Other GameTests can have
+    // their own public cameras/repeaters in range; assert the complete result in
+    // this structure without hiding duplicate sources or an unexpected receiver.
+    private static List<CameraBlockEntity> inFixture(GameTestHelper h, List<CameraBlockEntity> discovered) {
+        var bounds = h.getBounds();
+        return discovered.stream().filter(camera -> bounds.contains(camera.getBlockPos().getCenter())).toList();
     }
 
     private static void assertOriginalCraft(GameTestHelper h, CraftingInput grid, String id,
