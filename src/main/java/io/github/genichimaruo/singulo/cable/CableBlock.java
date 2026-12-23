@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
@@ -139,13 +138,7 @@ public class CableBlock extends CoveredConduitBlock {
 
     static VoxelShape shape(BlockState state, CableProfile profile) {
         // 見た目と同じ形: 断面を伸ばした腕と、中心（まっすぐなら腕と同じ断面、分かれ目なら断面を囲む箱）
-        VoxelShape shape = profile.core(state.getValue(STRAIGHT));
-        for (var e : CONNECTIONS.entrySet()) {
-            if (state.getValue(e.getValue())) {
-                shape = Shapes.or(shape, profile.arm(e.getKey()));
-            }
-        }
-        return ConduitCover.shape(state, shape);
+        return ConduitCover.shape(state, profile.shape(state));
     }
 
     @Override

@@ -39,6 +39,7 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 
 ### Performance and fixes
 - Camera feeds no longer freeze the game for a moment every second or so. The more cameras you watched, the worse it was.
+- Opening a world is quicker, because the game no longer works out the shapes of cables and pipes again every time.
 - Panoramic feeds at high quality are much lighter with shader packs, and large walls of artificial sky and Rayleigh panels take less time to draw.
 - Flying androids no longer get stuck at a corner and skip blocks while mining an open pit.
 

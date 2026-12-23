@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -34,6 +35,7 @@ public enum CableProfile {
     final double hi;
     private final VoxelShape[] arms = new VoxelShape[6];
     private final VoxelShape[] cores = new VoxelShape[4];
+    private final ConduitShapes shapes = new ConduitShapes(cores, arms);
 
     CableProfile(double[][] rects) {
         this.rects = rects;
@@ -70,6 +72,11 @@ public enum CableProfile {
             s = Shapes.or(s, p);
         }
         return s;
+    }
+
+    /** 中心と、つながった面の腕を合わせた形（カバーのない状態）。 */
+    public VoxelShape shape(BlockState state) {
+        return shapes.of(state);
     }
 
     public VoxelShape arm(Direction d) {
