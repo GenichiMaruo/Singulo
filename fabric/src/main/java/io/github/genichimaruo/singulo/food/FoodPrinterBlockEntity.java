@@ -4,6 +4,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import java.util.Iterator;
+import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -34,7 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>
  * 中身はクライアントにも送り、印刷の動き（{@code FoodPrinterRenderer}）と背面の窓のペーストの量に使う。
  */
-public class FoodPrinterBlockEntity extends BlockEntity {
+public class FoodPrinterBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
     /** 枠: タンパク質・炭水化物・甘味の食材、同じ順のカートリッジ、印刷した食品。 */
     public static final int INGREDIENT = 0, CARTRIDGE = 3, OUTPUT = 6, SLOTS = 7;
     public static final int ENERGY_CAPACITY = 20_000, MAX_RECEIVE = 200;
@@ -131,6 +143,49 @@ public class FoodPrinterBlockEntity extends BlockEntity {
             return FoodPaste.fitsSlot(stack, slot - CARTRIDGE);
         }
         return false;
+    }
+
+    private final Storage<ItemVariant> automation = new Storage<>() {
+        private final InventoryStorage slots = InventoryStorage.of(items, null);
+
+        @Override public long insert(ItemVariant variant, long maxAmount, TransactionContext transaction) {
+            if (variant.isBlank() || maxAmount < 0) throw new IllegalArgumentException("Invalid printer insert");
+            long inserted = 0;
+            var probe = variant.toStack();
+            for (int index = INGREDIENT; index < OUTPUT && inserted < maxAmount; index++) {
+                if (!accepts(index, probe)) continue;
+                long limit = maxAmount - inserted;
+                if (isCartridge(index)) limit = Math.min(limit, 1 - items.getItem(index).getCount());
+                if (limit > 0) inserted += slots.getSlot(index).insert(variant, limit, transaction);
+            }
+            return inserted;
+        }
+
+        @Override public long extract(ItemVariant variant, long maxAmount, TransactionContext transaction) {
+            return slots.getSlot(OUTPUT).extract(variant, maxAmount, transaction);
+        }
+
+        @Override public Iterator<StorageView<ItemVariant>> iterator() {
+            var output = slots.getSlot(OUTPUT);
+            StorageView<ItemVariant> view = new StorageView<>() {
+                @Override public ItemVariant getResource() { return output.getResource(); }
+                @Override public boolean isResourceBlank() { return output.isResourceBlank(); }
+                @Override public long getAmount() { return output.getAmount(); }
+                @Override public long getCapacity() { return output.getCapacity(); }
+                @Override public long extract(ItemVariant variant, long maxAmount, TransactionContext transaction) {
+                    return output.extract(variant, maxAmount, transaction);
+                }
+            };
+            return List.of(view).iterator();
+        }
+    };
+
+    Storage<ItemVariant> automation() { return automation; }
+
+    @Override public Component getDisplayName() { return Component.translatable("block.singulo.food_printer"); }
+    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+    @Override public FoodPrinterMenu createMenu(int id, Inventory inventory, Player player) {
+        return new FoodPrinterMenu(FoodPrinterBlock.menu(), id, inventory, worldPosition, this);
     }
 
     public SimpleContainer items() { return items; }

@@ -6,7 +6,7 @@ report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
     "originalfoodcartridgecraftsandpreservespaste", "originalfoodskeepnutritionandrejectreprocessing",
-    "foodprinterresumespaidjob", "foodprinterblockedoutputkeepspaste",
+    "foodprinterresumespaidjob", "foodprinterblockedoutputkeepspaste", "foodprinterautomationandmenu",
     "coolantcartridgesmoveonlywholedoses",
     "survivalwhitepanelscraftlightandcutoriginalshapes",
     "placedchargereservespelletsandownersettings",

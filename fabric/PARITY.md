@@ -1765,5 +1765,9 @@ feeding, selection/automatic mode, exact paste reservation at job start and
 in the original NBT layout. Test-only registration exercises original food
 production using the real tick loop and a serialized block-entity reload,
 plus output blocking and transactional power. This is not a whole-world
-printer persistence test. Normal registration, recipe, item automation,
-player-facing screen and the moving-part renderer remain disabled/unported.
+printer persistence test. The isolated profile also registers the server menu with its original slot
+order and six synchronized values; buttons require the live nearby printer and
+its current viewer. The Fabric item port accepts typed ingredients and at most
+one cartridge per slot, and only exposes the output for extraction. A required
+test covers abort/commit, menu authority and slot restrictions. Normal block
+registration, recipe, visible screen and moving-part renderer remain unported.

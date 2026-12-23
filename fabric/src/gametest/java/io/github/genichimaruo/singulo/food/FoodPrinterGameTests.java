@@ -87,6 +87,60 @@ public final class FoodPrinterGameTests implements FabricGameTest, ModInitialize
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foodPrinterAutomationAndMenu(GameTestHelper helper) {
+        var pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, block);
+        FoodPrinterBlockEntity printer = helper.getBlockEntity(pos);
+        var storage = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(
+                helper.getLevel(), helper.absolutePos(pos), net.minecraft.core.Direction.UP);
+        helper.assertTrue(storage != null, "Missing printer automation port");
+        var cartridge = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(FoodItems.CARTRIDGE);
+        var egg = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.EGG);
+        var food = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(PrintedFood.NUTRIENT_BAR.item());
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.insert(cartridge, 16, tx) == 3 && storage.insert(egg, 4, tx) == 4
+                            && storage.insert(food, 1, tx) == 0 && storage.extract(egg, 1, tx) == 0,
+                    "Automation must cap cartridges, route ingredients and only extract output");
+        }
+        helper.assertTrue(printer.items().isEmpty(), "Aborted insertion changed the printer inventory");
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.insert(egg, 4, tx) == 4 && storage.insert(cartridge, 16, tx) == 3,
+                    "Could not commit printer ingredients");
+            tx.commit();
+        }
+        printer.items().setItem(FoodPrinterBlockEntity.OUTPUT, food.toStack(2));
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.iterator().next().extract(food, 1, tx) == 1, "Output view did not extract food");
+        }
+        helper.assertTrue(printer.items().getItem(FoodPrinterBlockEntity.OUTPUT).getCount() == 2, "Output rollback lost food");
+        try (var tx = Transaction.openOuter()) {
+            helper.assertTrue(storage.extract(food, 1, tx) == 1, "Output port did not extract food");
+            tx.commit();
+        }
+        helper.assertTrue(printer.items().getItem(FoodPrinterBlockEntity.OUTPUT).getCount() == 1, "Output extraction duplicated food");
+        var player = helper.makeMockServerPlayerInLevel();
+        var center = net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(pos));
+        player.setPos(center.x, center.y, center.z);
+        var menu = printer.createMenu(1, player.getInventory(), player);
+        player.containerMenu = menu;
+        helper.assertTrue(menu.stillValid(player) && !menu.getSlot(6).mayPlace(food.toStack())
+                && menu.getSlot(3).getMaxStackSize() == 1 && menu.value(FoodPrinterBlockEntity.D_ENABLED) == 1,
+                "Printer menu failed to expose the original data and slot rules");
+        helper.assertTrue(menu.clickMenuButton(player, PrintedFood.NUTRIENT_BAR.ordinal())
+                && printer.selected() == PrintedFood.NUTRIENT_BAR.ordinal()
+                && !menu.clickMenuButton(player, 999)
+                && menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER) && !printer.enabled(),
+                "Printer buttons did not validate and apply changes");
+        player.setPos(center.x + 9, center.y, center.z);
+        helper.assertTrue(!menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER), "A distant player controlled the printer");
+        player.setPos(center.x, center.y, center.z);
+        helper.setBlock(pos, Blocks.AIR);
+        helper.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER),
+                "A removed printer still accepted menu input");
+        helper.succeed();
+    }
+
     private static void givePower(FoodPrinterBlockEntity printer, int amount) {
         try (var tx = Transaction.openOuter()) {
             if (printer.energy().insert(amount, tx) != amount) throw new IllegalStateException("Printer rejected test power");
