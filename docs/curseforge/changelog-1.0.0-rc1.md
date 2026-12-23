@@ -41,6 +41,7 @@ This is a release candidate for 1.0.0, for Minecraft 26.1.2 (NeoForge). **Back u
 - Camera feeds no longer freeze the game for a moment every second or so. The more cameras you watched, the worse it was.
 - Panoramic feeds at high quality are much lighter with shader packs, and large walls of artificial sky and Rayleigh panels take less time to draw.
 - Flying androids no longer get stuck at a corner and skip blocks while mining an open pit.
+- Camera monitors and dome cameras now show their picture on Minecraft 26.1.2. Before, the screens stayed black or the game closed.
 
 ### For modpack makers
 - The recipes that moved to the Precision Assembler have new IDs (`precision_assembler/...` instead of `crafting/...`). Update any data pack or script that refers to the old ones.
