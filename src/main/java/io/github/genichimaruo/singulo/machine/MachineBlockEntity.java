@@ -731,33 +731,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             progress += steps;
             return;
         }
-        int available = energy.getEnergyStored();
-        int remaining = maxProgress - progress;
-        int full = Math.min(steps, available / usage);
-        int cost = full * usage;
-        double work = full;
-        if (full == remaining) {
-            if (workFraction > 0) cost = (full - 1) * usage + PowerCurve.finalCost(usage, 1 - workFraction);
-            work -= workFraction;
-        } else if (full < steps && available > cost) {
-            int partial = available - cost;
-            double speed = (double) partial / usage;
-            double left = remaining - full - workFraction;
-            if (speed >= left) {
-                cost += PowerCurve.finalCost(partial, left / speed);
-                work += left;
-            } else {
-                cost += partial;
-                work += speed;
-            }
-        }
+        // 端数は払った FE の整数で数える。小数のまま足し続けると誤差がたまり、ちょうど払い終えても完成しないことがある。
+        // 定格が変わったときの半端な FE は切り捨てる（払っていない分は進めない）。
+        long paid = (long) (workFraction * usage + 1.0e-6);
+        long due = (long) (maxProgress - progress) * usage - paid;
+        int cost = (int) Math.min(Math.min(energy.getEnergyStored(), (long) steps * usage), due);
         if (!energy.consume(cost)) return;
         lastPayment = cost;
-        lastSpeed = work;
-        double total = workFraction + work;
-        int whole = (int) Math.floor(total + 1.0e-12);
-        progress += whole;
-        workFraction = Math.max(0, total - whole);
+        lastSpeed = (double) cost / usage;
+        paid += cost;
+        progress += (int) (paid / usage);
+        workFraction = (double) (paid % usage) / usage;
     }
 
     /**

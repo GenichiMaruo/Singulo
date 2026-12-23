@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.machine.*;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
@@ -128,6 +129,44 @@ public final class CapacityUpgradeGameTests {
             h.assertTrue(input == null ? placed.isEmpty() : placed.getCount() == 1 && input.ingredient().test(placed),
                     "Insufficient capacity consumed or displaced a material at " + i);
         }
+        h.succeed();
+    }
+
+    /** 1回分の電力をちょうど払えば、どう分けて払っても（途中で読み込み直しても）完成し、1 FE でも足りなければ完成しない。 */
+    @GameTest(template = "empty", batch = "capacity_upgrade")
+    public static void exactRecipeEnergyFinishesHoweverItIsSplit(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.SINGULARITY_ENCAPSULATOR).get());
+        MachineBlockEntity machine = h.getBlockEntity(pos);
+        var type = machine.type();
+        var recipe = RecipeSelection.byIndex(h.getLevel(), type,
+                RecipeSelection.indexOf(h.getLevel(), type, Singulo.id("singularity_encapsulator/singularity_seed"))).value();
+        long total = (long) recipe.energy() * recipe.time();
+        var registries = h.getLevel().registryAccess();
+        for (int share : new int[]{recipe.energy() - 1, recipe.energy() * 7 / 9}) {
+            for (int i = 0; i < recipe.ingredients().size(); i++) {
+                var in = recipe.ingredients().get(i);
+                machine.items().setStackInSlot(type.recipeSlot(i), in.ingredient().getItems()[0].copyWithCount(in.count()));
+            }
+            machine.items().setStackInSlot(type.outputSlot(), ItemStack.EMPTY);
+            long left = total - 1;
+            for (int tick = 0; left > 0; tick++) {
+                int pay = (int) Math.min(left, share);
+                machine.energy().setEnergy(pay);
+                left -= pay;
+                MachineBlockEntity.serverTick(h.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+                h.assertTrue(machine.energy().getEnergyStored() == 0, "Left energy unused at tick " + tick);
+                if (tick % 1000 == 999) machine.loadWithComponents(machine.saveWithoutMetadata(registries), registries);
+            }
+            h.assertTrue(machine.items().getStackInSlot(type.outputSlot()).isEmpty(), "Finished 1 FE early when paying " + share);
+            machine.energy().setEnergy(1);
+            MachineBlockEntity.serverTick(h.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+            h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(type.outputSlot()), recipe.result()) && machine.energy().getEnergyStored() == 0,
+                    "Paid the whole recipe but did not finish when paying " + share);
+        }
+        // 1 tick に何回分も払ったときも、供給率の表示は 100% まで
+        h.assertTrue(PowerCurve.supply(recipe.energy() * 8, recipe.energy()) == 1 && PowerCurve.supply(recipe.energy() / 2, recipe.energy()) == 0.5,
+                "Supply rate is not a share of the rated power");
         h.succeed();
     }
 

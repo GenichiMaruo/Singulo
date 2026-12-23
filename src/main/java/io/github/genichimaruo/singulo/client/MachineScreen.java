@@ -109,7 +109,7 @@ public class MachineScreen extends FramedScreen<MachineMenu> {
             // 1 FE の差も判別できるよう、ここでは単位を省略しない。
             lines.add(Component.translatable("gui.singulo.curve.rated", String.format(java.util.Locale.ROOT, "%,d FE", rated)));
             lines.add(Component.translatable("gui.singulo.curve.paid", String.format(java.util.Locale.ROOT, "%,d FE", paid)));
-            lines.add(Component.translatable("gui.singulo.curve.supply", PowerCurve.percent((double) paid / rated)));
+            lines.add(Component.translatable("gui.singulo.curve.supply", PowerCurve.percent(PowerCurve.supply(paid, rated))));
             lines.add(speedLabel());
         }
         int eta = power(MachineBlockEntity.ETA);
