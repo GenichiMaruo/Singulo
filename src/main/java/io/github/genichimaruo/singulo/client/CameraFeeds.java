@@ -1,6 +1,9 @@
 package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
@@ -56,6 +59,19 @@ public final class CameraFeeds {
     private record Key(BlockPos camera, boolean panoramic, @Nullable BlockPos projection, boolean preview) {}
     private enum Use { DISPLAY, PREVIEW, RELAY }
 
+    /** 映像を直接描き込める DynamicTexture。バニラの物は描画先の用途を持たず、描画パスを作ると例外になる。 */
+    private static final class FeedTexture extends DynamicTexture {
+        FeedTexture(java.util.function.Supplier<String> label, int width, int height) {
+            super(label, width, height, false);
+            textureView.close();
+            texture.close();
+            var device = RenderSystem.getDevice();
+            texture = device.createTexture(label, GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING
+                    | GpuTexture.USAGE_RENDER_ATTACHMENT, TextureFormat.RGBA8, width, height, 1, 1);
+            textureView = device.createTextureView(texture);
+        }
+    }
+
     private static final class Feed {
         final Key key;
         final CameraBlockEntity source;
@@ -76,8 +92,8 @@ public final class CameraFeeds {
             this.quality = quality;
             int size = CameraProjection.SIZE << quality;
             image = Singulo.id("dynamic/camera_" + slot);
-            texture = new DynamicTexture(image::toString, key.panoramic ? 2 * size : WIDTH,
-                    key.panoramic ? size : HEIGHT, false);
+            texture = new FeedTexture(image::toString, key.panoramic ? 2 * size : WIDTH,
+                    key.panoramic ? size : HEIGHT);
             Minecraft.getInstance().getTextureManager().register(image, texture);
             SLOTS.set(slot);
         }
@@ -344,15 +360,16 @@ public final class CameraFeeds {
         for (var it = TERRAIN.entrySet().iterator(); it.hasNext();) {
             var entry = it.next();
             if (entry.getValue() != terrain) continue;
+            CameraBlockEntity source = entry.getKey();   // 消したあとの entry は読めない（IdentityHashMap）
             it.remove();
             terrain.close();
             for (Feed feed : FEEDS.values()) {
-                if (feed.source != entry.getKey()) continue;
+                if (feed.source != source) continue;
                 feed.monitors = Set.of();
                 feed.ready = false;
                 feed.retryAfter = Util.getMillis() + 5000;
             }
-            Singulo.LOGGER.warn("Could not capture camera at {}", entry.getKey().getBlockPos(), ex);
+            Singulo.LOGGER.warn("Could not capture camera at {}", source.getBlockPos(), ex);
             return;
         }
     }

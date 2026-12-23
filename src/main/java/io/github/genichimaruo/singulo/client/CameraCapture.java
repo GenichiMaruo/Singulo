@@ -50,6 +50,8 @@ import org.joml.Vector3f;
 /** メインカメラ・プレイヤー・チャンクの可視判定を動かさず、小さな専用描画先に撮影する。 */
 final class CameraCapture implements AutoCloseable {
     private static boolean capturing;
+    /** The parameter of GpuFence.awaitCompletion is called timeoutMs, but it reaches glClientWaitSync as nanoseconds. */
+    private static final long READBACK_NANOS = 250_000_000;
     private final Minecraft mc = Minecraft.getInstance();
     private final int width, height;
     // resize の途中で失敗しても、確保済みのテクスチャと描画先を close で解放できるようにする。
@@ -127,7 +129,7 @@ final class CameraCapture implements AutoCloseable {
                     var side = CameraProjection.FACES[i];
                     Quaternionf rotation = new Quaternionf(mount).mul(CameraProjection.mount(side));
                     var face = draw(terrain, eye, lens, rotation, partial, sky);
-                    if (gpu) targets.copyFace(i);
+                    if (gpu) targets.copyFace(atlas, i);
                     else {
                         if (faces[i] == null) faces[i] = new NativeImage(width, height, false);
                         read(face, faces[i], false);
@@ -198,7 +200,7 @@ final class CameraCapture implements AutoCloseable {
             encoder.copyTextureToBuffer(face.getColorTexture(), readback, 0, () -> {}, 0);
             // The fallback already needs the pixels synchronously; bound the wait instead of freezing the client.
             try (var fence = device.createCommandEncoder().createFence()) {
-                if (!fence.awaitCompletion(50)) throw new IllegalStateException("Camera readback timed out");
+                if (!fence.awaitCompletion(READBACK_NANOS)) throw new IllegalStateException("Camera readback timed out");
             }
             try (var view = encoder.mapBuffer(readback, true, false)) {
                 var rgba = view.data();
