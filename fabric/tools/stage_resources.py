@@ -80,7 +80,7 @@ for name in (*items, *blocks):
 for name in blocks:
     path = assets / "blockstates" / f"{name}.json"
     state = read(path)
-    if name in machines:
+    if name in (*machines, "cooling_tower_controller", "cosmic_muon_collector"):
         # Time-field boosts are not part of the current Fabric build.
         state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
     elif name in (*cables, *pipes):

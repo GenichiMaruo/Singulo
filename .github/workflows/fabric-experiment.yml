@@ -89,6 +89,9 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe 2>&1 | tee client-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_TITLE_OK run-client-probe/logs/latest.log
           test -s run-client-probe/screenshots/singulo-title.png
+          if grep -E "(Exception evaluating model definition|Unable to bake model): 'singulo:(cooling_tower_controller|cosmic_muon_collector)#" run-client-probe/logs/latest.log; then
+            exit 1
+          fi
       - name: Verify pump controls in an isolated world
         id: pump
         if: steps.client.outcome == 'success'

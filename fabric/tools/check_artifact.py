@@ -126,6 +126,12 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for machine in ("cooling_tower_controller", "cosmic_muon_collector"):
+        asset = f"assets/singulo/blockstates/{machine}.json"
+        original = json.loads((upstream / asset).read_bytes())
+        base = [part for part in original["multipart"] if "boosted" not in part.get("when", {})]
+        require(len(base) == 8 and json.loads(jar.read(asset)) == {"multipart": base},
+                f"Wrong Fabric blockstate for {machine}: expected all original facing/lit models, without boost overlay")
     pressure_palette = b"io/github/genichimaruo/singulo/ruin/PressurePalette"
     require(pressure_palette.decode() + ".class" in names
             and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),
