@@ -436,8 +436,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 }
             }
         });
-        var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, panelAt.above());
-        pig.setNoAi(true);
+        var pig = new net.minecraft.world.entity.animal.Pig[1];
         h.startSequence().thenWaitUntil(() -> assertOutput(h, board, "gravity_panel_receiver", 1))
                 .thenExecute(() -> {
                     checkSpent(h, board, paid[0], 120);
@@ -447,20 +446,22 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                     h.setBlock(receiverAt, receiver);
                     h.setBlock(panelAt, zero);
                     h.setBlock(secondAt, zero);
-                    pig.setPos(above.x, above.y, above.z);
-                    pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                    pig[0] = h.spawn(net.minecraft.world.entity.EntityType.PIG, panelAt.above());
+                    pig[0].setNoAi(true);
+                    pig[0].setPos(above.x, above.y, above.z);
+                    pig[0].setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 }).thenWaitUntil(() -> {
                     h.assertTrue(h.getBlockState(panelAt).getValue(powered)
                                     && !h.getBlockState(secondAt).getValue(powered),
                             "Thirty FE must fund exactly the nearest complete panel");
-                    h.assertTrue(io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig),
+                    h.assertTrue(io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig[0]),
                             "Living tick did not apply the original gravity modifier");
                     h.assertTrue(io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level, above.x, above.y + 4.99, above.z)
                                     && !io.github.genichimaruo.singulo.gravity.ZeroGravity.inZone(level, above.x, above.y + 5, above.z),
                             "Field height is not the original default of five blocks");
                 }).thenExecute(() -> supply[0] = false).thenWaitUntil(() -> {
                     h.assertTrue(!h.getBlockState(panelAt).getValue(powered)
-                                    && !io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig),
+                                    && !io.github.genichimaruo.singulo.gravity.ZeroGravity.weightless(pig[0]),
                             "Unpaid panel kept the field or the entity modifier");
                 }).thenSucceed();
     }
