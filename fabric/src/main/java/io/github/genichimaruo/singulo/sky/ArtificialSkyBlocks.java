@@ -60,6 +60,8 @@ public final class ArtificialSkyBlocks {
         @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
+    public static boolean hasIsolatedSkyPanels() { return panel != null; }
+
     static void registerIsolated() {
         panel = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("artificial_sky_panel"),
                 new PanelBlock(Block.Properties.of().strength(3).lightLevel(s -> s.getValue(LIT) ? s.getValue(SKY).emission : 0)));
@@ -84,17 +86,24 @@ public final class ArtificialSkyBlocks {
         EnergyStorage.SIDED.registerForBlockEntity((entity, side) -> entity.inbox, receiverType);
         ServerWorldEvents.UNLOAD.register((server, level) -> {
             ZeroGravity.forgetLevel(level);
+            RayleighSky.forgetLevel(level);
             REVISIONS.remove(level);
         });
         ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
             for (var be : chunk.getBlockEntities().values()) {
                 if (be instanceof Receiver r) r.detach(level);
+                if (be instanceof Panel) RayleighSky.unregister(level, be.getBlockPos());
             }
+            RayleighSky.chunkChanged(level, chunk.getPos());
             ZeroGravity.forgetChunk(level, chunk.getPos());
             changed(level);
         });
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             changed(level);
+            for (var be : chunk.getBlockEntities().values()) {
+                if (be instanceof Panel) RayleighSky.update(level, be.getBlockPos(), be.getBlockState());
+            }
+            RayleighSky.chunkChanged(level, chunk.getPos());
             for (int index = 0; index < chunk.getSections().length; index++) {
                 var section = chunk.getSection(index);
                 if (!section.maybeHas(state -> state.is(zero) && state.getValue(GravityPanelBlock.POWERED))) continue;
@@ -122,9 +131,11 @@ public final class ArtificialSkyBlocks {
         @Override protected void onPlace(BlockState s, Level level, BlockPos p, BlockState old, boolean moving) {
             super.onPlace(s, level, p, old, moving);
             if (!old.is(this)) changed(level);
+            RayleighSky.update(level, p, s);
         }
         @Override protected void onRemove(BlockState s, Level level, BlockPos p, BlockState replacement, boolean moving) {
             if (!replacement.is(this)) {
+                RayleighSky.unregister(level, p);
                 changed(level);
             }
             super.onRemove(s, level, p, replacement, moving);
@@ -221,6 +232,12 @@ public final class ArtificialSkyBlocks {
     }
 
     static final class Panel extends BlockEntity {
+        @Override public void setBlockState(BlockState state) {
+            var old = getBlockState();
+            super.setBlockState(state);
+            if (level != null && old != state) RayleighSky.update(level, worldPosition, state);
+        }
+
         private long paid = Long.MIN_VALUE;
         Panel(BlockPos pos, BlockState state) { super(panelType, pos, state); }
 

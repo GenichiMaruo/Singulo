@@ -1570,13 +1570,22 @@ panels, inside corners and panels connected by dedicated cables. Connecting
 a cable to two existing links can adopt the nearest existing sky. The
 selection never traverses the power receiver; it stops at inaccessible
 positions and refuses over-limit changes before updating any panel. It changes
-neither facing nor power. The normal items and recipes, daylight projection,
-client rendering and full disk restart are not verified. An isolated camera
+neither facing nor power. The normal items and recipes, client rendering and full disk restart
+are not verified. An isolated camera
 controller now holds a panoramic source and its own yaw, pitch, roll and
 quality. It checks both devices before linking or serving the preset; changing
 one controller does not turn the shared camera. The original preset keys are
 saved on the server, not included in unfiltered tracker updates. This does not
 enable a connection screen, projection on panels or live video.
+
+The isolated ceiling panel now has a candidate port of the v0.30.1
+artificial-daylight field and vanilla brightness/sky queries. The port
+keeps the original loaded-chunk-only propagation, opacity and cached
+invalidation behavior, and leaves original light packet storage alone.
+A required GameTest exercises a powered ceiling, blockage, restoration,
+rotation and power-off through real blocks. This candidate still needs
+CI verification. It does not enable normal registration, client sky
+rendering, lab panels, sensors or mob goals.
 
 ### Gravity Lift: powered carriage in the isolated profile
 

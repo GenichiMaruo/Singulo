@@ -14,6 +14,33 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class ArtificialSkyPowerGameTests implements FabricGameTest, net.fabricmc.api.ModInitializer {
     @Override public void onInitialize() { ArtificialSkyBlocks.registerIsolated(); }
     @GameTest(template = EMPTY_STRUCTURE)
+    public void actualCeilingPanelProjectsSkyAndClearsOnChange(GameTestHelper h) {
+        var ceiling = new BlockPos(2, 4, 2);
+        var under = ceiling.below();
+        var level = h.getLevel();
+        var unpowered = ArtificialSkyBlocks.panel.defaultBlockState();
+        var dawn = unpowered.setValue(ArtificialSkyBlocks.LIT, true);
+        h.setBlock(ceiling, dawn);
+        var absolute = h.absolutePos(under);
+        h.assertTrue(RayleighSky.sample(level, absolute).sky() == 15
+                        && RayleighSky.light(level, absolute) > 0
+                        && level.getLightEngine().getRawBrightness(absolute, 15) > 0,
+                "Powered original ceiling ID did not project sky through the engine");
+        h.setBlock(under, Blocks.OBSIDIAN);
+        h.assertTrue(RayleighSky.sample(level, absolute).sky() == 0,
+                "Opaque block failed to invalidate the projected field");
+        h.setBlock(under, Blocks.AIR);
+        h.assertTrue(RayleighSky.sample(level, absolute).sky() == 15,
+                "Removing the blocker did not restore projected sky");
+        h.setBlock(ceiling, dawn.setValue(ArtificialSkyBlocks.FACING, Direction.NORTH));
+        h.assertTrue(RayleighSky.sample(level, absolute).sky() == 0, "Wall panel projected through the floor");
+        h.setBlock(ceiling, dawn);
+        h.setBlock(ceiling, unpowered);
+        h.assertTrue(RayleighSky.sample(level, absolute).sky() == 0, "Unpowered panel left stale sunlight");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void skyCableAndCeilingCornerPayOnlyWholePanels(GameTestHelper h) {
         var graph = new TestArea();
         var source = new BlockPos(8, 32, 0);

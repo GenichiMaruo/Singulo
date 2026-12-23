@@ -32,6 +32,7 @@ expected = {
     "realskyreceiverretainspartialanddetachedcredit",
     "realskyreceiverclearsunfundedpanelsafterreload",
     "skycableandceilingcornerpayonlywholepanels",
+    "actualceilingpanelprojectsskyandclearsonchange",
     "cameraaccessandpersistence",
     "motioncamerasignalsonlyvisiblemovement",
     "panelmustbebetweenlistenerandsource", "panelblocksslantedandverticalsound",
