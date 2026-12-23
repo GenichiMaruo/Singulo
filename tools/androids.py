@@ -1817,7 +1817,9 @@ ACCESSORY_IDS = ('android_ribbon', 'android_hair_flower', 'android_beret', 'andr
                  'android_monocle', 'android_fairy_wings', 'android_apron', 'android_lantern', 'android_broom',
                  'android_necktie', 'android_diamond_necklace', 'android_diamond_earrings', 'android_diamond_tiara', 'android_diamond_brooch',
                  # 0.20.0
-                 'android_cat_tail')
+                 'android_cat_tail',
+                 # 1.0.0
+                 'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch')
 
 
 # 2枚の層を合わせた外形で、上下中央に寄せる装飾
@@ -2330,6 +2332,74 @@ def accessory_icons(Image):
             if ch in tone:
                 b.load()[x, y] = tone[ch]
     out['android_cat_tail'] = (b, d)
+    # メカ・SF（1.0.0）: E・W・S は染める層、ほかは染めない層（m: 金具 M: 金具の光 c: 灯り h: 映り込み s: 鋼 o: 握り）
+    parts = {'m': (58, 65, 80, 255), 'M': (98, 108, 128, 255), 'c': (127, 232, 255, 255), 'h': (255, 255, 255, 230),
+             's': (184, 192, 204, 255), 'o': (232, 138, 42, 255)}
+    drawings = {
+        'android_headphones': (1, (
+            '.....EEEEEE.....',
+            '...EEWWWWWWEE...',
+            '..EWWSSSSSSWWE..',
+            '..EWE......EWE..',
+            '..EWE......EWE..',
+            '..EWE......EWE..',
+            '.EEEEm....mEEEE.',
+            '.EWWSmm..mmSWWE.',
+            '.EccSmm..mmSccE.',
+            '.EccSmm..mmSccE.',
+            '.EWWSmm..mmSWWE.',
+            '.EEEEm....mEEEE.',
+            '..m.............',
+            '..mmmmcc........')),
+        'android_visor': (4, (
+            '.mmmmmmmmmmmmmm.',
+            '.mMMMMMMMMMMMMm.',
+            '.mEWWWWWWSSSSEm.',
+            '.mEWWWhWWWSSSEm.',
+            '.mEWWhWWWWWSSEm.',
+            '.mEWhWWWWWWWSEm.',
+            '.mESSSSEESSSSEm.',
+            '.mmEEEEmmEEEEmm.',
+            '..mm........mm..')),
+        'android_mech_wings': (2, (
+            '.EE..........EE.',
+            '.EWEE......EEWE.',
+            '.EWWWEE..EEWWWE.',
+            '..EWWWWmmWWWWE..',
+            '..cEWWSmmSWWEc..',
+            '.EEcEESccSEEcEE.',
+            '.EWWEcmccmcEWWE.',
+            '..EWWWmmmmWWWE..',
+            '..cEWWSmmSWWEc..',
+            '...cEES..SEEc...',
+            '..EEWE....EWEE..',
+            '..EWE......EWE..',
+            '..EE........EE..')),
+        'android_tool_pouch': (1, (
+            '..s..s....oo....',
+            '..s..s....oo....',
+            '..ssss....oo....',
+            '...ss.....ss....',
+            '.EEEEEEEEEEEEEE.',
+            '.EWWWWWWWWWWWWE.',
+            '.ESSSSSSSSSSSSE.',
+            '.EEEEEEssEEEEEE.',
+            '.EWWWWWssWWWWWE.',
+            '.EWWWWWWWWWWWWE.',
+            '.EWWWWWWWWWWWWE.',
+            '.EWWWWWWWWWWSSE.',
+            '.ESSSSSSSSSSSSE.',
+            '..EEEEEEEEEEEE..')),
+    }
+    for iid, (top, rows) in drawings.items():
+        b, d = new(), new()
+        for y, row in enumerate(rows, top):
+            for x, ch in enumerate(row):
+                if ch in tone:
+                    b.load()[x, y] = tone[ch]
+                elif ch in parts:
+                    d.load()[x, y] = parts[ch]
+        out[iid] = (b, d)
     return out
 
 

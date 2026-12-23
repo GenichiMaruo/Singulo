@@ -1559,8 +1559,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
     }
 
     /**
-     * 装飾: 頭（リボン・髪飾り・ベレー帽・ヘッドドレス・猫耳・魔女の帽子・麦わら帽子・付け毛）、顔（メガネ・モノクル）、
-     * 首/背中（マント・マフラー・妖精の羽）、腰（腰リボン・エプロン・猫のしっぽ）、手（本・花束・ティーカップ・傘・ランタン・ほうき）。
+     * 装飾: 頭（リボン・髪飾り・ベレー帽・ヘッドドレス・猫耳・魔女の帽子・麦わら帽子・付け毛・ヘッドホン）、顔（メガネ・モノクル・バイザー）、
+     * 首/背中（マント・マフラー・妖精の羽・機械の翼）、腰（腰リボン・エプロン・猫のしっぽ・工具ポーチ）、手（本・花束・ティーカップ・傘・ランタン・ほうき）。
      * 染めた色で描く。手に持つ物は、待機している間だけ。大きさは体のピクセル（1/16）で決める。
      */
     final class Accessories extends RenderLayer<RuinAndroid, AndroidModel> {
@@ -1624,6 +1624,16 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     FxDraw.box(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), -3 * P, -3 * P, -3.86F * P,
                             -1 * P, -1 * P, -3.8F * P, light, 0xD2ECFF, 70);
                 }
+                if (acc.style().equals("visor")) {
+                    // 光る板は透かして、奥の目が見えるようにする。端は枠の中へ差し込む（枠と同じ平面に面があるとちらつく）。
+                    // 板の上を、透ける細い横線がゆっくり上下する（不透明な縦線だと、髪の房が突き抜けたように見える）
+                    VertexConsumer pane = buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE));
+                    int full = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+                    FxDraw.box(pose, pane, -4.2F * P, -3.7F * P, -4.3F * P, 4.2F * P, -0.7F * P, -4.12F * P, full, c, 120);
+                    float scan = -2.2F + 1.0F * Mth.sin(age * 0.06F);
+                    FxDraw.box(pose, pane, -4.2F * P, (scan - 0.1F) * P, -4.36F * P, 4.2F * P, (scan + 0.1F) * P, -4.33F * P, full,
+                            mix(c, 0xFFFFFF, 0.6F), 90);
+                }
                 if (acc.style().equals("bouquet")) {
                     // 透ける包装は、形を描き終えてから別の描き方で
                     bouquetWrap(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), light);
@@ -1633,6 +1643,14 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 }
                 pose.popPose();
             }
+        }
+
+        /** 機械の装飾の金具の色（ヘッドホン・バイザー・機械の翼・工具）と、いつも光って見える灯りの色。 */
+        private static final int METAL = 0x3A4150, STEEL = 0xB8C0CC, LAMP = 0x7FE8FF;
+
+        /** いつも明るい箱（ピクセル単位。機械の装飾の灯り）。 */
+        private void lamp(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
+            b(pose, vc, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, x0, y0, z0, x1, y1, z1, rgb);
         }
 
         /** アンドロイドが傘を持つ傾き（度。手の向きに対して後ろへ）。 */
@@ -1889,6 +1907,42 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     b(pose, vc, light, -3.8F, 0, 0, 3.8F, 15.5F, 0.4F, c);
                     pose.popPose();
                 }
+                case "mech_wings" -> {
+                    // 背負った物（バックパックは z 4.6 まで）に重ならないよう、背中から離れて浮く機械の翼（妖精の羽と同じ所）。
+                    // 真ん中の浮遊装置から左右に腕が伸び、3枚ずつの板の羽が開く。立っている間は半ば閉じ、歩くと大きく開く。
+                    // 羽の下の縁は光る。羽は1枚ずつ奥へずらし、面が重ならないようにする
+                    float bob = 0.3F * Mth.sin(age * 0.07F), open = 0.45F + 0.55F * walk + 0.05F * Mth.sin(age * 0.07F);
+                    pose.pushPose();
+                    pose.translate(0, (-6.0F + bob) * P, 5.4F * P);
+                    b(pose, vc, light, -1.3F, -1.6F, 0, 1.3F, 1.6F, 1.2F, METAL);
+                    b(pose, vc, light, -0.9F, -2.1F, 0.2F, 0.9F, -1.6F, 1.0F, c);
+                    b(pose, vc, light, -0.9F, 1.6F, 0.2F, 0.9F, 2.1F, 1.0F, c);
+                    lamp(pose, vc, -0.6F, -0.6F, 1.2F, 0.6F, 0.6F, 1.35F, LAMP);
+                    float[] shut = {28, 52, 74}, wide = {-46, -16, 14}, length = {10, 8.5F, 6.5F};
+                    for (int side = -1; side <= 1; side += 2) {
+                        pose.pushPose();
+                        pose.scale(side, 1, 1);
+                        pose.translate(1.2F * P, -0.6F * P, 0.2F * P);
+                        pose.mulPose(Axis.YP.rotationDegrees(-24 + 10 * open));                              // 先を後ろへ
+                        b(pose, vc, light, 0, -0.6F, 0, 2.6F, 0.6F, 0.8F, METAL);                            // 腕
+                        pose.translate(2.4F * P, 0, 0);
+                        b(pose, vc, light, -0.9F, -0.9F, -0.15F, 0.9F, 0.9F, 2.6F, c);                       // 羽の付け根
+                        lamp(pose, vc, -0.4F, -0.4F, 2.6F, 0.4F, 0.4F, 2.7F, LAMP);
+                        for (int i = 0; i < 3; i++) {
+                            pose.pushPose();
+                            pose.translate(0, 0, (0.1F + 0.8F * i) * P);
+                            pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(open, shut[i], wide[i])));
+                            float end = length[i] - 2;
+                            b(pose, vc, light, 0.6F, -1, 0, end, 1, 0.55F, i == 1 ? mix(c, 0x000000, 0.1F) : c);
+                            ear(pose, vc, light, end, -1, end, 1, length[i], -1, 0, 0.55F, 1, c);            // 斜めの先
+                            b(pose, vc, light, 1.4F, -0.4F, -0.08F, end - 1, 0.2F, 0.63F, dark);             // 板の溝
+                            lamp(pose, vc, 1, 1, 0.12F, end, 1.3F, 0.43F, LAMP);
+                            pose.popPose();
+                        }
+                        pose.popPose();
+                    }
+                    pose.popPose();
+                }
                 case "scarf" -> {
                     // 首に巻いて、前の左に垂れ（箱どうしを重ねない: 同じ面が重なるとちらつく）
                     b(pose, vc, light, -3.4F, -8.2F, -1.9F, 3.4F, -6.8F, -1.5F, c);
@@ -1933,6 +1987,27 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         pose.translate(0, 0, 2 * P);
                     }
                     pose.popPose();
+                }
+                case "tool_pouch" -> {
+                    // 腰を回るベルトと金具。スカートの前の面に沿わせて、左にふた付きのポーチ、右にスパナとドライバーを差した筒
+                    b(pose, vc, light, -4, -3.1F, -2.5F, 4, -2, -2, dark);
+                    b(pose, vc, light, -4, -3.1F, 2, 4, -2, 2.5F, dark);
+                    b(pose, vc, light, -4, -3.1F, -2, -3.5F, -2, 2, dark);
+                    b(pose, vc, light, 3.5F, -3.1F, -2, 4, -2, 2, dark);
+                    b(pose, vc, light, -0.8F, -3.3F, -2.7F, 0.8F, -1.8F, -2.4F, STEEL);
+                    pose.popPose();
+                    pose.pushPose();
+                    getParentModel().toSkirtFront(pose);
+                    b(pose, vc, light, 0.6F, 0.3F, -1.8F, 3.6F, 3.4F, -0.35F, c);                            // ポーチ
+                    b(pose, vc, light, 0.45F, 0.1F, -2.05F, 3.75F, 1.4F, -0.33F, dark);                      // ふた
+                    b(pose, vc, light, 1.7F, 1.1F, -2.2F, 2.5F, 1.8F, -1.9F, STEEL);                         // 留め金
+                    b(pose, vc, light, -3.4F, 0.3F, -1.5F, -0.9F, 2.6F, -0.35F, c);                          // 工具を差す筒
+                    b(pose, vc, light, -3.5F, 0.9F, -1.6F, -0.8F, 1.4F, -0.33F, dark);
+                    b(pose, vc, light, -3.05F, -1.4F, -1.2F, -2.45F, 0.3F, -0.7F, STEEL);                    // スパナ
+                    b(pose, vc, light, -3.35F, -1.9F, -1.25F, -2.15F, -1.4F, -0.65F, STEEL);
+                    b(pose, vc, light, -3.35F, -2.5F, -1.25F, -3.0F, -1.9F, -0.65F, STEEL);
+                    b(pose, vc, light, -2.5F, -2.5F, -1.25F, -2.15F, -1.9F, -0.65F, STEEL);
+                    b(pose, vc, light, -1.8F, -1.3F, -1.3F, -1.1F, 0.3F, -0.6F, 0xE88A2A);                   // ドライバーの握り
                 }
                 // ---- 手（左手の先。前腕を前へ水平に出すので、上は -z、前は +y）
                 case "book" -> {
@@ -2161,7 +2236,43 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         pose.popPose();
                     }
                 }
+                case "headphones" -> {
+                    // 頭の上（髪の殻 y -8.45・x ±4.45）を渡るバンドと、両耳の耳当て。バンドはアホ毛（z 0.5 まで）の後ろを通す。
+                    // 耳当ては横の髪を押さえる。外の面の輪の灯りは、ゆっくり明るさが変わる
+                    b(pose, vc, light, -4.6F, -9.5F, 0.6F, 4.6F, -8.55F, 1.6F, c);
+                    int beat = mix(LAMP, 0x2A7C98, 0.5F + 0.5F * Mth.sin(age * 0.15F));
+                    for (int side = -1; side <= 1; side += 2) {
+                        pose.pushPose();
+                        pose.scale(side, 1, 1);
+                        b(pose, vc, light, 4.55F, -9.1F, 0.65F, 5.35F, -5.4F, 1.55F, dark);                  // バンドの横
+                        b(pose, vc, light, 4.5F, -5.6F, -1.4F, 5.3F, -1.9F, 1.8F, METAL);                    // 耳に当たるクッション
+                        b(pose, vc, light, 5.3F, -5.9F, -1.7F, 6.3F, -1.6F, 2.1F, c);                        // 外の殻
+                        lamp(pose, vc, 6.3F, -5.2F, -1.0F, 6.42F, -2.3F, 1.4F, beat);
+                        b(pose, vc, light, 6.3F, -4.6F, -0.4F, 6.5F, -2.9F, 0.8F, METAL);                    // 輪の真ん中
+                        pose.popPose();
+                    }
+                    // 左の耳当ての下から口元へ伸びるマイク（バイザーの下を通す）
+                    b(pose, vc, light, 5.5F, -1.6F, -1.4F, 6.0F, 0.1F, -0.9F, METAL);
+                    b(pose, vc, light, 5.5F, -0.3F, -4.4F, 5.95F, 0.1F, -1.4F, METAL);
+                    b(pose, vc, light, 2.9F, -0.3F, -4.8F, 5.95F, 0.1F, -4.4F, METAL);
+                    lamp(pose, vc, 2.0F, -0.45F, -4.9F, 2.9F, 0.25F, -4.2F, LAMP);
+                }
                 // ---- 顔（頭と同じ変形）
+                case "visor" -> {
+                    // 目（y -3〜-1）の前を横に渡る光る板（透けるので、呼ぶ側で描く）と、上の枠、こめかみの機械。
+                    // こめかみの機械は横の髪を押さえる（AndroidModel.holdSideLocks）
+                    b(pose, vc, light, -4.6F, -4.1F, -4.4F, 4.6F, -3.5F, -4.0F, METAL);
+                    for (int side = -1; side <= 1; side += 2) {
+                        pose.pushPose();
+                        pose.scale(side, 1, 1);
+                        b(pose, vc, light, 4.0F, -3.5F, -4.4F, 4.6F, -0.5F, -4.0F, METAL);                   // 板の横の枠
+                        b(pose, vc, light, 4.4F, -4.0F, -4.35F, 5.35F, -1.2F, -1.0F, METAL);                 // こめかみの機械
+                        b(pose, vc, light, 4.4F, -5.1F, -3.1F, 5.15F, -4.0F, -1.0F, METAL);                  // 横の髪の付け根を覆う金具
+                        lamp(pose, vc, 5.35F, -3.1F, -3.7F, 5.45F, -2.1F, -2.3F, c);
+                        pose.popPose();
+                    }
+                    lamp(pose, vc, -4.2F, -0.85F, -4.36F, 4.2F, -0.6F, -4.05F, c);                           // 板の下の縁
+                }
                 case "monocle" -> {
                     // 右目（x -3〜-1、y -3〜-1）を囲む丸い縁（四角の角を抜いた1ピクセルの輪）と、頬へ垂れる鎖。
                     // レンズは透ける板（呼ぶ側で描く）

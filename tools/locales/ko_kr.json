@@ -2167,6 +2167,22 @@
     "source": "A cat tail that sways behind the waist, with a lighter tip. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "허리 뒤에서 살랑살랑 흔들리는 고양이 꼬리. 끝부분만 색이 밝습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
   },
+  "desc.singulo.android_headphones": {
+    "source": "Headphones with a microphone and softly pulsing ear lights. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "귀 부분의 고리가 천천히 깜박이는 마이크 달린 헤드폰. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_visor": {
+    "source": "A pane of light across the eyes, swept by a slow scanning line. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the light.",
+    "translation": "눈앞을 가로지르는 빛의 판. 가는 빛이 그 위를 천천히 오갑니다. 장식 페이지의 얼굴 칸에 답니다(안경과 같은 칸). 염료와 함께 제작대에서 염색하면 빛의 색이 바뀝니다."
+  },
+  "desc.singulo.android_mech_wings": {
+    "source": "Six plates that hover just behind the back, half folded while standing and spread wide while walking. For looks only: it does not grant flight. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the plates.",
+    "translation": "등에서 조금 떨어져 떠 있는 판 여섯 장의 날개. 서 있을 때는 반쯤 접히고 걸으면 크게 펼쳐집니다. 겉모습만 바뀌며 날 수 있게 되지는 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색하면 판의 색이 바뀝니다."
+  },
+  "desc.singulo.android_tool_pouch": {
+    "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
+    "translation": "스패너와 드라이버를 꽂은 벨트 달린 가죽 파우치. 겉모습만 바뀌며 물건은 넣을 수 없습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 가죽의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -4956,16 +4972,16 @@
     "translation": "머리"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension or a tiara",
-    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·모자·붙임머리·티아라"
+    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·모자·붙임머리·티아라·헤드폰"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "목・등"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, necktie or necklace",
-    "translation": "망토·목도리·요정 날개·넥타이·목걸이"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie or necklace",
+    "translation": "망토·목도리·요정 날개·기계 날개·넥타이·목걸이"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
@@ -4980,16 +4996,16 @@
     "translation": "얼굴"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle or earrings",
-    "translation": "안경·외알 안경·귀걸이"
+    "source": "Glasses, monocle, visor or earrings",
+    "translation": "안경·외알 안경·바이저·귀걸이"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "허리"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch or cat tail",
-    "translation": "허리 리본·앞치마·브로치·고양이 꼬리"
+    "source": "Waist ribbon, apron, brooch, cat tail or tool pouch",
+    "translation": "허리 리본·앞치마·브로치·고양이 꼬리·공구 파우치"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12295,6 +12311,22 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.android_headphones": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_visor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_mech_wings": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_tool_pouch": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14274,6 +14306,22 @@
   "item.singulo.android_cat_tail": {
     "source": "Cat Tail",
     "translation": "고양이 꼬리"
+  },
+  "item.singulo.android_headphones": {
+    "source": "Headphones",
+    "translation": "헤드폰"
+  },
+  "item.singulo.android_visor": {
+    "source": "Glowing Visor",
+    "translation": "빛나는 바이저"
+  },
+  "item.singulo.android_mech_wings": {
+    "source": "Mechanical Wings",
+    "translation": "기계 날개"
+  },
+  "item.singulo.android_tool_pouch": {
+    "source": "Tool Pouch",
+    "translation": "공구 파우치"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18475,6 +18523,22 @@
     "source": "A swaying cat tail for an android.",
     "translation": "안드로이드 허리에서 흔들리는 고양이 꼬리."
   },
+  "summary.singulo.android_headphones": {
+    "source": "Headphones for an android.",
+    "translation": "안드로이드 머리에 다는 헤드폰."
+  },
+  "summary.singulo.android_visor": {
+    "source": "A glowing visor for an android.",
+    "translation": "안드로이드 눈가에서 빛나는 바이저."
+  },
+  "summary.singulo.android_mech_wings": {
+    "source": "Mechanical wings that hover behind an android.",
+    "translation": "안드로이드 등 뒤에 떠 있는 기계 날개."
+  },
+  "summary.singulo.android_tool_pouch": {
+    "source": "A tool pouch for an android.",
+    "translation": "안드로이드 허리에 다는 공구 파우치."
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "들고 다니면 따라오는 안드로이드를 걸으면서 충전한다."
@@ -20368,8 +20432,8 @@
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 82개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 83 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 83개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -21104,8 +21168,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 140개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 141 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 141개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",

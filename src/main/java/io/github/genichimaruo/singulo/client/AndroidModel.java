@@ -525,6 +525,25 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             blendFrom(anticipation, ease((t - contact + 2) / 2));
         }
         blend(android, pt, t);
+        holdSideLocks(android);
+    }
+
+    /** バイザーやヘッドホンが横の髪を押さえる: 髪が大きくなびく動きでも、こめかみの機械や耳当てを突き抜けない。 */
+    private void holdSideLocks(RuinAndroid android) {
+        if (!wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE, "visor")
+                && !wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "headphones")) {
+            return;
+        }
+        for (ModelPart lock : new ModelPart[] {sideLockL, sideLockR}) {
+            float rest = lock.getInitialPose().zRot;
+            lock.xRot = Mth.clamp(lock.xRot, -0.12F, 0.1F);
+            lock.zRot = Mth.clamp(lock.zRot, rest - 0.04F, rest + 0.04F);
+        }
+    }
+
+    private static boolean wears(RuinAndroid android, int part, String style) {
+        return android.decor(part).getItem() instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem acc
+                && acc.style().equals(style);
     }
 
     // ------------------------------------------------------------------ 動きのつなぎ

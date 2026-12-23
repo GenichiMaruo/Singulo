@@ -7,6 +7,9 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 ### New android
 - The Scythe Android "Eclipse" gathers enemies into one place and cuts them down together. With three of your androids of different kinds nearby, she can lead a joint finisher. Look for her design near the very end of the story.
 
+### Android decorations
+- Four new decorations: Headphones (head), Glowing Visor (face), Mechanical Wings (back) and Tool Pouch (waist). They are made on a crafting table, can be dyed, and are for looks only.
+
 ### Galaxies
 - Galaxies born from the Genesis Engine are now drawn as nebulae and stars, and look the same in the engine, on hologram projectors, in the ending and in the night sky. Galaxies in existing worlds keep their shape and color.
 - The star clusters of irregular galaxies are now linked into one lopsided swirl around the center instead of being scattered. Irregular galaxies you already have change to the new arrangement.

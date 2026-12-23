@@ -2167,6 +2167,22 @@
     "source": "A cat tail that sways behind the waist, with a lighter tip. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "在腰后轻轻摇摆的猫尾巴，尖端颜色较浅。装在装饰页的腰部槽中。与染料一起在工作台上可以染色。"
   },
+  "desc.singulo.android_headphones": {
+    "source": "Headphones with a microphone and softly pulsing ear lights. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带麦克风的耳机，耳罩上的光环缓缓明灭。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_visor": {
+    "source": "A pane of light across the eyes, swept by a slow scanning line. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the light.",
+    "translation": "横在眼前的光板，细光在上面缓缓往返。装在装饰页的脸部槽中（与眼镜同一槽）。与染料一起在工作台上染色会改变光的颜色。"
+  },
+  "desc.singulo.android_mech_wings": {
+    "source": "Six plates that hover just behind the back, half folded while standing and spread wide while walking. For looks only: it does not grant flight. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the plates.",
+    "translation": "悬浮在背后不远处的六片翼板。站立时半收，行走时大幅展开。仅改变外观，不会让仿生人飞行。装在装饰页的颈部・背部槽中。与染料一起在工作台上染色会改变翼板的颜色。"
+  },
+  "desc.singulo.android_tool_pouch": {
+    "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
+    "translation": "带腰带的皮革小包，插着扳手和螺丝刀。仅改变外观，不能存放物品。装在装饰页的腰部槽中。与染料一起在工作台上染色会改变皮革的颜色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -4956,16 +4972,16 @@
     "translation": "头部"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension or a tiara",
-    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、帽子、接发、头冠"
+    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、帽子、接发、头冠、耳机"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "颈部・背部"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, necktie or necklace",
-    "translation": "披风、围巾、妖精之翼、领带、项链"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie or necklace",
+    "translation": "披风、围巾、妖精之翼、机械之翼、领带、项链"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
@@ -4980,16 +4996,16 @@
     "translation": "脸部"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle or earrings",
-    "translation": "眼镜、单片眼镜、耳环"
+    "source": "Glasses, monocle, visor or earrings",
+    "translation": "眼镜、单片眼镜、护目镜、耳环"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "腰部"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch or cat tail",
-    "translation": "腰部缎带、围裙、胸针、猫尾巴"
+    "source": "Waist ribbon, apron, brooch, cat tail or tool pouch",
+    "translation": "腰部缎带、围裙、胸针、猫尾巴、工具包"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12295,6 +12311,22 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
+  "howto.singulo.android_headphones": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_visor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_mech_wings": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_tool_pouch": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14274,6 +14306,22 @@
   "item.singulo.android_cat_tail": {
     "source": "Cat Tail",
     "translation": "猫尾巴"
+  },
+  "item.singulo.android_headphones": {
+    "source": "Headphones",
+    "translation": "耳机"
+  },
+  "item.singulo.android_visor": {
+    "source": "Glowing Visor",
+    "translation": "发光护目镜"
+  },
+  "item.singulo.android_mech_wings": {
+    "source": "Mechanical Wings",
+    "translation": "机械之翼"
+  },
+  "item.singulo.android_tool_pouch": {
+    "source": "Tool Pouch",
+    "translation": "工具包"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18475,6 +18523,22 @@
     "source": "A swaying cat tail for an android.",
     "translation": "在仿生人腰后摇摆的猫尾巴。"
   },
+  "summary.singulo.android_headphones": {
+    "source": "Headphones for an android.",
+    "translation": "戴在仿生人头上的耳机。"
+  },
+  "summary.singulo.android_visor": {
+    "source": "A glowing visor for an android.",
+    "translation": "在仿生人眼前发光的护目镜。"
+  },
+  "summary.singulo.android_mech_wings": {
+    "source": "Mechanical wings that hover behind an android.",
+    "translation": "悬浮在仿生人背后的机械之翼。"
+  },
+  "summary.singulo.android_tool_pouch": {
+    "source": "A tool pouch for an android.",
+    "translation": "系在仿生人腰间的工具包。"
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "随身携带时，为跟随的仿生人边走边充电。"
@@ -20368,8 +20432,8 @@
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 82 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 83 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 83 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -21104,8 +21168,8 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 140 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 141 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 141 个"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
