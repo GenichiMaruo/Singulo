@@ -3,12 +3,15 @@ package io.github.genichimaruo.singulo.test.harness;
 import com.google.gson.GsonBuilder;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -37,7 +40,32 @@ public final class TestReports implements TestReporter {
         if (event.getServer() instanceof GameTestServer && output != null) {
             active = new TestReports(Path.of(output));
             GlobalTestReporter.replaceWith(active);
+            releaseChunksBetweenBatches((GameTestServer) event.getServer());
         }
+    }
+
+    /**
+     * 1.20.1 のバニラは、テストごとに強制読み込みした5×5チャンクを最後まで放さない。終わったテストの分まで tick し続け、
+     * 後のテストほど遅くなる。新しい版のバニラと同じく、1つのバッチが終わるたびに放す。
+     */
+    private static void releaseChunksBetweenBatches(GameTestServer server) {
+        try {
+            for (var field : GameTestServer.class.getDeclaredFields()) {
+                if (!Collection.class.isAssignableFrom(field.getType()) || Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                var batches = (Collection<?>) field.get(server);
+                if (batches.isEmpty() || !batches.stream().allMatch(GameTestBatch.class::isInstance)) continue;
+                field.set(server, batches.stream().map(GameTestBatch.class::cast).map(batch -> new GameTestBatch(batch.getName(),
+                        batch.getTestFunctions(), batch::runBeforeBatchFunction, level -> {
+                            batch.runAfterBatchFunction(level);
+                            for (long chunk : level.getForcedChunks().toLongArray()) {
+                                level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+                            }
+                        })).toList());
+                return;
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot wrap GameTest batches", e); }
+        throw new IllegalStateException("GameTestServer has no batches");
     }
 
     @SubscribeEvent
