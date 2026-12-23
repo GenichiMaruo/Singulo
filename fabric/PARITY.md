@@ -1882,8 +1882,8 @@ original Stage-3 assembly boards. One receiver supplies its loaded connected
 panels at 30 FE per panel per tick; a powered panel reduces entity gravity
 within the original default five-block height and provides fall protection.
 Adjustable height, low/high and multiple receiver parity, and the normal
-Gravity Lift route remain incomplete. Runtime confirmation of this new
-five-feature batch is pending.
+Gravity Lift route remain incomplete. The required GameTests passed in both the seed and reopen runs on the
+integrated Fabric branch.
 
 ### Ordinary Gravity Lift and control menu
 
@@ -1895,6 +1895,6 @@ controls; server edits require the same live block, open menu, local interaction
 permission and range, and are limited to one accepted edit per tick. Existing
 carriage tests now exercise the ordinary registration and also check control
 authorization, redstone, energy accounting and settings persistence.
-Staged assets were checked against the upstream bytes. Hosted compile and
-runtime confirmation, first-person carriage and the original shaft-effect
-renderer remain outstanding; Open Pit Station remains separately gated.
+Staged assets were checked against the upstream bytes. The required GameTests
+passed in both seed and reopen runs. First-person carriage and the original
+shaft-effect renderer remain unverified; Open Pit Station remains separately gated.

@@ -84,8 +84,11 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"HullRepairerEncounter", b"LeviathanEncounter", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"HullRepairerEncounter", b"LeviathanEncounter", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
+    relay_binder = "io/github/genichimaruo/singulo/ruin/RuinRelayBlockEntity"
+    require(any(relay_binder.encode() in entry for entry in entrypoints["main"])
+            and relay_binder + ".class" in names, "Missing normal wired relay and bulkhead binding")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
@@ -107,7 +110,10 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 144 + len(ANDROID_PARTS)  # Includes laser, video, zero gravity and opaque slabs.
+    require(not any(name.rsplit("/", 1)[-1] in {"ruin_relay.json", "bulkhead.json",
+                                                       "artificial_sky_panel.json", "sky_panel_cable.json"}
+                    for name in recipes), "Facility blocks or isolated sky panels gained premature recipes")
+    expected_base_recipes = 144 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -234,6 +240,11 @@ with zipfile.ZipFile(path) as jar:
                   "assets/singulo/blockstates/gravity_lift.json", "assets/singulo/models/item/gravity_lift.json"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or altered original Gravity Lift resource: {asset}")
+    for device in ("ruin_relay", "bulkhead"):
+        for kind in ("blockstates", "models/item"):
+            asset = f"assets/singulo/{kind}/{device}.json"
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or altered original facility resource: {asset}")
     pressure_blocks = ("pressure_hull", "pressure_glass", "welded_hatch")
     require(not names.intersection({f"data/singulo/{kind}/{site}.json"
                                     for kind in ("worldgen/structure", "worldgen/structure_set", "worldgen/template_pool/ruins")
