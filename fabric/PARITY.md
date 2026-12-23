@@ -1825,3 +1825,22 @@ moving parts are wired up. The [graphical development-client probe](https://gith
 opened and operated the screen, saved and reopened the same world after ten
 paid ticks, and finished with exactly one output. A fresh Survival playthrough
 remains unverified.
+
+### Verified 204-test integration
+
+[Fabric CI](https://github.com/GenichiMaruo/Singulo/actions/runs/51307376421/job/158497402300)
+passed both 204-test runs and the remapped JAR audit at
+`71a52776605cd5531763db4a5710a2330722785f`. This includes the ordinary
+white-glass recipes and face joining, the pressure collector's original
+Stage-3 assembly and collection/output path, and authenticated video
+selection metadata over Fabric play payloads. It does not prove the
+white-glass rendering in an installed client or any live camera pixels.
+
+The separate graphical development-client probe placed a normal Android
+Station block as its owner, fed it 4,000 FE, and opened the actual menu with
+a right click. It clicked the Wander, Follow and Escort controls and the retreat
+slider, then required the screen state to reflect the selected mode and 40%
+threshold. The probe saved a screenshot and passed its own marker check.
+This supersedes the earlier fixture-only statement about opening the station
+screen. It does not test a linked Android following these controls, or an
+end-to-end fresh Survival path.
