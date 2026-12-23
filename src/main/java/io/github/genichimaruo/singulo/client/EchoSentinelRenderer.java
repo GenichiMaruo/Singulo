@@ -158,7 +158,7 @@ public class EchoSentinelRenderer extends EntityRenderer<EchoSentinel> {
         float reach = Mth.clamp(t / 4, 0, 1);
         float length = 3.4F * (1 - (1 - reach) * (1 - reach));
         float fade = Mth.clamp((13 - t) / 9, 0, 1);
-        Quaternionf plane = new Quaternionf(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()).rotateZ(30 * Mth.DEG_TO_RAD);
+        Quaternionf plane = new Quaternionf(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation()).rotateZ(30 * Mth.DEG_TO_RAD);
         Vector3f center = plane.transform(new Vector3f((length - 3.4F) / 2, 0, 0.38F));
         pose.pushPose();
         pose.translate(center.x(), 1.53F + bob + center.y(), center.z());
@@ -241,7 +241,7 @@ public class EchoSentinelRenderer extends EntityRenderer<EchoSentinel> {
             float k = (death - 0.9F) / 0.1F;
             pose.pushPose();
             pose.translate(0, 1.57, 0.24);
-            org.joml.Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+            org.joml.Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
             FxDraw.billboard(pose, vc, camera, 0.6F + 3.5F * k, 0xFFFFFF, FxSettings.flash((int) (255 * (1 - k * 0.6F))));
             FxDraw.billboard(pose, vc, camera, 1.0F + 5F * k, RGB, FxSettings.flash((int) (180 * (1 - k))));
             pose.popPose();
