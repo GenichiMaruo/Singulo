@@ -14,6 +14,7 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,7 @@ import org.slf4j.LoggerFactory;
 /** Disposable integrated-client evidence for the stock control screen and real Fabric packet path. */
 public final class ClientCameraControllerProbe {
     private static final Logger LOG = LoggerFactory.getLogger(ClientCameraControllerProbe.class);
+    private static final int EDIT_TIMEOUT_TICKS = 100;
     private static final String WORLD = "singulo-camera-controller-probe";
     private static final String IMAGE = "singulo-camera-controller-controls.png";
     private static final BlockPos CONTROL = new BlockPos(0, 80, 0);
@@ -112,7 +114,13 @@ public final class ClientCameraControllerProbe {
                 require(!data.snapshot().linked() && data.position().equals(CONTROL) && data.snapshot().sources().size() == 1
                         && data.snapshot().sources().getFirst().position().equals(SOURCE), "Authorized screen did not see the real single camera");
                 click(screen, 190, 49); // First stock camera row.
-                click(screen, 162, 142); // 45° on the original 150px yaw slider.
+                click(screen, 162.5, 142); // Tracks 4px handle inset: 52 + 4 + (150 - 8) × 0.75.
+                var angles = screen.children().stream().filter(AbstractSliderButton.class::isInstance)
+                        .map(AbstractSliderButton.class::cast)
+                        .map(slider -> slider.getMessage().getString()).toList();
+                LOG.info("Camera controller probe selected source {} of one, slider labels {}", SOURCE, angles);
+                require(angles.size() == 2 && angles.get(0).endsWith(" 45°") && angles.get(1).endsWith(" 0°"),
+                        "Stock sliders did not select yaw 45°, pitch 0°: " + angles);
                 advance(Stage.AIMED);
             }
             case AIMED -> {
@@ -121,12 +129,16 @@ public final class ClientCameraControllerProbe {
                 advance(Stage.APPLIED);
             }
             case APPLIED -> {
-                if (!inWorld(client)) return;
+                awaitEdit(client, data, "Apply");
+                if (!inWorld(client) || data != null) return;
                 onServer(client, world -> {
                     var camera = (CameraBlockEntity) world.getBlockEntity(SOURCE);
-                    require(camera != null && camera.yaw() == 45 && camera.pitch() == 0,
-                            "The real client edit did not reach the server camera");
-                    require(sourceSaved(world), "Server did not store the selected source on the controller");
+                    boolean linked = sourceSaved(world);
+                    String pose = camera == null ? "missing camera" : "yaw=" + camera.yaw() + ", pitch=" + camera.pitch();
+                    LOG.info("Camera controller probe server source={} linked={} {}", SOURCE, linked, pose);
+                    require(camera != null && camera.yaw() == 45 && camera.pitch() == 0 && linked,
+                            "Apply closed the controller, but the server did not store the expected source and pose: "
+                                    + pose + ", linked=" + linked);
                 });
                 advance(Stage.MONITOR);
             }
@@ -158,7 +170,8 @@ public final class ClientCameraControllerProbe {
                 advance(Stage.UNLINK);
             }
             case UNLINK -> {
-                if (!inWorld(client)) return;
+                awaitEdit(client, data, "Unlink");
+                if (!inWorld(client) || data != null) return;
                 onServer(client, world -> {
                     var controller = world.getBlockEntity(CONTROL);
                     require(controller != null && !controller.saveWithoutMetadata(world.registryAccess()).contains("Camera"),
@@ -186,7 +199,14 @@ public final class ClientCameraControllerProbe {
         return saved.contains("Camera") && saved.getLong("Camera") == SOURCE.asLong();
     }
 
-    private static void click(CameraControlScreen screen, int x, int y) {
+    private void awaitEdit(Minecraft client, CameraTransportClient.Controller data, String action) {
+        require(data == null || !data.rejected(), action + " was rejected");
+        require(age <= EDIT_TIMEOUT_TICKS, action + " did not close the session: screen="
+                + (client.screen == null ? "none" : client.screen.getClass().getSimpleName())
+                + ", controller=" + (data == null ? "none" : data.position()));
+    }
+
+    private static void click(CameraControlScreen screen, double x, int y) {
         double mx = (screen.width - 248) / 2 + x;
         double my = (screen.height - 206) / 2 + y;
         require(screen.mouseClicked(mx, my, 0), "Stock controller rejected input at " + x + "," + y);
