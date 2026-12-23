@@ -1005,6 +1005,14 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             armL.xRot = Mth.lerp(0.8F, armL.xRot, -0.35F);
             armL.zRot = -0.1F;
             forearmL.xRot = -1.2F;
+            if (wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "teddy_bear")) {
+                // ぬいぐるみは胸の左に抱き寄せる: ひじを外へ開いた左腕で、横からふんわり支え、頭を少しぬいぐるみの方へ傾ける
+                armL.xRot = -0.60F;
+                armL.zRot = -0.55F;
+                forearmL.xRot = -1.157F;
+                forearmL.yRot = 1.051F;
+                head.zRot += 0.09F;
+            }
         }
     }
 

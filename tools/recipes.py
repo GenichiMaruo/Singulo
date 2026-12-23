@@ -1369,6 +1369,23 @@ for _name, _items, _shape, _note in (
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
+# 1.0.0 アンドロイドの装飾（可愛い系）
+for _name, _items, _shape, _note in (
+        # 糸のカチューシャから、羊毛の長い耳が2本立つ
+        ('うさ耳カチューシャ', {'羊毛': 4, '糸': 3}, (('W W', 'W W', 'SSS'), {'W': '羊毛', 'S': '糸'}), ''),
+        # 鉄のブリッジの左右に、赤く染めるガラス板のレンズ
+        ('ハートのメガネ', {'赤色の染料': 2, 'ガラス板': 2, '鉄インゴット': 1},
+         (('D D', 'GIG'), {'D': '赤色の染料', 'G': 'ガラス板', 'I': '鉄インゴット'}), '（縁とレンズの色）'),
+        # 糸でつないだ革のベルトの真ん中に、金の鈴
+        ('鈴のチョーカー', {'革': 2, '糸': 1, '金塊': 1}, (('LSL', ' N '), {'L': '革', 'S': '糸', 'N': '金塊'}), '（ベルトの色）'),
+        # 上から、両耳・糸で縫った顔・体
+        ('くまのぬいぐるみ', {'羊毛': 7, '糸': 1}, (('W W', 'WSW', 'WWW'), {'W': '羊毛', 'S': '糸'}), '（毛の色）'),
+        # 糸の芯を羊毛でまるく包む
+        ('うさぎのしっぽ', {'羊毛': 4, '糸': 1}, ((' W ', 'WSW', ' W '), {'W': '羊毛', 'S': '糸'}), '')):
+    R(_name, 1, '作業台', _items, cat='tool', note='アンドロイドの装飾。染料で染められる' + _note)
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

@@ -296,12 +296,33 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_TOOL_POUCH = ITEMS.register(
             "android_tool_pouch", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "tool_pouch", 0x9A6A3C));
+    /** うさ耳カチューシャ（1.0.0。片方の耳は途中で折れて垂れる）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BUNNY_EARS = ITEMS.register(
+            "android_bunny_ears", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "bunny_ears", 0xF4EEF2));
+    /** ハートのメガネ（1.0.0。縁もレンズも染めた色）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HEART_GLASSES = ITEMS.register(
+            "android_heart_glasses", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE, "heart_glasses", 0xFF5F96));
+    /** 鈴のチョーカー（1.0.0。鈴はいつも金色で、音は鳴らない）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BELL_CHOKER = ITEMS.register(
+            "android_bell_choker", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "bell_choker", 0xE0405E));
+    /** くまのぬいぐるみ（1.0.0。待機している間、手に抱える）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_TEDDY_BEAR = ITEMS.register(
+            "android_teddy_bear", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "teddy_bear", 0xB07A4A));
+    /** うさぎのしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BUNNY_TAIL = ITEMS.register(
+            "android_bunny_tail", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "bunny_tail", 0xF4EEF2));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
             ANDROID_CAT_EARS, ANDROID_WITCH_HAT, ANDROID_STRAW_HAT, ANDROID_PONYTAIL, ANDROID_TWIN_TAILS, ANDROID_MONOCLE, ANDROID_FAIRY_WINGS, ANDROID_APRON, ANDROID_LANTERN, ANDROID_BROOM,
             ANDROID_NECKTIE, ANDROID_DIAMOND_NECKLACE, ANDROID_DIAMOND_EARRINGS, ANDROID_DIAMOND_TIARA, ANDROID_DIAMOND_BROOCH,
-            ANDROID_CAT_TAIL, ANDROID_HEADPHONES, ANDROID_VISOR, ANDROID_MECH_WINGS, ANDROID_TOOL_POUCH);
+            ANDROID_CAT_TAIL, ANDROID_HEADPHONES, ANDROID_VISOR, ANDROID_MECH_WINGS, ANDROID_TOOL_POUCH,
+            ANDROID_BUNNY_EARS, ANDROID_HEART_GLASSES, ANDROID_BELL_CHOKER, ANDROID_TEDDY_BEAR, ANDROID_BUNNY_TAIL);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", () -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties()));

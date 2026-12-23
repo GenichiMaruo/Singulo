@@ -1819,7 +1819,8 @@ ACCESSORY_IDS = ('android_ribbon', 'android_hair_flower', 'android_beret', 'andr
                  # 0.20.0
                  'android_cat_tail',
                  # 1.0.0
-                 'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch')
+                 'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch',
+                 'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail')
 
 
 # 2枚の層を合わせた外形で、上下中央に寄せる装飾
@@ -2391,6 +2392,74 @@ def accessory_icons(Image):
             '.ESSSSSSSSSSSSE.',
             '..EEEEEEEEEEEE..')),
     }
+    # 可愛い系（1.0.0）: p 桃色 g/G/f 金と陰と光 k 黒 t 生成り r/R 赤とその陰
+    parts.update({'p': (246, 170, 192, 255), 'g': (244, 196, 62, 255), 'G': (186, 132, 32, 255), 'f': (255, 236, 150, 255),
+                  'k': (44, 30, 34, 255), 't': (250, 228, 198, 255), 'r': (226, 62, 84, 255), 'R': (168, 34, 58, 255)})
+    drawings.update({
+        'android_bunny_ears': (1, (
+            '...EEE..........',
+            '..EWWE..........',
+            '..EWpWE..EEEE...',
+            '..EWpWE.EWWWWE..',
+            '..EWpWE.EWppWSE.',
+            '..EWpWE.EWpEWpE.',
+            '..EWpWE.EWpEWpE.',
+            '..EWpWE.EWpEWSE.',
+            '..EWpWE.EWpEEEE.',
+            '...EWSEEEWSE....',
+            '..EEEEEEEEEEEE..',
+            '.EWWWWWWWWWWWWE.',
+            '.EWSEEEEEEEESWE.',
+            '.EEE........EEE.')),
+        'android_heart_glasses': (4, (
+            '..EE.EE..EE.EE..',
+            '.EWWEWWEEWWEWWE.',
+            '.EhWWWWEEhWWWWE.',
+            '.EWWWWSEEWWWWSE.',
+            '..EWWSE..EWWSE..',
+            '...ESE....ESE...',
+            '....E......E....')),
+        'android_bell_choker': (3, (
+            '...EEEEEEEEEE...',
+            '.EEWWWWWWWWWWEE.',
+            '.EWWEEEEEEEEWWE.',
+            '.EWE........EWE.',
+            '.EWWE......EWWE.',
+            '..EWWEEGGEEWWE..',
+            '...ESWGffGWSE...',
+            '....EGfgggGE....',
+            '.....GggggG.....',
+            '.....GGkkGG.....',
+            '......GkkG......')),
+        'android_teddy_bear': (1, (
+            '..EEE......EEE..',
+            '..EtWEEEEEEWtE..',
+            '..EWWWWWWWWWWE..',
+            '...EWWWWWWWWE...',
+            '...EWkWWWWkWE...',
+            '...EWWtkktWWE...',
+            '...EEWttttWEE...',
+            '..EErrrRRrrrEE..',
+            '.EWWEWttttWEWWE.',
+            '.EWSEWttttWESWE.',
+            '..EEEWttttWEEE..',
+            '..EttEWWWWEttE..',
+            '..EttESSSSEttE..',
+            '...EE.EEEE.EE...')),
+        'android_bunny_tail': (2, (
+            '.....EEEEEE.....',
+            '...EEWWWWWWEE...',
+            '..EWWWhWWWWWWE..',
+            '..EWWhWWWWWWSE..',
+            '.EWWWWWWWWWWWSE.',
+            '.EWWWWWWWWWWWSE.',
+            '.EWWWWWWWWWWSSE.',
+            '.EWWSWWWWWWSSSE.',
+            '..EWWSWWWSSSSE..',
+            '..EWWWSSSSSSSE..',
+            '...EESSSSSSEE...',
+            '.....EEEEEE.....')),
+    })
     for iid, (top, rows) in drawings.items():
         b, d = new(), new()
         for y, row in enumerate(rows, top):

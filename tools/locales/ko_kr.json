@@ -2183,6 +2183,26 @@
     "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
     "translation": "스패너와 드라이버를 꽂은 벨트 달린 가죽 파우치. 겉모습만 바뀌며 물건은 넣을 수 없습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 가죽의 색이 바뀝니다."
   },
+  "desc.singulo.android_bunny_ears": {
+    "source": "A headband with long bunny ears, one of them folded over. They sway while walking and twitch now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "긴 토끼 귀가 달린 머리띠. 한쪽 귀는 중간에서 접혀 늘어집니다. 걸으면 흔들리고 가끔 쫑긋 움직입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_heart_glasses": {
+    "source": "Glasses with heart-shaped lenses. Goes in the face slot of the decoration page. Dyeing them on a crafting table changes both the frame and the lenses.",
+    "translation": "하트 모양 렌즈의 안경. 장식 페이지의 얼굴 칸에 답니다. 염료와 함께 제작대에서 염색하면 테와 렌즈의 색이 바뀝니다."
+  },
+  "desc.singulo.android_bell_choker": {
+    "source": "A choker with a ribbon and a golden bell that swings while walking. For looks only: it does not ring. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "리본과 금색 방울이 달린 초커. 걸으면 방울이 흔들립니다. 겉모습만 바뀌며 소리는 나지 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_teddy_bear": {
+    "source": "A teddy bear with a red ribbon that an android holds while idle. Goes in the hand slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "빨간 리본을 맨 곰 인형. 대기 중인 안드로이드가 손에 안습니다. 장식 페이지의 손 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_bunny_tail": {
+    "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "동글동글 폭신한 토끼 꼬리. 가끔 씰룩씰룩 움직입니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -4972,24 +4992,24 @@
     "translation": "머리"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension, a tiara or headphones",
-    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·모자·붙임머리·티아라·헤드폰"
+    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·토끼 귀·모자·붙임머리·티아라·헤드폰"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "목・등"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, mechanical wings, necktie or necklace",
-    "translation": "망토·목도리·요정 날개·기계 날개·넥타이·목걸이"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
+    "translation": "망토·목도리·요정 날개·기계 날개·넥타이·목걸이·초커"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "손"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern or broom (held only while idle)",
-    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루(대기 중에만 듭니다)"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
+    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루·곰 인형(대기 중에만 듭니다)"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
@@ -5004,8 +5024,8 @@
     "translation": "허리"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat tail or tool pouch",
-    "translation": "허리 리본·앞치마·브로치·고양이 꼬리·공구 파우치"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
+    "translation": "허리 리본·앞치마·브로치·고양이 꼬리·토끼 꼬리·공구 파우치"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12327,6 +12347,26 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.android_bunny_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_heart_glasses": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bell_choker": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_teddy_bear": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bunny_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14322,6 +14362,26 @@
   "item.singulo.android_tool_pouch": {
     "source": "Tool Pouch",
     "translation": "공구 파우치"
+  },
+  "item.singulo.android_bunny_ears": {
+    "source": "Bunny Ear Headband",
+    "translation": "토끼 귀 머리띠"
+  },
+  "item.singulo.android_heart_glasses": {
+    "source": "Heart Glasses",
+    "translation": "하트 안경"
+  },
+  "item.singulo.android_bell_choker": {
+    "source": "Bell Choker",
+    "translation": "방울 초커"
+  },
+  "item.singulo.android_teddy_bear": {
+    "source": "Teddy Bear",
+    "translation": "곰 인형"
+  },
+  "item.singulo.android_bunny_tail": {
+    "source": "Bunny Tail",
+    "translation": "토끼 꼬리"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18538,6 +18598,26 @@
   "summary.singulo.android_tool_pouch": {
     "source": "A tool pouch for an android.",
     "translation": "안드로이드 허리에 다는 공구 파우치."
+  },
+  "summary.singulo.android_bunny_ears": {
+    "source": "Bunny ears for an android.",
+    "translation": "안드로이드 머리에 다는 토끼 귀."
+  },
+  "summary.singulo.android_heart_glasses": {
+    "source": "Heart-shaped glasses for an android.",
+    "translation": "안드로이드가 쓰는 하트 모양 안경."
+  },
+  "summary.singulo.android_bell_choker": {
+    "source": "A choker with a bell for an android.",
+    "translation": "안드로이드 목에 다는 방울 초커."
+  },
+  "summary.singulo.android_teddy_bear": {
+    "source": "A teddy bear an idle android holds.",
+    "translation": "대기 중인 안드로이드가 안는 곰 인형."
+  },
+  "summary.singulo.android_bunny_tail": {
+    "source": "A fluffy bunny tail for an android.",
+    "translation": "안드로이드 허리에 다는 토끼 꼬리."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

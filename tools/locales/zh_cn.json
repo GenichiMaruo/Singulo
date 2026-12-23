@@ -2183,6 +2183,26 @@
     "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
     "translation": "带腰带的皮革小包，插着扳手和螺丝刀。仅改变外观，不能存放物品。装在装饰页的腰部槽中。与染料一起在工作台上染色会改变皮革的颜色。"
   },
+  "desc.singulo.android_bunny_ears": {
+    "source": "A headband with long bunny ears, one of them folded over. They sway while walking and twitch now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带长长兔耳的发箍，其中一只耳朵从中间折下。行走时会摇晃，偶尔会抖动一下。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_heart_glasses": {
+    "source": "Glasses with heart-shaped lenses. Goes in the face slot of the decoration page. Dyeing them on a crafting table changes both the frame and the lenses.",
+    "translation": "镜片为心形的眼镜。装在装饰页的脸部槽中。与染料一起在工作台上染色会改变镜框和镜片的颜色。"
+  },
+  "desc.singulo.android_bell_choker": {
+    "source": "A choker with a ribbon and a golden bell that swings while walking. For looks only: it does not ring. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带蝴蝶结和金色铃铛的颈圈，行走时铃铛会摇晃。仅改变外观，不会发出声音。装在装饰页的颈部・背部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_teddy_bear": {
+    "source": "A teddy bear with a red ribbon that an android holds while idle. Goes in the hand slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "系着红色蝴蝶结的小熊玩偶，由待机中的仿生人抱在手上。装在装饰页的手部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_bunny_tail": {
+    "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "圆滚滚、毛茸茸的兔尾巴，偶尔会抖一抖。装在装饰页的腰部槽中。与染料一起在工作台上可以染色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -4972,24 +4992,24 @@
     "translation": "头部"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension, a tiara or headphones",
-    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、帽子、接发、头冠、耳机"
+    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、兔耳、帽子、接发、头冠、耳机"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "颈部・背部"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, mechanical wings, necktie or necklace",
-    "translation": "披风、围巾、妖精之翼、机械之翼、领带、项链"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
+    "translation": "披风、围巾、妖精之翼、机械之翼、领带、项链、颈圈"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "手部"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern or broom (held only while idle)",
-    "translation": "文库本、花束、茶杯、伞、提灯、扫帚（仅在待机时拿着）"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
+    "translation": "文库本、花束、茶杯、伞、提灯、扫帚、小熊玩偶（仅在待机时拿着）"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
@@ -5004,8 +5024,8 @@
     "translation": "腰部"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat tail or tool pouch",
-    "translation": "腰部缎带、围裙、胸针、猫尾巴、工具包"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
+    "translation": "腰部缎带、围裙、胸针、猫尾巴、兔尾巴、工具包"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12327,6 +12347,26 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
+  "howto.singulo.android_bunny_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_heart_glasses": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bell_choker": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_teddy_bear": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bunny_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14322,6 +14362,26 @@
   "item.singulo.android_tool_pouch": {
     "source": "Tool Pouch",
     "translation": "工具包"
+  },
+  "item.singulo.android_bunny_ears": {
+    "source": "Bunny Ear Headband",
+    "translation": "兔耳发箍"
+  },
+  "item.singulo.android_heart_glasses": {
+    "source": "Heart Glasses",
+    "translation": "爱心眼镜"
+  },
+  "item.singulo.android_bell_choker": {
+    "source": "Bell Choker",
+    "translation": "铃铛颈圈"
+  },
+  "item.singulo.android_teddy_bear": {
+    "source": "Teddy Bear",
+    "translation": "小熊玩偶"
+  },
+  "item.singulo.android_bunny_tail": {
+    "source": "Bunny Tail",
+    "translation": "兔尾巴"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18538,6 +18598,26 @@
   "summary.singulo.android_tool_pouch": {
     "source": "A tool pouch for an android.",
     "translation": "系在仿生人腰间的工具包。"
+  },
+  "summary.singulo.android_bunny_ears": {
+    "source": "Bunny ears for an android.",
+    "translation": "戴在仿生人头上的兔耳。"
+  },
+  "summary.singulo.android_heart_glasses": {
+    "source": "Heart-shaped glasses for an android.",
+    "translation": "给仿生人戴的心形眼镜。"
+  },
+  "summary.singulo.android_bell_choker": {
+    "source": "A choker with a bell for an android.",
+    "translation": "戴在仿生人颈部的铃铛颈圈。"
+  },
+  "summary.singulo.android_teddy_bear": {
+    "source": "A teddy bear an idle android holds.",
+    "translation": "待机中的仿生人抱着的小熊玩偶。"
+  },
+  "summary.singulo.android_bunny_tail": {
+    "source": "A fluffy bunny tail for an android.",
+    "translation": "系在仿生人腰后的兔尾巴。"
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

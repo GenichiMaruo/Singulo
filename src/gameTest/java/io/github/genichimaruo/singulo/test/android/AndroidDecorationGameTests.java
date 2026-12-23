@@ -66,11 +66,13 @@ public final class AndroidDecorationGameTests {
         // 枠の順（AndroidAccessoryItem の HEAD, BACK, HAND, FACE, WAIST）
         String[][] wear = {
                 {"android_ribbon", "android_hair_flower", "android_beret", "android_headdress", "android_witch_hat", "android_cat_ears",
-                        "android_straw_hat", "android_ponytail", "android_twin_tails", "android_diamond_tiara", "android_headphones"},
-                {"android_cape", "android_scarf", "android_fairy_wings", "android_necktie", "android_diamond_necklace", "android_mech_wings"},
-                {"android_book", "android_bouquet", "android_teacup", "android_umbrella", "android_broom", "android_lantern"},
-                {"android_glasses", "android_monocle", "android_diamond_earrings", "android_visor"},
-                {"android_waist_ribbon", "android_apron", "android_diamond_brooch", "android_cat_tail", "android_tool_pouch"}};
+                        "android_straw_hat", "android_ponytail", "android_twin_tails", "android_diamond_tiara", "android_headphones",
+                        "android_bunny_ears"},
+                {"android_cape", "android_scarf", "android_fairy_wings", "android_necktie", "android_diamond_necklace", "android_mech_wings",
+                        "android_bell_choker"},
+                {"android_book", "android_bouquet", "android_teacup", "android_umbrella", "android_broom", "android_lantern", "android_teddy_bear"},
+                {"android_glasses", "android_monocle", "android_diamond_earrings", "android_visor", "android_heart_glasses"},
+                {"android_waist_ribbon", "android_apron", "android_diamond_brooch", "android_cat_tail", "android_tool_pouch", "android_bunny_tail"}};
         long listed = java.util.Arrays.stream(wear).mapToLong(p -> p.length).sum();
         long registered = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(i -> i instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem).count();
