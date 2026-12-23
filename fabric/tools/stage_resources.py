@@ -18,7 +18,7 @@ cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_b
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall")
-blocks = (*white_panels, *machines, "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+blocks = (*white_panels, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -144,6 +144,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "message.singulo.records_complete", "message.singulo.record_read", *ANDROID_PART_LABELS, *LAB_LOG_KEYS,
         "entity.singulo.security_drone", "entity.singulo.horizon_bolt", "entity.singulo.android_laser",
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
+        "block.singulo.food_printer", "desc.singulo.food_printer",
         "block.singulo.ruin_android_fabricator", "block.singulo.android_station",
         "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
         "gui.singulo.android_station.follow_only", "gui.singulo.android_station.escort", "gui.singulo.android_station.recall",
@@ -162,7 +163,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "block.singulo.void_collector", "subtitles.singulo.void_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
-    write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items()
+    write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container.", "lab.singulo.reactor."))}})
@@ -239,7 +240,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station"]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera"]),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -270,6 +271,7 @@ copy(data / "loot_table/entities/facility_android.json")
 dormant_loot = target / assets / "port_prerequisites/ruin_android_fabricator_loot.json"
 dormant_loot.parent.mkdir(parents=True, exist_ok=True)
 dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
+copy(data / "recipe/crafting/food_printer.json")
 copy(data / "loot_table/blocks/android_station.json")
 copy(data / "recipe/precision_assembler/android_station.json")
 for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",

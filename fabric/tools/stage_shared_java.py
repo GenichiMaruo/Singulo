@@ -145,3 +145,16 @@ for name in ("ruin/lab/LabDecorBlock.java", "ruin/lab/LabFacingBlock.java",
              "ruin/lab/LabPoweredBlock.java", "ruin/lab/InstrumentPanelBlock.java",
              "ruin/lab/LabTerminalBlock.java", "ruin/FactoryConveyorBlock.java"):
     write(name, upstream(name).replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable"))
+
+# Preserve the original printer controls and animation; adapt only loader-specific APIs.
+write("client/FoodPrinterScreen.java", upstream("client/FoodPrinterScreen.java")
+      .replace("io.github.genichimaruo.singulo.registry.SinguloItems", "io.github.genichimaruo.singulo.food.FoodItems")
+      .replace("SinguloItems.FOOD_CARTRIDGE.get()", "FoodItems.CARTRIDGE"))
+write("client/FoodPrinterRenderer.java", upstream("client/FoodPrinterRenderer.java")
+      .replace("io.github.genichimaruo.singulo.machine.AbstractMachineBlock",
+               "net.minecraft.world.level.block.state.properties.BlockStateProperties")
+      .replace("AbstractMachineBlock.FACING", "BlockStateProperties.HORIZONTAL_FACING")
+      .replace("AbstractMachineBlock.LIT", "BlockStateProperties.LIT")
+      .replace("be.items().getStackInSlot(", "be.items().getItem(")
+      .replace("FxDraw.glow(buffers)", "solid")
+      .replace("LightTexture.FULL_BRIGHT, pasteColor(food), 220", "LightTexture.FULL_BRIGHT, pasteColor(food)"))

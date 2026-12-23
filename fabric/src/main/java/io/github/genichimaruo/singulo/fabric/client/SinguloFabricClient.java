@@ -57,6 +57,11 @@ public final class SinguloFabricClient implements ClientModInitializer {
                 io.github.genichimaruo.singulo.food.FoodItems.CARTRIDGE);
         MenuScreens.register(SinguloFabric.THERMOELECTRIC_MENU, ThermoelectricGeneratorScreen::new);
         MenuScreens.register(SinguloFabric.SMES_MENU, SmesScreen::new);
+        MenuScreens.register(io.github.genichimaruo.singulo.food.FoodPrinterBlock.menu(),
+                io.github.genichimaruo.singulo.client.FoodPrinterScreen::new);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
+                SinguloFabric.FOOD_PRINTER.entityType(), io.github.genichimaruo.singulo.client.FoodPrinterRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FOOD_PRINTER);
         registerOwnedStationScreen(io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.menu());
         MenuScreens.register(SinguloFabric.FLUID_PUMP_MENU, FluidPumpScreen::new);
         MenuScreens.register(io.github.genichimaruo.singulo.fabric.CosmicMuonCollector.MENU, io.github.genichimaruo.singulo.client.CosmicMuonScreen::new);

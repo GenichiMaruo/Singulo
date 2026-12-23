@@ -1753,21 +1753,19 @@ cartridge are registered in the normal profile. The original crafting grid
 makes the cartridge. Its original food_paste component carries both variety
 and quantity; malformed values behave as empty on the server and client.
 Nutritional values, effects, item art and cartridge tint are from the stable
-reference. The five outputs are usable as food in creative; the printer
-block, powered processing, Survival production and its interface are not
-enabled yet. No alternate crafting recipes were added for the outputs.
+reference. The five outputs now use the original powered printer; no alternate crafting
+recipes were added for the outputs.
 
-### Original powered food printer (isolated profile)
+### Original powered food printer (normal profile)
 
 The original shaped printer has its seven-slot inventory, typed cartridge
 feeding, selection/automatic mode, exact paste reservation at job start and
 20 FE/tick printing. Jobs stop without power and retain paid paste and progress
-in the original NBT layout. Test-only registration exercises original food
-production using the real tick loop and a serialized block-entity reload,
+in the original NBT layout. GameTests exercise original food production using the real tick loop and a serialized block-entity reload,
 plus output blocking and transactional power. This is not a whole-world
-printer persistence test. The isolated profile also registers the server menu with its original slot
+printer persistence test. The normal profile also registers the server menu with its original slot
 order and six synchronized values; buttons require the live nearby printer and
 its current viewer. The Fabric item port accepts typed ingredients and at most
 one cartridge per slot, and only exposes the output for extraction. A required
-test covers abort/commit, menu authority and slot restrictions. Normal block
-registration, recipe, visible screen and moving-part renderer remain unported.
+test covers abort/commit, menu authority and slot restrictions. Production registration, original crafting recipe, screen, and moving parts
+are wired up. Actual graphical opening and full Survival play remain unverified.

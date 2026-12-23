@@ -1,6 +1,10 @@
 package io.github.genichimaruo.singulo.food;
 
-import net.fabricmc.api.ModInitializer;
+import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -10,15 +14,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
-public final class FoodPrinterGameTests implements FabricGameTest, ModInitializer {
-    private static FoodPrinterBlock block;
-
-    @Override public void onInitialize() { block = FoodPrinterBlock.registerIsolated(); }
+public final class FoodPrinterGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 220)
     public void foodPrinterResumesPaidJob(GameTestHelper helper) {
         var pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, block);
+        helper.setBlock(pos, SinguloFabric.FOOD_PRINTER);
         FoodPrinterBlockEntity original = helper.getBlockEntity(pos);
         var selected = PrintedFood.NUTRIENT_BAR;
         original.select(selected.ordinal());
@@ -46,7 +47,7 @@ public final class FoodPrinterGameTests implements FabricGameTest, ModInitialize
                     var saved = original.saveWithoutMetadata(level.registryAccess());
                     original.items().clearContent();
                     helper.setBlock(pos, Blocks.AIR);
-                    helper.setBlock(pos, block);
+                    helper.setBlock(pos, SinguloFabric.FOOD_PRINTER);
                     FoodPrinterBlockEntity restored = helper.getBlockEntity(pos);
                     restored.loadWithComponents(saved, level.registryAccess());
                     helper.assertTrue(restored.printing() == selected.ordinal() && restored.progress() == 10
@@ -65,7 +66,7 @@ public final class FoodPrinterGameTests implements FabricGameTest, ModInitialize
     @GameTest(template = EMPTY_STRUCTURE)
     public void foodPrinterBlockedOutputKeepsPaste(GameTestHelper helper) {
         var pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, block);
+        helper.setBlock(pos, SinguloFabric.FOOD_PRINTER);
         FoodPrinterBlockEntity printer = helper.getBlockEntity(pos);
         printer.select(PrintedFood.NUTRIENT_BAR.ordinal());
         var protein = new ItemStack(FoodItems.CARTRIDGE);
@@ -90,7 +91,7 @@ public final class FoodPrinterGameTests implements FabricGameTest, ModInitialize
     @GameTest(template = EMPTY_STRUCTURE)
     public void foodPrinterAutomationAndMenu(GameTestHelper helper) {
         var pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, block);
+        helper.setBlock(pos, SinguloFabric.FOOD_PRINTER);
         FoodPrinterBlockEntity printer = helper.getBlockEntity(pos);
         var storage = net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED.find(
                 helper.getLevel(), helper.absolutePos(pos), net.minecraft.core.Direction.UP);
@@ -138,6 +139,22 @@ public final class FoodPrinterGameTests implements FabricGameTest, ModInitialize
         helper.setBlock(pos, Blocks.AIR);
         helper.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER),
                 "A removed printer still accepted menu input");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void foodPrinterOriginalCrafting(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var plate = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_plate")));
+        var circuit = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("basic_circuit")));
+        var glass = new ItemStack(Blocks.GLASS);
+        var grid = CraftingInput.of(3, 3, List.of(plate, new ItemStack(Blocks.HOPPER), plate, glass,
+                new ItemStack(Blocks.PISTON), glass, plate, circuit, plate));
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        var result = recipe.value().assemble(grid, level.registryAccess());
+        helper.assertTrue(recipe.id().equals(SinguloFabric.id("crafting/food_printer"))
+                && result.is(SinguloFabric.FOOD_PRINTER.asItem()) && result.getCount() == 1,
+                "The original grid did not craft one production food printer");
         helper.succeed();
     }
 

@@ -38,14 +38,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Original printer shape and tick lifecycle; not yet activated in the normal Fabric profile. */
+/** Original printer shape, menu, and tick lifecycle. */
 public final class FoodPrinterBlock extends BaseEntityBlock {
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final BooleanProperty BOOSTED = BooleanProperty.create("boosted");
     private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 14, 15), Block.box(5, 14, 5, 11, 16, 11));
     private BlockEntityType<FoodPrinterBlockEntity> type;
     private static MenuType<FoodPrinterMenu> menu;
-    static MenuType<FoodPrinterMenu> menu() { return menu; }
+    public static MenuType<FoodPrinterMenu> menu() { return menu; }
 
     private FoodPrinterBlock(Properties props) {
         super(props);
@@ -53,7 +53,7 @@ public final class FoodPrinterBlock extends BaseEntityBlock {
                 .setValue(LIT, false).setValue(BOOSTED, false));
     }
 
-    public static FoodPrinterBlock registerIsolated() {
+    public static FoodPrinterBlock register() {
         var id = SinguloFabric.id("food_printer");
         var block = Registry.register(BuiltInRegistries.BLOCK, id,
                 new FoodPrinterBlock(Properties.of().mapColor(MapColor.SNOW).strength(3.5F, 6)
@@ -69,6 +69,8 @@ public final class FoodPrinterBlock extends BaseEntityBlock {
         team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((printer, side) -> printer.energy(), block.type);
         return block;
     }
+
+    public BlockEntityType<FoodPrinterBlockEntity> entityType() { return type; }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(FoodPrinterBlock::new); }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }

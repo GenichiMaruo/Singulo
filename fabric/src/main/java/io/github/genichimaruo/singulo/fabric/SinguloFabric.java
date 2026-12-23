@@ -213,6 +213,8 @@ public final class SinguloFabric implements ModInitializer {
         return ResourceLocation.fromNamespaceAndPath("singulo", path);
     }
 
+    public static io.github.genichimaruo.singulo.food.FoodPrinterBlock FOOD_PRINTER;
+
     @Override
     public void onInitialize() {
         LaserCooler.registerFluids();
@@ -223,6 +225,8 @@ public final class SinguloFabric implements ModInitializer {
         List<Item> items = new ArrayList<>();
         CosmicMuonCollector.register(items);
         io.github.genichimaruo.singulo.food.FoodItems.register(items);
+        FOOD_PRINTER = io.github.genichimaruo.singulo.food.FoodPrinterBlock.register();
+        items.add(FOOD_PRINTER.asItem());
         items.add(PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000));
         RuinBuilding.register(items);
         RuinCaches.register(items);
