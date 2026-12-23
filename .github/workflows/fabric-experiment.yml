@@ -136,6 +136,20 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeAndroidStation 2>&1 | tee station-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_ANDROID_STATION_OK run-client-android-station-probe/logs/latest.log
           test -s run-client-android-station-probe/screenshots/singulo-android-station-controls.png
+      - name: Verify camera controller screen and authorized monitor metadata
+        id: camera
+        if: steps.client.outcome == 'success'
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: 'null'
+        working-directory: fabric
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeCameraController 2>&1 | tee camera-probe-console.txt
+          grep -F SINGULO_FABRIC_CLIENT_CAMERA_CONTROLLER_OK run-client-camera-controller-probe/logs/latest.log
+          test -s run-client-camera-controller-probe/screenshots/singulo-camera-controller-controls.png
       - name: Verify runtime ruin fabricators and Android tracking
         id: ruins
         if: steps.client.outcome == 'success'
@@ -171,6 +185,9 @@ jobs:
             fabric/station-probe-console.txt
             fabric/run-client-android-station-probe/logs/latest.log
             fabric/run-client-android-station-probe/screenshots/singulo-android-station-controls.png
+            fabric/camera-probe-console.txt
+            fabric/run-client-camera-controller-probe/logs/latest.log
+            fabric/run-client-camera-controller-probe/screenshots/singulo-camera-controller-controls.png
             fabric/ruin-probe-console.txt
             fabric/run-client-natural-ruin-probe/logs/latest.log
             fabric/run-client-natural-ruin-probe/screenshots/singulo-natural-fabricator.png
@@ -182,7 +199,8 @@ jobs:
           PUMP_RESULT: ${{ steps.pump.outcome }}
           PRINTER_RESULT: ${{ steps.printer.outcome }}
           STATION_RESULT: ${{ steps.station.outcome }}
+          CAMERA_RESULT: ${{ steps.camera.outcome }}
           RUIN_RESULT: ${{ steps.ruins.outcome }}
         run: |
-          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Ruin world probe: %s.\n' \
-            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Camera controller probe: %s. Ruin world probe: %s.\n' \
+            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$CAMERA_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"

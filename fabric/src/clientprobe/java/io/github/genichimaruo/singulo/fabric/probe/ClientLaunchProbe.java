@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric.probe;
 
 import io.github.genichimaruo.singulo.fabric.ClientAndroidStationProbe;
+import io.github.genichimaruo.singulo.fabric.ClientCameraControllerProbe;
 import io.github.genichimaruo.singulo.fabric.ClientFoodPrinterProbe;
 import io.github.genichimaruo.singulo.fabric.ClientPumpProbe;
 import io.github.genichimaruo.singulo.fabric.ClientRuinProbe;
@@ -24,6 +25,11 @@ public final class ClientLaunchProbe implements ClientModInitializer {
     private boolean requested;
 
     @Override public void onInitializeClient() {
+        if (Boolean.getBoolean("singulo.fabric.probeCameraController")) {
+            var probe = new ClientCameraControllerProbe();
+            ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+            return;
+        }
         if (Boolean.getBoolean("singulo.fabric.probeAndroidStation")) {
             var probe = new ClientAndroidStationProbe();
             ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
