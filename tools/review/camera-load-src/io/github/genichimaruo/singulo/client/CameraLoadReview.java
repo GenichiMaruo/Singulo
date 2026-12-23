@@ -57,7 +57,6 @@ public final class CameraLoadReview {
     private static float yaw, pitch;
     private static long started, last, feedStart, blockStart;
     private static boolean sampling, timing, pendingQuery, done;
-    private static Object savedShader;
     private static final Samples FRAME = new Samples(), FEED = new Samples(), FEED_GPU = new Samples(), BLOCKS = new Samples();
 
     private static final class Samples {
@@ -198,24 +197,30 @@ public final class CameraLoadReview {
 
     /** シェーダーパック使用時と同じCPU合成の経路にする。 */
     private static void cpu(Runnable scene) {
-        try {
-            Field field = CameraAtlas.class.getDeclaredField("shader");
-            field.setAccessible(true);
-            savedShader = field.get(null);
-            field.set(null, null);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+        cpuOnly(true);
         scene.run();
     }
 
-    private static void restoreShader() {
-        if (savedShader == null) return;
+    private static void cpuOnly(boolean on) {
         try {
-            Field field = CameraAtlas.class.getDeclaredField("shader");
+            Field field = CameraAtlas.class.getDeclaredField("disabled");
             field.setAccessible(true);
-            field.set(null, savedShader);
-            savedShader = null;
+            field.setBoolean(null, on);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** 一度も撮影できていないカメラがあれば、測定ごと失敗させる（画面は黒いだけで、数値はむしろ良く見える）。 */
+    private static void requirePictures(String name) {
+        try {
+            Field field = CameraFeeds.class.getDeclaredField("FEEDS");
+            field.setAccessible(true);
+            for (Object feed : ((java.util.Map<?, ?>) field.get(null)).values()) {
+                Field ready = feed.getClass().getDeclaredField("ready");
+                ready.setAccessible(true);
+                if (!ready.getBoolean(feed)) throw new IllegalStateException("CAMERA_LOAD " + name + ": a camera has no picture");
+            }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
@@ -272,11 +277,12 @@ public final class CameraLoadReview {
             String line = String.format(Locale.ROOT, "%s\t%.0f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%.3f\t%.2f\t%.2f\t%.3f\t%.2f\t%.3f\t%.2f",
                     names.get(scene), 1000 / FRAME.mean(), FRAME.at(0.5), FRAME.at(0.99), FRAME.at(0.999), FRAME.at(1), FRAME.over(12),
                     FEED.mean(), FEED.at(0.99), FEED.at(1), FEED_GPU.mean(), FEED_GPU.at(1), BLOCKS.mean(), BLOCKS.at(1));
+            requirePictures(names.get(scene));
             dump(names.get(scene));
             RESULTS.add(line);
             Singulo.LOGGER.info("CAMERA_LOAD {}", line);
         }
-        restoreShader();
+        cpuOnly(false);
         changes = 0;
         MOBS.forEach(mob -> level.removeEntity(mob.getId(), Entity.RemovalReason.DISCARDED));
         MOBS.clear();
