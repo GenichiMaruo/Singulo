@@ -102,7 +102,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 130 + len(ANDROID_PARTS)  # Includes both original white glass recipes.
+    expected_base_recipes = 131 + len(ANDROID_PARTS)  # Includes both white glasses and the deep-sea collector.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -164,7 +164,32 @@ with zipfile.ZipFile(path) as jar:
     require(sound in names and jar.read(sound) == (upstream.parent.parent / "main/resources" / sound).read_bytes(),
             "Missing or altered Void Collector audio")
     pickaxes = json.loads(jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))["values"]
-    require("singulo:void_collector" in pickaxes, "Void Collector is missing its original harvest tag")
+    require({"singulo:void_collector", "singulo:deep_sea_collector"} <= set(pickaxes),
+            "Missing original environmental collector harvest tag")
+    sea_recipe = "data/singulo/recipe/precision_assembler/deep_sea_collector.json"
+    require(sea_recipe in recipes and jar.read(sea_recipe) == (upstream / sea_recipe).read_bytes(),
+            "Missing or altered original deep-sea collector board")
+    sea_state = "assets/singulo/blockstates/deep_sea_collector.json"
+    original_sea_state = json.loads((upstream / sea_state).read_bytes())
+    original_sea_state["multipart"] = [part for part in original_sea_state["multipart"]
+                                       if "boosted" not in part.get("when", {})]
+    require(json.loads(jar.read(sea_state)) == original_sea_state,
+            "Deep-sea collector is missing original facing or operating states")
+    for asset in ("assets/singulo/models/block/deep_sea_collector.json",
+                  "assets/singulo/models/block/deep_sea_collector_on.json",
+                  "assets/singulo/models/item/deep_sea_collector.json", "assets/singulo/models/item/pressure_crystal.json",
+                  "assets/singulo/textures/block/deep_sea_collector_front.png",
+                  "assets/singulo/textures/block/deep_sea_collector_front_on.png",
+                  "assets/singulo/textures/block/deep_sea_collector_front_on.png.mcmeta",
+                  "assets/singulo/textures/item/pressure_crystal.png",
+                  "data/singulo/loot_table/blocks/deep_sea_collector.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered original deep-sea collector resource: {asset}")
+    sea_sound = "deep_sea_collector.collect"
+    require(json.loads(jar.read(sound_defs)).get(sea_sound) == json.loads((upstream / sound_defs).read_bytes())[sea_sound],
+            "Missing or altered original deep-sea collector sound event")
+    require("data/singulo/structure/deep_sea_column.nbt" not in names,
+            "Deep-sea testing tank must not be included in the production jar")
     pressure_palette = b"io/github/genichimaruo/singulo/ruin/PressurePalette"
     require(pressure_palette.decode() + ".class" in names
             and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),
@@ -454,6 +479,11 @@ with zipfile.ZipFile(path) as jar:
                             "message.singulo.void_collector.idle", "message.singulo.void_collector.rate")
         require(all(k in original and translated.get(k) == original[k] for k in collector_labels),
                 f"Missing or changed Void Collector label: {locale}")
+        sea_labels = ("block.singulo.deep_sea_collector", "desc.singulo.deep_sea_collector",
+                      "item.singulo.pressure_crystal", "subtitles.singulo.deep_sea_collector.collect",
+                      "message.singulo.deep_sea_collector.idle", "message.singulo.deep_sea_collector.rate")
+        require(all(k in original and translated.get(k) == original[k] for k in sea_labels),
+                f"Missing or changed deep-sea collector label: {locale}")
         pressure_labels = (f"block.singulo.{name}" for name in pressure_blocks)
         require(all(k in original and translated.get(k) == original[k] for k in pressure_labels),
                 f"Missing or changed pressure material label: {locale}")

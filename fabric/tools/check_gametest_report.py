@@ -60,6 +60,7 @@ expected = {
     "vacantvesselassemblesfromactualtopologicalwire",
     "gravitystabilizerusesdustfromactualendcollectors",
     "originalendvoidcollectorproducesandrestoresdust",
+    "originaldeepseaassemblymakespressurecrystal",
     "voidcollectorusekeepsoutputthatdoesnotfit",
     "singularitysealconsumescorrectkeyandpreservesstoreditems",
     "leviathanopeningrequiresauthoredgateandvault",

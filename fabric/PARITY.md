@@ -1207,6 +1207,17 @@ finite Bose catalyst). This is not a Survival acquisition route. Time-field
 boosts, full-world restart and the active appearance/audio in a client are not
 verified or claimed here.
 
+### Deep-Sea Pressure Collector and Pressure Crystal (normal profile)
+The original stage-three Precision Assembler board costs 20,000 FE and
+24,000 Muon Catalyst uses, with its stock basic frame, steel, pistons,
+diamond and clear glass. The assembled collector is the actual production
+block, not a fixture. It makes Pressure Crystals without FE at water depths
+of 16–48 blocks, at one per 1,200 ticks at maximum depth. It shares the
+Void Collector's saved output, manual retrieval and extraction-only item port.
+Pressure Crystal is an authentic Stage-4 input for the Degenerate Compactor,
+which remains gated. Nothing creates Nihonium or exposes the Void Collector's
+assembly recipe. No client visual/audio or whole-Survival run is claimed.
+
 ### Isolated stage-five Gravity Field Stabilizer
 The exact original 21-cell board recipe uses three Exotic Matter, two Optical
 Lattice Substrates, four Void Dust and two Cold Atoms at 100 FE for each of 400

@@ -224,7 +224,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
                 && charges.getFirst().uses() == 24_000 && energy == 100
                 && (time == 240 && EntanglementSynthesizer.matches(result, "laser_cooler", 1)
-                    || time == 200 && EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1));
+                    || time == 200 && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
+                            || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1));
         if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");
