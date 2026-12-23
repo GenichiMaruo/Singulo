@@ -24,6 +24,11 @@ public final class PowerCurve {
         return io.github.genichimaruo.singulo.compat.Legacy.clamp((long) Math.ceil(available * fraction - 1.0e-7), 1L, available);
     }
 
+    /** 定格に対する供給率。加速や一括処理で1 tick に何回分も払っても、足りている（1）より上にはしない。 */
+    public static double supply(int paid, int rated) {
+        return rated <= 0 ? 1 : Math.max(0, Math.min(1, (double) paid / rated));
+    }
+
     public static String percent(double fraction) {
         if (fraction <= 0) return "0%";
         if (fraction < 0.001) return "<0.1%";
