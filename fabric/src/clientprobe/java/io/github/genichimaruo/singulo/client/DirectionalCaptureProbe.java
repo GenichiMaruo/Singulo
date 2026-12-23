@@ -49,16 +49,11 @@ public final class DirectionalCaptureProbe {
                 checkColor(north, 160, 90, 0);
                 checkColor(north, 65, 90, 2);
                 checkColor(north, 255, 90, 2);
-                var directory = client.gameDirectory.toPath().resolve("screenshots");
-                try {
-                    Files.createDirectories(directory);
-                    north.writeToFile(directory.resolve("singulo-directional-camera.png"));
-                } catch (IOException ex) {
-                    throw new IllegalStateException("Could not write actual framebuffer pixels", ex);
-                }
+                writeFixtureImage(client, north, "singulo-directional-camera.png");
             }
             try (var east = DirectionalTerrainCapture.capture(camera, 90, 0, 1.0F)) {
                 require(Arrays.equals(before, state()), "Rotated capture did not restore framebuffer/viewport/program state");
+                writeFixtureImage(client, east, "singulo-directional-camera-east.png");
                 checkColor(east, 160, 90, 1);
             }
             LoggerFactory.getLogger(getClass()).info("SINGULO_FABRIC_DIRECTIONAL_PIXELS_OK red occlusion, blue background, green rotated view and restored GL state");
@@ -100,6 +95,9 @@ public final class DirectionalCaptureProbe {
                 for (int y = 79; y <= 81; y++)
                     for (int x = -1; x <= 1; x++)
                         world.setBlockAndUpdate(new BlockPos(x, y, -5), Blocks.RED_CONCRETE.defaultBlockState());
+                // Fix the rotated wall's lighting independently of sky propagation and face shading.
+                world.setBlockAndUpdate(new BlockPos(4, 80, 0),
+                        Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15));
                 var platform = new BlockPos(1, 79, 2);
                 world.setBlockAndUpdate(platform, Blocks.STONE.defaultBlockState());
                 world.players().getFirst().teleportTo(1.5, 80, 2.5);
@@ -108,9 +106,20 @@ public final class DirectionalCaptureProbe {
         if (!placement.isDone()) return;
         placement.join();
         armed = client.level.getBlockState(new BlockPos(0, 80, -5)).is(Blocks.RED_CONCRETE)
+                && client.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new BlockPos(4, 80, 0)) == 15
                 && client.level.getBlockState(new BlockPos(5, 80, 0)).is(Blocks.GREEN_CONCRETE)
                 && client.level.getBlockState(new BlockPos(5, 80, -10)).is(Blocks.BLUE_CONCRETE)
                 && client.level.getBlockState(new BlockPos(-5, 80, -10)).is(Blocks.BLUE_CONCRETE);
+    }
+
+    private static void writeFixtureImage(Minecraft client, NativeImage pixels, String filename) {
+        var directory = client.gameDirectory.toPath().resolve("screenshots");
+        try {
+            Files.createDirectories(directory);
+            pixels.writeToFile(directory.resolve(filename));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not write actual framebuffer pixels", ex);
+        }
     }
 
     private static int[] state() {

@@ -164,6 +164,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeDirectionalCapture 2>&1 | tee directional-capture-console.txt
           grep -F SINGULO_FABRIC_DIRECTIONAL_PIXELS_OK run-client-directional-capture-probe/logs/latest.log
           test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera.png
+          test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera-east.png
       - name: Verify runtime ruin fabricators and Android tracking
         id: ruins
         if: steps.client.outcome == 'success'
@@ -202,7 +203,7 @@ jobs:
             fabric/camera-probe-console.txt
             fabric/directional-capture-console.txt
             fabric/run-client-directional-capture-probe/logs/latest.log
-            fabric/run-client-directional-capture-probe/screenshots/singulo-directional-camera.png
+            fabric/run-client-directional-capture-probe/screenshots/singulo-directional-camera*.png
             fabric/run-client-camera-controller-probe/logs/latest.log
             fabric/run-client-camera-controller-probe/screenshots/singulo-camera-controller-controls.png
             fabric/ruin-probe-console.txt
