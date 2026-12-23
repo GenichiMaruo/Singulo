@@ -209,6 +209,17 @@ Every ruin has **Ruin Android Fabricators** against its walls. When a survival p
 
 The Underground Android Laboratory also has two prototypes. Foundry summons the axe-wielding Alma and Nox, who attacks with floating bits.
 
+**Rarer designs:** six more kinds can be printed once you find their memories. Some memories are the reward of a particular challenge, and the game only hints at the others.
+
+| Kind | Role |
+| --- | --- |
+| Medic Android "Melisse" | Repairs androids with the same owner and shields allies in danger. Her memory comes from base defenses (below) |
+| Shift Android "Renard" | Switches between a blade, a lance and a cannon to suit the distance. Her memory is in the Android Hangar's cache the first time you open it |
+| Gunner Android "Ciel" | Long-range shots and a piercing railgun |
+| Katana Android "Rouge" | Fast sword strikes that cut straight through enemies |
+| Spark Android "Eclair" | Lightning that jumps between enemies, and power for androids nearby |
+| Scythe Android "Eclipse" | Gathers enemies into one place. With three of your androids of different kinds nearby, it can lead a joint finisher |
+
 Androids run on charge and run out after about ten big moves. They return to a nearby fabricator, unfold a solar panel under the open daytime sky, or sit down at night or indoors to recharge (fabricator 5 s, solar 10 s, sitting 14 s). They do not attack while charging.
 
 **Your own androids:** make an **Android Assembly Station** and android kits in the stage 2 Precision Assembler. Put a compact crystal memory (never used up) and kits (one per print) in the station and supply power, and it prints one android on top. Most android types cost 40,000 FE per print. A Factory Print Unit halves the printing cost for all types. If it falls, the station prints it again while kits last.
@@ -239,6 +250,20 @@ Androids run on charge and run out after about ten big moves. They return to a n
 - Name your android in the station or android screen, and read its health with a comparator. If the station is broken, Link the android to a new one.
 
 **Android glass:** Barrier Glass (only androids cannot pass) and Gate Glass (only androids can pass), each in a plain kind that joins with its neighbours and a patterned kind.
+
+### Base defense
+
+From stage 2 you can call a strike force from the ruins to your base and hold it off for rewards. It never starts on its own.
+
+1. Put a **Lure Catalyst** (stages 2 to 5) in a **Lure Beacon** and press Start. The first wave comes after 5 seconds, then a new one every minute, each stronger than the last. A commander leads every fifth wave.
+2. The force lands 90 to 110 blocks away and heads for the beacon. If the beacon's integrity runs out, the defense ends. The beacon itself is not destroyed, and you keep the rewards you have earned.
+3. Every wave you hold adds rewards to the beacon. There is no last wave, so retreat from the screen whenever you like.
+
+- **Enemies break blocks**, including machines and containers, inside the breakable zone (radius 16 to 48 blocks, set on the beacon screen). A separate defense site is safer than your factory. Defeat whoever took a block to get it back with its contents. Blue marks show where blocks were, and androids linked to a Work Console can put them back.
+- Your androids go out to meet the force. You can turn this off for each one with the crosshair button on its screen.
+- Rewards include **Tactical Composite** for Mk2 and Mk3 android gear and specialised modules, and four rare materials for Particle Beam Turrets, Ambush Jammer Towers, Anti-Air Laser Towers, Self-Repairing Armor Walls and Gravity Well Traps.
+- Defeat a commander at wave 10 or later to earn one memory of the Medic Android "Melisse" per defense.
+- **High-Threat Lure Catalysts** call a tougher force for better rewards. The server settings `raidBlockBreaking` and `raidBreakOtherModContents` control block breaking.
 
 ## Drone delivery
 

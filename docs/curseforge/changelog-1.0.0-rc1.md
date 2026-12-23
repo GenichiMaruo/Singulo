@@ -1,0 +1,38 @@
+## Singulo 1.0.0-rc1
+
+This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back up your world before updating.** Reports about anything that breaks or feels off are very welcome.
+
+**Add-on compatibility:** Singulo Arsenal 0.4.2 and Applied Singulo 0.2.8 do not load with Singulo 1.0.0-rc1. If you use either add-on, stay on Singulo 0.30.1 until a compatible add-on build is available.
+
+### New android
+- The Scythe Android "Eclipse" gathers enemies into one place and cuts them down together. With three of your androids of different kinds nearby, she can lead a joint finisher. Look for her design near the very end of the story.
+
+### Galaxies
+- Galaxies born from the Genesis Engine are now drawn as nebulae and stars, and look the same in the engine, on hologram projectors, in the ending and in the night sky. Galaxies in existing worlds keep their shape, color and size.
+- A new galaxy waits for a clear night and pauses its reveal while you have a screen open or cannot see, so you do not miss it.
+- New client settings: `galaxyBrightness`, `galaxySaturation`, `galaxyStarDensity` and `galaxyLightweight`.
+
+### Sound
+- Every Singulo sound effect has been remade. Machines, androids and bosses that used to share sounds can now be told apart, and boss warning sounds match their attacks.
+
+### Balance and power
+- Machines now run in proportion to the power they receive. Half the power means half the speed for the same total energy, and progress is kept during an outage. Jet forge firing and Genesis stabilization still lose efficiency when underpowered.
+- In new worlds, the Genesis Engine needs 2.25 TFE to kindle (was 1.5) and 150 MFE/t to stabilize (was 100), accepts up to 1.5 GFE/t, and mass synthesis costs 1.5 times as much. Existing worlds keep the values saved in their server config.
+- 26 late-game machines and parts moved from the crafting table to the Precision Assembler. Their ingredients are the same, except that Reflector Panels need one Mirror Plate for every four.
+- Controllers, machines and Mk2/Mk3 gear of stage 3 and above take more power to assemble: 2,000, 20,000 and 100,000 FE/t at stages 3, 4 and 5.
+- Low- and high-gravity panels, Zero-G blocks and the Panel Power Receiver are available from stage 2. The Motion Detection Camera uses an observer instead of a sculk sensor, and Unfired Ceramic needs half as much flint.
+- A thermoelectric generator on a campfire no longer evaporates the water source next to it.
+
+### Guides and screens
+- The handbook has grown to 127 pages, with pictures of your first workshop, shopping lists, and pages on cameras, artificial skies and recovering old facilities.
+- Generators, catalysts, the reactor and the Genesis Engine explain on screen what they are waiting for and how long it will take.
+- The Android Work Console has an Assembler mode for recording Precision Assembler recipes. Recipe Cards for recipes that changed are updated on their own while they sit in a Recipe Rack.
+- Singulo no longer announces the Singulo Arsenal add-on in chat.
+
+### Performance and fixes
+- Camera feeds no longer freeze the game for a moment every second or so. The more cameras you watched, the worse it was.
+- Panoramic feeds at high quality are much lighter with shader packs, and large walls of artificial sky and Rayleigh panels take less time to draw.
+- Flying androids no longer get stuck at a corner and skip blocks while mining an open pit.
+
+### For modpack makers
+- The recipes that moved to the Precision Assembler have new IDs (`precision_assembler/...` instead of `crafting/...`). Update any data pack or script that refers to the old ones.
