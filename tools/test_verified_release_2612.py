@@ -18,17 +18,17 @@ class ProvenanceTests(unittest.TestCase):
         self.sha, self.tested, self.tree = 'a'*40, 'b'*40, 'c'*40
         self.tag = 'v0.19.0-26.1.2N'
         jobs = [{'id': i+1, 'name': n, 'conclusion': 'success', 'started_at': '2026-11-15T10:00:00Z',
-                 'completed_at': '2026-11-15T10:10:00Z'} for i,n in enumerate(['build-and-gametest','sodium-lighting'])]
+                 'completed_at': '2026-11-15T10:10:00Z'} for i,n in enumerate(job for job,_ in release.PRODUCERS.values())]
         artifacts = [{'id': i+1, 'name': n+'-'+self.tested+'-attempt-1', 'expired': False,
                      'created_at': '2026-11-15T10:09:00Z','digest':'sha256:'+'d'*64}
-                     for i,n in enumerate(['pr-validation','sodium-lighting'])]
+                     for i,n in enumerate(prefix for _,prefix in release.PRODUCERS.values())]
         self.data = {'actions/runs/1': {'status':'completed','conclusion':'success','event':'pull_request',
                      'path':'.github/workflows/pr-validation.yml','head_repository':{'full_name':'owner/repo'},
                      'head_sha':self.sha,'run_attempt':1,'pull_requests':[{'number': 7}]},
                      'pulls/7':{'merged':True,'base':{'ref':'26.1.2'},'head':{'sha':self.sha,'repo':{'full_name':'owner/repo'}},'merge_commit_sha':self.sha},
                      'commits/'+self.sha+'/pulls?per_page=100':[],
                      'actions/runs/1/jobs?per_page=100':{'jobs':jobs},
-                     'actions/runs/1/artifacts?per_page=100':{'total_count':2,'artifacts':artifacts},
+                     'actions/runs/1/artifacts?per_page=100':{'total_count':len(artifacts),'artifacts':artifacts},
                      'git/ref/tags/'+self.tag:{'object':{'type':'commit','sha':self.sha}},
                      'git/commits/'+self.sha:{'tree':{'sha':self.tree}},
                      'git/commits/'+self.tested:{'tree':{'sha':self.tree}},
@@ -38,9 +38,9 @@ class ProvenanceTests(unittest.TestCase):
             side_effect=lambda source,*a:'' if a[0]=='status' else self.tree if a[-1]=='HEAD^{tree}' else self.sha):
             return release.inspect('owner/repo',1,self.tag,self.source)
     def artifacts(self): return self.data['actions/runs/1/artifacts?per_page=100']['artifacts']
-    def test_two_verified_artifacts(self): self.assertEqual(set(self.inspect()['artifacts']),{'neoforge','sodium'})
+    def test_every_producer_is_verified(self): self.assertEqual(set(self.inspect()['artifacts']),set(release.PRODUCERS))
     def test_missing_optional_artifact(self):
-        self.artifacts().pop();self.data['actions/runs/1/artifacts?per_page=100']['total_count']=1
+        self.artifacts().pop();self.data['actions/runs/1/artifacts?per_page=100']['total_count']-=1
         with self.assertRaises(RuntimeError): self.inspect()
     def test_failed_optional_job(self):
         self.data['actions/runs/1/jobs?per_page=100']['jobs'][1]['conclusion']='failure'
@@ -48,8 +48,8 @@ class ProvenanceTests(unittest.TestCase):
     def test_extra_mekanism_job(self):
         self.data['actions/runs/1/jobs?per_page=100']['jobs'].append({'name':'optional-mekanism','conclusion':'success'})
         with self.assertRaises(RuntimeError): self.inspect()
-    def test_both_artifact_digest_required(self):
-        for i in range(2):
+    def test_every_artifact_digest_required(self):
+        for i in range(len(release.PRODUCERS)):
             old=self.artifacts()[i].pop('digest')
             with self.assertRaises(RuntimeError): self.inspect()
             self.artifacts()[i]['digest']=old
@@ -103,7 +103,7 @@ class ProvenanceTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.inspect()
     def test_duplicate_optional_artifact_rejected(self):
         self.artifacts().append(copy.deepcopy(self.artifacts()[1]))
-        self.data['actions/runs/1/artifacts?per_page=100']['total_count']=3
+        self.data['actions/runs/1/artifacts?per_page=100']['total_count']+=1
         with self.assertRaises(RuntimeError): self.inspect()
     def test_pr_only(self):
         self.data['actions/runs/1']['event']='push'

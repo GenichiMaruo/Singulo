@@ -50,10 +50,12 @@ class WorkflowSafetyTests(unittest.TestCase):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()
         self.assertIn('name: pr-validation-${{ github.sha }}-attempt-${{ github.run_attempt }}', text)
 
-    def test_outline_evidence_is_retained_in_primary_artifact(self):
-        text = (WORKFLOWS / 'pr-validation.yml').read_text()
-        upload = text.split('      - name: Save build outputs and validation logs', 1)[1].split('  sodium-lighting:', 1)[0]
-        for path in ('build/outline-review/logs/', 'build/outline-review/screenshots/'):
+    def test_review_evidence_is_retained(self):
+        from verified_release_2612 import GUI_BASE_NAMES
+        text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
+        upload = text.split('      - name: Save review evidence', 1)[1]
+        self.assertIn(f"gui-review/screenshots/*.png | wc -l)\" -eq {len(GUI_BASE_NAMES) + 250}\n", text)
+        for path in ('build/*-review*/logs/', 'build/*-review*/screenshots/'):
             self.assertIn('            ' + path + '\n', upload)
         self.assertIn('SINGULO_OUTLINE_COMPLETE 4 5', text)
         self.assertIn('SINGULO_OUTLINE_ENTITY phase=', text)
@@ -75,6 +77,22 @@ class WorkflowSafetyTests(unittest.TestCase):
                     with self.subTest(workflow=name):
                         self.assertNotRegex(step, r'(?m)^\s*(?:run:\s*)?python(?:3)?\s')
 
+    def test_release_tool_knows_every_validation_job(self):
+        # 名前が食い違うと、公開の段階になって初めて止まる。
+        from verified_release_2612 import VALIDATION_JOBS
+        text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
+        jobs = set()
+        for name, body in re.findall(r'^  ([\w-]+):\n((?:(?!  \S).*\n)*)', text.split('\njobs:\n', 1)[1], re.M):
+            loaders = re.search(r'^        loader: \[(.+)]$', body, re.M)
+            legs = re.findall(r'^          - { name: ([\w-]+),', body, re.M) or (loaders[1].split(', ') if loaders else [])
+            jobs |= {f'{name} ({leg})' for leg in legs} or {name}
+        self.assertEqual(jobs, VALIDATION_JOBS)
+
+    def test_every_client_review_is_assigned_to_a_job(self):
+        text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
+        assigned = {r for row in re.findall(r'reviews: \[(.+)] }$', text, re.M) for r in row.split(', ')}
+        self.assertEqual(assigned, set(re.findall(r"contains\(matrix\.reviews, '([\w-]+)'\)", text)))
+
     def test_validation_jobs_have_bounded_runtime_and_cancel_obsolete_runs(self):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()
         limits = [int(x) for x in re.findall(r'^    timeout-minutes: (\d+)\s*$', text, re.M)]
@@ -85,7 +103,7 @@ class WorkflowSafetyTests(unittest.TestCase):
         self.assertNotIn('optional-mekanism:', text)
         self.assertEqual(text.count("java-version: '25'"), 2)
         self.assertIn('tools/check_release_2612.py', text)
-        self.assertTrue(all(1 <= x <= 60 for x in limits))
+        self.assertTrue(all(1 <= x <= 35 for x in limits))
         self.assertIn('  cancel-in-progress: true\n', text)
 
 

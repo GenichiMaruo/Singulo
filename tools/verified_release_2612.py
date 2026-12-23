@@ -13,10 +13,6 @@ from check_release_2612 import validate
 from release_artifact import select_artifact
 
 
-# Release candidates (1.0.0-rc1) are published through the same checks.
-TAG = r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?-26\.1\.2N'
-
-
 def api(repo, endpoint):
     return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{endpoint}'], text=True))
 
@@ -52,6 +48,17 @@ def verify_merged_pr(repo, run, tree):
     return matches[0]
 
 
+# Release candidates (1.0.0-rc1) are published through the same checks.
+TAG = r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?-26\.1\.2N'
+# The client reviews of pr-validation.yml. Each one uploads its own evidence.
+REVIEWS = ('screens', 'effects', 'models', 'sodium-lighting', 'sodium-effects')
+# Evidence key -> (producer job, artifact name prefix)
+PRODUCERS = {'neoforge': ('build-and-gametest', 'pr-validation'),
+             **{name: (f'client-review ({name})', f'client-review-{name}') for name in REVIEWS}}
+# Every job of pr-validation.yml. test_actions_safety.py keeps this list and the workflow in step.
+VALIDATION_JOBS = {job for job, _ in PRODUCERS.values()}
+
+
 def inspect(repo, run_id, tag, source):
     props = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
                  if '=' in line and not line.startswith('#'))
@@ -68,7 +75,7 @@ def inspect(repo, run_id, tag, source):
     jobs = jobs_response['jobs']
     if jobs_response.get('total_count', len(jobs)) != len(jobs):
         raise RuntimeError('Incomplete validation job listing')
-    expected_jobs = {'build-and-gametest', 'sodium-lighting'}
+    expected_jobs = set(VALIDATION_JOBS)
     if (source / 'native/Cargo.toml').is_file():
         expected_jobs |= {'native-windows-x86_64', 'native-linux-aarch64', 'native-macos-aarch64'}
     if len(jobs) != len(expected_jobs) or {job['name'] for job in jobs} != expected_jobs or any(
@@ -88,8 +95,7 @@ def inspect(repo, run_id, tag, source):
     artifacts = api(repo, f'actions/runs/{run_id}/artifacts?per_page=100')
     selected = {}
     tested_commits = {}
-    for loader, job_name, prefix in [('neoforge', 'build-and-gametest', 'pr-validation'),
-                                     ('sodium', 'sodium-lighting', 'sodium-lighting')]:
+    for loader, (job_name, prefix) in PRODUCERS.items():
         producer = next(job for job in jobs if job['name'] == job_name)
         artifact, tested = select_artifact(artifacts, producer, run['run_attempt'],
             re.escape(prefix) + r'-(?P<tested>[0-9a-f]{40})-attempt-(?P<attempt>[1-9][0-9]*)')
@@ -120,7 +126,7 @@ def promote(metadata, artifacts, output, source):
         validate(root, loader, name, source=source)
         gui = (root / 'gui-review/logs/latest.log').read_text()
         pixels = json.loads((root / 'gui-review/inventory-pixels.json').read_text())
-        if 'SINGULO_GUI_COMPLETE 22' not in gui or 'SINGULO_SEARCH_COMPLETE' not in gui or 'SINGULO_HANDBOOK_SEARCH_COMPLETE' not in gui or 'SINGULO_MACHINE_GUI_COMPLETE 250' not in gui or len(list((root / 'gui-review/screenshots').glob('*.png'))) != 272:
+        if 'SINGULO_GUI_COMPLETE 22' not in gui or 'SINGULO_SEARCH_COMPLETE' not in gui or 'SINGULO_HANDBOOK_SEARCH_COMPLETE' not in gui or 'SINGULO_MACHINE_GUI_COMPLETE 250' not in gui or len(list((root / 'gui-review/screenshots').glob('*.png'))) != len(GUI_BASE_NAMES) + 250:
             raise RuntimeError('Missing real GUI/search validation for ' + loader)
         if 'SINGULO_JEI_SYNC_COMPLETE' not in gui:
             raise RuntimeError('Missing bidirectional JEI search validation')
@@ -216,7 +222,7 @@ def validate_outline(root):
 GUI_BASE_NAMES = {
     'android-status', 'android-gear', 'android-decor', 'android-log-en-854x480', 'android-log-ja-854x480',
     'console-detail', 'console-detail-scrolled', 'console-order-confirmation', 'console-orders',
-    'console-record-crafting', 'console-record-procedure', 'console-record-processing', 'delivery-port',
+    'console-record-assembly', 'console-record-crafting', 'console-record-procedure', 'console-record-processing', 'delivery-port',
     'handbook-item-lookup-en-854x480', 'handbook-search-en-1280x800', 'recipe-rack',
     'station', 'station-en-854x480', 'station-ja-854x480', 'station-patrol-en-854x480',
     'station-patrol-ja-854x480', 'station-rules-ja-854x480',
@@ -253,41 +259,54 @@ def validate_rejoin(root):
         raise RuntimeError('Missing, reordered or repeated rejoin cycle evidence')
 
 
+def validate_lighting(root, log):
+    text = require_markers(root, log, ['SINGULO_RAYLEIGH_COMPLETE 256 4'])
+    subprocess.run([os.sys.executable, str(Path(__file__).resolve().parent / 'review/check_rayleigh_png.py'),
+                    str(root / 'rayleigh-review/screenshots')], check=True)
+    return text
+
+
+def validate_cosmic(root):
+    require_markers(root, 'cosmic-review/logs/latest.log', [
+        'SINGULO_COSMIC_COMPLETE 18', 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads',
+        'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases',
+        'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases',
+        'SINGULO_COSMIC_SHADER_RELOAD_COMPLETE 2 replaced and released programs'])
+    validate_pngs(root / 'cosmic-review/screenshots', 18)
+    if len(list((root / 'cosmic-review/screenshots').glob('cosmic-*.png'))) != 18:
+        raise RuntimeError('Missing cosmic screenshots')
+
+
 def validate_visual_evidence(metadata, artifacts):
     roots = {key: artifacts / value['name'] for key, value in metadata['artifacts'].items()}
-    tools = Path(__file__).resolve().parent
-    for key, root in roots.items():
-        lighting = 'rayleigh-review/logs/lighting.log' if key == 'sodium' else 'rayleigh-review/logs/latest.log'
-        log = require_markers(root, lighting, ['SINGULO_RAYLEIGH_COMPLETE 256 4'])
-        if key == 'sodium':
-            require_markers(root, lighting, ['SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241', 'SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE'])
-            if log.count('SINGULO_DH_LIGHTMAP_COMPLETE 256') != 4:
-                raise RuntimeError('Missing exact four DH lightmap validations')
-            validate_rejoin(root)
-        subprocess.run([os.sys.executable, str(tools / 'review/check_rayleigh_png.py'),
-                        str(root / 'rayleigh-review/screenshots')], check=True)
-        require_markers(root, 'cosmic-review/logs/latest.log', [
-            'SINGULO_COSMIC_COMPLETE 18', 'SINGULO_COSMIC_GEOMETRY_COMPLETE 144 outward quads',
-            'SINGULO_PIPE_ARROW_GEOMETRY_COMPLETE 24 external-surface cases',
-            'SINGULO_JET_GLOW_DEPTH_COMPLETE 15 view-depth/quad cases',
-            'SINGULO_COSMIC_SHADER_RELOAD_COMPLETE 2 replaced and released programs'])
-        validate_pngs(root / 'cosmic-review/screenshots', 18)
-        if len(list((root / 'cosmic-review/screenshots').glob('cosmic-*.png'))) != 18:
-            raise RuntimeError('Missing cosmic screenshots')
+    if set(roots) != set(PRODUCERS):
+        raise RuntimeError('Missing or unknown visual evidence')
+    # The build job: standard screens.
     root = roots['neoforge']
-    validate_outline(root)
-    subprocess.run([os.sys.executable, str(tools / 'review/check_gui_png.py'), '--build-dir', str(root)], check=True)
+    subprocess.run([os.sys.executable, str(Path(__file__).resolve().parent / 'review/check_gui_png.py'),
+                    '--build-dir', str(root)], check=True)
+    validate_gui_images(root / 'gui-review/screenshots', 50)
+    root = roots['screens']
     cosmic_gui = require_markers(root, 'cosmic-gui-review/logs/latest.log', ['SINGULO_MACHINE_GUI_COMPLETE 35'])
     if cosmic_gui.count('SINGULO_COSMIC_GUI_REGIONS ') != 35:
         raise RuntimeError('Missing cosmic GUI region validations')
-    if len(list((root / 'cosmic-gui-review/screenshots').glob('machine-*.png'))) != 35:
-        raise RuntimeError('Missing cosmic GUI screenshots')
-    validate_pngs(root / 'occlusion-review/screenshots', 18)
-    validate_pngs(root / 'lensing-review/screenshots', 1)
     validate_gui_images(root / 'cosmic-gui-review/screenshots', 7)
-    validate_gui_images(root / 'gui-review/screenshots', 50)
-    require_markers(root, 'occlusion-review/logs/latest.log', ['SINGULO_OCCLUSION_COMPLETE 9'])
+    validate_pngs(root / 'lensing-review/screenshots', 1)
     require_markers(root, 'lensing-review/logs/latest.log', ['SINGULO_LENSING_MANY_COMPLETE traced=15', 'SINGULO_LENSING_FRAME_TIME holes=15'])
+    validate_cosmic(roots['effects'])
+    validate_lighting(roots['effects'], 'rayleigh-review/logs/latest.log')
+    root = roots['models']
+    validate_outline(root)
+    validate_pngs(root / 'occlusion-review/screenshots', 18)
+    require_markers(root, 'occlusion-review/logs/latest.log', ['SINGULO_OCCLUSION_COMPLETE 9'])
+    # Sodium and Distant Horizons.
+    root = roots['sodium-lighting']
+    log = validate_lighting(root, 'rayleigh-review/logs/lighting.log')
+    require_markers(root, 'rayleigh-review/logs/lighting.log', ['SINGULO_SODIUM_NOON_VERTEX_COMPLETE 241', 'SINGULO_SODIUM_NOON_EMISSIVE_COMPLETE'])
+    if log.count('SINGULO_DH_LIGHTMAP_COMPLETE 256') != 4:
+        raise RuntimeError('Missing exact four DH lightmap validations')
+    validate_rejoin(root)
+    validate_cosmic(roots['sodium-effects'])
 
 
 def main():
@@ -317,7 +336,7 @@ def main():
         a.metadata.write_text(json.dumps(metadata, indent=2) + '\n')
         if os.environ.get('GITHUB_OUTPUT'):
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-                for loader in ('neoforge', 'sodium'):
+                for loader in metadata['artifacts']:
                     output.write(f"{loader}_artifact={metadata['artifacts'][loader]['name']}\n")
         print('Verified the NeoForge CI jobs, immutable tag and actual tested source tree')
 
