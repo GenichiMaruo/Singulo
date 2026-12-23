@@ -202,20 +202,20 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         renderMoves(android, partialTick, pose, buffers);
         AndroidRaidFx.render(android, partialTick, pose, buffers);
         if (android instanceof SparkAndroid spark) {
-            SparkGear.renderFx(spark, partialTick, pose, buffers, renderCamera().rotation(), sparkAnchors);
+            SparkGear.renderFx(spark, partialTick, pose, buffers, CameraCapture.facing(), sparkAnchors);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.ShiftAndroid shift && shift.lineFlash() > 0) {
             Vec3 from = muzzle(android, shift.lineFrom().subtract(shift.getPosition(partialTick)));
             ShiftGear.renderFx(shift, partialTick, pose, buffers, from);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.ScytheAndroid scythe) {
-            ScytheGear.renderFx(scythe, partialTick, pose, buffers, renderCamera().rotation(), light);
+            ScytheGear.renderFx(scythe, partialTick, pose, buffers, CameraCapture.facing(), light);
         }
         if (android instanceof BitAndroid bit) {
             renderBits(bit, partialTick, pose, buffers, light);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic) {
-            MedicGear.renderFx(medic, partialTick, pose, buffers, entityRenderDispatcher.camera.rotation(), light);
+            MedicGear.renderFx(medic, partialTick, pose, buffers, CameraCapture.facing(), light);
         }
         if (android instanceof GunnerAndroid gun && gun.shotFlash() > 0) {
             // 小型銃の光弾の跡（撃った直後だけ、だんだん細く薄く）と、銃口の光
@@ -227,7 +227,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             pose.pushPose();
             pose.translate(a.x, a.y, a.z);
-            FxDraw.billboard(pose, glow, renderCamera().rotation(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
+            FxDraw.billboard(pose, glow, CameraCapture.facing(), 0.12F + 0.25F * k, variant.accent, (int) (220 * k));
             pose.popPose();
         }
         renderWorkIcon(android, partialTick, pose, buffers, light);
@@ -249,7 +249,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             }
             pose.pushPose();
             pose.translate(0.15F + phase * 0.35F, android.getBbHeight() + 0.05F + phase * 0.7F, 0);
-            pose.mulPose(renderCamera().rotation());
+            pose.mulPose(CameraCapture.facing());
             float scale = 0.012F + phase * 0.012F;
             pose.scale(scale, -scale, scale);
             mc.font.drawInBatch("Z", -2.5F, 0, (alpha << 24) | 0xE8F0FF, false, pose.last().pose(), buffers,
@@ -379,7 +379,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
         int state = android.state();
         float t = android.stateTime(partialTick);
         float age = android.tickCount + partialTick;
-        Quaternionf camera = renderCamera().rotation();
+        Quaternionf camera = CameraCapture.facing();
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         int accent = variant.accent;
         switch (state) {
@@ -945,7 +945,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             FxDraw.beam(p, fx, bit.shotFrom().subtract(bit.getPosition(partialTick)), to, 0.05F * k + 0.015F, 0xFFFFFF, (int) (240 * k));
             pose.pushPose();
             pose.translate(at[shot].x, at[shot].y, at[shot].z);
-            Quaternionf camera = renderCamera().rotation();
+            Quaternionf camera = CameraCapture.facing();
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
             FxDraw.billboard(pose, glow, camera, 0.35F * k + 0.1F, BitAndroid.BEAM, (int) (200 * k));
             pose.popPose();

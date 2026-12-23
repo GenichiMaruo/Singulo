@@ -148,7 +148,7 @@ public class HorizonWardenRenderer extends ExtractedMobRenderer<HorizonWarden, H
     private void renderEmerge(HorizonWarden warden, float e, PoseStack pose, MultiBufferSource buffers) {
         int rgb = glowRgb(warden);
         float t = warden.tickCount;
-        org.joml.Quaternionf camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        org.joml.Quaternionf camera = CameraCapture.facing();
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         pose.pushPose();
         pose.translate(0, 2.2, 0);
@@ -196,7 +196,7 @@ public class HorizonWardenRenderer extends ExtractedMobRenderer<HorizonWarden, H
     private void renderDeath(HorizonWarden warden, float d, PoseStack pose, MultiBufferSource buffers) {
         int rgb = glowRgb(warden);
         float t = warden.tickCount;
-        org.joml.Quaternionf camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        org.joml.Quaternionf camera = CameraCapture.facing();
         float kneel = Mth.clamp(d / 0.2F, 0, 1);
         pose.pushPose();
         pose.translate(0, 2.2 - 0.75 * kneel, 0);

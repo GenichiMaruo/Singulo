@@ -151,7 +151,7 @@ public class BlackHoleChargeRenderer extends SnapshotBlockRenderer<BlackHoleChar
                            PoseStack pose, MultiBufferSource buffers) {
         Vector3f at = turn.transform(new Vector3f(CORE).sub(0.5F, 0.5F, 0.5F)).add(0.5F, 0.5F, 0.5F);
         Vec3 center = Vec3.atLowerCornerOf(be.getBlockPos()).add(at.x, at.y, at.z);
-        var facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        var facing = CameraCapture.facing();
         var group = GlowDepth.group(center);
         boolean inside = be.silent();
         pose.pushPose();

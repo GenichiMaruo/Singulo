@@ -42,7 +42,7 @@ public class CoolingTowerRenderer extends SnapshotBlockRenderer<CoolingTowerCont
         Vec3 base = Vec3.atLowerCornerOf(bottom.subtract(be.getBlockPos())).add(0.5, 0, 0.5);
         float time = level.getGameTime() + partialTick;
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
-        var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        var camera = CameraCapture.facing();
         float top = h - 2;                                                // コアの列の高さ（y=1〜h−2）
         pose.pushPose();
         pose.translate(base.x, base.y, base.z);

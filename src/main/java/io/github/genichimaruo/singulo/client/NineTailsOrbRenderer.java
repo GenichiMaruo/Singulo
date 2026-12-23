@@ -38,7 +38,7 @@ public class NineTailsOrbRenderer extends SnapshotEntityRenderer<NineTailsOrb> {
     @Override
     public void render(NineTailsOrb e, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light) {
         if (NineTailsLight.drawWithEntity()) {
-            draw(e, pt, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW), entityRenderDispatcher.camera.rotation());
+            draw(e, pt, pose, buffers.getBuffer(JetForgeRenderTypes.GLOW), CameraCapture.facing());
         }
     }
 

@@ -27,7 +27,7 @@ public class GravityDebrisRenderer extends SnapshotEntityRenderer<GravityDebris>
         float t = e.tickCount + partialTick;
         pose.pushPose();
         pose.translate(0, 0.3, 0);
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = CameraCapture.facing();
         FxDraw.billboard(pose, GlowDepth.of(buffers, FxDraw.WHITE), camera, 1.1F,
                 GravityRemnantRenderer.RIM, 90);
         pose.mulPose(Axis.YP.rotationDegrees(t * 17));

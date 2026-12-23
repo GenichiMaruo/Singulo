@@ -22,7 +22,7 @@ public class BlackHoleBombRenderer extends SnapshotEntityRenderer<BlackHoleBomb>
     @Override
     public void render(BlackHoleBomb bomb, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
-        pose.mulPose(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+        pose.mulPose(CameraCapture.facing());
         ItemDraw.get().renderStatic(bomb.getItem(), net.minecraft.world.item.ItemDisplayContext.GROUND, light,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, bomb.level(), bomb.getId());
         pose.popPose();
@@ -43,7 +43,7 @@ public class BlackHoleBombRenderer extends SnapshotEntityRenderer<BlackHoleBomb>
         pose.pushPose();
         pose.translate(middle.x, middle.y, middle.z);
         VertexConsumer vc = GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW);
-        FxDraw.billboard(pose, vc, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation(), 2.1F, BlackHoleBombFx.BLUE, (int) (80 * clear));
+        FxDraw.billboard(pose, vc, CameraCapture.facing(), 2.1F, BlackHoleBombFx.BLUE, (int) (80 * clear));
         if (!solid) {
             FxVolume.sphere(pose.last(), vc, RADIUS * 0.8F, 8, 14, BlackHoleBombFx.CYAN, 10, 130, 2, (a, y) -> 0.6F + 0.4F * Mth.sin(a * 4 + y * 9 + age));
         }

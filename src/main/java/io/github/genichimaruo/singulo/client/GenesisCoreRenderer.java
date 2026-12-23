@@ -63,7 +63,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
             return;
         }
         float time = be.clientTicks() + pt;
-        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        Quaternionf camera = CameraCapture.facing();
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         switch (be.stage()) {

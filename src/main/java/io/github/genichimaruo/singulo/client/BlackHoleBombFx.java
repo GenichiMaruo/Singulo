@@ -253,7 +253,7 @@ final class BlackHoleBombFx {
                          float from, float power, float scale) {
         if (arcs.isEmpty()) return;
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
-        Quaternionf facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf facing = CameraCapture.facing();
         Vec3 toCamera = camera.subtract(center), view = toCamera.normalize();
         if (toCamera.lengthSqr() > DETAIL_RANGE * DETAIL_RANGE) return;
         for (int side = 0; side < 2; side++) {
@@ -310,7 +310,7 @@ final class BlackHoleBombFx {
             group.volume(PlasmaVolume.Cloud.nova(center, radius, k * 1.4F, seed % 97, 1.7F * glare * power * (float) Math.pow(left, 1.3),
                     0.10F + 0.64F * spread, 0.06F + 0.07F * k, FxSettings.flash() * (float) Math.pow(left, 6)));
         }
-        Quaternionf facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf facing = CameraCapture.facing();
         VertexConsumer vc = GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW);
         float flash = Math.max(0, 1 - k * 3.2F);
         if (flash > 0) {

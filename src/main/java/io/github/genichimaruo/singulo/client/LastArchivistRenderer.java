@@ -63,7 +63,7 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
         float t = e.tickCount + partialTick;
         float em = e.emergeProgress(partialTick);
         float d = e.deathProgress(partialTick);
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = CameraCapture.facing();
         int phase = e.phase();
         Vec3 origin = e.getPosition(partialTick);
 
@@ -214,7 +214,7 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
                 float hy = 2.25F + Mth.cos(a) * 1.05F;
                 pose.pushPose();
                 pose.translate(hx, hy, 0.05F);
-                FxDraw.billboard(pose, glow, Minecraft.getInstance().gameRenderer.getMainCamera().rotation(), 0.45F + 0.1F * Mth.sin(t * 0.3F),
+                FxDraw.billboard(pose, glow, CameraCapture.facing(), 0.45F + 0.1F * Mth.sin(t * 0.3F),
                         phase == 3 ? VIOLET : GOLD, 220);
                 pose.popPose();
             }
@@ -315,29 +315,31 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
      * 終焉では黒い羽根に金の先だけが残る。出現では背に畳まれた翼が開き、倒されると羽根が一枚ずつ外れて舞い落ちる。
      */
     private static void renderWings(int phase, float unfold, float d, float t, PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer glow = glow(buffers);
-        // 骨は少し透ける固体。羽根（光）を描き終えてから描くので、羽根との前後は深度で決まり、並べ替えの揺れでちらつかない
-        VertexConsumer solid = GlowDepth.glazed(buffers, FxDraw.WHITE);
         float beat = Mth.sin(t * 0.05F);
         float flicker = d > 0 ? (((int) (t * 2)) % 3 == 0 ? 0.55F : 1) : 1;
         // 開いたとき: 少し後ろへ流し、羽ばたきで上下する。畳んだとき: 背に沿って下へ
         float sweep = 22 + 58 * (1 - unfold);
         float roll = (18 + 10 * beat) * unfold - 68 * (1 - unfold);
-        for (int side = -1; side <= 1; side += 2) {
+        // 骨は少し透ける固体。羽根（光）を描き終えてから描くので、羽根との前後は深度で決まり、並べ替えの揺れでちらつかない。
+        // 監視カメラの撮影では描画先を1つずつしか使えないので、両方の翼の羽根、両方の翼の骨の順に分ける
+        for (int i = 0; i < 4; i++) {
+            boolean feathers = i < 2;
+            int side = i % 2 == 0 ? -1 : 1;
+            VertexConsumer vc = feathers ? glow(buffers) : GlowDepth.glazed(buffers, FxDraw.WHITE);
             pose.pushPose();
             pose.translate(side * 0.22F, 2.25F, -0.3F);
             pose.scale(side, 1, 1);                       // 左の翼は右の翼を鏡に映したもの
             pose.mulPose(Axis.YP.rotationDegrees(sweep));
             pose.mulPose(Axis.ZP.rotationDegrees(roll));
             pose.scale(WING_SCALE, WING_SCALE, WING_SCALE);
-            drawWing(phase, unfold, d, beat, flicker, pose, glow, solid);
+            if (feathers) drawFeathers(phase, unfold, d, beat, flicker, pose, vc);
+            else drawBones(phase, d, pose, vc);
             pose.popPose();
         }
     }
 
-    /** 右の翼を、付け根を原点に描く（X が外、Y が上、Z が前）。 */
-    private static void drawWing(int phase, float unfold, float d, float beat, float flicker, PoseStack pose, VertexConsumer vc,
-                                 VertexConsumer solid) {
+    /** 右の翼の羽根を、付け根を原点に描く（X が外、Y が上、Z が前）。 */
+    private static void drawFeathers(int phase, float unfold, float d, float beat, float flicker, PoseStack pose, VertexConsumer vc) {
         int k = 0;
         float open = 0.35F + 0.65F * unfold;
         // 初列風切（手首 → 手の先、10枚）
@@ -372,7 +374,10 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
             float[] at = alongArm(u * 0.8F);
             feather(phase, k++, d, flicker, pose, vc, at[0], at[1] + 0.02F, 0.0F, -85 + 25 * u + jitter(i + 60, 6), 0.55F, 0.3F);
         }
-        // 骨（肩→肘→手首→手の先）。少し透ける。倒されるときは細くなって消える
+    }
+
+    /** 右の翼の骨（肩→肘→手首→手の先）。少し透ける。倒されるときは細くなって消える。 */
+    private static void drawBones(int phase, float d, PoseStack pose, VertexConsumer solid) {
         if (d < 0.5F) {
             float thin = 1 - d * 2;
             int rgb = phase == 3 ? GOLD : BONE_RGB;

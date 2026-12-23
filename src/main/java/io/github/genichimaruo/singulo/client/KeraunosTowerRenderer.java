@@ -41,7 +41,7 @@ public class KeraunosTowerRenderer extends SnapshotBlockRenderer<KeraunosTowerBl
         float sinceBolt = time - be.boltAt();
         boolean bolting = sinceBolt >= 0 && sinceBolt < KeraunosTowerBlockEntity.BOLT_TICKS;
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = CameraCapture.facing();
         Vec3 orb = new Vec3(0.5, KeraunosTowerBlockEntity.ORB_HEIGHT, 0.5);
 
         pose.pushPose();

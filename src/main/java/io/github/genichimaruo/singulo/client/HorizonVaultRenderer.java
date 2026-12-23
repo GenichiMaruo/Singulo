@@ -58,7 +58,7 @@ public class HorizonVaultRenderer extends SnapshotBlockRenderer<HorizonVaultBloc
         pose.popPose();
         // いつもこちらを向く: 影の縁の光子の輪（細く明るい）と、まわりの紫のゆがみの暈
         pose.pushPose();
-        pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+        pose.mulPose(CameraCapture.facing());
         pose.mulPose(Axis.XP.rotationDegrees(90));
         FxDraw.ring(pose.last(), glow, r * 1.02F, r * 1.14F, 0xFFFFFF, 220, 90);
         FxDraw.ring(pose.last(), glow, r * 1.14F, r * 2.0F, 0x9060FF, 70, 0);

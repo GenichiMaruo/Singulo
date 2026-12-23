@@ -313,7 +313,7 @@ final class ScytheGear {
         float scale = pose.last().pose().getScale(new Vector3f()).x;
         PoseStack out = new PoseStack();
         out.translate(at.x, at.y, at.z);
-        if (!AndroidRenderer.inGui) out.mulPose(net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation());
+        if (!AndroidRenderer.inGui) out.mulPose(CameraCapture.facing());
         out.scale(scale, scale, scale);
         return out;
     }

@@ -84,7 +84,7 @@ public final class ConstructionScannerRenderer extends SnapshotBlockRenderer<Con
     private static void emitter(PoseStack pose, VertexConsumer late, float progress) {
         pose.pushPose();
         pose.translate(0.5, SOURCE, 0.5);
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        var camera = CameraCapture.facing();
         float pulse = Mth.cos(progress * Mth.TWO_PI);
         FxDraw.billboard(pose, late, camera, 0.28F + 0.04F * pulse, CYAN, 190);
         FxDraw.flare(pose, late, camera, 1.14F, 0.065F, 0, CORE, 240);

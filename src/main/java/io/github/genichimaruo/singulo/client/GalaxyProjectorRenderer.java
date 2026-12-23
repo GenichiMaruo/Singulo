@@ -54,7 +54,7 @@ public class GalaxyProjectorRenderer extends SnapshotBlockRenderer<GalaxyProject
         }
         boolean large = be.large();
         float time = be.getLevel().getGameTime() % 240000L + pt;
-        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        Quaternionf camera = CameraCapture.facing();
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         // 奥の重力レンズ（創世炉やリアクター）に、手前の像まで歪められないよう、そのレンズのあとで描く
         MultiBufferSource late = GlowDepth.additive(buffers);

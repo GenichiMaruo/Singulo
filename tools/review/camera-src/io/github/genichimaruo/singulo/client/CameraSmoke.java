@@ -149,6 +149,7 @@ public final class CameraSmoke {
                     if (Boolean.getBoolean("singulo.camera.benchmark")) CameraSmokeBenchmark.run(level, security, sphere);
                     CameraSmokeAtlas.check();
                     CameraSmokeObjects.check(level, security, sphere);
+                    CameraSmokeFacing.check(level, security, () -> CameraSmokeObjects.capture(level, security));
                     CameraSmokeRemoval.check(mc);
                     CameraSmokeWalking.check(mc, panoramic.getBlockPos().east(2), normal.getBlockPos().west());
                     checkSurface(mc, normal, normal.getBlockPos().west(2), 0, 0.5F);

@@ -94,9 +94,9 @@ PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確�
 
 Fabulous で検査するには、下記のコマンドに `-PcameraFabulous` を付ける。青色の色付きガラスのドロップがある場合とない場合で監視カメラの映像を比較し、半透明アイテムが映ることと、撮影後に描画モードが元に戻ることを確認する。
 
-GameTest で `build/gametest/world/level.dat` を用意してから、`bash ./gradlew --no-configuration-cache -I tools/review/camera.gradle runClient` を実行する。`build/camera-smoke/client` に毎回新しい平坦なワールドを作り、映像テクスチャの画素から壁の色の変化、監視カメラの90°旋回、全天球カメラの視野220°と黒い背面、投影の180°回転を検査する。モニターとケーブルの接続、両制御盤の1°刻みの操作とキャンセル、カメラ撤去後の黒画面も確認して自動終了する。`build/camera-smoke/client/logs/latest.log` に今回の `CAMERA_SMOKE PASS` が残らない場合や検査中に描画スレッドで警告・エラーが出た場合は失敗になる。
+26.1.2 では `camera.gradle` はまだ動かない（1.21.1 でだけ使える）。撮影できることは下の負荷測定で確かめる。GameTest で `build/gametest/world/level.dat` を用意してから、`bash ./gradlew --no-configuration-cache -I tools/review/camera.gradle runClient` を実行する。`build/camera-smoke/client` に毎回新しい平坦なワールドを作り、映像テクスチャの画素から壁の色の変化、監視カメラの90°旋回、全天球カメラの視野220°と黒い背面、投影の180°回転を検査する。モニターとケーブルの接続、両制御盤の1°刻みの操作とキャンセル、カメラ撤去後の黒画面も確認して自動終了する。`build/camera-smoke/client/logs/latest.log` に今回の `CAMERA_SMOKE PASS` が残らない場合や検査中に描画スレッドで警告・エラーが出た場合は失敗になる。
 
-カメラとパネルの描画負荷は `bash ./gradlew --no-configuration-cache -I tools/review/camera-load.gradle runClient` で測る。枚数と画質ごとの描画時間を `build/camera-load/result.tsv` に、画面と映像を同じ場所のPNGに書き出す。`-PloadScenes=monitor,dome` で名前の先頭が合う場面だけに絞り、`-PwithIris` で実物の Iris と最小のシェーダーパックを使う。平均fpsには一瞬の停止が表れないので、`max` と `>12ms/s`（12 msを超えたコマの毎秒の数）を見る。
+カメラとパネルの描画負荷は `bash ./gradlew --no-configuration-cache -I tools/review/camera-load.gradle runClient` で測る。枚数と画質ごとの描画時間を `build/camera-load/result.tsv` に、画面と映像を同じ場所のPNGに書き出す。`-PloadScenes=facing` では大鎌型とすべての生き物を1体ずつ撮り、描画が失敗しないことと、プレイヤーが向きを変えても映像の光が変わらないことを確かめる。`-PloadScenes=monitor,dome` で名前の先頭が合う場面だけに絞り、`-PwithIris` で実物の Iris と最小のシェーダーパックを使う。平均fpsには一瞬の停止が表れないので、`max` と `>12ms/s`（12 msを超えたコマの毎秒の数）を見る。
 
 両方の制御盤でスライダーをドラッグし、マウスを離す前にサーバーとクライアントの角度が一致することを検査する。監視モニターでは正面の赤いブロックから側面の黄緑色のブロックへの切り替わり、人工空パネルでは赤いブロックと黒い視野外の位置の反転を画素で確認する。ドラッグ中とキャンセル後は保存値が変わらず、適用後だけ新しい角度が保存されることも確認する。
 

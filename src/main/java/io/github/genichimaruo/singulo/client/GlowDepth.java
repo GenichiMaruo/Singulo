@@ -387,7 +387,8 @@ final class GlowDepth {
     private static int extractionDepth;
     static void beginExtract() { extractionDepth++; }
     static void endExtract() { extractionDepth--; }
-    private static boolean isActive() { return active || extractionDepth > 0; }
+    /** あとでまとめて描くか。監視カメラの撮影中はその場で描く（まとめると映像に映らず、プレイヤーの画面に出てしまう）。 */
+    private static boolean isActive() { return !CameraCapture.capturing() && (active || extractionDepth > 0); }
     private record Route(MultiBufferSource.BufferSource source, RenderType actual) {}
     private static final java.util.Map<RenderType,Route> ROUTES = new java.util.IdentityHashMap<>();
     static VertexConsumer route(MultiBufferSource buffers, MultiBufferSource.BufferSource source, RenderType actual) {

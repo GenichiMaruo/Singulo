@@ -62,7 +62,7 @@ public class SecurityDroneRenderer extends ExtractedMobRenderer<SecurityDrone, S
                 pose.translate(f.x, 0, f.z);
             }
             VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
-            var camera = entityRenderDispatcher.camera.rotation();
+            var camera = CameraCapture.facing();
             float size = state == SecurityDrone.STATE_PULSE ? 1.6F : 0.9F;
             FxDraw.billboard(pose, vc, camera, size * pulse, rgb, 110);
             FxDraw.billboard(pose, vc, camera, size * 0.35F * pulse, 0xFFFFFF, 230);

@@ -91,7 +91,7 @@ final class CameraSmokeObjects {
         }
     }
 
-    private static int[] capture(ClientLevel level, BlockPos pos) {
+    static int[] capture(ClientLevel level, BlockPos pos) {
         var camera = (CameraBlockEntity) level.getBlockEntity(pos);
         boolean sky = camera.panoramic();
         int size = CameraProjection.SIZE;
