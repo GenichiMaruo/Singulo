@@ -341,15 +341,16 @@ public final class CameraFeeds {
         for (var it = TERRAIN.entrySet().iterator(); it.hasNext();) {
             var entry = it.next();
             if (entry.getValue() != terrain) continue;
+            CameraBlockEntity source = entry.getKey();   // 消したあとの entry は読めない（IdentityHashMap）
             it.remove();
             terrain.close();
             for (Feed feed : FEEDS.values()) {
-                if (feed.source != entry.getKey()) continue;
+                if (feed.source != source) continue;
                 feed.monitors = Set.of();
                 feed.ready = false;
                 feed.retryAfter = Util.getMillis() + 5000;
             }
-            Singulo.LOGGER.warn("Could not capture camera at {}", entry.getKey().getBlockPos(), ex);
+            Singulo.LOGGER.warn("Could not capture camera at {}", source.getBlockPos(), ex);
             return;
         }
     }
