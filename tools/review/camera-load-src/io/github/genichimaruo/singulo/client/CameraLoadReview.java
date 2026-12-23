@@ -24,8 +24,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -34,9 +37,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.client.event.ClientTickEvent;
-import net.minecraftforge.client.event.RenderFrameEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
 
@@ -170,7 +172,7 @@ public final class CameraLoadReview {
             var cow = EntityType.COW.create(level);
             cow.setId(2_000_000 + i);
             cow.setPos(base.getX() - 20 + 4 * (i % 10) + 0.5, base.getY() + 6 * (i / 40 % 2), base.getZ() - 12 - 4 * (i / 10) + 0.5);
-            level.addEntity(cow);
+            level.putNonPlayerEntity(cow.getId(), cow);
             MOBS.add(cow);
         }
     }
@@ -220,6 +222,21 @@ public final class CameraLoadReview {
             field.setAccessible(true);
             field.set(null, savedShader);
             savedShader = null;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** 一度も撮影できていないカメラがあれば、測定ごと失敗させる（画面は黒いだけで、数値はむしろ良く見える）。 */
+    private static void requirePictures(String name) {
+        try {
+            Field field = CameraFeeds.class.getDeclaredField("FEEDS");
+            field.setAccessible(true);
+            for (Object feed : ((Map<?, ?>) field.get(null)).values()) {
+                Field ready = feed.getClass().getDeclaredField("ready");
+                ready.setAccessible(true);
+                if (!ready.getBoolean(feed)) throw new IllegalStateException("CAMERA_LOAD " + name + ": a camera has no picture");
+            }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
@@ -276,6 +293,7 @@ public final class CameraLoadReview {
             String line = String.format(Locale.ROOT, "%s\t%.0f\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%.3f\t%.2f\t%.2f\t%.3f\t%.2f\t%.3f\t%.2f",
                     names.get(scene), 1000 / FRAME.mean(), FRAME.at(0.5), FRAME.at(0.99), FRAME.at(0.999), FRAME.at(1), FRAME.over(12),
                     FEED.mean(), FEED.at(0.99), FEED.at(1), FEED_GPU.mean(), FEED_GPU.at(1), BLOCKS.mean(), BLOCKS.at(1));
+            requirePictures(names.get(scene));
             dump(names.get(scene));
             RESULTS.add(line);
             Singulo.LOGGER.info("CAMERA_LOAD {}", line);
@@ -291,7 +309,7 @@ public final class CameraLoadReview {
         if (++scene >= names.size()) {
             done = true;
             try {
-                RESULTS.addFirst("scene\tfps\tp50\tp99\tp99.9\tmax\t>12ms/s\tfeedCPU\tfeedCPUp99\tfeedCPUmax\tfeedGPU\tfeedGPUmax\tblocksCPU\tblocksCPUmax");
+                RESULTS.add(0, "scene\tfps\tp50\tp99\tp99.9\tmax\t>12ms/s\tfeedCPU\tfeedCPUp99\tfeedCPUmax\tfeedGPU\tfeedGPUmax\tblocksCPU\tblocksCPUmax");
                 Files.write(Path.of(System.getProperty("singulo.camera.load.out")), RESULTS);
             } catch (IOException e) {
                 Singulo.LOGGER.error("CAMERA_LOAD write", e);
@@ -305,11 +323,20 @@ public final class CameraLoadReview {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         var mc = Minecraft.getInstance();
         if (WORLD == null || done || mc.level == null || mc.player == null || mc.screen != null || mc.getOverlay() != null) return;
         if (scene < 0) {
             if (mc.player.tickCount < 100) return;
+            // 空の色が場面ごとに変わらないよう昼に固定し、測定中に敵に倒されないようにする。
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> {
+                server.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
+                server.overworld().setDayTime(6000);
+                server.setDifficulty(Difficulty.PEACEFUL, true);
+                server.getPlayerList().getPlayers().forEach(player -> player.setGameMode(GameType.CREATIVE));
+            });
             level = mc.level;
             base = mc.player.blockPosition();
             mc.options.hideGui = true;
@@ -332,8 +359,8 @@ public final class CameraLoadReview {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void before(RenderFrameEvent.Pre event) {
-        if (WORLD == null || done || scene < 0) return;
+    public static void before(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || WORLD == null || done || scene < 0) return;
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         player.setYRot(yaw);
@@ -362,8 +389,8 @@ public final class CameraLoadReview {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void after(RenderFrameEvent.Pre event) {
-        if (WORLD == null || done || feedStart == 0) return;
+    public static void after(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || WORLD == null || done || feedStart == 0) return;
         if (sampling) FEED.add(System.nanoTime() - feedStart);
         feedStart = 0;
         if (timing) {
