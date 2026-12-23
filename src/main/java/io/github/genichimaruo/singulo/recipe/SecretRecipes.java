@@ -11,8 +11,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * 素材をすべて手に入れるまで JEI に出さないレシピ。作れるかどうかには影響しない。
- * 入手の記録は、表示を持たない進捗 {@code secret_recipe/<完成品>} がプレイヤーごとに持つ（素材は1つずつ手に入れてもよい）。
+ * 鍵になる素材を手に入れるまで JEI に出さないレシピ。作れるかどうかには影響しない。
+ * 入手の記録は、表示を持たない進捗 {@code secret_recipe/<完成品>} がプレイヤーごとに持つ（一度手に入れれば、手放しても残る）。
  * 表示を持たない進捗はクライアントへ送られないので、見せてよい完成品の一覧だけを送る。
  */
 public final class SecretRecipes {
@@ -22,7 +22,7 @@ public final class SecretRecipes {
 
     private SecretRecipes() {}
 
-    /** このプレイヤーが素材をすべて手に入れた完成品。 */
+    /** このプレイヤーが鍵の素材を手に入れた完成品。 */
     public static List<String> revealed(ServerPlayer player) {
         List<String> out = new ArrayList<>();
         for (String result : RESULTS) {
@@ -46,7 +46,7 @@ public final class SecretRecipes {
         }
     }
 
-    /** 達成のイベント（AdvancementEarnEvent）は表示のある進捗でしか出ないので、素材ごとの進みを受けて送る。 */
+    /** 達成のイベント（AdvancementEarnEvent）は表示のある進捗でしか出ないので、条件の進みを受けて送る。 */
     public static void onAdvancement(AdvancementEvent.AdvancementProgressEvent event) {
         var id = event.getAdvancement().id();
         if (id.getNamespace().equals(Singulo.MODID) && id.getPath().startsWith(FOLDER)

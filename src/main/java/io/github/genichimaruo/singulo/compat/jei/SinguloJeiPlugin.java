@@ -223,12 +223,12 @@ public class SinguloJeiPlugin implements IModPlugin {
         refreshSecrets();
     }
 
-    /** 素材をすべて手に入れるまで出さないレシピ。 */
+    /** 鍵の素材を手に入れるまで出さないレシピ。 */
     record Secret(RecipeType<MachineRecipe> type, MachineRecipe recipe, String result) {}
 
     static final List<Secret> SECRET = new ArrayList<>();
 
-    /** 素材がそろったものは見せ、まだのものは隠す（どちらも繰り返してよい）。 */
+    /** 鍵の素材を手に入れたものは見せ、まだのものは隠す（どちらも繰り返してよい）。 */
     private static void refreshSecrets() {
         if (JeiSearch.runtime == null) {
             return;

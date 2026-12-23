@@ -9,46 +9,6 @@
           }
         ]
       }
-    },
-    "crystal_memory": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "singulo:crystal_memory"
-          }
-        ]
-      }
-    },
-    "hawking_condensate": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "singulo:hawking_condensate"
-          }
-        ]
-      }
-    },
-    "exotic_matter": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "singulo:exotic_matter"
-          }
-        ]
-      }
-    },
-    "quantum_computing_module": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": "singulo:quantum_computing_module"
-          }
-        ]
-      }
     }
   }
 }

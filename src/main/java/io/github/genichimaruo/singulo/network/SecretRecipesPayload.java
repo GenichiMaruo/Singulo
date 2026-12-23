@@ -8,7 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** サーバー → クライアント: 素材をすべて手に入れたので、JEI に出してよい隠しレシピの完成品。 */
+/** サーバー → クライアント: 鍵の素材を手に入れたので、JEI に出してよい隠しレシピの完成品。 */
 public record SecretRecipesPayload(List<String> revealed) implements CustomPacketPayload {
     public static final Type<SecretRecipesPayload> TYPE = new Type<>(Singulo.id("secret_recipes"));
     public static final StreamCodec<ByteBuf, SecretRecipesPayload> STREAM_CODEC = StreamCodec.composite(

@@ -6,10 +6,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
-/** 隠しレシピが、素材を1つずつ手に入れて全種類そろったときに、サーバーからの通知だけで JEI に出ることを確かめる。 */
+/** 隠しレシピが、ほかの素材では出ず、鍵の素材（最後に渡す光輪）を手に入れたときに、サーバーからの通知だけで JEI に出ることを確かめる。 */
 final class SecretRecipeReview {
-    private static final List<String> MATERIALS = List.of("archivist_halo", "crystal_memory", "hawking_condensate",
-            "exotic_matter", "quantum_computing_module");
+    private static final List<String> MATERIALS = List.of("crystal_memory", "hawking_condensate",
+            "exotic_matter", "quantum_computing_module", "archivist_halo");
     private static int given = -1, wait;
     private static boolean cleared;
 
@@ -25,7 +25,7 @@ final class SecretRecipeReview {
                 var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 player.getInventory().clearContent();
                 var found = server.getAdvancements().get(Singulo.id("secret_recipe/android_memory_scythe"));
-                for (String material : MATERIALS) player.getAdvancements().revoke(found, material);
+                for (String key : found.value().criteria().keySet()) player.getAdvancements().revoke(found, key);
             });
             cleared = true;
             wait = 20;

@@ -146,11 +146,9 @@ def advancements(ctx, ja, en):
         if aid in HIDDEN_ADVANCEMENTS:
             entry['hidden'] = True
         out.append(entry)
-    # 素材ごとに入手を記録する、表示のない進捗（素材がそろうと JEI にレシピを出す）
-    for name, r in ctx['RECIPES'].items():
-        if name in ctx['MOD'] and ctx['MOD'][name][0] in SECRET_RECIPES:
-            ingredients = [ctx['MOD'][n][0] for n in r['inputs']]
-            ctx['write_json'](ctx['DATA'] / 'advancement' / 'secret_recipe' / f"{ctx['MOD'][name][0]}.json",
-                              {'criteria': {item: item_criterion(item) for item in ingredients}})
+    # 鍵の素材の入手を記録する、表示のない進捗（手に入れると JEI にレシピを出す）
+    for result, key in SECRET_RECIPES.items():
+        ctx['write_json'](ctx['DATA'] / 'advancement' / 'secret_recipe' / f'{result}.json',
+                          {'criteria': {key: item_criterion(key)}})
     # ハンドブックが段階ごとに並べるための一覧
     ctx['write_json'](ctx['ASSETS'] / 'guide' / 'advancements.json', {'advancements': out})
