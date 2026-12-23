@@ -8,7 +8,7 @@ expected = {
     "originalfoodcartridgecraftsandpreservespaste", "originalfoodskeepnutritionandrejectreprocessing",
     "foodprinterresumespaidjob", "foodprinterblockedoutputkeepspaste", "foodprinterautomationandmenu", "foodprinteroriginalcrafting",
     "coolantcartridgesmoveonlywholedoses",
-    "survivalwhitepanelscraftlightandcutoriginalshapes",
+    "survivalwhitepanelscraftlightandcutoriginalshapes", "originalwhiteglasscraftingandjoinedfaces",
     "placedchargereservespelletsandownersettings",
     "placedchargeplayercontrolsrespectownerandrange",
     "placedchargerisingedgeandsavedfuse",

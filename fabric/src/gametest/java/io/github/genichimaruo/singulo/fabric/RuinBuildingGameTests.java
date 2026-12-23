@@ -97,6 +97,37 @@ public final class RuinBuildingGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void originalWhiteGlassCraftingAndJoinedFaces(GameTestHelper h) {
+        var world = h.getLevel();
+        var recipes = world.getRecipeManager();
+        var ceramic = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("white_ceramic_composite")));
+        var glass = new ItemStack(Items.GLASS);
+        var panelGrid = CraftingInput.of(3, 3, List.of(ceramic, glass, ceramic, glass, glass, glass, ceramic, glass, ceramic));
+        var panelRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, panelGrid, world).orElseThrow();
+        var panel = panelRecipe.value().assemble(panelGrid, world.registryAccess());
+        var plain = block("white_glass_panel");
+        var patterned = block("white_star_glass_panel");
+        h.assertTrue(panelRecipe.id().equals(SinguloFabric.id("crafting/white_glass_panel"))
+                && panel.is(plain.asItem()) && panel.getCount() == 8, "Wrong original white glass crafting output");
+        var starGrid = CraftingInput.of(3, 3, List.of(panel, panel, panel, panel, new ItemStack(Items.QUARTZ),
+                panel, panel, panel, panel));
+        var starRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, starGrid, world).orElseThrow();
+        var stars = starRecipe.value().assemble(starGrid, world.registryAccess());
+        h.assertTrue(starRecipe.id().equals(SinguloFabric.id("crafting/white_star_glass_panel"))
+                && stars.is(patterned.asItem()) && stars.getCount() == 8, "Wrong star-patterned glass crafting output");
+        var state = plain.defaultBlockState();
+        h.assertTrue(state.skipRendering(patterned.defaultBlockState(), Direction.EAST)
+                && patterned.defaultBlockState().skipRendering(state, Direction.WEST)
+                && state.skipRendering(block("intact_ruin_glass").defaultBlockState(), Direction.NORTH)
+                && !state.skipRendering(net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), Direction.NORTH),
+                "White glass should join the original glass family, not vanilla glass");
+        for (var member : List.of(plain, patterned))
+            h.assertTrue(member.defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE)
+                    && member.defaultBlockState().is(BlockTags.NEEDS_IRON_TOOL), "Wrong glass harvest tag");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void ruinPaletteKeepsShapesLightingAndGrading(GameTestHelper h) {
         var slate = block("mossy_ruin_panel_slab");
         var stairs = block("ruin_panel_stairs");

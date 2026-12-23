@@ -1673,6 +1673,12 @@ coverage passed [Actions 50647131376](https://github.com/GenichiMaruo/Singulo/ac
 out until its distinct mixed-material block state is ported; this does not
 yet unlock the Gravity Lift or Open Pit Station.
 
+Ordinary white glass and star-patterned white glass now use their original
+shaped recipes, transparent layer, assets, tool tier and shared face
+culling with the ported glass family. The new GameTest exercises both
+original recipes and tests which faces join. White glass stairs, walls and
+mixed slabs are not part of this slice. Runtime rendering is not yet verified.
+
 ### Cold-chain cartridges in the normal profile
 
 The original empty and filled Stage 2 coolant cartridges register in the

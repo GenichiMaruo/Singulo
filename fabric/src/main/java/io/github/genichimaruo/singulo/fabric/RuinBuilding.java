@@ -46,7 +46,9 @@ public final class RuinBuilding {
         block("white_light_panel", new Block(whitePanel(SoundType.GLASS).lightLevel(state -> 15)));
         block("white_panel_stairs", new StairBlock(white.defaultBlockState(), BlockBehaviour.Properties.ofLegacyCopy(white)));
         block("white_panel_wall", new WallBlock(BlockBehaviour.Properties.ofLegacyCopy(white).forceSolidOn()));
-        // The original white slab uses a two-material state; never substitute a vanilla slab.
+        glass("white_glass_panel", MapColor.SNOW, 3, 9, SoundType.METAL);
+        glass("white_star_glass_panel", MapColor.SNOW, 3, 9, SoundType.METAL);
+        // The original white slabs use two-material states; never substitute a vanilla slab.
         block("pristine_ruin_pillar", new RotatedPillarBlock(pristine()));
         block("pristine_ruin_light", new Block(pristine().lightLevel(s -> 11)));
         for (String id : List.of("ruin_lamp", "ruin_lamp_amber", "ruin_lamp_verdant", "ruin_lamp_violet", "ruin_lamp_crimson")) {
@@ -97,7 +99,11 @@ public final class RuinBuilding {
     }
 
     private static void glass(String id, float hardness, float resistance, SoundType sound) {
-        GLASS.add(block(id, new RuinGlass(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
+        glass(id, MapColor.NONE, hardness, resistance, sound);
+    }
+
+    private static void glass(String id, MapColor color, float hardness, float resistance, SoundType sound) {
+        GLASS.add(block(id, new RuinGlass(BlockBehaviour.Properties.of().mapColor(color)
                 .strength(hardness, resistance).requiresCorrectToolForDrops().sound(sound).noOcclusion()
                 .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)
                 .isRedstoneConductor((s, l, p) -> false).isValidSpawn((s, l, p, e) -> false))));
