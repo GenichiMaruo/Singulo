@@ -117,7 +117,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.assertTrue(control.configure(owner, "Deck", 64, open, locked, Set.of()), "Could not establish controller policy");
         var sourceAbs = h.absolutePos(sourcePos);
         h.assertTrue(!control.select(owner, sourceAbs, 20, -8), "A disconnected camera was selected");
-        for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 15, 4), CameraTransportGameTestRegistration.VIDEO_CABLE);
+        for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 15, 4), SinguloFabric.VIDEO_CABLE);
         h.assertTrue(!control.select(guest, sourceAbs, 20, -8) && control.select(owner, sourceAbs, 20, -8),
                 "Controller did not separate view from steering");
         var saved = control.saveWithoutMetadata(level.registryAccess());
@@ -137,7 +137,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.runAtTickTime(12, () -> {
             h.assertTrue(watch.refresh(guest) == null && watch.closed() && CameraViewSession.open(guest, display) == null,
                     "Broken transport left subscriber live");
-            h.setBlock(wire, CameraTransportGameTestRegistration.VIDEO_CABLE);
+            h.setBlock(wire, SinguloFabric.VIDEO_CABLE);
             var next = CameraViewSession.open(guest, display);
             h.assertTrue(next != null, "Stored selection could not reconnect");
             h.assertTrue(reopened.configure(owner, "Deck", 64, locked, locked, Set.of()) && next.refresh(guest) == null

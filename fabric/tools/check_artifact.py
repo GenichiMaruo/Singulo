@@ -36,20 +36,25 @@ with zipfile.ZipFile(path) as jar:
                        "/PlacedChargeGameTestRegistration.class", "/PlacedChargeTerrainDriver.class"))
         or "/PlacedChargeTerrain$" in name or "/PlacedChargeFixtureBlock$" in name or "/PlacedChargeFixtureEntity$" in name for name in names),
         "Isolated placed-charge terrain and drop suppression must stay out of the mod jar")
-    require(not any(name.endswith(("/CameraTransportGameTestRegistration.class", "/CameraNetwork.class",
-                                    "/CameraViewSession.class", "/CameraControllerBlockEntity.class",
-                                    "/CameraMonitorBlockEntity.class", "/CameraRepeaterBlockEntity.class",
-                                    "/VideoCableBlock.class")) for name in names),
-            "The server-only camera transport prototype must stay out of the production JAR")
+    require(not any(name.endswith(("/CameraTransportGameTestRegistration.class", "/CameraViewSession.class",
+                                    "/CameraControllerBlockEntity.class", "/CameraMonitorBlockEntity.class")) for name in names),
+            "Isolated camera controller and playback classes must stay out of the production JAR")
+    transport = "io/github/genichimaruo/singulo/camera/"
+    for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock"):
+        require(transport + cls + ".class" in names, f"Missing video transport logic: {cls}")
     require(not names.intersection({f"{prefix}/{device}.json"
                                     for prefix in ("assets/singulo/blockstates", "data/singulo/recipe/crafting")
-                                    for device in ("camera_controller", "camera_monitor", "camera_repeater", "video_cable")}),
-            "The server-only camera transport prototype must not stage player-facing assets or recipes")
+                                    for device in ("camera_controller", "camera_monitor", "sky_panel_controller",
+                                                   "surveillance_server", "split_monitor")}),
+            "Isolated camera controller and playback must not stage player-facing assets or recipes")
     for kind in ("main", "client"):
         for target in mod["entrypoints"][kind]:
             require(target.replace(".", "/") + ".class" in names, f"Missing entrypoint {target}")
     entrypoints = {kind: [jar.read(target.replace(".", "/") + ".class") for target in mod["entrypoints"][kind]]
                    for kind in ("main", "client")}
+    for cls in ("CameraRepeaterBlock", "VideoCableBlock"):
+        require(any((transport + cls).encode() in entrypoint for entrypoint in entrypoints["main"]),
+                f"Missing normal video block registration: {cls}")
     android = "io/github/genichimaruo/singulo/android/"
     station_binder = android + "OwnedAndroidStationMenus"
     station_entries = station_binder + "$Entries"
@@ -93,7 +98,7 @@ with zipfile.ZipFile(path) as jar:
     )}), "Isolated late-machine recipes escaped their registry profile")
     require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 126 + len(ANDROID_PARTS)  # Includes the original food cartridge and printer.
+    expected_base_recipes = 128 + len(ANDROID_PARTS)  # Includes the original repeater and video cable.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -216,9 +221,11 @@ with zipfile.ZipFile(path) as jar:
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
+    video_devices = ("camera_repeater", "video_cable")
+    video_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in video_devices}
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
-    for name in sorted((recipes - {panel_recipe} - camera_recipes) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
+    for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = upstream / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     for device in ("security_camera", "panoramic_camera", "motion_camera"):
@@ -232,6 +239,22 @@ with zipfile.ZipFile(path) as jar:
         texture_path = f"assets/singulo/textures/block/{texture}.png"
         require(texture_path in names and jar.read(texture_path) == (fabric_resources / texture_path).read_bytes(),
                 f"Changed panoramic camera texture: {texture_path}")
+    for device in video_devices:
+        for template in ("assets/singulo/models/item/{}.json", "data/singulo/loot_table/blocks/{}.json",
+                         "data/singulo/recipe/crafting/{}.json"):
+            asset = template.format(device)
+            require(asset in names and jar.read(asset) == (fabric_resources / asset).read_bytes(),
+                    f"Missing or altered stock video device resource: {asset}")
+    for asset in ("assets/singulo/blockstates/camera_repeater.json",
+                  "assets/singulo/models/block/camera_repeater.json",
+                  *(f"assets/singulo/models/block/video_cable_{part}.json" for part in ("arm", "core", "straight")),
+                  *(f"assets/singulo/textures/block/{name}.png"
+                    for name in ("camera_repeater", "camera_repeater_glow", "video_cable", "video_cable_end"))):
+        require(asset in names and jar.read(asset) == (fabric_resources / asset).read_bytes(),
+                f"Missing or altered stock video device model: {asset}")
+    video_state = "assets/singulo/blockstates/video_cable.json"
+    require(video_state in names and jar.read(video_state) == (fabric_resources / video_state).read_bytes(),
+            "Video cable should keep the original arms and only the supported frame state")
     camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))
     for name in ("data/singulo/loot_table/sealed/tier_1.json",
                  "assets/singulo/models/block/sealed_container_1.json",

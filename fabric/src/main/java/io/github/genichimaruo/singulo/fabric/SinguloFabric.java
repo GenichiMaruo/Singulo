@@ -113,9 +113,24 @@ public final class SinguloFabric implements ModInitializer {
                     FabricBlockEntityTypeBuilder.create(io.github.genichimaruo.singulo.camera.CameraBlockEntity::create,
                             SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA).build());
 
-    private static BlockBehaviour.Properties cameraProperties() {
+    public static final io.github.genichimaruo.singulo.camera.CameraRepeaterBlock CAMERA_REPEATER =
+            Registry.register(BuiltInRegistries.BLOCK, id("camera_repeater"),
+                    new io.github.genichimaruo.singulo.camera.CameraRepeaterBlock(cameraPartProperties()));
+    public static final BlockEntityType<io.github.genichimaruo.singulo.camera.CameraRepeaterBlockEntity> CAMERA_REPEATER_ENTITY =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("camera_repeater"),
+                    FabricBlockEntityTypeBuilder.create(io.github.genichimaruo.singulo.camera.CameraRepeaterBlockEntity::new,
+                            CAMERA_REPEATER).build());
+    public static final io.github.genichimaruo.singulo.camera.VideoCableBlock VIDEO_CABLE =
+            Registry.register(BuiltInRegistries.BLOCK, id("video_cable"),
+                    new io.github.genichimaruo.singulo.camera.VideoCableBlock(cableProperties(SoundType.COPPER).mapColor(MapColor.COLOR_BLUE)));
+
+    private static BlockBehaviour.Properties cameraPartProperties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(3.0F, 6.0F)
-                .requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion();
+                .requiresCorrectToolForDrops().sound(SoundType.METAL);
+    }
+
+    private static BlockBehaviour.Properties cameraProperties() {
+        return cameraPartProperties().noOcclusion();
     }
 
     public static final Block SOUNDPROOF_PANEL = Registry.register(BuiltInRegistries.BLOCK, id("soundproof_panel"),
@@ -249,7 +264,7 @@ public final class SinguloFabric implements ModInitializer {
                 new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, CAMERA_REPEATER, VIDEO_CABLE, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));

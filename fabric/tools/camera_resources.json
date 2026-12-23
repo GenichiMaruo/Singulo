@@ -2,26 +2,36 @@
   "en_us": {
     "block.singulo.security_camera": "Security Camera",
     "block.singulo.motion_camera": "Motion Detection Camera",
-    "block.singulo.panoramic_camera": "Panoramic Camera"
+    "block.singulo.panoramic_camera": "Panoramic Camera",
+    "block.singulo.camera_repeater": "Camera Repeater",
+    "block.singulo.video_cable": "Video Cable"
   },
   "ja_jp": {
     "block.singulo.security_camera": "監視カメラ",
     "block.singulo.motion_camera": "動体検知カメラ",
-    "block.singulo.panoramic_camera": "全天球カメラ"
+    "block.singulo.panoramic_camera": "全天球カメラ",
+    "block.singulo.camera_repeater": "カメラ中継器",
+    "block.singulo.video_cable": "有線映像ケーブル"
   },
   "ko_kr": {
     "block.singulo.security_camera": "감시 카메라",
     "block.singulo.motion_camera": "동작 감지 카메라",
-    "block.singulo.panoramic_camera": "파노라마 카메라"
+    "block.singulo.panoramic_camera": "파노라마 카메라",
+    "block.singulo.camera_repeater": "카메라 중계기",
+    "block.singulo.video_cable": "영상 케이블"
   },
   "zh_cn": {
     "block.singulo.security_camera": "监控摄像头",
     "block.singulo.motion_camera": "移动侦测摄像头",
-    "block.singulo.panoramic_camera": "全景摄像头"
+    "block.singulo.panoramic_camera": "全景摄像头",
+    "block.singulo.camera_repeater": "摄像头中继器",
+    "block.singulo.video_cable": "视频线缆"
   },
   "zh_tw": {
     "block.singulo.security_camera": "監視攝影機",
     "block.singulo.motion_camera": "移動偵測攝影機",
-    "block.singulo.panoramic_camera": "全景攝影機"
+    "block.singulo.panoramic_camera": "全景攝影機",
+    "block.singulo.camera_repeater": "攝影機中繼器",
+    "block.singulo.video_cable": "影像線纜"
   }
 }

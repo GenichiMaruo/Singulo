@@ -245,4 +245,54 @@ public final class CableGameTests implements FabricGameTest {
                 "Removing the frame changed the underlying cable");
         h.succeed();
     }
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void videoCableConnectsAndSupportsWaterAndFrame(GameTestHelper h) {
+        var local = new BlockPos(2, 2, 2);
+        var level = h.getLevel();
+        var pos = h.absolutePos(local);
+        var video = SinguloFabric.VIDEO_CABLE;
+        h.setBlock(local.west(), SinguloFabric.CAMERA_REPEATER);
+        h.setBlock(local.east(), video);
+        h.setBlock(local.north(), SinguloFabric.COPPER_WIRE);
+        h.setBlock(local.south(), SinguloFabric.FLUID_PIPE);
+        h.setBlock(local, Blocks.WATER);
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+        var context = new net.minecraft.world.item.context.BlockPlaceContext(player, hand, new ItemStack(video), hit);
+        var state = video.getStateForPlacement(context);
+        h.assertTrue(state != null && state.getValue(CableBlock.CONNECTIONS.get(Direction.EAST))
+                && state.getValue(CableBlock.CONNECTIONS.get(Direction.WEST))
+                && !state.getValue(CableBlock.CONNECTIONS.get(Direction.NORTH))
+                && !state.getValue(CableBlock.CONNECTIONS.get(Direction.SOUTH))
+                && state.getValue(CableBlock.STRAIGHT) == io.github.genichimaruo.singulo.cable.CableProfile.Straight.X,
+                "Video cable must connect only to wired video devices");
+        h.setBlock(local, state);
+        h.assertTrue(level.getFluidState(pos).is(net.minecraft.world.level.material.Fluids.WATER)
+                && port(h, local, Direction.UP) == null
+                && net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level, pos, Direction.UP) == null,
+                "Waterlogging must not create either a power or a liquid transport port");
+        var frame = new ItemStack(SinguloFabric.COVER_FRAME);
+        h.assertTrue(((SignalCableBlock) video).useItemOn(frame, level.getBlockState(pos), level, pos, player, hand, hit)
+                .consumesAction() && frame.isEmpty(), "The cable did not accept the original cover frame");
+        var covered = level.getBlockState(pos);
+        h.assertTrue(covered.getValue(ConduitFrame.PROPERTY) == ConduitFrame.State.FRAME
+                && covered.getShape(level, pos).bounds().equals(new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1))
+                && !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(covered.getCollisionShape(level, pos),
+                        ConduitFrame.HOLLOW, net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME),
+                "Frame outline or hollow collision changed");
+        h.assertTrue(ConduitFrame.detach(level, pos, covered, player)
+                && level.getBlockState(pos).is(video)
+                && level.getBlockState(pos).getValue(ConduitFrame.PROPERTY) == ConduitFrame.State.NONE,
+                "Removing the frame also removed the cable");
+        h.setBlock(local.west(), Blocks.AIR);
+        h.assertTrue(!level.getBlockState(pos).getValue(CableBlock.CONNECTIONS.get(Direction.WEST))
+                && level.getBlockState(pos).getValue(CableBlock.STRAIGHT) == io.github.genichimaruo.singulo.cable.CableProfile.Straight.NONE,
+                "Removing a terminal left a phantom arm or straight state");
+        player.discard();
+        h.succeed();
+    }
+
 }

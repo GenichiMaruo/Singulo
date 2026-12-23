@@ -1496,15 +1496,22 @@ Server-side tests exercise directional state, motion detection and the states
 used by the Minecraft redstone signal. Normal camera display and client
 visuals are not verified.
 
-##### Isolated video routing and monitor sessions
+##### Video cables, passive repeaters and isolated monitor sessions
 
-The dedicated Fabric test profile registers fixture video cables, repeaters,
-controllers and monitors to test the server path using the existing camera
-blocks. The tests cover loaded-only routing, separate view and control
-permissions on both ends, preset restore and redaction, and subscriber
-revocation when permission, route or session lifetime changes. Those fixture
-blocks, code, assets and recipes are not part of the normal JAR. No live
-video, network UI, physical cable behavior or client visuals are verified.
+The normal profile registers the original video cable and passive repeater,
+including their crafting grids, block/item IDs, repeater block-entity ID and
+translations from v0.30.1. Cable arms and shape connect only to video terminals.
+Cables can be waterlogged and accept/remove the existing empty conduit frame;
+opaque and glass inlays and emissive model parity are not yet ported. Neither
+cables nor repeaters tick to scan the world. The on-demand server graph only
+traverses loaded chunks, bounds relay hops and cable count, and checks view
+and control at both endpoints. It does not cache access or expose a transport
+packet by itself.
+
+Controllers and monitors remain test-only. The graph and session tests now
+use production cables, repeaters and cameras, while the new crafting and
+physical-cable tests target the normal registry and recipes. No live video,
+network UI, same-world video installation reopen or client visuals are verified.
 
 ##### Isolated artificial-sky power
 

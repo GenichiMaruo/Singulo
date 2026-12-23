@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** 壁・床・天井に固定するカメラ。取り付け方向と、操作盤で動かすレンズの向きは別に保つ。 */
-public class CameraBlock extends CameraFacingBlock {
+public class CameraBlock extends CameraFacingBlock implements WiredVideoTerminal {
     private final boolean panoramic;
     private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
 

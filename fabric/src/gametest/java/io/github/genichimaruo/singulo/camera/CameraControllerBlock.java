@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /** 監視カメラの操作盤と、全天球映像を投影する人工空パネルの制御盤。 */
-public final class CameraControllerBlock extends HorizontalDirectionalBlock implements EntityBlock {
+public final class CameraControllerBlock extends HorizontalDirectionalBlock implements EntityBlock, WiredVideoTerminal {
     private final boolean panoramic;
 
     public CameraControllerBlock(Properties properties, boolean panoramic) {

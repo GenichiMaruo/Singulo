@@ -15,6 +15,7 @@ meteor_blocks = ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "
 block = "thermoelectric_generator"
 machines = (block, "smes_cell", "smes_module", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal", "precision_assembler", "catalytic_reactor")
 cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_bus")
+video_devices = ("camera_repeater", "video_cable")
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall")
@@ -249,8 +250,8 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer"]),
-    ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera"]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", *video_devices]),
+    ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
@@ -265,6 +266,8 @@ for name in (*blocks, "fulgurite_block"):
 copy(data / "loot_table/ruins/observation_post.json")
 copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
+for texture in ("lab_machine_side", "lab_machine_top"):
+    copy(assets / "textures/block" / f"{texture}.png")
 copy(assets / "models/item/shield_permit.json")
 copy(assets / "textures/item/shield_permit.png")
 for suffix in ("", "_glow_1", "_glow_2", "_glow_3"):

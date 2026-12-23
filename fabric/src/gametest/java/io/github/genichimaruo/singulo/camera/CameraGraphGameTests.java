@@ -7,6 +7,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.GameType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import java.util.List;
 import java.util.Set;
@@ -33,7 +38,7 @@ public final class CameraGraphGameTests implements FabricGameTest {
         var restricted = CameraBlockEntity.Access.PRIVATE;
         h.assertTrue(source.configure(owner, "Source", 8, open, restricted, Set.of()), "Could not set original range");
         h.assertTrue(!CameraNetwork.canView(guest, receiver, source), "Outside direct range without transport");
-        for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 5, 4), CameraTransportGameTestRegistration.VIDEO_CABLE);
+        for (int x = 2; x < 10; x++) h.setBlock(new BlockPos(x, 5, 4), SinguloFabric.VIDEO_CABLE);
         h.assertTrue(CameraNetwork.canView(guest, receiver, source) && !CameraNetwork.canOperate(guest, receiver, source)
                 && CameraNetwork.canOperate(owner, receiver, source), "View and operation differed from endpoint rules");
         h.assertTrue(CameraNetwork.discoverFor(guest, receiver).equals(List.of(source)), "Wired discovery must retain the source identity once");
@@ -41,7 +46,7 @@ public final class CameraGraphGameTests implements FabricGameTest {
         h.setBlock(broken, SinguloFabric.COPPER_WIRE);
         h.assertTrue(!CameraNetwork.canView(guest, receiver, source), "Power cable carried a video feed");
         h.setBlock(broken, Blocks.AIR);
-        h.setBlock(new BlockPos(8, 6, 4), CameraTransportGameTestRegistration.CAMERA_REPEATER);
+        h.setBlock(new BlockPos(8, 6, 4), SinguloFabric.CAMERA_REPEATER);
         h.assertTrue(CameraNetwork.canView(guest, receiver, source) && !CameraNetwork.canOperate(guest, receiver, source),
                 "Repeater must route to the source without extending permissions");
         h.assertTrue(source.configure(owner, "Source", 8, restricted, open, Set.of()), "Could not change source permissions");
@@ -58,4 +63,28 @@ public final class CameraGraphGameTests implements FabricGameTest {
         owner.discard(); guest.discard();
         h.succeed();
     }
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalVideoCableAndRepeaterCrafting(GameTestHelper h) {
+        var glass = new ItemStack(Blocks.GLASS);
+        var wire = new ItemStack(SinguloFabric.COPPER_WIRE);
+        var plate = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_plate")));
+        var circuit = new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("basic_circuit")));
+        var cable = CraftingInput.of(3, 3, List.of(glass, glass, glass,
+                wire, new ItemStack(Items.LAPIS_LAZULI), wire, glass, glass, glass));
+        var repeater = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, new ItemStack(Items.LIGHTNING_ROD), ItemStack.EMPTY,
+                wire, new ItemStack(Items.AMETHYST_SHARD), wire, plate, circuit, plate));
+        assertOriginalCraft(h, cable, "video_cable", SinguloFabric.VIDEO_CABLE.asItem(), 8);
+        assertOriginalCraft(h, repeater, "camera_repeater", SinguloFabric.CAMERA_REPEATER.asItem(), 1);
+        h.succeed();
+    }
+
+    private static void assertOriginalCraft(GameTestHelper h, CraftingInput grid, String id,
+                                            net.minecraft.world.item.Item item, int count) {
+        var level = h.getLevel();
+        var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        ItemStack result = recipe.value().assemble(grid, level.registryAccess());
+        h.assertTrue(recipe.id().equals(SinguloFabric.id("crafting/" + id))
+                && result.is(item) && result.getCount() == count, "Expected original recipe and item count: " + id);
+    }
+
 }

@@ -45,8 +45,7 @@ public final class CameraNetwork {
     }
 
     public static boolean terminal(BlockState state) {
-        return state.getBlock() instanceof CameraBlock || state.getBlock() instanceof CameraRepeaterBlock
-                || state.getBlock() instanceof CameraControllerBlock;
+        return state.getBlock() instanceof WiredVideoTerminal;
     }
 
     private static boolean current(ServerLevel level, CameraBlockEntity camera) {
@@ -135,6 +134,7 @@ public final class CameraNetwork {
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if (be instanceof CameraRepeaterBlockEntity && !be.isRemoved()
+                                && level.isLoaded(be.getBlockPos()) && level.getBlockEntity(be.getBlockPos()) == be
                                 && pos.distSqr(be.getBlockPos()) <= r * r && visited.add(be.getBlockPos())) {
                             stations.add(be.getBlockPos());
                             if (stations.size() > MAX_REPEATERS) return;
@@ -159,7 +159,8 @@ public final class CameraNetwork {
                         // 端子どうしの隣接だけでは有線にならない。中継器以外の端子は終点。
                         if (block instanceof CameraBlock) wired.add(next);
                         if (block instanceof CameraRepeaterBlock && hop < MAX_HOPS && stations.size() <= MAX_REPEATERS
-                                && visited.add(next)) stations.add(next);
+                                && level.getBlockEntity(next) instanceof CameraRepeaterBlockEntity repeater
+                                && !repeater.isRemoved() && visited.add(next)) stations.add(next);
                     }
                 }
             }

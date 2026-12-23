@@ -17,6 +17,7 @@ expected = {
     "placedchargewaveresumesandrecheckspermission",
     "placedchargeseparatesphasesandrechecksterrainbeforeerasing",
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
+    "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
     "panoramicpresetislocalandrequiresauthorizedsource",
     "replacingpitrecoversonlyownedcontentsonce",
     "pitoutletkeepsremaindersandrejectsunauthorizedtargets",

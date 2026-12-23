@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /** 映像ケーブルと無線を相互に中継する。向きは正面表示だけに使う。 */
-public final class CameraRepeaterBlock extends HorizontalDirectionalBlock implements EntityBlock {
+public final class CameraRepeaterBlock extends HorizontalDirectionalBlock implements EntityBlock, WiredVideoTerminal {
     private static final MapCodec<CameraRepeaterBlock> CODEC = simpleCodec(CameraRepeaterBlock::new);
 
     public CameraRepeaterBlock(Properties properties) {
