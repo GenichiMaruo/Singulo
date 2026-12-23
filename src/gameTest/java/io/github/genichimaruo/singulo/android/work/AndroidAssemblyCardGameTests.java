@@ -208,6 +208,42 @@ public final class AndroidAssemblyCardGameTests {
         h.succeed();
     }
 
+    /** 0.30.1 の素焼き前セラミック（火打石2個）: 記録した材料をそのまま使い、減った分の欄だけを空ける。 */
+    @GameTest(template = "empty")
+    public static void shapelessCardsDropTheMaterialNoLongerNeeded(GameTestHelper h) {
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var console = console(h);
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        console.setOwner(player.getUUID());
+        var rack = rack(h, console, player);
+        ItemStack flint = new ItemStack(Items.FLINT), clay = new ItemStack(Items.CLAY_BALL), bone = new ItemStack(Items.BONE_MEAL),
+                sand = new ItemStack(Items.RED_SAND), product = item("unfired_ceramic").copyWithCount(2);
+        var grid = List.of(flint, clay, sand, ItemStack.EMPTY, flint, bone, ItemStack.EMPTY, clay, ItemStack.EMPTY);
+        var alts = new ArrayList<>(Collections.nCopies(9, ""));
+        alts.set(2, "{\"tag\":\"c:sands\"}");
+        alts.set(4, "{\"item\":\"minecraft:flint\"}");
+        var old = item("recipe_card");
+        RecipeData.crafting(grid, product, alts).write(old, registries);
+        var wrongCount = oldCard(h, product.copyWithCount(3), flint, clay, sand, ItemStack.EMPTY, flint, bone, ItemStack.EMPTY, clay);
+        var otherParts = oldCard(h, product, new ItemStack(Items.DIRT), clay, clay);
+        rack.items().setStackInSlot(1, old);
+        rack.items().setStackInSlot(2, wrongCount.copy());
+        rack.items().setStackInSlot(3, otherParts.copy());
+
+        console.recipes();
+        var now = RecipeData.read(rack.items().getStackInSlot(1), registries);
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, now.gridList());
+        var made = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level)
+                .map(r -> r.value().assemble(input, registries)).orElse(ItemStack.EMPTY);
+        h.assertTrue(ItemStack.matches(made, product) && ItemStack.matches(now.output(), product), "The ceramic card still needs two flints: " + now.grid());
+        h.assertTrue(now.grid().get(0).is(Items.FLINT) && now.grid().get(4).isEmpty() && now.grid().get(2).is(Items.RED_SAND)
+                && now.alts().get(2).equals(alts.get(2)) && now.alts().get(4).isEmpty(), "Moved or replaced a material: " + now.grid() + now.alts());
+        h.assertTrue(ItemStack.matches(wrongCount, rack.items().getStackInSlot(2)) && ItemStack.matches(otherParts, rack.items().getStackInSlot(3)),
+                "Changed a card that never belonged to this recipe");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void everyAssemblerProductUpdatesAnOldCard(GameTestHelper h) {
         var level = h.getLevel();
