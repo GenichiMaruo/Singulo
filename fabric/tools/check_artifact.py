@@ -99,14 +99,13 @@ with zipfile.ZipFile(path) as jar:
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
         "archive_terminal/data_card_quantum_fragment",
         "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
-        "laser_cooler/optical_lattice_substrate", "laser_cooler/cold_atoms", "laser_cooler/bose_condensate_catalyst",
+        "laser_cooler/optical_lattice_substrate", "precision_assembler/frost_module",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
         "precision_assembler/laser_cooler", "precision_assembler/entanglement_synthesizer",
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
-    require("data/singulo/tags/item/muon_catalysts.json" not in names, "Isolated muon tag escaped its registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
-    expected_base_recipes = 131 + len(ANDROID_PARTS)  # Includes both white glasses and the deep-sea collector.
+    expected_base_recipes = 134 + len(ANDROID_PARTS)  # Includes the three available laser cooling recipes.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -239,6 +238,12 @@ with zipfile.ZipFile(path) as jar:
         scoped = {f"singulo:{name}" for name in pressure_blocks}
         require(in_jar & scoped == {f"singulo:{name}" for name in expected},
                 f"Wrong pressure material tags: {tag}")
+    for asset in ("data/singulo/recipe/laser_cooler/restore_degraded_cold_atom_trap.json",
+                  "data/singulo/recipe/laser_cooler/cold_atoms.json",
+                  "data/singulo/recipe/laser_cooler/bose_condensate_catalyst.json",
+                  "data/singulo/tags/item/muon_catalysts.json", "data/singulo/loot_table/blocks/laser_cooler.json"):
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered normal-profile laser cooling resource: {asset}")
     food_printer_recipe = "data/singulo/recipe/crafting/food_printer.json"
     require(food_printer_recipe in recipes and jar.read(food_printer_recipe) == (upstream / food_printer_recipe).read_bytes(),
             "Missing or altered original food printer crafting recipe")

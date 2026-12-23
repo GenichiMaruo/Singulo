@@ -253,7 +253,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", *video_devices]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
@@ -288,6 +288,10 @@ dormant_loot = target / assets / "port_prerequisites/ruin_android_fabricator_loo
 dormant_loot.parent.mkdir(parents=True, exist_ok=True)
 dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
 copy(data / "recipe/crafting/food_printer.json")
+for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst"):
+    copy(data / "recipe/laser_cooler" / f"{name}.json")
+copy(data / "tags/item/muon_catalysts.json")
+copy(data / "loot_table/blocks/laser_cooler.json")
 copy(data / "loot_table/blocks/android_station.json")
 copy(data / "recipe/precision_assembler/android_station.json")
 for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",

@@ -701,7 +701,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (assembly && slot == station.catalystSlot()) return PortCatalystMagazine.accepts(stack);
             if (station.laserCooler()) {
                 if (slot == station.catalystSlot()) return LaserCooler.activeMuon(stack);
-                if (stack.getItem() instanceof PortCatalystItem || LaserCooler.isWornTrap(stack)
+                if (stack.getItem() instanceof PortCatalystItem
+                        || LaserCooler.isWornTrap(stack) && !LaserCooler.canRestoreTrap(stack)
                         || LaserCooler.isTrap(stack) && !LaserCooler.canSpendTrap(stack, 1)) return false;
             }
             return slot >= 0 && slot < output;

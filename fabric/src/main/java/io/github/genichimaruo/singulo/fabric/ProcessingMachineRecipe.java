@@ -71,9 +71,15 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             boolean optical = EntanglementSynthesizer.matches(recipe.result, "optical_lattice_substrate", 2)
                     && recipe.fluidIngredients.isEmpty() && recipe.ingredients.size() == 3
                     && recipe.ingredients.stream().allMatch(part -> part.uses() == 0 && part.count() == 1);
-            return recipe.stage == 3 && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
-                    && recipe.fluidResults.isEmpty() && recipe.byproduct.isEmpty() && (bose || atoms || optical)
-                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated laser cooler recipe");
+            boolean restoration = EntanglementSynthesizer.matches(recipe.result, "cold_atom_trap", 1)
+                    && recipe.restore.filter(LaserCooler::matchesWornTrap).isPresent()
+                    && recipe.onlyFluid("singulo:liquid_helium") && recipe.fluidIngredients.getFirst().amount() == 50
+                    && recipe.time == 600 && recipe.energy == 4000 && recipe.ingredients.size() == 2
+                    && recipe.ingredients.stream().allMatch(part -> part.uses() == 0);
+            return recipe.stage == 3 && recipe.mass.isEmpty() && recipe.shape.isEmpty()
+                    && recipe.fluidResults.isEmpty() && recipe.byproduct.isEmpty()
+                    && (restoration || recipe.restore.isEmpty() && (bose || atoms || optical))
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported laser cooler recipe");
         }
         if (recipe.station.equals("entanglement_synthesizer")) {
             return recipe.stage == 3 && recipe.ingredients.size() == 5
@@ -404,7 +410,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             var stack = input.getItem(i);
             if (restore.get().test(stack)
                     && (result.is(SinguloFabric.CONTROL_UNIT) && ControlUnitItem.canRestore(stack)
-                        || result.is(RuinCaches.OBSERVATION_LOG) && RuinCaches.canRepairLog(stack))) return i;
+                        || result.is(RuinCaches.OBSERVATION_LOG) && RuinCaches.canRepairLog(stack)
+                        || LaserCooler.isTrap(result) && LaserCooler.canRestoreTrap(stack))) return i;
         }
         return -1;
     }
@@ -412,8 +419,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         if (restore.isEmpty()) return result.copy();
         int slot = restorationSlot(input);
         if (slot < 0) return ItemStack.EMPTY;
-        return result.is(RuinCaches.OBSERVATION_LOG) ? RuinCaches.repairLog(input.getItem(slot), result)
-                : ControlUnitItem.restore(input.getItem(slot), result);
+        if (result.is(RuinCaches.OBSERVATION_LOG)) return RuinCaches.repairLog(input.getItem(slot), result);
+        if (LaserCooler.isTrap(result)) return LaserCooler.restoreTrap(input.getItem(slot), result);
+        return ControlUnitItem.restore(input.getItem(slot), result);
     }
     @Override public boolean canCraftInDimensions(int width, int height) { return true; }
     @Override public boolean isSpecial() { return true; }

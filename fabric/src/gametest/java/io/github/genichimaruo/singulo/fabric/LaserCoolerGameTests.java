@@ -26,10 +26,11 @@ import net.minecraft.world.phys.AABB;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class LaserCoolerGameTests implements FabricGameTest, ModInitializer {
-    private static Block cooler;
     private static final long MB = FluidConstants.BUCKET / 1_000;
 
-    @Override public void onInitialize() { cooler = LaserCooler.registerIsolated(); }
+    @Override public void onInitialize() { LaserCooler.registerIsolatedOpticalSubstrate(); }
+
+    private static Block cooler() { return BuiltInRegistries.BLOCK.get(SinguloFabric.id("laser_cooler")); }
 
     private static ItemStack item(String id, int count) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count); }
 
@@ -42,9 +43,93 @@ public final class LaserCoolerGameTests implements FabricGameTest, ModInitialize
 
     private static void insert(Storage<FluidVariant> port, FluidVariant key, long amount, GameTestHelper h) {
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(port.insert(key, amount, tx) == amount, "Exact isolated liquid input could not be filled");
+            h.assertTrue(port.insert(key, amount, tx) == amount, "Exact liquid input could not be filled");
             tx.commit();
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 950)
+    public void normalLaserCoolerRepairsAndReusesOriginalTrap(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        var level = h.getLevel();
+        h.setBlock(pos, cooler());
+        ProcessingMachine laser = h.getBlockEntity(pos);
+        var target = h.absolutePos(pos);
+        var fluid = FluidStorage.SIDED.find(level, target, Direction.NORTH);
+        var itemPort = ItemStorage.SIDED.find(level, target, Direction.NORTH);
+        var power = EnergyStorage.SIDED.find(level, target, Direction.NORTH);
+        var helium = FluidVariant.of(LaserCooler.LIQUID_HELIUM);
+        h.assertTrue(laser.getType() == LaserCooler.TYPE && fluid != null && itemPort != null && power != null,
+                "Missing normal laser cooler or its registered ports");
+        var original = item("degraded_cold_atom_trap", 1);
+        original.set(SinguloFabric.USES, new UsesData(0, 0, 2));
+        var overWorn = original.copy();
+        overWorn.set(SinguloFabric.USES, new UsesData(0, 0, 4));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(itemPort.insert(ItemVariant.of(overWorn), 1, tx) == 0, "Exhausted repair limit accepted");
+            h.assertTrue(itemPort.insert(ItemVariant.of(original), 1, tx) == 1
+                            && itemPort.insert(ItemVariant.of(item("steel_plate", 1)), 2, tx) == 2
+                            && itemPort.insert(ItemVariant.of(Items.DIAMOND), 1, tx) == 1,
+                    "Original restoration materials could not enter normal storage");
+            tx.commit();
+        }
+        insert(fluid, helium, 49 * MB, h);
+        feed(power, 4000, h);
+        int[] phase = {0}, restoreTicks = {1}, atomTicks = {0};
+        h.onEachTick(() -> {
+            if (power.getAmount() != 0 || !laser.inventory().getItem(4).isEmpty()) return;
+            if (phase[0] == 1) {
+                feed(power, 4000, h);
+                restoreTicks[0]++;
+            } else if (phase[0] == 2) {
+                feed(power, 4000, h);
+                atomTicks[0]++;
+            }
+        });
+        h.startSequence().thenIdle(8).thenExecute(() -> {
+            h.assertTrue(laser.progress() == 0 && power.getAmount() == 4000 && laser.heliumAmount() == 49 * MB
+                            && ItemStack.matches(laser.inventory().getItem(0), original),
+                    "Underfilled helium changed the actual repair inputs or power");
+            laser.inventory().setItem(4, new ItemStack(Items.COBBLESTONE, 64));
+            insert(fluid, helium, MB, h);
+        }).thenIdle(8).thenExecute(() -> {
+            h.assertTrue(laser.progress() == 0 && power.getAmount() == 4000 && laser.heliumAmount() == 50 * MB,
+                    "Blocked restoration output spent power, progress or helium");
+            laser.inventory().removeItem(4, 64);
+            phase[0] = 1;
+        }).thenWaitUntil(() -> h.assertTrue(laser.progress() >= 300, "Original restoration did not start")).thenExecute(() -> {
+            h.assertTrue(laser.heliumAmount() == 50 * MB && ItemStack.matches(laser.inventory().getItem(0), original)
+                            && laser.inventory().getItem(1).getCount() == 2 && laser.inventory().getItem(2).is(Items.DIAMOND),
+                    "In-progress restoration consumed inputs before completion");
+        }).thenWaitUntil(() -> h.assertTrue(LaserCooler.isTrap(laser.inventory().getItem(4)),
+                "Original restoration did not make a usable trap")).thenExecute(() -> {
+            var restored = laser.inventory().getItem(4).copy();
+            h.assertTrue(new UsesData(0, 18, 2).equals(restored.get(SinguloFabric.USES))
+                            && restoreTicks[0] == 600 && power.getAmount() == 0 && laser.heliumAmount() == 0
+                            && laser.inventory().getItem(0).isEmpty() && laser.inventory().getItem(1).isEmpty()
+                            && laser.inventory().getItem(2).isEmpty(),
+                    "Restoration paid the wrong energy, helium, items or repair wear");
+            try (var tx = Transaction.openOuter()) {
+                // Insertion in a separate transaction mirrors an actual extracted output re-entering the same machine.
+                h.assertTrue(itemPort.extract(ItemVariant.of(restored), 1, tx) == 1, "Restored trap could not exit");
+                tx.commit();
+            }
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(itemPort.insert(ItemVariant.of(restored), 1, tx) == 1
+                                && itemPort.insert(ItemVariant.of(item("stardust", 1)), 1, tx) == 1
+                                && itemPort.insert(ItemVariant.of(Items.QUARTZ), 1, tx) == 1,
+                        "Repaired trap could not be used for the original cold-atom cycle");
+                tx.commit();
+            }
+            insert(fluid, helium, 11 * MB, h);
+            phase[0] = 2;
+        }).thenWaitUntil(() -> h.assertTrue(EntanglementSynthesizer.matches(laser.inventory().getItem(4), "cold_atoms", 2),
+                "Repaired trap never completed the original two-atom batch")).thenExecute(() -> {
+            h.assertTrue(new UsesData(1, 18, 2).equals(laser.inventory().getItem(0).get(SinguloFabric.USES))
+                            && atomTicks[0] == 200 && power.getAmount() == 0 && laser.heliumAmount() == MB
+                            && laser.inventory().getItem(1).isEmpty() && laser.inventory().getItem(2).isEmpty(),
+                    "Cold-atom cycle consumed the wrong repair credit, materials, energy or helium");
+        }).thenSucceed();
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 1450)
@@ -52,7 +137,7 @@ public final class LaserCoolerGameTests implements FabricGameTest, ModInitialize
         var level = h.getLevel();
         var pos = new BlockPos(2, 2, 2);
         var target = h.absolutePos(pos);
-        h.setBlock(pos, cooler);
+        h.setBlock(pos, cooler());
         var state = new java.util.concurrent.atomic.AtomicReference<ProcessingMachine>(h.getBlockEntity(pos));
         var laser = state.get();
         var tank = FluidStorage.SIDED.find(level, target, Direction.DOWN);
@@ -137,7 +222,7 @@ public final class LaserCoolerGameTests implements FabricGameTest, ModInitialize
             int progress = laser.progress();
             h.setBlock(pos, Blocks.AIR);
             for (var drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1))) drop.discard();
-            h.setBlock(pos, cooler);
+            h.setBlock(pos, cooler());
             ProcessingMachine replica = h.getBlockEntity(pos);
             replica.loadWithComponents(snapshot, level.registryAccess());
             state.set(replica);
