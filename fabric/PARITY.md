@@ -1125,11 +1125,15 @@ and real mid-boss and Ergosphere encounter; the fixture does not implement
 natural placement, nor does it expose a route to the boss.
 
 ### Sunken Reactor dependency: pressure materials and route
-The isolated profile has the original sealed/unsealed hull, pressure glass and
-welded hatch. A Fabric player-break hook is limited to these actual blocks and
+The original sealed/unsealed hull, pressure glass and welded hatch are registered
+in the normal Fabric mod with their original assets, drops and tool tiers.
+They are available in Creative; no crafting recipes or natural acquisition
+were added. A Fabric player-break hook is limited to these actual blocks and
 rejects stale state; Creative remains exempt as upstream. Original material
-strengths, glass/neighbor geometry, piston denial, and isolated block loot are
-preserved. The original spherical/cylindrical/dome geometry and cardinal route
+strengths, glass/neighbor geometry and piston denial are preserved. The
+pressure glass uses the existing translucent layer. A test exercises normal
+registry IDs, tool requirements and actual server loot; the client visual
+result and natural placement are not verified. The original spherical/cylindrical/dome geometry and cardinal route
 lookup are available, with a fail-closed full wired-panel check bound to an actual
 core location. Missing panels are never regenerated or overwritten by this
 lookup. The fixture exercises the real server Survival break handler and a

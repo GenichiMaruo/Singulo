@@ -79,6 +79,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), net.minecraft.core.registries.BuiltInRegistries.BLOCK
                 .get(SinguloFabric.id("server_rack")));
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), RuinBuilding.translucentBlocks());
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), io.github.genichimaruo.singulo.ruin.PressurePalette.glass());
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), io.github.genichimaruo.singulo.fabric.CoolingTower.GLASS, io.github.genichimaruo.singulo.fabric.CoolingTower.GRATE);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), SinguloFabric.FLUID_PIPE,
                 SinguloFabric.VACUUM_JACKETED_PIPE, SinguloFabric.SUPERFLUID_CONDUIT, SinguloFabric.HORIZON_DUCT);

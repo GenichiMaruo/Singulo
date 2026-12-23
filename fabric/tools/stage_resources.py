@@ -18,6 +18,7 @@ cables = ("copper_wire", "superconducting_cable", "topological_wire", "horizon_b
 pipes = ("fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct")
 tower_parts = tuple("cooling_tower_" + name for name in ("base", "casing", "glass", "heat_exchange_core", "coolant_band", "rim", "grate"))
 white_panels = ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall")
+pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 blocks = (*white_panels, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
@@ -115,11 +116,19 @@ copy(guardian_state)
 # Presentation only: registries and loot remain gated to the isolated test profile.
 for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "void_collector", "void_dust", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector", "singularity_seed", "singularity_core", "hawking_condensate"):
     model_ref("singulo:item/" + name)
-for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "pressure_hull", "pressure_glass", "welded_hatch", "frame_drag_floor", "drag_brake", "void_collector", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
+for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "frame_drag_floor", "drag_brake", "void_collector", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
     model_ref("singulo:item/" + part)
     state = assets / "blockstates" / (part + ".json")
     model_refs(read(state))
     copy(state)
+
+# The pressure materials have no original crafting recipe or standalone worldgen.
+for part in pressure_shell:
+    model_ref("singulo:item/" + part)
+    state = assets / "blockstates" / f"{part}.json"
+    model_refs(read(state))
+    copy(state)
+    copy(data / "loot_table/blocks" / f"{part}.json")
 
 for tier in (2, 4):
     for kind in ("block", "item"):
@@ -238,10 +247,11 @@ for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels)}
+ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *pressure_shell)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer"]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera"]),
+    ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):
     path = Path("data/minecraft/tags/block") / f"{name}.json"

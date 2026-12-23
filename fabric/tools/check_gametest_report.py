@@ -64,6 +64,7 @@ expected = {
     "authentichullrepairerfliesandfireswithoutreleasingguardedrelay",
     "originalframedragmovesentitiesandonlyitsbrakesegmentstops",
     "pressurepaletteprotectsactualblocksandverifieswiredroute",
+    "normalpressurematerialskeeporiginalharvesttiersanddrops",
     "reactorstartupseparatesignitionrestoreandunsealing",
     "labpowerresumesunloadedsectionsafterrestart",
     "sunkenrelaychargesanddrainsbeforeonlyitswiredgateopens",

@@ -69,14 +69,12 @@ with zipfile.ZipFile(path) as jar:
     for target in mod["entrypoints"]["main"]:
         require(not any(token in jar.read(target.replace(".", "/") + ".class")
                         for token in (b"ShieldPermitItem",
-                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"PressurePalette", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
+                                      b"ConstructionScannerBlock", b"ConstructionBlueprintItem", b"ConstructionScannerMenu", b"BlueprintTableBlock", b"ConstructionStationBlock", b"EchoEncounter", b"GuardianCoreBlock", b"AvoidingStructure", b"RuinRelayBlock", b"FrameDragPalette", b"HullRepairerEncounter", b"LeviathanEncounter", b"VoidCollector", b"VesselAssembly", b"HawkingAssembly", b"PenroseIgnition")),
                 "Isolated feature types must not be enabled in production")
     require(not names.intersection({"data/singulo/loot_table/entities/echo_sentinel.json",
                                     "data/singulo/loot_table/entities/hull_repairer.json",
                                     "data/singulo/loot_table/sealed/tier_2.json",
                                     "data/singulo/loot_table/blocks/sealed_container_2.json",
-                                    *(f"data/singulo/loot_table/blocks/{name}.json" for name in (
-                                        "pressure_hull", "pressure_glass", "welded_hatch")) ,
                                     "data/singulo/loot_table/ruins/research_building.json",
                                     "data/singulo/structure/ruins/research_building.nbt",
                                     "data/singulo/worldgen/structure/research_building.json",
@@ -123,6 +121,31 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    pressure_palette = b"io/github/genichimaruo/singulo/ruin/PressurePalette"
+    require(pressure_palette.decode() + ".class" in names
+            and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),
+            "Missing normal pressure material registry or client render layer")
+    pressure_blocks = ("pressure_hull", "pressure_glass", "welded_hatch")
+    require(not names.intersection({f"data/singulo/{kind}/{site}.json"
+                                    for kind in ("worldgen/structure", "worldgen/structure_set", "worldgen/template_pool/ruins")
+                                    for site in ("sunken_reactor", "final_lab")}),
+            "Pressure materials must not enable incomplete facility worldgen")
+    for block in pressure_blocks:
+        for pattern in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/block/{}.json",
+                        "assets/singulo/models/item/{}.json", "assets/singulo/textures/block/{}.png",
+                        "data/singulo/loot_table/blocks/{}.json"):
+            asset = pattern.format(block)
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or altered original pressure material: {asset}")
+    require(not any(name.rsplit("/", 1)[-1] in {f"{block}.json" for block in pressure_blocks}
+                    for name in recipes), "Pressure materials must not gain recipes")
+    for tag, expected in (("mineable/pickaxe", pressure_blocks), ("needs_iron_tool", pressure_blocks[:2]),
+                          ("needs_diamond_tool", pressure_blocks[2:])):
+        asset = f"data/minecraft/tags/block/{tag}.json"
+        in_jar = set(json.loads(jar.read(asset))["values"])
+        scoped = {f"singulo:{name}" for name in pressure_blocks}
+        require(in_jar & scoped == {f"singulo:{name}" for name in expected},
+                f"Wrong pressure material tags: {tag}")
     food_printer_recipe = "data/singulo/recipe/crafting/food_printer.json"
     require(food_printer_recipe in recipes and jar.read(food_printer_recipe) == (upstream / food_printer_recipe).read_bytes(),
             "Missing or altered original food printer crafting recipe")
@@ -363,6 +386,9 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        pressure_labels = (f"block.singulo.{name}" for name in pressure_blocks)
+        require(all(k in original and translated.get(k) == original[k] for k in pressure_labels),
+                f"Missing or changed pressure material label: {locale}")
         white_panel_labels = ("block.singulo." + name for name in
                               ("white_panel", "white_light_panel", "white_panel_stairs", "white_panel_wall"))
         require(all(k in original and translated.get(k) == original[k] for k in white_panel_labels),

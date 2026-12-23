@@ -229,6 +229,7 @@ public final class SinguloFabric implements ModInitializer {
         items.add(FOOD_PRINTER.asItem());
         items.add(PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000));
         RuinBuilding.register(items);
+        io.github.genichimaruo.singulo.ruin.PressurePalette.register(items);
         RuinCaches.register(items);
         SealedContainers.register(items);
         FacilityEntities.register(items);

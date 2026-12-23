@@ -31,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 
 public final class PressurePaletteGameTests implements FabricGameTest, ModInitializer {
     @Override public void onInitialize() {
-        PressurePalette.registerIsolated();
         io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlock.registerIsolated();
     }
 
@@ -152,6 +151,41 @@ public final class PressurePaletteGameTests implements FabricGameTest, ModInitia
     private static net.minecraft.world.level.block.Block facilityBlock(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(
                 io.github.genichimaruo.singulo.fabric.SinguloFabric.id(id));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void normalPressureMaterialsKeepOriginalHarvestTiersAndDrops(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var blocks = new PressureHullBlock[]{PressurePalette.HULL, PressurePalette.GLASS, PressurePalette.HATCH};
+        var ids = new String[]{"pressure_hull", "pressure_glass", "welded_hatch"};
+        var allowed = new net.minecraft.world.item.Item[]{Items.IRON_PICKAXE, Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE};
+
+        for (int i = 0; i < blocks.length; i++) {
+            var block = blocks[i];
+            var id = io.github.genichimaruo.singulo.fabric.SinguloFabric.id(ids[i]);
+            var state = block.defaultBlockState();
+            h.assertTrue(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id) == block
+                    && net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id) == block.asItem()
+                    && !PressureHullBlock.isSealed(state), "Missing original block/item or wrong default: " + id);
+            var pos = h.absolutePos(new BlockPos(2 + i, 2, 2));
+            level.setBlockAndUpdate(pos, state);
+            player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(i == 2 ? Items.IRON_PICKAXE : Items.STONE_PICKAXE));
+            h.assertTrue(!player.hasCorrectToolForDrops(state), "Incorrect tool can harvest " + id);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(allowed[i]));
+            h.assertTrue(player.hasCorrectToolForDrops(state) && player.gameMode.destroyBlock(pos)
+                    && level.getBlockState(pos).isAir(), "Correct tool failed to mine " + id);
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(pos), drop -> drop.getItem().is(block.asItem()));
+            h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
+                    "Expected one original block drop for " + id);
+        }
+        h.assertTrue(!PressurePalette.GLASS.defaultBlockState().canOcclude(),
+                "Pressure glass must not occlude its surroundings");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 80)
