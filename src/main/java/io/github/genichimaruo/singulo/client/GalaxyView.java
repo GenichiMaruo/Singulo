@@ -371,7 +371,7 @@ final class GalaxyView {
         int a = Mth.clamp(Math.round(255 * alpha * brightness), 0, 255);
         if (target != Target.WORLD) {
             vc.vertex(pose.pose(), x * radius, y * radius, target == Target.GUI ? 0 : z * radius)
-                    .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
+                    .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a).endVertex();
         } else {
             // 上向きの法線で、発光シェーダーの陰影に暗くされないようにする
             FxDraw.vertex(vc, pose, x * radius, y * radius, z * radius, rgb, a, FxDraw.FULL_BRIGHT, 0, 1, 0);

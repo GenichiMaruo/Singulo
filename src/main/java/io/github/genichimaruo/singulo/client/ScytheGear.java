@@ -383,7 +383,7 @@ final class ScytheGear {
     }
 
     private static void dot(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, int rgb, int alpha) {
-        vc.vertex(p.pose(), x, y, z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, alpha);
+        vc.vertex(p.pose(), x, y, z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, alpha).endVertex();
     }
 
     // ------------------------------------------------------------------ 大鎌

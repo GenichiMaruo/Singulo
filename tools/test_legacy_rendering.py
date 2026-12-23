@@ -17,6 +17,12 @@ class LegacyRenderingTests(unittest.TestCase):
         # LIGHTNING_TRANSPARENCY uses SRC_ALPHA, ONE for both RGB and alpha.
         self.assertEqual(shader.get('blend'), {'func': 'add', 'srcrgb': 'srcalpha', 'dstrgb': '1'})
 
+    def test_vertices_without_an_end_are_found(self):
+        from check_port_1201 import unfinished_vertices
+        self.assertEqual(unfinished_vertices("a();\nvc.vertex(p, x, y, z)\n  .color(r, g, b, a);"), [2])
+        self.assertEqual(unfinished_vertices("vc.vertex(p, x, y, z).color(r, g, b, a).endVertex();"), [])
+        self.assertEqual(unfinished_vertices("inner.vertex(x, y, z);\nvc.color(r, g, b, a);"), [])
+
 
 if __name__ == '__main__':
     unittest.main()
