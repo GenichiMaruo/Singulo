@@ -69,6 +69,12 @@ class UnifiedReleaseTests(unittest.TestCase):
                 native[-1]['name'] = 'native-windows-x86_64'
                 del jobs[-3:]
 
+    def test_tag_format_accepts_release_candidates(self):
+        for tag, suffix in (('v0.30.1-1.20.1F', 'F'), ('v1.0.0-rc1-1.20.1N', 'N'), ('v1.0.0-rc1-1.20.1F-r2', 'F')):
+            self.assertEqual(release.re.fullmatch(release.TAG, tag)[1], suffix)
+        for tag in ('v1.0.0-1.20.1', 'v1.0.0-rc0-1.20.1F', 'v1.0.0-rc1-26.1.2N'):
+            self.assertIsNone(release.re.fullmatch(release.TAG, tag))
+
     def test_wrong_loader_tag_is_rejected_before_api_requests(self):
         with self.assertRaisesRegex(RuntimeError, 'version and loader'):
             self.inspect('neoforge', 'v0.8.1-1.20.1F')

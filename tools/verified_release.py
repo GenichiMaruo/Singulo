@@ -17,6 +17,10 @@ GROUPS = json.loads((Path(__file__).resolve().parent / "gametest_groups.json").r
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# Release candidates (1.0.0-rc1) are published through the same checks.
+TAG = r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?-1\.20\.1([FN])(?:-r[1-9][0-9]*)?'
+
+
 def source_identity(source, tag, loader):
     props = properties(source)
     if loader not in {'forge', 'neoforge'} or props['minecraft_version'] != '1.20.1' or props['mod_name'] != 'Singulo':
@@ -177,10 +181,10 @@ def main():
     parser.add_argument("--artifacts", type=Path, default=Path("verified-artifacts"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-1\.20\.1[FN](?:-r[1-9][0-9]*)?", args.tag) or args.run <= 0:
+    if not re.fullmatch(TAG, args.tag) or args.run <= 0:
         raise RuntimeError("Invalid 1.20.1 release tag or validation run")
     properties = dict(line.split("=", 1) for line in (args.source / "gradle.properties").read_text().splitlines() if "=" in line and not line.startswith("#"))
-    suffix = re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-1\.20\.1([FN])(?:-r[1-9][0-9]*)?", args.tag)[1]
+    suffix = re.fullmatch(TAG, args.tag)[1]
     loader = "forge" if suffix == "F" else "neoforge"
     expected_tag = f"v{properties['mod_version']}-{properties['minecraft_version']}{suffix}"
     if args.tag != expected_tag and not re.fullmatch(re.escape(expected_tag) + r"-r[1-9][0-9]*", args.tag):
