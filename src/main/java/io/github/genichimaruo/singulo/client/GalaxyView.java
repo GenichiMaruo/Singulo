@@ -81,9 +81,9 @@ final class GalaxyView {
      * 展示の銀河に重ねる足し合わせの光。昼の明るい景色の前でも、光っていると分かるようにする。
      * 奥行きを持たない光なので、ブラックホールの影の向こう側は描かない。
      */
-    void glow(int stride) {
+    void glow(int stride, float density) {
         cloud(Math.max(2, stride), 1, 0);
-        int count = shape.stars().length / (3 * stride);
+        int count = Math.min(shape.stars().length / (3 * stride), starCount(stride, density));   // 描いていない星は光らせない
         for (int i = 0; i < count; i++) {
             GalaxyDraw.Star star = shape.stars()[i];
             if (swallowed(star)) continue;
@@ -176,9 +176,14 @@ final class GalaxyView {
         vertex(px, py, pz, heat > 0 ? FxDraw.lerpRgb(rgb, 0xFFFFFF, heat) : rgb, alpha);
     }
 
+    /** 描く星の数（設定の密度と軽量表示、遠さに合わせて、後ろの星から間引く）。 */
+    private int starCount(int stride, float density) {
+        return Math.round(shape.stars().length * density / (stride * (shape.mosaic() ? 2 : 1)));
+    }
+
     private void stars(float time, float heat, int stride, float density, float arrival) {
         GalaxyDraw.Star[] stars = shape.stars();
-        int count = Math.round(stars.length * density / (stride * (shape.mosaic() ? 2 : 1)));
+        int count = starCount(stride, density);
         float scale = starScale() * Mth.sqrt(stride) * grain;
         for (int i = 0; i < count; i++) {
             GalaxyDraw.Star star = stars[i];
