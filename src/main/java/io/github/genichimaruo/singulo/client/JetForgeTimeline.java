@@ -52,7 +52,7 @@ record JetForgeTimeline(int phase, float t, float prime, float power, float jet,
         }
         boolean stalled = be.hold() != JetForgeBlockEntity.OK;
         float length = Math.max(1, be.duration(phase));
-        float t = Math.min(length, be.phaseTicks() + (stalled ? 0 : partialTick));
+        float t = (float) Math.min(length, be.phaseTicks() + be.phaseFraction() + partialTick * be.phaseSpeed());
         float k = t / length;
         float prime = phase == JetForgeBlockEntity.PRIME ? k : 1;
         float power;

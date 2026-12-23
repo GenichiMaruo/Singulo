@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
+import io.github.genichimaruo.singulo.forge.JetForgeBlockEntity;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
 import io.github.genichimaruo.singulo.machine.DeviceMenu.Kind;
 import java.util.List;
@@ -342,8 +344,15 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
             return new State(Panel.Status.IDLE, GuiSkin.IDLE, tr("forge.idle"), List.of());
         }
         Component running = tr("forge.running", tr("forge.phase." + phase), forgeElapsed(phase) / 20, forgeStart(7) / 20);
-        return reason != null ? new State(Panel.Status.WARN, GuiSkin.WARN, reason, List.of(running))
-                : new State(Panel.Status.RUN, GuiSkin.OK, running, List.of());
+        if (reason != null) return new State(Panel.Status.WARN, GuiSkin.WARN, reason, List.of(running));
+        int paid = v(DeviceMenu.Forge.PAYMENT_FE);
+        long need = JetForgeBlockEntity.phaseDemand(phase, v(DeviceMenu.Forge.IRRADIATE_FE));
+        if (paid > 0 && paid < need) {
+            double speed = PowerCurve.speed((double) paid / need, JetForgeBlockEntity.POWER_EXPONENT);
+            return new State(Panel.Status.WARN, GuiSkin.WARN, Component.translatable("gui.singulo.curve.speed",
+                    PowerCurve.percent(speed)), List.of(running));
+        }
+        return new State(Panel.Status.RUN, GuiSkin.OK, running, List.of());
     }
 
     /** 施設を横から見た図: 排熱側の杯・炉心・3つの収束リング・照射室。段階に合わせてジェットとビームが伸び、素材が熱を帯びる。 */
@@ -486,21 +495,33 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         long cap = Math.max(1, v(DeviceMenu.Forge.CAPACITY_MFE)) * 1_000_000L;
         long intake = v(DeviceMenu.Forge.INTAKE_MFE) * 1_000_000L;
         long fullDemand = v(DeviceMenu.Forge.IRRADIATE_FE);
-        long demand = switch (phase) {
-            case 0, 4 -> fullDemand;
-            case 2 -> fullDemand / 4;
-            case 3 -> fullDemand / 2;
-            default -> 0;
-        };
+        long demand = phase == 0 ? fullDemand : JetForgeBlockEntity.phaseDemand(phase, fullDemand);
+        int paid = v(DeviceMenu.Forge.PAYMENT_FE);
+        boolean reduced = paid > 0 && paid < demand;
         Component powerLine = tr("forge.power", EnergyText.of(buf), EnergyText.of(cap), EnergyText.of(intake));
         // 1回の加工の電力のめやす: 照射の電力 × (照射の tick + 点火と収束の分)
         long runEnergy = fullDemand / 4 * v(DeviceMenu.Forge.FIRST_DURATION + 1)
                 + fullDemand / 2 * focusDuration + fullDemand * v(DeviceMenu.Forge.FIRST_DURATION + 3);
-        Component demandLine = tr("forge.demand", EnergyText.of(demand), EnergyText.of(runEnergy));
+        Component demandLine = tr("forge.demand", String.format(java.util.Locale.ROOT, "%,d FE", demand), EnergyText.of(runEnergy) + " FE");
+        Component[] powerTip = {powerLine, demandLine};
+        double speed = 0;
+        if (phase != 0 && demand > 0 && (paid > 0 || hold == F_NO_POWER)) {
+            double supply = (double) paid / demand;
+            speed = PowerCurve.speed(supply, JetForgeBlockEntity.POWER_EXPONENT);
+            powerTip = new Component[]{powerLine, demandLine,
+                    Component.translatable("gui.singulo.curve.paid", String.format(java.util.Locale.ROOT, "%,d FE", paid)),
+                    Component.translatable("gui.singulo.curve.supply", PowerCurve.percent(supply)),
+                    Component.translatable("gui.singulo.curve.speed", PowerCurve.percent(speed)),
+                    Component.translatable("gui.singulo.curve.efficiency", PowerCurve.percent(supply > 0 ? speed / supply : 0))};
+        }
         Panel.gauge(g, skin, cx(BAR_X), cy(BAR_Y), BAR_W, BAR_H, buf / (double) cap, Panel.GLOW);
-        hint(BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2, powerLine, demandLine);
-        value(g, 104, 88, Panel.Icon.BOLT, Panel.GLOW, EnergyText.of(intake) + "/t", hold == F_NO_POWER ? GuiSkin.WARN : skin.text(),
-                powerLine, demandLine);
+        hint(BAR_X - 1, BAR_Y - 1, BAR_W + 2, BAR_H + 2, powerTip);
+        if (reduced) {
+            value(g, 104, 88, Panel.Icon.SPEED, GuiSkin.WARN, PowerCurve.percent(speed), GuiSkin.WARN, powerTip);
+        } else {
+            value(g, 104, 88, Panel.Icon.BOLT, Panel.GLOW, EnergyText.of(intake) + "/t",
+                    hold == F_NO_POWER ? GuiSkin.WARN : skin.text(), powerTip);
+        }
         value(g, 104, 88 + STAT_PITCH, Panel.Icon.DROP, 0xFF7FB8E8, EnergyText.shortForm(coolant) + " mB", skin.text(), tr("forge.coolant", coolant, tank));
         // 点火のボタン（ブラックホールがなく、コアが入っているときだけ押せる）
         boolean can = canIgnite();

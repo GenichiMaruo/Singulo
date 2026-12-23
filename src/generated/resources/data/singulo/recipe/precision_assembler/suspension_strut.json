@@ -1,0 +1,28 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:nihonium_plate",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:cosmic_frame",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "  A  ",
+    "     ",
+    "  B  ",
+    "     ",
+    "  A  "
+  ],
+  "result": {
+    "id": "singulo:suspension_strut",
+    "count": 6
+  }
+}

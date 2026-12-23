@@ -219,6 +219,29 @@ DIAGRAMS.update(_CONSTRUCTION_DIAGRAMS)
 from black_hole_charge_content import DIAGRAMS as _BLACK_HOLE_CHARGE_DIAGRAMS
 DIAGRAMS.update(_BLACK_HOLE_CHARGE_DIAGRAMS)
 
+# 1.0.0 段階3以上の装置と部品を作業台から移した。3×3の並べ方は変えず、盤の中央に置く
+from cosmic_content import DIAGRAMS as _COSMIC_DIAGRAMS
+DIAGRAMS.update(_COSMIC_DIAGRAMS)
+from collapsar_content import DIAGRAMS as _COLLAPSAR_DIAGRAMS
+DIAGRAMS.update(_COLLAPSAR_DIAGRAMS)
+from astro_content import DIAGRAMS as _ASTRO_DIAGRAMS
+DIAGRAMS.update(_ASTRO_DIAGRAMS)
+from infra_content import DIAGRAMS as _INFRA_DIAGRAMS
+DIAGRAMS.update(_INFRA_DIAGRAMS)
+from raid_content import DIAGRAMS as _RAID_DIAGRAMS
+DIAGRAMS.update(_RAID_DIAGRAMS)
+from logistics_content import DIAGRAMS as _LOGISTICS_DIAGRAMS
+DIAGRAMS.update(_LOGISTICS_DIAGRAMS)
+DIAGRAMS.update({
+    # 上に重力場の安定化ユニット、まん中のニホニウム筐体（制御盤）の両わきに、ジェットの軸を挟む磁気閉じ込め環。
+    # 上に量子演算モジュール、下に鍛造炉の基礎、その両側に時間結晶モジュール（照射の時間合わせ）
+    'jet_forge_core': 'ABA/CDC/EFE',
+    # 上部の磁気回路、中央の蓄電部、左右の冷却、下部の時間制御
+    'smes_module': 'A.A/CBC/.D.',
+    # 上に超伝導線材の電池と量子もつれ素子の制御、左右にコイル
+    'large_battery_packing_crate': 'ABA/CDC',
+})
+
 
 def assembly_id(name):
     return ALIAS_RECIPE_IDS[name] if name in ALIAS_RECIPE_IDS else MOD[name][0]

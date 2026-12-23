@@ -12,6 +12,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Singulo ハンドブック。右クリックで手引き書の画面を開く。初めてワールドに入ったときに1冊もらえる。 */
 public class HandbookItem extends SinguloItem {
+    public static final String LOOKUP_KEY = "key.singulo.handbook_lookup";
     private static final String GIVEN = "singulo_handbook_given";
 
     public HandbookItem(Properties properties, int stage) {
@@ -36,6 +37,6 @@ public class HandbookItem extends SinguloItem {
         persisted.putBoolean(GIVEN, true);
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
         player.getInventory().placeItemBackInInventory(new ItemStack(SinguloItems.HANDBOOK.get()));
-        player.sendSystemMessage(Component.translatable("message.singulo.welcome"));
+        player.sendSystemMessage(Component.translatable("message.singulo.welcome", Component.keybind(LOOKUP_KEY)));
     }
 }

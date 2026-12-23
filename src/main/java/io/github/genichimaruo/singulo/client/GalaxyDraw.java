@@ -2,25 +2,28 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.generated.ClientConfig;
+import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
  * 創世炉が生む銀河（核の上・夜空・エピローグで同じ形）。種（seed）から腕の数・巻き方・色が決まる。
- * 星はカメラの方を向いた小さな菱形で、内側ほど速く回る（差動回転）。
- * additive なら加算（RenderType.eyes、透明度は効かないので色の明るさに掛ける）、そうでなければ半透明で描く。
+ * 腕・星雲・星の相対位置は保存し、模様全体を回す。経過時間が長いワールドでも腕を巻き潰さない。
  */
 final class GalaxyDraw {
     /** 星1つ: 半径（銀河の半径を1として）・角度・厚み方向の位置・大きさ・色・またたきの速さと位相。 */
     record Star(float r, float angle, float y, float size, int rgb, float twinkle, float phase) {}
 
     /** 銀河の見た目（種ごとに一度だけ作る）。 */
-    record Shape(Star[] stars, int coreRgb, int armRgb, float tilt) {}
+    record Shape(Star[] stars, int coreRgb, int armRgb, float tilt, GalaxyCloud cloud, boolean mosaic,
+                 boolean singularity, int form, float saturation) {}
 
     private static final Map<Key, Shape> CACHE = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
@@ -28,7 +31,7 @@ final class GalaxyDraw {
             return size() > 24;
         }
     };
-    private static final int[] ARM_COLORS = {0xA8C8FF, 0xC8A8FF, 0x9FF0FF, 0xFFB8D8, 0xB8FFD8};
+    private static final int[] ARM_COLORS = {0x578DFF, 0x9868FF, 0x39CFFF, 0xFF609B, 0x52DDB1};
     private static final int CORE = 0xFFE6B8;
     private static final int HII = 0xFF78B0;
     static final int STARS = 760;
@@ -36,20 +39,19 @@ final class GalaxyDraw {
     private GalaxyDraw() {}
 
     /** 銀河の見た目の鍵: 種と性質（GalaxyTraits）。 */
-    private record Key(long seed, int traits) {}
+    private record Key(long seed, int traits, boolean mosaic, float saturation) {}
 
     /** 覚えている形を手放す（ワールドを出るとき）。 */
     static void clear() {
         CACHE.clear();
     }
 
-    static Shape shape(long seed) {
-        return shape(seed, 0);
-    }
-
     /** traits は GalaxyTraits（0.21.0。形・腕の色・大きさ）。0 ならそれまでの版と同じ形。 */
     static Shape shape(long seed, int traits) {
-        return CACHE.computeIfAbsent(new Key(seed, traits), GalaxyDraw::build);
+        boolean loaded = ClientConfig.SPEC.isLoaded();
+        boolean mosaic = loaded && ClientConfig.GALAXY_LIGHTWEIGHT.get();
+        float saturation = loaded ? ClientConfig.GALAXY_SATURATION.get().floatValue() : 1;
+        return CACHE.computeIfAbsent(new Key(seed, traits, mosaic, saturation), GalaxyDraw::build);
     }
 
     private static Shape build(Key key) {
@@ -62,26 +64,30 @@ final class GalaxyDraw {
         int armRgb = ARM_COLORS[rnd.nextInt(ARM_COLORS.length)];
         int coreRgb = FxDraw.lerpRgb(CORE, 0xFFFFFF, rnd.nextFloat() * 0.4F);
         // 染料の色: 種で選んだ色の代わりに（乱数の並びは変えないので、ほかの形は種のまま）
-        net.minecraft.world.item.DyeColor dye = io.github.genichimaruo.singulo.genesis.GalaxyTraits.dye(traits);
+        net.minecraft.world.item.DyeColor dye = GalaxyTraits.dye(traits);
         if (dye != null) {
-            armRgb = FxDraw.lerpRgb(dye.getTextureDiffuseColor() & 0xFFFFFF, 0xFFFFFF, 0.35F);
+            armRgb = FxDraw.lerpRgb(dye.getTextureDiffuseColor() & 0xFFFFFF, 0xFFFFFF, 0.14F);
         }
-        int form = io.github.genichimaruo.singulo.genesis.GalaxyTraits.form(traits);
-        // 不規則な銀河の、星の生まれる塊（中心からの位置と広がり）
-        float[][] clumps = new float[form == io.github.genichimaruo.singulo.genesis.GalaxyTraits.IRREGULAR ? 6 : 0][];
-        for (int c = 0; c < clumps.length; c++) {
-            float cr = 0.15F + rnd.nextFloat() * 0.7F, ca = rnd.nextFloat() * Mth.TWO_PI;
-            clumps[c] = new float[] {Mth.cos(ca) * cr, Mth.sin(ca) * cr, 0.08F + rnd.nextFloat() * 0.14F};
-        }
+        int form = GalaxyTraits.form(traits);
+        float[][] clumps = form == GalaxyTraits.IRREGULAR ? clumps(rnd, base, GalaxyTraits.singularity(traits)) : new float[0][];
+        float[][] bridges = bridges(clumps);
         Star[] stars = new Star[STARS];
+        // 最小密度・最遠・軽量でも12個は描く。各腕と不規則銀河の各星団から、代表の1つを先頭に確保する。
+        Star[] anchors = new Star[switch (form) {
+            case GalaxyTraits.SPIRAL -> arms;
+            case GalaxyTraits.BARRED -> 2;
+            case GalaxyTraits.IRREGULAR -> clumps.length;
+            default -> 0;
+        }];
         for (int i = 0; i < STARS; i++) {
             float roll = rnd.nextFloat();
             float r;
             float a;
             float y;
             int rgb;
+            int region = -1;
             switch (form) {
-                case io.github.genichimaruo.singulo.genesis.GalaxyTraits.BARRED -> {
+                case GalaxyTraits.BARRED -> {
                     if (roll < 0.2F) {
                         // 中心のふくらみ
                         r = Math.min(0.28F, Math.abs((float) rnd.nextGaussian()) * 0.1F);
@@ -100,6 +106,7 @@ final class GalaxyDraw {
                         // 棒の両端から伸びる2本の腕
                         r = 0.32F + (float) Math.pow(rnd.nextFloat(), 0.85) * 0.68F;
                         int arm = i % 2;
+                        region = arm;
                         a = base + Mth.PI * arm + (r - 0.32F) * twist + (float) rnd.nextGaussian() * 0.26F * (1.1F - r * 0.6F);
                         y = (float) rnd.nextGaussian() * 0.025F;
                         rgb = rnd.nextFloat() < 0.06F ? HII : FxDraw.lerpRgb(coreRgb, armRgb, Math.min(1, r * 1.6F));
@@ -110,7 +117,7 @@ final class GalaxyDraw {
                         rgb = FxDraw.lerpRgb(0xFFD8B0, 0xFFFFFF, rnd.nextFloat() * 0.5F);
                     }
                 }
-                case io.github.genichimaruo.singulo.genesis.GalaxyTraits.ELLIPTICAL -> {
+                case GalaxyTraits.ELLIPTICAL -> {
                     // 腕のない、ふくらんだ古い星の集まり（中心ほど密。厚みもある）
                     float x = (float) rnd.nextGaussian() * 0.3F, z = (float) rnd.nextGaussian() * 0.3F;
                     r = Math.min(1.05F, Mth.sqrt(x * x + z * z));
@@ -121,7 +128,7 @@ final class GalaxyDraw {
                         rgb = FxDraw.lerpRgb(rgb, armRgb, rnd.nextFloat() * 0.6F);
                     }
                 }
-                case io.github.genichimaruo.singulo.genesis.GalaxyTraits.RING -> {
+                case GalaxyTraits.RING -> {
                     if (roll < 0.18F) {
                         // 小さな核
                         r = Math.min(0.2F, Math.abs((float) rnd.nextGaussian()) * 0.07F);
@@ -142,17 +149,19 @@ final class GalaxyDraw {
                         rgb = FxDraw.lerpRgb(0xFFD8B0, armRgb, rnd.nextFloat() * 0.5F);
                     }
                 }
-                case io.github.genichimaruo.singulo.genesis.GalaxyTraits.IRREGULAR -> {
+                case GalaxyTraits.IRREGULAR -> {
                     float x, z;
-                    if (roll < 0.78F) {
-                        // 星の生まれる塊（若い青白い星と赤い雲）
-                        float[] c = clumps[i % clumps.length];
-                        x = c[0] + (float) rnd.nextGaussian() * c[2];
-                        z = c[1] + (float) rnd.nextGaussian() * c[2];
-                        rgb = rnd.nextFloat() < 0.12F ? HII : FxDraw.lerpRgb(armRgb, 0xFFFFFF, rnd.nextFloat() * 0.5F);
+                    if (roll < 0.74F) {
+                        // 星の生まれる塊と、塊をつなぐ流れ（若い青白い星と赤い雲）
+                        region = roll < 0.4F ? i % clumps.length : -1;
+                        float[] c = region >= 0 ? clumps[region] : bridges[rnd.nextInt(bridges.length)];
+                        x = c[0] + (float) rnd.nextGaussian() * c[2] * 0.8F;
+                        z = c[1] + (float) rnd.nextGaussian() * c[2] * 0.8F;
+                        rgb = rnd.nextFloat() < 0.08F ? HII : FxDraw.lerpRgb(armRgb, 0xFFFFFF, rnd.nextFloat() * 0.5F);
                     } else {
-                        x = (rnd.nextFloat() - 0.5F) * 1.6F;
-                        z = (rnd.nextFloat() - 0.5F) * 1.6F;
+                        // 全体を包む、淡い円盤の古い星
+                        x = (float) rnd.nextGaussian() * 0.4F;
+                        z = (float) rnd.nextGaussian() * 0.4F;
                         rgb = FxDraw.lerpRgb(0xFFD8B0, 0xFFFFFF, rnd.nextFloat() * 0.5F);
                     }
                     r = Math.min(1.05F, Mth.sqrt(x * x + z * z));
@@ -170,6 +179,7 @@ final class GalaxyDraw {
                         // 渦の腕（外へ行くほど腕の色に、ところどころ星の生まれる赤い雲）
                         r = 0.08F + (float) Math.pow(rnd.nextFloat(), 0.85) * 0.92F;
                         int arm = i % arms;
+                        region = arm;
                         a = base + Mth.TWO_PI * arm / arms + r * twist + (float) rnd.nextGaussian() * 0.32F * (1.1F - r * 0.6F);
                         y = (float) rnd.nextGaussian() * 0.025F;
                         rgb = rnd.nextFloat() < 0.06F ? HII : FxDraw.lerpRgb(coreRgb, armRgb, Math.min(1, r * 1.6F));
@@ -189,138 +199,103 @@ final class GalaxyDraw {
             if (rnd.nextFloat() < 0.04F) {
                 size *= 2.4F;                                            // ひときわ明るい星
             }
-            stars[i] = new Star(r, a, y, size, rgb, 0.05F + rnd.nextFloat() * 0.12F, rnd.nextFloat() * Mth.TWO_PI);
+            stars[i] = new Star(r, a, y, size, GalaxyCloud.saturate(rgb, key.saturation()),
+                    0.05F + rnd.nextFloat() * 0.12F, rnd.nextFloat() * Mth.TWO_PI);
+            // 不規則銀河は星団の中心が核の近くにも外縁にもある。特異点の影の外まで候補を広げる。
+            boolean candidate = form == GalaxyTraits.IRREGULAR ? r >= 0.2F : r >= 0.35F && r <= 0.9F;
+            if (region >= 0 && candidate && anchors[region] == null) anchors[region] = stars[i];
         }
-        return new Shape(stars, coreRgb, armRgb, 10 + rnd.nextFloat() * 50);
+        float tilt = 10 + rnd.nextFloat() * 50;
+        // i % arms で配置した順に2/4/8個飛ばすと同じ腕だけが消える。生成後に一度だけ順を混ぜ、
+        // 遠くではその先頭部分を描く。近づいても既に見えている星の位置は変わらない。
+        for (int i = stars.length - 1; i > 0; i--) {
+            int j = rnd.nextInt(i + 1);
+            Star swap = stars[i];
+            stars[i] = stars[j];
+            stars[j] = swap;
+        }
+        int first = 0;
+        for (Star anchor : anchors) {
+            if (anchor == null) continue;
+            int index = first;
+            while (stars[index] != anchor) index++;
+            stars[index] = stars[first];
+            stars[first++] = anchor;
+        }
+        GalaxyCloud cloud = new GalaxyCloud(seed, traits, arms, twist, base, clumps, bridges, armRgb, coreRgb,
+                key.mosaic(), key.saturation());
+        return new Shape(stars, GalaxyCloud.saturate(coreRgb, key.saturation()), GalaxyCloud.saturate(armRgb, key.saturation()),
+                tilt, cloud, key.mosaic(), GalaxyTraits.singularity(traits), form, key.saturation());
     }
 
     /**
-     * 銀河を描く。円盤は今の PoseStack の原点が中心で、tilt で傾ける（星の位置だけを回し、星の形はカメラに向ける）。
-     * right・up はカメラの右と上（今の PoseStack の座標で、長さ1）。heat は生まれたての熱さ（1で星がみな白く大きい）。
+     * 不規則な銀河の、星の生まれる塊（中心からの位置と広がり）。間隔も距離もふぞろいにしながら中心のまわりを巡らせ、
+     * 片側に寄ったり、ばらばらの点に見えたりしないようにする。特異点があれば、その光に埋もれない所まで離す。
      */
-    static void draw(PoseStack.Pose last, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt, long seed, int traits,
-                     float radius, float spin, float brightness, float time, float heat, boolean additive) {
-        draw(last, vc, right, up, tilt, seed, traits, radius, spin, brightness, time, heat, additive, 1);
+    private static float[][] clumps(Random rnd, float base, boolean singularity) {
+        float[][] clumps = new float[6][];
+        for (int c = 0; c < clumps.length; c++) {
+            float r = (singularity ? 0.58F : 0.34F) + rnd.nextFloat() * (singularity ? 0.27F : 0.48F);
+            float a = base + Mth.TWO_PI * (c + rnd.nextFloat() * 0.8F) / clumps.length;
+            clumps[c] = new float[] {Mth.cos(a) * r, Mth.sin(a) * r, 0.085F + rnd.nextFloat() * 0.075F};
+        }
+        return clumps;
     }
 
-    /**
-     * stride ごとに1つの星だけを描く（遠くから見る投影台の像。1なら全部）。間引いたぶん、星を少し大きくして明るさを保つ。
-     */
-    static void draw(PoseStack.Pose last, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt, long seed, int traits,
-                     float radius, float spin, float brightness, float time, float heat, boolean additive, int stride) {
-        if (brightness <= 0.003F || radius <= 0.001F) {
-            return;
+    /** 隣り合う塊をつなぐ、ガスと星の流れ（最後と最初の間は空けて、輪ではなく崩れた渦にする）。 */
+    private static float[][] bridges(float[][] clumps) {
+        int steps = 6;
+        float[][] bridges = new float[Math.max(0, clumps.length - 1) * steps][];
+        for (int i = 0; i < bridges.length; i++) {
+            float[] from = clumps[i / steps], to = clumps[i / steps + 1];
+            float k = (i % steps + 0.5F) / steps;
+            float start = (float) Math.atan2(from[1], from[0]);
+            float turn = Mth.positiveModulo((float) Math.atan2(to[1], to[0]) - start, Mth.TWO_PI);
+            float a = start + turn * k;
+            float r = Mth.lerp(k, Mth.sqrt(from[0] * from[0] + from[1] * from[1]), Mth.sqrt(to[0] * to[0] + to[1] * to[1]));
+            bridges[i] = new float[] {Mth.cos(a) * r, Mth.sin(a) * r, 0.07F};
         }
+        return bridges;
+    }
+
+    /** 長く稼働したワールドでも回転・瞬きを小数tickまで補間する。 */
+    static float rotation(long ticks, float partial, double rate) {
+        return (float) (((ticks + (double) partial) * rate) % Math.TAU);
+    }
+
+    /** 創世炉の窓とエンディングでは、同じ立体を斜め上から見る。 */
+    static void preview(GuiGraphicsExtractor g, float cx, float cy, float radius, float time, long seed, int traits, float brightness) {
+        if (radius < 0.1F || brightness <= 0) return;
         Shape shape = shape(seed, traits);
-        Vector3f p = new Vector3f();
-        int step = Math.max(1, stride);
-        float starScale = radius * (1 + heat * 1.5F) * (1 + (step - 1) * 0.3F);
-        Star[] stars = shape.stars();
-        for (int i = 0; i < stars.length; i += step) {
-            Star s = stars[i];
-            // 差動回転: 内側ほど速く回る
-            float a = s.angle() + spin * (1.6F - s.r());
-            float rr = s.r() * radius;
-            p.set(Mth.cos(a) * rr, s.y() * radius, Mth.sin(a) * rr);
-            tilt.transform(p);
-            float tw = 0.7F + 0.3F * Mth.sin(time * s.twinkle() + s.phase());
-            float b = brightness * tw;
-            int rgb = heat > 0 ? FxDraw.lerpRgb(s.rgb(), 0xFFFFFF, heat) : s.rgb();
-            diamond(vc, last, p, right, up, s.size() * starScale, rgb, b, additive);
-        }
+        // 光芒は円盤の外へ伸びるので、描く範囲は余裕を持たせる
+        g.submitGuiElementRenderState(new GuiMeshState(g, cx, cy, radius * 2.6F, (pose, vc) -> render(pose, vc, new Vector3f(1, 0, 0),
+                new Vector3f(0, 1, 0), new Quaternionf().rotationX(-0.68F), shape, radius,
+                time * 0.004F, brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI)));
     }
 
-    /** 中心のふくらみと、円盤のかすかな光（星の下に敷く）。 */
-    static void glow(PoseStack pose, VertexConsumer vc, Quaternionf camera, Quaternionf tilt, long seed, int traits, float radius,
-                     float brightness, float heat, boolean additive) {
-        if (brightness <= 0.003F || radius <= 0.001F) {
-            return;
-        }
-        Shape shape = shape(seed, traits);
-        int core = FxDraw.lerpRgb(shape.coreRgb(), 0xFFFFFF, heat);
-        softGlow(pose, vc, camera, radius * 0.75F, core, brightness * 0.55F, additive);
-        softGlow(pose, vc, camera, radius * 0.28F, 0xFFFFFF, brightness * 0.8F, additive);
-        pose.pushPose();
-        pose.mulPose(tilt);
-        int arm = FxDraw.lerpRgb(shape.armRgb(), 0xFFFFFF, heat);
-        softRing(pose.last(), vc, radius * 0.05F, radius * 1.05F, arm, brightness * 0.16F, 0, additive);
-        pose.popPose();
+    /** 設定の明るさ。 */
+    private static double strength() {
+        return ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
     }
 
-    /** カメラの方を向いた丸い光（中心が明るく、縁で消える）。 */
-    static void softGlow(PoseStack pose, VertexConsumer vc, Quaternionf camera, float size, int rgb, float k, boolean additive) {
-        if (!additive) {
-            FxDraw.billboard(pose, vc, camera, size, rgb, (int) (255 * Mth.clamp(k, 0, 1)));
-            return;
-        }
-        pose.pushPose();
-        pose.mulPose(camera);
-        PoseStack.Pose last = pose.last();
-        float r = size * 0.6F;
-        int seg = 20;
-        float[][] bands = {{0F, 0.32F, 1F, 0.55F}, {0.32F, 1F, 0.55F, 0F}};
-        for (float[] b : bands) {
-            int ci = scale(rgb, k * b[2]);
-            int co = scale(rgb, k * b[3]);
-            for (int i = 0; i < seg; i++) {
-                float a0 = Mth.TWO_PI * i / seg;
-                float a1 = Mth.TWO_PI * (i + 1) / seg;
-                float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-                vertex(vc, last, c0 * r * b[0], s0 * r * b[0], 0, ci, 255);
-                vertex(vc, last, c0 * r * b[1], s0 * r * b[1], 0, co, 255);
-                vertex(vc, last, c1 * r * b[1], s1 * r * b[1], 0, co, 255);
-                vertex(vc, last, c1 * r * b[0], s1 * r * b[0], 0, ci, 255);
-            }
-        }
-        pose.popPose();
+    static void render(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+                       Shape shape, float radius, float spin, float brightness, float time, float heat,
+                       int stride, float birth, GalaxyView.Target target) {
+        if (radius < 0.0001F || brightness <= 0.003F || birth <= 0) return;
+        double density = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_STAR_DENSITY.get() : 1;
+        var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);
+        view.draw(time, heat, stride, birth, (float) density);
     }
 
-    /** XZ 平面の輪（両面）。内側の明るさ kIn から外側の kOut へ。 */
-    static void softRing(PoseStack.Pose last, VertexConsumer vc, float inner, float outer, int rgb, float kIn, float kOut,
-                         boolean additive) {
-        if (!additive) {
-            FxDraw.ring(last, vc, inner, outer, rgb, (int) (255 * Mth.clamp(kIn, 0, 1)), (int) (255 * Mth.clamp(kOut, 0, 1)));
-            return;
-        }
-        int ci = scale(rgb, kIn);
-        int co = scale(rgb, kOut);
-        int seg = 40;
-        for (int i = 0; i < seg; i++) {
-            float a0 = Mth.TWO_PI * i / seg;
-            float a1 = Mth.TWO_PI * (i + 1) / seg;
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vertex(vc, last, c0 * inner, 0, s0 * inner, ci, 255);
-            vertex(vc, last, c0 * outer, 0, s0 * outer, co, 255);
-            vertex(vc, last, c1 * outer, 0, s1 * outer, co, 255);
-            vertex(vc, last, c1 * inner, 0, s1 * inner, ci, 255);
-            vertex(vc, last, c1 * inner, 0, s1 * inner, ci, 255);
-            vertex(vc, last, c1 * outer, 0, s1 * outer, co, 255);
-            vertex(vc, last, c0 * outer, 0, s0 * outer, co, 255);
-            vertex(vc, last, c0 * inner, 0, s0 * inner, ci, 255);
-        }
+    /** 展示の銀河の後ろに敷く淡い夜空（vc は {@link FxDraw#lateGlow}）。 */
+    static void backdrop(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+                         Shape shape, float radius, float strength) {
+        new GalaxyView(pose, vc, right, up, tilt, shape, radius, 0, 1, GalaxyView.Target.WORLD).backdrop(strength);
     }
 
-    /** 加算で描くので、透明度は色の明るさにする。 */
-    static int scale(int rgb, float k) {
-        k = Mth.clamp(k, 0, 1);
-        return ((int) (((rgb >> 16) & 0xFF) * k) << 16) | ((int) (((rgb >> 8) & 0xFF) * k) << 8) | (int) ((rgb & 0xFF) * k);
-    }
-
-    /** カメラの方を向いた菱形の星。 */
-    static void diamond(VertexConsumer vc, PoseStack.Pose last, Vector3f c, Vector3f right, Vector3f up, float size, int rgb,
-                        float brightness, boolean additive) {
-        int col = additive ? scale(rgb, brightness) : rgb;
-        int alpha = additive ? 255 : (int) (255 * Mth.clamp(brightness, 0, 1));
-        float rx = right.x * size, ry = right.y * size, rz = right.z * size;
-        float ux = up.x * size, uy = up.y * size, uz = up.z * size;
-        vertex(vc, last, c.x - rx, c.y - ry, c.z - rz, col, alpha);
-        vertex(vc, last, c.x - ux, c.y - uy, c.z - uz, col, alpha);
-        vertex(vc, last, c.x + rx, c.y + ry, c.z + rz, col, alpha);
-        vertex(vc, last, c.x + ux, c.y + uy, c.z + uz, col, alpha);
-    }
-
-    private static void vertex(VertexConsumer vc, PoseStack.Pose last, float x, float y, float z, int rgb, int alpha) {
-        vc.addVertex(last, x, y, z).setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha).setUv(0, 0)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FxDraw.FULL_BRIGHT).setNormal(last, 0, 0, 1);
+    /** 展示の銀河に重ねる足し合わせの光（vc は {@link JetForgeRenderTypes#GLOW}）。 */
+    static void glow(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+                     Shape shape, float radius, float spin, float brightness, int stride) {
+        new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), GalaxyView.Target.GLOW).glow(stride);
     }
 }

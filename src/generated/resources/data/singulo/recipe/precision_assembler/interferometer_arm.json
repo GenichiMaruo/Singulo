@@ -1,0 +1,32 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:optical_lattice_substrate",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    "   A ",
+    "  A  ",
+    " BCB ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:interferometer_arm",
+    "count": 1
+  }
+}

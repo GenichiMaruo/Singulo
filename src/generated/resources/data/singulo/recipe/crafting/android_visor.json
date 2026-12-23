@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "PPP"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "G": "#c:dusts/glowstone",
+    "P": "#c:glass_panes/colorless"
+  },
+  "result": {
+    "id": "singulo:android_visor",
+    "count": 1
+  }
+}

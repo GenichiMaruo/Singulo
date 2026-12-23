@@ -71,7 +71,7 @@ public final class MedicGameTests {
     @GameTest(template = "empty")
     public static void medicComesFromRaidsAndIsListed(GameTestHelper h) {
         h.assertTrue(AndroidKind.MEDIC.origin == AndroidKind.Origin.RAID && !AndroidKind.MEDIC.ruinPrinted, "支援型が防衛戦の型でない");
-        h.assertTrue(AndroidKind.MEDIC.ordinal() == AndroidKind.values().length - 1, "支援型が最後に足されていない（既存の型の並びを変えない）");
+        h.assertTrue(AndroidKind.MEDIC.ordinal() == 9, "支援型の位置が変わった（既存の型の並びを変えない）");
         for (AndroidKind[] list : new AndroidKind[][]{AndroidKind.ruinKinds(), AndroidKind.prototypes(), AndroidKind.hiddenKinds()}) {
             h.assertFalse(Set.of(list).contains(AndroidKind.MEDIC), "支援型がほかの入手先の型に入っている");
         }

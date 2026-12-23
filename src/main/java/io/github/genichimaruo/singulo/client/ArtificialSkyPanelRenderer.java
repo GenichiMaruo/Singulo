@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
 import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock.Sky;
 import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity;
+import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity;
 import java.util.EnumMap;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -32,6 +34,9 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
     private static final int[] MID = {0, 1, 4, 8, 12, 15, 16};
     private static final int[] FAR = {0, 1, 8, 15, 16};
     private static final int[] DISTANT = {0, 1, 15, 16};
+    /** 遠くでは、枠を残さない側の 1 と 15 の分割も省く。添字は 1 = 先頭側、2 = 末尾側を省いたもの。 */
+    private static final int[][] FAR_MERGED = {FAR, {0, 8, 15, 16}, {0, 1, 8, 16}, {0, 8, 16}};
+    private static final int[][] DISTANT_MERGED = {DISTANT, {0, 15, 16}, {0, 1, 16}, {0, 16}};
 
     private enum Edge {
         FRAME, FLAT, CORNER;
@@ -52,6 +57,26 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
             };
         }
 
+        /** 左・右・上・下の辺を2ビットずつ、続けて左上・右上・左下・右下の欠けを1ビットずつ。 */
+        static int shape(RayleighPanelBlockEntity be) {
+            Level level = be.getLevel();
+            BlockPos pos = be.getBlockPos();
+            BlockState state = be.getBlockState();
+            Surface face = SURFACES[state.getValue(ArtificialSkyPanelBlock.FACING).ordinal()];
+            Edge left = face.edge(level, pos, state, face.u.getOpposite()), right = face.edge(level, pos, state, face.u);
+            Edge top = face.edge(level, pos, state, face.v.getOpposite()), bottom = face.edge(level, pos, state, face.v);
+            return left.ordinal() | right.ordinal() << 2 | top.ordinal() << 4 | bottom.ordinal() << 6
+                    | (face.cut(level, pos, state, left, -1, top, -1) ? 1 << 8 : 0)
+                    | (face.cut(level, pos, state, right, 1, top, -1) ? 1 << 9 : 0)
+                    | (face.cut(level, pos, state, left, -1, bottom, 1) ? 1 << 10 : 0)
+                    | (face.cut(level, pos, state, right, 1, bottom, 1) ? 1 << 11 : 0);
+        }
+
+        /** 平らに並ぶ2辺の間で、斜めの1枚だけが欠けている。 */
+        private boolean cut(BlockGetter level, BlockPos pos, BlockState state, Edge a, int du, Edge b, int dv) {
+            return a == Edge.FLAT && b == Edge.FLAT && level.getBlockState(pos.relative(u, du).relative(v, dv)) != state;
+        }
+
         Edge edge(BlockGetter level, BlockPos pos, BlockState state, Direction side) {
             BlockPos corner = ArtificialSkyPanelBlock.cornerNeighbor(level, pos, normal, side);
             if (corner != null) {
@@ -61,6 +86,9 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
             return level.getBlockState(pos.relative(side)) == state ? Edge.FLAT : Edge.FRAME;
         }
     }
+
+    private static final Edge[] EDGES = Edge.values();
+    private static final ToIntFunction<RayleighPanelBlockEntity> SHAPE = Surface::shape;
 
     static void resetView() { VIEW.reset(); }
 
@@ -86,6 +114,11 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
         return distance < 2 ? NEAR : distance < 4 ? MID : distance < 8 ? FAR : DISTANT;
     }
 
+    private static int[] merge(int[] axis, boolean first, boolean last) {
+        int index = (first ? 1 : 0) | (last ? 2 : 0);
+        return axis == DISTANT ? DISTANT_MERGED[index] : axis == FAR ? FAR_MERGED[index] : axis;
+    }
+
     private static float coordinate(int pixel, Edge start, Edge end) {
         return pixel == 0 ? -start.extent() : pixel == 16 ? end.extent() : pixel / 16F - 0.5F;
     }
@@ -105,27 +138,27 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
         Identifier image = screen.image(level);
         if (image == null) image = textures.get(state.getValue(ArtificialSkyPanelBlock.SKY));
         VertexConsumer vc = buffers.getBuffer(RenderTypes.entitySolid(image));
-        draw(level, pos, state, face, eye, vc, pose.last());
+        draw(be.shape(SHAPE), face, eye, vc, pose.last());
     }
 
-    private static void draw(BlockGetter level, BlockPos pos, BlockState state, Surface face, Vec3 eye,
-                             VertexConsumer vc, PoseStack.Pose last) {
+    private static void draw(int shape, Surface face, Vec3 eye, VertexConsumer vc, PoseStack.Pose last) {
         int[] us = axis(along(eye, face.u)), vs = axis(along(eye, face.v));
-        Edge left = face.edge(level, pos, state, face.u.getOpposite()), right = face.edge(level, pos, state, face.u);
-        Edge top = face.edge(level, pos, state, face.v.getOpposite()), bottom = face.edge(level, pos, state, face.v);
+        Edge left = EDGES[shape & 3], right = EDGES[shape >> 2 & 3], top = EDGES[shape >> 4 & 3], bottom = EDGES[shape >> 6 & 3];
+        boolean topLeft = (shape & 1 << 8) != 0, topRight = (shape & 1 << 9) != 0;
+        boolean bottomLeft = (shape & 1 << 10) != 0, bottomRight = (shape & 1 << 11) != 0;
+        // 入り隅と、枠の1ドットが残る角では、隣と頂点をそろえるため省かない。
+        boolean flatU = top != Edge.CORNER && bottom != Edge.CORNER, flatV = left != Edge.CORNER && right != Edge.CORNER;
+        us = merge(us, flatU && left == Edge.FLAT && !topLeft && !bottomLeft, flatU && right == Edge.FLAT && !topRight && !bottomRight);
+        vs = merge(vs, flatV && top == Edge.FLAT && !topLeft && !topRight, flatV && bottom == Edge.FLAT && !bottomLeft && !bottomRight);
         int u0 = left == Edge.FRAME ? 1 : 0, u1 = us.length - (right == Edge.FRAME ? 2 : 1);
         int v0 = top == Edge.FRAME ? 1 : 0, v1 = vs.length - (bottom == Edge.FRAME ? 2 : 1);
         VIEW.begin(face.normal, face.u, face.v, eye);
         for (int u = u0; u < u1; u++) {
             float a0 = coordinate(us[u], left, right), a1 = coordinate(us[u + 1], left, right);
-            int side = u == 0 && left == Edge.FLAT ? -1 : u == us.length - 2 && right == Edge.FLAT ? 1 : 0;
             int from = v0, to = v1;
             // 同一平面のL字だけ、斜めに欠けている1ドットに枠を残す。
-            if (side != 0) {
-                BlockPos neighbor = pos.relative(face.u, side);
-                if (top == Edge.FLAT && level.getBlockState(neighbor.relative(face.v, -1)) != state) from++;
-                if (bottom == Edge.FLAT && level.getBlockState(neighbor.relative(face.v)) != state) to--;
-            }
+            if (u == 0 && topLeft || u == us.length - 2 && topRight) from++;
+            if (u == 0 && bottomLeft || u == us.length - 2 && bottomRight) to--;
             for (int v = from; v < to; v++) {
                 float b0 = coordinate(vs[v], top, bottom), b1 = coordinate(vs[v + 1], top, bottom);
                 VIEW.quad(vc, last, a0, a1, b0, b1);

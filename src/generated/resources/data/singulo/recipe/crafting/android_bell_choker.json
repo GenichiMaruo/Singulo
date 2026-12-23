@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LSL",
+    " N "
+  ],
+  "key": {
+    "L": "#c:leathers",
+    "S": "#c:strings",
+    "N": "#c:nuggets/gold"
+  },
+  "result": {
+    "id": "singulo:android_bell_choker",
+    "count": 1
+  }
+}

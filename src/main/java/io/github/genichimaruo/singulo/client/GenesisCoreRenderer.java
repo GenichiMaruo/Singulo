@@ -3,10 +3,10 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
@@ -133,12 +133,13 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         // 外の光の殻と、中で渦を巻く生まれかけの宇宙
         FxDraw.billboard(pose, vc, camera, 5.0F + 1.5F * p, tone, (int) (60 * calm));
         Quaternionf tilt = new Quaternionf().rotationX(0.35F).rotateY(time * 0.002F);
-        GalaxyDraw.glow(pose, vc, camera, tilt, seed, be.galaxyTraits(), 1.0F + 1.3F * p, 0.6F * calm, 0.5F - 0.4F * p, false);
         Vector3f right = camera.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
-        GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, be.galaxyTraits(), 1.0F + 1.3F * p, time * (raging ? 0.09F : 0.03F),
-                0.55F + 0.45F * p * calm, time, 0.5F - 0.4F * p, false);
-        FxDraw.billboard(pose, vc, camera, 0.8F, 0xFFFFFF, 220);
+        GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+                1.0F + 1.3F * p, time * (raging ? 0.09F : 0.03F), 0.55F + 0.45F * p * calm, time, 0.5F - 0.4F * p, 1, 1, GalaxyView.Target.WORLD);
+        if (!GalaxyTraits.singularity(be.galaxyTraits())) {
+            FxDraw.billboard(pose, vc, camera, 0.8F, 0xFFFFFF, 220);
+        }
         FxDraw.gyroRings(pose, vc, 2.7F, 0.05F, time * (raging ? 4 : 1), tone, (int) (120 * calm));
         // ひび: 不安定なほど多く、長く、赤く
         int cracks = (int) (ins * 9) + (raging ? 3 : 0);
@@ -186,9 +187,8 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
             pose.pushPose();
             pose.translate(0, Y, 0);
             Quaternionf tilt = new Quaternionf().rotationX(0.35F);
-            GalaxyDraw.glow(pose, vc, camera, tilt, protoSeed, be.galaxyTraits(), 2.3F * shrink, 0.8F, k, false);
-            GalaxyDraw.draw(pose.last(), vc, right, up, tilt, protoSeed, be.galaxyTraits(), 2.3F * shrink, time * 0.03F + k * k * k * 30, 1F,
-                    time, k, false);
+            GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(protoSeed, be.galaxyTraits()),
+                    2.3F * shrink, time * 0.03F + k * k * k * 30, 1F, time, k, 1, 1, GalaxyView.Target.WORLD);
             FxDraw.billboard(pose, vc, camera, 1.0F + 2.0F * k, 0xFFFFFF, 255);
             for (int i = 0; i < 28; i++) {
                 float f = (time * 0.025F + i * 0.618F) % 1F;
@@ -243,8 +243,8 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         float finalRadius = radius;
         float finalBright = bright;
         at(pose, Y + finalRise, () -> {
-            GalaxyDraw.glow(pose, vc, camera, tilt, seed, be.galaxyTraits(), finalRadius, finalBright, heat, false);
-            GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, be.galaxyTraits(), finalRadius, spin, finalBright, time, heat, false);
+            GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+                    finalRadius, spin, finalBright, time, heat, 1, 1, GalaxyView.Target.WORLD);
         });
         if (b < span) {
             lens(lens, 1 + radius * 0.4F, 0.4F * (1 - g));
@@ -252,7 +252,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         // 空へ送り出したあと、核の上に小さな銀河が灯る
         if (t > 480) {
             float k = Mth.clamp((t - 480) / 120F, 0, 1);
-            smallGalaxy(be, pose, vc, camera, right, up, time, k);
+            smallGalaxy(be, pose, FxDraw.lateGlow(buffers), right, up, time, k);
         }
         beams(pose, vc, camera, time, PALE, (int) (200 * Math.max(0, 1 - b / 80F)), 0.1F, 0);
     }
@@ -262,7 +262,7 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
         Vector3f right = camera.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
         boolean working = be.formed() && be.feeding() && be.intake() > 1e5 && !be.template().isEmpty();
-        smallGalaxy(be, pose, vc, camera, right, up, time, 1);
+        smallGalaxy(be, pose, FxDraw.lateGlow(buffers), right, up, time, 1);
         beams(pose, vc, camera, time, GOLD, working ? 170 : 35, working ? 0.07F : 0.03F, working ? 0.04F : 0);
         ItemStack template = be.template();
         if (template.isEmpty()) {
@@ -301,14 +301,14 @@ public class GenesisCoreRenderer extends SnapshotBlockRenderer<GenesisCoreBlockE
     // ------------------------------------------------------------------ 部品
 
     /** 完成した宇宙: 核の上で回る小さな銀河（k は現れ具合）。 */
-    private static void smallGalaxy(GenesisCoreBlockEntity be, PoseStack pose, VertexConsumer vc, Quaternionf camera, Vector3f right,
+    private static void smallGalaxy(GenesisCoreBlockEntity be, PoseStack pose, VertexConsumer vc, Vector3f right,
                                     Vector3f up, float time, float k) {
         long seed = be.galaxySeed();
         Quaternionf tilt = new Quaternionf().rotationX(0.3F);
         float radius = 2.4F * (0.6F + 0.4F * k);
         at(pose, Y, () -> {
-            GalaxyDraw.glow(pose, vc, camera, tilt, seed, be.galaxyTraits(), radius, 0.8F * k, 0, false);
-            GalaxyDraw.draw(pose.last(), vc, right, up, tilt, seed, be.galaxyTraits(), radius, time * 0.004F, 0.95F * k, time, 0, false);
+            GalaxyDraw.render(pose.last(), vc, right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
+                    radius, time * 0.004F, 0.95F * k, time, 0, 1, 1, GalaxyView.Target.WORLD);
         });
         lens(be.lens(), 1.2F, 0.18F * k);
     }

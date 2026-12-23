@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.genesis;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
@@ -51,8 +52,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 旧文明は「すべての質量をエネルギーに」変えようとして滅んだ。創世炉は逆に、エネルギーから宇宙（質量）を生む。
  * <ol>
  *   <li><b>揺籃</b>: 形ができたら、原初の種を核に使う</li>
- *   <li><b>種火</b>: genesisSeedEnergy（既定 1.5 TFE）を注ぐ。1 tick に受け取るのは genesisMaxInput（既定 1 GFE）まで</li>
- *   <li><b>安定化</b>: 維持の電力（genesisUpkeep、既定 100 MFE/t）を受けながら {@value #STABILIZE_TICKS} tick 進める。
+ *   <li><b>種火</b>: genesisSeedEnergy（既定 2.25 TFE）を注ぐ。1 tick に受け取るのは genesisMaxInput（既定 1.5 GFE）まで</li>
+ *   <li><b>安定化</b>: 定格（genesisUpkeep、既定 150 MFE/t）なら {@value #STABILIZE_TICKS} tick。電力が不足すると供給率の1.5乗で進む。
  *       ときどき暴走の兆し（警報）が来る。そのあいだは<b>投入を止める</b>（素手で核を使って開く画面のスイッチか、核に赤石信号を入れる）と収まり、
  *       止めないと不安定度が跳ね上がる。不安定度が 100% になると崩落し、進みが戻る。重力の漏れ・記録の残響・引力の波も起きる。
  *       シールドの中なら暴走と事件が弱まり、Tシリンダーの加速の場の中なら速く進む</li>
@@ -102,7 +103,13 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     private long buffer;
     private long receivedThisTick;
     private long receivedTick = -1;
-    /** 直近の受電の速さ（FE/t、ならした値）。 */
+    /** 核の前回処理から今回までの受電量。送電側の tick が核の前でも後でも一度だけ数える。 */
+    private long receivedSinceTick;
+    private long stabilizationInput = -1;
+    /** 直近の維持費の実支払い。受電量とは別に蓄えから使った分も含む。 */
+    private long stabilizationPaid = -1;
+    private double stabilizationSpeed;
+    /** 直近の消費の速さ（FE/t、ならした値）。 */
     private double intake;
     /** 種火に注いだ電力（FE）。 */
     private double charge;
@@ -140,15 +147,15 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     // ------------------------------------------------------------------ 設定
 
     public static long seedEnergy() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_SEED_ENERGY.get() : 1_500_000_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_SEED_ENERGY.get() : 2_250_000_000_000L;
     }
 
     public static long maxInput() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_MAX_INPUT.get() : 1_000_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_MAX_INPUT.get() : 1_500_000_000L;
     }
 
     public static long upkeep() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_UPKEEP.get() : 100_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_UPKEEP.get() : 150_000_000L;
     }
 
     static boolean endingScreen() {
@@ -173,11 +180,15 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         MachineReport.State state = switch (phase) {
             case UNFORMED -> MachineReport.State.BROKEN;
             case CRADLE -> MachineReport.State.IDLE;
-            case STABILIZING -> surgeTicks() > 0 ? MachineReport.State.WARN : MachineReport.State.RUN;
+            case STABILIZING -> surgeTicks() > 0 ? MachineReport.State.WARN
+                    : !feeding ? MachineReport.State.IDLE : stabilizationOutage() ? MachineReport.State.NO_POWER : MachineReport.State.RUN;
             default -> MachineReport.State.RUN;
         };
-        return new MachineReport(state, Component.translatable("gui.singulo.genesis.phase." + phase), List.of(), 0, 0, buffer,
-                energy.capacity(), formed ? (int) Math.min(Integer.MAX_VALUE, Math.round(intake)) : 0, 0, ItemStack.EMPTY, 0, List.of(), 0);
+        Component issue = phase == STABILIZING ? stabilizationIssue() : null;
+        long consumed = phase == STABILIZING ? Math.max(0, stabilizationPaid) : Math.round(intake);
+        return new MachineReport(state, Component.translatable("gui.singulo.genesis.phase." + phase),
+                issue == null ? List.of() : List.of(issue), 0, 0, buffer,
+                energy.capacity(), formed ? (int) Math.min(Integer.MAX_VALUE, consumed) : 0, 0, ItemStack.EMPTY, 0, List.of(), 0);
     }
 
     public boolean formed() {
@@ -232,6 +243,53 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
 
     public double intake() {
         return intake;
+    }
+
+    /** 直近の安定化 tick で実際に受け取った FE（初回計測前は -1）。 */
+    public long stabilizationInput() {
+        return stabilizationInput;
+    }
+
+    public long stabilizationPaid() {
+        return stabilizationPaid;
+    }
+
+    public boolean upkeepShortfall() {
+        return feeding && stabilizationPaid >= 0 && stabilizationPaid < upkeep();
+    }
+
+    public boolean stabilizationOutage() {
+        return upkeepShortfall() && stabilizationPaid == 0;
+    }
+
+    /** 時間加速まで反映した安定化速度。投入停止中は蓄えがあっても進まない。 */
+    public double stabilizationSpeed() {
+        return feeding ? stabilizationSpeed : 0;
+    }
+
+    public double stabilizationSupply() {
+        long need = upkeep();
+        return need == 0 ? 1 : Math.max(0, stabilizationPaid) / (double) need;
+    }
+
+    /** 時間の場の倍率は電力そのものの変換効率には含めない。 */
+    public double stabilizationEfficiency() {
+        double ratio = stabilizationSupply();
+        return !feeding || ratio == 0 ? 0 : PowerCurve.speed(ratio, 1.5) / ratio;
+    }
+
+    public Component stabilizationRate() {
+        return Component.translatable("gui.singulo.curve.speed", PowerCurve.percent(stabilizationSpeed()));
+    }
+
+    @Nullable
+    public Component stabilizationIssue() {
+        if (!feeding) {
+            return Component.translatable(manualStop ? "gui.singulo.genesis.screen.feed_off" : "gui.singulo.genesis.screen.feed_redstone");
+        }
+        if (stabilizationOutage()) return Component.translatable("gui.singulo.status.no_power");
+        if (upkeepShortfall()) return stabilizationRate();
+        return stabilizationInput >= 0 && stabilizationInput < upkeep() ? Component.translatable("gui.singulo.genesis.screen.reserve") : null;
     }
 
     public float synthFraction() {
@@ -305,6 +363,10 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
             }
         }
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
+        stabilizationInput = formed && stage == STABILIZING ? receivedSinceTick : -1;
+        receivedSinceTick = 0;
+        stabilizationPaid = -1;
+        stabilizationSpeed = 0;
         double movedThisTick = 0;
         switch (stage) {
             case KINDLING -> movedThisTick = tickKindling(level);
@@ -366,7 +428,9 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         long need = upkeep();
         long used = Math.min(buffer, need);
         buffer -= used;
-        boolean powered = used >= need;
+        stabilizationPaid = used;
+        double ratio = stabilizationSupply();
+        double speed = PowerCurve.speed(ratio, 1.5);
         // 暴走の兆し
         if (surgeTicks > 0) {
             surgeTicks--;
@@ -381,7 +445,9 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
                 markSync();
             }
         } else {
-            instability += feeding ? 0.008F : -0.05F;
+            // 通常時の進捗1単位当たり、不足率に比例して最大0.008を上乗せ。
+            // 定格と完全停電、投入停止、警報中の増減は従来どおり。
+            instability += feeding ? 0.008F * (1 + (1 - ratio) * speed) : -0.05F;
             if (--nextSurge <= 0) {
                 surgeTicks = SURGE_WARN + SURGE_ACTIVE;
                 nextSurge = 600 + level.getRandom().nextInt(300);
@@ -395,9 +461,16 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
             collapse(level);
             return used;
         }
-        // 進み（投入していて、維持の電力が足りているときだけ）
-        if (feeding && powered) {
-            progress += TimeFields.state(level, worldPosition.above(5)) > 0 ? 1.5 : 1.0;
+        if (feeding && speed > 0) {
+            stabilizationSpeed = speed * (TimeFields.state(level, worldPosition.above(5)) > 0 ? 1.5 : 1.0);
+            // 完了する tick だけ、加速込みで実際に使う時間分を切り上げ、余りを蓄えに戻す。
+            double remaining = STABILIZE_TICKS - progress;
+            if (remaining < stabilizationSpeed) {
+                stabilizationPaid = PowerCurve.finalCost(used, remaining / stabilizationSpeed);
+                buffer += used - stabilizationPaid;
+                used = stabilizationPaid;
+            }
+            progress += stabilizationSpeed;
         }
         if (--nextEvent <= 0) {
             nextEvent = (shield ? 900 : 600) + level.getRandom().nextInt(300);
@@ -640,6 +713,10 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         }
         if (stage >= CRADLE && stage <= STABILIZING) {
             int next = GalaxyTraits.apply(galaxyTraits, stack);
+            if (next < 0 && GalaxyTraits.isSingularityCore(stack)) {
+                tell(player, "gui.singulo.genesis.fresh_core");
+                return true;
+            }
             if (next >= 0) {
                 if (next == galaxyTraits) {
                     player.sendOverlayMessage(Component.translatable("gui.singulo.genesis.trait_same", GalaxyTraits.describe(galaxyTraits)));
@@ -649,6 +726,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
+                setChanged();
                 level.playSound(null, worldPosition.above(5), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.2F);
                 level.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + LENS_Y, worldPosition.getZ() + 0.5,
                         24, 0.6, 0.6, 0.6, 0.02);
@@ -765,7 +843,8 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     /** クライアント側の見込み（腕を振るかどうか）。 */
     public boolean wouldUseItem(ItemStack stack) {
         return !stack.isEmpty() && (stage == CRADLE && stack.is(primordialSeed()) || stage == COMPLETE
-                || stage >= CRADLE && stage <= STABILIZING && GalaxyTraits.apply(galaxyTraits, stack) >= 0);
+                || stage >= CRADLE && stage <= STABILIZING
+                && (GalaxyTraits.isSingularityCore(stack) || GalaxyTraits.apply(galaxyTraits, stack) >= 0));
     }
 
     /** 素手で使ったとき: 創世炉の画面を開く（段階・進み・不安定度・投入の切り替え・出来上がった物の受け取り）。 */
@@ -913,15 +992,15 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     private final class Energy extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<long[]> implements io.github.genichimaruo.singulo.energy.LongEnergyHandler {
         private long capacity(){long max=maxInput();return max>Long.MAX_VALUE/4?Long.MAX_VALUE:max*4;}
         private boolean accepting(){return formed&&feeding&&(stage==KINDLING||stage==STABILIZING||stage==COMPLETE);}
-        @Override protected long[] createSnapshot(){return new long[]{buffer,receivedThisTick,receivedTick};}
-        @Override protected void revertToSnapshot(long[] s){buffer=s[0];receivedThisTick=s[1];receivedTick=s[2];}
+        @Override protected long[] createSnapshot(){return new long[]{buffer,receivedThisTick,receivedTick,receivedSinceTick};}
+        @Override protected void revertToSnapshot(long[] s){buffer=s[0];receivedThisTick=s[1];receivedTick=s[2];receivedSinceTick=s[3];}
         @Override protected void onRootCommit(long[] s){setChanged();}
         @Override public long insertLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             if(amount<0)throw new IllegalArgumentException("Negative energy insertion");
             if(!accepting()||amount==0||level==null)return 0;updateSnapshots(tx);
             long now=level.getGameTime();if(now!=receivedTick){receivedTick=now;receivedThisTick=0;}
             long accepted=Math.max(0,Math.min(amount,Math.min(maxInput()-receivedThisTick,capacity()-buffer)));
-            buffer+=accepted;receivedThisTick+=accepted;return accepted;
+            buffer+=accepted;receivedThisTick+=accepted;receivedSinceTick+=accepted;return accepted;
         }
         @Override public long extractLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             if(amount<0)throw new IllegalArgumentException("Negative energy extraction");return 0;
@@ -1013,6 +1092,10 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         formed = tag.getBooleanOr("formed", false);
         buffer = tag.getLongOr("buffer", 0L);
         intake = tag.getDoubleOr("intake", 0.0D);
+        receivedSinceTick = 0;
+        stabilizationInput = tag.contains("stabilizationInput") ? tag.getLongOr("stabilizationInput", 0L) : -1;
+        stabilizationPaid = tag.contains("stabilizationPaid") ? tag.getLongOr("stabilizationPaid", 0L) : -1;
+        stabilizationSpeed = tag.getDoubleOr("stabilizationSpeed", 0.0D);
         charge = tag.getDoubleOr("charge", 0.0D);
         progress = tag.getDoubleOr("progress", 0.0D);
         instability = tag.getFloatOr("instability", 0.0F);
@@ -1035,7 +1118,14 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        // 瞬時値は画面への同期だけ。再読み込みで古い電力不足を表示しない。
+        if (stage == STABILIZING) {
+            tag.putLong("stabilizationInput", stabilizationInput);
+            tag.putLong("stabilizationPaid", stabilizationPaid);
+            tag.putDouble("stabilizationSpeed", stabilizationSpeed());
+        }
+        return tag;
     }
 
     @Nullable

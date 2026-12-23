@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
  *   <li>同じティア: 標準</li>
  *   <li>1段下: 速度×lowerTierSpeed、消費×lowerTierConsumption</li>
  *   <li>2段以上下: 使えない</li>
- *   <li>残量が減るほど必要電力が増え（×1.0〜×1.6）、要求電力の underpowerThreshold 未満なら消費×underpowerConsumption</li>
+ *   <li>残量が減るほど必要電力が増え（×1.0〜×1.6）、供給率が underpowerThreshold を下回るほど触媒の消耗が速くなる</li>
  * </ul>
  */
 public final class CatalystHelper {
@@ -105,11 +105,14 @@ public final class CatalystHelper {
         return 1.6;
     }
 
-    /** 実際に得た電力の割合から、不完全反応による消費倍率を返す。 */
+    /** 供給率がしきい値からその半分まで落ちる間、触媒消費を等倍から設定上限まで線形に増やす。 */
     public static double underpowerFactor(double suppliedFraction) {
         double threshold = ServerConfig.SPEC.isLoaded() ? ServerConfig.UNDERPOWER_THRESHOLD.get() : 0.8;
+        if (threshold <= 0 || suppliedFraction >= threshold) return 1;
         double factor = ServerConfig.SPEC.isLoaded() ? ServerConfig.UNDERPOWER_CONSUMPTION.get() : 1.5;
-        return suppliedFraction < threshold ? factor : 1;
+        double half = threshold * 0.5;
+        if (suppliedFraction <= half) return factor;
+        return 1 + (factor - 1) * (threshold - suppliedFraction) / half;
     }
 
     private static double lowerTierSpeed() {

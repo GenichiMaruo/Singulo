@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "D D",
+    "GIG"
+  ],
+  "key": {
+    "D": "#c:dyes/red",
+    "G": "#c:glass_panes/colorless",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "singulo:android_heart_glasses",
+    "count": 1
+  }
+}

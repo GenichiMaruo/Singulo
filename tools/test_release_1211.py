@@ -130,7 +130,7 @@ class PromotionTests(unittest.TestCase):
         self.machine = {'languages': ['ja_jp', 'en_us', 'zh_cn', 'zh_tw', 'ko_kr'], 'machine_captures': 250, 'jet_forge_inventory_slots': 700,
                         'headers_without_title_status_overlap': 80, 'generator_font_probes': 5, 'supply_port_inventory_slots': 350, 'supply_port_tooltips': 5}
         (self.gui / 'machine-pixels.json').write_text(json.dumps(self.machine))
-        for i in range(272):
+        for i in range(273):
             (self.gui / 'screenshots' / f'{i}.png').touch()
 
     def promote(self):

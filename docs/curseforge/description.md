@@ -2,7 +2,7 @@
 
 **From a thermocouple to a rotating black hole.**
 
-Singulo is a technology mod for Minecraft 1.21.1 (NeoForge) and 1.20.1 (Forge or NeoForge).
+Singulo is a technology mod for Minecraft 1.21.1 (NeoForge), 1.20.1 (Forge or NeoForge) and 26.1.2 (NeoForge).
 Build a factory, recover lost technology from guarded ruins and work your way up through cryogenics, quantum physics and time crystals.
 You ignite a black hole and draw power from its spin, and in the end you use that power to give birth to a universe.
 
@@ -57,6 +57,7 @@ A rogue black hole is left behind and slowly evaporates over several hours.
 - **Black hole bombs:** a short-lived black hole that pulls in everything nearby and eats blocks and fluids.
 - **Gravity slingshot:** dive past a black hole with an elytra to gain speed.
 - **Event horizon shields:** protect your base. A permit restricts building, breaking and taking items to the players you register.
+- **Black Hole Charge:** a placed charge that swallows a whole area, storage and machines included. Read the warning before you arm it.
 - **T-Cylinders:** speed up time for the machines inside their field.
 - **Wormholes:** generate, stabilize and place paired mouths that carry power, items and fluids across distances and dimensions.
 
@@ -70,10 +71,10 @@ Bring them home, decode and restore them to reach the next stage.
 | Observation Post | Observation logs and control units for superconductor and muon technology |
 | Research Building | Quantum data and cold atom traps |
 | Culture Facility | Culture data and time crystal seeds |
-| Underground Android Laboratory (1.21.1) | Tune the compass at the Research Building to find the main shaft. The Foundry Overseer guards precision actuators and android kits |
+| Underground Android Laboratory | Tune the compass at the Research Building to find the main shaft. The Foundry Overseer guards precision actuators and android kits |
 | Final Lab | Anomaly samples and the dormant singularity seed |
 | Sunken Reactor Sector | Exotic matter, jet condensate and H-Condensate from a dead second reactor |
-| Android Hangar (1.21.1) | Tune the compass in the Underground Android Laboratory's vault to find it. Nine Tails guards fusion circuits for android memory upgrades and, sometimes, a Portable Jammer |
+| Android Hangar | Tune the compass in the Underground Android Laboratory's vault to find it. Nine Tails guards fusion circuits for android memory upgrades and, sometimes, a Portable Jammer |
 
 The **Horizon Warden** guards the Final Lab.
 It sweeps the ground with crescents, fires a chest laser, grabs you with gravity and slams you down.
@@ -96,23 +97,41 @@ Decoded records add the story of the lost civilization to your handbook.
 
 Ruin fabricators print androids that fight with an arm blade, a light whip or a saber, each with its own moves, warnings and openings.
 They run on charge: when it runs out they head back to their fabricator, unfold a solar panel or sit down to recharge.
-Defeat a fabricator's entire wave for a chance to recover its compact crystal memory, then use the memory to print your own guard in an Android Assembly Station.
-Choose how it guards, give it a name, self-repair kits and an enchantable armor plate, recharge it on the go with a wireless charger,
+Defeat a fabricator's entire wave for a chance to recover its compact crystal memory, then use the memory to print your own android in an Android Assembly Station.
+There are eleven designs in all. Bosses, base defenses and well-hidden secrets hold the others: an axe fighter, a gunner with a railgun, a swordswoman, a lightning user, a medic and more. The rarest leads a joint finisher with three of your other androids.
+Choose how each one behaves, give it a name, self-repair kits and an enchantable armor plate, recharge it on the go with a wireless charger,
 and keep it out of (or let it through) places with android barrier and gate glass.
 
-On the 1.21.1 branch, guards can patrol a route and take crafting, processing and mining orders from an **Android Work Console**.
+Androids can patrol a route and take crafting, processing and mining orders from an **Android Work Console**.
 Record recipes and procedures, keep items in stock or trigger orders with redstone, and let them farm, tend animals and operate blocks.
 Upgrades add battery capacity, inventory space and fluid tanks; head, back/waist and hand decorations can be dyed.
-Write a guard's behaviour on a **Program Card** in a Python-like language, raise a memory's health, attack, speed or weapon on the **Android Memory Upgrade Bench**,
-and equip Mk2 and Mk3 wireless chargers and armor plates or a weapon module to make guards stronger in the field.
+Write an android's behaviour on a **Program Card** in a Python-like language, raise a memory's health, attack, speed or weapon on the **Android Memory Upgrade Bench**,
+and equip Mk2 and Mk3 wireless chargers and armor plates or a weapon module to make them stronger in the field.
+
+### Building and mining crews
+
+- **Blueprints:** record something you built with a Construction Scanner, then have androids level the ground and rebuild it elsewhere, with drones flying in the materials.
+- **Open-pit mining:** choose an area and a depth, and androids dig a terraced pit and bring the ore home.
+
+### Base defense
+
+Load a Lure Catalyst into a **Lure Beacon** to call a strike force from the ruins to your base. It never comes uninvited.
+Drop pods land about 100 blocks out, and a stronger wave arrives every minute until you retreat or the beacon falls.
+Hold the line with your androids, particle beam turrets, jammer towers and gravity well traps, and earn materials for better android gear.
+Enemies can carry off blocks near the beacon, but you get them back, contents included, by defeating the thief.
+
+### Cameras and artificial skies
+
+- Connect surveillance and panoramic cameras to monitors, split screens and portable displays, by cable or wirelessly. You decide who can watch and who can operate them.
+- Cover ceilings and walls with **artificial sky panels** to bring daylight, a night sky or a live panoramic view underground.
 
 ### The final goal: the Genesis Engine
 
 The old civilization tried to turn all mass into energy and perished. The Genesis Engine does the reverse.
 
 1. Build a **Genesis Core** ringed by eight frames and twelve pylons, and plant a **Primordial Seed** made from a chapter of the Vortex.
-2. Pour in **1.5 TFE** to kindle it, then hold **100 MFE/t** while a proto-universe stabilizes. Stop the feed when the surge alarm sounds, or the universe collapses and you lose progress.
-3. Watch it be born: light falls into a point, a flash, and a galaxy unfurls and **rises into the overworld night sky** for every player.
+2. Pour in **2.25 TFE** to kindle it, then hold **150 MFE/t** while a proto-universe stabilizes (1.5 TFE and 100 MFE/t before version 1.0.0). Stop the feed when the surge alarm sounds, or the universe collapses and you lose progress.
+3. Watch it be born: light falls into a point, a flash, and a galaxy unfurls and **rises into the overworld night sky** for every player. The materials you add decide its shape and color.
 
 Afterwards the engine performs **mass synthesis**: it turns power into items, from stone to nether stars. Rarer items cost orders of magnitude more power.
 
@@ -140,9 +159,10 @@ Choose the file for your Minecraft version. The suffix **F** means Forge and **N
 | **1.20.1** | **Forge 47.4.26** or later for 1.20.1 | **17** | [1.20.1F files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=1) · [1.20.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
 | **1.20.1** | **NeoForge 47.1.106** or later for 1.20.1 | **17** | [1.20.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=6) · [1.20.1 NeoForge source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
 | **1.21.1** | **NeoForge 21.1.256** or later for 1.21.1 | **21** | [1.21.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.21.1&gameVersionTypeId=6) · [1.21.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/main) |
+| **26.1.2** | **NeoForge 26.1.2.126** or later for 26.1.2 | **25** | [26.1.2N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=26.1.2&gameVersionTypeId=6) · [26.1.2 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/26.1.2) |
 
 You can also filter the CurseForge Files tab by Minecraft version and mod loader.
-JEI is optional and supported on both versions.
+JEI is optional.
 
 Multiplayer servers and clients both need the mod.
 Recipes and many values can be changed in the server config.

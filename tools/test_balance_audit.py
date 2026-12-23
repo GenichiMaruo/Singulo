@@ -1,12 +1,56 @@
 """Exact-arithmetic checks for the audit, without starting Minecraft or loading its ZIP."""
 import unittest
-from balance_audit import Model, Bill
+from balance_audit import Model, Bill, NATURAL, RAID_DROPS, reachable, upkeep_furnaces
 
 
 class BalanceArithmeticTests(unittest.TestCase):
     def model(self):
-        m=Model.__new__(Model);m.all=[];m.routes={}
+        m=Model.__new__(Model);m.all=[];m.routes={};m.meta={}
         return m
+
+    def test_observatory_uses_runtime_parts_and_reusable_blueprint(self):
+        m=self.model()
+        parts={'singulo:observatory_core':1, 'singulo:observatory_deck':20,
+               'singulo:interferometer_arm':4, 'singulo:telescope_mount':1,
+               'singulo:telescope_objective':1, 'singulo:telescope_tube':2}
+        m.add_structures({'observatory/5':parts})
+        bill=Bill(m,True)
+        bill.need('singulo:observatory',1)
+        self.assertEqual(bill.raw,parts)
+        self.assertNotIn('singulo:observatory',NATURAL)
+        m.routes['singulo:desk_monitor']=m.synthetic('desk',{'singulo:blueprint_lab_furniture':1})
+        self.assertIn('singulo:desk_monitor',reachable(m))
+        bill.need('singulo:desk_monitor',2)
+        self.assertEqual(bill.assets,{'singulo:blueprint_lab_furniture'})
+
+    def test_base_structure_size_is_independent_of_export_order(self):
+        m=self.model()
+        m.add_structures({'cooling_tower/10':{},'cooling_tower/7':{},'particle_accelerator/8':{},
+                          'particle_accelerator/16':{},'wormhole_generator/5':{}})
+        self.assertEqual(m.struct_keys,{'cryogenic_cooling_tower':'cooling_tower/7',
+                                        'particle_accelerator':'particle_accelerator/8',
+                                        'wormhole_generator':'wormhole_generator/5'})
+
+    def test_raid_loot_requires_beacon_and_catalyst(self):
+        m=self.model()
+        self.assertTrue(RAID_DROPS <= NATURAL)
+        self.assertEqual(len(RAID_DROPS),5)
+        m.routes['singulo:lure_beacon']=m.synthetic('beacon',{})
+        self.assertFalse(RAID_DROPS & reachable(m))
+        m.routes['singulo:lure_catalyst_2']=m.synthetic('lure',{'singulo:observation_log':1})
+        self.assertTrue(RAID_DROPS <= reachable(m))
+        del m.routes['singulo:lure_beacon']
+        self.assertFalse(RAID_DROPS & reachable(m))
+
+    def test_fusion_circuit_is_nine_tails_loot(self):
+        m=self.model()
+        circuit='singulo:fusion_circuit'
+        self.assertIn(circuit,NATURAL)
+        self.assertNotIn(circuit,reachable(m,['nine_tails']))
+        self.assertIn(circuit,reachable(m))
+
+    def test_reactor_free_ending_has_enough_upkeep_power(self):
+        self.assertEqual(upkeep_furnaces(),30)
 
     def test_crafting_batches_reuse_leftovers(self):
         m=self.model();m.routes['wire']=m.synthetic('wire',{'minecraft:raw_copper':3},8)

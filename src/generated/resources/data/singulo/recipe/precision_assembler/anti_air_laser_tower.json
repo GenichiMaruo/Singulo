@@ -1,0 +1,36 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 200,
+  "energy": 2000,
+  "ingredients": [
+    {
+      "ingredient": "singulo:particle_focus_lens",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:accelerator_focusing_magnet",
+      "count": 2
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 3
+    },
+    {
+      "ingredient": "singulo:quantum_computing_module",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    "  A  ",
+    " BCB ",
+    " CDC ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:anti_air_laser_tower",
+    "count": 1
+  }
+}

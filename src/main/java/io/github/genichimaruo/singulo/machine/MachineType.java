@@ -29,7 +29,7 @@ public enum MachineType {
     DEGENERATE_COMPACTOR("degenerate_compactor", 4, 4, 1, 1, 0, false),
     /** マルチブロック（5×5×5）。アクシオン凝縮体（出力タンク）とエキゾチック物質を作る。 */
     CASIMIR_CAVITY("casimir_cavity", 4, 6, 1, 1, 1, false),
-    /** 時間結晶触媒を育てる。電力が要求の80%を割った時間の割合だけ純度（寿命）が下がる。 */
+    /** 時間結晶触媒を育てる。給電不足でも完成した触媒は新品の寿命を持つ。 */
     TIME_CRYSTAL_INCUBATOR("time_crystal_incubator", 4, 5, 1, 0, 0, false),
     /** 人工星核・特異点の種・シンギュラリティ・コアを作り、アノマリー・サンプルを復元する。 */
     SINGULARITY_ENCAPSULATOR("singularity_encapsulator", 5, 6, 1, 0, 0, false),

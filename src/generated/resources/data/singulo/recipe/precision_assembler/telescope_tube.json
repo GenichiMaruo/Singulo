@@ -1,0 +1,28 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:copper_wire",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    "  A  ",
+    "  B  ",
+    "  A  ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:telescope_tube",
+    "count": 2
+  }
+}

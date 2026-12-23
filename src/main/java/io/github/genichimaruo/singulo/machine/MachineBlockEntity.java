@@ -1,13 +1,13 @@
 package io.github.genichimaruo.singulo.machine;
 
 import io.github.genichimaruo.singulo.data.MassValues;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -89,7 +89,12 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     @Nullable
     private Identifier resumeRecipe;
     private boolean dirty = true;
-    private int underpoweredTicks;
+    /** 既に支払った仕事量の端数。時間の場による未処理の端数とは分けて保存する。 */
+    private double workFraction;
+    private int lastPayment;
+    private double lastSpeed;
+    /** 残り時間の表示だけを平滑化。給電不足時にも実際の仕事量や請求額は変えない。 */
+    private double estimatedSpeed;
     /** 時間の場（TimeFields）で進む tick の端数。 */
     private double timeCarry;
     /** 質量バッファに入れた元ブロックの種類（混成ボーナス用）。 */
@@ -569,19 +574,6 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     /** レシピを1回完了した直後に呼ばれる。 */
     protected void onCrafted(Level level, MachineRecipe recipe) {}
 
-    /**
-     * このレシピは、電力が足りなくても、ある分だけ使って進めるか（時間結晶育成槽の触媒）。進めた場合、要求の80%を割った tick は
-     * 「不純」として数え、完成品の adjustResult に純度（不純でなかった割合）を渡す。
-     */
-    protected boolean runsUnderpowered(MachineRecipe recipe) {
-        return false;
-    }
-
-    /** 完成品を出力に入れる直前に手を加える。purity は 0〜1。 */
-    protected ItemStack adjustResult(MachineRecipe recipe, ItemStack result, double purity) {
-        return result;
-    }
-
     // ------------------------------------------------------------------ 処理
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MachineBlockEntity be) {
@@ -597,11 +589,14 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         }
         autoEject(level);
         boolean active = false;
+        lastPayment = 0;
+        lastSpeed = 0;
         if (!enabled) {
             usage = 0;
             status = Status.OFF;
         } else if (!canOperate(level)) {
             progress = 0;
+            workFraction = 0;
             completedDuration = 0;
             usage = 0;
             current = null;
@@ -617,6 +612,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             }
             if (current == null) {
                 progress = 0;
+                workFraction = 0;
                 usage = 0;
                 status = Status.IDLE;
             } else {
@@ -624,6 +620,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                 active = status == Status.RUNNING;
             }
         }
+        if (!active) estimatedSpeed = 0;
         if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
             level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
         }
@@ -639,21 +636,24 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                 timeCarry = 0;
                 return Status.OUTPUT_FULL;
             }
-            // 時間の場で変わる進行量のうち、蓄電容量で1回に払える分だけ進める。
-            timeCarry += TimeFields.speed(level, pos);
-            int steps = (int) timeCarry;
-            if (steps == 0) return Status.RUNNING;
-            int done = Math.min(maxProgress - progress, affordableSteps(steps));
-            if (!energy.consume(usage * done) && !(runsUnderpowered(recipe) && drawPartial())) {
+            // 容量アップグレードの必要条件はそのまま。十分な容量があれば供給量に応じて進む。
+            if (usage > energy.getMaxEnergyStored() || usage > 0 && energy.getEnergyStored() == 0) {
                 timeCarry = 0;
                 return Status.NO_POWER;
             }
+            timeCarry += TimeFields.speed(level, pos);
+            int steps = (int) timeCarry;
             timeCarry -= steps;
-            progress += done;
+            if (steps > 0) {
+                int budget = Math.min(maxProgress - progress, affordableSteps(steps));
+                advance(budget);
+            }
+            if (estimatedSpeed == 0) estimatedSpeed = lastSpeed;
+            else estimatedSpeed += (lastSpeed - estimatedSpeed) * 0.1;
         }
         if (progress >= maxProgress) {
             if (!craft(level, recipe)) {
-                // 完成時の純度が違って重ならない場合、進捗と材料を保ち、電力を再請求せずに待つ。
+                // 支払い済みの完成品が出せない場合、進捗と材料を保ち、電力を再請求せずに待つ。
                 completedDuration = maxProgress;
                 timeCarry = 0;
                 return Status.OUTPUT_FULL;
@@ -663,6 +663,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             batchRemaining = ServerConfig.MACHINE_BATCH_LIMIT.get() - 1;
             if (batchRemaining > 0) finishBatch(level, recipe, 255);
             progress = 0;
+            workFraction = 0;
             completedDuration = 0;
             dirty = true;
         }
@@ -670,6 +671,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     private void finishBatch(Level level, MachineRecipe recipe, int tickBudget) {
+        int before = energy.getEnergyStored();
         long cost = (long) usage * maxProgress;
         if (cost > 0) batchRemaining = (int) Math.min(batchRemaining, energy.getEnergyStored() / cost);
         if (batchRemaining == 0 || bulkItems(recipe, batchRemaining, cost)) {
@@ -685,6 +687,9 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                 batchRemaining--;
             }
         }
+        int spent = before - energy.getEnergyStored();
+        lastPayment += spent;
+        if (usage > 0) lastSpeed += (double) spent / usage;
         setChanged();
     }
 
@@ -726,18 +731,43 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         return true;
     }
 
-    /** 電力が足りないとき、ある分だけ使う。要求の80%未満なら不純な tick として数える。何もなければ false。 */
-    private boolean drawPartial() {
+    /**
+     * 払えた電力に比例して進める。電力が足りなくても、1回分の合計は定格で動かしたときと同じ。
+     * 加速中は全額を払える分から進めるので、1 tick分の電力で2回進むこともない。
+     */
+    private void advance(int steps) {
+        if (usage <= 0) {
+            lastSpeed = steps;
+            progress += steps;
+            return;
+        }
         int available = energy.getEnergyStored();
-        if (available <= 0) {
-            return false;
+        int remaining = maxProgress - progress;
+        int full = Math.min(steps, available / usage);
+        int cost = full * usage;
+        double work = full;
+        if (full == remaining) {
+            if (workFraction > 0) cost = (full - 1) * usage + PowerCurve.finalCost(usage, 1 - workFraction);
+            work -= workFraction;
+        } else if (full < steps && available > cost) {
+            int partial = available - cost;
+            double speed = (double) partial / usage;
+            double left = remaining - full - workFraction;
+            if (speed >= left) {
+                cost += PowerCurve.finalCost(partial, left / speed);
+                work += left;
+            } else {
+                cost += partial;
+                work += speed;
+            }
         }
-        energy.consume(available);
-        double threshold = ServerConfig.SPEC.isLoaded() ? ServerConfig.UNDERPOWER_THRESHOLD.get() : 0.8;
-        if (available < usage * threshold) {
-            underpoweredTicks++;
-        }
-        return true;
+        if (!energy.consume(cost)) return;
+        lastPayment = cost;
+        lastSpeed = work;
+        double total = workFraction + work;
+        int whole = (int) Math.floor(total + 1.0e-12);
+        progress += whole;
+        workFraction = Math.max(0, total - whole);
     }
 
     /**
@@ -790,8 +820,10 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         if (found == null || !found.id().identifier().equals(previous)) {
             batchRemaining = 0;
             progress = 0;
+            workFraction = 0;
             completedDuration = 0;
-            underpoweredTicks = 0;
+            estimatedSpeed = 0;
+            timeCarry = 0;
         }
         current = found;
         if (found != null) {
@@ -810,7 +842,16 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             if (plan != null) {
                 speed *= plan.speed();
             }
-            maxProgress = completedDuration > 0 ? completedDuration : Math.clamp(Math.round(found.value().time() / speed), 1, Integer.MAX_VALUE);
+            int duration = completedDuration > 0 ? completedDuration
+                    : Math.clamp(Math.round(found.value().time() / speed), 1, Integer.MAX_VALUE);
+            // 加工途中で速度が変わっても、支払い済みの割合を保つ。電解槽などの総消費も変えない。
+            if (maxProgress > 0 && duration != maxProgress && completedDuration == 0 && (progress > 0 || workFraction > 0)) {
+                double done = Math.min(duration, (progress + workFraction) * duration / maxProgress);
+                progress = (int) done;
+                workFraction = done - progress;
+                estimatedSpeed = 0;
+            }
+            maxProgress = duration;
             if (fixedEnergyPerCraft(found.value())) {
                 // 1回あたりの電力（レシピの電力 × 時間）を、速さ・単極子・オーバークロックによらず保つ
                 usage = (int) Math.ceil(found.value().energy() * ServerConfig.MACHINE_ENERGY_MULTIPLIER.get()
@@ -1001,7 +1042,9 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     @Override public int remainingTicks() {
-        return current == null ? -1 : Math.max(1, maxProgress - progress);
+        if (current == null) return -1;
+        if (estimatedSpeed > 0) return Math.max(1, (int) Math.ceil((maxProgress - progress - workFraction) / estimatedSpeed));
+        return Math.max(1, maxProgress - progress);
     }
 
     /** 装置の様子の報告（0.21.0。画面のヘッダーと同じ状態と理由）。 */
@@ -1054,7 +1097,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         }
         ItemStack loaded = magazine.loaded();
         return new MachineReport(state, label, details, progress, maxProgress, energy.getEnergyStored(), energy.getMaxEnergyStored(),
-                status == Status.RUNNING && current != null ? usage : 0, 0, loaded.copyWithCount(1), magazine.fill(), List.of(), 0);
+                status == Status.RUNNING && current != null ? lastPayment : 0, 0, loaded.copyWithCount(1), magazine.fill(), List.of(), 0);
     }
 
     /** レシピの照合に使うスロット（入力 → 触媒）の中身。 */
@@ -1178,7 +1221,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             if (!type.hasOutput()) {
                 return false;
             }
-            if (!fitsOutputs(previewResult(r, inputs, plan), r.byproduct(), runsUnderpowered(r))) {
+            if (!fitsOutputs(previewResult(r, inputs, plan), r.byproduct())) {
                 return false;
             }
         }
@@ -1186,7 +1229,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     /** 成果物と副産物が、両方とも出力スロットに入り切るか（同じスロットを取り合う分も数える）。 */
-    private boolean fitsOutputs(ItemStack result, ItemStack byproduct, boolean unknownPurity) {
+    private boolean fitsOutputs(ItemStack result, ItemStack byproduct) {
         ItemStack[] slots = new ItemStack[type.outputSlots()];
         for (int i = 0; i < slots.length; i++) {
             slots[i] = items.getStackInSlot(type.outputSlot() + i).copy();
@@ -1198,8 +1241,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                     int limit = MachineStock.limit(want, false);
                     slots[i] = want.copyWithCount(Math.min(left, limit));
                     left -= slots[i].getCount();
-                } else if (ItemStack.isSameItemSameComponents(slots[i], want)
-                        || unknownPurity && want == result && ItemStack.isSameItem(slots[i], result)) {
+                } else if (ItemStack.isSameItemSameComponents(slots[i], want)) {
                     int move = Math.min(left, MachineStock.limit(slots[i], false) - slots[i].getCount());
                     if (move > 0) {
                         slots[i].grow(move);
@@ -1278,14 +1320,10 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             return false;
         }
         ItemStack out = previewResult(r, inputs, plan);
-        if (!out.isEmpty()) {
-            out = adjustResult(r, out, 1.0 - Math.min(1.0, underpoweredTicks / (double) Math.max(1, maxProgress)));
-        }
-        if (!fitsOutputs(out, r.byproduct(), false) || !canReturnSpent(plan) || !assignFluidOutputs(r.fluidResults(), true)
+        if (!fitsOutputs(out, r.byproduct()) || !canReturnSpent(plan) || !assignFluidOutputs(r.fluidResults(), true)
                 || !payRecipeFluids(r, IFluidHandler.FluidAction.EXECUTE)) {
             return false;
         }
-        underpoweredTicks = 0;
         if (r.isMassRecipe()) {
             massSources.clear();
         }
@@ -1369,12 +1407,32 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
 
     // ------------------------------------------------------------------ 同期・GUI
 
-    /** 同期する値の数。最後は面の設定（アイテム・タンクごと）。 */
+    /** 従来の同期枠の後に電力・進捗の表示用データを置く。 */
+    public static final int PAID = 0, SPEED = 1, FRACTION = 2, ETA = 3, LIFETIME = 4;
+
+    private int powerValue(int field) {
+        return switch (field) {
+            case PAID -> lastPayment;
+            case SPEED -> Float.floatToRawIntBits((float) lastSpeed);
+            case FRACTION -> Float.floatToRawIntBits((float) workFraction);
+            case ETA -> estimatedSpeed <= 0 || progress >= maxProgress ? 0
+                    : (int) Math.ceil((maxProgress - progress - workFraction) / (20 * estimatedSpeed));
+            case LIFETIME -> current != null && io.github.genichimaruo.singulo.item.UsesItem.isCatalyst(current.value().result())
+                    ? UsesHelper.remaining(current.value().result()) : 0;
+            default -> throw new IndexOutOfBoundsException(field);
+        };
+    }
+
+    /** 同期する値の数。 */
     public int syncedCount() {
         return syncedCount(type);
     }
 
     public static int syncedCount(MachineType type) {
+        return powerIndex(type) + (type == MachineType.TIME_CRYSTAL_INCUBATOR ? 5 : 4);
+    }
+
+    public static int powerIndex(MachineType type) {
         return assemblyPreviewIndex(type) + (type.massMode() ? 4 : type == MachineType.PRECISION_ASSEMBLER ? 1 : 0);
     }
 
@@ -1421,6 +1479,8 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             case D_LOADED_USES -> magazine.loaded().isEmpty() ? 0 : io.github.genichimaruo.singulo.item.UsesHelper.remaining(magazine.loaded());
             case D_FLAGS -> (enabled ? FLAG_ENABLED : 0) | (makeFree ? FLAG_MAKE_FREE : 0) | (hasFree ? FLAG_HAS_FREE : 0);
             default -> {
+                int power = index - powerIndex(type);
+                if (power >= 0) yield powerValue(power);
                 int tail = index - assemblyPreviewIndex(type);
                 if (type.massMode() && tail >= 0) {
                     double value = tail < 2 ? (massTargetIsMetal() ? metalMass : mass) : massTarget();
@@ -1630,7 +1690,8 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         tag.putInt("progress", progress);
         if (batchRemaining > 0) tag.putInt("batch_remaining", batchRemaining);
         if (completedDuration > 0) tag.putInt("completed_duration", completedDuration);
-        tag.putInt("underpowered_ticks", underpoweredTicks);
+        if (workFraction > 0) tag.putDouble("work_fraction", workFraction);
+        if (progress > 0 || workFraction > 0) tag.putInt("work_duration", maxProgress);
         tag.putInt("mode", mode);
         if (selectedRecipe != null) {
             tag.putString("selected_recipe", selectedRecipe.toString());
@@ -1744,10 +1805,15 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         }
         refreshEnergyCapacity();
         energy.restoreEnergy(tag.getIntOr("energy", 0));
-        progress = tag.getIntOr("progress", 0);
+        progress = Math.max(0, tag.getIntOr("progress", 0));
         batchRemaining = Math.max(0, tag.getIntOr("batch_remaining", 0));
         completedDuration = Math.clamp(tag.getIntOr("completed_duration", 0), 0, Math.max(0, progress));
-        underpoweredTicks = Math.max(0, tag.getIntOr("underpowered_ticks", 0));
+        // 古い育成槽は整数進捗を継承する。以前の劣化履歴は新しい完成品に適用しない。
+        double fraction = tag.getDoubleOr("work_fraction", 0.0D);
+        workFraction = fraction > 0 && fraction < 1 ? fraction : 0;
+        maxProgress = Math.max(0, tag.getIntOr("work_duration", 0));
+        lastPayment = 0;
+        lastSpeed = estimatedSpeed = timeCarry = 0;
         mode = type.massMode() ? tag.getIntOr("mode", 0) : 0;
         selectedRecipe = type.selectsRecipe() && tag.contains("selected_recipe") ? io.github.genichimaruo.singulo.registry.LegacyIds.recipe(Identifier.tryParse(tag.getStringOr("selected_recipe", ""))) : null;
         selectedIndex = -2;
@@ -1763,7 +1829,8 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         if (assemblyGrid != null && layout[0] > 0 && !tag.getBooleanOr("assembly_active", false)) {
             // A paid bulk cycle cannot be resumed against different materials in the manual board.
             resumeRecipe = null;
-            progress = completedDuration = underpoweredTicks = 0;
+            progress = completedDuration = 0;
+            workFraction = 0;
         }
         // Loading usually happens before setLevel, so inventory callbacks cannot restore this clock.
         inputsChangedAt = tag.getLongOr("inputs_changed_at", 0L);

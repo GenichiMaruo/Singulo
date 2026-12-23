@@ -8,7 +8,8 @@ from collections import Counter, defaultdict
 from fractions import Fraction as F
 from pathlib import Path
 import argparse, json, math, zipfile
-import ids, recipes
+import ids, raid_content, recipes
+from config_spec import SERVER
 from vanilla_catalog import ITEM_NAMES as VANILLA_ITEM_NAMES, TAG_MEMBERS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,7 +26,11 @@ NATURAL = {'minecraft:'+x for x in ['coal','diamond','redstone','quartz','amethy
     'slime_ball','phantom_membrane','blaze_rod','nether_star','oak_log','raw_iron','raw_copper','raw_gold','string','leather']}
 NATURAL |= {'singulo:'+x for x in ['observation_log','degraded_control_unit','quantum_data_fragment','degraded_cold_atom_trap',
  'degraded_time_crystal_seed','culture_data','degraded_anomaly_sample','dormant_singularity_seed','sentinel_core','degenerate_nucleus',
- 'ergosphere_chapter','void_dust','raw_meteoric_iron','stardust','fulgurite','pressure_crystal','hawking_condensate','jet_condensate','strange_matter']}
+ 'ergosphere_chapter','void_dust','raw_meteoric_iron','stardust','fulgurite','pressure_crystal','hawking_condensate','jet_condensate','strange_matter',
+ 'fusion_circuit']}
+# Every standard defense stage can reward all four defense parts and tactical composite.
+RAID_DROPS = {'singulo:'+ids.MOD[name][0] for name in [*raid_content.DEFENSE_MATERIALS, '戦術複合材']}
+NATURAL |= RAID_DROPS
 PREFERRED_TAG = {'c:ingots/steel':'singulo:steel_ingot','c:plates/steel':'singulo:steel_plate','c:ingots/zinc':'singulo:zinc_ingot',
  'c:ingots/bismuth':'singulo:bismuth_ingot','singulo:carbon':'minecraft:coal','singulo:star_core':'minecraft:nether_star',
  'singulo:muon_catalysts':'singulo:muon_catalyst','minecraft:planks':'minecraft:oak_planks','minecraft:logs':'minecraft:oak_log',
@@ -107,22 +112,7 @@ class Model:
         # Multi-output chemistry: charge the full raw-copper batch to bismuth (conservative, no copper credit).
         copper=next(r for r in self.all if r['id']=='singulo:catalytic_reactor/copper_ingot_refined')
         self.routes['singulo:bismuth_ingot']={**copper,'id':copper['id']+'#bismuth','output':'singulo:bismuth_ingot','count':1}
-        for key,parts in runtime['structures'].items():
-            kind,size=key.split('/'); iid='analysis:'+key
-            self.routes[iid]=self.synthetic(iid,parts)
-            # The cosmic machines have a craftable controller with the same ID as their structure.
-            controller='singulo:'+kind
-            if controller in parts and controller in self.meta:
-                meta=self.meta[controller]
-                self.meta[iid]={**meta,'name':meta['name']+'（完成構造）','category':'multiblock'}
-        # Virtual complete machines use the real Java blueprint, not the controller alone.
-        self.struct_keys={'cryogenic_cooling_tower':'cooling_tower/7','particle_accelerator':'particle_accelerator/8',
-            'degenerate_compactor':'degenerate_compactor/5','casimir_cavity':'casimir_cavity/5','degenerate_furnace':'degenerate_furnace/7',
-            'penrose_reactor':'penrose_reactor/13','event_horizon_shield':'event_horizon_shield/9',
-            'tipler_cylinder':'tipler_cylinder/9','wormhole_generator':'wormhole_generator/5'}
-        if 'accretion_jet_forge/16' in runtime['structures']:
-            self.struct_keys['accretion_jet_forge']='accretion_jet_forge/16'
-        for iid,key in self.struct_keys.items():self.routes['singulo:'+iid]=self.routes['analysis:'+key]
+        self.add_structures(runtime['structures'])
         # An upgrade must replace the occupied footprint. Count added blocks, not a second tower.
         a=Counter(runtime['structures']['cooling_tower/10']);a.subtract(runtime['structures']['cooling_tower/7'])
         self.routes['singulo:cooling_tower_extension']=self.synthetic('tower extension',{k:v for k,v in a.items() if v>0})
@@ -145,8 +135,31 @@ class Model:
         self.targets += [f'singulo:{v[0]}' for n,v in ids.MOD.items() if v[2] in {'machine','gravity'} and f'singulo:{v[0]}' in self.meta]
         self.targets=sorted(set(self.targets+[f'singulo:{x}' for x in extras if f'singulo:{x}' in self.meta]),key=lambda x:(self.meta[x]['stage'],x))
 
+    def add_structures(self, structures):
+        """Resolve virtual machines using Java blueprints, keeping craftable controllers separate."""
+        self.struct_keys={}
+        virtual={iid for iid,_,category in ids.MOD.values() if category=='structure'}
+        for key,parts in structures.items():
+            kind,_=key.split('/'); iid='analysis:'+key
+            self.routes[iid]=self.synthetic(iid,parts)
+            controller='singulo:'+kind
+            if controller in parts and controller in self.meta:
+                meta=self.meta[controller]
+                self.meta[iid]={**meta,'name':meta['name']+'（完成構造）','category':'multiblock'}
+                continue
+            # The cooling tower and accelerator have multiple sizes. Use the first tier.
+            if kind=='cooling_tower':
+                if key!='cooling_tower/7':continue
+                kind='cryogenic_cooling_tower'
+            if kind=='particle_accelerator' and key!='particle_accelerator/8':continue
+            if kind in virtual:
+                if kind in self.struct_keys:raise ValueError('Ambiguous base structure: '+kind)
+                self.struct_keys[kind]=key
+                self.routes['singulo:'+kind]=self.routes[iid]
+
     def options(self, ing, seen=()):
         if isinstance(ing,list):return sum((self.options(i,seen) for i in ing),[])
+        if isinstance(ing,str):ing={'tag':ing[1:]} if ing.startswith('#') else {'item':ing}
         if 'item' in ing:return [ing['item']]
         if 'items' in ing:return [ing['items']] if isinstance(ing['items'],str) else ing['items']
         tag=ing.get('tag')
@@ -257,12 +270,14 @@ def reachable(model, banned=()):
     available|={x for x in NATURAL if x.startswith('minecraft:')}
     if 'wither' in banned:available.discard('minecraft:nether_star')
     available|={'fluid:minecraft:water','fluid:minecraft:lava'}
-    available|={'singulo:'+x for x in ['observation_log','degraded_control_unit','raw_meteoric_iron','stardust','fulgurite','blueprint_rayleigh']}
+    available|={'singulo:'+x for x in ['observation_log','degraded_control_unit','raw_meteoric_iron','stardust','fulgurite',
+                                        'blueprint_rayleigh','blueprint_lab_furniture']}
     loot={'sentinel':['sentinel_core','quantum_data_fragment','degraded_cold_atom_trap'],
           'remnant':['degenerate_nucleus','culture_data','degraded_time_crystal_seed'],
           'warden':['dormant_singularity_seed','degraded_anomaly_sample'],
           'leviathan':['exotic_matter','hawking_condensate','jet_condensate','ergosphere_chapter'],
-          'foundry':['precision_actuator','android_kit']}
+          'foundry':['precision_actuator','android_kit'],
+          'nine_tails':['fusion_circuit','precision_actuator']}
     for boss,items in loot.items():
         if boss not in banned:available.update('singulo:'+x for x in items)
     rows=list(model.all)
@@ -284,6 +299,9 @@ def reachable(model, banned=()):
             if row['byproduct']:available.add(row['byproduct'])
         for parent,child in [('deep_sea_collector','pressure_crystal'),('void_collector','void_dust')]:
             if 'singulo:'+parent in available:available.add('singulo:'+child)
+        if 'singulo:lure_beacon' in available and any('singulo:lure_catalyst_'+str(stage) in available
+                                                     for stage in raid_content.CATALYSTS):
+            available.update(RAID_DROPS)
         if {'singulo:penrose_reactor','singulo:singularity_seed'}<=available:
             available.update({'singulo:jet_condensate','singulo:hawking_condensate','analysis:running_reactor'})
         # Sealed containers only reward after the corresponding craftable key exists.
@@ -291,6 +309,13 @@ def reachable(model, banned=()):
                           ('singularity_key',['jet_condensate','hawking_condensate','exotic_matter'])]:
             if 'singulo:'+key in available:available.update('singulo:'+x for x in items)
         if available==before:return available
+
+
+def upkeep_furnaces():
+    """Full-tier furnaces needed for uninterrupted Genesis upkeep, without storage."""
+    values={key:value for _,key,value,*_ in SERVER}
+    output=F(values['degenerateFurnaceOutput'])*F(values['generatorOutputMultiplier'])
+    return math.ceil(F(values['genesisUpkeep'])/output)
 
 
 def main():
@@ -317,7 +342,7 @@ def main():
         cumulative_rows[str(stage)]=cumulative.summary()
     ending=Bill(m,True)
     ending.need('analysis:genesis_engine/7',1);ending.need('singulo:primordial_seed',1)
-    for iid,count in [('singulo:degenerate_furnace',20),('singulo:time_crystal_catalyst',20)]:ending.need(iid,count)
+    for iid in ('singulo:degenerate_furnace','singulo:time_crystal_catalyst'):ending.need(iid,upkeep_furnaces())
     scenarios['ending_without_reactor']=ending.summary()
     # Compare expanded factories after their initial boss-gated infrastructure exists.
     for part in ['sentinel_core','degenerate_nucleus']:
@@ -337,7 +362,7 @@ def main():
     scenarios['smes_upgrade_owned_cell']=cell.summary()
     m.routes['singulo:smes_module']=upgraded
     gates={}
-    bosses=['sentinel','remnant','warden','leviathan','foundry','wither']
+    bosses=['sentinel','remnant','warden','leviathan','foundry','nine_tails','wither']
     for banned in [[],*[[b] for b in bosses],['wither','leviathan'],bosses]:
         state=reachable(m,banned)
         gates[','.join(banned) or 'none']={'reachable_devices':[x for x in m.targets if x in state],
@@ -346,7 +371,10 @@ def main():
                 'singulo:singularity_seed','analysis:running_reactor','singulo:singularity_core','singulo:artificial_star_core','singulo:primordial_seed']}}
     args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(json.dumps({'machines':rows,'milestones':scenarios,'cumulative':cumulative_rows,'boss_gates':gates},ensure_ascii=False,indent=2))
     print('Evaluated',len(rows),'functional devices/structures')
-    unknown=sorted({k for r in rows for k in r['amortized']['raw'] if k.startswith(('singulo:','tag:','fluid:singulo:')) and k not in NATURAL})
+    bills=[r[mode] for r in rows for mode in ('amortized','integer')]
+    bills.extend(scenarios.values())
+    bills.extend(cumulative_rows.values())
+    unknown=sorted({k for bill in bills for k in bill['raw'] if k.startswith(('singulo:','tag:','fluid:singulo:')) and k not in NATURAL})
     print('Noncanonical terminals:',unknown)
     if unknown:raise RuntimeError('Unexpanded audit inputs: '+', '.join(unknown))
 

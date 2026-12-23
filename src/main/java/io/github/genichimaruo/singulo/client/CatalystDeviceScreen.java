@@ -217,9 +217,12 @@ public class CatalystDeviceScreen extends FramedScreen<CatalystDeviceMenu> {
         // 触媒の効果（速度・消費の倍率）はスロットの下に
         double speed = value(CatalystDeviceBlockEntity.D_SPEED_X100) / 100.0;
         double wear = value(CatalystDeviceBlockEntity.D_WEAR_X100) / 100.0;
-        Component effect = Component.translatable("gui.singulo.catalyst.effect", speed, wear);
-        stat(g, EFFECT_X + 6, 46, Panel.Icon.SPEED, skin.dim(), "×" + trim(speed), skin.text(), List.of(effect));
-        stat(g, EFFECT_X + 6, 57, Panel.Icon.HOURGLASS, skin.dim(), "×" + trim(wear), skin.text(), List.of(effect));
+        boolean slowed = working() && menu.kind() == CatalystDeviceBlockEntity.Kind.PROBE_STATION;
+        String speedText = speed == 0 && slowed ? "<0.01" : trim(speed);
+        String wearText = wear == 0 && slowed ? "<0.01" : trim(wear);
+        Component effect = Component.translatable("gui.singulo.catalyst.effect", speedText, wearText);
+        stat(g, EFFECT_X + 6, 46, Panel.Icon.SPEED, skin.dim(), "×" + speedText, skin.text(), List.of(effect));
+        stat(g, EFFECT_X + 6, 57, Panel.Icon.HOURGLASS, skin.dim(), "×" + wearText, skin.text(), List.of(effect));
     }
 
     /** 効果の列の次の行の高さ。 */

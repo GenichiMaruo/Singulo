@@ -23,8 +23,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 質量生成の表（data/&lt;ns&gt;/mass_synthesis/*.json）。創世炉が電力から作れる物と、その質量・希少度。
  * <p>
- * 1個を作る電力 = 質量 × genesisBaseCost（既定 1 GFE）× 10^希少度。希少度は 0（ありふれた物）〜 4（伝説の物）。
- * 質量1あたりの電力は、Pリアクターが質量1から取り出せる電力（最大で約 0.5 GFE）より必ず多いので、
+ * 1個を作る電力 = 質量 × genesisBaseCost（既定 1.5 GFE）× 10^希少度。希少度は 0（ありふれた物）〜 4（伝説の物）。
+ * 既定の質量1あたりの電力は、Pリアクターが質量1から取り出せる電力（最大で約 0.53 GFE）より多いので、
  * 生成した物を炉に戻しても電力は増えない。表にない物は作れない（mod の圧縮ブロックや質量ペレットなどは載せない）。
  * アイテム単位の指定がタグより優先し、タグ同士は後に読んだものが優先する。
  */
@@ -90,7 +90,7 @@ public final class MassSynthesis extends SimpleJsonResourceReloadListener<JsonEl
     }
 
     public static double baseCost() {
-        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_BASE_COST.get() : 1_000_000_000L;
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.GENESIS_BASE_COST.get() : 1_500_000_000L;
     }
 
     /** 1個を作る電力（FE）。 */
