@@ -122,6 +122,7 @@ with zipfile.ZipFile(path) as jar:
     food_source = Path(__file__).resolve().parents[1] / "src/main/resources"
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
+    upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     food_printer_recipe = "data/singulo/recipe/crafting/food_printer.json"
     require(food_printer_recipe in recipes and jar.read(food_printer_recipe) == (upstream / food_printer_recipe).read_bytes(),
             "Missing or altered original food printer crafting recipe")
@@ -129,7 +130,6 @@ with zipfile.ZipFile(path) as jar:
     for locale, expected in food_labels.items():
         lang = json.loads(jar.read(f"assets/singulo/lang/{locale}.json"))
         require(all(lang.get(key) == value for key, value in expected.items()), f"Missing original food labels in {locale}")
-    upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for asset in ("data/singulo/recipe/compressor/helium.json",
                   "data/singulo/recipe/cryogenic_cooling_tower/liquid_helium.json",
                   "data/singulo/tags/item/helium_bearing_stone.json"):
