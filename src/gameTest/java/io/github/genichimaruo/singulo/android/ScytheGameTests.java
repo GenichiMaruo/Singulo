@@ -334,13 +334,23 @@ public final class ScytheGameTests {
         s.aimRings(s.position().add(0, 1, 11));
         double z = s.core().z - s.getZ();
         helper.assertTrue(z > 5 && z < 6.5, "壁の手前で折り返さない: " + z);
-        for (int t = ScytheAndroid.RINGS_THROW; t <= ScytheAndroid.RINGS_TURN; t++) {
+        ringsAvoidBlocks(helper, s);
+        // 帰りだけ通る所（行きと左右が入れ替わる）に石が1個だけある
+        for (BlockPos p : BlockPos.betweenClosed(6, 1, 1, 8, 3, 10)) helper.setBlock(p, Blocks.AIR);
+        helper.setBlock(new BlockPos(6, 2, 9), Blocks.STONE);
+        s.aimRings(s.position().add(0, 1.15, 11));
+        helper.assertTrue(s.core().z - s.getZ() > 10, "開いた所で手前に折り返した");
+        ringsAvoidBlocks(helper, s);
+        helper.succeed();
+    }
+
+    private static void ringsAvoidBlocks(GameTestHelper helper, ScytheAndroid s) {
+        for (int t = ScytheAndroid.RINGS_THROW; t <= ScytheAndroid.RINGS_CATCH; t++) {
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 at = s.ringAt(s.position(), s.yBodyRot, side, t);
-                helper.assertTrue(helper.getLevel().getBlockState(BlockPos.containing(at)).isAir(), "円刃が壁の中を通った: " + at);
+                helper.assertTrue(helper.getLevel().getBlockState(BlockPos.containing(at)).isAir(), "円刃が壁の中を通った: " + t + ", " + at.subtract(s.position()));
             }
         }
-        helper.succeed();
     }
 
     /** 影渡り: 相手の背後の安全な足場へ移り、相手を向く。背後が壁や穴でふさがっていれば移らない。 */
@@ -438,13 +448,25 @@ public final class ScytheGameTests {
     /** 合技: 4体で黒い太陽を育てて一閃する。全員が1回ずつ充電を使い、終われば仲間は元の行動へ戻る。 */
     @GameTest(template = HUGE, batch = "scythe_grand", timeoutTicks = 400)
     public static void grandTotalityStrikesWithAllies(GameTestHelper helper) {
-        grand(helper, false);
+        grand(helper, null, false);
+    }
+
+    /** 手の空いた仲間は、近くにステーションがあると充電と修理に戻る。合技に力を貸している間は戻らない。 */
+    @GameTest(template = HUGE, batch = "scythe_grand_station", timeoutTicks = 400)
+    public static void grandAlliesDoNotLeaveToRecharge(GameTestHelper helper) {
+        grand(helper, null, true);
+    }
+
+    /** 黒い太陽が開ききってから一閃が当たるまでの間に仲間が欠けても、一閃は出ない。 */
+    @GameTest(template = HUGE, batch = "scythe_grand_late", timeoutTicks = 400)
+    public static void grandTotalityFailsWhenAnAllyFallsBeforeTheHit(GameTestHelper helper) {
+        grand(helper, ScytheAndroid.STATE_GRAND_CUT, false);
     }
 
     /** 合技の途中で仲間が欠けたら、一閃は出ず、残った仲間もすぐ元へ戻る。 */
     @GameTest(template = HUGE, batch = "scythe_grand_broken", timeoutTicks = 400)
     public static void grandTotalityFailsWhenAnAllyFalls(GameTestHelper helper) {
-        grand(helper, true);
+        grand(helper, ScytheAndroid.STATE_GRAND, false);
     }
 
     /** 合技の黒い太陽は、狙う相手の真上ではなく群れの真ん中に開く。引けない相手は一閃の範囲に残し、壁は越えない。 */
@@ -498,7 +520,18 @@ public final class ScytheGameTests {
                 .thenSucceed();
     }
 
-    private static void grand(GameTestHelper helper, boolean broken) {
+    private static void register(AndroidStationBlockEntity station, RuinAndroid android) {
+        try {
+            var field = AndroidStationBlockEntity.class.getDeclaredField("androids");
+            field.setAccessible(true);
+            ((java.util.UUID[]) field.get(station))[0] = android.getUUID();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** broken: 仲間が1体欠ける時の、大鎌型の状態（null なら欠けない）。station: 仲間の拠点に、使えるステーションを置く。 */
+    private static void grand(GameTestHelper helper, @org.jetbrains.annotations.Nullable Integer broken, boolean station) {
         floor(helper);
         var owner = java.util.UUID.randomUUID();
         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 3));
@@ -507,6 +540,17 @@ public final class ScytheGameTests {
         s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         RuinAndroid[] allies = {ally(helper, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(3, 1, 3), owner),
                 ally(helper, SinguloEntities.KATANA_ANDROID.get(), new BlockPos(11, 1, 3), owner), ally(helper, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 2), owner)};
+        if (station) {
+            for (int i = 0; i < allies.length; i++) {
+                BlockPos home = new BlockPos(3 + i * 4, 1, 1);
+                helper.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
+                allies[i].makeGuard(owner, helper.absolutePos(home), RuinAndroid.MODE_GUARD, 0);
+                register(helper.getBlockEntity(home), allies[i]);
+                allies[i].targetSelector.removeAllGoals(g -> true);
+                allies[i].setCharge(allies[i].maxCharge());
+                allies[i].tickCount = 200;                      // 出てきてから5秒は帰らない決まりを、過ぎたことにする
+            }
+        }
         Zombie target = dummy(helper, new BlockPos(7, 1, 9)), other = dummy(helper, new BlockPos(11, 1, 10));
         s.setCharge(s.maxCharge());
         s.setTarget(target);
@@ -526,8 +570,10 @@ public final class ScytheGameTests {
                         helper.assertTrue(a.state() == RuinAndroid.STATE_ASSIST && a.charge() <= a.maxCharge() - RuinAndroid.COST_ASSIST, a.kind() + " が力を貸していない: " + a.charge());
                     }
                 });
-        if (broken) {
-            steps.thenExecuteAfter(20, () -> allies[0].discard())
+        if (broken != null) {
+            if (broken == ScytheAndroid.STATE_GRAND) steps.thenIdle(20);
+            steps.thenWaitUntil(() -> helper.assertTrue(s.state() == broken, "技が進まない"))
+                    .thenExecute(() -> allies[0].discard())
                     .thenWaitUntil(() -> helper.assertTrue(s.state() == RuinAndroid.STATE_IDLE, "仲間が欠けても合技が止まらない"))
                     .thenExecuteAfter(3, () -> {
                         helper.assertTrue(target.getHealth() > 200 - ScytheAndroid.GRAND_DAMAGE, "欠けたのに一閃が当たった");
