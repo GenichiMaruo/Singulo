@@ -9,9 +9,11 @@ This is a release candidate for 1.0.0, for Minecraft 1.21.1 (NeoForge). **Back u
 
 ### Galaxies
 - Galaxies born from the Genesis Engine are now drawn as nebulae and stars, and look the same in the engine, on hologram projectors, in the ending and in the night sky. Galaxies in existing worlds keep their shape and color.
+- The star clusters of irregular galaxies are now linked into one lopsided swirl around the center instead of being scattered. Irregular galaxies you already have change to the new arrangement.
 - Galaxies in the night sky are 1.5 times larger, and are spaced further apart so that they never overlap each other or the moon.
 - A new galaxy waits for a clear night and pauses its reveal while you have a screen open or cannot see, so you do not miss it.
 - Galaxies in the night sky no longer sway apart from the stars and the moon while you walk.
+- Galaxy projectors shine brightly even in daylight, and clouds and warped space behind a displayed galaxy no longer show through it. The black hole of a singularity galaxy now looks like one solid object from every angle.
 - New client settings: `galaxyBrightness`, `galaxySaturation`, `galaxyStarDensity` and `galaxyLightweight`.
 
 ### Sound

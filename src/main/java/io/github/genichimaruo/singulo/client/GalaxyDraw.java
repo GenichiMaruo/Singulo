@@ -69,12 +69,8 @@ final class GalaxyDraw {
             armRgb = FxDraw.lerpRgb(dye.getTextureDiffuseColor() & 0xFFFFFF, 0xFFFFFF, 0.14F);
         }
         int form = GalaxyTraits.form(traits);
-        // 不規則な銀河の、星の生まれる塊（中心からの位置と広がり）
-        float[][] clumps = new float[form == GalaxyTraits.IRREGULAR ? 6 : 0][];
-        for (int c = 0; c < clumps.length; c++) {
-            float cr = 0.15F + rnd.nextFloat() * 0.7F, ca = rnd.nextFloat() * Mth.TWO_PI;
-            clumps[c] = new float[] {Mth.cos(ca) * cr, Mth.sin(ca) * cr, 0.08F + rnd.nextFloat() * 0.14F};
-        }
+        float[][] clumps = form == GalaxyTraits.IRREGULAR ? clumps(rnd, base, GalaxyTraits.singularity(traits)) : new float[0][];
+        float[][] bridges = bridges(clumps);
         Star[] stars = new Star[STARS];
         // 最小密度・最遠・軽量でも12個は描く。各腕と不規則銀河の各星団から、代表の1つを先頭に確保する。
         Star[] anchors = new Star[switch (form) {
@@ -155,16 +151,17 @@ final class GalaxyDraw {
                 }
                 case GalaxyTraits.IRREGULAR -> {
                     float x, z;
-                    if (roll < 0.78F) {
-                        // 星の生まれる塊（若い青白い星と赤い雲）
-                        region = i % clumps.length;
-                        float[] c = clumps[region];
-                        x = c[0] + (float) rnd.nextGaussian() * c[2];
-                        z = c[1] + (float) rnd.nextGaussian() * c[2];
-                        rgb = rnd.nextFloat() < 0.12F ? HII : FxDraw.lerpRgb(armRgb, 0xFFFFFF, rnd.nextFloat() * 0.5F);
+                    if (roll < 0.74F) {
+                        // 星の生まれる塊と、塊をつなぐ流れ（若い青白い星と赤い雲）
+                        region = roll < 0.4F ? i % clumps.length : -1;
+                        float[] c = region >= 0 ? clumps[region] : bridges[rnd.nextInt(bridges.length)];
+                        x = c[0] + (float) rnd.nextGaussian() * c[2] * 0.8F;
+                        z = c[1] + (float) rnd.nextGaussian() * c[2] * 0.8F;
+                        rgb = rnd.nextFloat() < 0.08F ? HII : FxDraw.lerpRgb(armRgb, 0xFFFFFF, rnd.nextFloat() * 0.5F);
                     } else {
-                        x = (rnd.nextFloat() - 0.5F) * 1.6F;
-                        z = (rnd.nextFloat() - 0.5F) * 1.6F;
+                        // 全体を包む、淡い円盤の古い星
+                        x = (float) rnd.nextGaussian() * 0.4F;
+                        z = (float) rnd.nextGaussian() * 0.4F;
                         rgb = FxDraw.lerpRgb(0xFFD8B0, 0xFFFFFF, rnd.nextFloat() * 0.5F);
                     }
                     r = Math.min(1.05F, Mth.sqrt(x * x + z * z));
@@ -225,10 +222,40 @@ final class GalaxyDraw {
             stars[index] = stars[first];
             stars[first++] = anchor;
         }
-        GalaxyCloud cloud = new GalaxyCloud(seed, traits, arms, twist, base, clumps, armRgb, coreRgb,
+        GalaxyCloud cloud = new GalaxyCloud(seed, traits, arms, twist, base, clumps, bridges, armRgb, coreRgb,
                 key.mosaic(), key.saturation());
         return new Shape(stars, GalaxyCloud.saturate(coreRgb, key.saturation()), GalaxyCloud.saturate(armRgb, key.saturation()),
                 tilt, cloud, key.mosaic(), GalaxyTraits.singularity(traits), form, key.saturation());
+    }
+
+    /**
+     * 不規則な銀河の、星の生まれる塊（中心からの位置と広がり）。間隔も距離もふぞろいにしながら中心のまわりを巡らせ、
+     * 片側に寄ったり、ばらばらの点に見えたりしないようにする。特異点があれば、その光に埋もれない所まで離す。
+     */
+    private static float[][] clumps(Random rnd, float base, boolean singularity) {
+        float[][] clumps = new float[6][];
+        for (int c = 0; c < clumps.length; c++) {
+            float r = (singularity ? 0.58F : 0.34F) + rnd.nextFloat() * (singularity ? 0.27F : 0.48F);
+            float a = base + Mth.TWO_PI * (c + rnd.nextFloat() * 0.8F) / clumps.length;
+            clumps[c] = new float[] {Mth.cos(a) * r, Mth.sin(a) * r, 0.085F + rnd.nextFloat() * 0.075F};
+        }
+        return clumps;
+    }
+
+    /** 隣り合う塊をつなぐ、ガスと星の流れ（最後と最初の間は空けて、輪ではなく崩れた渦にする）。 */
+    private static float[][] bridges(float[][] clumps) {
+        int steps = 6;
+        float[][] bridges = new float[Math.max(0, clumps.length - 1) * steps][];
+        for (int i = 0; i < bridges.length; i++) {
+            float[] from = clumps[i / steps], to = clumps[i / steps + 1];
+            float k = (i % steps + 0.5F) / steps;
+            float start = (float) Math.atan2(from[1], from[0]);
+            float turn = Mth.positiveModulo((float) Math.atan2(to[1], to[0]) - start, Mth.TWO_PI);
+            float a = start + turn * k;
+            float r = Mth.lerp(k, Mth.sqrt(from[0] * from[0] + from[1] * from[1]), Mth.sqrt(to[0] * to[0] + to[1] * to[1]));
+            bridges[i] = new float[] {Mth.cos(a) * r, Mth.sin(a) * r, 0.07F};
+        }
+        return bridges;
     }
 
     /** 長く稼働したワールドでも回転・瞬きを小数tickまで補間する。 */
@@ -256,5 +283,18 @@ final class GalaxyDraw {
         double density = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_STAR_DENSITY.get() : 1;
         var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength), target);
         view.draw(time, heat, stride, birth, (float) density);
+    }
+
+    /** 展示の銀河の後ろに敷く淡い夜空（vc は {@link FxDraw#lateGlow}）。 */
+    static void backdrop(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+                         Shape shape, float radius, float strength) {
+        new GalaxyView(pose, vc, right, up, tilt, shape, radius, 0, 1, GalaxyView.Target.WORLD).backdrop(strength);
+    }
+
+    /** 展示の銀河に重ねる足し合わせの光（vc は {@link JetForgeRenderTypes#GLOW}）。 */
+    static void glow(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
+                     Shape shape, float radius, float spin, float brightness, int stride) {
+        double strength = ClientConfig.SPEC.isLoaded() ? ClientConfig.GALAXY_BRIGHTNESS.get() : 1;
+        new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength), GalaxyView.Target.GLOW).glow(stride);
     }
 }

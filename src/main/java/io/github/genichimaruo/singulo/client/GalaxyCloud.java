@@ -12,7 +12,7 @@ final class GalaxyCloud {
     private static final int SIDE = CELLS + 1;
     private final int[] argb = new int[SIDE * SIDE];
 
-    GalaxyCloud(long seed, int traits, int arms, float twist, float base, float[][] clumps,
+    GalaxyCloud(long seed, int traits, int arms, float twist, float base, float[][] clumps, float[][] bridges,
                 int armRgb, int coreRgb, boolean mosaic, float saturation) {
         int form = GalaxyTraits.form(traits);
         boolean special = GalaxyTraits.singularity(traits);
@@ -37,11 +37,13 @@ final class GalaxyCloud {
                         brightness = 0.62 * bell(d / 0.085) + 0.31 * bell(d / 0.18);
                     }
                     case GalaxyTraits.IRREGULAR -> {
-                        brightness = 0.09 * bell(r / 0.78);
-                        for (float[] clump : clumps) {
-                            double dx = x - clump[0], dz = z - clump[1];
-                            brightness += 0.8 * Math.exp(-(dx * dx + dz * dz) / (2 * clump[2] * clump[2]));
-                        }
+                        // 塊の輪郭と流れは、濃淡に合わせてゆがめる（丸い点の並びに見せない）
+                        double warp = (n - 0.5) * 0.22;
+                        double stream = 0;
+                        for (float[] bridge : bridges) stream = Math.max(stream, blob(bridge, x + warp, z - warp));
+                        brightness = 0.34 * bell(r / 0.72) + 0.46 * stream;
+                        for (float[] clump : clumps) brightness += 0.62 * blob(clump, x + warp, z - warp);
+                        hue = FxDraw.lerpRgb(coreRgb, armRgb, (float) Mth.clamp((r - 0.07) * 2.6, 0, 1));
                     }
                     default -> {
                         boolean barred = form == GalaxyTraits.BARRED;
@@ -79,6 +81,12 @@ final class GalaxyCloud {
 
     int at(int i, int j) {
         return argb[j * SIDE + i];
+    }
+
+    /** 中心と広がりを持つ、丸い光の濃さ。 */
+    private static double blob(float[] at, double x, double z) {
+        double dx = x - at[0], dz = z - at[1];
+        return Math.exp(-(dx * dx + dz * dz) / (2 * at[2] * at[2]));
     }
 
     private static double bell(double x) {

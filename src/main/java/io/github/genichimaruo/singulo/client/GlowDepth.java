@@ -332,16 +332,17 @@ final class GlowDepth extends RenderType {
         };
     }
 
-    private static boolean anyPending() {
-        if (jetsPending || latePending) {
-            return true;
-        }
+    /** このフレームに、レンズの前後に合わせて描く「あとで描く光」があるか。 */
+    static boolean lateGlowPending() {
+        if (jetsPending) return true;
         for (JetGroup g : GROUPS) {
-            if (g.farPending || g.nearPending) {
-                return true;
-            }
+            if (g.farPending || g.nearPending) return true;
         }
         return false;
+    }
+
+    private static boolean anyPending() {
+        return latePending || lateGlowPending();
     }
 
     /** ジェットの通り道: 出している炉心と両端。 */
@@ -527,6 +528,7 @@ final class GlowDepth extends RenderType {
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             active = true;
+            GravitationalLensing.nextFrame();
             opaqueBlockLayers.clear();
             solidDepthFresh = false;
             beforeCloudsFresh = cloudsDrawn = false;

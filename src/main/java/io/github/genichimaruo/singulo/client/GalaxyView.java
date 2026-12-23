@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.genesis.AccretionShape;
 import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import net.minecraft.util.Mth;
@@ -15,7 +16,8 @@ final class GalaxyView {
     private final Vector3f right, up, toward, xAxis, zAxis, normal;
     private final GalaxyDraw.Shape shape;
     private final float radius, brightness, grain;
-    enum Target { WORLD, SKY, GUI }
+    /** GLOW: ワールドの銀河に重ねる、足し合わせの光（{@link #glow}）。 */
+    enum Target { WORLD, SKY, GUI, GLOW }
     private final Target target;
 
     GalaxyView(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
@@ -46,7 +48,7 @@ final class GalaxyView {
         if (spread > 0) cloud(stride, spread, heat);
         if (seconds > 18) stars(time, heat, stride, density, ramp(18, 30, seconds));
         if (shape.singularity()) {
-            singularity(glow, spread);
+            blackHole(glow, spread);
         } else {
             float size = switch (shape.form()) {
                 case GalaxyTraits.IRREGULAR -> 0.37F;
@@ -58,6 +60,49 @@ final class GalaxyView {
             circle(0, size * 0.16F, 0.065F, shape.coreRgb(), glow, 0);
             circle(0, size * 0.075F, 0.085F, 0xFFFFFF, 1.4F * glow, 0);
         }
+    }
+
+    /** 展示の銀河の後ろに敷く、淡い夜空。明るい空や壁の前でも、銀河の色が白く飛ばずに光って見える。 */
+    void backdrop(float strength) {
+        float[] fade = {0.78F, 0.72F, 0.56F, 0.34F, 0.14F, 0.03F, 0};
+        for (int i = 0; i + 1 < fade.length; i++) {
+            circle(i * 0.25F, (i + 1) * 0.25F, -1, 0x070414, fade[i] * strength, fade[i + 1] * strength);
+        }
+    }
+
+    /**
+     * 展示の銀河に重ねる足し合わせの光。昼の明るい景色の前でも、光っていると分かるようにする。
+     * 奥行きを持たない光なので、ブラックホールの影の向こう側は描かない。
+     */
+    void glow(int stride) {
+        cloud(Math.max(2, stride), 1, 0);
+        int count = shape.stars().length / (3 * stride);
+        for (int i = 0; i < count; i++) {
+            GalaxyDraw.Star star = shape.stars()[i];
+            if (shape.singularity() && star.r() < 0.2F) continue;
+            float u = star.r() * Mth.cos(star.angle()), v = star.r() * Mth.sin(star.angle());
+            float x = xAxis.x * u + zAxis.x * v + normal.x * star.y();
+            float y = xAxis.y * u + zAxis.y * v + normal.y * star.y();
+            float z = xAxis.z * u + zAxis.z * v + normal.z * star.y();
+            if (behindShadow(x, y, z)) continue;
+            float size = star.size() * (shape.mosaic() ? 0.94F : 0.56F) * Mth.sqrt(stride);
+            sprite(x, y, z, size, size, star.rgb(), 0.7F);
+        }
+        if (shape.singularity()) {
+            circle(0.2F, 0.7F, 0.2F, color(0xFF8A30), 0.25F, 0);
+            circle(0.2F, 1.4F, 0, shape.armRgb(), 0.24F, 0);
+            blackHole(0.5F, 1);
+        } else {
+            circle(0, 1.4F, 0, shape.armRgb(), 0.32F, 0);
+            circle(0, 0.4F, 0.1F, shape.coreRgb(), 0.45F, 0);
+        }
+    }
+
+    /** 中心の影（半径 {@link #SHADOW} の球）に隠れる所か。 */
+    private boolean behindShadow(float x, float y, float z) {
+        if (!shape.singularity()) return false;
+        float a = right.x * x + right.y * y + right.z * z, b = up.x * x + up.y * y + up.z * z;
+        return a * a + b * b < SHADOW * SHADOW && toward.x * x + toward.y * y + toward.z * z < 0;
     }
 
     private static float ramp(float start, float end, float t) {
@@ -121,8 +166,9 @@ final class GalaxyView {
 
     private void gas(float x, float z, int argb, float spread, float heat) {
         int rgb = argb & 0xFFFFFF;
-        vertex(xAxis.x * x + zAxis.x * z, xAxis.y * x + zAxis.y * z, xAxis.z * x + zAxis.z * z,
-                heat > 0 ? FxDraw.lerpRgb(rgb, 0xFFFFFF, heat) : rgb, (argb >>> 24) * (spread / 255));
+        float px = xAxis.x * x + zAxis.x * z, py = xAxis.y * x + zAxis.y * z, pz = xAxis.z * x + zAxis.z * z;
+        float alpha = target == Target.GLOW && behindShadow(px, py, pz) ? 0 : (argb >>> 24) * (spread / (target == Target.GLOW ? 600 : 255));
+        vertex(px, py, pz, heat > 0 ? FxDraw.lerpRgb(rgb, 0xFFFFFF, heat) : rgb, alpha);
     }
 
     private void stars(float time, float heat, int stride, float density, float arrival) {
@@ -160,70 +206,117 @@ final class GalaxyView {
         vertex(x - dx + ux, y - dy + uy, z - dz + uz, rgb, alpha);
     }
 
-    /** 円盤の軸を視野に投影し、その向きに噴流と降着円盤をそろえる。背景の読み取りは不要。 */
-    private void singularity(float glow, float spread) {
+    private static final float SHADOW = 0.193F;
+    /** 降着円盤の輪: 半径・不透明度・色（0 で金、1 で白）。 */
+    private static final float[][] RINGS = {{0.225F, 0, 1}, {0.265F, 1, 0.9F}, {0.36F, 0.86F, 0.25F}, {0.48F, 0.4F, 0}, {0.61F, 0, 0}};
+
+    /**
+     * 銀河の面にのった降着円盤と、軸に沿った噴流を持つブラックホール。どの角度から見ても、同じ立体を見ているように描く:
+     * 真上からは影を囲む輪、真横からは影の前を横切る細い帯と、上下へ回り込んだ弧になり、その間はなめらかに変わる。
+     * 画面の上で、円盤の軸を y、円盤の面と視線の両方に直交する向きを x とする。
+     */
+    private void blackHole(float glow, float spread) {
         float nx = normal.dot(right), ny = normal.dot(up);
-        float projection = Mth.sqrt(nx * nx + ny * ny);
-        float sin = projection < 0.01F ? 0 : nx / projection;
-        float cos = projection < 0.01F ? 1 : ny / projection;
-        int blue = color(0x7DC8FF), gold = color(0xFF9F40), white = color(0xFFF2CE);
+        float facing = normal.dot(toward);                      // 1: 真上から、0: 真横から、-1: 真下から
+        float side = Mth.sqrt(nx * nx + ny * ny);
+        float sin = side < 0.01F ? 0 : nx / side;
+        float cos = side < 0.01F ? 1 : ny / side;
+        boolean light = target == Target.GLOW;                  // 足し合わせの光は、影を塗らずに空けておく
+        int near = facing >= 0 ? 1 : -1;
+        jet(cos, sin, -near, side, facing, glow, spread);
+        // 円盤の向こう側。光が曲がって、影の上（上から見たとき）や下へ持ち上がって見える
         for (int sign = -1; sign <= 1; sign += 2) {
-            float tip = sign * (0.22F + 0.83F * projection * spread);
-            float k = projection * spread;
-            ribbon(cos, sin, sign * 0.205F, tip, 0.04F, 0.085F, 0.20F, blue, k * 0.54F, 0);
-            ribbon(cos, sin, sign * 0.205F, tip, 0.017F, 0.009F, 0.21F, 0xFFFFFF, k, 0);
+            float weight = Mth.clamp(0.75F + 1.5F * sign * facing, 0, 1);
+            if (weight > 0) accretion(cos, sin, sign, facing, true, 0.22F, glow * weight);
         }
-        circle(0.18F, 0.35F, 0.22F, gold, 0.7F * glow, 0);
-        circle(0, 0.193F, 0.25F, color(0x03020B), glow, glow);
+        int gold = color(0xFF9F40), white = color(0xFFF2CE);
+        circle(0.18F, 0.35F, 0.23F, gold, 0.5F * glow, 0);
+        if (!light) circle(0, SHADOW, 0.25F, color(0x03020B), glow, glow);
         circle(0.179F, 0.204F, 0.26F, white, 0, glow);
         circle(0.204F, 0.226F, 0.26F, gold, glow, 0);
-        // 透過面を奥から描くため、光が回り込んだ弧と手前の円盤は影よりわずかに前に置く。
-        for (int sign = -1; sign <= 1; sign += 2) {
-            float height = sign > 0 ? 0.245F : 0.213F;
-            for (int i = 0; i < 32; i++) {
-                float a = Mth.PI * i / 32, b = Mth.PI * (i + 1) / 32;
-                float x = sign * 0.42F * Mth.cos(a), y = sign * height * Mth.sin(a);
-                float u = sign * 0.42F * Mth.cos(b), v = sign * height * Mth.sin(b);
-                disc(cos, sin, x, y, 0.28F, gold, glow * 0.84F);
-                disc(cos, sin, x, y * 1.16F, 0.28F, gold, 0);
-                disc(cos, sin, u, v * 1.16F, 0.28F, gold, 0);
-                disc(cos, sin, u, v, 0.28F, gold, glow * 0.84F);
-            }
-            // 光の帯は中心をわずかに回り込み、外縁では透き通る。
+        // 円盤の手前側。真横に近いときは厚みのない線になるので、光の帯を重ねる
+        accretion(cos, sin, -near, facing, false, 0.28F, glow);
+        float edge = 1 - ramp(0.1F, 0.5F, Math.abs(facing));
+        if (edge > 0) {
             int steps = shape.mosaic() ? 8 : 20;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                for (int i = 0; i < steps; i++) {
+                    float a = i / (float) steps, b = (i + 1F) / steps;
+                    float k = 1 - a * a, m = 1 - b * b, bow = -0.3F * facing;
+                    band(cos, sin, sign * a * 0.61F, bow * k, k, sign * b * 0.61F, bow * m, m, 0.07F, 0.30F, gold, glow * 0.8F * edge);
+                    band(cos, sin, sign * a * 0.61F, bow * k, k, sign * b * 0.61F, bow * m, m, 0.022F, 0.31F, white, glow * edge);
+                }
+            }
+        }
+        jet(cos, sin, near, side, facing, glow, spread);
+    }
+
+    /** 円盤の半分（sign: 画面の軸の上側か下側か）。形は {@link AccretionShape}。 */
+    private void accretion(float cos, float sin, int sign, float facing, boolean far, float depth, float glow) {
+        int steps = shape.mosaic() ? 12 : 32;
+        int gold = color(0xFF9F40), white = color(0xFFF2CE);
+        for (int ring = 0; ring + 1 < RINGS.length; ring++) {
+            float[] in = RINGS[ring], out = RINGS[ring + 1];
+            float h = sign * (far ? AccretionShape.far(in[0], sign, facing) : AccretionShape.near(in[0], facing));
+            float g = sign * (far ? AccretionShape.far(out[0], sign, facing) : AccretionShape.near(out[0], facing));
+            int c = FxDraw.lerpRgb(gold, white, in[2]), d = FxDraw.lerpRgb(gold, white, out[2]);
             for (int i = 0; i < steps; i++) {
-                float a = i / (float) steps, b = (i + 1F) / steps;
-                float x = sign * a * 0.61F, u = sign * b * 0.61F;
-                float y = 0.058F * (1 - a * a), v = 0.058F * (1 - b * b);
-                band(cos, sin, x, y, u, v, 0.082F, 0.30F, gold, glow * 0.8F);
-                band(cos, sin, x, y, u, v, 0.024F, 0.31F, white, glow);
+                float a = Mth.PI * i / steps, b = Mth.PI * (i + 1) / steps;
+                sheet(cos, sin, depth, in[0] * Mth.cos(a), h * Mth.sin(a), c, in[1] * glow, out[0] * Mth.cos(a), g * Mth.sin(a), d, out[1] * glow,
+                        out[0] * Mth.cos(b), g * Mth.sin(b), d, out[1] * glow, in[0] * Mth.cos(b), h * Mth.sin(b), c, in[1] * glow);
             }
         }
     }
 
-    private void band(float cos, float sin, float x, float y, float u, float v, float width, float depth, int rgb, float glow) {
-        // GUI は裏面を描かないので、帯の上下・左右で頂点の巻き方向をそろえる。
-        float w = u < x ? -width : width;
-        disc(cos, sin, x, y, depth, rgb, glow * y / 0.058F);
-        disc(cos, sin, u, v, depth, rgb, glow * v / 0.058F);
-        disc(cos, sin, u, v + w, depth, rgb, 0);
-        disc(cos, sin, x, y + w, depth, rgb, 0);
-        disc(cos, sin, x, y - w, depth, rgb, 0);
-        disc(cos, sin, u, v - w, depth, rgb, 0);
-        disc(cos, sin, u, v, depth, rgb, glow * v / 0.058F);
-        disc(cos, sin, x, y, depth, rgb, glow * y / 0.058F);
+    /** 軸に沿って伸びる噴流の片側。手前へ伸びる側は影の前、奥へ伸びる側は影の後ろを通る。真上から見ると点になるので淡くする。 */
+    private void jet(float cos, float sin, int sign, float side, float facing, float glow, float spread) {
+        float alpha = ramp(0.05F, 0.4F, side) * spread * glow;
+        if (alpha <= 0) return;
+        float from = 0.2F, to = 0.2F + 0.85F * spread, along = sign * facing;
+        // 足し合わせの光は影が隠さないので、影の外へ出た所から描く
+        if (along < 0 && target == Target.GLOW) from = Math.max(from, SHADOW * 1.05F / side);
+        if (from >= to) return;
+        float d0 = along >= 0 ? Math.max(0.32F, from * along) : from * along;
+        float d1 = along >= 0 ? Math.max(0.32F, to * along) : to * along;
+        int blue = color(0x7DC8FF);
+        ribbon(cos, sin, sign * from * side, sign * to * side, 0.04F, 0.085F, d0, d1, blue, alpha * 0.54F);
+        ribbon(cos, sin, sign * from * side, sign * to * side, 0.017F, 0.009F, d0 + 0.01F, d1 + 0.01F, 0xFFFFFF, alpha);
     }
 
-    private void ribbon(float cos, float sin, float start, float end, float w0, float w1, float depth, int rgb,
-                        float alpha, float fade) {
+    /** 帯の一区間。中心の線（y・v）で明るさ k・m、上下の縁で消える。 */
+    private void band(float cos, float sin, float x, float y, float k, float u, float v, float m, float width, float depth, int rgb, float glow) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            float w = sign * width;
+            sheet(cos, sin, depth, x, y, rgb, glow * k, u, v, rgb, glow * m, u, v + w, rgb, 0, x, y + w, rgb, 0);
+        }
+    }
+
+    private void ribbon(float cos, float sin, float start, float end, float w0, float w1, float d0, float d1, int rgb, float alpha) {
+        // GUI は裏面を描かないので、頂点の巻き方向をそろえる。
         if (end < start) {
             w0 = -w0;
             w1 = -w1;
         }
-        disc(cos, sin, -w0, start, depth, rgb, alpha);
-        disc(cos, sin, w0, start, depth, rgb, alpha);
-        disc(cos, sin, w1, end, depth, rgb, fade);
-        disc(cos, sin, -w1, end, depth, rgb, fade);
+        disc(cos, sin, -w0, start, d0, rgb, alpha);
+        disc(cos, sin, w0, start, d0, rgb, alpha);
+        disc(cos, sin, w1, end, d1, rgb, 0);
+        disc(cos, sin, -w1, end, d1, rgb, 0);
+    }
+
+    /** 4つの頂点（位置・色・明るさ）の面。GUI は裏面を描かないので、頂点の巻き方向をそろえる。 */
+    private void sheet(float cos, float sin, float depth, float x0, float y0, int c0, float a0, float x1, float y1, int c1, float a1,
+                       float x2, float y2, int c2, float a2, float x3, float y3, int c3, float a3) {
+        boolean flip = (x2 - x0) * (y3 - y1) - (x3 - x1) * (y2 - y0) < 0;
+        lit(cos, sin, x0, y0, depth, c0, a0);
+        if (flip) lit(cos, sin, x3, y3, depth, c3, a3); else lit(cos, sin, x1, y1, depth, c1, a1);
+        lit(cos, sin, x2, y2, depth, c2, a2);
+        if (flip) lit(cos, sin, x1, y1, depth, c1, a1); else lit(cos, sin, x3, y3, depth, c3, a3);
+    }
+
+    /** 影の向こう側にある光は、足し合わせのときだけここで消す（ふつうの光は、あとから描く影が隠す）。 */
+    private void lit(float cos, float sin, float x, float y, float depth, int rgb, float alpha) {
+        boolean hidden = target == Target.GLOW && depth < 0.25F && x * x + y * y < SHADOW * SHADOW;
+        disc(cos, sin, x, y, depth, rgb, hidden ? 0 : alpha);
     }
 
     private void disc(float cos, float sin, float x, float y, float depth, int rgb, float alpha) {
@@ -257,7 +350,8 @@ final class GalaxyView {
             vc.addVertex(pose.pose(), x * radius, y * radius, target == Target.GUI ? 0 : z * radius)
                     .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);
         } else {
-            FxDraw.vertex(vc, pose, x * radius, y * radius, z * radius, rgb, a, FxDraw.FULL_BRIGHT, 0, 0, 1);
+            // 上向きの法線で、発光シェーダーの陰影に暗くされないようにする
+            FxDraw.vertex(vc, pose, x * radius, y * radius, z * radius, rgb, a, FxDraw.FULL_BRIGHT, 0, 1, 0);
         }
     }
 }

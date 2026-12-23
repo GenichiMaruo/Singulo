@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.client.LensOrder;
+import io.github.genichimaruo.singulo.genesis.AccretionShape;
 import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
@@ -218,6 +220,43 @@ public final class GalaxyTraitsGameTests {
         }
         h.assertTrue(untreated > 0.05, "The test views do not move the core off center: " + untreated);
         h.assertTrue(worst < 0.0005, "The core leaves the center of its galaxy: " + worst);
+        h.succeed();
+    }
+
+    /** 展示の銀河を回り込んでも、ブラックホールの円盤は同じ立体に見える（真上で円、真横で線と弧、その間は途切れない）。 */
+    @GameTest(template = "empty")
+    public static void accretionDiscLooksLikeOneSolidFromEveryAngle(GameTestHelper h) {
+        for (float r : new float[] {0.225F, 0.36F, 0.61F}) {
+            for (int from : new int[] {1, -1}) {
+                h.assertTrue(Math.abs(AccretionShape.near(r, from) - r) < 1E-4F, "the near half is a circle from straight above or below");
+                h.assertTrue(Math.abs(AccretionShape.far(r, from, from) - r) < r * 0.02F, "the far half closes the same circle");
+            }
+            h.assertTrue(AccretionShape.near(r, 0) == 0, "the disc is flat from the side");
+            h.assertTrue(AccretionShape.far(r, 1, 0) > 0.193F * 0.9F, "bent light still rises around the shadow from the side");
+            for (int degree = 0; degree < 180; degree++) {
+                float now = (float) Math.cos(Math.toRadians(degree)), next = (float) Math.cos(Math.toRadians(degree + 1));
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    h.assertTrue(Math.abs(AccretionShape.far(r, sign, now) - AccretionShape.far(r, -sign, -now)) < 1E-4F,
+                            "above and below mirror each other at " + degree);
+                    // 真上の近くでは回り込みの項が平方根で動くので、1度あたり半径の1割まで
+                    h.assertTrue(Math.abs(AccretionShape.far(r, sign, now) - AccretionShape.far(r, sign, next)) < 0.1F * r,
+                            "the disc jumps between " + degree + " and " + (degree + 1) + " degrees");
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    /** 展示の銀河の奥にある重力レンズだけを先に掛ける（手前・真横・後ろのレンズは、これまでどおり像を歪めてよい）。 */
+    @GameTest(template = "empty")
+    public static void lensBehindADisplayedGalaxyIsAppliedBeforeIt(GameTestHelper h) {
+        Vec3 eye = new Vec3(0, 1.6, 0), image = new Vec3(0, 1.3, 3);
+        h.assertTrue(LensOrder.behind(eye, new Vec3(0, 4, 12), 2.4, image, 0.8), "a lens behind the image");
+        h.assertTrue(LensOrder.behind(eye, new Vec3(5, 1.6, 12), 2.4, image, 0.8), "a lens whose edge touches the image");
+        h.assertFalse(LensOrder.behind(eye, new Vec3(0, 1.4, 2), 0.5, image, 0.8), "a lens in front of the image");
+        h.assertFalse(LensOrder.behind(eye, new Vec3(12, 1.6, 3), 2.4, image, 0.8), "a lens far to the side");
+        h.assertFalse(LensOrder.behind(eye, new Vec3(0, 1.6, -12), 2.4, image, 0.8), "a lens behind the viewer");
+        h.assertTrue(LensOrder.behind(eye, new Vec3(0, 1.6, 12), 13, image, 0.8), "a viewer inside a large lens");
         h.succeed();
     }
 
