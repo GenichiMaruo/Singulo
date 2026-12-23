@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +25,63 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
         List<Batch> geometry = List.of();
         List<ModelSubmissions.Draw> models = List.of();
     }
-    record Vertex(float x, float y, float z, int color, float u, float v,
-                          int overlay, int light, float nx, float ny, float nz, float width) {}
-    record Batch(RenderType type, List<Vertex> vertices) {}
+    record Batch(RenderType type, Mesh mesh) {}
+
+    /**
+     * 記録した頂点。毎フレーム何万個にもなるため、1頂点ごとの物は作らず配列に詰める。
+     * 足りなくなったら次の配列を足すだけで、書いた頂点はコピーしない。
+     */
+    static final class Mesh {
+        /** x, y, z, 色, u, v, オーバーレイ, 光, 法線 x, y, z, 線の太さ。小数はビット列のまま入れる。 */
+        private static final int STRIDE = 12;
+        private int[][] chunks = new int[4][];
+        private int last = -1;
+        private int[] current = {};
+        private int end;
+
+        private void add(float x, float y, float z, int color, float u, float v, int overlay, int light,
+                float nx, float ny, float nz, float width) {
+            if (end == current.length) grow();
+            int[] d = current;
+            int i = end;
+            d[i] = Float.floatToRawIntBits(x);
+            d[i + 1] = Float.floatToRawIntBits(y);
+            d[i + 2] = Float.floatToRawIntBits(z);
+            d[i + 3] = color;
+            d[i + 4] = Float.floatToRawIntBits(u);
+            d[i + 5] = Float.floatToRawIntBits(v);
+            d[i + 6] = overlay;
+            d[i + 7] = light;
+            d[i + 8] = Float.floatToRawIntBits(nx);
+            d[i + 9] = Float.floatToRawIntBits(ny);
+            d[i + 10] = Float.floatToRawIntBits(nz);
+            d[i + 11] = Float.floatToRawIntBits(width);
+            end = i + STRIDE;
+        }
+
+        /** 32頂点から始め、512頂点まで倍にする。小さな部品で余らせず、大きな形で配列の数を増やしすぎない。 */
+        private void grow() {
+            if (++last == chunks.length) chunks = Arrays.copyOf(chunks, last * 2);
+            current = chunks[last] = new int[STRIDE * (32 << Math.min(last, 4))];
+            end = 0;
+        }
+
+        boolean isEmpty() { return last < 0; }
+
+        void emit(PoseStack.Pose transform, VertexConsumer output) {
+            for (int c = 0; c <= last; c++) {
+                int[] d = chunks[c];
+                int size = c == last ? end : d.length;
+                for (int i = 0; i < size; i += STRIDE) {
+                    output.addVertex(transform, Float.intBitsToFloat(d[i]), Float.intBitsToFloat(d[i + 1]), Float.intBitsToFloat(d[i + 2]))
+                            .setColor(d[i + 3]).setUv(Float.intBitsToFloat(d[i + 4]), Float.intBitsToFloat(d[i + 5]))
+                            .setOverlay(d[i + 6]).setLight(d[i + 7])
+                            .setNormal(transform, Float.intBitsToFloat(d[i + 8]), Float.intBitsToFloat(d[i + 9]), Float.intBitsToFloat(d[i + 10]))
+                            .setLineWidth(Float.intBitsToFloat(d[i + 11]));
+                }
+            }
+        }
+    }
 
     @Override public final State createRenderState() { return new State(); }
     @Override public final void extractRenderState(T entity, State state, float partialTick, Vec3 camera,
@@ -51,22 +106,15 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
         for (Batch batch : geometry) {
             if (GlowDepth.submitDeferred(batch,pose)) continue;
             collector.submitCustomGeometry(pose, batch.type(), (transform, output) -> {
-                if (!batch.type().isOutline()) emitBatch(batch, transform, output);
+                if (!batch.type().isOutline()) batch.mesh().emit(transform, output);
                 if (outlineColor != 0 && (batch.type().isOutline() || batch.type().outline().isPresent())) {
                     // Mirror ModelFeatureRenderer: use the dedicated outline source, flushed by
                     // LevelRenderer.endOutlineBatch before outline post-processing, not the normal source.
                     var outlines = net.minecraft.client.Minecraft.getInstance().renderBuffers().outlineBufferSource();
                     outlines.setColor(outlineColor);
-                    emitBatch(batch, transform, outlines.getBuffer(batch.type()));
+                    batch.mesh().emit(transform, outlines.getBuffer(batch.type()));
                 }
             });
-        }
-    }
-    private static void emitBatch(Batch batch, PoseStack.Pose transform, VertexConsumer output) {
-        for (Vertex v : batch.vertices()) {
-            output.addVertex(transform, v.x(), v.y(), v.z()).setColor(v.color()).setUv(v.u(), v.v())
-                    .setOverlay(v.overlay()).setLight(v.light()).setNormal(transform, v.nx(), v.ny(), v.nz())
-                    .setLineWidth(v.width());
         }
     }
     static final class Capture implements MultiBufferSource {
@@ -74,16 +122,16 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
         @Override public VertexConsumer getBuffer(RenderType type) { return buffers.computeIfAbsent(type, ignored -> new RecordingConsumer()); }
         List<Batch> finish() {
             List<Batch> result = new ArrayList<>();
-            buffers.forEach((type, buffer) -> { buffer.finishVertex(); result.add(new Batch(type, List.copyOf(buffer.vertices))); });
+            buffers.forEach((type, buffer) -> { buffer.finishVertex(); result.add(new Batch(type, buffer.mesh)); });
             return List.copyOf(result);
         }
     }
     private static final class RecordingConsumer implements VertexConsumer {
-        private final List<Vertex> vertices = new ArrayList<>();
+        private final Mesh mesh = new Mesh();
         private boolean pending;
         private float x,y,z,u,v,nx,ny,nz,width = 1;
         private int color = -1, overlay = OverlayTexture.NO_OVERLAY, light;
-        void finishVertex() { if (pending) { vertices.add(new Vertex(x,y,z,color,u,v,overlay,light,nx,ny,nz,width)); pending=false; } }
+        void finishVertex() { if (pending) { mesh.add(x,y,z,color,u,v,overlay,light,nx,ny,nz,width); pending=false; } }
         @Override public VertexConsumer addVertex(float x,float y,float z) { finishVertex();this.x=x;this.y=y;this.z=z;pending=true;return this; }
         @Override public VertexConsumer setColor(int r,int g,int b,int a) { color=(a<<24)|(r<<16)|(g<<8)|b;return this; }
         @Override public VertexConsumer setColor(int value) { color=value;return this; }

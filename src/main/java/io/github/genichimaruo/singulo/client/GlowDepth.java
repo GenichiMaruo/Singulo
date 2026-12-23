@@ -405,9 +405,7 @@ final class GlowDepth {
         if(route==null)return false;
         AndroidWeaponLight.noteDeferred(route.source, route.actual);
         VertexConsumer output=route.source.getBuffer(route.actual);
-        var transform=pose.last();
-        for(var v:batch.vertices()) output.addVertex(transform,v.x(),v.y(),v.z()).setColor(v.color()).setUv(v.u(),v.v())
-                .setOverlay(v.overlay()).setLight(v.light()).setNormal(transform,v.nx(),v.ny(),v.nz()).setLineWidth(v.width());
+        batch.mesh().emit(pose.last(),output);
         return true;
     }
 
