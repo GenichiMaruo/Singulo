@@ -30,6 +30,11 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require("data/singulo/loot_table/sealed/tier_4.json" not in names
+            and "singulo.lamp.gametest.mixins.json" not in names
+            and not any(name.endswith(("/RuinLampItemMixin.class", "/SinguloBlockItem.class",
+                                       "/DimensionalPocketItem.class", "/SealedRecordItem.class")) for name in names),
+            "Isolated tier-four rewards or item adapter escaped the GameTest profile")
     require("singulo.charge.gametest.mixins.json" not in names and not any(
         name.endswith(("/PlacedChargeTerrain.class", "/PlacedChargeDropMixin.class",
                        "/PlacedChargeFixtureBlock.class", "/PlacedChargeFixtureEntity.class",

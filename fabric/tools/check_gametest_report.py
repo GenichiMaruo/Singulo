@@ -76,7 +76,7 @@ expected = {
     "voidcollectorusekeepsoutputthatdoesnotfit",
     "singularitysealconsumescorrectkeyandpreservesstoreditems",
     "singularitysealusesoriginalitemdefaultsandlampplacement",
-    "singularitysealkeepsmissinglootacrossrestart",
+    "singularitysealcheckslootavailabilityacrossrestart",
     "leviathanopeningrequiresauthoredgateandvault",
     "sunkenabandonmentkeepsbothvaultssealedandallowsretry",
     "paidpenrosefeedsandexportsacrossreload", "penrosespinandfuelpausewithbrokenring",

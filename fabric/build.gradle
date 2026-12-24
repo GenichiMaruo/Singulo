@@ -107,6 +107,24 @@ sourceSets {
         runtimeClasspath += main.output + main.runtimeClasspath
     }
 }
+// Keep the missing-definition regression in the default suite. The opt-in server
+// profile reads just the authored table and uses a different disposable world.
+def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
+tasks.named('processGametestResources') {
+    inputs.property('tierFourLoot', tierFourLoot)
+    if (tierFourLoot) {
+        def table = 'data/singulo/loot_table/sealed/tier_4.json'
+        from(portResourceRoot) { include table }
+        doFirst {
+            def bytes = portResourceRoot.file(table).asFile.bytes
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+            if (digest != '944a715c93f5eabfe224172b62e8e02e0ca374e99941131a05583469fc6d1cf2') {
+                throw new GradleException('Expected the original v0.30.1 tier-four table')
+            }
+        }
+    }
+}
+
 def persistencePhase = providers.gradleProperty('persistencePhase').getOrElse('standard')
 if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
     throw new GradleException('persistencePhase must be standard, seed, or reopen')
@@ -163,7 +181,9 @@ loom {
         gameTest {
             inherit server
             source sourceSets.gametest
-            runDir persistencePhase == 'standard' ? 'run-gametest' : 'run-persistence'
+            def profile = persistencePhase == 'standard' ? 'gametest' : 'persistence'
+            runDir(tierFourLoot ? "run-tier-four-${profile}" : "run-${profile}")
+            vmArg "-Dsingulo.fabric.tierFourLoot=${tierFourLoot}"
             vmArg '-Dfabric-api.gametest'
             vmArg "-Dsingulo.fabric.persistencePhase=${persistencePhase}"
             vmArg "-Dfabric-api.gametest.report-file=${gameTestReport.get().asFile}"
