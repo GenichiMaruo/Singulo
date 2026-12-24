@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Scripted server interactions on a disposable copy of the verified registered start. */
 final class SunkenEncounterProbe {
-    private enum Step { LOAD, FIRST, SECOND, REPAIRER, NEIGHBOR, OUTSIDE, ENTRY }
+    private enum Step { LOAD, TRESPASS, DOORWAY, RETREAT, FIRST, SECOND, REPAIRER, SOLVE, DISMISS, NEIGHBOR, OUTSIDE, ENTRY }
     private Step step = Step.LOAD;
     private final ServerLevel level;
     private final StructureStart start;
@@ -48,10 +48,11 @@ final class SunkenEncounterProbe {
     private ItemEntity input;
     private HullRepairer repairer;
     private UUID normalBoss;
+    private final SunkenAlarmChecks alarm;
     private int elapsed, held;
     private boolean closed;
 
-    SunkenEncounterProbe(ServerLevel level, StructureStart start, PoolElementStructurePiece piece) {
+    SunkenEncounterProbe(ServerLevel level, StructureStart start, PoolElementStructurePiece piece, boolean checkAlarm) {
         this.level = level;
         this.start = start;
         core = at(piece, new BlockPos(31, 8, 30));
@@ -66,6 +67,7 @@ final class SunkenEncounterProbe {
         neighbor = at(piece, new BlockPos(31, 9, 67)); // Central control room beyond the antechamber.
         outside = core.above().relative(forward, GuardianCoreBlockEntity.TRIGGER_RADIUS + 1);
         entry = core.above().relative(forward, GuardianCoreBlockEntity.TRIGGER_RADIUS);
+        alarm = checkAlarm ? new SunkenAlarmChecks(level, piece) : null;
         var server = level.getServer();
         var profile = new GameProfile(UUID.randomUUID(), "sunken-probe");
         var cookie = CommonListenerCookie.createInitial(profile, false);
@@ -81,6 +83,15 @@ final class SunkenEncounterProbe {
         for (var pos : List.of(core, gate, vault, plain, drain, guard, pit, neighbor, outside, entry, seals.get(0), seals.get(1))) {
             sameStart(level, start, pos);
             tickets.add(new ChunkPos(pos));
+        }
+        if (alarm != null) {
+            // Only the alarm fixture needs all room entities and the original hull for retreat.
+            int r = ErgosphereLeviathan.ARENA;
+            for (int x = (core.getX() - r) >> 4; x <= (core.getX() + r) >> 4; x++) {
+                for (int z = (core.getZ() - r) >> 4; z <= (core.getZ() + r) >> 4; z++) {
+                    tickets.add(new ChunkPos(x, z));
+                }
+            }
         }
         for (var cp : tickets) level.setChunkForced(cp.x, cp.z, true);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
@@ -105,7 +116,7 @@ final class SunkenEncounterProbe {
 
     private void stand(BlockPos pos) {
         sameStart(level, start, pos);
-        if (step != Step.OUTSIDE && step != Step.ENTRY) {
+        if (step != Step.OUTSIDE && step != Step.ENTRY && step != Step.TRESPASS && step != Step.SOLVE) {
             check(!PressureRoomSeal.inside(core, PressureRoomSeal.Room.SPHERE, Vec3.atBottomCenterOf(pos)),
                     "Cannot enter the closed pressure room at " + pos);
         }
@@ -179,7 +190,9 @@ final class SunkenEncounterProbe {
         sameStart(level, start, vault);
         check(level.shouldTickBlocksAt(ChunkPos.asLong(core)) && level.isPositionEntityTicking(core)
                 && start.getBoundingBox().equals(RuinRelayBlockEntity.structureAt(level, core)), "Lost registered core");
-        if (step != Step.ENTRY) unopened();
+        if (alarm != null && step != Step.ENTRY) alarm.noRoll(anchor(), cache());
+        if (step != Step.ENTRY && step != Step.TRESPASS && step != Step.DOORWAY && step != Step.RETREAT
+                && step != Step.SOLVE && step != Step.DISMISS) unopened();
         if (step == Step.NEIGHBOR || step == Step.OUTSIDE || step == Step.ENTRY) {
             check(level.getEntitiesOfClass(ServerPlayer.class, new AABB(player.blockPosition())).contains(player),
                     "Challenger not tracked at " + step);
@@ -187,15 +200,60 @@ final class SunkenEncounterProbe {
         switch (step) {
             case LOAD -> {
                 progress(0);
-                use(plain);
-                progress(1);
-                use(drain);
-                progress(2);
-                use(guard);
-                repairer = relay(guard).activeRepairer(level);
-                check(repairer != null && !relay(guard).guardDefeated(), "Missing bound repairer");
-                feed();
-                step = Step.FIRST;
+                if (alarm == null) {
+                    beginRelays();
+                    return;
+                }
+                for (var cp : tickets) if (!level.areEntitiesLoaded(cp.toLong())) return;
+                alarm.breach();
+                // Ten blocks from the core is inside the closed sphere but outside normal wake range.
+                step = Step.TRESPASS;
+                stand(outside);
+            }
+            case TRESPASS, SOLVE -> {
+                check(player.blockPosition().equals(step == Step.TRESPASS ? outside : entry),
+                        "Intruder moved or was teleported");
+                if (anchor().encounterId() == null) {
+                    unopened();
+                    check(++held < 10, "No purge on the next core poll");
+                    return;
+                }
+                alarm.raised(anchor(), bosses());
+                if (step == Step.TRESPASS) {
+                    held = 0;
+                    step = Step.DOORWAY;
+                    stand(gate);
+                } else {
+                    // Stay inside ordinary wake range through another core poll with the emergency gate open.
+                    if (++held < 21) return;
+                    held = 0;
+                    // Activate the last guarded relay while the evacuation door is already open.
+                    use(guard);
+                    check(RuinRelayBlockEntity.completedForGate(level, core, gate), "Lost the real 4/4 receipt");
+                    step = Step.DISMISS;
+                    stand(neighbor);
+                }
+            }
+            case DOORWAY -> {
+                check(player.blockPosition().equals(gate), "Challenger left doorway");
+                alarm.raised(anchor(), bosses());
+                if (++held < 40) return;
+                held = 0;
+                step = Step.RETREAT;
+                stand(neighbor);
+            }
+            case RETREAT, DISMISS -> {
+                if (anchor().encounterId() != null) {
+                    var actor = anchor().activeLeviathan(level);
+                    check(++held < 10 && actor != null && actor.intruderGuard(), "Purge did not clear safely");
+                    return;
+                }
+                held = 0;
+                boolean solved = step == Step.DISMISS;
+                alarm.cleared(anchor(), solved);
+                progress(solved ? 4 : 0);
+                if (solved) step = Step.NEIGHBOR;
+                else beginRelays();
             }
             case FIRST, SECOND -> {
                 if (!input.isRemoved()) return;
@@ -220,6 +278,11 @@ final class SunkenEncounterProbe {
                         && repairer.isDeadOrDying() && relay(guard).guardDefeated() && !relay(guard).active(),
                         "Repairer death did not release guarded relay");
                 progress(3);
+                if (alarm != null) {
+                    step = Step.SOLVE;
+                    stand(entry);
+                    return;
+                }
                 use(guard);
                 progress(4);
                 step = Step.NEIGHBOR;
@@ -237,6 +300,18 @@ final class SunkenEncounterProbe {
             }
             case ENTRY -> verifyBoss();
         }
+    }
+
+    private void beginRelays() {
+        use(plain);
+        progress(1);
+        use(drain);
+        progress(2);
+        use(guard);
+        repairer = relay(guard).activeRepairer(level);
+        check(repairer != null && !relay(guard).guardDefeated(), "Missing bound repairer");
+        feed();
+        step = Step.FIRST;
     }
 
     private void verifyBoss() {

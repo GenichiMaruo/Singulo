@@ -164,12 +164,12 @@ def gameTestReport = layout.buildDirectory.file(
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 // A separate, opt-in dedicated server. Its resources never enter GameTest or main.
 def sunkenProbePhase = providers.gradleProperty('sunkenProbePhase').getOrNull()
-def registeredEncounter = sunkenProbePhase == 'encounter'
-def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-encounter' : 'run-sunken-probe'
+def registeredEncounter = sunkenProbePhase in ['encounter', 'alarm']
+def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-' + sunkenProbePhase : 'run-sunken-probe'
 if (sunkenProbePhase != null) {
-    if (!(sunkenProbePhase in ['seed', 'reopen', 'encounter']) || !sunkenAntechamber || !tierFourLoot ||
+    if (!(sunkenProbePhase in ['seed', 'reopen', 'encounter', 'alarm']) || !sunkenAntechamber || !tierFourLoot ||
             persistencePhase != 'standard' || sunkenEncounter) {
-        throw new GradleException('Use -PsunkenProbePhase=seed, reopen or encounter with -PsunkenAntechamber=true -PtierFourLoot=true')
+        throw new GradleException('Use -PsunkenProbePhase=seed, reopen, encounter or alarm with -PsunkenAntechamber=true -PtierFourLoot=true')
     }
     sourceSets {
         sunkenProbe {

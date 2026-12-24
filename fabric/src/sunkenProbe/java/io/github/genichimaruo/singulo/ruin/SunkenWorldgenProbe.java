@@ -51,7 +51,7 @@ public final class SunkenWorldgenProbe implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        check(List.of("seed", "reopen", "encounter").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
+        check(List.of("seed", "reopen", "encounter", "alarm").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
                 && Boolean.getBoolean("singulo.fabric.sunkenAntechamber")
                 && Boolean.getBoolean("singulo.fabric.tierFourLoot"), "Dedicated Sunken probe required");
         GuardianCoreBlockEntity.alarmFactory = SunkenIntrusionAlarm::new;
@@ -125,10 +125,10 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         if (reopen) check(evidence.equals(Files.readString(marker)), "Different Sunken start after restart");
         else Files.writeString(marker, evidence, StandardOpenOption.CREATE_NEW);
         System.out.println("SINGULO_SUNKEN_WORLDGEN_OK " + PHASE + " " + cp + " BE=34 relays=0/4 closed=true pending=2 vault=sealed");
-        if (PHASE.equals("encounter")) {
-            check(root.toAbsolutePath().getParent().getFileName().toString().equals("run-sunken-registered-encounter"),
+        if (PHASE.equals("encounter") || PHASE.equals("alarm")) {
+            check(root.toAbsolutePath().getParent().getFileName().toString().equals("run-sunken-registered-" + PHASE),
                     "Run the encounter on a separate copy only");
-            new SunkenEncounterProbe(level, start, piece);
+            new SunkenEncounterProbe(level, start, piece, PHASE.equals("alarm"));
         } else {
             server.halt(false);
         }
