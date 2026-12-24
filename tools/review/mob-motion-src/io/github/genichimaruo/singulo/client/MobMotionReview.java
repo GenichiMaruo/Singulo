@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.drone.CargoDrone;
 import io.github.genichimaruo.singulo.android.GunnerAndroid;
+import io.github.genichimaruo.singulo.android.MedicAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan;
 import io.github.genichimaruo.singulo.ruin.HullRepairer;
@@ -60,6 +61,9 @@ public final class MobMotionReview {
     private static Mob mob;
     private static ArmorStand camera, target;
     private static Path folder;
+    private static final long LONG_WORLD = 24_000_000L;
+    private static final String SUPPORT = "medic_android.support";
+    private static long savedTime;
 
     private static void prepare(ServerLevel level, ServerPlayer player) {
         player.setGameMode(GameType.SPECTATOR);
@@ -123,7 +127,7 @@ public final class MobMotionReview {
                 "security_drone.3", "nine_tails.bells", "last_archivist.wings", "ergosphere_leviathan.full",
                 "ergosphere_leviathan.skeleton", "ergosphere_leviathan.void", "echo_sentinel.minion",
                 "echo_sentinel.awakened", "gravity_remnant.awakened", "horizon_warden.awakened",
-                "foundry_overseer.awakened", "ergosphere_leviathan.void.awakened"));
+                "foundry_overseer.awakened", "ergosphere_leviathan.void.awakened", SUPPORT));
         String selected = System.getProperty("singulo.mobMotionFilter", ".*");
         SUBJECTS.removeIf(name -> !name.matches(selected));
         if (SUBJECTS.isEmpty()) throw new IllegalStateException("No subjects for " + selected);
@@ -131,7 +135,7 @@ public final class MobMotionReview {
             if (SUBJECTS.stream().anyMatch(name -> name.startsWith("security_drone"))) checkDroneMotion(mc);
             if (SUBJECTS.stream().anyMatch(name -> name.startsWith("cargo_drone"))) checkCargoMotion(mc);
             if (SUBJECTS.contains("hull_repairer")) checkRepairerMotion(mc);
-            if (SUBJECTS.contains("medic_android")) MedicRallyCheck.check();
+            if (SUBJECTS.contains("medic_android") || SUBJECTS.contains(SUPPORT)) MedicRallyCheck.check();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -289,6 +293,26 @@ public final class MobMotionReview {
         return state == 0 ? (t < 12 ? "walk" : "idle") : "attack-" + state;
     }
 
+    /** 長期稼働ワールドの支援演出。防具立てを仲間に見立て、送り出し・修理・障壁・鼓舞を撮る。 */
+    private static String support(int t) throws ReflectiveOperationException {
+        Minecraft.getInstance().level.setGameTime(LONG_WORLD + t);
+        String action = android("medic_android", t);
+        if (t >= 24) {
+            sync("DRONE_TARGET_0", target.getId());
+            sync("DRONE_PHASE_0", t < 30 ? MedicAndroid.DRONE_OUT | 6 << 4 : MedicAndroid.DRONE_WORKING);
+            sync("DRONE_START_0", LONG_WORLD + (t < 30 ? 24 : 30));
+        }
+        if (t >= 38) {
+            sync("BEAM_TARGET", target.getId());
+            sync("BEAM_KIND", MedicAndroid.BEAM_BARRIER);
+            sync("BEAM_FLASH", Math.max(0, MedicAndroid.FLASH - (t - 38)));
+            sync("BARRIER_TARGET", target.getId());
+            sync("BARRIER_LEFT", MedicAndroid.BARRIER_TICKS - (t - 38));
+        }
+        if (t >= 56) sync("RALLY_AT", LONG_WORLD + 56);
+        return action;
+    }
+
     private static String motion(String id, int t) throws ReflectiveOperationException {
         mob.tickCount = 200 + t;
         boolean awakened = id.endsWith(".awakened");
@@ -299,6 +323,7 @@ public final class MobMotionReview {
         boolean walk = mob instanceof RuinAndroid && t < 12 || id.equals("containment_hauler") && t < 15;
         mob.walkAnimation.update(walk ? 0.75F : 0, 0.75F);
         var aim = new Vector3f((float) BASE.x, (float) BASE.y + 1, (float) BASE.z + 4);
+        if (id.equals(SUPPORT)) return support(t);
         if (mob instanceof RuinAndroid) return android(id, t);
         switch (id) {
             case "security_drone", "security_drone.2", "security_drone.3" -> {
@@ -360,7 +385,11 @@ public final class MobMotionReview {
                 sync("PHASE", wings ? 3 : 1);
                 sync("MOVE", t < 12 ? 0 : wings ? 9 : 6);
                 sync("MOVE_TICKS", t < 12 ? 0 : 74 - t);
-                if (wings) sync("WING_ANGLE", (float) t * 0.05F);
+                if (wings) {
+                    // 審判の終盤。床の高さと同じになるようにコンソールを置く。回転角は本体で経過tickから求める。
+                    sync("HOME", java.util.Optional.of(CENTER.above(2)));
+                    sync("WING_ANGLE", 0F);
+                }
                 return t < 12 ? "float" : wings ? "wings" : "nova";
             }
             case "nine_tails", "nine_tails.bells" -> {
@@ -377,10 +406,18 @@ public final class MobMotionReview {
             }
             case "ergosphere_leviathan", "ergosphere_leviathan.full",
                  "ergosphere_leviathan.skeleton", "ergosphere_leviathan.void" -> {
-                sync("FORM", id.endsWith("void") ? 3 : id.endsWith("skeleton") ? 2 : 1);
-                sync("STATE", t < 12 ? 0 : t < 52 ? 3 : 4);
-                sync("STATE_TICKS", t < 12 ? 0 : (t < 52 ? 52 : 76) - t);
-                sync("AIM", aim);
+                boolean wyrm = id.endsWith("void");
+                sync("FORM", wyrm ? 3 : id.endsWith("skeleton") ? 2 : 1);
+                sync("STATE", t < 12 ? ErgosphereLeviathan.SWIM
+                        : t < 52 ? ErgosphereLeviathan.BREATH_CHARGE : ErgosphereLeviathan.BREATH_FIRE);
+                int end = 52 + ErgosphereLeviathan.BREATH_FIRE_TICKS + (wyrm ? 12 : 0);
+                sync("STATE_TICKS", t < 12 ? 0 : (t < 52 ? 52 : end) - t);
+                // 実際のブレスと同じく口の前から床か射程いっぱいまで。通り過ぎた地点を狙わない。
+                Vec3 from = ((ErgosphereLeviathan) mob).mouth();
+                Vec3 dir = Vec3.directionFromRotation(mob.getXRot(), mob.getYRot());
+                double range = dir.y < 0 ? Math.min(ErgosphereLeviathan.BREATH_RANGE, (BASE.y - from.y) / dir.y)
+                        : ErgosphereLeviathan.BREATH_RANGE;
+                sync("AIM", from.add(dir.scale(range)).toVector3f());
                 // 頭の通った経路を用いて、本体のセグメント配置処理を呼ぶ。
                 for (String name : List.of("recordTrail", "placeSegments")) {
                     var m = ErgosphereLeviathan.class.getDeclaredMethod(name);
@@ -393,11 +430,18 @@ public final class MobMotionReview {
         }
     }
 
+    // 遊泳から溜めに入ると毎tick減速し、ブレスを吐く間は止まる。
+    private static double swimTicks(int t) {
+        int elapsed = Math.clamp(t - 12, 0, 40);
+        return Math.min(t, 12) + (0.03 * elapsed + 0.35 * (1 - Math.pow(0.85, elapsed)) / 0.15) / 0.38;
+    }
+
     private static double height(String id, int t) {
         if (id.startsWith("cargo_drone")) return Math.clamp((t - 12) / 16.0, 0, 1) * 0.7;
         if (id.startsWith("security_drone")) return t >= 63 ? Math.max(0, 0.85 - (t - 63) * 0.16) : 0.85 + 0.07 * Math.sin(t * 0.14);
-        if (id.startsWith("ergosphere_leviathan")) return 2.6 + Math.sin(t * 0.12) * 0.3;
+        if (id.startsWith("ergosphere_leviathan")) return 2.6 + Math.sin(swimTicks(t) * 0.12) * 0.3;
         if (id.equals("gravity_remnant") || id.equals("foundry_overseer")) return 0.95;
+        if (id.equals("last_archivist.wings")) return 6.5;
         if (id.equals("hull_repairer")) return Math.clamp((54 - t) / 16.0, 0, 1) * 1.35;
         return 0;
     }
@@ -406,11 +450,12 @@ public final class MobMotionReview {
         id = id.replace(".awakened", "").replace(".minion", "");
         double y = height(id, t);
         double z = mob instanceof RuinAndroid ? Math.min(0, (t - 12) * 0.042)
-                : id.startsWith("ergosphere_leviathan") ? t * 0.19
+                : id.startsWith("ergosphere_leviathan") ? swimTicks(t) * 0.38
                 : id.startsWith("security_drone") ? Math.clamp((t - 27) / 16.0, 0, 1) * 1.1 - 0.55
                 : id.equals("containment_hauler") ? Math.clamp((t - 45) / 22.0, 0, 1) * 1.5 - 0.75 : 0;
         boolean leviathan = id.startsWith("ergosphere_leviathan");
-        mob.moveTo(BASE.x + (leviathan ? Math.sin(t * 0.12) * 1.3 : 0), BASE.y + y, BASE.z + z, 0, 0);
+        float pitch = leviathan ? Math.clamp(t - 12, 0, 12) : 0;
+        mob.moveTo(BASE.x + (leviathan ? Math.sin(swimTicks(t) * 0.12) * 1.3 : 0), BASE.y + y, BASE.z + z, 0, pitch);
         mob.yBodyRotO = mob.yBodyRot = mob.yHeadRotO = mob.yHeadRot = 0;
         mob.setOnGround(y == 0);
         mob.setOldPosAndRot();
@@ -419,9 +464,11 @@ public final class MobMotionReview {
             mob.zo = mob.getZ() - (t >= 12 && t < 54 ? 0.21 : 0);
         }
         double cy = switch (id) {
+            case SUPPORT -> 1.25;
             case "nine_tails" -> 1.9;
             case "horizon_warden" -> 1.8;
-            case "last_archivist", "last_archivist.wings" -> 2.05;
+            case "last_archivist" -> 2.05;
+            case "last_archivist.wings" -> 6.5;
             case "ergosphere_leviathan", "ergosphere_leviathan.full", "ergosphere_leviathan.skeleton", "ergosphere_leviathan.void" -> 3.7;
             case "cargo_drone", "cargo_drone.jet", "cargo_drone.gravity" -> 0.94;
             case "hull_repairer" -> 1.4;
@@ -429,9 +476,11 @@ public final class MobMotionReview {
             default -> mob.getBbHeight() * 0.54 + y;
         };
         double distance = switch (id) {
+            case SUPPORT -> 5.5;
             case "nine_tails" -> 8.1;
             case "nine_tails.bells" -> 4.7;
-            case "last_archivist", "last_archivist.wings" -> 10;
+            case "last_archivist" -> 10;
+            case "last_archivist.wings" -> view == 3 ? 7 : 10; // ドーム内から見る。外側では終焉の暗幕に隠れる。
             case "ergosphere_leviathan" -> 7.5;
             case "ergosphere_leviathan.full", "ergosphere_leviathan.skeleton", "ergosphere_leviathan.void" -> 32;
             case "cargo_drone", "cargo_drone.jet", "cargo_drone.gravity" -> 3.25;
@@ -444,6 +493,10 @@ public final class MobMotionReview {
         double az = Math.toRadians(AZIMUTH[view]), el = Math.toRadians(ELEVATION[view]);
         double dx = distance * Math.sin(az) * Math.cos(el), dz = distance * Math.cos(az) * Math.cos(el);
         double centerZ = leviathan ? mob.getZ() - (id.contains(".") ? 10 : 0) : BASE.z;
+        if (id.equals(SUPPORT)) {
+            dx += 0.7;
+            centerZ += 0.7;
+        }
         camera.moveTo((leviathan && !id.contains(".") ? mob.getX() : BASE.x) + dx, BASE.y + cy + distance * Math.sin(el) - camera.getEyeHeight(), centerZ + dz,
                 (float) (180 - AZIMUTH[view]), (float) ELEVATION[view]);
         camera.setYHeadRot(camera.getYRot());
@@ -471,6 +524,13 @@ public final class MobMotionReview {
             mob.noPhysics = true;
             place(id, 0, view);
             mc.level.addEntity(mob);
+            if (id.equals(SUPPORT)) {
+                savedTime = mc.level.getGameTime();
+                target = new ArmorStand(mc.level, BASE.x + 1.4, BASE.y, BASE.z + 1.4);
+                target.setNoGravity(true);
+                target.setOldPosAndRot();
+                mc.level.addEntity(target);
+            }
             folder = OUT.resolve(id).resolve(VIEWS[view]);
             Files.createDirectories(folder);
             settle = 2;
@@ -495,6 +555,10 @@ public final class MobMotionReview {
         Files.writeString(OUT.resolve("frames.csv"), id + "," + VIEWS[view] + "," + frame + "," + (frame * 3) + ","
                 + state + "," + AZIMUTH[view] + "," + ELEVATION[view] + "\n", StandardOpenOption.APPEND);
         if (++shot % FRAMES == 0) {
+            if (id.equals(SUPPORT)) {
+                mc.level.removeEntity(target.getId(), Entity.RemovalReason.DISCARDED);
+                mc.level.setGameTime(savedTime);
+            }
             mc.level.removeEntity(mob.getId(), Entity.RemovalReason.DISCARDED);
             mob = null;
         }
