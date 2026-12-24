@@ -151,6 +151,11 @@ final class FxDraw {
         }
     }
 
+    /** pose を turned だけ回した中で billboard に渡す、カメラの向き（回した分を打ち消す。そのまま渡すと、光の面が回転と一緒に横を向く）。 */
+    static Quaternionf cameraWithin(Quaternionf turned, Quaternionf camera) {
+        return turned.conjugate(new Quaternionf()).mul(camera);
+    }
+
     /**
      * カメラの方を向いた丸い光（中心が原点、見た目の大きさ size）。中心がいちばん明るく、外へ向かってなめらかに消える。
      * 白いテクスチャに頂点の色と透明度で描くので、四角い板にならないよう扇形を重ねて描く。
