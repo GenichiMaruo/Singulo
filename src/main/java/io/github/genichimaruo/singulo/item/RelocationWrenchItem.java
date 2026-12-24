@@ -2,7 +2,12 @@ package io.github.genichimaruo.singulo.item;
 
 import io.github.genichimaruo.singulo.cable.ConduitCover;
 import io.github.genichimaruo.singulo.machine.*;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +31,7 @@ import net.neoforged.neoforge.common.CommonHooks;
  */
 public final class RelocationWrenchItem extends SinguloItem {
     public static final int MODE_RELOCATE = 0, MODE_CABLE = 1;
+    private static final Direction[] SIDES = Direction.values();
     private static final String MODE_KEY = "wrench_mode";
     /** Upper bound for one sneak-use in cable mode, so a huge grid is not removed by accident. */
     public static final int MAX_CABLE_RUN = 64;
@@ -149,7 +155,7 @@ public final class RelocationWrenchItem extends SinguloItem {
         var cover = be instanceof ConduitCover.Holder holder ? holder : null;
         var inlay = cover == null ? null : cover.coverState();
         return !CommonHooks.fireBlockBreak(level, serverPlayer.gameMode.getGameModeForPlayer(), serverPlayer, pos, state).isCanceled()
-                && level.isLoaded(pos) && level.getBlockState(pos) == state && level.getBlockEntity(pos) == be
+                && LoadedChunks.state(level, pos) == state && level.getBlockEntity(pos) == be
                 && (cover == null || cover.coverState() == inlay);
     }
 
@@ -162,20 +168,19 @@ public final class RelocationWrenchItem extends SinguloItem {
         var player = context.getPlayer();
         var level = context.getLevel();
         var start = context.getClickedPos();
-        var state = level.getBlockState(start);
-        if (!isConduit(state.getBlock())) return InteractionResult.PASS;
+        var state = LoadedChunks.state(level, start);
+        if (state == null || !isConduit(state.getBlock())) return InteractionResult.PASS;
         Block cable = state.getBlock();
         if (!player.mayBuild() || !level.mayInteract(player, start)
                 || !player.mayUseItemAt(start, context.getClickedFace(), wrench)) return InteractionResult.FAIL;
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        java.util.List<net.minecraft.core.BlockPos> run = player.isSecondaryUseActive()
-                ? connectedRun(level, start, cable) : java.util.List.of(start);
+        List<BlockPos> run = player.isSecondaryUseActive()
+                ? connectedRun(level, start, cable) : List.of(start);
         int removed = 0;
-        net.minecraft.core.BlockPos locked = null;
+        BlockPos locked = null;
         for (var pos : run) {
-            if (!level.isLoaded(pos)) continue;
-            var current = level.getBlockState(pos);
-            if (!current.is(cable) || !level.mayInteract(player, pos)
+            var current = LoadedChunks.state(level, pos);
+            if (current == null || !current.is(cable) || !level.mayInteract(player, pos)
                     || !player.mayUseItemAt(pos, context.getClickedFace(), wrench)) continue;
             // 掘るのに道具の要るブロックを入れたカバーは、破壊イベントを飛ばさずにスキップする（その道具で先にブロックを外す）
             if (io.github.genichimaruo.singulo.cable.ConduitCover.locked(level, pos, player)) {
@@ -245,20 +250,23 @@ public final class RelocationWrenchItem extends SinguloItem {
         return io.github.genichimaruo.singulo.cable.ConduitCover.isConduit(block);
     }
 
-    /** The cables of the same kind joined to start (breadth first, so the nearest go first when capped). */
-    public static java.util.List<net.minecraft.core.BlockPos> connectedRun(net.minecraft.world.level.Level level,
-            net.minecraft.core.BlockPos start, Block cable) {
-        java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>();
-        java.util.Set<net.minecraft.core.BlockPos> seen = new java.util.HashSet<>();
-        java.util.ArrayDeque<net.minecraft.core.BlockPos> queue = new java.util.ArrayDeque<>();
-        queue.add(start);
-        seen.add(start);
-        while (!queue.isEmpty() && out.size() < MAX_CABLE_RUN) {
-            var pos = queue.poll();
-            out.add(pos);
-            for (var dir : net.minecraft.core.Direction.values()) {
-                var next = pos.relative(dir);
-                if (seen.add(next) && level.isLoaded(next) && level.getBlockState(next).is(cable)) queue.add(next);
+    /** 同種のケーブルを近い順に最大64本。結果の一覧を探索待ちの列にも使う。 */
+    public static List<BlockPos> connectedRun(Level level, BlockPos start, Block cable) {
+        var first = LoadedChunks.state(level, start);
+        if (first == null || !first.is(cable) || !isConduit(cable)) return List.of();
+        var out = new ArrayList<BlockPos>();
+        var seen = new LongOpenHashSet();
+        var next = new BlockPos.MutableBlockPos();
+        out.add(start.immutable());
+        seen.add(start.asLong());
+        for (int i = 0; i < out.size(); i++) {
+            for (var dir : SIDES) {
+                next.setWithOffset(out.get(i), dir);
+                if (!seen.add(next.asLong())) continue;
+                var state = LoadedChunks.state(level, next);
+                if (state == null || !state.is(cable)) continue;
+                out.add(next.immutable());
+                if (out.size() == MAX_CABLE_RUN) return out;
             }
         }
         return out;
