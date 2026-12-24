@@ -329,8 +329,25 @@ final class AndroidWorkGoal extends Goal {
         ranchSkip.clear();
     }
 
+    private boolean updating;
+
+    boolean updating() {
+        return updating;
+    }
+
     @Override
     public void tick() {
+        if (updating || android.movingCargo()) return;
+        updating = true;
+        try {
+            updateWork();
+        } finally {
+            updating = false;
+            android.finishWorkTransfers();      // 作業の個数を保存できる時点で引き渡す
+        }
+    }
+
+    private void updateWork() {
         if (android.escrowRequest()!=null && android.level() instanceof ServerLevel escrowLevel) {
             if (android.escrowLevel()!=escrowLevel) {
                 if (android.recoverEscrowCargo()) android.clearWork();
@@ -823,6 +840,12 @@ final class AndroidWorkGoal extends Goal {
     }
 
     private boolean collectFromFace(ServerLevel level, BlockPos at, Direction outFace, RecipeData r, List<ItemStack> liquidOutputs, long want) {
+        try (var transfer = android.beginCargoTransfer()) {
+            return transfer != null && collectOutputs(level, at, outFace, r, liquidOutputs, want);
+        }
+    }
+
+    private boolean collectOutputs(ServerLevel level, BlockPos at, Direction outFace, RecipeData r, List<ItemStack> liquidOutputs, long want) {
         boolean moved = false;
         var out = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, outFace);
         // 液体・化学物質の出てくる物: 装置の出口から、タンクへ（主な物は要る分だけ、ほかの物は全部）
@@ -1131,20 +1154,7 @@ final class AndroidWorkGoal extends Goal {
                 return;
             }
             io.github.genichimaruo.singulo.android.work.LiquidStores liquids = io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, ps.pos(), face);
-            long limit = want - progress;
-            if (insert) {
-                long can = android.drainLiquid(what, limit, true);
-                long put = liquids.fill(what, can, false);
-                android.consumeWorkLiquid(what, put);
-                moved = put;
-            } else {
-                long got = liquids.drain(what, Math.min(limit, android.liquidSpace(what)), false);
-                long in = android.fillLiquid(what, got, false);
-                if (in < got) {
-                    liquids.fill(what, got - in, false);
-                }
-                moved = in;
-            }
+            moved = transferLiquid(liquids, what, want - progress, insert);
         } else {
             net.neoforged.neoforge.items.IItemHandler h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                     ps.pos(), insert ? Direction.UP : Direction.DOWN);
@@ -1183,66 +1193,83 @@ final class AndroidWorkGoal extends Goal {
         return true;
     }
 
+    private long transferLiquid(io.github.genichimaruo.singulo.android.work.LiquidStores storage, ItemStack what, long limit, boolean insert) {
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            if (insert) {
+                long available = android.drainLiquid(what, limit, true);
+                if (available <= 0) return 0;
+                long put = storage.fill(what, available, false);
+                android.consumeWorkLiquid(what, put);
+                return put;
+            }
+            long got = storage.drain(what, Math.min(limit, android.liquidSpace(what)), false);
+            long in = android.fillLiquid(what, got, false);
+            if (in < got) storage.fill(what, got - in, false);
+            return in;
+        }
+    }
+
     /** 持ち物から what を最大 limit 個、装置へ入れる。入れた数。 */
     private long insertFromCarry(net.neoforged.neoforge.items.IItemHandler h, ItemStack what, long limit) {
-        long moved = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit || s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            long moved = 0;
+            for (int slot : android.carrySlots()) {
+                ItemStack s = android.inventory().getItem(slot);
+                if (moved >= limit || s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
+                    continue;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     /** 持ち物から need に合う物を最大 limit 個、装置へ入れる（触媒は寿命の短いものから）。入れた数。 */
     private long insertFromCarry(net.neoforged.neoforge.items.IItemHandler h, ItemCount need, long limit) {
-        java.util.List<Integer> slots = new java.util.ArrayList<>();
-        for (int slot : android.carrySlots()) {
-            if (WormholeOrders.matchesInput(need, android.inventory().getItem(slot))) {
-                slots.add(slot);
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            java.util.List<Integer> slots = new java.util.ArrayList<>();
+            for (int slot : android.carrySlots()) {
+                if (WormholeOrders.matchesInput(need, android.inventory().getItem(slot))) {
+                    slots.add(slot);
+                }
             }
-        }
-        slots.sort(java.util.Comparator.comparingInt(slot -> ItemCount.lifeOrder(android.inventory().getItem(slot))));
-        long moved = 0;
-        for (int slot : slots) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit) {
-                break;
+            slots.sort(java.util.Comparator.comparingInt(slot -> ItemCount.lifeOrder(android.inventory().getItem(slot))));
+            long moved = 0;
+            for (int slot : slots) {
+                if (moved >= limit) {
+                    break;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     /** 装置から what を最大 limit 個、持ち物へ取り出す。取り出した数。 */
     private long extractToCarry(net.neoforged.neoforge.items.IItemHandler h, ItemStack what, long limit) {
-        long moved = 0;
-        for (int i = 0; i < h.getSlots() && moved < limit; i++) {
-            ItemStack s = h.getStackInSlot(i);
-            if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            long moved = 0;
+            for (int i = 0; i < h.getSlots() && moved < limit; i++) {
+                ItemStack s = h.getStackInSlot(i);
+                if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
+                    continue;
+                }
+                int take = (int) Math.min(s.getCount(), limit - moved);
+                take = Math.min(take, outputCapacity(s.copyWithCount(take), true));
+                if (take <= 0) {
+                    continue;
+                }
+                ItemStack got = h.extractItem(i, take, false);
+                moved += keepOutput(got, true);
             }
-            int take = (int) Math.min(s.getCount(), limit - moved);
-            take = Math.min(take, outputCapacity(s.copyWithCount(take), true));
-            if (take <= 0) {
-                continue;
-            }
-            ItemStack got = h.extractItem(i, take, false);
-            moved += keepOutput(got, true);
+            return moved;
         }
-        return moved;
     }
 
     /**
@@ -2619,12 +2646,7 @@ final class AndroidWorkGoal extends Goal {
             }
             net.neoforged.neoforge.items.IItemHandler in = liquid ? null : items.apply(input);
             if (liquid && fin != null) {
-                long available = android.drainLiquid(need.item, need.count, true);
-                if (available > 0) {
-                    long put = fin.fill(need.item, available, false);
-                    android.consumeWorkLiquid(need.item, put);
-                    moved = put;
-                }
+                moved = transferLiquid(fin, need.item, need.count, true);
             } else if (in != null && !liquid) {
                 if (WormholeOrders.pattern(need.item) && need.item.getItem() instanceof UnstableMouthItem) {
                     var mouth = WormholeOrders.nextMouth(android, in, need.item);

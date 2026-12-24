@@ -2778,6 +2778,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所で、そこにある物を持ち物へ取り出す（全部そろわなければ取らない）。 */
     public boolean fetchAt(RuinAndroid a, WorkJob job, Pickup pickup) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && fetchCargo(a, job, pickup);
+        }
+    }
+
+    private boolean fetchCargo(RuinAndroid a, WorkJob job, Pickup pickup) {
         WorkOrder restricted = order(job.orderId());
         if (a.escrowRequest() != null && (restricted == null || !a.escrowRequest().equals(restricted.escrowRequest))) return false;
         AndroidEscrowData.Entry escrow = escrowEntry(restricted);
@@ -2997,6 +3003,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * （その物の分は false になる。あとでその場所へ戻しに行く）。
      */
     public boolean depositAt(RuinAndroid a, @Nullable WorkJob job, BlockPos point, @Nullable java.util.Collection<BlockPos> candidates) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && depositCargo(a, job, point, candidates);
+        }
+    }
+
+    private boolean depositCargo(RuinAndroid a, @Nullable WorkJob job, BlockPos point, @Nullable java.util.Collection<BlockPos> candidates) {
         WorkOrder o = job == null ? null : order(job.orderId());
         if (a.escrowRequest() != null) {
             var data = AndroidEscrowData.get((ServerLevel) level); var e = data.find(a.escrowRequest());
@@ -3042,7 +3054,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 if (o != null) holdSupply(o, point, store.key(), s, before - rest.getCount());
                 if (rest.isEmpty()) break;
             }
-            a.inventory().setItem(slot, rest);
+            // 一部だけ返せたときも、残りの拾得物と私物の区別を保つ。
+            int returned = s.getCount() - rest.getCount();
+            if (returned > 0) a.inventory().removeItem(slot, returned);
             all &= rest.isEmpty();
         }
         // タンクの液体・化学物質も、隣の入れ物へ戻す
@@ -3099,6 +3113,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 完成品を納品先（指令台の納品箱か、納品口）へ届ける。全部入れば true。 */
     public boolean deliver(RuinAndroid a, WorkJob job) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && deliverCargo(a, job);
+        }
+    }
+
+    private boolean deliverCargo(RuinAndroid a, WorkJob job) {
         WorkJob.Lease active = lease(job.jobId());
         if (active == null) {
             return false;
@@ -3124,7 +3144,6 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
             box = endpoint.deliveryItems();
         }
-        boolean all = true;
         long moved = 0;
         long limit = active.remainingDelivery;
         for (int slot : a.carrySlots()) {
@@ -3136,11 +3155,10 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             int notIn = ItemHandlerHelper.insertItemStacked(box, s.copyWithCount(give), false).getCount();
             moved += give - notIn;
             if (give > notIn) a.inventory().removeItem(slot, give - notIn);
-            all &= notIn == 0;
         }
         a.compactCarry();
         active.remainingDelivery = Math.max(0, active.remainingDelivery - moved);
-        all = active.remainingDelivery == 0;
+        boolean all = active.remainingDelivery == 0;
         if (o != null) {
             o.delivered += moved;
             var escrow = escrowEntry(o);

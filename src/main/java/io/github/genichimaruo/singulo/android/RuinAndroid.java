@@ -437,6 +437,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** Recover actual cargo only; never synthesize consumed ingredients or share private leftovers. */
     public boolean recoverEscrowCargo() {
         if (escrowRequest==null) return true;
+        if (movingCargo()) return false;
         if (!(level() instanceof ServerLevel server) || !server.getServer().isSameThread()) return false;
         var custodyLevel=escrowLevel();
         var data=io.github.genichimaruo.singulo.android.work.AndroidEscrowData.get(custodyLevel==null?server:custodyLevel);
@@ -521,6 +522,57 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private int retreatCooldown;
     /** 解体中（印刷を逆にたどって消えていく）。 */
     private boolean dismantling;
+    @Nullable private CargoTransfer cargoTransfer;
+
+    /**
+     * 倉庫が受け取り・取り出しの途中で別の搬送や解体を呼ぶことがある。
+     * 同じ個体の搬送は重ねず、確定した個数と作業の進捗を反映してから持ち物を引き渡す。
+     */
+    @Nullable
+    public CargoTransfer beginCargoTransfer() {
+        if (cargoTransfer != null || dismantling || !isAlive()) return null;
+        return cargoTransfer = new CargoTransfer();
+    }
+
+    public final class CargoTransfer implements AutoCloseable {
+        private boolean dismantleRequested;
+        private boolean dropInventory;
+        private boolean reportDeath;
+
+        private CargoTransfer() {}
+
+        int insert(net.neoforged.neoforge.items.IItemHandler target, int slot, long limit) {
+            if (cargoTransfer != this || dismantleRequested || !isAlive() || limit <= 0) return 0;
+            ItemStack stack = inventory.getItem(slot);
+            int give = (int) Math.min(stack.getCount(), limit);
+            if (give <= 0) return 0;
+            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(give), false);
+            int moved = give - rest.getCount();
+            if (moved > 0) inventory.removeItem(slot, moved);
+            return moved;
+        }
+
+        @Override
+        public void close() {
+            if (cargoTransfer != this) return;
+            if (workGoal.updating() && (dismantleRequested || dropInventory || reportDeath)) return;
+            cargoTransfer = null;
+            if (level() instanceof ServerLevel level && (dropInventory || reportDeath)) {
+                if (dropInventory) releaseInventory(level);
+                if (reportDeath) notifyStation(level);
+            } else if (dismantleRequested) {
+                dismantle();
+            }
+        }
+    }
+
+    boolean movingCargo() {
+        return cargoTransfer != null;
+    }
+
+    void finishWorkTransfers() {
+        if (cargoTransfer != null) cargoTransfer.close();
+    }
 
     public boolean dismantling() {
         return dismantling;
@@ -1947,20 +1999,20 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 return;
             }
             getNavigation().stop();
-            var handlers = stashStorages(at);
-            if (!handlers.isEmpty()) {
-                for (int slot : allCarrySlots()) {
-                    ItemStack rest = stashOffer(slot, stashPickupsOnly);
-                    int offered = rest.getCount();
-                    for (var handler : handlers) {
-                        if (rest.isEmpty()) break;
-                        rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, rest, false);
+            try (var transfer = beginCargoTransfer()) {
+                if (transfer == null) return;
+                var handlers = stashStorages(at);
+                if (!handlers.isEmpty()) {
+                    for (int slot : allCarrySlots()) {
+                        int left = stashPickupsOnly ? inventory.pickups(slot) : inventory.getItem(slot).getCount();
+                        for (var handler : handlers) {
+                            if (left <= 0) break;
+                            left -= transfer.insert(handler, slot, left);
+                        }
                     }
-                    int stored = offered - rest.getCount();
-                    if (stored > 0) inventory.removeItem(slot, stored);
+                    playSound(net.minecraft.sounds.SoundEvents.CHEST_CLOSE, 0.5F, 1.3F);
+                    gesture(GESTURE_NOD, null);
                 }
-                playSound(net.minecraft.sounds.SoundEvents.CHEST_CLOSE, 0.5F, 1.3F);
-                gesture(GESTURE_NOD, null);
             }
             stashTarget = null;                        // 入りきらなかった物は、持ったまま
         }
@@ -2162,7 +2214,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (!dismantling && level() instanceof ServerLevel level
                 && (guard || shouldDropLoot() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
-            releaseInventory(level);
+            if (cargoTransfer != null) cargoTransfer.dropInventory = true;
+            else releaseInventory(level);
         }
     }
 
@@ -2290,6 +2343,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      */
     public void dismantle() {
         if (dismantling || !guard || !printed()) {
+            return;
+        }
+        if (cargoTransfer != null) {
+            cargoTransfer.dismantleRequested = true;
             return;
         }
         if (escrowRequest != null) {
@@ -4120,9 +4177,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(raidLevel, this, source);   // 取り返し・指揮官の報酬はすぐ
         }
         if (!wasDead && dead && level() instanceof ServerLevel level) {
-            AndroidStationBlockEntity station = homeStation(level);
-            if (station != null) station.onAndroidDied(getUUID());
+            if (cargoTransfer != null) cargoTransfer.reportDeath = true;
+            else notifyStation(level);
         }
+    }
+
+    private void notifyStation(ServerLevel level) {
+        AndroidStationBlockEntity station = homeStation(level);
+        if (station != null) station.onAndroidDied(getUUID());
     }
 
     @Override

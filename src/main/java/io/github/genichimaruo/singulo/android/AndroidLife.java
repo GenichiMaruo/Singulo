@@ -595,10 +595,13 @@ final class AndroidLife extends Goal {
         if (chest == null || !near(chest, 1.9)) {
             return;
         }
-        var handler = LoadedChunks.at(level, chest) && android.program.mayAccessStorage(level, chest)
-                ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, chest, null) : null;
-        ItemStack rest = handler == null ? held : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, held, false);
-        held = ItemStack.EMPTY;
+        var at = chest;
+        var handler = LoadedChunks.at(level, at) && android.program.mayAccessStorage(level, at)
+                ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, null) : null;
+        if (held.isEmpty() || chest != at) return;
+        ItemStack cargo = held;
+        held = ItemStack.EMPTY;                    // 受け取り側が片付けを中断しても、同じ物を二度落とさない
+        ItemStack rest = handler == null ? cargo : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, cargo, false);
         if (!rest.isEmpty()) {
             android.spawnAtLocation(rest);                  // 入りきらない: 足元に置く
         }
@@ -648,9 +651,6 @@ final class AndroidLife extends Goal {
 
     void load(CompoundTag t) {
         held = t.contains("held") ? ItemStack.parseOptional(android.registryAccess(), t.getCompound("held")) : ItemStack.EMPTY;
-        if (!held.isEmpty()) {
-            android.spawnAtLocation(held);                  // 読み込み直したら、足元に置き直す
-            held = ItemStack.EMPTY;
-        }
+        dropHeld();                                      // 読み込み直したら、足元に置き直す
     }
 }

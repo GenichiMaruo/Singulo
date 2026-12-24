@@ -761,10 +761,14 @@ public final class AndroidProgram implements Vm.Host {
 
     /** 入れ物から持ち物へ取る（下の面から。持ち物に入る分だけ）。取った数。 */
     private long take(ServerLevel level, BlockPos p, @Nullable Predicate<ItemStack> what, long limit) {
-        IItemHandler h = handler(level, p, Direction.DOWN);
-        if (h == null) {
-            return 0;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            IItemHandler h = handler(level, p, Direction.DOWN);
+            return h == null ? 0 : takeFrom(h, what, limit);
         }
+    }
+
+    private long takeFrom(IItemHandler h, @Nullable Predicate<ItemStack> what, long limit) {
         android.compactCarry();
         long moved = 0;
         boolean foundMatch = false;
@@ -803,24 +807,23 @@ public final class AndroidProgram implements Vm.Host {
 
     /** 持ち物から入れ物へ入れる（上の面から）。入れた数。 */
     private long put(ServerLevel level, BlockPos p, @Nullable Predicate<ItemStack> what, long limit) {
-        IItemHandler h = handler(level, p, Direction.UP);
-        if (h == null) {
-            return 0;
-        }
-        long moved = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit || !matches(what, s)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            IItemHandler h = handler(level, p, Direction.UP);
+            if (h == null) {
+                return 0;
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            long moved = 0;
+            for (int slot : android.carrySlots()) {
+                ItemStack s = android.inventory().getItem(slot);
+                if (moved >= limit || !matches(what, s)) {
+                    continue;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
+            }
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     // ------------------------------------------------------------------ 使う・掘る
