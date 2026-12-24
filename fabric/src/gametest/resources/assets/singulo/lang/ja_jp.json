@@ -1,5 +1,9 @@
 {
   "desc.singulo.jet_condensate": "相対論的ジェットの粒子を集めた凝縮体。",
+  "gui.singulo.guardian.defeated.ergosphere_leviathan": "エルゴ球の大蛇は渦の底へ沈んでいった。保管庫の力場が消えた",
+  "gui.singulo.leviathan.ascend": "渦が裂け、黒い龍が昇ってくる。翼のように広がるのは、降着円盤の光だ",
+  "gui.singulo.leviathan.molt": "大蛇が身を震わせた。炉殻の鱗が弾け飛び、光の骨格があらわになる",
+  "gui.singulo.leviathan.submerge": "大蛇が炉心の渦へ潜っていく。渦は広がり、光を呑み込んでいく……",
   "howto.singulo.jet_condensate": "作り方: Pリアクター（発電モード）（段階5）",
   "item.singulo.jet_condensate": "ジェット凝縮体",
   "uses.singulo.jet_condensate": "使い道: 人工星核、覚醒の渦核、創世炉の柱、コラプサー・ビレット、出力増幅器（Mk3）"

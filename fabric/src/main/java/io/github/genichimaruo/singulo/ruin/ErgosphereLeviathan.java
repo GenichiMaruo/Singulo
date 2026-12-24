@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -24,13 +25,17 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 
-/** Original opening and orbit. Combat phases, multipart targets and rewards are not enabled. */
+/** Isolated ordinary head damage and form progression. Entity rewards remain disabled. */
 final class ErgosphereLeviathan extends RuinBoss {
     static final int ARENA = 24, EMERGE_TICKS = 230, EMERGE_VORTEX = 30;
     static final int HATCH_SETTLE = 118, RIFT_SNAP = 122, SWALLOW = 125, SWALLOW_END = 135;
     static final double SWIM_SPEED = 0.32, ORBIT = 11, SWIM_HEIGHT = 10, HEALTH = 1600;
     static final int SWIM=0, DIVE_WINDUP=1, DIVE=2, REST=13;
     static final int DIVE_TICKS=40, REST_TICKS=60;
+    static final int MOLT = 6, SUBMERGE = 9, ASCEND = 10;
+    static final int MOLT_TICKS = 80, MOLT_BURST = 40;
+    static final int SUBMERGE_TICKS = 50, ASCEND_TICKS = 80, ASCEND_BURST = 34;
+    private static final double ENRAGED_SPEED = 0.42;
     private static final double DIVE_SPEED=1.15;
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(ErgosphereLeviathan.class, EntityDataSerializers.INT);
     private int actionTicks, openingCooldown=80;
@@ -48,7 +53,8 @@ final class ErgosphereLeviathan extends RuinBoss {
     private void setAim(Vec3 at) { aim=at; }
     private Vec3 velocity = Vec3.ZERO;
     private double orbitAngle;
-    private int savedForm = 1;
+    private int form = 1;
+    private boolean loading, finalHit;
 
     ErgosphereLeviathan(EntityType<? extends ErgosphereLeviathan> type, Level level) {
         super(type, level, BossEvent.BossBarColor.PURPLE);
@@ -58,7 +64,8 @@ final class ErgosphereLeviathan extends RuinBoss {
     }
 
     static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, MAX_HEALTH_CAP)
+                .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.ARMOR, 10).add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 1);
     }
 
@@ -67,14 +74,60 @@ final class ErgosphereLeviathan extends RuinBoss {
     @Override public int deathDuration() { return 120; }
     @Override public double spawnHeight() { return -4; }
     @Override public void travel(Vec3 input) {}
-    @Override public boolean hurt(DamageSource source, float amount) { return false; }
+    int form() { return form; }
+
+    boolean transforming() { return state() == MOLT || state() == SUBMERGE || state() == ASCEND; }
+
+    private float threshold() {
+        return getMaxHealth() * (form() == 1 ? 2F / 3 : 1F / 3);
+    }
+
+    @Override public void setHealth(float health) {
+        if (!loading && !level().isClientSide && emergeTicks() <= 0 && form() < 3) {
+            float floor = threshold() - 0.01F;
+            if (health > 0) health = Math.max(health, Math.min(getHealth(), floor));
+            else if (!isDeadOrDying()) health = floor;
+        }
+        super.setHealth(health);
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        // Only ordinary damage is enabled in isolation. A bypass or detached actor cannot authorize a victory.
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || transforming() || !isAlive()) return false;
+        if (form() == 3 && (!(level() instanceof ServerLevel server)
+                || !(core(server) instanceof GuardianCoreBlockEntity anchor) || anchor.activeLeviathan(server) != this)) {
+            return false;
+        }
+        finalHit = form() == 3 && emergeTicks() == 0;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            finalHit = false;
+        }
+    }
+
+    // RuinBoss.die notifies the bound core synchronously after vanilla accepts death.
+    boolean defeatedInFinalForm() {
+        return finalHit && dead && !awakened() && form() == 3 && !transforming();
+    }
+
+    @Override protected boolean shouldDropLoot() { return false; }
+    @Override protected void dropExperience(net.minecraft.world.entity.Entity killer) {}
     @Override protected void dropFromLootTable(DamageSource source, boolean recentlyHit) {}
     private Vec3 headCenter() { return position().add(0, getBbHeight() / 2.0, 0); }
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        if (home == null || !isAlive() || emergeTicks() > 0 || savedForm != 1) return;
+        if (home == null || !isAlive() || emergeTicks() > 0) return;
         var level = (ServerLevel) level();
+        if (!transforming() && form() < 3 && getHealth() <= threshold()) {
+            setState(form() == 1 ? MOLT : SUBMERGE, form() == 1 ? MOLT_TICKS : SUBMERGE_TICKS);
+            broadcastLine(level, form() == 1 ? "gui.singulo.leviathan.molt" : "gui.singulo.leviathan.submerge");
+            return;
+        }
+        if (state() == MOLT) { tickMolt(level, actionTicks--); return; }
+        if (state() == SUBMERGE) { tickSubmerge(actionTicks--); return; }
+        if (state() == ASCEND) { tickAscend(level, actionTicks--); return; }
         var target = level.getEntitiesOfClass(Player.class, new AABB(home).inflate(ARENA),
                         p -> challenger(p) && p.distanceToSqr(Vec3.atCenterOf(home)) <= ARENA * ARENA)
                 .stream().min(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
@@ -95,11 +148,13 @@ final class ErgosphereLeviathan extends RuinBoss {
             return;
         }
         if (state() == REST) { tickRest(level, actionTicks--); return; }
-        orbitAngle += SWIM_SPEED / ORBIT;
+        double speed = swimSpeed();
+        orbitAngle += speed / ORBIT;
         Vec3 center = arenaCenter();
-        steer(center.add(Math.cos(orbitAngle) * ORBIT, SWIM_HEIGHT + Math.sin(tickCount * 0.03) * 4,
-                Math.sin(orbitAngle) * ORBIT), SWIM_SPEED, 0.08);
-        if (!openingDiveConsumed && target != null && --openingCooldown <= 0) {
+        double height = form() == 3 ? SWIM_HEIGHT + 2 : SWIM_HEIGHT;
+        steer(center.add(Math.cos(orbitAngle) * ORBIT, height + Math.sin(tickCount * 0.03) * 4,
+                Math.sin(orbitAngle) * ORBIT), speed, 0.08);
+        if (form() == 1 && !openingDiveConsumed && target != null && --openingCooldown <= 0) {
             openingDiveConsumed = true;
             setState(DIVE_WINDUP, 36);
             playSound(LeviathanEncounter.sound("ergosphere_leviathan.roar"), 3F, 1.1F);
@@ -109,16 +164,20 @@ final class ErgosphereLeviathan extends RuinBoss {
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putDouble("orbit", orbitAngle);
-        tag.putInt("form", savedForm);
+        tag.putInt("form", form());
         tag.putBoolean("fabric_opening_dive_consumed", openingDiveConsumed);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
+        loading = true;
+        try {
+            super.readAdditionalSaveData(tag);
+        } finally {
+            loading = false;
+        }
         orbitAngle = tag.getDouble("orbit");
         if (!Double.isFinite(orbitAngle)) orbitAngle = 0;
         openingDiveConsumed = tag.getBoolean("fabric_opening_dive_consumed");
-        savedForm = tag.contains("form") ? tag.getInt("form") : 1;
-        if (savedForm != 1) setNoAi(true);
+        form = Mth.clamp(tag.getInt("form"), 1, 3);
     }
 
     public static Vec3 hatchlingPos(Vec3 core, float t) {
@@ -332,9 +391,84 @@ final class ErgosphereLeviathan extends RuinBoss {
         }
     }
 
+    private double swimSpeed() {
+        double speed = form() == 3 ? ENRAGED_SPEED * 1.15
+                : form() >= 2 || getHealth() <= getMaxHealth() * enrageFraction() ? ENRAGED_SPEED : SWIM_SPEED;
+        return awakened() ? speed * 1.15 : speed;
+    }
+
+    private void broadcastLine(ServerLevel level, String key) {
+        var message = Component.translatable(key);
+        for (var player : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
+                new AABB(arenaCenter(), arenaCenter()).inflate(ARENA + 16))) {
+            player.displayClientMessage(message, false);
+        }
+    }
+
+    private void tickMolt(ServerLevel level, int ticks) {
+        Vec3 c = arenaCenter();
+        if (ticks > MOLT_BURST) {
+            steer(c.add(Math.cos(orbitAngle) * 5, SWIM_HEIGHT + 3, Math.sin(orbitAngle) * 5), 0.18, 0.12);
+            orbitAngle += 0.06;
+            return;
+        }
+        velocity = velocity.scale(0.8);
+        moveBy(velocity);
+        if (ticks == MOLT_BURST) {
+            form = 2;
+            // Original close-range burst only. The separate plate projectiles require multipart combat.
+            for (Player player : level.getEntitiesOfClass(Player.class, new AABB(c, c).inflate(12), RuinBoss::challenger)) {
+                if (player.distanceTo(this) < 10) hurtWith("molt", player, damageSources().mobAttack(this), 8);
+            }
+        }
+        if (ticks <= 1) backToSwim();
+    }
+
+    private void tickSubmerge(int ticks) {
+        Vec3 c = arenaCenter();
+        Vec3 to = c.add(0, -6, 0).subtract(headCenter());
+        double speed = Math.min(0.9, 0.3 + (SUBMERGE_TICKS - ticks) * 0.02);
+        velocity = to.lengthSqr() < 1e-4 ? Vec3.ZERO : to.normalize().scale(Math.min(speed, to.length()));
+        moveBy(velocity);
+        if (ticks <= 1) {
+            setPos(c.x, c.y - 8, c.z);
+            setState(ASCEND, ASCEND_TICKS);
+        }
+    }
+
+    private void tickAscend(ServerLevel level, int ticks) {
+        Vec3 c = arenaCenter();
+        int t = ASCEND_TICKS - ticks;
+        if (t < ASCEND_BURST) {
+            setPos(c.x, c.y - 8, c.z);
+            return;
+        }
+        if (t == ASCEND_BURST) {
+            form = 3;
+            broadcastLine(level, "gui.singulo.leviathan.ascend");
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(14),
+                    e -> e != this && !RuinGuards.isGuard(e))) {
+                Vec3 push = e.position().subtract(c).multiply(1, 0, 1);
+                if (push.lengthSqr() > 1e-4) {
+                    e.push(push.normalize().x * 1.4, 0.7, push.normalize().z * 1.4);
+                    e.hurtMarked = true;
+                }
+            }
+        }
+        double k = Math.min(1, (t - ASCEND_BURST) / 20.0);
+        Vec3 at = c.add(0, -6 + (SWIM_HEIGHT + 8) * Math.sqrt(k), 0);
+        Vec3 before = headCenter();
+        setPos(at.x, at.y - getBbHeight() / 2, at.z);
+        face(at.subtract(before).lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : at.subtract(before));
+        if (ticks <= 1) {
+            velocity = new Vec3(0.3, 0, 0);
+            backToSwim();
+        }
+    }
+
     private void backToSwim() {
         Vec3 c = arenaCenter();
-        velocity = velocity.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0).scale(SWIM_SPEED) : velocity.normalize().scale(SWIM_SPEED);
+        velocity = velocity.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0).scale(swimSpeed()) : velocity.normalize().scale(swimSpeed());
         orbitAngle = Math.atan2(getZ() - c.z, getX() - c.x);
         setState(SWIM, 0);
     }

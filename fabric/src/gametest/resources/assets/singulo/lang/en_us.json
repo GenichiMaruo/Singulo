@@ -1,5 +1,9 @@
 {
   "desc.singulo.jet_condensate": "Condensed particles from a relativistic jet.",
+  "gui.singulo.guardian.defeated.ergosphere_leviathan": "The Ergosphere Leviathan sinks into the vortex. The vault field dissipates",
+  "gui.singulo.leviathan.ascend": "The vortex tears open and a black wyrm rises, its wings a spread of accretion-disk light",
+  "gui.singulo.leviathan.molt": "The Leviathan shudders. Its reactor-plate scales burst away, baring a skeleton of light",
+  "gui.singulo.leviathan.submerge": "The Leviathan dives into the core vortex. The vortex widens and swallows the light...",
   "howto.singulo.jet_condensate": "Made in: P-Reactor (generation mode) (stage 5)",
   "item.singulo.jet_condensate": "Jet Condensate",
   "uses.singulo.jet_condensate": "Used in: Artificial Star Core, Awakened Ergosphere Core, Genesis Pylon, Collapsar Billet, Output Amplifier Mk3"

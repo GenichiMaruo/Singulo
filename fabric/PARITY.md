@@ -1258,8 +1258,8 @@ primary and spare caches, no item or XP payout, and reentry. A detached actor
 loaded from NBT exercises an unloaded home separately. This does not cover
 a full three-minute wait, a live chunk unload/reload or server restart.
 
-The Sunken Reactor still needs multipart combat, remaining forms, a genuine
-victory path, and complete original vault, boss and high-tier lock rewards.
+The Sunken Reactor still needs multipart combat, the remaining attacks,
+boss drops and high-tier lock rewards.
 Normal registration, world generation and loot remain disabled.
 
 ### Isolated Sunken Reactor vault contents
@@ -1278,8 +1278,7 @@ and five translations. Each roll contains 3–5 exotic matter, 2–3 jet
 condensate, 1–2 Hawking condensate and 2–3 crystal memory, with a 35%
 chance of one overclock chip. No first-only table exists for this vault.
 The ordinary profile still excludes the encounter, table and worldgen.
-Real defeat, vault release, boss drops and tier-four lock rewards remain
-pending.
+The isolated release path is described below.
 
 Run the Leviathan opening and Guardian Core GameTests with the complete
 isolated item registrations. Use a fresh disposable world for
@@ -1291,6 +1290,38 @@ live defeat callbacks and a projected refill date must leave both caches
 unchanged. The existing retreat test also compares the roll after retry.
 This fixture covers the chamber only. It does not establish natural
 generation or successful reward collection.
+
+### Isolated Leviathan ordinary head damage and vault release
+
+Based on the vault at `f574e5a0` and NeoForge v0.30.1
+`802e98372d5d1bac52e46d830bfd2a7f5ffb0fbc`. The ordinary damage path
+uses ten armor points, existing per-attacker windows and the original
+two-thirds and one-third health thresholds. A large hit stops 0.01 HP
+below the threshold. On the next AI tick the actor starts its 80-tick
+molt or its 50-tick submergence followed by an 80-tick ascent. Hits are
+rejected throughout emergence and transformation. The skeletal and wyrm
+forms appear at the original burst ticks. The existing abandonment logic
+continues to run during transitions. A fresh challenger after a reset
+starts in the first form with the same sealed roll.
+
+Only the ordinary bound actor dying inside an accepted final-form hit can
+signal the core. Bypass damage remains disabled in this profile. The
+existing pending victory flag waits for the exact cache identity and
+revision. Repeated death callbacks cannot refill the vault. The existing
+form and health fields survive loading. As upstream, the transition timer
+is transient and a pre-burst save at a threshold restarts that transition.
+
+The isolated Survival tests accelerate player damage magnitude and the
+empty-arena grace period. They check transition boundaries, retreat, a
+late entrant, live and duplicate notifications, the original inventory
+transfer and no additional drops or XP. Seed preserves a skeletal encounter
+and a second consumed vault. Reopen checks both and finishes the resumed
+fight with a substitute cache temporarily present. The pending receipt
+uses an in-memory NBT round trip. The tests do not simulate mouse input.
+
+Multipart hits, later attack patterns, flying plates, rendering, new
+sound cues, awakened fights and boss loot are outside this slice. Ordinary
+Sunken registration and natural generation remain disabled.
 
 ### End Void Collector (normal profile, Creative acquisition only)
 The original collector, dust, block entity and collection sound now register in

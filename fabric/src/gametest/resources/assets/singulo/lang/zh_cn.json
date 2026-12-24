@@ -1,5 +1,9 @@
 {
   "desc.singulo.jet_condensate": "汇聚相对论性喷流粒子的凝聚体。",
+  "gui.singulo.guardian.defeated.ergosphere_leviathan": "能层巨蛇沉入了漩涡之底。保管库的力场消失了",
+  "gui.singulo.leviathan.ascend": "漩涡被撕开，一条黑龙升了上来。像翅膀一样展开的，是吸积盘的光",
+  "gui.singulo.leviathan.molt": "巨蛇浑身颤抖。炉壳的鳞片四散弹飞，露出了光之骨骼",
+  "gui.singulo.leviathan.submerge": "巨蛇潜入了炉心的漩涡。漩涡扩张，光被吸了进去……",
   "howto.singulo.jet_condensate": "制作：彭罗斯反应堆（发电模式）（阶段5）",
   "item.singulo.jet_condensate": "喷流凝聚体",
   "uses.singulo.jet_condensate": "用于：人造星核、觉醒涡核、创世炉支柱、坍缩星坯料、输出增幅器（Mk3）"

@@ -1,5 +1,9 @@
 {
   "desc.singulo.jet_condensate": "상대론적 제트의 입자를 모은 응축물.",
+  "gui.singulo.guardian.defeated.ergosphere_leviathan": "에르고구의 거대 뱀이 소용돌이 바닥으로 가라앉았습니다. 보관고의 역장이 사라졌습니다",
+  "gui.singulo.leviathan.ascend": "소용돌이가 찢어지고 검은 용이 솟아오른다. 날개처럼 펼쳐진 것은 강착 원반의 빛이다",
+  "gui.singulo.leviathan.molt": "거대 뱀이 몸을 떱니다. 반응로 외피 비늘이 튕겨 나가고 빛의 골격이 드러났습니다",
+  "gui.singulo.leviathan.submerge": "거대 뱀이 노심의 소용돌이로 잠수합니다. 소용돌이가 넓어지며 빛을 빨아들입니다……",
   "howto.singulo.jet_condensate": "제작: 펜로즈 반응로(발전 모드)(5단계)",
   "item.singulo.jet_condensate": "제트 응축물",
   "uses.singulo.jet_condensate": "사용처: 인공 항성 코어, 각성의 소용돌이핵, 창세로 기둥, 콜랍사 빌릿, 출력 증폭기 Mk3"

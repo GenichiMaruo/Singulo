@@ -21,6 +21,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
@@ -71,10 +72,14 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
 
         void close(GameTestHelper h) { close(h, false); }
 
+        void disconnect(GameTestHelper h) {
+            h.getLevel().getServer().getPlayerList().remove(player);
+            channel.finishAndReleaseAll();
+        }
+
         void close(GameTestHelper h, boolean keepActor) {
             var level = h.getLevel();
-            level.getServer().getPlayerList().remove(player);
-            channel.finishAndReleaseAll();
+            disconnect(h);
             var actor = core.activeLeviathan(level);
             if (!keepActor && actor != null) actor.discard();
             for (int x = -2; x <= 2; x++) for (int z = -1; z <= 1; z++) {
@@ -238,9 +243,11 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             room.enter();
         }).thenIdle(22).thenExecute(() -> {
             h.assertTrue(core.activeLeviathan(level) == first.get(), "Reset despite a challenger");
+            h.assertTrue(hit(h, room, first.get()), "Expected a hit before retreat");
             player.setGameMode(GameType.CREATIVE);
         }).thenIdle(22).thenExecute(() -> {
             h.assertTrue(core.activeLeviathan(level) == first.get(), "Grace did not restart on return");
+            h.assertTrue(first.get().state() == ErgosphereLeviathan.MOLT, "Expected retreat during molt");
             player.setGameMode(GameType.SPECTATOR);
             first.get().skipResetGrace();
         }).thenIdle(22).thenExecute(() -> {
@@ -260,7 +267,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             var current = core.activeLeviathan(level);
             if (RuinResetPolicy.enabled(level.getServer())) {
                 h.assertTrue(current != null && !current.getUUID().equals(first.get().getUUID())
-                        && current.emergeTicks() > 0 && current.getHealth() == current.getMaxHealth(),
+                        && current.form() == 1 && current.emergeTicks() > 0 && current.getHealth() == current.getMaxHealth(),
                         "The same wired chamber should start a fresh encounter");
                 core.onBossReset(level, first.get());
                 h.assertTrue(core.activeLeviathan(level) == current, "Stale reset cleared a later fight");
@@ -319,7 +326,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         }
     }
 
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 370)
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 400)
     public void sunkenVaultRollsOnceAndStaysSealedAcrossRestart(GameTestHelper h) {
         var level = h.getLevel();
         var home = new BlockPos(96_552, level.getMinBuildHeight() + 12, -96_504);
@@ -371,8 +378,177 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                     && saved.equals(vault.saveWithoutMetadata(registries)) && other.equals(spare.saveWithoutMetadata(registries)),
                     "Sealed use, duplicate live notifications or elapsed time changed the original roll");
             System.out.println("SINGULO_SUNKEN_VAULT " + PHASE + " " + actor.getUUID());
-            room.close(h, PHASE.equals("seed"));
+            room.enter();
+            if (resume) {
+                checkFloor(h, actor, 2F / 3);
+                h.assertTrue(actor.form() == 2 && !actor.transforming(), "Restart lost the skeletal form");
+                finishFight(h, room, actor, true);
+            } else {
+                molt(h, room, actor, () -> {
+                    room.close(h, PHASE.equals("seed"));
+                    h.succeed();
+                });
+            }
+        });
+    }
+
+    // Accelerate only hit magnitude. Health, death, core notification and inventory transfer use the game paths.
+    private static boolean hit(GameTestHelper h, Chamber room, ErgosphereLeviathan actor) {
+        return actor.hurt(h.getLevel().damageSources().playerAttack(room.player()), 100_000);
+    }
+
+    private static void checkFloor(GameTestHelper h, ErgosphereLeviathan actor, float fraction) {
+        h.assertTrue(actor.isAlive() && Math.abs(actor.getHealth() - (actor.getMaxHealth() * fraction - 0.01F)) < 0.001F,
+                "Hit skipped a form or changed health on reload: " + actor.getHealth());
+    }
+
+    private static void atTick(GameTestHelper h, GameTestSequence sequence, ErgosphereLeviathan actor,
+                               int tick, int state, int form, Chamber room) {
+        sequence.thenWaitUntil(() -> h.assertTrue(actor.tickCount >= tick, "Waiting for transition tick " + tick))
+                .thenExecute(() -> {
+                    var level = h.getLevel();
+                    h.assertTrue(actor.tickCount == tick && actor.state() == state && actor.form() == form,
+                            "Wrong transition at " + actor.tickCount + ": state=" + actor.state() + " form=" + actor.form());
+                    if (state != ErgosphereLeviathan.SWIM) {
+                        float health = actor.getHealth();
+                        h.assertTrue(actor.transforming() && !hit(h, room, actor) && actor.getHealth() == health,
+                                "Hit landed while transforming");
+                    }
+                    room.core().onBossDefeated(level, actor);
+                    h.assertTrue(room.core().activeLeviathan(level) == actor
+                            && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isSealed()
+                            && ((RuinCacheBlockEntity) level.getBlockEntity(room.spare())).isSealed(),
+                            "Transition or live callback released a vault");
+                });
+    }
+
+    private static void molt(GameTestHelper h, Chamber room, ErgosphereLeviathan actor, Runnable next) {
+        h.assertTrue(actor.form() == 1 && hit(h, room, actor), "Armored form did not take an ordinary hit");
+        checkFloor(h, actor, 2F / 3);
+        int start = actor.tickCount;
+        var sequence = h.startSequence();
+        atTick(h, sequence, actor, start + 1, ErgosphereLeviathan.MOLT, 1, room);
+        atTick(h, sequence, actor, start + 41, ErgosphereLeviathan.MOLT, 1, room);
+        atTick(h, sequence, actor, start + 42, ErgosphereLeviathan.MOLT, 2, room);
+        atTick(h, sequence, actor, start + 80, ErgosphereLeviathan.MOLT, 2, room);
+        atTick(h, sequence, actor, start + 81, ErgosphereLeviathan.SWIM, 2, room);
+        sequence.thenExecute(next);
+    }
+
+    private static RuinCacheBlockEntity replaceVault(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        level.removeBlockEntity(pos);
+        var cache = new RuinCacheBlockEntity(pos, level.getBlockState(pos));
+        level.setBlockEntity(cache);
+        cache.setRuin("sunken_reactor");
+        return cache;
+    }
+
+    private static void finishFight(GameTestHelper h, Chamber room, ErgosphereLeviathan actor, boolean delayVault) {
+        var level = h.getLevel();
+        var core = room.core();
+        var vault = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
+        var saved = vault.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(actor.form() == 2 && hit(h, room, actor), "Skeletal form did not take an ordinary hit");
+        checkFloor(h, actor, 1F / 3);
+        int start = actor.tickCount;
+        var sequence = h.startSequence();
+        atTick(h, sequence, actor, start + 1, ErgosphereLeviathan.SUBMERGE, 2, room);
+        atTick(h, sequence, actor, start + 50, ErgosphereLeviathan.SUBMERGE, 2, room);
+        atTick(h, sequence, actor, start + 51, ErgosphereLeviathan.ASCEND, 2, room);
+        atTick(h, sequence, actor, start + 85, ErgosphereLeviathan.ASCEND, 2, room);
+        atTick(h, sequence, actor, start + 86, ErgosphereLeviathan.ASCEND, 3, room);
+        atTick(h, sequence, actor, start + 130, ErgosphereLeviathan.ASCEND, 3, room);
+        atTick(h, sequence, actor, start + 131, ErgosphereLeviathan.SWIM, 3, room);
+        sequence.thenExecute(() -> {
+            h.assertTrue(actor.rewardParticipants() == 1 && !actor.hurt(level.damageSources().genericKill(), 100_000)
+                    && actor.isAlive() && vault.isSealed(), "Bypass or late arrival changed victory eligibility");
+            if (delayVault) replaceVault(h, room.vault());
+            h.assertTrue(hit(h, room, actor) && actor.isDeadOrDying(), "Last ordinary hit did not kill the wyrm");
+            core.onBossDefeated(level, actor);
+            if (delayVault) {
+                var pending = core.saveWithoutMetadata(level.registryAccess());
+                h.assertTrue(pending.getBoolean("fabric_pending_victory")
+                        && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isSealed(),
+                        "Defeat opened a substitute or lost the pending victory");
+                core.loadWithComponents(pending, level.registryAccess());
+            }
+        }).thenIdle(3).thenExecute(() -> {
+            if (delayVault) {
+                h.assertTrue(actor.getUUID().equals(core.encounterId())
+                        && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isSealed(),
+                        "Reload released a substitute cache");
+                replaceVault(h, room.vault()).loadWithComponents(saved, level.registryAccess());
+            }
+        }).thenWaitUntil(() -> h.assertTrue(!((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isSealed(),
+                "Original vault was never released")).thenExecute(() -> {
+            var original = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
+            h.assertTrue(core.encounterId() == null && original.saveWithoutMetadata(level.registryAccess()).equals(saved)
+                    && ((RuinCacheBlockEntity) level.getBlockEntity(room.spare())).isSealed(),
+                    "Defeat rerolled the cache, left an encounter or opened the decoy");
+            var player = room.player();
+            player.setPos(room.vault().getX() + 0.5, room.vault().getY(), room.vault().getZ() + 2.5);
+            for (int attempt = 0; attempt < 2; attempt++) {
+                core.onBossDefeated(level, actor);
+                RuinCaches.CACHE.useWithoutItem(original.getBlockState(), level, room.vault(), player,
+                        new BlockHitResult(Vec3.atCenterOf(room.vault()), Direction.SOUTH, room.vault(), false));
+                h.assertTrue(player.containerMenu != player.inventoryMenu && original.stillValid(player),
+                        "Released vault failed to open for Survival");
+                for (int i = 0; i < original.getContainerSize(); i++) player.containerMenu.quickMoveStack(player, i);
+                player.closeContainer();
+            }
+            var expected = new RuinCacheBlockEntity(room.vault(), original.getBlockState());
+            expected.loadWithComponents(saved, level.registryAccess());
+            for (String id : new String[]{"exotic_matter", "jet_condensate", "hawking_condensate", "overclock_chip", "crystal_memory"}) {
+                h.assertTrue(player.getInventory().countItem(BuiltInRegistries.ITEM.get(SinguloFabric.id(id))) == count(expected, id),
+                        "Wrong inventory transfer for " + id);
+            }
+            var area = new AABB(room.home()).inflate(40);
+            h.assertTrue(original.isEmpty() && level.getEntitiesOfClass(ItemEntity.class, area).isEmpty()
+                    && level.getEntitiesOfClass(ExperienceOrb.class, area).isEmpty(), "Unexpected extra reward");
+            System.out.println("SINGULO_SUNKEN_DEFEAT " + PHASE + " delayed=" + delayVault + " " + actor.getUUID());
+        }).thenIdle(120).thenExecute(() -> {
+            h.assertTrue(actor.isRemoved() && core.encounterId() == null
+                    && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isEmpty(),
+                    "Death replayed a reward or failed to end");
+            room.close(h);
         }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 700)
+    public void sunkenOrdinaryHeadDamageReleasesOnlyTheBoundVaultOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = new BlockPos(97_064, level.getMinBuildHeight() + 12, -96_504);
+        boolean resume = PHASE.equals("reopen");
+        var room = chamber(h, home, "leviathan-fight", resume);
+        var core = room.core();
+        if (resume) {
+            h.runAfterDelay(30, () -> {
+                var vault = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
+                h.assertTrue(core.encounterId() == null && room.vault().equals(core.linkedVault()) && !vault.isSealed()
+                        && vault.isEmpty() && vault.saveWithoutMetadata(level.registryAccess()).getLong("emptied_at") >= 0
+                        && ((RuinCacheBlockEntity) level.getBlockEntity(room.spare())).isSealed()
+                        && level.getEntitiesOfClass(ErgosphereLeviathan.class, new AABB(home).inflate(40)).isEmpty(),
+                        "Consumed vault or completed encounter replayed after restart");
+                room.close(h);
+                h.succeed();
+            });
+            return;
+        }
+        h.startSequence().thenIdle(15).thenExecute(() -> room.openRelay(h))
+            .thenWaitUntil(() -> h.assertTrue(core.activeLeviathan(level) != null, "Missing encounter"))
+            .thenExecute(() -> h.assertTrue(!hit(h, room, core.activeLeviathan(level)), "Emerging actor took damage"))
+            .thenWaitUntil(() -> h.assertTrue(core.activeLeviathan(level).emergeTicks() == 0, "Still emerging"))
+            .thenExecute(() -> {
+                var actor = core.activeLeviathan(level);
+                var late = chamber(h, home, "leviathan-late", true);
+                h.startSequence().thenWaitUntil(() -> h.assertTrue(actor.participants() == 2, "Missing late challenger"))
+                    .thenExecute(() -> {
+                        h.assertTrue(actor.rewardParticipants() == 1, "Late entrant multiplied the roll");
+                        late.disconnect(h);
+                        molt(h, room, actor, () -> finishFight(h, room, actor, false));
+                    });
+            });
     }
 
     private static ListTag coord(int x,int y,int z) {

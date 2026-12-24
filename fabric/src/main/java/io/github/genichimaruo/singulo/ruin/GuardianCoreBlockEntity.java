@@ -267,8 +267,9 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
 
     @Override
     public void onBossDefeated(ServerLevel level, RuinBoss actor) {
-        if (sunken || !activeCore(level) || pendingVictory || !exactActor(level, actor)
+        if (!activeCore(level) || pendingVictory || !exactActor(level, actor)
                 || actor.intruderGuard() || actor.emergeTicks() > 0 || !actor.isDeadOrDying()) return;
+        if (sunken && (!(actor instanceof ErgosphereLeviathan leviathan) || !leviathan.defeatedInFinalForm())) return;
         pendingVictory = true;
         setChanged();
         finishBoundVictory(level);
@@ -283,7 +284,8 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         pendingVictory = false;
         setChanged();
         level.playSound(null, cache.getBlockPos(), EchoEncounter.sound("vault.unseal"), SoundSource.BLOCKS, 1.5F, 1.0F);
-        broadcast(level, "gui.singulo.guardian.defeated.echo_sentinel");
+        broadcast(level, sunken ? "gui.singulo.guardian.defeated.ergosphere_leviathan"
+                : "gui.singulo.guardian.defeated.echo_sentinel");
     }
 
     private void broadcast(ServerLevel level, String key) {
@@ -320,7 +322,7 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         vaultPos = NbtUtils.readBlockPos(tag, "fabric_vault_pos").orElse(null);
         vaultIdentity = tag.hasUUID("fabric_vault_identity") ? tag.getUUID("fabric_vault_identity") : null;
         vaultRevision = tag.getInt("fabric_vault_revision");
-        pendingVictory = !sunken && boss != null && identity != null && vaultPos != null && vaultIdentity != null && tag.getBoolean("fabric_pending_victory");
+        pendingVictory = boss != null && identity != null && vaultPos != null && vaultIdentity != null && tag.getBoolean("fabric_pending_victory");
         projectors.clear();
         for (Tag entry : tag.getList("projectors", Tag.TAG_INT_ARRAY)) {
             var wrap = new CompoundTag();
