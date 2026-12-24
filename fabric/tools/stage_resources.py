@@ -212,6 +212,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
+    names.update({"gui.singulo.power.on", "gui.singulo.power.off", "gui.singulo.reason.off"})
     names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
     names.update({"summary.singulo.compressor", "desc.singulo.compressor",
                   "howto.singulo.compressor", "tooltip.singulo.more"})

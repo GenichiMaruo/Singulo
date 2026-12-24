@@ -60,7 +60,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private static final long WATER_CAPACITY = 8 * FluidConstants.BUCKET;
     private static final FluidVariant WATER = FluidVariant.of(Fluids.WATER);
     private static final FluidVariant LAVA = FluidVariant.of(Fluids.LAVA);
-    static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3, UNFORMED = 4;
+    static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3, UNFORMED = 4, OFF = 5;
 
     private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes) {}
     private static final WeakHashMap<RecipeManager, Index> INDEX = new WeakHashMap<>();
@@ -147,7 +147,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
             if (machine.towerHeight == 0) machine.state = UNFORMED;
             else machine.process(index(level));
-        } else machine.process(index(level));
+        } else if (machine.state != OFF) machine.process(index(level));
         boolean lit = machine.state == RUNNING;
         if (state.getValue(ProcessingMachineBlock.LIT) != lit) {
             level.setBlock(pos, state.setValue(ProcessingMachineBlock.LIT, lit), Block.UPDATE_ALL);
@@ -247,6 +247,14 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (candidate.id().equals(massMode) && candidate.value().mass().isPresent()) return candidate;
         }
         return null;
+    }
+
+    boolean togglePower() {
+        if (station != ProcessingStation.COMPRESSOR || level == null || level.isClientSide) return false;
+        // OFF is both the processing gate and the existing menu's synchronized status.
+        state = state == OFF ? IDLE : OFF;
+        setChanged();
+        return true;
     }
 
     boolean cycleMassMode() {
@@ -510,6 +518,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
         tag.putIntArray("slot_layout", new int[]{outputSlot(), station.outputCount()});
         tag.putInt("energy", stored);
+        if (station == ProcessingStation.COMPRESSOR) tag.putBoolean("enabled", state != OFF);
         if (water != null) tag.putLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets", waterAmount());
         if (hydrogen != null) {
             tag.putLong("hydrogen_droplets", hydrogen.getAmount());
@@ -597,7 +606,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         paidUsage = paidDuration > 0 && tag.contains("paid_usage") ? Math.max(0, tag.getLong("paid_usage")) : -1;
         received = 0;
         receiptTick = Long.MIN_VALUE;
-        state = IDLE;
+        state = station == ProcessingStation.COMPRESSOR && tag.contains("enabled") && !tag.getBoolean("enabled")
+                ? OFF : IDLE;
         lastIndex = null;
         dirty = true;
     }
@@ -624,13 +634,13 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i -> switch (i) {
             case ProcessingMachineMenu.ENERGY -> stored;
             case ProcessingMachineMenu.PROGRESS -> progress;
-            case ProcessingMachineMenu.DURATION -> active == null ? 0 : duration(active.value());
+            case ProcessingMachineMenu.DURATION -> state == OFF ? paidDuration : active == null ? 0 : duration(active.value());
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> mb(water);
             case ProcessingMachineMenu.HYDROGEN_MB -> {
                 if (station != ProcessingStation.KILN && station != ProcessingStation.COMPRESSOR)
                     yield mb(nitrogen != null ? nitrogen : hydrogen);
-                yield active == null ? 0 : (int) Math.min(Integer.MAX_VALUE, usage(active.value(), duration(active.value())));
+                yield state == OFF || active == null ? 0 : (int) Math.min(Integer.MAX_VALUE, usage(active.value(), duration(active.value())));
             }
             case ProcessingMachineMenu.OXYGEN_MB -> mb(station == ProcessingStation.COMPRESSOR ? heliumGas : oxygenProduct);
             case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(availableMass(displayedMassRecipe()) * 100), 0, Integer.MAX_VALUE);

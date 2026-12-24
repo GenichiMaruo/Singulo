@@ -56,14 +56,24 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         return railSlot(row).hasItem() ? null : railItem(row).getDescription();
     }
 
+    @Override protected Boolean powered() {
+        return menu.supportsMassMode() ? menu.powered() : null;
+    }
+
+    @Override protected void togglePower() {
+        if (minecraft != null && minecraft.gameMode != null)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.TOGGLE_POWER);
+    }
+
     @Override protected int headerReserved() {
-        return menu.hasVerticalGauges() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
+        return menu.hasOxygenInput() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
     }
 
     @Override protected Panel.Status status() {
         if (!menu.hasVerticalGauges()) return null;
         return switch (menu.statusKey()) {
             case "gui.singulo.status.running" -> Panel.Status.RUN;
+            case "gui.singulo.status.off" -> Panel.Status.OFF;
             case "gui.singulo.status.no_power" -> Panel.Status.NO_POWER;
             case "gui.singulo.status.output_full" -> Panel.Status.FULL;
             default -> Panel.Status.IDLE;
@@ -76,7 +86,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         if (!menu.hasVerticalGauges()) return super.statusColor();
         return switch (status()) {
             case RUN -> GuiSkin.OK;
-            case IDLE -> GuiSkin.IDLE;
+            case IDLE, OFF -> GuiSkin.IDLE;
             default -> GuiSkin.WARN;
         };
     }
@@ -84,6 +94,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     @Override protected List<Component> statusTooltip() {
         if (!menu.hasVerticalGauges()) return List.of();
         return switch (status()) {
+            case OFF -> List.of(Component.translatable("gui.singulo.reason.off"));
             case NO_POWER -> List.of(Component.translatable("gui.singulo.reason.no_power",
                     EnergyText.of(menu.value(ProcessingMachineMenu.POWER_USAGE)), EnergyText.of(menu.value(ProcessingMachineMenu.ENERGY))));
             default -> List.of();

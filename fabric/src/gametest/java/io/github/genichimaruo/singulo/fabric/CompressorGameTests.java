@@ -373,6 +373,100 @@ public final class CompressorGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorPowerSavesPaidWorkAndResumesOnce(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = h.getLevel();
+        var pos = phase.equals("standard") ? h.absolutePos(COMPRESSOR) : RESTART.east(12);
+        level.getChunkAt(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState());
+            var press = (ProcessingMachine) level.getBlockEntity(pos);
+            var old = press.saveWithoutMetadata(level.registryAccess());
+            old.remove("enabled");
+            press.loadWithComponents(old, level.registryAccess());
+            press.inventory().setItem(0, new ItemStack(Items.GOLDEN_CHESTPLATE));
+            h.assertTrue(setEnergy(press.energy(), 800, true) == 800, "Cannot supply the exact job cost");
+            step(level, pos, press, 10);
+            var menu = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+            h.assertTrue(press.progress() == 10 && press.energy().getAmount() == 600
+                    && level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT), "Old compressor must run by default");
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Power button did not pause paid work");
+            step(level, pos, press, 50);
+            var saved = press.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.contains("enabled") && !saved.getBoolean("enabled")
+                    && !level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT), "Did not save an unlit, stopped press");
+            if (phase.equals("standard")) press.loadWithComponents(saved, level.registryAccess());
+        }
+        var press = (ProcessingMachine) level.getBlockEntity(pos);
+        var menu = (ProcessingMachineMenu) press.createMenu(2, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(2, player.getInventory(), press.getScreenOpeningData(null));
+        menu.addSlotListener(new ContainerListener() {
+            @Override public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {}
+            @Override public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+                client.setData(index, (short) value);
+            }
+        });
+        step(level, pos, press, 50);
+        menu.broadcastChanges();
+        h.assertTrue(client.statusKey().equals("gui.singulo.status.off") && StatusProbe.read(level, pos) == StatusProbe.Status.STOP
+                && client.value(ProcessingMachineMenu.POWER_USAGE) == 0 && client.value(ProcessingMachineMenu.ENERGY) == 600
+                && client.value(ProcessingMachineMenu.PROGRESS) == 10 && client.value(ProcessingMachineMenu.DURATION) == 40
+                && press.inventory().getItem(0).is(Items.GOLDEN_CHESTPLATE) && press.inventory().getItem(1).isEmpty(),
+                "Paused work must survive ticks, save and menu synchronization");
+        if (!phase.equals("seed")) {
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Could not resume");
+            step(level, pos, press, 29);
+            menu.broadcastChanges();
+            h.assertTrue(client.statusKey().equals("gui.singulo.status.running") && client.value(ProcessingMachineMenu.PROGRESS) == 39
+                    && client.value(ProcessingMachineMenu.POWER_USAGE) == 20 && client.value(ProcessingMachineMenu.ENERGY) == 20
+                    && press.inventory().getItem(1).isEmpty(), "Resuming changed the payment schedule");
+            step(level, pos, press, 3);
+            var output = press.inventory().getItem(1);
+            h.assertTrue(press.energy().getAmount() == 0 && press.inventory().getItem(0).isEmpty()
+                    && output.is(Items.GOLD_NUGGET) && output.getCount() == 48, "Expected one job costing 800 FE");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorPowerStopsMassIntakeAndChecksMenu(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+        h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Remote power change");
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
+                && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
+                && menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Could not stop metal mode");
+        press.inventory().setItem(0, new ItemStack(Items.IRON_BLOCK, 3));
+        h.assertTrue(setEnergy(press.energy(), 200, true) == 200, "Switch should not disconnect the FE input");
+        step(level, pos, press, 15);
+        h.assertTrue(press.inventory().getItem(0).getCount() == 3 && menu.value(ProcessingMachineMenu.MASS) == 0
+                && press.energy().getAmount() == 200, "Stopped press absorbed input");
+        h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Resume metal");
+        step(level, pos, press, 5);
+        h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Pause metal");
+        step(level, pos, press, 15);
+        h.assertTrue(press.progress() == 5 && menu.value(ProcessingMachineMenu.MASS) == 900
+                && press.energy().getAmount() == 100 && press.inventory().getItem(1).isEmpty(), "Lost paid metal buffer");
+        h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Resume paid metal");
+        step(level, pos, press, 6);
+        var output = press.inventory().getItem(1);
+        h.assertTrue(output.is(item("compressed_metal_block_1")) && output.getCount() == 1
+                && press.energy().getAmount() == 0 && menu.value(ProcessingMachineMenu.MASS) == 0, "Metal cost changed");
+        h.setBlock(COMPRESSOR, SinguloFabric.KILN);
+        var kiln = (ProcessingMachine) level.getBlockEntity(pos);
+        h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER) && !kiln.createMenu(2, player.getInventory(), player).clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER),
+                "Power accepted by a stale or non-compressor menu");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void compressorResumesInSavedWorld(GameTestHelper helper) {
         var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
         var level = helper.getLevel();

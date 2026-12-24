@@ -20,7 +20,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     // These two stations have no hydrogen output. The compressor's only product tank holds helium.
     public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
-    public static final int CYCLE_MASS = 0;
+    public static final int CYCLE_MASS = 0, TOGGLE_POWER = 1;
     private final Slot capacitySlot;
     private final int playerStart;
 
@@ -140,7 +140,12 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean clickMenuButton(Player player, int id) {
-        return id == CYCLE_MASS && source != null && stillValid(player) && source.cycleMassMode();
+        if (source == null || !stillValid(player)) return false;
+        return switch (id) {
+            case CYCLE_MASS -> source.cycleMassMode();
+            case TOGGLE_POWER -> source.togglePower();
+            default -> false;
+        };
     }
 
     public int waterCapacityMb() { return ProcessingMachine.WATER_CAPACITY_MB; }
@@ -149,10 +154,12 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public int assemblySpentSlot() { return station.spentSlot(); }
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
+    public boolean powered() { return value(STATUS) != ProcessingMachine.OFF; }
     public String statusKey() {
         if (value(STATUS) == ProcessingMachine.UNFORMED) return "gui.singulo.reactor.state.unformed";
         return "gui.singulo.status." + switch (value(STATUS)) {
             case ProcessingMachine.RUNNING -> "running";
+            case ProcessingMachine.OFF -> "off";
             case ProcessingMachine.OUTPUT_FULL -> "output_full";
             case ProcessingMachine.NO_POWER -> "no_power";
             default -> "idle";

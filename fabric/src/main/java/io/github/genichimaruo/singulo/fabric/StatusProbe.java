@@ -31,6 +31,7 @@ public final class StatusProbe {
             return switch (machine.state()) {
                 case ProcessingMachine.RUNNING -> Status.RUN;
                 case ProcessingMachine.IDLE -> Status.IDLE;
+                case ProcessingMachine.OFF -> Status.STOP;
                 default -> Status.WARN;
             };
         }
