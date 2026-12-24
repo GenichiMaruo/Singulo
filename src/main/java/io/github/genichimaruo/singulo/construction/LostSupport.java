@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -115,7 +117,7 @@ public final class LostSupport implements LevelReader {
     @SuppressWarnings("deprecation")
     @Override
     public boolean hasChunk(int x, int z) {
-        return level.hasChunk(x, z);
+        return LoadedChunks.ready(level, x, z);
     }
 
     @Override

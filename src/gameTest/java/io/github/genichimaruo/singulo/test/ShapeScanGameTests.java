@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.forge.JetForgeLayout;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class ShapeScanGameTests {
+    @GameTest(template = "empty")
+    public static void multiblockWaitsForReadableChunks(GameTestHelper h) throws ReflectiveOperationException {
+        var spec = new ShapeSpec(3, 2, 3, 1, 1, 1, (x, y, z) -> ShapeSpec.Slot.AIR);
+        PendingChunks.check(h, 82_000, p -> h.assertFalse(spec.chunksLoaded(h.getLevel(), p, Direction.NORTH),
+                "準備中のマルチブロックを検査できると判定した"));
+        h.succeed();
+    }
+
     /** 四方向で、同じ外装板を使う部品・空気・無視する位置とポートの順序を確かめる。 */
     @GameTest(template = "empty")
     public static void shapeSweepRotatesOffsetsAndPreservesPorts(GameTestHelper h) {

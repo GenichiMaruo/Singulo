@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -99,7 +100,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
 
     static boolean allowedAt(Player player, BlockPos pos) {
         return player.level() instanceof ServerLevel server && player.isAlive() && !player.isSpectator()
-                && player.distanceToSqr(pos.getCenter()) <= 64 && server.isLoaded(pos) && server.mayInteract(player, pos)
+                && player.distanceToSqr(pos.getCenter()) <= 64 && LoadedChunks.at(server, pos) && server.mayInteract(player, pos)
                 && !ShieldTowerBlockEntity.locked(server, pos, player);
     }
 
@@ -159,7 +160,7 @@ public final class ConstructionScannerMenu extends BlockEntityMenu {
         if (!ConstructionScannerBlockEntity.validPosition(pos, min, max)) return POSITION_ISSUE;
         if (!level.isInWorldBounds(min) || !level.isInWorldBounds(max)
                 || !level.getWorldBorder().isWithinBounds(min) || !level.getWorldBorder().isWithinBounds(max)
-                || !level.hasChunksAt(min, max)) {
+                || !LoadedChunks.between(level, min, max)) {
             return Component.translatable(MSG + "unloaded", min.getX(), min.getY(), min.getZ());
         }
         return null;

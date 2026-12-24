@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -458,7 +459,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     private boolean ready(ServerLevel server) {
         for (long key : plan().chunks()) {
-            if (!server.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) return false;
+            if (!LoadedChunks.ready(server, ChunkPos.getX(key), ChunkPos.getZ(key))) return false;
         }
         return true;
     }

@@ -29,6 +29,11 @@ public final class LoadedChunks {
         return area(level, x - radius, z - radius, x + radius, z + radius);
     }
 
+    public static boolean between(Level level, BlockPos min, BlockPos max) {
+        return max.getY() >= level.getMinBuildHeight() && min.getY() < level.getMaxBuildHeight()
+                && area(level, min.getX(), min.getZ(), max.getX(), max.getZ());
+    }
+
     /** 両端を含むブロック座標の範囲。 */
     public static boolean area(Level level, int minX, int minZ, int maxX, int maxZ) {
         for (int x = minX >> 4; x <= maxX >> 4; x++) {

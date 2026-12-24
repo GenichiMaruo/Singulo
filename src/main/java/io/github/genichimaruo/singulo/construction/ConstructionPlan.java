@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.Shapes;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -155,7 +156,7 @@ public final class ConstructionPlan {
 
     /** 昇降口を地上から掘り始める場所。天井の上や足元のない穴からは入れない。 */
     public static boolean entranceStand(Level level, BlockPos feet) {
-        return level.isLoaded(feet) && level.isEmptyBlock(feet) && Double.isFinite(standHeight(level, feet));
+        return LoadedChunks.at(level, feet) && level.isEmptyBlock(feet) && Double.isFinite(standHeight(level, feet));
     }
 
     boolean hasEntranceStand(Level level, BlockPos base) {
@@ -167,13 +168,13 @@ public final class ConstructionPlan {
 
     /** 掘削の初手を判定する時点では、まだ正面の仮設床を張っていない。 */
     boolean canOpenApproach(Level level) {
-        return hasEntranceStand(level, approach) || level.isLoaded(stationFront) && level.isInWorldBounds(stationFront.below())
+        return hasEntranceStand(level, approach) || LoadedChunks.at(level, stationFront) && level.isInWorldBounds(stationFront.below())
                 && level.isEmptyBlock(stationFront.below()) && level.isEmptyBlock(stationFront) && level.isEmptyBlock(stationFront.above());
     }
 
     /** 横から入れる場合は正面の壁に触れない。開けるのは昇降口手前の足・頭だけ。 */
     boolean needsApproach(Level level) {
-        return level.isLoaded(approach) && (!level.isEmptyBlock(approach) || !level.isEmptyBlock(approach.above()))
+        return LoadedChunks.at(level, approach) && (!level.isEmptyBlock(approach) || !level.isEmptyBlock(approach.above()))
                 && !hasEntranceStand(level, shaft);
     }
 
@@ -235,7 +236,7 @@ public final class ConstructionPlan {
         var state = part(pos);
         if (state == null || !RecordedPlacement.paired(state)) return true;
         var other = RecordedPlacement.other(pos, state);
-        return level.isLoaded(other) && level.isEmptyBlock(other);
+        return LoadedChunks.at(level, other) && level.isEmptyBlock(other);
     }
 
     /** スケジューラでは池ごとに一度、設置直前には再度実地で確かめる。 */
@@ -269,7 +270,7 @@ public final class ConstructionPlan {
      * 下付きハーフは段の上下どちらでも半マスずれる。塀・柵など高い縁や細い足場は立ち位置にしない。
      */
     public static double standHeight(Level level, BlockPos cell) {
-        if (!level.isLoaded(cell)) return Double.NaN;
+        if (!LoadedChunks.at(level, cell)) return Double.NaN;
         var support = level.isEmptyBlock(cell) ? cell.below() : cell;
         return surface(level, support, level.getBlockState(support));
     }
@@ -328,7 +329,7 @@ public final class ConstructionPlan {
     }
 
     boolean loaded(Level level) {
-        return level.hasChunksAt(low, high);
+        return LoadedChunks.between(level, low, high);
     }
 
     Iterable<BlockPos> floor(int layer) {

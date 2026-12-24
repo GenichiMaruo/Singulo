@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.multiblock;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -112,7 +113,7 @@ public final class ShapeSpec {
         for (Cell c : cells()) {
             if (effectiveKind(c.slot) != Kind.PANEL) continue;
             locate(p, controller, back, c);
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.COLLAPSAR_LINING.get())) {
+            if (LoadedChunks.at(level, p) && level.getBlockState(p).is(SinguloBlocks.COLLAPSAR_LINING.get())) {
                 n++;
             }
         }
@@ -234,14 +235,9 @@ public final class ShapeSpec {
     public boolean chunksLoaded(Level level, BlockPos controller, Direction back) {
         BlockPos a = pos(controller, back, 0, 0, 0);
         BlockPos b = pos(controller, back, width - 1, 0, depth - 1);
-        for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= (Math.max(a.getX(), b.getX()) >> 4); x++) {
-            for (int z = Math.min(a.getZ(), b.getZ()) >> 4; z <= (Math.max(a.getZ(), b.getZ()) >> 4); z++) {
-                if (!level.isLoaded(new BlockPos(x << 4, controller.getY(), z << 4))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return !level.isOutsideBuildHeight(controller) && LoadedChunks.area(level,
+                Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()));
     }
 
     /**

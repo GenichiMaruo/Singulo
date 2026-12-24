@@ -14,6 +14,7 @@ import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -136,7 +137,7 @@ final class ConstructionRemoval {
 
     /** 支えを失う可能性のある付属物は、保護判定を経ずに一緒に壊してしまわないよう残す。 */
     private static boolean safeNeighbors(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!level.hasChunksAt(pos.north().west(), pos.south().east())
+        if (!LoadedChunks.around(level, pos, 1)
                 || !level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(pos).inflate(0.125)).isEmpty()) return false;
         for (var direction : Direction.values()) {
             var neighbor = pos.relative(direction);
