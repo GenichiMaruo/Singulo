@@ -170,7 +170,7 @@ copy(assets / "blockstates/fulgurite_block.json")
 copy(assets / "textures/models/armor/gravity_layer_1.png")
 
 # Handbook data from v0.30.1 (802e9837). The guide index lives under assets,
-# never data/advancement. Only nine strings per locale differ from this base.
+# never data/advancement. The overlay describes which tools are available on Fabric.
 tools = Path(__file__).parent
 handbook_lang = json.loads((tools / "handbook_lang.json").read_text(encoding="utf-8"))
 model_ref("singulo:item/handbook")

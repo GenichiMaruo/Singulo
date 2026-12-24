@@ -239,6 +239,9 @@ for start, stop in (("    @org.jetbrains.annotations.Nullable private HandbookBl
     screen = screen[:begin] + screen[screen.index(stop, begin):]
 screen = (screen.replace("        blueprint = null;\n", "")
           .replace(" || visual.blueprint() != null", "")
+          # When the projector's only link is still locked, show its text instead of a blank overview.
+          .replace("boolean route = visual != null && !visual.links().isEmpty();",
+                   "boolean route = visual != null && visual.links().stream().anyMatch(targets::containsKey);")
           .replace("ClientRecords.decoded()", "io.github.genichimaruo.singulo.ruin.AncientRecords.decoded(Minecraft.getInstance().player)")
           .replace("adv.progress.get(holder)",
                    "((io.github.genichimaruo.singulo.fabric.mixin.HandbookProgressAccessor) adv).singulo$progress().get(holder)")
