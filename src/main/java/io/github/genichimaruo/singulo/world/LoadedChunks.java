@@ -4,6 +4,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /** チャンクを新たに要求せず、今すぐブロックを読める範囲か調べる。 */
@@ -20,6 +21,12 @@ public final class LoadedChunks {
     @Nullable
     public static LevelChunk get(Level level, BlockPos pos) {
         return level.isOutsideBuildHeight(pos) ? null : get(level, pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    @Nullable
+    public static BlockState state(Level level, BlockPos pos) {
+        var chunk = get(level, pos);
+        return chunk == null ? null : chunk.getBlockState(pos);
     }
 
     @Nullable

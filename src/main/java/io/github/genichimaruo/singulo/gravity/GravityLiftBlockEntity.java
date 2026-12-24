@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.gravity;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -273,7 +274,8 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
     }
 
     private static boolean open(Level level, BlockPos cell) {
-        return level.isLoaded(cell) && level.getBlockState(cell).getCollisionShape(level, cell).isEmpty();
+        BlockState state = LoadedChunks.state(level, cell);
+        return state != null && state.getCollisionShape(level, cell).isEmpty();
     }
 
     /** 運ぶもの: 観戦者・乗り物に乗ったもの・飛んでいる人は運ばない。 */
