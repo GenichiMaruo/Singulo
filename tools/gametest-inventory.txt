@@ -828,6 +828,8 @@ singulo:kilnmakessteel
 singulo:kilnsmeltsrawmeteoriciron
 singulo:kilnuseseveryfeandreportshalfspeed
 singulo:kilnwithoutpowerwaits
+singulo:kindlingkeepsonefestepspastdoubleprecision
+singulo:kindlingonlyconsumestheoutstandingseedcost
 singulo:labcontainersholdfittingloot
 singulo:labisplacedaftersculk
 singulo:lablayoutpreservesordereddoorsandbends

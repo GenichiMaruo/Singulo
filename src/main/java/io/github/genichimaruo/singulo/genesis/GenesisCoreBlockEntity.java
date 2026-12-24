@@ -112,7 +112,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     /** 直近の消費の速さ（FE/t、ならした値）。 */
     private double intake;
     /** 種火に注いだ電力（FE）。 */
-    private double charge;
+    private long charge;
     /** 安定化の進み（tick）。 */
     private double progress;
     /** 不安定度（0〜100）。 */
@@ -196,7 +196,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     }
 
     public float chargeFraction() {
-        return (float) Math.min(1, charge / Math.max(1, seedEnergy()));
+        return (float) Math.min(1, (double) charge / Math.max(1, seedEnergy()));
     }
 
     public float progressFraction() {
@@ -399,16 +399,17 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         dirtySync = true;
     }
 
-    /** 種火: 蓄えをそのまま注ぐ。 */
+    /** 種火に足りない分だけ注ぎ、余った電力は次の安定化で使う。 */
     private double tickKindling(ServerLevel level) {
         if (!formed || !feeding) {
             return 0;
         }
-        long moved = buffer;
-        buffer = 0;
+        long target = seedEnergy();
+        long moved = Math.min(buffer, Math.max(0, target - charge));
+        buffer -= moved;
         charge += moved;
-        if (charge >= seedEnergy()) {
-            charge = seedEnergy();
+        if (charge >= target) {
+            charge = target;
             stage = STABILIZING;
             instability = 0;
             nextSurge = 600;
@@ -1104,7 +1105,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         tag.putBoolean("formed", formed);
         tag.putLong("buffer", buffer);
         tag.putDouble("intake", intake);
+        // 従来のキーはそのまま読み書きし、double の整数精度を超える設定だけ正確な FE も残す。
         tag.putDouble("charge", charge);
+        if (charge > (1L << 53)) tag.putLong("charge_fe", charge);
         tag.putDouble("progress", progress);
         tag.putFloat("instability", instability);
         tag.putInt("surge", surgeTicks);
@@ -1130,13 +1133,14 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         super.loadAdditional(tag, registries);
         stage = tag.getInt("stage");
         formed = tag.getBoolean("formed");
-        buffer = tag.getLong("buffer");
+        buffer = Math.max(0, tag.getLong("buffer"));
         intake = tag.getDouble("intake");
         receivedSinceTick = 0;
         stabilizationInput = tag.contains("stabilizationInput") ? tag.getLong("stabilizationInput") : -1;
         stabilizationPaid = tag.contains("stabilizationPaid") ? tag.getLong("stabilizationPaid") : -1;
         stabilizationSpeed = tag.getDouble("stabilizationSpeed");
-        charge = tag.getDouble("charge");
+        charge = Math.max(0, tag.contains("charge_fe", net.minecraft.nbt.Tag.TAG_LONG)
+                ? tag.getLong("charge_fe") : (long) tag.getDouble("charge"));
         progress = tag.getDouble("progress");
         instability = tag.getFloat("instability");
         surgeTicks = tag.getInt("surge");

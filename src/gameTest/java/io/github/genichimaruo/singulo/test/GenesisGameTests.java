@@ -37,6 +37,53 @@ public final class GenesisGameTests {
         return helper.getBlockEntity(CORE);
     }
 
+    @GameTest(template = LARGE)
+    public static void kindlingOnlyConsumesTheOutstandingSeedCost(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+        tag.putDouble("charge", GenesisCoreBlockEntity.seedEnergy() - 1);
+        tag.putLong("buffer", 100);
+        core.loadCustomOnly(tag, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        var saved = core.saveCustomOnly(registries);
+        h.assertTrue(core.stage() == GenesisCoreBlockEntity.STABILIZING && saved.getLong("buffer") == 99,
+                "種火に残り1 FEしか必要ないのに蓄えを使い切った");
+        core.loadCustomOnly(saved, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        h.assertTrue(core.stabilizationPaid() == 99 && core.energy().getEnergyStored() == 0,
+                "種火の余りを再読込後の安定化に使えない");
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE, batch = "genesis_exact_charge")
+    public static void kindlingKeepsOneFeStepsPastDoublePrecision(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var setting = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_SEED_ENERGY;
+        long previous = setting.get(), base = 1L << 53;
+        try {
+            setting.set(base + 3);
+            var tag = core.saveCustomOnly(registries);
+            tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+            tag.putDouble("charge", base);
+            for (int step = 1; step <= 3; step++) {
+                tag.putLong("buffer", 1);
+                core.loadCustomOnly(tag, registries);
+                GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+                tag = core.saveCustomOnly(registries);
+                h.assertTrue(core.stage() == (step < 3 ? GenesisCoreBlockEntity.KINDLING : GenesisCoreBlockEntity.STABILIZING)
+                        && tag.getLong("buffer") == 0, "大きな種火の進捗から1 FEが消えた " + step);
+            }
+        } finally {
+            setting.set(previous);
+        }
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {
