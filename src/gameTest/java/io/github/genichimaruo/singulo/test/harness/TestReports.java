@@ -46,8 +46,16 @@ public final class TestReports implements TestReporter {
         // A lost chunk ticket can otherwise wait forever without a timeout failure.
         if (active != null && event.getServer() instanceof GameTestServer
                 && System.nanoTime() - active.lastProgress > 120_000_000_000L) {
-            throw new IllegalStateException("GameTests made no completion progress for 120 seconds; inspect chunk tickets and fixture cleanup");
+            throw new IllegalStateException("GameTests made no progress for 120 seconds; inspect chunk tickets and fixture cleanup");
         }
+    }
+
+    /** 長い試験で実際に検証を終えた区間を記録する。空回りするサーバーの tick は進捗に含めない。 */
+    public static void checkpoint(GameTestHelper helper, int completed, int total) {
+        if (active == null) return;
+        active.lastProgress = System.nanoTime();
+        Singulo.LOGGER.info("GameTest {} tick {}: verified {}/{}", helper.testInfo.getTestName(),
+                helper.getTick(), completed, total);
     }
 
     @SubscribeEvent
