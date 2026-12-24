@@ -131,7 +131,11 @@ loom {
         clientProbe {
             inherit client
             source sourceSets.clientprobe
-            if (providers.gradleProperty('probeDirectionalCapture').isPresent()) {
+            if (providers.gradleProperty('probeMonitorPixels').isPresent()) {
+                runDir 'run-client-monitor-pixel-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+                vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+            } else if (providers.gradleProperty('probeDirectionalCapture').isPresent()) {
                 runDir 'run-client-directional-capture-probe'
                 vmArg '-Dsingulo.fabric.probeDirectionalCapture=true'
             } else if (providers.gradleProperty('probeCameraController').isPresent()) {
@@ -221,7 +225,8 @@ tasks.named('runGameTest') {
 tasks.named('runClientProbe') {
     doFirst {
         // This is a disposable profile, not the options of a player's normal client.
-        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeDirectionalCapture').isPresent()
+        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeMonitorPixels').isPresent()
+                ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
                 ? 'run-client-directional-capture-probe' : providers.gradleProperty('probeCameraController').isPresent()
                 ? 'run-client-camera-controller-probe' : providers.gradleProperty('probeAndroidStation').isPresent()
                 ? 'run-client-android-station-probe' : providers.gradleProperty('probeFoodPrinter').isPresent()

@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.camera.CameraBlock;
 import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraControllerRegistration;
 import io.github.genichimaruo.singulo.client.CameraControlScreen;
+import io.github.genichimaruo.singulo.client.AuthorizedMonitorPixelProbe;
 import io.github.genichimaruo.singulo.fabric.client.CameraTransportClient;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -51,6 +52,8 @@ public final class ClientCameraControllerProbe {
 
     private Stage stage = Stage.TITLE;
     private int age;
+    private final AuthorizedMonitorPixelProbe monitorPixels = Boolean.getBoolean("singulo.fabric.probeMonitorPixels")
+            ? new AuthorizedMonitorPixelProbe(MONITOR) : null;
     private boolean captured;
     private CompletableFuture<Void> serverTask = CompletableFuture.completedFuture(null);
 
@@ -95,10 +98,23 @@ public final class ClientCameraControllerProbe {
                     world.setBlockAndUpdate(MONITOR.below(), Blocks.STONE.defaultBlockState());
                     world.setBlockAndUpdate(SOURCE.below(), Blocks.STONE.defaultBlockState());
                     world.setBlockAndUpdate(CONTROL, CameraControllerRegistration.CONTROLLER.defaultBlockState());
-                    world.setBlockAndUpdate(MONITOR, CameraControllerRegistration.MONITOR.defaultBlockState());
+                    var monitor = CameraControllerRegistration.MONITOR.defaultBlockState();
+                    if (monitorPixels != null) monitor = monitor.setValue(CameraBlock.FACING, Direction.SOUTH);
+                    world.setBlockAndUpdate(MONITOR, monitor);
                     world.setBlockAndUpdate(SOURCE, SinguloFabric.SECURITY_CAMERA.defaultBlockState()
-                            .setValue(CameraBlock.FACING, Direction.UP));
-                    world.players().getFirst().teleportTo(0.5, 80, 1.5);
+                            .setValue(CameraBlock.FACING, monitorPixels == null ? Direction.UP : Direction.NORTH));
+                    if (monitorPixels != null) {
+                        // A broad, distinct wall is visible east of north at the saved 45-degree pose.
+                        for (int y = 75; y <= 85; y++)
+                            for (int x = SOURCE.getX() + 1; x <= SOURCE.getX() + 15; x++)
+                                world.setBlockAndUpdate(new BlockPos(x, y, -6), Blocks.LIME_CONCRETE.defaultBlockState());
+                        // Prevent world geometry behind the monitor from satisfying the pixel assertion.
+                        world.setBlockAndUpdate(MONITOR.north(), Blocks.BLACK_CONCRETE.defaultBlockState());
+                        world.setBlockAndUpdate(MONITOR.south(2).below(), Blocks.STONE.defaultBlockState());
+                        world.setDayTime(6000);
+                    }
+                    if (monitorPixels == null) world.players().getFirst().teleportTo(0.5, 80, 1.5);
+                    else world.players().getFirst().teleportTo(1.5, 80, 2.5);
                 });
                 advance(Stage.READY);
             }
@@ -157,11 +173,19 @@ public final class ClientCameraControllerProbe {
                 require(monitor.position().equals(MONITOR) && monitor.liveMetadata().source().equals(SOURCE)
                         && monitor.liveMetadata().yaw() == 45,
                         "Authorized production monitor did not return real metadata from the saved source");
+                if (monitorPixels != null && !monitorPixels.prove(client)) {
+                    if (age % 12 == 0) CameraTransportClient.refreshMonitor();
+                    return;
+                }
                 CameraTransportClient.closeMonitor();
                 advance(Stage.REOPEN);
             }
             case REOPEN -> {
-                if (age == 25) use(client, CONTROL);
+                if (age == 25) {
+                    if (monitorPixels != null) require(monitorPixels.released(),
+                            "Physical monitor texture persisted after authorized session closed");
+                    use(client, CONTROL);
+                }
                 if (screen == null || data == null || data.snapshot() == null) return;
                 var reopened = data.snapshot().selection();
                 require(reopened != null && reopened.source().equals(SOURCE) && reopened.yaw() == 45,
@@ -185,6 +209,7 @@ public final class ClientCameraControllerProbe {
                 client.level.disconnect();
                 client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
                 client.setScreen(new TitleScreen());
+                if (monitorPixels != null) LOG.info("SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK");
                 LOG.info("SINGULO_FABRIC_CLIENT_CAMERA_CONTROLLER_OK stock screen, authenticated 45° apply, monitor metadata and unlink");
                 client.stop();
             }

@@ -165,6 +165,20 @@ jobs:
           grep -F SINGULO_FABRIC_DIRECTIONAL_PIXELS_OK run-client-directional-capture-probe/logs/latest.log
           test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera.png
           test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera-east.png
+      - name: Verify captured terrain displayed on the authorized physical monitor
+        id: monitor_pixels
+        if: steps.camera.outcome == 'success' && steps.directional_capture.outcome == 'success'
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: 'null'
+        working-directory: fabric
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeMonitorPixels 2>&1 | tee monitor-pixel-probe-console.txt
+          grep -F SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK run-client-monitor-pixel-probe/logs/latest.log
+          test -s run-client-monitor-pixel-probe/screenshots/singulo-camera-physical-monitor.png
       - name: Verify runtime ruin fabricators and Android tracking
         id: ruins
         if: steps.client.outcome == 'success'
@@ -201,6 +215,9 @@ jobs:
             fabric/run-client-android-station-probe/logs/latest.log
             fabric/run-client-android-station-probe/screenshots/singulo-android-station-controls.png
             fabric/camera-probe-console.txt
+            fabric/monitor-pixel-probe-console.txt
+            fabric/run-client-monitor-pixel-probe/logs/latest.log
+            fabric/run-client-monitor-pixel-probe/screenshots/singulo-camera-physical-monitor.png
             fabric/directional-capture-console.txt
             fabric/run-client-directional-capture-probe/logs/latest.log
             fabric/run-client-directional-capture-probe/screenshots/singulo-directional-camera*.png
@@ -218,8 +235,9 @@ jobs:
           PRINTER_RESULT: ${{ steps.printer.outcome }}
           STATION_RESULT: ${{ steps.station.outcome }}
           CAMERA_RESULT: ${{ steps.camera.outcome }}
+          MONITOR_RESULT: ${{ steps.monitor_pixels.outcome }}
           DIRECTIONAL_RESULT: ${{ steps.directional_capture.outcome }}
           RUIN_RESULT: ${{ steps.ruins.outcome }}
         run: |
-          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Camera controller probe: %s. Directional camera pixels: %s. Ruin world probe: %s.\n' \
-            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$CAMERA_RESULT" "$DIRECTIONAL_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Camera controller probe: %s. Directional camera pixels: %s. Physical monitor pixels: %s. Ruin world probe: %s.\n' \
+            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$CAMERA_RESULT" "$DIRECTIONAL_RESULT" "$MONITOR_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"
