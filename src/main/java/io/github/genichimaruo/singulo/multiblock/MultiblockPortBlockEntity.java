@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.multiblock;
 import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,13 +56,12 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MultiblockPortBlockEntity port) {
-        BlockPos controller = port.controllerPos();
-        if (controller == null || !level.isLoaded(controller)) {
-            return;
-        }
-        IEnergyStorage energy = port.delegate(Capabilities.EnergyStorage.BLOCK);
+        BlockEntity owner = port.controllerEntity();
+        if (owner == null) return;
+        BlockPos controller = owner.getBlockPos();
+        IEnergyStorage energy = port.delegate(owner, Capabilities.EnergyStorage.BLOCK);
         boolean slow = (level.getGameTime() + pos.asLong()) % ITEM_INTERVAL == 0;
-        Outputs outputs = level.getBlockEntity(controller) instanceof Outputs o ? o : null;
+        Outputs outputs = owner instanceof Outputs o ? o : null;
         IItemHandler items = slow && outputs != null ? outputs.ejectItems(pos) : null;
         IFluidHandler fluids = outputs == null ? null : outputs.ejectFluids(pos);
         if (fluids != null && !hasStoredFluid(fluids)) fluids = null;
@@ -70,7 +70,7 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         }
         for (Direction dir : Direction.values()) {
             BlockPos target = pos.relative(dir);
-            if (target.equals(controller) || !level.isLoaded(target)) {
+            if (target.equals(controller) || !LoadedChunks.at(level, target)) {
                 continue;
             }
             // A port of another formed structure is a valid destination. Only our
