@@ -67,8 +67,12 @@ enum ProcessingStation implements StringRepresentable {
     int catalystSlot() { return laserCooler() ? outputSlot() + 1 : assembly() ? capacitySlot() + 1 : -1; }
     int spentSlot() { return assembly() ? catalystSlot() + 1 : -1; }
     int upgradeSlot() { return inputs + outputCount() + (laserCooler() ? 1 : 0); }
-    int capacitySlot() { return assembly() ? upgradeSlot() + 1 : -1; }
-    int slots() { return assembly() ? spentSlot() + 1 : upgradeSlot() + (isolatedMenu() || entanglement() ? 2 : 1); }
+    static final int MK1_CAPACITY = 1_000_000;
+    int capacitySlot() { return assembly() || this == COMPRESSOR ? upgradeSlot() + 1 : -1; }
+    int slots() {
+        if (this == COMPRESSOR) return capacitySlot() + 1;
+        return assembly() ? spentSlot() + 1 : upgradeSlot() + (isolatedMenu() || entanglement() ? 2 : 1);
+    }
     boolean acceptsCapacity(net.minecraft.world.item.ItemStack stack) {
         return capacitySlot() >= 0 && stack.is(SinguloFabric.CAPACITY_UPGRADE_1);
     }

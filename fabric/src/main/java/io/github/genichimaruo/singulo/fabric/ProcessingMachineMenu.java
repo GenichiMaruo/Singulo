@@ -21,9 +21,13 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     // These two stations have no hydrogen output. The compressor's only product tank holds helium.
     public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
     public static final int CYCLE_MASS = 0;
+    private final Slot capacitySlot;
+    private final int playerStart;
+
+    public Slot capacitySlot() { return capacitySlot; }
     public int capacity() {
-        return station.capacitySlot() >= 0 && station.acceptsCapacity(getSlot(station.capacitySlot()).getItem())
-                ? 1_000_000 : station.capacity();
+        return capacitySlot != null && station.acceptsCapacity(capacitySlot.getItem())
+                ? ProcessingStation.MK1_CAPACITY : station.capacity();
     }
     public int screenHeight() {
         if (station.assembly()) return 234;
@@ -80,14 +84,17 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.OVERCLOCK_CHIP); }
             @Override public int getMaxStackSize() { return 1; }
         });
-        if (station.capacitySlot() >= 0) addSlot(new Slot(items, station.capacitySlot(), 151, 44) {
+        capacitySlot = station.capacitySlot() < 0 ? null : new Slot(items, station.capacitySlot(),
+                supportsMassMode() ? GuiFrame.railSlotX(WIDTH) : 151,
+                supportsMassMode() ? GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION) : 44) {
             @Override public boolean mayPlace(ItemStack stack) { return station.acceptsCapacity(stack); }
             @Override public boolean mayPickup(Player player) {
-                return source == null || source.energy().getAmount() <= station.capacity();
+                return supportsMassMode() || source == null || source.energy().getAmount() <= station.capacity();
             }
             @Override public int getMaxStackSize() { return 1; }
-        });
+        };
         if (station.assembly()) {
+            addSlot(capacitySlot);
             addSlot(new Slot(items, station.catalystSlot(), 151, 104) {
                 @Override public boolean mayPlace(ItemStack stack) { return PortCatalystMagazine.accepts(stack); }
                 @Override public int getMaxStackSize() { return PortCatalystMagazine.SUPPLY_LIMIT; }
@@ -96,6 +103,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
         }
+        playerStart = slots.size();
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(screenHeight());
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col + row * 9 + 9, x + col * 18, y + row * 18));
@@ -103,6 +111,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, x + col * 18, GuiFrame.hotbarY(screenHeight())));
         }
+        // Append the new rail after the hotbar so all v4 menu indices remain stable.
+        if (supportsMassMode()) addSlot(capacitySlot);
     }
 
     static ProcessingMachineMenu client(int id, Inventory inventory, Opening opening) {
@@ -154,12 +164,12 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), copy = stack.copy();
-        // The Entanglement Synthesizer retains one reserved persisted cell, not a menu slot.
-        int machineSlots = slots.size() - 36;
-        boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
+        int playerEnd = playerStart + 36;
+        boolean moved = index < playerStart || index >= playerEnd ? moveItemStackTo(stack, playerStart, playerEnd, true)
                 : station.assembly() && PortCatalystMagazine.accepts(stack)
                         ? moveItemStackTo(stack, station.catalystSlot(), station.catalystSlot()+1, false)
-                : station.acceptsCapacity(stack) ? moveItemStackTo(stack, station.capacitySlot(), station.capacitySlot()+1, false)
+                : station.acceptsCapacity(stack) ? moveItemStackTo(stack, capacitySlot.index, capacitySlot.index + 1, false)
+                        || supportsMassMode() && moveItemStackTo(stack, 0, outputSlot(), false)
                 : stack.is(SinguloFabric.OVERCLOCK_CHIP) ? moveItemStackTo(stack, station.upgradeSlot(), station.upgradeSlot()+1, false)
                 : !station.assembly() && outputSlot() > 0 && moveItemStackTo(stack, 0, outputSlot(), false);
         if (!moved) return ItemStack.EMPTY;

@@ -212,7 +212,7 @@ public final class CompressorGameTests implements FabricGameTest {
             helper.assertTrue(opening.pos().equals(pos) && opening.station() == ProcessingStation.COMPRESSOR,
                     "The packet sent the wrong machine or coordinates");
             helper.assertTrue(server.stillValid(player) && server.outputSlot() == 1 && client.outputSlot() == 1
-                    && server.slots.size() == 39 && client.slots.size() == 39
+                    && server.slots.size() == 40 && client.slots.size() == 40
                     && !client.getSlot(1).mayPlace(new ItemStack(Items.CHARCOAL)),
                     "Server and client disagree on the one-input slot layout");
             for (var view : List.of(server, client)) {
@@ -238,6 +238,82 @@ public final class CompressorGameTests implements FabricGameTest {
         } finally {
             buf.release();
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorCapacityRailPreservesSlotsAndShiftMoves(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var server = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(1, player.getInventory(), press.getScreenOpeningData(null));
+        var mk1 = SinguloFabric.CAPACITY_UPGRADE_1;
+        for (var menu : List.of(server, client)) {
+            h.assertTrue(menu.slots.size() == 40 && menu.getSlot(3).getContainerSlot() == 9
+                    && menu.getSlot(38).getContainerSlot() == 8 && menu.capacity() == 20_000,
+                    "Capacity must follow the original compressor and player slots");
+            var rail = menu.getSlot(39);
+            h.assertTrue(rail.getContainerSlot() == 3 && rail.x == 178 && rail.y == 55
+                    && rail.getMaxStackSize() == 1 && rail.mayPlace(new ItemStack(mk1))
+                    && !rail.mayPlace(new ItemStack(SinguloFabric.OVERCLOCK_CHIP))
+                    && !menu.upgradeSlot().mayPlace(new ItemStack(mk1)), "Incorrect capacity rail");
+        }
+        var inv = press.inventory();
+        for (Direction face : Direction.values()) {
+            h.assertTrue(java.util.Arrays.equals(inv.getSlotsForFace(face), new int[]{0, 1})
+                    && !inv.canPlaceItemThroughFace(3, new ItemStack(mk1), face)
+                    && !inv.canTakeItemThroughFace(3, new ItemStack(mk1), face), "Exposed capacity to automation");
+        }
+        player.getInventory().setItem(9, new ItemStack(mk1, 2));
+        h.assertTrue(server.quickMoveStack(player, 3).is(mk1) && inv.getItem(3).getCount() == 1
+                && inv.getItem(0).isEmpty() && player.getInventory().countItem(mk1) == 1
+                && server.capacity() == 1_000_000 && press.energy().getCapacity() == server.capacity(), "Mk1 installation");
+        client.setItem(39, 1, inv.getItem(3).copy());
+        h.assertTrue(client.capacity() == server.capacity(), "Client ignored capacity slot");
+        h.assertTrue(server.quickMoveStack(player, 3).is(mk1) && inv.getItem(3).getCount() == 1
+                && inv.getItem(0).is(mk1) && inv.getItem(0).getCount() == 1, "Occupied rail must route to input");
+        h.assertTrue(server.quickMoveStack(player, 39).is(mk1) && inv.getItem(3).isEmpty()
+                && player.getInventory().countItem(mk1) == 1 && server.capacity() == 20_000, "Mk1 removal");
+        player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+        h.assertTrue(!server.stillValid(player), "Distant compressor menu remained valid");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorCapacityDowngradePreservesSurplusAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        var inv = press.inventory();
+        var port = EnergyStorage.SIDED.find(level, pos, Direction.UP);
+        var mk1 = SinguloFabric.CAPACITY_UPGRADE_1;
+        var legacy = press.saveWithoutMetadata(level.registryAccess());
+        legacy.putInt("energy", 20_000);
+        press.loadWithComponents(legacy, level.registryAccess());
+        h.assertTrue(inv.getContainerSize() == 4 && inv.getItem(3).isEmpty() && port.getAmount() == 20_000
+                && setEnergy(port, 1, true) == 0, "Old save must start at base capacity");
+        player.getInventory().setItem(9, new ItemStack(mk1));
+        h.assertTrue(menu.quickMoveStack(player, 3).is(mk1) && setEnergy(port, 100_000, true) == 2_000
+                && setEnergy(port, 1, true) == 0, "Upgrade must not increase reception");
+        press.loadWithComponents(press.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(port.getCapacity() == 1_000_000 && port.getAmount() == 22_000 && inv.getItem(3).is(mk1),
+                "Lost capacity or charge on reload");
+        h.assertTrue(menu.quickMoveStack(player, 39).is(mk1) && port.getCapacity() == 20_000
+                && port.getAmount() == 22_000, "Downgrade destroyed stored energy");
+        press.loadWithComponents(press.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(port.getAmount() == 22_000 && setEnergy(port, 1, true) == 0
+                && inv.getItem(3).isEmpty(), "Surplus lost or charged above limit after reload");
+        inv.setItem(0, new ItemStack(Items.DEEPSLATE, 16));
+        step(level, pos, press, 100);
+        h.assertTrue(port.getAmount() == 20_000 && setEnergy(port, 1, true) == 0, "Recharged at capacity");
+        step(level, pos, press, 1);
+        h.assertTrue(port.getAmount() == 19_980 && setEnergy(port, 2_000, true) == 20, "Failed to refill only free space");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

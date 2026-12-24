@@ -2,12 +2,15 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.fabric.ProcessingMachineMenu;
+import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import io.github.genichimaruo.singulo.machine.GuiFrame;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 
 /** Uses the standard Singulo frame, slots and progress arrow for the enabled controls. */
 public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachineMenu> {
@@ -22,18 +25,27 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     private static final int BAR_Y = 22, BAR_HEIGHT = 60, ENERGY_X = 8, OXYGEN_X = 40, HELIUM_X = 122, TANK_WIDTH = 12;
 
     @Override protected boolean railUsed(int row) {
-        return menu.hasVerticalGauges() && row == GuiFrame.RAIL_UPGRADE;
+        return menu.hasVerticalGauges() && row == GuiFrame.RAIL_UPGRADE
+                || menu.supportsMassMode() && row == GuiFrame.RAIL_AUTOMATION;
     }
 
     @Override protected boolean railConnected(int row) { return railUsed(row); }
 
+    private Slot railSlot(int row) {
+        return row == GuiFrame.RAIL_AUTOMATION ? menu.capacitySlot() : menu.upgradeSlot();
+    }
+
+    private Item railItem(int row) {
+        return row == GuiFrame.RAIL_AUTOMATION ? SinguloFabric.CAPACITY_UPGRADE_1 : SinguloFabric.OVERCLOCK_CHIP;
+    }
+
     @Override protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
-        var slot = menu.upgradeSlot();
+        var slot = railSlot(row);
         int sx = leftPos + slot.x, sy = topPos + slot.y;
         Panel.slot(g, skin, sx, sy);
         if (!slot.hasItem()) {
             g.pose().pushPose();
-            g.renderItem(io.github.genichimaruo.singulo.fabric.SinguloFabric.OVERCLOCK_CHIP.getDefaultInstance(), sx, sy);
+            g.renderItem(railItem(row).getDefaultInstance(), sx, sy);
             g.pose().translate(0, 0, 225);
             g.fill(sx, sy, sx + 16, sy + 16, 0xA0000000 | (skin.fill() & 0xFFFFFF));
             g.pose().popPose();
@@ -41,7 +53,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override protected Component railTooltip(int row) {
-        return menu.upgradeSlot().hasItem() ? null : io.github.genichimaruo.singulo.fabric.SinguloFabric.OVERCLOCK_CHIP.getDescription();
+        return railSlot(row).hasItem() ? null : railItem(row).getDescription();
     }
 
     @Override protected int headerReserved() {

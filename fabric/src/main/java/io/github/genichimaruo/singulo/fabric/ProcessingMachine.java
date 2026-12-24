@@ -212,7 +212,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     int outputSlot() { return station.outputSlot(); }
     int capacity() {
         int slot = station.capacitySlot();
-        return slot >= 0 && station.acceptsCapacity(slots.getItem(slot)) ? 1_000_000 : station.capacity();
+        return slot >= 0 && station.acceptsCapacity(slots.getItem(slot)) ? ProcessingStation.MK1_CAPACITY : station.capacity();
     }
     int progress() { return progress; }
     private boolean overclocked() { return slots.getItem(station.upgradeSlot()).is(SinguloFabric.OVERCLOCK_CHIP); }
@@ -551,7 +551,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
-        stored = Math.clamp(tag.getInt("energy"), 0, capacity());
+        // As in NeoForge, removing the compressor upgrade blocks further input until the surplus is spent.
+        int savedLimit = station == ProcessingStation.COMPRESSOR ? ProcessingStation.MK1_CAPACITY : capacity();
+        stored = Math.clamp(tag.getInt("energy"), 0, savedLimit);
         if (water != null) {
             water.restore(tag.getLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets"));
         }
@@ -765,7 +767,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             return slot >= 0 && slot < output;
         }
         @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return slot != upgrade && (!assembly || slot == station.catalystSlot()) && canPlaceItem(slot, stack);
+            return slot != upgrade && slot != station.capacitySlot()
+                    && (!assembly || slot == station.catalystSlot()) && canPlaceItem(slot, stack);
         }
         @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
             return slot >= output && slot - output < outputs || assembly && slot == station.spentSlot()
