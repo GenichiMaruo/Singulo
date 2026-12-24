@@ -1217,14 +1217,16 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     private boolean canOutput(MachineRecipe r) {
-        if (r.result().isEmpty() && assemblyGrid == null) return assignFluidOutputs(r.fluidResults(), true);
+        if (r.result().isEmpty() && r.byproduct().isEmpty() && assemblyGrid == null) {
+            return assignFluidOutputs(r.fluidResults(), true);
+        }
         List<ItemStack> inputs = currentInputs(r);
         return canOutput(r, inputs, inputPlan(r, inputs, assemblyGrid != null));
     }
 
     private boolean canOutput(MachineRecipe r, List<ItemStack> inputs, @Nullable MachineRecipe.Plan plan) {
         if (plan == null || !canReturnSpent(plan)) return false;
-        if (!r.result().isEmpty()) {
+        if (!r.result().isEmpty() || !r.byproduct().isEmpty()) {
             if (!type.hasOutput()) {
                 return false;
             }
@@ -1237,30 +1239,23 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
 
     /** 成果物と副産物が、両方とも出力スロットに入り切るか（同じスロットを取り合う分も数える）。 */
     private boolean fitsOutputs(ItemStack result, ItemStack byproduct) {
-        ItemStack[] slots = new ItemStack[type.outputSlots()];
-        for (int i = 0; i < slots.length; i++) {
-            slots[i] = items.getStackInSlot(type.outputSlot() + i).copy();
-        }
-        for (ItemStack want : new ItemStack[]{result, byproduct}) {
-            int left = want.getCount();
-            for (int i = 0; i < slots.length && left > 0 && !want.isEmpty(); i++) {
-                if (slots[i].isEmpty()) {
-                    int limit = MachineStock.limit(want, false);
-                    slots[i] = want.copyWithCount(Math.min(left, limit));
-                    left -= slots[i].getCount();
-                } else if (ItemStack.isSameItemSameComponents(slots[i], want)) {
-                    int move = Math.min(left, MachineStock.limit(slots[i], false) - slots[i].getCount());
-                    if (move > 0) {
-                        slots[i].grow(move);
-                        left -= move;
-                    }
-                }
+        int primary = result.getCount(), secondary = byproduct.getCount();
+        // 実際の搬入と同じく、空き枠はまず成果物に割り当てる。各枠の残りを数えれば在庫のコピーは不要。
+        for (int i = 0; i < type.outputSlots() && (primary > 0 || secondary > 0); i++) {
+            ItemStack stored = items.getStackInSlot(type.outputSlot() + i);
+            ItemStack item = stored.isEmpty() ? (primary > 0 ? result : byproduct) : stored;
+            int room = MachineStock.limit(item, false) - stored.getCount();
+            if (room <= 0) continue;
+            if (primary > 0 && ItemStack.isSameItemSameComponents(item, result)) {
+                int moved = Math.min(primary, room);
+                primary -= moved;
+                room -= moved;
             }
-            if (!want.isEmpty() && left > 0) {
-                return false;
+            if (secondary > 0 && room > 0 && ItemStack.isSameItemSameComponents(item, byproduct)) {
+                secondary -= Math.min(secondary, room);
             }
         }
-        return true;
+        return primary == 0 && secondary == 0;
     }
 
     /** 出力スロットへ順に入れ、入り切らなかった分を返す。 */
@@ -1286,6 +1281,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
 
     /** 液体の成果物を出力タンクに入れる。同じ液体のタンクを優先し、なければ空のタンクへ。 */
     private boolean assignFluidOutputs(List<FluidStack> results, boolean simulate) {
+        if (results.isEmpty()) return true;
         boolean[] used = new boolean[type.fluidOutputs()];
         for (FluidStack result : results) {
             int target = -1;
