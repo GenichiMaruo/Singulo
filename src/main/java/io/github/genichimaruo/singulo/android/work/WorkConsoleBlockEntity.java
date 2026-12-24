@@ -210,10 +210,36 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     public UUID escrowConsoleIdentity() { return escrowConsoleIdentity; }
     @Nullable private AndroidEscrowData.Entry escrowEntry(WorkOrder order) {
         if (order == null || order.escrowRequest == null || !(level instanceof ServerLevel server)) return null;
-        var e = AndroidEscrowData.get(server).find(order.escrowRequest);
-        return e != null && e.consoleIdentity.equals(escrowConsoleIdentity) && e.console.equals(worldPosition)
+        var data = AndroidEscrowData.get(server);
+        var e = data.find(order.escrowRequest);
+        return e != null && !data.quarantined(e.request) && e.orderId == order.id
+                && e.consoleIdentity.equals(escrowConsoleIdentity) && e.console.equals(worldPosition)
                 && java.util.Objects.equals(e.owner, order.orderer) ? e : null;
     }
+    /** 台と番号が同じでも、ほかの注文を取り消さない。 */
+    public void cancelEscrow(AndroidEscrowData.Entry entry) {
+        var order = order(entry.orderId);
+        if (escrowEntry(order) == entry) cancel(entry.orderId, null);
+    }
+
+    /** 台が未読込の間にも預かりの取消・回収はできる。台帳で終わった作業は現物に触れずに閉じる。 */
+    private boolean retireSettledEscrow(WorkOrder order) {
+        var entry = escrowEntry(order);
+        if (entry != null && entry.state == AndroidEscrowData.State.RUNNING) return false;
+        var receipt = externalOrders.get(order.escrowRequest);
+        if (receipt != null && receipt.order == order.id && receipt.state == AndroidOrders.State.RUNNING) {
+            if (entry == null || entry.outcome == AndroidOrders.State.RUNNING) {
+                receipt.state = AndroidOrders.State.FAILED;
+                receipt.reason = "order_missing_not_completed";
+            } else {
+                receipt.state = entry.outcome;
+                receipt.delivered = entry.delivered;
+            }
+        }
+        removeOrder(order);
+        return true;
+    }
+
     public boolean escrowReturning(RuinAndroid a) {
         if (a.escrowRequest() == null || !(level instanceof ServerLevel server)) return false;
         var e = AndroidEscrowData.get(server).find(a.escrowRequest());
@@ -1148,13 +1174,17 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return;
         }
         finishExternalOrder(o, reason == null ? AndroidOrders.State.CANCELLED : AndroidOrders.State.FAILED, reason);
-        discardClaims(o);
-        orders.remove(o);
-        leases.removeIf(l -> l.job.orderId() == id);
+        removeOrder(o);
         message = reason != null ? reason : Component.translatable("gui.singulo.work_console.cancelled", o.target.getHoverName());
         if (reason != null) {
             tell(o, reason);                           // 止まって取り消された（画面から取り消したときは知らせない）
         }
+    }
+
+    private void removeOrder(WorkOrder order) {
+        discardClaims(order);
+        orders.remove(order);
+        leases.removeIf(l -> l.job.orderId() == order.id);
         setChanged();
     }
 
@@ -3905,6 +3935,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             cancel(id, null);
         }
         for (WorkOrder o : new ArrayList<>(orders)) {
+            if (o.escrowRequest != null && retireSettledEscrow(o)) continue;
             if (!o.pendingReserve.isEmpty()) {
                 List<ItemCount> need = new ArrayList<>(o.pendingReserve);
                 o.pendingReserve.clear();

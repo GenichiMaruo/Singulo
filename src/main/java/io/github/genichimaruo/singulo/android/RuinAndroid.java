@@ -456,9 +456,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (entry.state==io.github.genichimaruo.singulo.android.work.AndroidEscrowData.State.RUNNING)
             data.markTerminal(entry,io.github.genichimaruo.singulo.api.android.AndroidOrders.State.CANCELLED,entry.delivered);
-        if (custodyLevel!=null && custodyLevel.isLoaded(entry.console)
-                && custodyLevel.getBlockEntity(entry.console) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
-                && entry.consoleIdentity.equals(c.escrowConsoleIdentity())) c.cancel(entry.orderId,null);
+        if (LoadedChunks.blockEntity(custodyLevel, entry.console) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
+            c.cancelEscrow(entry);
+        }
         for (int slot:workSlots()) {
             var stack=inventory.getItem(slot);
             if (stack.isEmpty()) continue;

@@ -64,7 +64,7 @@ public final class AndroidEscrows {
         var data = AndroidEscrowData.get(level); var e = data.find(request);
         if (e != null && actor.equals(e.owner) && e.state == AndroidEscrowData.State.RUNNING) {
             var c = AndroidOrders.console(level, e.console);
-            if (c != null && c.escrowConsoleIdentity().equals(e.consoleIdentity)) c.cancel(e.orderId, null);
+            if (c != null) c.cancelEscrow(e);
             data.markTerminal(e, AndroidOrders.State.CANCELLED, e.delivered);
         }
         return snapshot(level, actor, request);
