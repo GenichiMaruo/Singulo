@@ -40,6 +40,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
@@ -51,6 +52,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -1194,21 +1196,19 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 部隊の1体が倒れた: 倒した側を数える（プレイヤー・護衛、どちらでもなければ少し前に撃った守りの設備）。 */
-    private void noteKill(ServerLevel level, Raider a, net.minecraft.world.damagesource.DamageSource source) {
+    @Nullable
+    static RaidLog.Killer killCredit(Raider a, DamageSource source) {
         Entity src = source.getEntity();
         if (src == null) src = a.raidSelf().getKillCredit();
-        if (src instanceof net.minecraft.world.entity.player.Player p) {
-            log.kill(RaidLog.K_PLAYER, p.getStringUUID(), p.getName());
-        } else if (src instanceof RuinAndroid g && g.isGuard()) {
-            log.kill(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
-        } else {
-            var hit = DefenseDeviceBlockEntity.recentHit(a.raidSelf(), level.getGameTime());
-            if (hit == null) return;
-            BlockPos device = hit.device();
-            log.kill(RaidLog.K_DEVICE, Long.toString(device.asLong()), hit.block().getName()
-                    .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
+        if (src instanceof Player p) return new RaidLog.Killer(RaidLog.K_PLAYER, p.getStringUUID(), p.getName());
+        if (src instanceof RuinAndroid g && g.isGuard()) {
+            return new RaidLog.Killer(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
         }
-        logChanged();
+        var hit = DefenseDeviceBlockEntity.recentHit(a.raidSelf(), a.raidSelf().level().getGameTime());
+        if (hit == null) return null;
+        BlockPos device = hit.device();
+        return new RaidLog.Killer(RaidLog.K_DEVICE, Long.toString(device.asLong()), hit.block().getName()
+                .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
     }
 
     /** 画面に送る値。 */
@@ -1417,29 +1417,52 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * ほかの人・護衛・砲台が倒したとき、奈落や溶岩で消えたとき、引き上げたときは、ビーコンの枠へ入れる。ビーコンがなければその場に落とす。
      */
     static void recover(ServerLevel level, Raider r, @Nullable ServerPlayer killer) {
-        List<ItemStack> loot = r.raidLoot();
-        if (loot.isEmpty()) return;
-        var self = r.raidSelf();
-        LureBeaconBlockEntity be = beaconOf(level, r, false);
-        if (be != null && !be.acceptsReturn(lootSource(r), r.raidSession())) be = null;
-        boolean claim = killer != null && !killer.hasInfiniteMaterials() && be != null
-                && be.session == r.raidSession() && be.mayClaim(level, killer);
-        // ドロップ通知でこの個体が消えると forget が再度呼ばれる。先に持ち物から外す。
-        var carried = List.copyOf(loot);
-        loot.clear();
-        for (ItemStack s : carried) {
-            ItemStack rest = s.copy();
-            if (claim) {
-                killer.getInventory().add(rest);
+        settle(level, r, killer, null);
+    }
+
+    private static void settle(ServerLevel level, Raider r, @Nullable ServerPlayer killer, @Nullable DamageSource death) {
+        var loot = r.raidLoot();
+        if (loot.isEmpty() && death == null) return;
+        var at = r.raidBeacon();
+        var home = at == null ? null : level.getServer().getLevel(at.dimension());
+        LureBeaconBlockEntity beacon = null;
+        if (home != null && home.isInWorldBounds(at.pos())) {
+            var chunk = LoadedChunks.get(home, at.pos());
+            if (chunk == null) {
+                PendingRaidReturns.defer(home, at.pos(), r, killer, death);
+                return;
             }
-            if (!rest.isEmpty()) {
-                if (be != null) be.deposit(rest);
-                else net.minecraft.world.level.block.Block.popResource(level, self.blockPosition(), rest);
-            }
+            if (chunk.getBlockEntity(at.pos(), LevelChunk.EntityCreationType.IMMEDIATE) instanceof LureBeaconBlockEntity b
+                    && !b.isRemoved()) beacon = b;
         }
-        if (claim) {
-            killer.displayClientMessage(Component.translatable("gui.singulo.lure_beacon.recovered"), true);
+        if (!loot.isEmpty()) {
+            // ドロップ通知でこの個体が消えると forget が再度呼ばれる。先に持ち物から外す。
+            var carried = List.copyOf(loot);
+            loot.clear();
+            returnItems(level, r.raidSelf().blockPosition(), beacon, r.raidSession(), lootSource(r), killer, carried);
         }
+        if (death == null || beacon == null || beacon.isRemoved() || !beacon.active() || beacon.session != r.raidSession()) return;
+        beacon.registerKill(home, killCredit(r, death), r.raidCommander());
+        if (r.raidCommander() && r.raidSelf() instanceof RuinAndroid android) {
+            if (android.raidFx(RuinAndroid.RAID_FX_CALL)) beacon.clearNotice(home, RaidCommanderGoal.callingNotice());
+            if (android.raidFx(RuinAndroid.RAID_FX_DRAIN)) beacon.clearNotice(home, RaidCommanderGoal.drainingNotice());
+        }
+    }
+
+    static void returnItems(ServerLevel level, BlockPos fallback, @Nullable LureBeaconBlockEntity beacon, long raid,
+                            @Nullable UUID origin, @Nullable ServerPlayer killer, List<ItemStack> carried) {
+        if (carried.isEmpty()) return;
+        if (beacon != null && !beacon.acceptsReturn(origin, raid)) beacon = null;
+        boolean claim = killer != null && !killer.hasInfiniteMaterials() && beacon != null
+                && beacon.session == raid && beacon.mayClaim(level, killer);
+        for (var item : carried) {
+            ItemStack rest = claim ? item.copy() : item;
+            if (claim) killer.getInventory().add(rest);
+            if (rest.isEmpty()) continue;
+            if (beacon != null) beacon.deposit(rest);
+            else Block.popResource(level, fallback, rest);
+        }
+        if (claim) killer.displayClientMessage(Component.translatable("gui.singulo.lure_beacon.recovered"), true);
     }
 
     /** 部隊の個体がいなくなった（RuinAndroid.remove から）。 */
@@ -1454,22 +1477,22 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 部隊の個体が倒れた（倒れた瞬間。消えるのは少しあと）: 持ち去った物を取り返し、指揮官なら報酬を選べるようにする。 */
-    public static void onDeath(ServerLevel level, Raider a, net.minecraft.world.damagesource.DamageSource source) {
+    public static void onDeath(ServerLevel level, Raider a, DamageSource source) {
         ServerPlayer killer = source.getEntity() instanceof ServerPlayer p ? p
                 : a.raidSelf().getKillCredit() instanceof ServerPlayer p ? p : null;
-        recover(level, a, killer);
-        LureBeaconBlockEntity be = beaconOf(level, a, false);
-        if (be != null && be.active() && be.session == a.raidSession()) be.noteKill(level, a, source);
-        if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
-            be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
-            be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
-            if (a.raidSelf() instanceof RuinAndroid r) {        // 合図・吸い取りの途中で倒れた（目標は止まらずに消える）
-                if (r.raidFx(RuinAndroid.RAID_FX_CALL)) be.clearNotice(level, RaidCommanderGoal.callingNotice());
-                if (r.raidFx(RuinAndroid.RAID_FX_DRAIN)) be.clearNotice(level, RaidCommanderGoal.drainingNotice());
-            }
-            be.giveMedicMemory(level);
-            be.setChanged();
+        settle(level, a, killer, source);
+    }
+
+    void registerKill(ServerLevel level, @Nullable RaidLog.Killer credit, boolean commander) {
+        if (credit != null) {
+            log.kill(credit.kind, credit.key, credit.name);
+            logChanged();
         }
+        if (!commander) return;
+        choices++;
+        tell(level, Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
+        giveMedicMemory(level);
+        setChanged();
     }
 
     /** 10波目以降で指揮官を倒した: その防衛戦で1つ、支援型の設計メモリを報酬の枠へ入れる（入りきらなければ待つ）。 */
