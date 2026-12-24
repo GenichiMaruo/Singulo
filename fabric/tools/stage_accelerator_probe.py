@@ -88,6 +88,8 @@ for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing
 
 copy(assets / "models/item/magnetic_monopole.json")
 copy(assets / "textures/item/magnetic_monopole.png")
+copy(assets / "models/item/monopole_upgrade.json")
+copy(assets / "textures/item/monopole_upgrade.png")
 copy(assets / "blockstates/multiblock_port.json")
 # The port model/texture already ship as Handbook artwork.
 copy(Path("data/singulo/recipe/particle_accelerator/muon_bundle.json"))
@@ -95,7 +97,8 @@ for locale, extra in curve.items():
     key = assets / f"lang/{locale}.json"
     translations = load(key)
     labels = {k: v for k, v in translations.items() if k.endswith((".accelerator_controller", ".accelerator_tube",
-              ".accelerator_focusing_magnet", ".multiblock_port", ".magnetic_monopole")) or k in {
+              ".accelerator_focusing_magnet", ".multiblock_port", ".magnetic_monopole",
+              ".monopole_upgrade", ".slot.upgrade")) or k in {
               "gui.singulo.structure.particle_accelerator", "gui.singulo.status.not_formed",
               "gui.singulo.reason.not_formed", "gui.singulo.reason.output_full",
               "tooltip.singulo.seconds", "tooltip.singulo.min_sec"}}

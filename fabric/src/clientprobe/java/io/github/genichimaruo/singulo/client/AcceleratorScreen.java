@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.fabric.AcceleratorMenu;
 import io.github.genichimaruo.singulo.fabric.ProcessingMachineMenu;
+import io.github.genichimaruo.singulo.machine.GuiFrame;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,6 +16,35 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
 
     public AcceleratorScreen(AcceleratorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176, 184);
+    }
+
+    @Override protected boolean railUsed(int row) {
+        return row == GuiFrame.RAIL_UPGRADE || row == GuiFrame.RAIL_AUTOMATION;
+    }
+
+    @Override protected boolean railConnected(int row) { return railUsed(row); }
+
+    private static int index(int row) {
+        return row == GuiFrame.RAIL_UPGRADE ? AcceleratorMenu.UPGRADE : AcceleratorMenu.BUFFER;
+    }
+
+    @Override protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
+        var slot = menu.getSlot(index(row));
+        int sx = leftPos + slot.x, sy = topPos + slot.y;
+        Panel.slot(g, skin, sx, sy);
+        if (slot.hasItem()) return;
+        g.pose().pushPose();
+        g.renderItem(AcceleratorMenu.hint(index(row)), sx, sy);
+        g.pose().translate(0, 0, 225);
+        g.fill(sx, sy, sx + 16, sy + 16, 0xA0000000 | (skin.fill() & 0xFFFFFF));
+        g.pose().popPose();
+    }
+
+    @Override protected Component railTooltip(int row) {
+        if (menu.getSlot(index(row)).hasItem()) return null;
+        // RC1 names Mk2/Mk3 in the general tooltip. Only Mk1 exists in this fixture.
+        return row == GuiFrame.RAIL_UPGRADE ? Component.translatable("gui.singulo.slot.upgrade")
+                : AcceleratorMenu.hint(AcceleratorMenu.BUFFER).getHoverName();
     }
 
     @Override protected Boolean powered() { return (menu.value(10) & 1) != 0; }

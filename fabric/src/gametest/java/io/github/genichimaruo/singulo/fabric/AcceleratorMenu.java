@@ -21,7 +21,13 @@ import net.minecraft.world.level.Level;
 /** Isolated wire type: the ordinary machine payload requires a registered ProcessingStation. */
 public final class AcceleratorMenu extends AbstractContainerMenu {
     public static MenuType<AcceleratorMenu> type;
-    static final int WORDS = 24;
+    static final int WORDS = 24, PLAYER_START = 6;
+    public static final int UPGRADE = Accelerator.UPGRADE, BUFFER = Accelerator.BUFFER;
+
+    public static ItemStack hint(int index) {
+        return new ItemStack(index == UPGRADE ? Accelerator.upgrade : SinguloFabric.CAPACITY_UPGRADE_1);
+    }
+
     private final SyncedInts data;
     private final BlockPos pos;
 
@@ -70,11 +76,20 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
         this.pos = pos;
         data = a == null ? SyncedInts.client(WORDS) : SyncedInts.server(WORDS, a::menuValue);
         addDataSlots(data);
-        var process = a == null ? new SimpleContainer(4) : a.slots;
+        var process = a == null ? new SimpleContainer(PLAYER_START) : a.slots;
         // MachineLayout: one tank, two inputs and two vertically stacked products (176 x 184).
         for (int i = 0; i < 2; i++) addSlot(new Slot(process, i, 60 + 18 * i, 44));
         for (int i = 0; i < 2; i++) addSlot(new Slot(process, 2 + i, 128, 35 + 18 * i) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
+        });
+        int rail = GuiFrame.railSlotX(176);
+        addSlot(new Slot(process, UPGRADE, rail, GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE)) {
+            @Override public boolean mayPlace(ItemStack stack) { return Accelerator.acceptsUpgrade(stack); }
+            @Override public int getMaxStackSize() { return 1; }
+        });
+        addSlot(new Slot(process, BUFFER, rail, GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION)) {
+            @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.CAPACITY_UPGRADE_1); }
+            @Override public int getMaxStackSize() { return 1; }
         });
         var inventory = player.getInventory();
         int x = GuiFrame.inventoryX(176), y = GuiFrame.inventoryY(184);
@@ -104,8 +119,15 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         var stack = slot.getItem();
         var before = stack.copy();
-        if (index < 4 ? !moveItemStackTo(stack, 4, slots.size(), true) : !moveItemStackTo(stack, 0, 2, false))
-            return ItemStack.EMPTY;
+        if (index < PLAYER_START) {
+            if (!moveItemStackTo(stack, PLAYER_START, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (Accelerator.acceptsUpgrade(stack)) {
+            if (getSlot(UPGRADE).hasItem() || !moveItemStackTo(stack, UPGRADE, UPGRADE + 1, false))
+                return ItemStack.EMPTY;
+        } else if (!stack.is(SinguloFabric.CAPACITY_UPGRADE_1) || getSlot(BUFFER).hasItem()
+                || !moveItemStackTo(stack, BUFFER, BUFFER + 1, false)) {
+            if (!moveItemStackTo(stack, 0, 2, false)) return ItemStack.EMPTY;
+        }
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         slot.onTake(player, stack);

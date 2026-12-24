@@ -37,7 +37,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     private static Item item(String name) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(name)); }
 
     private static ItemStack craft(GameTestHelper h, String name, int count, ItemStack... grid) {
-        var input = CraftingInput.of(3, 3, List.of(grid));
+        var input = CraftingInput.of(3, grid.length / 3, List.of(grid));
         var recipe = h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow();
         var result = recipe.value().assemble(input, h.getLevel().registryAccess());
         h.assertTrue(recipe.id().equals(SinguloFabric.id("crafting/" + name)) && result.is(item(name))
@@ -397,7 +397,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 && mirror.getInt(9) == 8 && mirror.getInt(10) == 3 && !menu.clickMenuButton(player, 2),
                 "Wrong initial structure, capacity or power flags");
         player.getInventory().setItem(9, new ItemStack(item("carbon_dust")));
-        h.assertTrue(!menu.quickMoveStack(player, 4).isEmpty() && be.slots.getItem(0).is(item("carbon_dust"))
+        h.assertTrue(!menu.quickMoveStack(player, AcceleratorMenu.PLAYER_START).isEmpty() && be.slots.getItem(0).is(item("carbon_dust"))
                 && !menu.getSlot(2).mayPlace(new ItemStack(Items.GOLD_INGOT))
                 && !menu.quickMoveStack(player, 0).isEmpty(), "Menu slot roles");
         var feed = FluidStorage.SIDED.find(level, pos.east(), Direction.NORTH);
@@ -490,5 +490,204 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 h.succeed();
             });
         });
+    }
+
+    private static void gas(GameTestHelper h, Accelerator be, int mb) {
+        long amount = mb * (FluidConstants.BUCKET / 1000);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(be.fluidPort().insert(FluidVariant.of(SinguloFabric.HYDROGEN), amount, tx) == amount,
+                    "Hydrogen fixture was not accepted");
+            tx.commit();
+        }
+    }
+
+    private static long savedCredit(Accelerator be) {
+        return be.saveWithoutMetadata(be.getLevel().registryAccess()).getLong("paid_fe");
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorUpgradeCreditAcrossSwaps(GameTestHelper h) {
+        var pos = build(h, 2, 8);
+        var be = machine(h, pos);
+        gas(h, be, 50);
+        supply(h, pos, 150);
+        be.tick();
+        var access = h.getLevel().registryAccess();
+        var legacy = be.saveWithoutMetadata(access);
+        legacy.remove("work_rate");
+        be.loadWithComponents(legacy, access);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
+        var menu = AcceleratorMenu.at(1, player, pos);
+        player.containerMenu = menu;
+        var bag = player.getInventory();
+        bag.setItem(9, new ItemStack(SinguloFabric.OVERCLOCK_CHIP, 2));
+        bag.setItem(10, new ItemStack(Accelerator.upgrade));
+        h.assertTrue(!menu.quickMoveStack(player, 6).isEmpty() && bag.getItem(9).getCount() == 1
+                && be.slots.getItem(4).getCount() == 1 && menu.quickMoveStack(player, 7).isEmpty()
+                && !menu.getSlot(4).mayPlace(new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1))
+                && !menu.getSlot(5).mayPlace(new ItemStack(Accelerator.upgrade)), "Overlapping upgrade roles");
+        be.tick();
+        h.assertTrue(be.menuValue(1) == 27 && be.menuValue(4) == 1200 && savedCredit(be) == 150
+                && be.menuValue(5) == ProcessingMachine.NO_POWER, "Legacy credit changed on stalled swap");
+        menu.quickMoveStack(player, 4);
+        be.tick();
+        h.assertTrue(Float.intBitsToFloat(be.menuValue(22)) == .5f && savedCredit(be) == 150,
+                "Unpowered round trip lost a fraction");
+        menu.quickMoveStack(player, 6);
+        supply(h, pos, 998);
+        be.tick();
+        // 150/24000 * 32400 = 202.5 -> 202 paid FE; 998 more completes one tick.
+        h.assertTrue(savedCredit(be) == 1200 && be.menuValue(0) == 1 && be.menuValue(2) == 0, "Overclock rounding");
+        be.togglePower();
+        menu.quickMoveStack(player, 4);
+        menu.quickMoveStack(player, 7);
+        be = reload(h, pos);
+        supply(h, pos, 104);
+        be.tick();
+        h.assertTrue(be.slots.getItem(4).is(Accelerator.upgrade) && savedCredit(be) == 1200
+                && be.menuValue(2) == 104 && be.menuValue(5) == ProcessingMachine.OFF, "Offline swap changed credit");
+        be.togglePower();
+        be.slots.setItem(2, new ItemStack(Items.STICK, 64));
+        be.slots.setItem(3, new ItemStack(Items.STICK, 64));
+        be.tick();
+        h.assertTrue(savedCredit(be) == 1200 && be.menuValue(5) == ProcessingMachine.OUTPUT_FULL
+                && be.menuValue(2) == 104, "Blocked repricing spent energy");
+        be.slots.removeItem(2, 64);
+        be.tick();
+        // 1200/32400 * 8000 -> 296, then 104 actual FE.
+        h.assertTrue(savedCredit(be) == 400 && be.menuValue(1) == 40 && be.menuValue(4) == 200
+                && be.menuValue(0) == 2 && be.menuValue(2) == 0, "Wrong monopole price or progress");
+        supply(h, pos, 7599);
+        for (int i = 0; i < 38; i++) be.tick();
+        be = reload(h, pos);
+        be.tick();
+        h.assertTrue(savedCredit(be) == 7999 && be.slots.getItem(2).isEmpty() && be.menuValue(17) == 50,
+                "Upgrade completed without final FE");
+        supply(h, pos, 1);
+        be.tick();
+        take(h, pos, CosmicMuonCollector.BUNDLE);
+        var restored = reload(h, pos);
+        restored.tick();
+        h.assertTrue(restored.menuValue(2) == 0 && restored.menuValue(17) == 0 && savedCredit(restored) == 0
+                && restored.slots.getItem(2).isEmpty(), "Finished upgraded collision replayed");
+        System.out.println("SINGULO_ACCELERATOR_SWAP_OK legacy=150 chip=27x1200 mono=40x200 held=7999 final=1");
+        h.succeed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorBufferAndRateLimits(GameTestHelper h) {
+        var p = new java.util.Properties();
+        p.setProperty("machineEnergyMultiplier", "1.25");
+        p.setProperty("machineBufferMultiplier", "1.5");
+        p.setProperty("overclockPowerMultiplier", "1.2");
+        p.setProperty("overclockSpeedMultiplier", "2.5");
+        var rates = AcceleratorRates.parse(p);
+        var chip = new ItemStack(SinguloFabric.OVERCLOCK_CHIP);
+        var mono = new ItemStack(Accelerator.upgrade);
+        h.assertTrue(rates.receive() == 15000 && rates.capacity(true) == 1_500_000 && rates.capacity(false) == 150_000
+                && rates.duration(80, 8, chip) == 32 && rates.usage(300, chip) == 450
+                && rates.usage(400, mono) == 334, "Custom multipliers or ceiling");
+        p.setProperty("overclockSpeedMultiplier", "1e-6");
+        p.setProperty("machineBufferMultiplier", "1e9");
+        p.setProperty("machineEnergyMultiplier", "1e9");
+        rates = AcceleratorRates.parse(p);
+        h.assertTrue(rates.capacity(true) == Integer.MAX_VALUE && rates.receive() == Integer.MAX_VALUE
+                && rates.usage(600, chip) == Integer.MAX_VALUE && rates.duration(400, 16, chip) == 200_000_000,
+                "Extreme settings wrapped");
+        for (String bad : List.of("NaN", "Infinity", "0.0000001", "1000000001")) {
+            p.setProperty("overclockSpeedMultiplier", bad);
+            boolean rejected = false;
+            try { AcceleratorRates.parse(p); } catch (IllegalArgumentException expected) { rejected = true; }
+            h.assertTrue(rejected, "Invalid multiplier accepted " + bad);
+        }
+        var pos = build(h, 2, 8);
+        install(h, pos.east());
+        var be = machine(h, pos);
+        be.tick();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX(), pos.getY(), pos.getZ());
+        var menu = AcceleratorMenu.at(1, player, pos);
+        player.containerMenu = menu;
+        player.getInventory().setItem(9, new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
+        h.assertTrue(!menu.quickMoveStack(player, 6).isEmpty() && be.menuValue(3) == 1_000_000, "Mk1 slot");
+        var power = EnergyStorage.SIDED.find(h.getLevel(), pos.east(), Direction.DOWN);
+        h.onEachTick(() -> {
+            if (power.getAmount() < 110_000) {
+                supply(h, pos.east(), 10_000);
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(be.powerPort().insert(1, tx) == 0, "Mk1 must not raise receipt");
+                }
+                return;
+            }
+            h.assertTrue(!menu.quickMoveStack(player, 5).isEmpty(), "Remove Mk1 with surplus");
+            var saved = reload(h, pos);
+            gas(h, saved, 50);
+            var high = new AcceleratorRates(334, 1, 3, 4);
+            saved.tick(high, () -> 1);
+            h.assertTrue(power.getCapacity() == 100_000 && power.getAmount() == 110_000
+                    && saved.menuValue(5) == ProcessingMachine.NO_POWER, "Surplus bypassed capacity requirement");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(power.insert(1, tx) == 0, "Surplus accepted more power");
+            }
+            saved.tick();
+            h.assertTrue(power.getAmount() == 109_700 && savedCredit(saved) == 300,
+                    "Surplus not usable for an ordinary collision");
+            int n = player.getInventory().countItem(SinguloFabric.CAPACITY_UPGRADE_1);
+            h.assertTrue(n == 1 && saved.slots.getItem(5).isEmpty(), "Buffer removal duplicated item");
+            System.out.println("SINGULO_ACCELERATOR_BUFFER_OK input=10000 surplus=110000 spent=300 custom=1 cap=int");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorLongRingExactDraw(GameTestHelper h) {
+        var pos = build(h, 2, 32);
+        var be = machine(h, pos);
+        gas(h, be, 100);
+        supply(h, pos, 5999);
+        for (int i = 0; i < 20; i++) be.tick(AcceleratorRates.DEFAULT, () -> {
+            throw new AssertionError("Rolled before completion");
+        });
+        h.assertTrue(be.side() == 32 && be.menuValue(1) == 20 && savedCredit(be) == 5999, "Long ring price");
+        supply(h, pos, 1);
+        be.tick(AcceleratorRates.DEFAULT, () -> Math.nextDown(.001));
+        h.assertTrue(be.slots.getItem(3).is(Accelerator.monopole) && be.menuValue(17) == 50, "Draw below boundary");
+        take(h, pos, CosmicMuonCollector.BUNDLE);
+        var magnetic = be.slots.removeItem(3, 1);
+        var plate = new ItemStack(item("steel_plate"));
+        var air = ItemStack.EMPTY;
+        var upgrade = craft(h, "monopole_upgrade", 1, plate, magnetic, plate,
+                air, new ItemStack(item("superconducting_coil")), air);
+        be.slots.setItem(4, upgrade);
+        be = reload(h, pos);
+        supply(h, pos, 2000);
+        for (int i = 0; i < 10; i++) be.tick(AcceleratorRates.DEFAULT, () -> .001);
+        h.assertTrue(be.slots.getItem(2).is(CosmicMuonCollector.BUNDLE) && be.slots.getItem(3).isEmpty()
+                && be.menuValue(17) == 0 && be.menuValue(2) == 0, "Exact boundary gave a bonus");
+        var zero = new AcceleratorRates(0, 1, 3, 4);
+        gas(h, be, 50);
+        for (int i = 0; i < 9; i++) be.tick(zero, () -> .5);
+        be = reload(h, pos);
+        h.assertTrue(be.menuValue(0) == 9 && savedCredit(be) == 0 && be.menuValue(17) == 50,
+                "Explicit zero-price ticks confused with FE");
+        be.tick(zero, () -> .5);
+        h.assertTrue(be.slots.getItem(2).getCount() == 2 && be.menuValue(17) == 0,
+                "Explicit zero tariff lost ingredient or duration checks");
+        var small = build(h, 3, 8);
+        var shortRing = machine(h, small);
+        gas(h, shortRing, 100);
+        shortRing.slots.setItem(4, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        var fast = new AcceleratorRates(1.25, 1, 1e9, 1.2);
+        supply(h, small, 900);
+        shortRing.tick(fast, () -> .00025);
+        h.assertTrue(shortRing.menuValue(1) == 1 && shortRing.menuValue(20) == 450
+                && shortRing.slots.getItem(3).isEmpty(), "Short ring exact draw or speed floor");
+        shortRing.tick(fast, () -> Math.nextDown(.00025));
+        h.assertTrue(shortRing.slots.getItem(3).is(Accelerator.monopole) && shortRing.menuValue(2) == 0
+                && shortRing.slots.getItem(2).getCount() == 2 && shortRing.menuValue(17) == 0,
+                "Short ring drew the wrong number of products");
+        System.out.println("SINGULO_ACCELERATOR_DRAW_OK sides=8,32 thresholds=0.00025,0.001 below=1 equal=0 crafted=1 zero=10");
+        h.succeed();
     }
 }

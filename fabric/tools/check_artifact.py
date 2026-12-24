@@ -32,6 +32,9 @@ with zipfile.ZipFile(path) as jar:
         "Test classes must stay out of the mod jar")
     # The existing Handbook illustration uses the model and texture, never the blockstate or board.
     require(names.isdisjoint({"data/singulo/recipe/crafting/multiblock_port.json",
+                              "data/singulo/recipe/crafting/monopole_upgrade.json",
+                              "assets/singulo/models/item/monopole_upgrade.json",
+                              "assets/singulo/textures/item/monopole_upgrade.png",
                               "data/singulo/loot_table/blocks/multiblock_port.json",
                               "assets/singulo/blockstates/multiblock_port.json"}),
             "Test accelerator port data escaped into the normal jar")

@@ -117,6 +117,7 @@ tasks.named('compileClientprobeJava') {
         include 'io/github/genichimaruo/singulo/fabric/Accelerator.java'
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorMenu.java'
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorPort.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorRates.java'
     })
 }
 def launchAccelerator = providers.gradlePropertiesPrefixedBy('probe').get().isEmpty()
@@ -143,6 +144,7 @@ tasks.named('processGametestResources') {
     // Only the server-side test mod receives the accelerator boards, collisions and zinc tag.
     from(portResourceRoot) {
         include 'data/singulo/recipe/crafting/accelerator_*.json'
+        include 'data/singulo/recipe/crafting/monopole_upgrade.json'
         include 'data/singulo/recipe/crafting/multiblock_port.json'
         include 'data/singulo/loot_table/blocks/multiblock_port.json'
         include 'assets/singulo/blockstates/multiblock_port.json'

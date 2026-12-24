@@ -19,6 +19,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -34,7 +36,7 @@ import org.slf4j.LoggerFactory;
 public final class ClientAcceleratorProbe {
     private static final String WORLD = "singulo-accelerator-probe";
     private static final BlockPos CONTROL = new BlockPos(0, 80, 0), PORT = CONTROL.east();
-    private enum Stage { JOIN, PLACE, OPEN, RUNNING, PAUSED, VERIFY, RESUME, FINISH, LEAVING }
+    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, LEAVING }
     private Stage stage = Stage.JOIN;
     private int age, held;
     private boolean runningFrame, pausedFrame;
@@ -95,6 +97,10 @@ public final class ClientAcceleratorProbe {
             tx.commit();
         }
         world.setBlockAndUpdate(PORT.north(2).below(), Blocks.STONE.defaultBlockState());
+        var bag = world.players().getFirst().getInventory();
+        require(bag.getItem(9).isEmpty() && bag.getItem(10).isEmpty(), "Test inventory already occupied");
+        bag.setItem(9, new ItemStack(Accelerator.upgrade));
+        bag.setItem(10, new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
         world.players().getFirst().teleportTo(1.5, 80, -1.5);
     }
 
@@ -147,6 +153,28 @@ public final class ClientAcceleratorProbe {
                 if (menu == null || menu.value(5) != ProcessingMachine.OFF || menu.value(9) != 8) return;
                 require(menu.value(2) == 10_000 && menu.value(3) == 100_000 && menu.value(17) == 4000
                         && menu.value(0) == 0 && (menu.value(10) & 1) == 0, "Initial accelerator data");
+                if (!menu.getSlot(6).getItem().is(Accelerator.upgrade)
+                        || !menu.getSlot(7).getItem().is(SinguloFabric.CAPACITY_UPGRADE_1)) return;
+                for (int slot : new int[]{6, 7})
+                    client.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, ClickType.QUICK_MOVE, client.player);
+                next(Stage.EQUIPPED);
+            }
+            case EQUIPPED -> {
+                if (menu == null || menu.value(3) != 1_000_000) return;
+                require(menu.getSlot(4).getItem().is(Accelerator.upgrade)
+                        && menu.getSlot(5).getItem().is(SinguloFabric.CAPACITY_UPGRADE_1), "Wrong rail assignment");
+                for (int slot : new int[]{4, 5})
+                    client.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, ClickType.QUICK_MOVE, client.player);
+                next(Stage.REMOVED);
+            }
+            case REMOVED -> {
+                if (menu == null || menu.value(3) != 100_000) return;
+                require(!menu.getSlot(4).hasItem() && !menu.getSlot(5).hasItem() && menu.value(2) == 10_000
+                        && client.player.getInventory().countItem(Accelerator.upgrade) == 1
+                        && client.player.getInventory().countItem(SinguloFabric.CAPACITY_UPGRADE_1) == 1,
+                        "Rail removal duplicated an upgrade or spent power");
+                LoggerFactory.getLogger(ClientAcceleratorProbe.class).info(
+                        "SINGULO_ACCELERATOR_RAIL_OK quick_moves=4 capacity=100000/1000000/100000");
                 click(panel);
                 next(Stage.RUNNING);
             }

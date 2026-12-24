@@ -1,9 +1,11 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.SinguloItem;
+import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
@@ -53,11 +55,11 @@ import team.reborn.energy.api.EnergyStorage;
 /** RC1 default-profile collision path. Only the disposable server and UI probes register this machine. */
 final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
     static final int MIN = 8, MAX = 32;
-    private static final int CAPACITY = 100_000, RECEIVE = CAPACITY / 10;
+    static final int UPGRADE = 4, BUFFER = 5;
     private static final List<ResourceLocation> COLLISIONS = List.of("gold_ingot_from_bismuth", "nihonium", "muon_bundle")
             .stream().map(name -> SinguloFabric.id("particle_accelerator/" + name)).toList();
     static Block controller, tube, magnet;
-    static Item monopole;
+    static Item monopole, upgrade;
     static BlockEntityType<Accelerator> type;
 
     static void register() {
@@ -68,6 +70,9 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
                 new SinguloItem(new Item.Properties(), 2, false));
         type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("accelerator_controller"),
                 FabricBlockEntityTypeBuilder.create(Accelerator::new, controller).build());
+        upgrade = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("monopole_upgrade"),
+                new SinguloItem(new Item.Properties(), 2, false));
+        AcceleratorRates.register();
         AcceleratorPort.register();
         AcceleratorMenu.register();
         ProcessingMachineRecipe.acceptsCollision = Accelerator::supported;
@@ -222,7 +227,10 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
     private double estimatedSpeed;
     private long nextCheck;
     private ResourceLocation recipe;
-    private int paid, duration, stored, received;
+    // The saved fraction is credit / (duration * unitsPerTick). Under an explicit zero
+    // price credit counts completed ticks, never invented FE.
+    private long credit;
+    private int workRate, duration, stored, received;
     private long receiptTick = Long.MIN_VALUE;
     final Slots slots = new Slots();
     private final Power power = new Power();
@@ -259,13 +267,41 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         setChanged();
     }
 
-    // Only RC1's common machine fields and the single input tank. No side or upgrade settings.
+    private AcceleratorRates rates() {
+        return AcceleratorRates.current(level == null ? null : level.getServer());
+    }
+
+    private int capacity() { return rates().capacity(slots.getItem(BUFFER).is(SinguloFabric.CAPACITY_UPGRADE_1)); }
+
+    static boolean acceptsUpgrade(ItemStack stack) {
+        return stack.is(upgrade) || stack.is(SinguloFabric.OVERCLOCK_CHIP);
+    }
+
+    private double speed() {
+        return usage > 0 ? (double) lastPayment / usage : status == ProcessingMachine.RUNNING ? 1 : 0;
+    }
+
+    private int unitsPerTick() { return Math.max(1, workRate); }
+
+    // Until another debit is possible keep the old payment basis (even across reload).
+    // Swapping chips while stalled must not round away FE or advance the collision.
+    private long converted(int ticks, int rate) {
+        if (credit == 0 || duration == ticks && workRate == rate) return credit;
+        long before = (long) duration * unitsPerTick();
+        long after = (long) ticks * Math.max(1, rate);
+        return BigInteger.valueOf(credit).multiply(BigInteger.valueOf(after))
+                .divide(BigInteger.valueOf(before)).longValueExact();
+    }
+
+    private long displayedCredit() { return shownDuration == 0 ? credit : converted(shownDuration, usage); }
+    private int displayedRate() { return shownDuration == 0 ? unitsPerTick() : Math.max(1, usage); }
+
     int menuValue(int word) {
         return switch (word) {
-            case 0 -> recipe == null ? 0 : paid / recipeRate();
-            case 1 -> Math.max(duration, shownDuration);
+            case 0 -> (int) (displayedCredit() / displayedRate());
+            case 1 -> shownDuration == 0 ? duration : shownDuration;
             case 2 -> stored;
-            case 3 -> CAPACITY;
+            case 3 -> capacity();
             case 4 -> usage;
             case 5 -> status;
             case 9 -> side();
@@ -274,28 +310,35 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
             case 17 -> (int) (tank.getAmount() / (FluidConstants.BUCKET / 1000));
             // RC1 reserves 18 and 19 for side data even on multiblocks without side controls.
             case 20 -> lastPayment;
-            case 21 -> Float.floatToRawIntBits(usage == 0 ? 0 : (float) lastPayment / usage);
-            case 22 -> Float.floatToRawIntBits(recipe == null ? 0 : (float) (paid % recipeRate()) / recipeRate());
+            case 21 -> Float.floatToRawIntBits((float) speed());
+            case 22 -> Float.floatToRawIntBits((float) (displayedCredit() % displayedRate()) / displayedRate());
             case 23 -> estimatedSpeed <= 0 || recipe == null ? 0
-                    : (int) Math.ceil((duration - (double) paid / recipeRate()) / (20 * estimatedSpeed));
+                    : (int) Math.ceil((duration - (double) credit / unitsPerTick()) / (20 * estimatedSpeed));
             default -> 0;
         };
     }
 
-    private int recipeRate() {
-        var entry = level.getRecipeManager().byKey(recipe).orElse(null);
-        return entry != null && entry.value() instanceof ProcessingMachineRecipe r && r.energy() > 0
-                ? r.energy() : Integer.MAX_VALUE;
+    // Pre-upgrade Fabric wrote paid_fe and work_duration at these fixed collision rates.
+    private static int legacyRate(ResourceLocation id) {
+        return switch (id.getPath()) {
+            case "particle_accelerator/gold_ingot_from_bismuth" -> 400;
+            case "particle_accelerator/nihonium" -> 600;
+            case "particle_accelerator/muon_bundle" -> 300;
+            default -> -1;
+        };
     }
 
     private void resetWork() {
-        if (paid > 0) setChanged();
+        if (credit > 0) setChanged();
         recipe = null;
-        paid = duration = 0;
+        credit = workRate = duration = 0;
         estimatedSpeed = 0;
     }
 
-    void tick() {
+    void tick() { tick(rates(), level.random::nextDouble); }
+
+    // The tests can exercise an exact draw and rate snapshot without changing other worlds.
+    void tick(AcceleratorRates settings, DoubleSupplier roll) {
         if (isRemoved()) return;
         if (level.getGameTime() >= nextCheck || ring != null && !ring.loaded(level)) {
             ring = findRing();
@@ -310,11 +353,11 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         else if (ring == null) {
             resetWork();
             status = ProcessingMachine.UNFORMED;
-        } else status = process();
+        } else status = process(settings, roll);
         boolean active = status == ProcessingMachine.RUNNING;
         if (!active || recipe == null) estimatedSpeed = 0;
         else {
-            double speed = (double) lastPayment / usage;
+            double speed = speed();
             estimatedSpeed = estimatedSpeed == 0 ? speed : estimatedSpeed + (speed - estimatedSpeed) * 0.1;
         }
         var state = getBlockState();
@@ -335,7 +378,8 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         slots.setItem(slot, result.copyWithCount(slots.getItem(slot).getCount() + result.getCount()));
     }
 
-    private int process() {
+    private int process(AcceleratorRates settings, DoubleSupplier roll) {
+        var chip = slots.getItem(UPGRADE);
         var input = new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1)), tank.getAmount());
         ResourceLocation blocked = null;
         for (var id : COLLISIONS) {
@@ -348,32 +392,36 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
             if (out < 0) {
                 if (blocked == null) {
                     blocked = id;
-                    usage = r.energy();
-                    shownDuration = (int) Math.round(r.time() / (side() / (double) MIN));
+                    usage = settings.usage(r.energy(), chip);
+                    shownDuration = settings.duration(r.time(), side(), chip);
                 }
                 continue;
             }
-            if (!id.equals(recipe) || paid >= duration * r.energy()) resetWork();
+            if (!id.equals(recipe)) resetWork();
             recipe = id;
-            int ticks = (int) Math.round(r.time() / (side() / (double) MIN));
-            // Credit the original fraction if the controller selects a different valid ring.
-            if (duration != 0 && duration != ticks) paid = (int) ((long) paid * ticks / duration);
-            duration = ticks;
-            usage = r.energy();
-            shownDuration = ticks;
-            int due = duration * r.energy() - paid;
-            int debit = Math.min(stored, Math.min(due, r.energy()));
-            if (debit <= 0) return ProcessingMachine.NO_POWER;
-            lastPayment = debit;
-            stored -= debit;
-            paid += debit;
+            usage = settings.usage(r.energy(), chip);
+            shownDuration = settings.duration(r.time(), side(), chip);
+            if (usage > settings.capacity(slots.getItem(BUFFER).is(SinguloFabric.CAPACITY_UPGRADE_1))
+                    || usage > 0 && stored == 0) return ProcessingMachine.NO_POWER;
+            if (duration != shownDuration) estimatedSpeed = 0;
+            credit = converted(shownDuration, usage);
+            duration = shownDuration;
+            workRate = usage;
+            long total = (long) duration * unitsPerTick();
+            if (usage == 0) {
+                credit++;
+            } else {
+                lastPayment = (int) Math.min(Math.min(stored, usage), total - credit);
+                stored -= lastPayment;
+                credit += lastPayment;
+            }
             setChanged();
-            if (paid < duration * r.energy()) return ProcessingMachine.RUNNING;
+            if (credit < total) return ProcessingMachine.RUNNING;
             for (int i = 0; i < 2; i++) if (plan.consumed()[i] > 0) slots.removeItem(i, plan.consumed()[i]);
             if (!r.fluidIngredients().isEmpty()) tank.consume(r.fluidIngredients().getFirst().droplets());
             put(out, r.result());
             resetWork();
-            if (level.random.nextDouble() < 0.001 * side() / MAX) {
+            if (roll.getAsDouble() < 0.001 * side() / MAX) {
                 var bonus = new ItemStack(monopole);
                 int extra = output(bonus);
                 if (extra >= 0) put(extra, bonus);
@@ -384,7 +432,7 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         return blocked == null ? ProcessingMachine.IDLE : ProcessingMachine.OUTPUT_FULL;
     }
 
-    // RC1 indices 0–1 input, 2–3 output. Reserve both upgrade slots without automating them.
+    // RC1 indices 0–1 input, 2–3 output. Upgrades 4 and 5 are manual only.
     final class Slots extends SimpleContainer implements WorldlyContainer {
         Slots() { super(6); }
         @Override public void setChanged() { super.setChanged(); Accelerator.this.setChanged(); }
@@ -415,7 +463,7 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
             if (isRemoved() || level == null) return 0;
             long now = level.getGameTime();
             int used = now == receiptTick ? received : 0;
-            long accepted = Math.min(max, Math.min(CAPACITY - stored, RECEIVE - used));
+            long accepted = Math.min(max, Math.min(capacity() - stored, rates().receive() - used));
             if (accepted <= 0) return 0;
             updateSnapshots(tx);
             receiptTick = now;
@@ -426,7 +474,7 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         @Override public long extract(long max, TransactionContext tx) { return 0; }
         @Override public boolean supportsExtraction() { return false; }
         @Override public long getAmount() { return stored; }
-        @Override public long getCapacity() { return CAPACITY; }
+        @Override public long getCapacity() { return capacity(); }
         @Override protected Receipt createSnapshot() { return new Receipt(stored, received, receiptTick); }
         @Override protected void readSnapshot(Receipt s) {
             stored = s.energy();
@@ -448,10 +496,13 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         tag.putLong("hydrogen_droplets", tank.getAmount());
         tag.putLong("receipt_tick", receiptTick);
         tag.putInt("received", received);
-        if (paid > 0 && recipe != null) {
+        if (credit > 0 && recipe != null) {
             tag.putString("recipe", recipe.toString());
             tag.putInt("work_duration", duration);
-            tag.putInt("paid_fe", paid);
+            tag.putInt("work_rate", workRate);
+            if (workRate == 0) tag.putInt("work_ticks", (int) credit);
+            else if (credit <= Integer.MAX_VALUE) tag.putInt("paid_fe", (int) credit);
+            else tag.putLong("paid_fe", credit);
         }
     }
 
@@ -462,10 +513,11 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         for (int i = 0; i < 6; i++) slots.setItem(i, stacks.get(i));
         enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
         status = usage = shownDuration = lastPayment = 0;
-        stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
+        // Lowering the multiplier or removing Mk1 retains the excess and blocks receipt.
+        stored = Math.max(0, tag.getInt("energy"));
         tank.restore(tag.getLong("hydrogen_droplets"));
         receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;
-        received = Math.clamp(tag.getInt("received"), 0, RECEIVE);
+        received = Math.max(0, tag.getInt("received"));
         nextCheck = 0;
         ring = null;
         resetWork();
@@ -473,8 +525,11 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         if (id != null && COLLISIONS.contains(id)) {
             recipe = id;
             duration = tag.getInt("work_duration");
-            paid = tag.getInt("paid_fe");
-            if (duration < 1 || duration > 400 || paid <= 0 || paid >= duration * 600) resetWork();
+            boolean legacy = !tag.contains("work_rate");
+            workRate = legacy ? legacyRate(id) : tag.getInt("work_rate");
+            credit = workRate == 0 ? tag.getInt("work_ticks") : tag.getLong("paid_fe");
+            if (duration < 1 || legacy && duration > 400 || workRate < 0 || credit <= 0
+                    || credit >= (long) duration * unitsPerTick()) resetWork();
         }
     }
 }

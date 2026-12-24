@@ -75,6 +75,8 @@ expected = {
     "acceleratorresetsbrokenringsandcollideshydrogen",
     "acceleratorportfacesandreplacement", "acceleratormenupowerandsync",
     "acceleratorportejectswhilestopped",
+    "acceleratorupgradecreditacrossswaps", "acceleratorbufferandratelimits",
+    "acceleratorlongringexactdraw",
     "penroseassemblesandcollectsjets", "penrosejetlimitsandsharedoutputs",
     "vacantvesselassemblesfromactualtopologicalwire",
     "topologicalwirefromcablesresumespaidtowerwork",

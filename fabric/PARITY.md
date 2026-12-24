@@ -1420,13 +1420,27 @@ Filling the vessel with Hawking Condensate and Exotic Matter remains isolated.
 ### Particle Accelerator collisions (isolated, RC1)
 
 Only GameTests and the disposable launch probe register the accelerator controller, tubes,
-focusing magnets and magnetic monopole. It stages the original three crafting
-grids, three collision recipes and zinc tag. The controller accepts energy,
+focusing magnets, magnetic monopole and monopole upgrade. GameTests stage
+the original three part grids, upgrade grid, three collision recipes and zinc tag. The controller accepts energy,
 two material inputs and hydrogen, and exposes only slots 2 and 3 for extraction.
 Horizontal square rings span 8–32 blocks with magnets in all four corners
 and at least side minus one magnets overall. Nihonium requires side 16.
-Default power and speed apply. Broken rings reset work, blocked outputs
-preserve it. The controller rechecks after track edits and on reload.
+Broken rings reset work, blocked outputs preserve it. The controller
+rechecks after track edits and on reload. The bonus draw uses the original
+0.001 × side / 32 per completed collision. Tests inject fixed draws around
+the threshold, not a statistical estimate.
+
+Slots 4 and 5 are manual. Monopole doubles speed and divides FE/t by 1.5,
+while the alternative overclock chip defaults to 3× speed and 4× FE/t.
+Mk1 raises storage from 100,000 to 1,000,000 FE without increasing the
+10,000 FE/t receipt budget. Test worlds optionally read existing Java
+properties in serverconfig/singulo-accelerator.properties on startup and
+successful data reload. Keys are machineEnergyMultiplier (1),
+machineBufferMultiplier (1), overclockSpeedMultiplier (3) and
+overclockPowerMultiplier (4). Only an explicit zero price permits ticks
+without FE. Work retains the old paid fraction until the next advance.
+Old saves without work_rate use each original collision's base FE/t.
+The isolated client verifies installation and removal by quick move.
 
 The test mod also stages the original multiblock port board and drops.
 Only the two positions perpendicular to the controller-to-ring direction
@@ -1447,7 +1461,7 @@ pixel checks. The existing artifact list retains only the title PNG from
 this profile. Other client probes do not register the accelerator.
 Only the hydrogen collision is staged for this UI check. Full idle recipe
 diagnostics and a matched live NeoForge comparison remain outstanding.
-The existing Handbook illustration stays available separately. Upgrades,
+The existing Handbook illustration stays available separately. Mk2/Mk3,
 track visuals, other multiblocks' port roles, strange-matter collectors
 and large-ring leakage remain outside this slice. No normal registration
 or Survival unlock.
