@@ -11,6 +11,8 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -59,6 +61,7 @@ final class Accelerator extends BlockEntity {
                 new SinguloItem(new Item.Properties(), 2, false));
         type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("accelerator_controller"),
                 FabricBlockEntityTypeBuilder.create(Accelerator::new, controller).build());
+        AcceleratorPort.register();
         ProcessingMachineRecipe.acceptsCollision = Accelerator::supported;
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
         FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
@@ -79,7 +82,7 @@ final class Accelerator extends BlockEntity {
                 && r.time() == 200 && r.energy() == 400;
     }
 
-    private static Block registerBlock(String name, Block block) {
+    static Block registerBlock(String name, Block block) {
         var id = SinguloFabric.id(name);
         Registry.register(BuiltInRegistries.BLOCK, id, block);
         Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
@@ -138,7 +141,7 @@ final class Accelerator extends BlockEntity {
                 if (!world.hasChunkAt(n)) continue;
                 var state = world.getBlockState(n);
                 if (track(state) && seen.add(n)) queue.add(n);
-                if (state.is(controller) && world.getBlockEntity(n) instanceof Accelerator be) be.nextCheck = 0;
+                if (state.is(controller) && world.getBlockEntity(n) instanceof Accelerator be) be.invalidateRing();
             }
         }
     }
@@ -190,12 +193,18 @@ final class Accelerator extends BlockEntity {
     private Ring findRing() {
         for (var dir : Direction.Plane.HORIZONTAL) {
             var found = inspect(level, worldPosition.relative(dir), worldPosition);
-            if (found != null && !found.conflict()) return found;
+            if (found != null && !found.conflict()) {
+                toRing = dir;
+                return found;
+            }
         }
         return null;
     }
 
+    private Direction toRing;
     private Ring ring;
+    private boolean enabled = true;
+    private int status, usage, shownDuration;
     private long nextCheck;
     private ResourceLocation recipe;
     private int paid, duration, stored, received;
@@ -206,6 +215,51 @@ final class Accelerator extends BlockEntity {
 
     Accelerator(BlockPos pos, BlockState state) { super(type, pos, state); }
     int side() { return ring == null ? 0 : ring.side(); }
+
+    void invalidateRing() { nextCheck = 0; }
+
+    boolean acceptsPort(BlockPos p) {
+        return !isRemoved() && nextCheck != 0 && ring != null && ring.loaded(level)
+                && (worldPosition.relative(toRing.getClockWise()).equals(p)
+                || worldPosition.relative(toRing.getCounterClockWise()).equals(p));
+    }
+
+    private void connect(Direction side) {
+        var p = worldPosition.relative(side);
+        if (level.hasChunkAt(p) && level.getBlockEntity(p) instanceof AcceleratorPort port) port.link(worldPosition);
+    }
+
+    EnergyStorage powerPort() { return power; }
+    Storage<FluidVariant> fluidPort() { return tank; }
+    Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
+
+    void togglePower() {
+        enabled = !enabled;
+        setChanged();
+    }
+
+    // Only RC1's common machine fields and the single input tank. No side or upgrade settings.
+    int menuValue(int word) {
+        return switch (word) {
+            case 0 -> recipe == null ? 0 : paid / recipeRate();
+            case 1 -> Math.max(duration, shownDuration);
+            case 2 -> stored;
+            case 3 -> CAPACITY;
+            case 4 -> usage;
+            case 5 -> status;
+            case 9 -> side();
+            case 10 -> (enabled ? 1 : 0) | 2; // make_free default, no material-free collision
+            case 16 -> tank.getAmount() == 0 ? 0 : BuiltInRegistries.FLUID.getId(SinguloFabric.HYDROGEN) + 1;
+            case 17 -> (int) (tank.getAmount() / (FluidConstants.BUCKET / 1000));
+            default -> 0;
+        };
+    }
+
+    private int recipeRate() {
+        var entry = level.getRecipeManager().byKey(recipe).orElse(null);
+        return entry != null && entry.value() instanceof ProcessingMachineRecipe r && r.energy() > 0
+                ? r.energy() : Integer.MAX_VALUE;
+    }
 
     private void resetWork() {
         if (paid > 0) setChanged();
@@ -218,10 +272,18 @@ final class Accelerator extends BlockEntity {
         if (level.getGameTime() >= nextCheck || ring != null && !ring.loaded(level)) {
             ring = findRing();
             nextCheck = level.getGameTime() + 20;
+            if (ring != null) {
+                connect(toRing.getClockWise());
+                connect(toRing.getCounterClockWise());
+            }
         }
-        boolean active = false;
-        if (ring == null) resetWork();
-        else active = process();
+        usage = shownDuration = 0;
+        if (!enabled) status = ProcessingMachine.OFF;
+        else if (ring == null) {
+            resetWork();
+            status = ProcessingMachine.UNFORMED;
+        } else status = process();
+        boolean active = status == ProcessingMachine.RUNNING;
         var state = getBlockState();
         if (state.getValue(BlockStateProperties.LIT) != active)
             level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, active), Block.UPDATE_ALL);
@@ -240,7 +302,7 @@ final class Accelerator extends BlockEntity {
         slots.setItem(slot, result.copyWithCount(slots.getItem(slot).getCount() + result.getCount()));
     }
 
-    private boolean process() {
+    private int process() {
         var input = new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1)), tank.getAmount());
         ResourceLocation blocked = null;
         for (var id : COLLISIONS) {
@@ -251,7 +313,11 @@ final class Accelerator extends BlockEntity {
             if (plan == null) continue;
             int out = output(r.result());
             if (out < 0) {
-                if (blocked == null) blocked = id;
+                if (blocked == null) {
+                    blocked = id;
+                    usage = r.energy();
+                    shownDuration = (int) Math.round(r.time() / (side() / (double) MIN));
+                }
                 continue;
             }
             if (!id.equals(recipe) || paid >= duration * r.energy()) resetWork();
@@ -260,13 +326,15 @@ final class Accelerator extends BlockEntity {
             // Credit the original fraction if the controller selects a different valid ring.
             if (duration != 0 && duration != ticks) paid = (int) ((long) paid * ticks / duration);
             duration = ticks;
+            usage = r.energy();
+            shownDuration = ticks;
             int due = duration * r.energy() - paid;
             int debit = Math.min(stored, Math.min(due, r.energy()));
-            if (debit <= 0) return false;
+            if (debit <= 0) return ProcessingMachine.NO_POWER;
             stored -= debit;
             paid += debit;
             setChanged();
-            if (paid < duration * r.energy()) return true;
+            if (paid < duration * r.energy()) return ProcessingMachine.RUNNING;
             for (int i = 0; i < 2; i++) if (plan.consumed()[i] > 0) slots.removeItem(i, plan.consumed()[i]);
             if (!r.fluidIngredients().isEmpty()) tank.consume(r.fluidIngredients().getFirst().droplets());
             put(out, r.result());
@@ -276,10 +344,10 @@ final class Accelerator extends BlockEntity {
                 int extra = output(bonus);
                 if (extra >= 0) put(extra, bonus);
             }
-            return true;
+            return ProcessingMachine.RUNNING;
         }
         if (blocked == null || !blocked.equals(recipe)) resetWork();
-        return false;
+        return blocked == null ? ProcessingMachine.IDLE : ProcessingMachine.OUTPUT_FULL;
     }
 
     // RC1 indices 0–1 input, 2–3 output. Reserve both upgrade slots without automating them.
@@ -341,6 +409,7 @@ final class Accelerator extends BlockEntity {
         var items = ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries);
         items.putInt("Size", 6);
         tag.put("items", items);
+        tag.putBoolean("enabled", enabled);
         tag.putInt("energy", stored);
         tag.putLong("hydrogen_droplets", tank.getAmount());
         tag.putLong("receipt_tick", receiptTick);
@@ -357,6 +426,8 @@ final class Accelerator extends BlockEntity {
         var stacks = NonNullList.withSize(6, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < 6; i++) slots.setItem(i, stacks.get(i));
+        enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
+        status = usage = shownDuration = 0;
         stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         tank.restore(tag.getLong("hydrogen_droplets"));
         receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;

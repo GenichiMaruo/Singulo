@@ -1428,9 +1428,19 @@ and at least side minus one magnets overall. Nihonium requires side 16.
 Default power and speed apply. Broken rings reset work, blocked outputs
 preserve it. The controller rechecks after track edits and on reload.
 
-This covers direct controller ports. The auxiliary ports, upgrades, settings,
-track visuals, controls, strange-matter collectors and large-ring leakage
-remain outside this test slice. No normal registration or Survival unlock.
+The test mod also stages the original multiblock port board and drops.
+Only the two positions perpendicular to the controller-to-ring direction
+connect. All six faces relay the same inventory, hydrogen tank and receive
+budget. Only products eject, every eight ticks, including while paused.
+Links are transient and rechecked after replacement or reconstruction.
+
+The server menu fixture resolves a controller or linked port. It exercises
+the four process slots, power switch, retained payment and split-word
+status, tank and ring size data. It has no client opening payload or screen.
+The existing Handbook illustration stays available separately. Upgrades,
+track visuals, other multiblocks' port roles, strange-matter collectors
+and large-ring leakage remain outside this slice. No normal registration
+or Survival unlock.
 
 ### Isolated original Hawking Collector attachment
 The original kiln smelts Nihonium, the compressor makes Nihonium plates, and

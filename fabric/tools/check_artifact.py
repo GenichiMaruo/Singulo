@@ -30,6 +30,11 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    # The existing Handbook illustration uses the model and texture, never the blockstate or board.
+    require(names.isdisjoint({"data/singulo/recipe/crafting/multiblock_port.json",
+                              "data/singulo/loot_table/blocks/multiblock_port.json",
+                              "assets/singulo/blockstates/multiblock_port.json"}),
+            "Test accelerator port data escaped into the normal jar")
     require("data/c/tags/item/ingots/zinc.json" not in names and not any(
         name.startswith(("data/singulo/recipe/particle_accelerator/", "data/singulo/recipe/crafting/accelerator_",
                          "data/singulo/loot_table/blocks/accelerator_"))

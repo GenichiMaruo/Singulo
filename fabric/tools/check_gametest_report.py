@@ -73,6 +73,8 @@ expected = {
     "realnihoniumplatebecomeshawkingcollector",
     "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
     "acceleratorresetsbrokenringsandcollideshydrogen",
+    "acceleratorportfacesandreplacement", "acceleratormenupowerandsync",
+    "acceleratorportejectswhilestopped",
     "penroseassemblesandcollectsjets", "penrosejetlimitsandsharedoutputs",
     "vacantvesselassemblesfromactualtopologicalwire",
     "topologicalwirefromcablesresumespaidtowerwork",
