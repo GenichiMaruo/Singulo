@@ -1392,7 +1392,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         BlockPos pos = constructionStation();
         if (pos == null) return;
         if (level() instanceof ServerLevel server) {
-            if (server.isLoaded(pos) && server.getBlockEntity(pos) instanceof ConstructionStationBlockEntity builder
+            if (LoadedChunks.blockEntity(server, pos) instanceof ConstructionStationBlockEntity builder
                     && !builder.isRemoved()) builder.recoverCargo(this, true);
             // 回収先がなくても、倒れたり解体されたりする護衛の建材は地面に落とさない。
             if (losingInventory && owner != null && pos.equals(constructionStation())) {
@@ -1892,6 +1892,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     private java.util.List<net.neoforged.neoforge.items.IItemHandler> stashStorages(BlockPos pos) {
         java.util.List<net.neoforged.neoforge.items.IItemHandler> out = new java.util.ArrayList<>();
+        if (!LoadedChunks.at(level(), pos)) return out;
         if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port) {
             port.storages(level(), new java.util.HashSet<>(), out);
         } else if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity console) {
@@ -2906,8 +2907,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 切り替えた設定を、ステーションに伝える（読み込まれていれば）。 */
     private void pushEscort() {
         BlockPos home = home();
-        if (escortPending && home != null && level().isLoaded(home)
-                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity station && station.manages(getUUID())) {
+        if (escortPending && home != null && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity station && station.manages(getUUID())) {
             station.setEscort(escort);
             escortPending = false;
         }
@@ -3308,6 +3308,15 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 旧保存の座標を各次元で一度照合する。通常 tick はディスクを待たず、読み取り中もリンクを保留する。 */
     private void resolveLegacyHome(ServerLevel current, boolean waitForDisk) {
         BlockPos pos = homeAddress.pos();
+        // 読み込み途中の同じ座標を撤去済みと見なさない。死亡・解体時の装備転送だけは従来どおり照合を終える。
+        if (!waitForDisk) {
+            for (var level : current.getServer().getAllLevels()) {
+                if (level.isLoaded(pos) && !LoadedChunks.at(level, pos)) {
+                    legacyHomeCheckAt = tickCount + 20;
+                    return;
+                }
+            }
+        }
         if (legacyHomeReads == null) {
             if (resolveLoadedLegacyHome(current)) return;
             legacyHomeReads = new ArrayList<>();
@@ -3543,7 +3552,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         BlockPos home = home();
         if (guard && legacyHomeCheckAt < 0 && homeAddress != null && tickCount % 20 == 0) {
             ServerLevel origin = ((ServerLevel) level()).getServer().getLevel(homeAddress.dimension());
-            if (origin != null && origin.isLoaded(homeAddress.pos())) {
+            if (origin != null && LoadedChunks.at(origin, homeAddress.pos())) {
                 AndroidStationBlockEntity station = registeredStation(origin, homeAddress.pos());
                 if (station == null) {
                     // 元のステーションが壊された。同じ座標に置き直したステーションはこの UUID を知らない。
@@ -3569,7 +3578,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !busy() && home != null
                 && retreatCooldown <= 0 && tickCount % 20 == 7 && getHealth() < getMaxHealth()
-                && tickCount - getLastHurtByMobTimestamp() > 100 && level().getBlockEntity(home) instanceof AndroidStationBlockEntity) {
+                && tickCount - getLastHurtByMobTimestamp() > 100 && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity) {
             // 傷ついていて、手が空いている（戦っていない・作業していない）: ステーションへ戻って直す
             setState(STATE_RETREAT);
         }
@@ -3577,7 +3586,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 && retreatCooldown <= 0 && tickCount % 20 == 13 && charge() < maxCharge()
                 && tickCount - getLastHurtByMobTimestamp() > 100
                 && Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()) < TOP_UP_RANGE * TOP_UP_RANGE
-                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity
+                && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity
                 && (standbyDock == null || standbyDock((ServerLevel) level()) == null)) {
             // 手が空いていて、ステーションの近くにいて、充電が減っている: 満タンにしに戻る（暇なときは満タンを目指す）。
             // 待機ドックと紐づいていれば、ドックで充電しながら待つ（傷ついたとき・充電切れのときは、これまでどおりステーションへ）
@@ -3621,8 +3630,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             greetings((ServerLevel) level());
         }
         // 作業中は、作業指令台に毎秒知らせる（充電で作業の手を止めている間も、作業を取り上げられないように）
-        if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null && level().isLoaded(workConsole)
-                && level().getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
+        if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null
+                && LoadedChunks.blockEntity(level(), workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
                 && !c.heartbeat(this, workJob)) {
             workJob = null;
         }
@@ -4636,7 +4645,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 紐づけたドック（読み込まれていて、この体と紐づいていて、持ち場の範囲にある。ドックが壊された・ほかの体と紐づけ直されたら紐づけを消す）。 */
     @Nullable
     StandbyDockBlockEntity standbyDock(ServerLevel level) {
-        if (standbyDock == null || !level.isLoaded(standbyDock)) return null;
+        if (standbyDock == null || !LoadedChunks.at(level, standbyDock)) return null;
         if (level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity d && getUUID().equals(d.linked())) {
             Vec3 anchor = guardAnchor();
             return anchor == null || anchor.distanceToSqr(d.stand()) <= guardRange() * guardRange() ? d : null;
@@ -4689,7 +4698,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         @Override
         public void tick() {
             if (!(level() instanceof ServerLevel level) || standbyDock == null
-                    || !(level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity dock)) {
+                    || !(LoadedChunks.blockEntity(level, standbyDock) instanceof StandbyDockBlockEntity dock)) {
                 return;
             }
             Vec3 c = dock.stand();

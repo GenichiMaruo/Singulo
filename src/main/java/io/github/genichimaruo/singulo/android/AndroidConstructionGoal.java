@@ -77,8 +77,10 @@ final class AndroidConstructionGoal extends Goal {
     }
 
     boolean validStation() {
-        return !android.level().isLoaded(station)
-                || android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity;
+        if (station == null) return false;
+        var chunk = LoadedChunks.get(android.level(), station);
+        return chunk == null || chunk.getBlockEntity(station, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE)
+                instanceof ConstructionStationBlockEntity;
     }
 
     void release() {
@@ -279,8 +281,7 @@ final class AndroidConstructionGoal extends Goal {
     public void tick() {
         liftMotion = Vec3.ZERO;
         if (station == null) return;
-        if (!android.level().isLoaded(station)
-                || !(android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity builder)) {
+        if (!(LoadedChunks.blockEntity(android.level(), station) instanceof ConstructionStationBlockEntity builder)) {
             if (clearing) interruptLift();
             waitHere();
             return;
@@ -322,7 +323,7 @@ final class AndroidConstructionGoal extends Goal {
             waitHere();
             return;
         }
-        if (braking || step == null || !android.level().isLoaded(step.stand())) {
+        if (braking || step == null || !LoadedChunks.at(android.level(), step.stand())) {
             waitHere();
             return;
         }
@@ -405,7 +406,7 @@ final class AndroidConstructionGoal extends Goal {
     private boolean hasFloor(BlockPos feet) {
         var below = feet.below();
         var level = android.level();
-        return level.isLoaded(below) && AndroidPathing.blocks(level, below, android);
+        return LoadedChunks.at(level, below) && AndroidPathing.blocks(level, below, android);
     }
 
     /** 下付きハーフの上では足とブロックが同じマスに入る。 */
@@ -453,7 +454,8 @@ final class AndroidConstructionGoal extends Goal {
         idleFlight = 0;
         touchdown = null;
         var level = android.level();
-        if (!level.isLoaded(step.target()) || level.isEmptyBlock(step.target()) || !level.isEmptyBlock(step.stand())
+        if (!LoadedChunks.at(level, step.target()) || level.isEmptyBlock(step.target())
+                || !LoadedChunks.at(level, step.stand()) || !level.isEmptyBlock(step.stand())
                 || !level.isEmptyBlock(step.stand().above()) || stalled >= (clearing ? 16 : 40) || failedPaths >= 2 || ++travel > 160) {
             waitHere();
             builderAI.avoid(android, step);
@@ -570,7 +572,7 @@ final class AndroidConstructionGoal extends Goal {
             touchdown = base;
             for (var p : BlockPos.withinManhattan(android.blockPosition().atY(base.getY()), 2, 0, 2)) {
                 var level = android.level();
-                if (!level.isLoaded(p) || !hasFloor(p) || level.getBlockState(p.below()).is(Blocks.MAGMA_BLOCK)
+                if (!LoadedChunks.at(level, p) || !hasFloor(p) || level.getBlockState(p.below()).is(Blocks.MAGMA_BLOCK)
                         || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)
                         || !level.isEmptyBlock(p) || !level.isEmptyBlock(p.above())) continue;
                 if (clearRoute(Vec3.atBottomCenterOf(p).subtract(android.position()), false)) {

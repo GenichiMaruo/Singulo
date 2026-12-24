@@ -14,6 +14,7 @@ import io.github.genichimaruo.singulo.android.work.WorkAreaSearch;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.android.work.WormholeOrders;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -274,7 +275,7 @@ final class AndroidWorkGoal extends Goal {
     @Nullable
     private WorkConsoleBlockEntity console(ServerLevel level) {
         BlockPos p = android.workConsole();
-        if (p == null || !level.isLoaded(p)) {
+        if (p == null || !LoadedChunks.at(level, p)) {
             return null;
         }
         if (level.getBlockEntity(p) instanceof WorkConsoleBlockEntity c) {
@@ -1382,7 +1383,7 @@ final class AndroidWorkGoal extends Goal {
     @Nullable
     private BlockPos nearestInArea(net.minecraft.world.level.levelgen.structure.BoundingBox box, java.util.function.Predicate<BlockPos> ok) {
         return areaSearch.find(box, WorkAreaSearch.Order.NEAREST, android.blockPosition(), android.level().getGameTime(),
-                p -> android.level().isLoaded(p) && !mineSkip.contains(p) && ok.test(p));
+                p -> LoadedChunks.at(android.level(), p) && !mineSkip.contains(p) && ok.test(p));
     }
 
     /** 作業範囲の中の探しもの（採掘・伐採の場所と、育ちきった作物）。何 tick かに分けて探す。 */
@@ -1487,7 +1488,7 @@ final class AndroidWorkGoal extends Goal {
         switch (ps.kind()) {
             case io.github.genichimaruo.singulo.android.work.ProcedureStep.HARVEST, io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL -> {
                 BlockPos found = growthSearch.find(box, WorkAreaSearch.Order.ANY, android.blockPosition(), level.getGameTime(),
-                        p -> level.isLoaded(p) && grows(level, p, ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL));
+                        p -> LoadedChunks.at(level, p) && grows(level, p, ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL));
                 return found != null || growthSearch.pending();
 
             }
@@ -2062,7 +2063,7 @@ final class AndroidWorkGoal extends Goal {
             // 一番下の段の原木（同じ段では近い順）を根元にする
             net.minecraft.world.level.levelgen.structure.BoundingBox box = ps.area();
             mineTarget = areaSearch.find(box, WorkAreaSearch.Order.BOTTOM_UP, android.blockPosition(), level.getGameTime(),
-                    p -> level.isLoaded(p) && !mineSkip.contains(p) && level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
+                    p -> LoadedChunks.at(level, p) && !mineSkip.contains(p) && level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
                             && !level.getBlockState(p.below()).is(net.minecraft.tags.BlockTags.LOGS));
             travel = 0;
             if (mineTarget == null) {
@@ -2541,7 +2542,7 @@ final class AndroidWorkGoal extends Goal {
                                     WorkConsoleBlockEntity c) {
         net.minecraft.world.level.levelgen.structure.BoundingBox box = ps.area();
         return areaSearch.find(box, WorkAreaSearch.Order.TOP_DOWN, android.blockPosition(), level.getGameTime(),
-                p -> level.isLoaded(p) && mineable(level, p, tool, c));
+                p -> LoadedChunks.at(level, p) && mineable(level, p, tool, c));
     }
 
     /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */

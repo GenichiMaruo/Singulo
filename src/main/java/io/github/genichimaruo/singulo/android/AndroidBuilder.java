@@ -19,6 +19,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.construction.RecordedPlacement;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -171,7 +172,7 @@ final class AndroidBuilder {
                 // なるべく足場や地山の上から横へ掘り、壁に囲まれた部分には上から入る。
                 double distance = stand.distSqr(from) + zone + (side == Direction.UP ? 4 : 0);
                 if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
-                        || !level.isLoaded(stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
+                        || !LoadedChunks.at(level, stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
                         || worker.forbidden(stand.getX(), stand.getY(), stand.getZ())) continue;
                 if (entrance == null && !stand.equals(worker.blockPosition())) {
                     // ほかの護衛が向かっている列に集中せず、同じ位置から続けて掘れるなら移動しない。

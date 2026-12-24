@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -407,7 +408,7 @@ final class AndroidLife extends Goal {
         BlockPos center = anchor();
         for (int i = 0; i < 24; i++) {
             BlockPos p = center.offset(rnd.nextInt(RANGE * 2 + 1) - RANGE, rnd.nextInt(5) - 2, rnd.nextInt(RANGE * 2 + 1) - RANGE);
-            if (!level.isLoaded(p)) continue;
+            if (!LoadedChunks.at(level, p)) continue;
             BlockPos floor = p.below();
             if (level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && level.getBlockState(p).isAir()
                     && level.getBlockState(p.above()).isAir() && ok.test(p) && !p.equals(center.above())) {
@@ -476,11 +477,11 @@ final class AndroidLife extends Goal {
     /** 座る（座る物の上に。なければ地面に座る）。昼寝なら目を閉じて、ときどき Z。 */
     private void sit(ServerLevel level) {
         if (seat == null) {
-            if (spot == null || !level.isLoaded(spot)) {
+            BlockState s = spot == null ? null : LoadedChunks.state(level, spot);
+            if (s == null) {
                 left = 0;
                 return;
             }
-            BlockState s = level.getBlockState(spot);
             boolean chair = !s.isAir() && !s.canBeReplaced();
             if (!near(spot, chair ? 2.0 : 1.6)) {
                 return;
@@ -594,7 +595,7 @@ final class AndroidLife extends Goal {
         if (chest == null || !near(chest, 1.9)) {
             return;
         }
-        var handler = level.isLoaded(chest) && android.program.mayAccessStorage(level, chest)
+        var handler = LoadedChunks.at(level, chest) && android.program.mayAccessStorage(level, chest)
                 ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, chest, null) : null;
         ItemStack rest = handler == null ? held : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, held, false);
         held = ItemStack.EMPTY;

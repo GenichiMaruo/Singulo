@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.Res
 import io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.Target;
 import io.github.genichimaruo.singulo.construction.PitScaffold;
 import io.github.genichimaruo.singulo.gravity.ZeroGravity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -152,8 +153,7 @@ final class AndroidMiningGoal extends Goal {
 
     @Nullable
     private OpenPitStationBlockEntity builder() {
-        return station != null && android.level().isLoaded(station)
-                && android.level().getBlockEntity(station) instanceof OpenPitStationBlockEntity be ? be : null;
+        return station != null && LoadedChunks.blockEntity(android.level(), station) instanceof OpenPitStationBlockEntity be ? be : null;
     }
 
     /** 高い山から岩盤まで掘ると、採掘場の中でも入口との高低差が256を超える。 */
@@ -233,7 +233,7 @@ final class AndroidMiningGoal extends Goal {
         if (station == null) return;
         var builder = builder();
         confined = null;
-        if (builder == null && !android.level().isLoaded(station)) {
+        if (builder == null && !LoadedChunks.at(android.level(), station)) {
             hover(); // チャンクが戻るまで、その場で待つ
             return;
         }
@@ -679,7 +679,7 @@ final class AndroidMiningGoal extends Goal {
         for (int i = 1; i <= count; i++) {
             Vec3 offset = direction.scale(Math.min(reach, i * CLEAR_STEP) / length);
             BlockPos feet = BlockPos.containing(android.position().add(offset).add(0, 0.01, 0));
-            if (!level.isLoaded(feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
+            if (!LoadedChunks.at(level, feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
                     || !level.noCollision(android, android.getBoundingBox().move(offset).deflate(0.001))) return false;
         }
         return true;
