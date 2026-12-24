@@ -55,6 +55,7 @@ public final class ClientCameraControllerProbe {
     private final AuthorizedMonitorPixelProbe monitorPixels = Boolean.getBoolean("singulo.fabric.probeMonitorPixels")
             ? new AuthorizedMonitorPixelProbe(MONITOR) : null;
     private boolean captured;
+    private boolean monitorSceneChanged;
     private CompletableFuture<Void> serverTask = CompletableFuture.completedFuture(null);
 
     public ClientCameraControllerProbe() {
@@ -173,9 +174,21 @@ public final class ClientCameraControllerProbe {
                 require(monitor.position().equals(MONITOR) && monitor.liveMetadata().source().equals(SOURCE)
                         && monitor.liveMetadata().yaw() == 45,
                         "Authorized production monitor did not return real metadata from the saved source");
-                if (monitorPixels != null && !monitorPixels.prove(client)) {
+                if (monitorPixels != null) {
                     if (age % 12 == 0) CameraTransportClient.refreshMonitor();
-                    return;
+                    if (!monitorSceneChanged) {
+                        if (!monitorPixels.prove(client, false)) return;
+                        onServer(client, world -> {
+                            // Change only the photographed scene; leave the monitor and route intact.
+                            for (int y = 75; y <= 85; y++)
+                                for (int x = SOURCE.getX() + 1; x <= SOURCE.getX() + 15; x++)
+                                    require(world.setBlockAndUpdate(new BlockPos(x, y, -6),
+                                            Blocks.RED_CONCRETE.defaultBlockState()), "Could not change fixture wall to red");
+                        });
+                        monitorSceneChanged = true;
+                        return;
+                    }
+                    if (!done() || !monitorPixels.prove(client, true)) return;
                 }
                 CameraTransportClient.closeMonitor();
                 advance(Stage.REOPEN);
@@ -209,7 +222,7 @@ public final class ClientCameraControllerProbe {
                 client.level.disconnect();
                 client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
                 client.setScreen(new TitleScreen());
-                if (monitorPixels != null) LOG.info("SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK");
+                if (monitorPixels != null) LOG.info("SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK two scenes, same monitor, released texture");
                 LOG.info("SINGULO_FABRIC_CLIENT_CAMERA_CONTROLLER_OK stock screen, authenticated 45° apply, monitor metadata and unlink");
                 client.stop();
             }

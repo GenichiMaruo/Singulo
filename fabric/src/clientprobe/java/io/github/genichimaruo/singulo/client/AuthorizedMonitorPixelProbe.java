@@ -24,10 +24,14 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 /** Development-only single-screen proof. No texture or capture path in the ordinary JAR. */
 public final class AuthorizedMonitorPixelProbe {
     public static final String IMAGE = "singulo-camera-physical-monitor.png";
+    public static final String UPDATED_IMAGE = "singulo-camera-physical-monitor-updated.png";
+    private static final int CAPTURE_INTERVAL_TICKS = 4;
     private static final ResourceLocation FEED = ResourceLocation.fromNamespaceAndPath("singulo", "probe/monitor");
     private static final float BORDER = 1F / 16F;
     private static final double SCREEN_FACE_OFFSET = 0.503;
@@ -36,8 +40,26 @@ public final class AuthorizedMonitorPixelProbe {
     private ClientLevel world;
     private BlockPos source;
     private int yaw, pitch;
-    private boolean capturing, drew, grabbing, proved;
+    private boolean capturing, drew;
+    private FrameKind uploaded, awaited, grabbed, proved;
     private int renderFrames;
+    private long firstReadyAt = Long.MIN_VALUE, lastCaptureAt = Long.MIN_VALUE;
+
+    private enum FrameKind {
+        ORIGINAL(Blocks.LIME_CONCRETE, IMAGE), UPDATED(Blocks.RED_CONCRETE, UPDATED_IMAGE);
+        final Block block;
+        final String image;
+
+        FrameKind(Block block, String image) {
+            this.block = block;
+            this.image = image;
+        }
+
+        boolean matches(int r, int g, int b) {
+            return this == ORIGINAL ? g >= 30 && g >= Math.max(r, b) + 12
+                    : r >= 30 && r >= Math.max(g, b) + 12;
+        }
+    }
     private DynamicTexture texture;
 
     public AuthorizedMonitorPixelProbe(BlockPos monitorPos) {
@@ -103,33 +125,56 @@ public final class AuthorizedMonitorPixelProbe {
             yaw = frame.yaw();
             pitch = frame.pitch();
         }
-        if (texture != null) return; // One real captured frame is enough for this probe, not a live feed.
-        // Wait for the fixture block packet before capturing once. Also prevents empty-chunk success.
-        if (!world.getBlockState(new BlockPos(source.getX() + 6, source.getY(), -6))
-                .is(net.minecraft.world.level.block.Blocks.LIME_CONCRETE)) return;
+        // Only the deterministic fixture's two verified changes request a readback. The
+        // normal monitor protocol still sends metadata, not pixels or refresh commands.
+        var next = uploaded == null ? FrameKind.ORIGINAL : FrameKind.UPDATED;
+        if (uploaded == FrameKind.UPDATED || (next == FrameKind.UPDATED && proved != FrameKind.ORIGINAL)) return;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!world.getBlockState(new BlockPos(source.getX() + 6 + dx, source.getY() + dy, -6))
+                        .is(next.block)) {
+                    firstReadyAt = Long.MIN_VALUE;
+                    return;
+                }
+            }
+        }
+        long now = world.getGameTime();
+        if (firstReadyAt == Long.MIN_VALUE) firstReadyAt = now;
+        if (now - firstReadyAt < CAPTURE_INTERVAL_TICKS
+                || (lastCaptureAt != Long.MIN_VALUE && now - lastCaptureAt < CAPTURE_INTERVAL_TICKS)) return;
         capturing = true;
-        try {
-            NativeImage pixels = DirectionalTerrainCapture.capture(camera, yaw, pitch, 1F);
-            if (!fixtureColor(pixels.getPixelRGBA(160, 90) & 255,
-                    (pixels.getPixelRGBA(160, 90) >>> 8) & 255, (pixels.getPixelRGBA(160, 90) >>> 16) & 255)) {
-                pixels.close();
-                throw new IllegalStateException("Authorized camera produced no lime wall at the center");
+        try (NativeImage pixels = DirectionalTerrainCapture.capture(camera, yaw, pitch, 1F)) {
+            int abgr = pixels.getPixelRGBA(160, 90);
+            if (!next.matches(abgr & 255, (abgr >>> 8) & 255, (abgr >>> 16) & 255)) {
+                throw new IllegalStateException("Authorized " + next + " capture has wrong center color: "
+                        + Integer.toHexString(abgr));
             }
-            // DynamicTexture takes ownership of the image. Its manager releases it on session loss.
-            try {
-                texture = new DynamicTexture(pixels);
-            } catch (RuntimeException | Error ex) {
-                pixels.close();
-                throw ex;
+            if (texture == null) {
+                // The texture owns its persistent backing; both captures reuse this same texture ID.
+                texture = new DynamicTexture(pixels.getWidth(), pixels.getHeight(), false);
+                client.getTextureManager().register(FEED, texture);
             }
-            client.getTextureManager().register(FEED, texture);
+            var backing = texture.getPixels();
+            if (backing == null) throw new IllegalStateException("Authorized monitor lost its texture backing");
+            backing.copyFrom(pixels);
+            texture.upload();
+            uploaded = next;
+            firstReadyAt = Long.MIN_VALUE;
+            lastCaptureAt = now;
+            renderFrames = 0;
+            drew = false;
         } finally {
             capturing = false;
         }
     }
 
-    public boolean prove(Minecraft client) {
-        if (proved) return true;
+    public boolean prove(Minecraft client, boolean updated) {
+        var expected = updated ? FrameKind.UPDATED : FrameKind.ORIGINAL;
+        if (proved == expected) return true;
+        if (awaited != expected) {
+            awaited = expected;
+            grabbed = null;
+        }
         if (client.player == null || client.level == null
                 || !(client.level.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity monitor)) return false;
         var face = monitor.getBlockState().getValue(CameraBlock.FACING);
@@ -138,17 +183,17 @@ public final class AuthorizedMonitorPixelProbe {
         var screenCenter = Vec3.atCenterOf(monitorPos).add(face.getStepX() * SCREEN_FACE_OFFSET,
                 face.getStepY() * SCREEN_FACE_OFFSET, face.getStepZ() * SCREEN_FACE_OFFSET);
         client.player.lookAt(EntityAnchorArgument.Anchor.EYES, screenCenter);
-        var file = screenshot(client);
-        if (drew && renderFrames >= 4 && !grabbing) {
+        var file = screenshot(client, expected);
+        if (uploaded == expected && drew && renderFrames >= 4 && grabbed != expected) {
             try {
                 Files.deleteIfExists(file);
             } catch (IOException ex) {
                 throw new IllegalStateException("Could not clear old monitor screenshot", ex);
             }
-            Screenshot.grab(client.gameDirectory, IMAGE, client.getMainRenderTarget(), text -> {});
-            grabbing = true;
+            Screenshot.grab(client.gameDirectory, expected.image, client.getMainRenderTarget(), text -> {});
+            grabbed = expected;
         }
-        if (!grabbing || !Files.isRegularFile(file)) return false;
+        if (grabbed != expected || !Files.isRegularFile(file)) return false;
         try {
             var png = ImageIO.read(file.toFile());
             if (png == null || png.getWidth() < 640 || png.getHeight() < 360) return false;
@@ -158,10 +203,11 @@ public final class AuthorizedMonitorPixelProbe {
             for (int dy : new int[]{-14, -11, 11, 14})
                 for (int dx : new int[]{-14, -11, 11, 14}) {
                     int rgb = png.getRGB(xMid + dx, yMid + dy);
-                    if (fixtureColor((rgb >>> 16) & 255, (rgb >>> 8) & 255, rgb & 255)) matches++;
+                    if (expected.matches((rgb >>> 16) & 255, (rgb >>> 8) & 255, rgb & 255)) matches++;
                 }
-            if (matches < 12) throw new IllegalStateException("Physical monitor screenshot shows " + matches + "/16 lime samples");
-            proved = true;
+            if (matches < 12) throw new IllegalStateException("Physical monitor screenshot shows only "
+                    + matches + "/16 " + expected + " samples");
+            proved = expected;
             return true;
         } catch (IOException ex) {
             // Screenshot writer may still be finishing; controller probe has a strict timeout.
@@ -169,7 +215,7 @@ public final class AuthorizedMonitorPixelProbe {
         }
     }
 
-    public boolean released() { return texture == null && source == null && world == null; }
+    public boolean released() { return texture == null && source == null && world == null && uploaded == null; }
 
     private void reset(Minecraft client) {
         if (texture != null) client.getTextureManager().release(FEED);
@@ -178,14 +224,16 @@ public final class AuthorizedMonitorPixelProbe {
         source = null;
         drew = false;
         renderFrames = 0;
+        uploaded = null;
+        awaited = null;
+        grabbed = null;
+        proved = null;
+        firstReadyAt = Long.MIN_VALUE;
+        lastCaptureAt = Long.MIN_VALUE;
     }
 
-    private static boolean fixtureColor(int r, int g, int b) {
-        return g >= 30 && g >= Math.max(r, b) + 12;
-    }
-
-    private static Path screenshot(Minecraft client) {
-        return client.gameDirectory.toPath().resolve("screenshots").resolve(IMAGE);
+    private static Path screenshot(Minecraft client, FrameKind kind) {
+        return client.gameDirectory.toPath().resolve("screenshots").resolve(kind.image);
     }
 
     private static void vertex(VertexConsumer v, PoseStack.Pose pose, float x, float y, float u, float w) {
