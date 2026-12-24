@@ -126,7 +126,7 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/confinement_ring", "precision_assembler/empty_black_hole_vessel",
     )}
     require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
-    expected_base_recipes = 151 + len(ANDROID_PARTS) + len(vessel_recipes)
+    expected_base_recipes = 152 + len(ANDROID_PARTS) + len(vessel_recipes)
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -154,6 +154,8 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for metal_asset in ("data/singulo/recipe/compressor/compressed_metal_block_1.json", "data/singulo/tags/item/metal_core.json"):
+        require(metal_asset in names and jar.read(metal_asset) == (upstream / metal_asset).read_bytes(), f"Missing original metal compression data: {metal_asset}")
     for part in ("confinement_ring", "empty_black_hole_vessel"):
         for asset in (f"assets/singulo/models/item/{part}.json", f"assets/singulo/textures/item/{part}.png"):
             require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
@@ -580,7 +582,7 @@ with zipfile.ZipFile(path) as jar:
         "item.singulo.fluid_canister", "item.singulo.fluid_canister.filled", "tooltip.singulo.fluid_canister.empty",
         "tooltip.singulo.fluid_canister.amount",
         "gui.singulo.mass_buffer", "gui.singulo.mode.normal", "gui.singulo.mode.mass", "gui.singulo.mode.hint",
-        "block.singulo.compressed_block_1", "item.singulo.mass_pellet",
+        "block.singulo.compressed_block_1", "block.singulo.compressed_metal_block_1", "item.singulo.mass_pellet",
         "fluid_type.singulo.hydrogen", "fluid_type.singulo.oxygen", "fluid_type.singulo.liquid_nitrogen",
         "block.singulo.echo_projector", "block.singulo.guardian_core", "entity.singulo.echo_sentinel", "gui.singulo.boss.party",
                 "item.singulo.sentinel_core", "item.singulo.quantum_key", "subtitles.singulo.echo_sentinel.emerge",
@@ -640,7 +642,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or changed port label: {locale}")
     for machine in ("thermoelectric_generator", "smes_cell", "smes_module", "copper_wire",
                     "superconducting_cable", "topological_wire", "horizon_bus", "cover_frame", "kiln", "compressor", "peltier_cooler", "electrolyzer", "hydrogen_fuel_cell", "archive_terminal",
-                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", "ruin_cache", "sealed_container_1", *RUIN_BLOCKS):
+                    "fluid_pipe", "vacuum_jacketed_pipe", "superfluid_conduit", "horizon_duct", "fluid_pump", "compressed_block_1", "compressed_metal_block_1", "ruin_cache", "sealed_container_1", *RUIN_BLOCKS):
         require(f"assets/singulo/blockstates/{machine}.json" in names, f"Missing state file: {machine}")
         require(f"assets/singulo/models/item/{machine}.json" in names, f"Missing item model: {machine}")
         require(f"data/singulo/loot_table/blocks/{machine}.json" in names, f"Missing loot table: {machine}")

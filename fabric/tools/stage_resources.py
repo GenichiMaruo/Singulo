@@ -27,7 +27,7 @@ opaque_pair_items = ("black_reinforced_panel", *opaque_pair_slabs)
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
 blocks = ("gravity_lift", *gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
-blocks += ("status_lamp",)
+blocks += ("status_lamp", "compressed_metal_block_1")
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -270,7 +270,8 @@ for name in dry_compressor:
         raise ValueError(f"Not a stage-one compressor recipe: {path}")
     copy(path)
 
-for name in ("compressed_block_1", "mass_pellet"):
+copy(data / "tags/item/metal_core.json")
+for name in ("compressed_block_1", "compressed_metal_block_1", "mass_pellet"):
     copy(data / "recipe/compressor" / f"{name}.json")
 copy(data / "mass_values/default.json")
 
@@ -288,8 +289,8 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in ("status_lamp", *RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
-    ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "compressed_metal_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
+    ("needs_iron_tool", ["compressed_block_1", "compressed_metal_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
 ):

@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 /** Per-item values override tags; otherwise the last tag in datapack order wins. */
 final class MassValues extends SimpleJsonResourceReloadListener implements IdentifiableResourceReloadListener {
     static final MassValues INSTANCE = new MassValues();
+    static final TagKey<Item> METAL_CORE = TagKey.create(Registries.ITEM, SinguloFabric.id("metal_core"));
     private record Tagged(TagKey<Item> tag, double mass) {}
     private record Table(Map<Item, Double> items, List<Tagged> tags) {}
     private volatile Table table = new Table(Map.of(), List.of());

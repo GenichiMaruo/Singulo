@@ -139,6 +139,9 @@ public final class SinguloFabric implements ModInitializer {
     public static final Block COMPRESSED_BLOCK_1 = Registry.register(BuiltInRegistries.BLOCK, id("compressed_block_1"),
             new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(5.0F, 12.0F)
                     .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
+    public static final Block COMPRESSED_METAL_BLOCK_1 = Registry.register(BuiltInRegistries.BLOCK, id("compressed_metal_block_1"),
+            new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(5.0F, 12.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK)));
     public static final Block COMPRESSOR = registerProcessingMachine(ProcessingStation.COMPRESSOR);
     public static final Block PELTIER_COOLER = registerProcessingMachine(ProcessingStation.PELTIER_COOLER);
     public static final Block CATALYTIC_REACTOR = registerProcessingMachine(ProcessingStation.CATALYTIC_REACTOR);
@@ -274,7 +277,7 @@ public final class SinguloFabric implements ModInitializer {
                 new BlockItem(block, new Item.Properties()))));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_cell"), new BlockItem(SMES_CELL, new Item.Properties())));
         items.add(Registry.register(BuiltInRegistries.ITEM, id("smes_module"), new BlockItem(SMES_MODULE, new Item.Properties())));
-        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, CAMERA_REPEATER, VIDEO_CABLE, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
+        for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, COMPRESSED_METAL_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, CAMERA_REPEATER, VIDEO_CABLE, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
             items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));

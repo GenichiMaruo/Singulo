@@ -27,7 +27,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-/** The supported processing, selected dual-fluid input and stage-one mass subset of the upstream singulo:machine format. */
+/** The supported processing, selected dual-fluid input and supported mass subset of the upstream singulo:machine format. */
 record ProcessingMachineRecipe(String station, int stage, int time, int energy, List<Part> ingredients,
                         ItemStack result, int priority, List<FluidInput> fluidIngredients, Optional<MassPart> mass, List<FluidProduct> fluidResults, Optional<Ingredient> restore, List<String> shape, ItemStack byproduct, int minSize) implements Recipe<ProcessingMachineRecipe.Input> {
     private static final MapCodec<ProcessingMachineRecipe> CODEC = onlyFields(RecordCodecBuilder.<ProcessingMachineRecipe>mapCodec(i -> i.group(
@@ -201,10 +201,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             return smelt ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported stage-three kiln recipe");
         }
         if (recipe.mass.isPresent()) {
-            return recipe.station.equals("compressor") && recipe.stage == 1
-                    && !recipe.mass.get().metalOnly && recipe.ingredients.isEmpty() && recipe.fluidIngredients.isEmpty()
+            boolean ordinary = recipe.stage == 1 && !recipe.mass.get().metalOnly();
+            return recipe.station.equals("compressor") && (ordinary || recipe.metalCompression())
+                    && recipe.ingredients.isEmpty() && recipe.fluidIngredients.isEmpty()
                     ? DataResult.success(recipe)
-                    : DataResult.error(() -> "Only stage-one compressor recipes with ordinary mass alone are supported");
+                    : DataResult.error(() -> "Unsupported compressor mass recipe");
         }
         if (recipe.station.equals(ProcessingStation.PELTIER_COOLER.getSerializedName())) {
             if (recipe.ingredients.isEmpty() && recipe.onlyFluid("minecraft:water")) return DataResult.success(recipe);
@@ -309,6 +310,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     // NeoForge recipe amounts are mB; Fabric Transfer represents a bucket as 81,000 droplets.
+    // Only the original Lv1 metal operation may pass the existing compressor stage ceiling.
+    boolean metalCompression() {
+        return station.equals("compressor") && stage == 4 && time == 10 && energy == 20
+                && mass.isPresent() && mass.get().metalOnly() && mass.get().amount() == 9
+                && result.is(SinguloFabric.COMPRESSED_METAL_BLOCK_1.asItem()) && result.getCount() == 1
+                && byproduct.isEmpty();
+    }
+
     boolean free() { return ingredients.isEmpty() && fluidIngredients.isEmpty() && mass.isEmpty() && restore.isEmpty(); }
 
     record MassPart(double amount, boolean metalOnly) {

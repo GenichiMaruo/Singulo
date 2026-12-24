@@ -81,7 +81,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (ProcessingStation station : ProcessingStation.values()) {
             stations.put(station, available.stream()
                     .filter(holder -> holder.value().station().equals(station.getSerializedName())
-                            && holder.value().stage() <= station.recipeStageCeiling())
+                            && (holder.value().stage() <= station.recipeStageCeiling() || holder.value().metalCompression()))
                     .sorted(ORDER).toList());
         }
         Index current = new Index(snapshot, stations);
@@ -105,7 +105,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private long paidUsage = -1;
     private long receiptTick = Long.MIN_VALUE;
     private ResourceLocation recipeId, massMode;
-    private double mass;
+    private double mass, metalMass;
     private final Set<ResourceLocation> massSources = new HashSet<>();
     private boolean dirty = true;
     private Index lastIndex;
@@ -262,25 +262,36 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return true;
     }
 
-    private void absorbMass(double target) {
+    private double availableMass(RecipeHolder<ProcessingMachineRecipe> selected) {
+        return selected != null && selected.value().mass().orElseThrow().metalOnly() ? metalMass : mass;
+    }
+
+    private void absorbMass(ProcessingMachineRecipe.MassPart need) {
         ItemStack input = slots.getItem(0);
-        if (input.isEmpty() || mass >= target) return;
+        boolean metal = need.metalOnly();
+        double have = metal ? metalMass : mass;
+        if (input.isEmpty() || have >= need.amount() || metal && !input.is(MassValues.METAL_CORE)) return;
         double value = MassValues.INSTANCE.massOf(input);
         if (value <= 0) return;
         int taken = 0;
-        while (taken < Math.min(input.getCount(), 8) && mass < target) {
-            mass += value;
+        while (taken < Math.min(input.getCount(), 8) && have < need.amount()) {
+            have += value;
             taken++;
         }
         if (taken > 0) {
-            massSources.add(BuiltInRegistries.ITEM.getKey(input.getItem()));
+            if (metal) {
+                metalMass = have;
+            } else {
+                mass = have;
+                massSources.add(BuiltInRegistries.ITEM.getKey(input.getItem()));
+            }
             slots.setItem(0, input.copyWithCount(input.getCount() - taken));
         }
     }
 
     private void process(Index index) {
         var selectedMass = massRecipe(index);
-        if (selectedMass != null) absorbMass(selectedMass.value().mass().orElseThrow().amount());
+        if (selectedMass != null) absorbMass(selectedMass.value().mass().orElseThrow());
         else if (massMode != null) {
             massMode = null;
             dirty = true;
@@ -334,7 +345,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         progress++;
         if (progress >= duration) {
             if (recipe.mass().isPresent()) {
-                mass = Math.max(0, mass - recipe.mass().orElseThrow().amount());
+                var need = recipe.mass().orElseThrow();
+                if (need.metalOnly()) metalMass = Math.max(0, metalMass - need.amount());
+                else mass = Math.max(0, mass - need.amount());
                 massSources.clear();
                 dirty = true;
             }
@@ -383,7 +396,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (station.laserCooler()) inputs.add(loadedCatalyst);
         if (station.assembly()) inputs.add(assemblyMagazine.pooled(slots, station.catalystSlot()));
         var input = new ProcessingMachineRecipe.Input(inputs, station.coolingTower() ? feedAmount(WATER) : waterAmount(),
-                nitrogenAmount(), mass, heliumAmount(), heliumGasAmount(), station.coolingTower() ? feedAmount(LAVA) : 0);
+                nitrogenAmount(), availableMass(selectedMass), heliumAmount(), heliumGasAmount(), station.coolingTower() ? feedAmount(LAVA) : 0);
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
             if (selectedMass == null && candidate.value().mass().isPresent() || candidate.value().minSize() > towerHeight) continue;
@@ -505,6 +518,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (station == ProcessingStation.COMPRESSOR) {
             if (massMode != null) tag.putString("mass_recipe", massMode.toString());
             tag.putDouble("mass", mass);
+            tag.putDouble("metal_mass", metalMass);
             if (!massSources.isEmpty()) {
                 var sources = new ListTag();
                 massSources.stream().sorted().forEach(id -> sources.add(StringTag.valueOf(id.toString())));
@@ -549,6 +563,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             massMode = ResourceLocation.tryParse(tag.getString("mass_recipe"));
             double value = tag.getDouble("mass");
             mass = Double.isFinite(value) ? Math.clamp(value, 0, 2e9) : 0;
+            double metal = tag.getDouble("metal_mass"); // Missing in earlier Fabric saves, defaults to zero.
+            metalMass = Double.isFinite(metal) ? Math.clamp(metal, 0, 2e9) : 0;
             massSources.clear();
             if (mass > 0) for (Tag source : tag.getList("mass_sources", Tag.TAG_STRING)) {
                 var id = ResourceLocation.tryParse(source.getAsString());
@@ -614,7 +630,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 yield active == null ? 0 : (int) Math.min(Integer.MAX_VALUE, usage(active.value(), duration(active.value())));
             }
             case ProcessingMachineMenu.OXYGEN_MB -> mb(oxygenProduct);
-            case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(mass * 100), 0, Integer.MAX_VALUE);
+            case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(availableMass(displayedMassRecipe()) * 100), 0, Integer.MAX_VALUE);
             case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
             case ProcessingMachineMenu.MASS_OUTPUT -> massOutputDisplay();
             default -> 0;

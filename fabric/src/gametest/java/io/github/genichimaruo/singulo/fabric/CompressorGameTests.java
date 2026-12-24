@@ -77,12 +77,20 @@ public final class CompressorGameTests implements FabricGameTest {
         }
         var late = all.stream().filter(r -> r.value().station().equals("compressor") && r.value().stage() > 1).toList();
         var lateIds = late.stream().map(r -> r.id()).collect(java.util.stream.Collectors.toSet());
-        helper.assertTrue(lateIds.equals(java.util.Set.of(SinguloFabric.id("compressor/helium"), SinguloFabric.id("compressor/nihonium_plate")))
-                && late.stream().allMatch(r -> r.value().stage() == 3),
-                "Only exact isolated helium and Nihonium plate recipes may extend the compressor stage-one set");
-        for (String name : new String[]{"compressed_metal_block_1"}) {
-            helper.assertTrue(recipes.byKey(SinguloFabric.id("compressor/" + name)).isEmpty(),
-                    "Unported compressor behavior was advertised: " + name);
+        var metalId = SinguloFabric.id("compressor/compressed_metal_block_1");
+        helper.assertTrue(lateIds.equals(java.util.Set.of(SinguloFabric.id("compressor/helium"),
+                SinguloFabric.id("compressor/nihonium_plate"), metalId))
+                && late.stream().allMatch(r -> r.id().equals(metalId) ? r.value().metalCompression() : r.value().stage() == 3),
+                "Only the original metal Lv1 and the two isolated stage-three compressor recipes are expected");
+        var metal = late.stream().filter(r -> r.id().equals(metalId)).findFirst().orElseThrow().value();
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        try {
+            var codec = SinguloFabric.MACHINE_SERIALIZER.streamCodec();
+            codec.encode(buf, metal);
+            helper.assertTrue(codec.decode(buf).metalCompression() && buf.readableBytes() == 0,
+                    "Metal-only restriction or output lost in server recipe synchronization");
+        } finally {
+            buf.release();
         }
         var compressed = SinguloFabric.COMPRESSED_BLOCK_1.defaultBlockState();
         helper.assertTrue(compressed.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
@@ -281,7 +289,10 @@ public final class CompressorGameTests implements FabricGameTest {
                 && machine.energy().getAmount() == 800, "Nine cobblestone should make a normal block for 200 FE");
         machine.inventory().removeItemNoUpdate(1);
         helper.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
-                && menu.value(ProcessingMachineMenu.MASS_TARGET) == 1600, "Second recipe should require sixteen mass");
+                && menu.value(ProcessingMachineMenu.MASS_TARGET) == 900
+                && menu.value(ProcessingMachineMenu.MASS_OUTPUT) == BuiltInRegistries.ITEM.getId(item("compressed_metal_block_1")), "Second mode must be metal Lv1");
+        helper.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS)
+                && menu.value(ProcessingMachineMenu.MASS_TARGET) == 1600, "Pellet recipe should require sixteen mass");
         machine.inventory().setItem(0, new ItemStack(Items.STICK, 3));
         step(level, pos, machine, 3);
         helper.assertTrue(machine.energy().getAmount() == 800 && machine.inventory().getItem(0).getCount() == 3,
@@ -296,6 +307,67 @@ public final class CompressorGameTests implements FabricGameTest {
         player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
         helper.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Distant interaction must fail");
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorMetalResumesWithoutUsingOrdinaryMass(GameTestHelper h) {
+        var level = h.getLevel();
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var pos = phase.equals("standard") ? h.absolutePos(COMPRESSOR) : RESTART.east(10);
+        level.getChunkAt(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState());
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
+            var menu = (ProcessingMachineMenu) machine.createMenu(1, player.getInventory(), player);
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Select ordinary mass");
+            machine.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 32));
+            step(level, pos, machine, 2);
+            var legacy = machine.saveWithoutMetadata(level.registryAccess());
+            legacy.remove("metal_mass");
+            machine.loadWithComponents(legacy, level.registryAccess());
+            h.assertTrue(menu.value(ProcessingMachineMenu.MASS) == 900 && menu.value(ProcessingMachineMenu.MASS_OUTPUT) == BuiltInRegistries.ITEM.getId(item("compressed_block_1")),
+                    "Previous Fabric mode or mass changed");
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Select metal");
+            step(level, pos, machine, 2);
+            h.assertTrue(menu.value(ProcessingMachineMenu.MASS_OUTPUT) == BuiltInRegistries.ITEM.getId(item("compressed_metal_block_1")) && menu.value(ProcessingMachineMenu.MASS) == 0
+                    && machine.inventory().getItem(0).getCount() == 23, "Metal mode consumed cobblestone or borrowed mass");
+            machine.inventory().removeItem(0, 23);
+            machine.inventory().setItem(1, new ItemStack(Items.DIAMOND));
+            machine.inventory().setItem(0, new ItemStack(Items.IRON_BLOCK, 3));
+            h.assertTrue(setEnergy(machine.energy(), 100, true) == 100, "Cannot power metal compression");
+            step(level, pos, machine, 2);
+            h.assertTrue(machine.state() == ProcessingMachine.OUTPUT_FULL && machine.energy().getAmount() == 100
+                    && menu.value(ProcessingMachineMenu.MASS) == 900 && machine.inventory().getItem(0).isEmpty(),
+                    "Blocked output spent power or lost the metal buffer");
+            machine.inventory().removeItem(1, 1);
+            step(level, pos, machine, 5);
+            var saved = machine.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getDouble("mass") == 9 && saved.getDouble("metal_mass") == 9
+                    && machine.progress() == 5 && machine.energy().getAmount() == 0, "Payment or counters lost before save");
+            if (phase.equals("standard")) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(pos, SinguloFabric.COMPRESSOR.defaultBlockState());
+                ((ProcessingMachine) level.getBlockEntity(pos)).loadWithComponents(saved, level.registryAccess());
+            }
+        }
+        if (phase.equals("standard") || phase.equals("reopen")) {
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
+            var menu = (ProcessingMachineMenu) machine.createMenu(2, player.getInventory(), player);
+            h.assertTrue(menu.value(ProcessingMachineMenu.MASS_OUTPUT) == BuiltInRegistries.ITEM.getId(item("compressed_metal_block_1")) && menu.value(ProcessingMachineMenu.MASS) == 900
+                    && machine.progress() == 5 && machine.energy().getAmount() == 0, "Metal mode did not resume");
+            h.assertTrue(setEnergy(machine.energy(), 100, true) == 100, "Cannot finish metal compression");
+            step(level, pos, machine, 5);
+            var out = machine.inventory().getItem(1);
+            h.assertTrue(out.is(item("compressed_metal_block_1")) && out.getCount() == 1 && machine.energy().getAmount() == 0
+                    && menu.value(ProcessingMachineMenu.MASS) == 0, "Expected one metal Lv1 for three iron blocks and 200 FE");
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS) && menu.value(ProcessingMachineMenu.MASS_OUTPUT) == BuiltInRegistries.ITEM.getId(item("mass_pellet"))
+                    && menu.value(ProcessingMachineMenu.MASS) == 900 && menu.value(ProcessingMachineMenu.MASS_TARGET) == 1600
+                    && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS) && menu.value(ProcessingMachineMenu.MASS_TARGET) == 0,
+                    "Ordinary mass, pellet mode or return to normal broken");
+        }
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
