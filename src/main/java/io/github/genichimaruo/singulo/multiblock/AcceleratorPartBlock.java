@@ -1,11 +1,7 @@
 package io.github.genichimaruo.singulo.multiblock;
 
 import com.mojang.serialization.MapCodec;
-import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -74,50 +70,31 @@ public class AcceleratorPartBlock extends PartBlock {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        // 一括設置時、同じ tick の後で隣も直接つながった軌道を確認するなら、その確認に任せる。
+        // 既に軌道のある部分は、探索上限を越える長い枝の先へ消去を任せない。
+        var at = new BlockPos.MutableBlockPos();
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            at.setWithOffset(pos, dir);
+            if (!level.isLoaded(at)) continue;
+            var other = level.getBlockState(at);
+            if (other.getBlock() instanceof AcceleratorPartBlock part
+                    && (state.getValue(SEGMENT) == Segment.NONE || other.getValue(SEGMENT) != Segment.NONE)
+                    && level.getBlockTicks().willTickThisTick(at, part)) return;
+        }
         refresh(level, pos);
     }
 
     /** Bounded traversal also resets surviving pieces when the ring is broken. */
     public static void refresh(ServerLevel level, BlockPos start) {
-        refreshAndFindBounds(level, start);
+        refreshAndInspect(level, start);
     }
 
-    @Nullable
-    static BoundingBox refreshAndFindBounds(ServerLevel level, BlockPos start) {
-        Set<BlockPos> parts = new HashSet<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        queue.add(start);
-        int limit = 4 * (Structures.RING_MAX_SIDE - 1) + 1;
-        boolean loaded = true;
-        boolean sameRoles = true;
-        while (!queue.isEmpty() && parts.size() < limit) {
-            BlockPos p = queue.removeFirst();
-            if (!level.hasChunkAt(p)) {
-                loaded = false;
-                continue;
-            }
-            if (parts.contains(p)) continue;
-            BlockState state = level.getBlockState(p);
-            boolean track = state.getBlock() instanceof AcceleratorPartBlock;
-            if (track != Structures.isRingBlock(state)) sameRoles = false;
-            if (!track) {
-                continue;
-            }
-            parts.add(p);
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                queue.add(p.relative(direction));
-            }
-        }
-        if (parts.isEmpty()) return null;
-        BoundingBox bounds = null;
-        if (!sameRoles) {
-            // Addon blocks can join the functional ring without sharing its track, or vice versa.
-            bounds = Structures.ringBounds(level, start);
-        } else if (loaded && parts.size() < limit) {
-            var box = BoundingBox.encapsulatingPositions(parts).orElseThrow();
-            if (Structures.ringSide(level, parts, box) > 0) bounds = box;
-        }
-        for (BlockPos p : parts) {
+    static Structures.RingScan refreshAndInspect(ServerLevel level, BlockPos start) {
+        var scan = Structures.scanRing(level, start, Structures.ScanKind.TRACK);
+        // 部品の役割と軌道の有無が違うアドオンだけは別に機能上の輪を判定する。
+        var ring = scan.sameRoles() ? scan : Structures.scanRing(level, start, Structures.ScanKind.RING);
+        BoundingBox bounds = ring.bounds();
+        for (BlockPos p : scan.parts()) {
             BlockState previous = level.getBlockState(p);
             Segment segment = Segment.NONE;
             if (bounds != null) {
@@ -133,14 +110,15 @@ public class AcceleratorPartBlock extends PartBlock {
                 if (bounds == null) {
                     for (Direction direction : Direction.Plane.HORIZONTAL) {
                         BlockPos n = p.relative(direction);
-                        if (level.hasChunkAt(n) && level.getBlockState(n).getBlock() instanceof AcceleratorPartBlock part
-                                && level.getBlockState(n).getValue(SEGMENT) != Segment.NONE) {
+                        if (!level.hasChunkAt(n)) continue;
+                        var neighbor = level.getBlockState(n);
+                        if (neighbor.getBlock() instanceof AcceleratorPartBlock part && neighbor.getValue(SEGMENT) != Segment.NONE) {
                             level.scheduleTick(n, part, 1);
                         }
                     }
                 }
             }
         }
-        return bounds;
+        return ring;
     }
 }
