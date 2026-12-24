@@ -236,7 +236,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         if(target==null || !target.canReceive())return;
         sendPower(target);
     }
-    /** 正面と充電枠（target が null）で送電量・空き容量の予約を共有する。 */
+    /** 正面・搬出ポート・充電枠（target が null）で送電量・空き容量の予約を共有する。 */
     private void sendPower(@javax.annotation.Nullable IEnergyStorage target) {
         budgets();
         long offered=Math.min(stored,Math.max(0,rate()-tickOut));
@@ -299,7 +299,11 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     }
     private boolean fits(ItemStack product){ItemStack out=items.getStackInSlot(3);return !product.isEmpty() && product.getCount()<=product.getMaxStackSize() && (out.isEmpty() || ItemStack.isSameItemSameComponents(out,product) && out.getCount()+product.getCount()<=out.getMaxStackSize());}
 
-    private final class Energy implements LongEnergyStorage {
+    private final class Energy implements LongEnergyStorage, MultiblockPortBlockEntity.EnergyOutput {
+        @Override public void pushTo(IEnergyStorage target) {
+            if (canExtract() && stored > 0 && ready()) sendPower(target);
+        }
+
         private final boolean receive,extract;
         Energy(boolean receive,boolean extract){this.receive=receive;this.extract=extract;}
         public long receiveLong(long amount,boolean simulate){

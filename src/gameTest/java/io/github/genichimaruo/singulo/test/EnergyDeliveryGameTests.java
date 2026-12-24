@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SmesCellBlockEntity;
 import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.IdentityHashMap;
@@ -141,6 +142,24 @@ public final class EnergyDeliveryGameTests {
         cell.energy().setEnergy(100);
         var load = battery(h, cell.energyFor(null), cell.chargeSlots());
         SmesCellBlockEntity.serverTick(h.getLevel(), cell.getBlockPos(), cell.getBlockState(), cell);
+        load.check(h);
+    }
+
+    @GameTest(template = "forge")
+    public static void accumulatorPortReservesOutgoingFE(GameTestHelper h) {
+        var at = new BlockPos(15, 1, 16);
+        TestBuild.build(h, Blueprints.Kind.PASTA_ACCUMULATOR, at, Direction.NORTH, 7);
+        CosmicChamberBlockEntity chamber = h.getBlockEntity(at);
+        MultiblockPortBlockEntity port = h.getBlockEntity(at.east());
+        port.link(chamber.getBlockPos());
+        var energy = chamber.energyFor(null);
+        h.assertTrue(energy.receiveEnergy(100, false) == 100, "蓄電できない");
+        var load = new Load(energy);
+        var sink = at.east().south();
+        h.setBlock(sink, Blocks.CHEST);
+        h.getLevel().setBlockEntity(new LoadChest(h.absolutePos(sink), load));
+        h.getLevel().invalidateCapabilities(h.absolutePos(sink));
+        MultiblockPortBlockEntity.serverTick(h.getLevel(), port.getBlockPos(), port.getBlockState(), port);
         load.check(h);
     }
 

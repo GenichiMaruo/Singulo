@@ -93,9 +93,18 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         }
     }
 
+    /** 正面や充電枠と同じ上限・残量を使う蓄電器では、送り元に送電を任せる。 */
+    public interface EnergyOutput extends IEnergyStorage {
+        void pushTo(IEnergyStorage target);
+    }
+
     private static void pushEnergy(Level level, BlockPos target, Direction from, IEnergyStorage source) {
         IEnergyStorage dest = level.getCapability(Capabilities.EnergyStorage.BLOCK, target, from);
         if (dest == null || !dest.canReceive()) {
+            return;
+        }
+        if (source instanceof EnergyOutput output) {
+            output.pushTo(dest);
             return;
         }
         int offer = source.extractEnergy(Integer.MAX_VALUE, true);
