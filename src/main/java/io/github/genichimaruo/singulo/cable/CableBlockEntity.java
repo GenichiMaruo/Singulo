@@ -198,6 +198,7 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
     }
 
     EnergyNetwork network() {
+        ConduitChunkBoundary.flush(level);
         if (network == null || !network.isValid()) {
             if (network != null) network.invalidate();
             EnergyNetwork.build(level, worldPosition);

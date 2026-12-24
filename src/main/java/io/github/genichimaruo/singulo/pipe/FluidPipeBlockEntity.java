@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.cable.ConduitChunkBoundary;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -63,6 +64,7 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
         int route(FluidStack fluid, FluidAction action, @Nullable FluidPumpBlockEntity.Outlet pump) {
             if (level == null || level.isClientSide || isRemoved() || fluid.isEmpty()
                     || LoadedChunks.blockEntity(level, worldPosition) != FluidPipeBlockEntity.this) return 0;
+            ConduitChunkBoundary.flush(level);
             if (!injectionPoint) {
                 injectionPoint = true;
                 if (network != null && !network.hasNode(worldPosition)) invalidateNetwork();
