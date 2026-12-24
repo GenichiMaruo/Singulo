@@ -701,6 +701,7 @@ singulo:hydrogenfuelcellburnshydrogenandoxygen
 singulo:hydrogenleaknearfireexplodes
 singulo:iaicutsalongpaththenreleases
 singulo:iaistopsbeforewall
+singulo:idlechamberdoesnotdirtythechunkoneverysync
 singulo:idleguardsitsonstairs
 singulo:idleguardtidiesintochest
 singulo:idleguardtopsupcharge

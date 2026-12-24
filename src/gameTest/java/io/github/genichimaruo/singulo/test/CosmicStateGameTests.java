@@ -61,4 +61,22 @@ public final class CosmicStateGameTests {
                 "撤去開始後も古い搬出口から完成品を取り出せた");
         h.succeed();
     }
+
+    @GameTest(template = "forge")
+    public static void idleChamberDoesNotDirtyTheChunkOnEverySync(GameTestHelper h) {
+        var be = build(h, Blueprints.Kind.PASTA_ACCUMULATOR);
+        var level = h.getLevel();
+        var pos = be.getBlockPos();
+        var chunk = level.getChunkAt(pos);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 20 == 0, "同期 tick を待つ"))
+                .thenExecute(() -> {
+                    CosmicChamberBlockEntity.serverTick(level, pos, be.getBlockState(), be);
+                    chunk.setUnsaved(false);
+                    for (int i = 0; i < 20; i++) CosmicChamberBlockEntity.serverTick(level, pos, be.getBlockState(), be);
+                    h.assertFalse(chunk.isUnsaved(), "停止中の装置が同期のたびにチャンクを未保存にした");
+                    be.energyFor(null).receiveEnergy(10_000_000, false);
+                    h.assertTrue(chunk.isUnsaved() && be.getUpdateTag(level.registryAccess()).getLong("stored") == 10_000_000,
+                            "蓄電時の保存・同期が止まった");
+                }).thenSucceed();
+    }
 }

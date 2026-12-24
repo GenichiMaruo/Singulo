@@ -184,7 +184,11 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         if (!(level instanceof ServerLevel server) || !menuActive()) return false;
         if (structure == null) structure = CosmicLayouts.of(kind()).at(worldPosition, back(), getBlockState().getBlock());
         Boolean formed = structure.matches(server);
-        status = formed == null ? 2 : formed ? 0 : 1;
+        int next = formed == null ? 2 : formed ? 0 : 1;
+        if (status != next) {
+            status = next;
+            setChanged();
+        }
         return Boolean.TRUE.equals(formed);
     }
     /** 前の判定で完成していたか（保存しない）と、読み込み後に1回でも判定したか（読み込み直しでは演出しない）。 */
@@ -206,9 +210,26 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         }
         wasFormed=formed;checked=true;
     }
+    /** 同期間隔は従来どおり。停止中に同じデータで保存と再描画を繰り返さない。 */
+    private boolean syncPending = true;
+
+    @Override
+    public void setChanged() {
+        syncPending = true;
+        super.setChanged();
+    }
+
     private void budgets() {
-        long now=level==null?0:level.getGameTime();
-        if(now!=budgetTick){budgetTick=now;lastIn=(int)(tickIn/1_000_000);lastOut=(int)(tickOut/1_000_000);tickIn=0;tickOut=0;}
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == budgetTick) return;
+        budgetTick = now;
+        int in = (int) (tickIn / 1_000_000), out = (int) (tickOut / 1_000_000);
+        tickIn = tickOut = 0;
+        if (in != lastIn || out != lastOut) {
+            lastIn = in;
+            lastOut = out;
+            setChanged();
+        }
     }
     public static void serverTick(Level level,BlockPos pos,BlockState state,CosmicChamberBlockEntity be) {
         if (!be.menuActive()) return;
@@ -228,7 +249,10 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         // 稼働灯と音: 構造が完成していて、中身があるあいだ点く
         boolean lit=be.status==0&&switch(be.kind()){case RESERVOIR->!be.tank.isEmpty();case ACCUMULATOR->be.stored>0;default->be.core;};
         if(state.getValue(AbstractMachineBlock.LIT)!=lit)level.setBlock(pos,state.setValue(AbstractMachineBlock.LIT,lit),Block.UPDATE_CLIENTS);
-        if(level.getGameTime()%20==0){be.setChanged();level.sendBlockUpdated(pos,state,state,Block.UPDATE_CLIENTS);}
+        if (be.syncPending && level.getGameTime() % 20 == 0) {
+            be.syncPending = false;
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        }
     }
     private void pushPower() {
         Direction front=back().getOpposite();BlockPos next=worldPosition.relative(front);
