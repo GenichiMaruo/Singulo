@@ -182,6 +182,7 @@ public class RaidBreachGoal extends Goal {
         Vec3 eye = android.getEyePosition();
         Vec3 delta = destination.subtract(eye);
         Vec3 end = delta.lengthSqr() <= 16 ? destination : eye.add(delta.normalize().scale(4));
+        if (!RaidBreach.rayLoaded(level, eye, end)) return null;
         var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, android));
         return hit.getType() == HitResult.Type.BLOCK && android.distanceToSqr(Vec3.atCenterOf(hit.getBlockPos())) < 16
                 && ok(level, beacon, hit.getBlockPos()) ? hit.getBlockPos() : null;
@@ -211,7 +212,7 @@ public class RaidBreachGoal extends Goal {
         shrugging = false;
         if (android.level() instanceof ServerLevel level && target != null) {
             owner = LureBeaconBlockEntity.beaconOf(level, android, true);
-            if (owner == null) return;
+            if (owner == null || !level.isLoaded(target)) return;
             work = owner.beginWall(target, level.getBlockState(target));
             need = RaidBreach.breakTicks(level, target);
             needHits = RaidBreach.breakerHits(level, target);
@@ -221,7 +222,8 @@ public class RaidBreachGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return target != null && android.raider() && android.active()
-                && !android.level().getBlockState(target).isAir() && android.distanceToSqr(Vec3.atCenterOf(target)) < 16;
+                && android.distanceToSqr(Vec3.atCenterOf(target)) < 16
+                && android.level().isLoaded(target) && !android.level().getBlockState(target).isAir();
     }
 
     @Override
@@ -270,7 +272,7 @@ public class RaidBreachGoal extends Goal {
             return;
         }
         LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null || work == null || work.state != level.getBlockState(target)) {
+        if (beacon == null || work == null || !level.isLoaded(target) || work.state != level.getBlockState(target)) {
             stop();
             return;
         }

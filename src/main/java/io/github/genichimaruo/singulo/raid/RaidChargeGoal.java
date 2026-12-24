@@ -38,7 +38,9 @@ public final class RaidChargeGoal extends Goal {
         Vec3 from = android.position().add(0, 0.75, 0);
         Vec3 offset = Vec3.atCenterOf(beacon.getBlockPos()).subtract(from).multiply(1, 0, 1);
         direction = offset.normalize();
-        var hit = level.clip(new ClipContext(from, from.add(direction.scale(Math.min(7, offset.length()))),
+        Vec3 end = from.add(direction.scale(Math.min(7, offset.length())));
+        if (!RaidBreach.rayLoaded(level, from, end)) return false;
+        var hit = level.clip(new ClipContext(from, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, android));
         if (hit.getType() != HitResult.Type.BLOCK || from.distanceToSqr(hit.getLocation()) < 2.25
                 || !RaidBreach.mayBreak(level, android, beacon, hit.getBlockPos())) return false;
@@ -57,7 +59,7 @@ public final class RaidChargeGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return wall != null && android.active() && android.raider() && ticks < 32
-                && android.level().getBlockState(wall) == original;
+                && android.level().isLoaded(wall) && android.level().getBlockState(wall) == original;
     }
 
     @Override
@@ -68,7 +70,7 @@ public final class RaidChargeGoal extends Goal {
         // 壁を壊した（wall = null）あと、canContinueToUse が見直されるまでの間（2 tick に1回）にも tick は来る
         if (wall == null || original == null || !(android.level() instanceof ServerLevel level)) return;
         var beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null) { wall = null; return; }
+        if (beacon == null || !level.isLoaded(wall)) { wall = null; return; }
         android.getLookControl().setLookAt(Vec3.atCenterOf(wall));
         if (++ticks <= 12) {
             if (ticks % 4 == 0) level.sendParticles(ParticleTypes.CRIT, android.getX(), android.getEyeY(),

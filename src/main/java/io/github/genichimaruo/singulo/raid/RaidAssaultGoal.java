@@ -74,7 +74,7 @@ public class RaidAssaultGoal extends Goal {
         }
         if (android.raidTactic(RaidWaves.ROLE_TUNNELER) && RaidBreachGoal.tunnelRange(android, pos)) {
             BlockPos step = RaidBreachGoal.tunnelStep(android, pos);
-            if (!RaidBreach.obstructs(level, step, android)
+            if (level.isLoaded(step) && !RaidBreach.obstructs(level, step, android)
                     && !RaidBreach.obstructs(level, step.above(), android)
                     && RaidBreach.obstructs(level, step.below(), android)) {
                 android.getNavigation().stop();

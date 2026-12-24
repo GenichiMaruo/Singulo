@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -36,6 +37,12 @@ public final class RaidBreach {
     public static final TagKey<Block> UNBREAKABLE = TagKey.create(Registries.BLOCK, Singulo.id("raid_unbreakable"));
     /** 破砕型が振り切りの構えになるまでに受ける妨害の数と、振り切りの予告の長さ（tick）。 */
     public static final int SHRUG_AFTER = 3, SHRUG_WARN = 40;
+
+    /** 壁を探す短い視線（最長7ブロック）。clip が端点の外側へ少し伸ばす分も含む。 */
+    static boolean rayLoaded(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.hasChunksAt(Mth.floor(Math.min(from.x, to.x) - 1.0E-6), Mth.floor(Math.min(from.z, to.z) - 1.0E-6),
+                Mth.floor(Math.max(from.x, to.x) + 1.0E-6), Mth.floor(Math.max(from.z, to.z) + 1.0E-6));
+    }
 
     static boolean enabled() {
         return !ServerConfig.SPEC.isLoaded() || ServerConfig.RAID_BLOCK_BREAKING.get();

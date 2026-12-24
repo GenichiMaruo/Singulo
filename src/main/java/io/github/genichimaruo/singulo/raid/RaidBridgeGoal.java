@@ -92,7 +92,7 @@ public class RaidBridgeGoal extends Goal {
     /** from に立っているとき、次に置く足場。置く所がなければ null。 */
     @Nullable
     Plan plan(ServerLevel level, LureBeaconBlockEntity beacon, BlockPos from) {
-        if (!android.onGround()) {
+        if (!android.onGround() || !level.isLoaded(from)) {
             return null;
         }
         BlockPos b = beacon.getBlockPos();
@@ -110,6 +110,7 @@ public class RaidBridgeGoal extends Goal {
         Direction wall = null;
         for (Direction d : dirs) {
             BlockPos ahead = from.relative(d);
+            if (!level.isLoaded(ahead)) continue; // 未読込の先を壁や谷と見なさない
             if (!open(level, ahead) || !open(level, ahead.above())) {
                 if (wall == null) wall = d;            // 壁: ビーコンが上なら登り、そうでなければ壊すのは別の役
                 continue;
@@ -146,7 +147,7 @@ public class RaidBridgeGoal extends Goal {
         BlockPos p = from;
         for (int i = 0; i < height; i++) {
             p = p.relative(toward.getOpposite());
-            if (!open(level, p) || !open(level, p.above()) || !open(level, p.above(2))
+            if (!level.isLoaded(p) || !open(level, p) || !open(level, p.above()) || !open(level, p.above(2))
                     || open(level, p.below())) {
                 return null;
             }
@@ -194,7 +195,7 @@ public class RaidBridgeGoal extends Goal {
             return;
         }
         LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null) {
+        if (beacon == null || !level.isLoaded(plan.stand()) || !level.isLoaded(plan.from())) {
             plan = null;
             return;
         }
