@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumMap;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,8 +16,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 final class AdjacentItemStores {
     private final BlockEntity owner;
     private final EnumMap<Direction, BlockCapabilityCache<IItemHandler, Direction>> caches = new EnumMap<>(Direction.class);
-    /** アンドロイド用の見え方（入れ物の窓口が同じ間は使い回す。窓口が変わったら見え方を引き直す）。 */
-    private final EnumMap<Direction, IItemHandler> seen = new EnumMap<>(Direction.class);
+    /** 通常の窓口の参照が同じでも、無効化通知でアンドロイド用の見え方を引き直す。 */
     private final EnumMap<Direction, IItemHandler> views = new EnumMap<>(Direction.class);
 
     AdjacentItemStores(BlockEntity owner) {
@@ -25,7 +25,6 @@ final class AdjacentItemStores {
 
     /** 覚えた入れ物を忘れる（持ち主が外された・戻ったとき）。 */
     void clear() {
-        seen.clear();
         views.clear();
         caches.clear();
     }
@@ -37,15 +36,15 @@ final class AdjacentItemStores {
         }
         var cache = caches.get(direction);
         if (cache == null || cache.level() != level) {
+            views.remove(direction);
             cache = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, level,
                     owner.getBlockPos().relative(direction), direction.getOpposite(),
-                    () -> !owner.isRemoved() && owner.getLevel() == level, () -> {});
+                    () -> !owner.isRemoved() && owner.getLevel() == level, () -> views.remove(direction));
             caches.put(direction, cache);
         }
-        IItemHandler handler = cache.getCapability();
-        if (handler == null || handler != seen.get(direction)) {
-            seen.put(direction, handler);
-            views.put(direction, androidView(level, owner.getBlockPos().relative(direction), direction.getOpposite(), handler));
+        if (!LoadedChunks.at(level, cache.pos())) return null;
+        if (!views.containsKey(direction)) {
+            views.put(direction, androidView(level, cache.pos(), cache.context(), cache.getCapability()));
         }
         return views.get(direction);
     }
