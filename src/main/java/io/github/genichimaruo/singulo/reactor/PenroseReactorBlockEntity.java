@@ -197,6 +197,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private boolean ignitionCharged;
     /** 点火の演出の長さ（16秒）。点火の音も同じ長さで、演出の最初の tick に鳴り始め、鳴り終わる瞬間に炉心ができる。 */
     public static final int IGNITION_SEQUENCE_TICKS = 320;
+    /** サーバー設定 ignitionWindowSeconds の上限。 */
+    private static final int MAX_IGNITION_TICKS = 600 * 20;
     private double pelletCarry;
     private int jetTimer;
     private int hawkingTimer;
@@ -423,6 +425,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private void abortIgnition(ServerLevel level) {
         state = State.DORMANT;
         stopIgnitionSound(level);
+        level.blockEntityChanged(worldPosition);
     }
 
     private void stopIgnitionSound(ServerLevel level) {
@@ -459,6 +462,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
     private void tickIgnition(ServerLevel level) {
         ignitionElapsed++;
+        // 残り時間の保存だけなら、周りの比較器を毎回更新する必要はない。
+        level.blockEntityChanged(worldPosition);
         // 前の tick に受け取った量（ケーブルは装置の tick の合間に押し込んでくる）
         ignitionBandwidth = receivedThisTick;
         ignitionPeak = Math.max(ignitionPeak, receivedThisTick);
@@ -1357,9 +1362,10 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
                 return 0;
             }
             long take = Math.min(amount, Math.max(0, ignitionEnergy() - ignitionStored));
-            if (!simulate) {
+            if (!simulate && take > 0) {
                 ignitionStored += take;
                 receivedThisTick += take;
+                if (level != null) level.blockEntityChanged(worldPosition);
             }
             return take;
         }
@@ -1399,7 +1405,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
         @Override
         public boolean canReceive() {
-            return !isRemoved() && state == State.IGNITING;
+            return !isRemoved() && formed && state == State.IGNITING && !ignitionCharged;
         }
     }
 
@@ -1525,6 +1531,14 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("hawking", hawkingTimer);
         tag.putInt("ergo", ergoTimer);
         tag.putBoolean("ignited_before", ignitedBefore);
+        if (state == State.IGNITING) {
+            tag.putLong("ignition_stored", ignitionStored);
+            tag.putInt("ignition_left", ignitionTicks);
+            tag.putInt("ignition_elapsed", ignitionElapsed);
+            tag.putBoolean("ignition_charged", ignitionCharged);
+            tag.putLong("ignition_received", receivedThisTick);
+            tag.putLong("ignition_peak", ignitionPeak);
+        }
         tag.putInt("feed_interval", feedInterval);
         tag.putBoolean("harvest_mode", harvestMode);
         if (collapseStart >= 0) {
@@ -1568,9 +1582,24 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         } catch (IllegalArgumentException e) {
             state = State.UNFORMED;
         }
-        // 保存から読み込むとき、点火の途中だったものは止まった状態に戻す（描画のための同期では戻さない）
+        // 受電量と制限時間は一緒に復元する。記録のない旧版では、これまでどおり停止状態に戻す。
         if (state == State.IGNITING && !tag.getBoolean("sync")) {
-            state = State.DORMANT;
+            int left = tag.getInt("ignition_left");
+            int elapsed = tag.getInt("ignition_elapsed");
+            if (left <= 0 || left > MAX_IGNITION_TICKS || elapsed < 0 || elapsed >= MAX_IGNITION_TICKS
+                    || !tag.contains("ignition_elapsed") || !tag.contains("ignition_stored")) {
+                state = State.DORMANT;
+            } else {
+                ignitionStored = Math.max(0L, tag.getLong("ignition_stored"));
+                ignitionTicks = left;
+                ignitionElapsed = elapsed;
+                ignitionCharged = tag.getBoolean("ignition_charged") && ignitionStored >= ignitionEnergy();
+                receivedThisTick = Math.clamp(tag.getLong("ignition_received"), 0L, ignitionStored);
+                ignitionPeak = Math.clamp(tag.getLong("ignition_peak"), 0L, ignitionStored);
+                // 形が確認できるまで新たな電力を受け取らない。
+                formed = false;
+                nextCheck = 0;
+            }
         }
         clientIgnition = tag.getFloat("ignition");
         clientCharge = tag.getFloat("charge");

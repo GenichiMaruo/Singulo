@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
@@ -87,6 +88,87 @@ public final class ReactorGameTests {
                     helper.absolutePos(PORT), null);
             helper.assertTrue(viaPort != null, "抽出ポートからリアクターの電力につながらない");
         });
+    }
+
+    private static void step(PenroseReactorBlockEntity reactor) {
+        PenroseReactorBlockEntity.serverTick(reactor.getLevel(), reactor.getBlockPos(), reactor.getBlockState(), reactor);
+    }
+
+    private static PenroseReactorBlockEntity startIgnition(GameTestHelper h) {
+        var reactor = build(h);
+        reactor.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_SEED, new ItemStack(item("singularity_seed")));
+        step(reactor);
+        h.assertTrue(reactor.ignite(), "点火を開始できない");
+        return reactor;
+    }
+
+    @GameTest(template = HUGE, batch = BATCH)
+    public static void ignitionPersistsEveryPaymentAndCountdown(GameTestHelper h) {
+        var reactor = startIgnition(h);
+        var chunk = h.getLevel().getChunkAt(reactor.getBlockPos());
+        try {
+            chunk.setUnsaved(false);
+            h.assertTrue(reactor.energy().receiveEnergy(250_000_000, true) == 250_000_000 && !chunk.isUnsaved(), "点火の見積もりで保存した");
+            h.assertTrue(reactor.energy().receiveEnergy(250_000_000, false) == 250_000_000 && chunk.isUnsaved(), "点火電力の受電で保存を要求しない");
+            step(reactor);
+            chunk.setUnsaved(false);
+            step(reactor);
+            h.assertTrue(chunk.isUnsaved(), "点火の残り時間を保存しない");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = HUGE, batch = BATCH)
+    public static void ignitionResumesChargeAndConsumesOneSeed(GameTestHelper h) {
+        var reactor = startIgnition(h);
+        long cost = LongEnergyStorage.receive(reactor.energy(), Long.MAX_VALUE, true);
+        long paid = LongEnergyStorage.receive(reactor.energy(), cost / 2, false);
+        h.assertTrue(paid > Integer.MAX_VALUE, "長整数での点火受電に失敗した");
+        reactor = TestScope.reload(h, reactor, PenroseReactorBlockEntity.class);
+        h.assertTrue(!reactor.energy().canReceive() && reactor.energy().receiveEnergy(1, false) == 0, "再形成の確認前に受電した");
+        step(reactor);
+        h.assertTrue(reactor.state() == PenroseReactorBlockEntity.State.IGNITING
+                && LongEnergyStorage.receive(reactor.energy(), Long.MAX_VALUE, false) == cost - paid,
+                "再読込で受電済みの電力が変わった");
+        for (int i = 1; i < PenroseReactorBlockEntity.IGNITION_SEQUENCE_TICKS - 1; i++) step(reactor);
+        reactor = TestScope.reload(h, reactor, PenroseReactorBlockEntity.class);
+        h.assertTrue(reactor.state() == PenroseReactorBlockEntity.State.IGNITING
+                && !reactor.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_SEED).isEmpty(), "点火の完了前に種が消えた");
+        step(reactor);
+        h.assertTrue(reactor.state() == PenroseReactorBlockEntity.State.RUNNING
+                && reactor.mass() == PenroseReactorBlockEntity.START_MASS
+                && reactor.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_SEED).isEmpty(), "再読込後の最後の1tickで点火が完了しない");
+        h.succeed();
+    }
+
+    @GameTest(template = HUGE, batch = BATCH)
+    public static void reloadingNeverExtendsTheIgnitionWindow(GameTestHelper h) {
+        var reactor = startIgnition(h);
+        reactor.energy().receiveEnergy(1, false);
+        int window = io.github.genichimaruo.singulo.generated.ServerConfig.IGNITION_WINDOW_SECONDS.get() * 20;
+        for (int i = 1; i < window; i++) step(reactor);
+        reactor = TestScope.reload(h, reactor, PenroseReactorBlockEntity.class);
+        h.assertTrue(reactor.state() == PenroseReactorBlockEntity.State.IGNITING, "再読込で制限時間より早く中断した");
+        step(reactor);
+        h.assertTrue(reactor.state() == PenroseReactorBlockEntity.State.DORMANT
+                && !reactor.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_SEED).isEmpty(), "再読込で点火時間が延びたか種を失った");
+        h.succeed();
+    }
+
+    @GameTest(template = HUGE, batch = BATCH)
+    public static void legacyIgnitionWithoutATimerRemainsDormant(GameTestHelper h) {
+        var reactor = startIgnition(h);
+        var registries = h.getLevel().registryAccess();
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putString("state", "IGNITING");
+        old.put("items", reactor.saveCustomOnly(registries).getCompound("items"));
+        var restored = new PenroseReactorBlockEntity(reactor.getBlockPos(), reactor.getBlockState());
+        restored.loadCustomOnly(old, registries);
+        h.assertTrue(restored.state() == PenroseReactorBlockEntity.State.DORMANT && !restored.energy().canReceive()
+                && !restored.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_SEED).isEmpty(), "旧セーブで勝手に点火を再開した");
+        h.succeed();
     }
 
     @GameTest(template = HUGE, batch = BATCH, timeoutTicks = 420)
