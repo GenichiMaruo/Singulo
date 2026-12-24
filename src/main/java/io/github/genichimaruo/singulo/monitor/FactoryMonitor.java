@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.api.machine.MachineReports;
 import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -99,11 +100,22 @@ public final class FactoryMonitor {
 
     /** モニターのそばのサーバーラックの数（{@link #MAX_RACKS} まで。読み込まれている場所だけ数え、チャンクを読み込まない）。 */
     public static int racks(ServerLevel level, BlockPos monitor) {
+        int minX = monitor.getX() - RACK_REACH, maxX = monitor.getX() + RACK_REACH;
+        int minZ = monitor.getZ() - RACK_REACH, maxZ = monitor.getZ() + RACK_REACH;
+        int minY = Math.max(level.getMinBuildHeight(), monitor.getY() - RACK_REACH);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, monitor.getY() + RACK_REACH);
+        if (minY > maxY) return 0;
         int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(monitor.offset(-RACK_REACH, -RACK_REACH, -RACK_REACH),
-                monitor.offset(RACK_REACH, RACK_REACH, RACK_REACH))) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.SERVER_RACK.get()) && ++n >= MAX_RACKS) {
-                break;
+        var rack = SinguloBlocks.SERVER_RACK.get();
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                int x = cx << 4, z = cz << 4;
+                for (BlockPos p : BlockPos.betweenClosed(Math.max(minX, x), minY, Math.max(minZ, z),
+                        Math.min(maxX, x + 15), maxY, Math.min(maxZ, z + 15))) {
+                    if (chunk.getBlockState(p).is(rack) && ++n == MAX_RACKS) return n;
+                }
             }
         }
         return n;
@@ -122,7 +134,7 @@ public final class FactoryMonitor {
         int stations = 0, flying = 0, idle = 0, trouble = 0;
         for (int cx = (monitor.getX() - range) >> 4; cx <= (monitor.getX() + range) >> 4; cx++) {
             for (int cz = (monitor.getZ() - range) >> 4; cz <= (monitor.getZ() + range) >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }

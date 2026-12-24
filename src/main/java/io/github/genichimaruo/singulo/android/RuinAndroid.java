@@ -11,6 +11,7 @@ import io.github.genichimaruo.singulo.android.work.ItemCount;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import io.github.genichimaruo.singulo.ruin.RuinGuards;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -4412,7 +4413,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** Test the android's complete body with its own collision context, including glass walls and slabs. */
     boolean safeFollowLanding(Vec3 at) {
         var box = getBoundingBox().move(at.subtract(position()));
-        if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+        if (!LoadedChunks.between(level(), BlockPos.containing(box.minX, box.minY - 1, box.minZ),
                 BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !level().getWorldBorder().isWithinBounds(box)
                 || !level().noCollision(this, box)) return false;
         return level().getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)
