@@ -39,6 +39,9 @@ public final class AuthorizedMonitorPixelProbe {
     private final BlockPos monitorPos;
     private ClientLevel world;
     private BlockPos source;
+    private CameraBlockEntity cameraDevice;
+    private CameraMonitorBlockEntity monitorDevice;
+    private int gaps;
     private int yaw, pitch;
     private boolean capturing, drew;
     private FrameKind uploaded, awaited, grabbed, proved;
@@ -68,12 +71,13 @@ public final class AuthorizedMonitorPixelProbe {
             var client = Minecraft.getInstance();
             drew = false;
             var session = CameraTransportClient.monitor();
-            if (capturing || texture == null || client.level != world || session == null
+            if (capturing || texture == null || uploaded == null || client.level != world || session == null
                     || !monitorPos.equals(session.position()) || session.liveMetadata() == null
                     || !source.equals(session.liveMetadata().source())
                     || yaw != session.liveMetadata().yaw() || pitch != session.liveMetadata().pitch()
-                    || !(world.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity monitor)
-                    || !(world.getBlockEntity(source) instanceof CameraBlockEntity)) return;
+                    || world.getBlockEntity(monitorPos) != monitorDevice
+                    || world.getBlockEntity(source) != cameraDevice) return;
+            var monitor = monitorDevice;
             var pose = context.matrixStack();
             if (pose == null) return;
             Vec3 eye = context.camera().getPosition();
@@ -112,23 +116,39 @@ public final class AuthorizedMonitorPixelProbe {
         if (capturing) return;
         var session = CameraTransportClient.monitor();
         var frame = session == null || !monitorPos.equals(session.position()) ? null : session.liveMetadata();
+        // A late refresh can leave an open subscription temporarily without a usable frame.
+        // Retain only the allocation and the completed PNG proof for these same devices.
+        // Never draw the expired image or count it towards the next capture.
+        if (frame == null && session != null && monitorPos.equals(session.position())
+                && world != null && client.level == world && world.getBlockEntity(monitorPos) == monitorDevice
+                && world.getBlockEntity(source) == cameraDevice) {
+            if (uploaded != null) gaps++;
+            uploaded = grabbed = null;
+            drew = false;
+            renderFrames = 0;
+            firstReadyAt = Long.MIN_VALUE;
+            return;
+        }
         if (client.level == null || frame == null
-                || !(client.level.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity)
+                || !(client.level.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity monitor)
                 || !(client.level.getBlockEntity(frame.source()) instanceof CameraBlockEntity camera)) {
             reset(client);
             return;
         }
-        if (world != client.level || !frame.source().equals(source) || frame.yaw() != yaw || frame.pitch() != pitch) {
+        if (world != client.level || camera != cameraDevice || monitor != monitorDevice
+                || !frame.source().equals(source) || frame.yaw() != yaw || frame.pitch() != pitch) {
             reset(client);
             world = client.level;
+            monitorDevice = monitor;
+            cameraDevice = camera;
             source = frame.source().immutable();
             yaw = frame.yaw();
             pitch = frame.pitch();
         }
         // Only the deterministic fixture's two verified changes request a readback. The
         // normal monitor protocol still sends metadata, not pixels or refresh commands.
-        var next = uploaded == null ? FrameKind.ORIGINAL : FrameKind.UPDATED;
-        if (uploaded == FrameKind.UPDATED || (next == FrameKind.UPDATED && proved != FrameKind.ORIGINAL)) return;
+        var next = proved == FrameKind.ORIGINAL ? FrameKind.UPDATED : FrameKind.ORIGINAL;
+        if (proved == FrameKind.UPDATED || uploaded == next) return;
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
                 if (!world.getBlockState(new BlockPos(source.getX() + 6 + dx, source.getY() + dy, -6))
@@ -215,6 +235,26 @@ public final class AuthorizedMonitorPixelProbe {
         }
     }
 
+    public boolean hasOriginalProof() { return proved != null; }
+
+    public String diagnostics(Minecraft client, BlockPos camera) {
+        var session = CameraTransportClient.monitor();
+        int green = 0, red = 0;
+        if (client.level != null) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    var state = client.level.getBlockState(new BlockPos(camera.getX() + 6 + dx, camera.getY() + dy, -6));
+                    if (state.is(FrameKind.ORIGINAL.block)) green++;
+                    if (state.is(FrameKind.UPDATED.block)) red++;
+                }
+            }
+        }
+        return "session=" + session + " gaps=" + gaps + " lime=" + green + "/9 red=" + red + "/9 uploaded=" + uploaded
+                + " proved=" + proved + " grabbed=" + grabbed + " draws=" + renderFrames
+                + " originalFile=" + Files.isRegularFile(screenshot(client, FrameKind.ORIGINAL))
+                + " updatedFile=" + Files.isRegularFile(screenshot(client, FrameKind.UPDATED));
+    }
+
     public boolean released() { return texture == null && source == null && world == null && uploaded == null; }
 
     private void reset(Minecraft client) {
@@ -222,6 +262,8 @@ public final class AuthorizedMonitorPixelProbe {
         texture = null;
         world = null;
         source = null;
+        cameraDevice = null;
+        monitorDevice = null;
         drew = false;
         renderFrames = 0;
         uploaded = null;

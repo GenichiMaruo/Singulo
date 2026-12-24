@@ -72,7 +72,11 @@ public final class ClientCameraControllerProbe {
     }
 
     public void tick(Minecraft client) {
-        if (stage != Stage.LEAVING && ++age > 1200) throw new IllegalStateException("Camera probe timed out at " + stage);
+        if (stage != Stage.LEAVING && ++age > 1200) {
+            String details = stage == Stage.FRAME && monitorPixels != null
+                    ? " sceneChanged=" + monitorSceneChanged + " " + monitorPixels.diagnostics(client, SOURCE) : "";
+            throw new IllegalStateException("Camera probe timed out at " + stage + details);
+        }
         var screen = client.screen instanceof CameraControlScreen controls ? controls : null;
         var data = CameraTransportClient.controller();
         switch (stage) {
@@ -123,6 +127,8 @@ public final class ClientCameraControllerProbe {
                 if (!done() || !inWorld(client) || !client.level.getBlockState(CONTROL).is(CameraControllerRegistration.CONTROLLER)
                         || !client.level.getBlockState(MONITOR).is(CameraControllerRegistration.MONITOR)
                         || client.player.distanceToSqr(Vec3.atCenterOf(CONTROL)) >= 9) return;
+                // Avoid opening the pixel session during initial world time and chunk synchronization.
+                if (monitorPixels != null && client.player.tickCount < 60) return;
                 use(client, CONTROL);
                 advance(Stage.SCREEN);
             }
@@ -166,16 +172,20 @@ public final class ClientCameraControllerProbe {
             }
             case FRAME -> {
                 var monitor = CameraTransportClient.monitor();
-                if (monitor == null || age < 6) return;
-                if (monitor.liveMetadata() == null) {
-                    if (age % 6 == 0) CameraTransportClient.refreshMonitor();
-                    return;
+                if (monitorSceneChanged && !monitorPixels.hasOriginalProof()) {
+                    throw new IllegalStateException("Lost original monitor proof after scene change: "
+                            + monitorPixels.diagnostics(client, SOURCE));
                 }
+                if (monitor == null || age < 6) return;
+                // Keep the same six-tick cadence for both scenes, within the ten-tick frame lifetime.
+                if (age % 6 == 0 && (monitor.liveMetadata() == null || monitorPixels != null)) {
+                    CameraTransportClient.refreshMonitor();
+                }
+                if (monitor.liveMetadata() == null) return;
                 require(monitor.position().equals(MONITOR) && monitor.liveMetadata().source().equals(SOURCE)
                         && monitor.liveMetadata().yaw() == 45,
                         "Authorized production monitor did not return real metadata from the saved source");
                 if (monitorPixels != null) {
-                    if (age % 12 == 0) CameraTransportClient.refreshMonitor();
                     if (!monitorSceneChanged) {
                         if (!monitorPixels.prove(client, false)) return;
                         onServer(client, world -> {
@@ -189,6 +199,7 @@ public final class ClientCameraControllerProbe {
                         return;
                     }
                     if (!done() || !monitorPixels.prove(client, true)) return;
+                    LOG.info("Authorized monitor proofs complete: {}", monitorPixels.diagnostics(client, SOURCE));
                 }
                 CameraTransportClient.closeMonitor();
                 advance(Stage.REOPEN);
