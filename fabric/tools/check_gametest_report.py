@@ -89,6 +89,7 @@ expected = {
     "shieldtowerpowerprotectsexactareauntilexpiryorcrownbreak",
     "originalincubatorgrowspureadjustedcatalystandreturnsspentshell",
     "originalentanglementarchivewireandnitrogenproducepair",
+    "ordinarydryrecipesuseoriginalcostswithoutnitrogen",
     "originallasercoolerresumesatomicdualfluidbose", "normallasercoolerrepairsandreusesoriginaltrap",
     "originaldeepstonethroughgasliquidandlaser",
     "fillsoriginalcartridgewithoutconsumingblockedinputs",
