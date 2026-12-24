@@ -44,7 +44,11 @@ public final class ObservationWorldgenProbe implements ModInitializer {
     @Override
     public void onInitialize() {
         check(PHASE.equals("seed") || PHASE.equals("reopen"), "Explicit observation phase required");
-        ServerLifecycleEvents.SERVER_STARTED.register(ObservationWorldgenProbe::inspect);
+        if ("orbital-probe".equals(System.getProperty("singulo.fabric.siteProbe"))) {
+            ServerLifecycleEvents.SERVER_STARTED.register(server -> OrbitalWorldgenProbe.inspect(server, PHASE));
+        } else {
+            ServerLifecycleEvents.SERVER_STARTED.register(ObservationWorldgenProbe::inspect);
+        }
     }
 
     private static void inspect(MinecraftServer server) {

@@ -81,6 +81,55 @@ write("ruin/GradedStructure.java", upstream("ruin/GradedStructure.java")
                "import io.github.genichimaruo.singulo.fabric.RuinBuilding;")
       .replace("SinguloWorldgen.GRADED.get()", "RuinBuilding.GRADED"))
 
+# Keep the original random draws, terrain checks, bounding box, piece NBT and cache assignment.
+for name in ("ruin/OrbitalDropPodStructure.java", "ruin/OrbitalDropPodPiece.java"):
+    text = (upstream(name)
+            .replace("import io.github.genichimaruo.singulo.registry.SinguloBlocks;\n", "")
+            .replace("io.github.genichimaruo.singulo.registry.SinguloWorldgen",
+                     "io.github.genichimaruo.singulo.fabric.OrbitalRuins")
+            .replace("SinguloWorldgen.ORBITAL_DROP_POD_PIECE.get()", "OrbitalRuins.PIECE")
+            .replace("SinguloWorldgen.ORBITAL_DROP_POD.get()", "OrbitalRuins.TYPE")
+            .replace("SinguloBlocks.RUIN_GLASS.get()", 'OrbitalRuins.block("broken_ruin_glass")'))
+    text = re.sub(r"SinguloBlocks\.([A-Z_]+)\.get\(\)",
+                  lambda m: f'OrbitalRuins.block("{m[1].lower()}")', text)
+    write(name, text)
+
+# The loot table writes real program source. Preserve the component limit, parser,
+# title, line count and errors. The client editor and station execution are separate ports.
+for unit in ("Builtins", "Code", "Compiler", "Lexer", "Library", "Program", "ProgramCardItem",
+             "ProgramError", "ProgramMemoryPool", "Values", "Vm"):
+    name = f"android/program/{unit}.java"
+    text = upstream(name).replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable")
+    if unit == "ProgramCardItem":
+        start = text.index("    @Override\n    public InteractionResultHolder")
+        end = text.index("    @Override\n    public void appendHoverText", start)
+        text = (text[:start] + text[end:]).replace(
+            "io.github.genichimaruo.singulo.registry.SinguloComponents",
+            "io.github.genichimaruo.singulo.fabric.OrbitalRuins").replace("SinguloComponents.PROGRAM.get()", "OrbitalRuins.PROGRAM")
+    write(name, text)
+
+# Vanilla keeps ShapedRecipe.pattern package-private. Keep the original recipe for
+# codec round-trips and expose the same grid to its Fabric subclass via public getters.
+write("recipe/ProgramCardCopyRecipe.java", upstream("recipe/ProgramCardCopyRecipe.java")
+      .replace("io.github.genichimaruo.singulo.registry.SinguloRecipes",
+               "io.github.genichimaruo.singulo.fabric.OrbitalRuins")
+      .replace("SinguloRecipes.PROGRAM_CARD_COPY.get()", "OrbitalRuins.CARD_COPY")
+      .replace("    private ProgramCardCopyRecipe(", "    private final ShapedRecipe original;\n\n    private ProgramCardCopyRecipe(")
+      .replace("recipe.pattern", "new net.minecraft.world.item.crafting.ShapedRecipePattern("
+               "recipe.getWidth(), recipe.getHeight(), recipe.getIngredients(), java.util.Optional.empty())")
+      .replace("recipe.showNotification());", "recipe.showNotification());\n        original = recipe;")
+      .replace("ProgramCardCopyRecipe::new, r -> r)", "ProgramCardCopyRecipe::new, r -> r.original)"))
+
+write("monitor/StatusLampBlock.java", upstream("monitor/StatusLampBlock.java")
+      .replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable")
+      .replace("import io.github.genichimaruo.singulo.monitor.StatusProbe.Status;",
+               "import io.github.genichimaruo.singulo.fabric.StatusProbe;\n"
+               "import io.github.genichimaruo.singulo.fabric.StatusProbe.Status;\n"
+               "import io.github.genichimaruo.singulo.fabric.ShieldTower;")
+      .replace("Status.of(StatusProbe.read(level, target(pos, state)))", "StatusProbe.read(level, target(pos, state))")
+      .replace("!HoloSignBlock.allowed(server, pos, sp)",
+               "sp.isSpectator() || !sp.isAlive() || !server.mayInteract(sp, pos) || ShieldTower.locked(server, pos, sp)"))
+
 # Original cache gameplay. Only the loader hooks and unsupported balancing
 # overrides differ. Guarded sites are not staged until their guards and loot exist.
 for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item/SinguloItem.java"):

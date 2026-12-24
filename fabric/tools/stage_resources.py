@@ -3,11 +3,14 @@ import json
 import sys
 from pathlib import Path
 from android_part_data import ANDROID_ENCHANTMENT_TAGS, ANDROID_PART_LABELS, ANDROID_PARTS
+from ruin_building_data import ORBITAL_ATTACK_ERROR
 from ruin_building_data import RUIN_BLUEPRINTS, RUIN_BLOCKS, RUIN_RECIPES, FACILITY_BLOCKS, FACILITY_RECIPES, LAB_LOG_KEYS
 
 source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
-items = ("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
+orbital_items = ("program_card", "particle_focus_lens", "gravity_well_core", "regenerative_plating",
+                 "jamming_signal_core", "tactical_composite")
+items = (*orbital_items, "thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
          "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", "void_dust", "pressure_crystal", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
@@ -24,6 +27,7 @@ opaque_pair_items = ("black_reinforced_panel", *opaque_pair_slabs)
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
 blocks = ("gravity_lift", *gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+blocks += ("status_lamp",)
 assets = Path("assets/singulo")
 data = Path("data/singulo")
 
@@ -92,10 +96,13 @@ for name in blocks:
             if "cover" in part.get("when", {}):
                 part["when"]["cover"] = "frame"
     model_refs(state)
-    if name in (*white_panels, *opaque_pair_items, *FACILITY_BLOCKS, *gravity_blocks, "gravity_lift"):
+    if name in (*white_panels, *opaque_pair_items, *FACILITY_BLOCKS, *gravity_blocks, "gravity_lift", "status_lamp"):
         copy(path)
     else:
         write(path, state)
+
+for animation in ("idle", "warn"):
+    copy(assets / "textures/block" / f"status_lamp_{animation}.png.mcmeta")
 
 # The itemless mixed slab keeps only the genuine white and black states.
 # Collapsar and translucent variants wait for their own material implementations.
@@ -168,6 +175,8 @@ camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").rea
 soundproof_resources = json.loads(Path(__file__).with_name("soundproof_resources.json").read_text(encoding="utf-8"))
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
+    orbital_keys = {key for key in read(filename) if key.startswith(("tooltip.singulo.program_card.",
+                    "program.singulo.error", "gui.singulo.status_lamp.", "message.singulo.status_lamp."))}
     lift_keys = {key for key in read(filename) if key.startswith("gui.singulo.gravity_lift.")}
     names = lift_keys | {"gui.singulo.status.off"} | {f"item.singulo.{item}" for item in items} | {f"block.singulo.{name}" for name in (*blocks, *isolated_quantum_machines)} | {f"item.singulo.{item}" for item in isolated_quantum_items} | { "itemGroup.singulo", "item.singulo.blueprint.hint", "gui.singulo.energy", "gui.singulo.energy_rate",
         "tooltip.singulo.overclock_rates", "tooltip.singulo.uses", "tooltip.singulo.repairs", "gui.singulo.shift_detail", "gui.singulo.status.running", "gui.singulo.status.idle", "tooltip.singulo.cable_rate",
@@ -190,13 +199,16 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
+    names.update(orbital_keys - {"program.singulo.error.cannot_attack"})
+    names.update(f"desc.singulo.{name}" for name in (*orbital_items, "status_lamp"))
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
                  {"block.singulo.echo_projector", "block.singulo.guardian_core", "gui.singulo.boss.party",
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
                   "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "desc.singulo.void_collector", "subtitles.singulo.void_collector.collect", "desc.singulo.deep_sea_collector", "subtitles.singulo.deep_sea_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.phase_sync_plate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
-    write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
+    write(filename, {"program.singulo.error.cannot_attack": ORBITAL_ATTACK_ERROR[locale],
+                     "block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.", "message.singulo.deep_sea_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
                                                 "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container.", "lab.singulo.reactor."))}})
@@ -273,7 +285,7 @@ for filename in sorted(RUIN_RECIPES | FACILITY_RECIPES):
 copy(Path("data/c/tags/item/plates/steel.json"))
 
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
-ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
+ruin_ids = {f"singulo:{name}" for name in ("status_lamp", *RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
     ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
@@ -292,6 +304,7 @@ write(slab_item_tag, {"replace": False, "values": [name for name in read(slab_it
 for name in (*blocks, "fulgurite_block"):
     copy(data / "loot_table/blocks" / f"{name}.json")
 copy(data / "loot_table/ruins/observation_post.json")
+copy(data / "loot_table/ruins/orbital_drop_pod.json")
 copy(data / "loot_table/sealed/tier_1.json")
 copy(assets / "textures/misc/white.png")
 for texture in ("lab_machine_side", "lab_machine_top"):
@@ -388,6 +401,7 @@ for name in ("magnetic_key", "sealed_container_1", "deep_sea_collector"):
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")
     copy(data / folder / "observation_post.json")
+    copy(data / folder / "orbital_drop_pod.json")
 copy(data / "worldgen/template_pool/ruins/observation_post.json")
 copy(data / "structure/ruins/observation_post.nbt")
 path = data / "thermal/default.json"

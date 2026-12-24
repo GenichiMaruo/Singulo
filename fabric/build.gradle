@@ -74,6 +74,7 @@ tasks.register('stageSharedJava', Exec) {
             script.asFile, upstreamJava.asFile, sharedJava.get().asFile
 }
 
+def siteProbe = providers.gradleProperty('orbitalProbe').isPresent() ? 'orbital-probe' : 'observation-probe'
 def observationPhase = providers.gradleProperty('observationPhase').getOrElse('seed')
 if (!(observationPhase in ['seed', 'reopen'])) {
     throw new GradleException('observationPhase must be seed or reopen')
@@ -125,7 +126,8 @@ loom {
         observationProbe {
             inherit server
             source sourceSets.observationProbe
-            runDir 'run-observation-probe'
+            runDir "run-${siteProbe}"
+            vmArg "-Dsingulo.fabric.siteProbe=${siteProbe}"
             vmArg "-Dsingulo.fabric.observationPhase=${observationPhase}"
         }
         clientProbe {
@@ -170,18 +172,18 @@ loom {
 }
 tasks.named('runObservationProbe') {
     doFirst {
-        def profile = layout.projectDirectory.dir('run-observation-probe')
+        def profile = layout.projectDirectory.dir("run-${siteProbe}")
         def serverConfig = new Properties()
         profile.file('server.properties').asFile.withInputStream { serverConfig.load(it) }
-        if (serverConfig.getProperty('level-name') != 'observation-probe' ||
+        if (serverConfig.getProperty('level-name') != siteProbe ||
                 serverConfig.getProperty('server-ip') != '127.0.0.1' ||
                 serverConfig.getProperty('generate-structures') != 'true' ||
                 serverConfig.getProperty('level-type') != 'minecraft:normal' ||
                 !serverConfig.getProperty('level-seed')) {
             throw new GradleException('Use the loopback-only disposable normal world described in PARITY.md')
         }
-        def world = profile.dir('observation-probe')
-        def marker = world.file('singulo-observation-probe.txt').asFile
+        def world = profile.dir(siteProbe)
+        def marker = world.file("singulo-${siteProbe}.txt").asFile
         if ((observationPhase == 'seed' && world.asFile.exists()) ||
                 (observationPhase == 'reopen' && !marker.isFile())) {
             throw new GradleException('Observation probe must seed a new world or reopen its proven world')

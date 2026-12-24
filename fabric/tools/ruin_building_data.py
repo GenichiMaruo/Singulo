@@ -11,6 +11,8 @@ RUIN_BLOCKS = (
     "broken_ruin_glass", "intact_ruin_glass", "reinforced_ruin_glass",
 )
 RUIN_RECIPES = {
+    "data/singulo/recipe/crafting/status_lamp.json",
+    "data/singulo/recipe/crafting/program_card_copy.json",
     *(f"data/singulo/recipe/crafting/{name}.json" for name in RUIN_BLOCKS),
     *(f"data/singulo/recipe/stonecutting/{name}.json" for name in RUIN_SHAPES),
 }
@@ -26,3 +28,12 @@ FACILITY_BLOCKS = (
 LAB_LOG_KEYS = tuple(f"lab.singulo.log.{index}{suffix}" for index in range(16) for suffix in ("", ".title"))
 FACILITY_RECIPES = {f"data/singulo/recipe/crafting/{name}.json"
                     for name in ("facility_light", "emergency_light")}
+
+# The local generated snapshot predates the v0.30.1 player-owned Android wording.
+ORBITAL_ATTACK_ERROR = {
+    "en_us": "Cannot fight %s (player-owned androids, tamed pets and bosses)",
+    "ja_jp": "%s とは戦えない（プレイヤーのアンドロイド・飼われた動物・ボス）",
+    "ko_kr": "%s와는 싸울 수 없습니다(플레이어의 안드로이드, 길들인 동물, 보스)",
+    "zh_cn": "不能与 %s 战斗（玩家的仿生人、驯服的动物、首领）",
+    "zh_tw": "不能與 %s 戰鬥（玩家的仿生人、馴服的動物、首領）"
+}

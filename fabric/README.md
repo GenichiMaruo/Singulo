@@ -45,8 +45,8 @@ world.** The NeoForge project at the repository root is unchanged.
 - The Archive Terminal restores one degraded control unit using a basic
   circuit, a ceramic substrate, two copper ingots, and 16,000 FE over 400
   ticks. It preserves previous repairs; restored units initially have up to
-  16 uses. Use a creative fixture to try this recipe until ruins are ported.
-  Other archive recipes and the machines that spend these uses are pending.
+  16 uses. Observation Post caches supply degraded units. The terminal also
+  decodes one crystal memory into one record for 18,000 FE over 300 ticks.
 - The Peltier cooler freezes one bucket of water into one ice block in 200
   ticks at 60 FE/t. Fill the eight-bucket tank by right-clicking with a water
   bucket or via the Fabric fluid input port. Water is used only when ice
@@ -78,9 +78,13 @@ world.** The NeoForge project at the repository root is unchanged.
   Custom bucket pickup, pipe animations and opaque/glass inlays are pending.
 - Ruin building materials include panels, stairs, slabs, walls, pillars,
   colored lamps and joined translucent glass. Original crafting and
-  stonecutting recipes are available. Crafting returns the blueprint unchanged;
-  use creative fixtures until ruin loot is ported.
-- Boost fields, androids, naturally generated ruins, custom rendering effects,
+  stonecutting recipes are available. Crafting returns the blueprint unchanged.
+  Observation Post caches can supply panel and lighting blueprints.
+- New Overworld chunks can contain an Observation Post or one of two
+  orbital crash sites. The crash cache supplies crystal memory. Program
+  cards retain their source and can be copied onto blank cards. Editing
+  and station execution are pending.
+- Boost fields, androids, custom rendering effects,
   Rust acceleration, Arsenal and Applied are not part of this test build.
   The generation coefficient follows the default pending the config port.
 

@@ -19,7 +19,7 @@ and disposable worlds; a successful build is not evidence of feature parity.
 | Energy storage and transport | SMES cell/module, shared directional transfer budget and item charge. All four cable tiers at upstream defaults, segmented routing, branch priority, loss, transactional rollback, and attachable frames. | Opaque/glass inlays, live light/audio visuals, balance config, advanced recipes and wrench modes remain. Thermoelectric and cable output serve ordinary consumers before the fluid pump. Revalidate manual client rendering and live unloading/reloading outside the saved boundary probe. Save the charged component on upgrade. |
 | Fluids and item logistics | Peltier water tank plus all four pipe tiers. Pipes share their original five-tick rate across branches; no fluid is stored in a pipe. Verified transfer rollback, full/wrong-fluid receivers, reconnect, empty frames and cross-chunk reload. Copper pipe and pump recipes are available. Powered pumps deliver from Fabric tanks or whole vanilla water/lava sources and vanilla waterlogged blocks at the original default tariff (or a per-world balance override); FE is only charged for successful transfers. Pull-only machines can take fluid from an open outlet when an adjacent energy source can pay, sharing push accounting in the same tick. The original six-face menu exposes active status and flow/power rates and toggles server-authoritative outlet valves. [The graphical development client](https://github.com/GenichiMaruo/Singulo/actions/runs/49463067349) verified working valve controls, live rates, and persistence on reopening. Waterlogged pickup keeps the dry block and its orientation. | Custom bucket pickup, inlays, general tanks, filtered ports and live in-pipe fluid rendering. Verify custom visuals in a client. |
 | Machine tiers, research and balance | Stage-1 kiln and compressor, 7 and 28 original dry recipes respectively, both original stage-one mass recipes, electrolyzer, oxygen steelmaking and the hydrogen fuel cell, plus Peltier cooling (1 bucket → 1 ice; 200 ticks at 60 FE/t). Default ports, shared machine screen adapted to the original slot counts, paused progress and saved-world resume. | Original electrolyzer side controls and graphical verification, later compressor tiers, higher compression, metal mass, mass-bonus configuration, and helium modes, later machines, diagnostics, guides, full menus, sound, upgrades and config. Run progression from a new survival world. |
-| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally. Original Observation Post worldgen is now packaged in the normal experimental profile; generation, cache interaction and restart passed in hosted run 50629226135. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
+| Ruins, lab, raids and bosses | Ruin masonry, glass, lighting, reusable blueprints, terrain grading, and manually placed observation-site blocks including the working Guard Dock. The meteor crater generates naturally. Original Observation Post worldgen is now packaged in the normal experimental profile; generation, cache interaction and restart passed in hosted run 50629226135. Both orbital crash variants use the normal generator and original cache loot. | Generate structures in clean worlds, loot/progression and bosses, single-player and dedicated server. Keep hidden content details out of public notes. |
 | Androids, commands and charging | Selected printing, charging, movement, home and weapon behavior covered by development tests. | Obtain and configure each existing unit, navigate under claimed behavior, charge and persist; state synchronized across multiplayer. |
 | Blueprint, construction and Genesis Engine | Scanner and blueprint data, plus selected real-android construction jobs including save/resume and fluid placement, verified in test worlds. | Scan, preview, materials, start, pause, save/rejoin/resume, cancel, repair, demolition, terrain and liquid handling; test with the existing small and 32×32 examples. |
 | Endgame: astrophysics, multiblocks and dimensions | Selected machine chains and paid Penrose ignition/Hawking output work in test worlds with supplied prerequisites. | Reactor, multiblock sizes and rebuilds, cosmic machinery, time fields, wormhole transitions without dropped payloads, and new/existing Fabric worlds. |
@@ -557,6 +557,40 @@ byte for byte and excludes probe code. Hosted run 50629226135 passed generation,
 reopen. The archive and cooling chain still use staged inputs. The integrated
 client check for printing at the untouched natural station is separate; it
 is not evidence until its explicit natural-ruin marker passes.
+
+### Natural orbital crash sites and the Archive Terminal
+
+The normal Fabric profile uses the structure and piece from NeoForge v0.30.1
+(`802e98372d5d1bac52e46d830bfd2a7f5ffb0fbc`). Both variants share
+`singulo:orbital_drop_pod`, the original biome tag, dry-ground and slope
+checks, 24/10 spread, salt 19370619, piece coordinates and seed. The original
+loot table supplies a written sample, crystal memory, prototype parts and
+supplies. Its sample preserves the bounded `singulo:program` component and
+the original copy recipe leaves the written card in place. Blank cards can
+roll as supplies. Crafting them still needs the Procedure Card port. The
+editor, program execution at stations, prototype consumers and full machine
+reporting remain pending. The status lamp reads Fabric processing machines
+and keeps the original status, light, comparator and manual states.
+
+For a dedicated server test, use the Observation Post settings above with a
+fresh `fabric/run-orbital-probe` directory and `level-name=orbital-probe`.
+Run `bash gradlew runObservationProbe -PorbitalProbe` from `fabric`, then repeat
+with `-PobservationPhase=reopen` after a clean shutdown. Require the matching
+`SINGULO_ORBITAL_WORLDGEN_OK` marker for each phase. The probe uses vanilla
+structure lookup, the generated piece and its central cache. A synthetic
+Survival player teleports to the opening, uses the block, records discovery
+and takes one crystal via menu clicks. A supplied terminal and 300 payments
+of 60 FE process that crystal into one decoded record. The copy check uses
+a separate blank stack in a read-only crafting preview. Restart compares the
+saved cache contents and card program, piece location, variant and terminal
+output. Travel, a real client, power generation and terminal crafting are
+outside this test. Both phases passed on fresh normal worlds with seeds
+`284092` (satellite) and `262` (pod). These runs used a local Loom 1.9.2
+build with Unix domain socket support marked unavailable on the cloud host.
+
+The guarded Research route still requires all five actual neighboring
+sets, starting with Sunken Reactor and its unfinished encounters and rewards.
+No guarded worldgen or alternate quantum fragment source is enabled here.
 
 ### Construction blueprint data foundation (0.29.0 format)
 The upstream 0.29.0 `RecordedStructure` supports 32×32×32
