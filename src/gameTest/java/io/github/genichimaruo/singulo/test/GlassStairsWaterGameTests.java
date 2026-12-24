@@ -6,9 +6,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -89,6 +92,36 @@ public final class GlassStairsWaterGameTests {
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, state.setValue(net.minecraft.world.level.block.WallBlock.WATERLOGGED, true));
         h.assertTrue(h.getLevel().getFluidState(h.absolutePos(at)).is(Fluids.WATER), "Waterlogged glass wall holds no water");
+        h.succeed();
+    }
+
+    /** 板ガラスの下の十字塀は高さが混ざっても、中央で高い腕が途切れない。 */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void glassWallCrossFollowsTallPairUnderPanes(GameTestHelper h) {
+        var wall = SinguloBlocks.VARIANTS.get("white_glass_panel_wall").get();
+        var center = new BlockPos(3, 1, 3);
+        h.setBlock(center, wall);
+        for (Direction d : Direction.Plane.HORIZONTAL) h.setBlock(center.relative(d), wall);
+        h.assertTrue(GlassJoin.Wall.crossAxis(h.getBlockState(center)) == Direction.Axis.Z, "Low cross should keep its default span");
+
+        // 上に東西の板ガラスを並べ、北にも1枚足す。高さと柱は通常の隣接更新だけで決める。
+        BlockPos above = center.above();
+        h.setBlock(above, Blocks.GLASS_PANE);
+        h.setBlock(above.east(), Blocks.GLASS_PANE);
+        h.setBlock(above.west(), Blocks.GLASS_PANE);
+        BlockState cross = h.getBlockState(center);
+        h.assertTrue(!cross.getValue(WallBlock.UP) && cross.getValue(WallBlock.NORTH_WALL) == WallSide.LOW
+                && cross.getValue(WallBlock.SOUTH_WALL) == WallSide.LOW && cross.getValue(WallBlock.EAST_WALL) == WallSide.TALL
+                && cross.getValue(WallBlock.WEST_WALL) == WallSide.TALL, "Expected tall east-west pair under panes: " + cross);
+        h.assertTrue(GlassJoin.grid(cross).filledAt(0.5, 0.95, 0.5) && GlassJoin.Wall.crossAxis(cross) == Direction.Axis.X,
+                "The tall east-west span must fill the middle of the cross");
+        h.setBlock(above.north(), Blocks.GLASS_PANE);
+        cross = h.getBlockState(center);
+        h.assertTrue(cross.getValue(WallBlock.NORTH_WALL) == WallSide.TALL && cross.getValue(WallBlock.SOUTH_WALL) == WallSide.LOW
+                && GlassJoin.Wall.crossAxis(cross) == Direction.Axis.X, "An extra tall branch should not interrupt the span");
+        h.setBlock(above.south(), Blocks.GLASS_PANE);
+        h.setBlock(above.east(), Blocks.AIR);
+        h.assertTrue(GlassJoin.Wall.crossAxis(h.getBlockState(center)) == Direction.Axis.Z, "Tall north-south span should stay continuous");
         h.succeed();
     }
 

@@ -36,7 +36,7 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  * ガラスの塀の腕（0.24.0。{@link GlassJoin.Wall}）。状態の模型（tools/building_variants.py の glass_wall_models）は柱だけで、
  * 腕はここで、向きごとに北向きの単独の模型を回して足す。腕の先がほかの種類の塀・ブロックなら、端に枠を描く模型（_cap）を選ぶ。
  * 端の枠を状態に持たせると、塀1種類の状態が 16 倍（5,184）になるので、描くときに隣を見て決める。
- * 柱のない十字は、南北の腕をまっすぐ通し（_xspan）、東西の腕を南北の腕の脇で止める（_xbranch）。まっすぐな腕を2本重ねると、
+ * 柱のない十字は、高い対の腕をまっすぐ通し（_xspan）、もう一方をその脇で止める（_xbranch）。まっすぐな腕を2本重ねると、
  * 真ん中で面が重なってちらつくため。
  */
 final class GlassWallModel extends BakedModelWrapper<BakedModel> {
@@ -252,34 +252,50 @@ final class GlassWallModel extends BakedModelWrapper<BakedModel> {
                                   @Nullable RenderType renderType) {
         List<BakedQuad> out = new ArrayList<>(base);
         boolean post = state.getValue(WallBlock.UP);
-        boolean cross = !post;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            cross &= GlassJoin.Wall.side(state, d) != WallSide.NONE;
-        }
+        Direction.Axis cross = GlassJoin.Wall.crossAxis(state);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             WallSide arm = GlassJoin.Wall.side(state, d);
             if (arm == WallSide.NONE) continue;
             String name;
-            if (cross) {
-                // 十字: 南北は通し、東西は南北の腕の脇で止める（名前の高さは、自分・交わる腕）
-                boolean through = d.getAxis() == Direction.Axis.Z;
-                WallSide other = GlassJoin.Wall.side(state, d.getClockWise());
-                name = (through ? "xspan_" : "xbranch_") + height(arm) + "_" + height(other);
+            String leftName = null;
+            if (cross != null) {
+                String prefix = (d.getAxis() == cross ? "xspan_" : "xbranch_") + height(arm) + "_";
+                WallSide right = GlassJoin.Wall.side(state, d.getClockWise());
+                WallSide left = GlassJoin.Wall.side(state, d.getCounterClockWise());
+                name = prefix + height(right);
+                if (left != right) leftName = prefix + height(left);
             } else {
                 name = (post ? "arm" : "span") + (arm == WallSide.TALL ? "_tall" : "");
             }
-            BakedModel model = parts.get(name + ((caps >> d.get2DDataValue() & 1) != 0 ? "_cap" : ""));
+            String cap = (caps >> d.get2DDataValue() & 1) != 0 ? "_cap" : "";
             int turns = turns(d);
             Transformation rotation = BlockModelRotation.by(0, turns * 90).getRotation().blockCenterToCorner();
             // 回した後に side の面になるのは、回す前の面（北向きの模型の中の向き）
             Direction from = side == null ? null : unturn(side, turns);
-            for (BakedQuad quad : model.getQuads(null, from, rand, ModelData.EMPTY, renderType)) {
+            List<BakedQuad> armQuads = parts.get(name + cap).getQuads(null, from, rand, ModelData.EMPTY, renderType);
+            if (leftName != null) {
+                // T字に板ガラスが載ると左右の腕の高さが異なる。中央で分割済みの面を左右別々に選ぶ。
+                List<BakedQuad> halves = new ArrayList<>();
+                for (var q : armQuads) if (!leftHalf(q)) halves.add(q);
+                for (var q : parts.get(leftName + cap).getQuads(null, from, rand, ModelData.EMPTY, renderType)) {
+                    if (leftHalf(q)) halves.add(q);
+                }
+                armQuads = halves;
+            }
+            for (BakedQuad quad : armQuads) {
                 BakedQuad turned = QuadTransformers.applying(rotation).process(quad);
                 out.add(new BakedQuad(turned.getVertices(), turned.getTintIndex(), turn(quad.getDirection(), turns), turned.getSprite(),
                         turned.isShade(), turned.hasAmbientOcclusion()));
             }
         }
         return List.copyOf(out);
+    }
+
+    /** 北向きの腕は x = 8/16 で左右に分かれる（tools/building_variants.py の WALL_GRID）。 */
+    private static boolean leftHalf(BakedQuad quad) {
+        float centerX = 0;
+        for (int i = 0; i < 4; i++) centerX += get(quad.getVertices(), i, IQuadTransformer.POSITION) / 4;
+        return centerX < 0.5F;
     }
 
     private static String height(WallSide side) {
