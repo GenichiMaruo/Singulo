@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.item.ItemStack;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
 import io.github.genichimaruo.singulo.android.work.StorageAccess;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import io.github.genichimaruo.singulo.ruin.RuinGuards;
@@ -403,6 +404,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 割り当てられた作業の、作業指令台と注文（なければ null と -1）。 */
     @Nullable
     private BlockPos workConsole;
+    @Nullable private UUID workConsoleIdentity;
     private int workOrder = -1;
     @Nullable private UUID escrowRequest;
     @Nullable private UUID escrowOwner;
@@ -456,7 +458,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (entry.state==io.github.genichimaruo.singulo.android.work.AndroidEscrowData.State.RUNNING)
             data.markTerminal(entry,io.github.genichimaruo.singulo.api.android.AndroidOrders.State.CANCELLED,entry.delivered);
-        if (LoadedChunks.blockEntity(custodyLevel, entry.console) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
+        if (LoadedChunks.blockEntity(custodyLevel, entry.console) instanceof WorkConsoleBlockEntity c) {
             c.cancelEscrow(entry);
         }
         for (int slot:workSlots()) {
@@ -1506,9 +1508,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 作業指令台の注文を割り当てる（作業中は戦わず、持ち物を取り出せない）。 */
     public void assignWork(BlockPos console, int order) {
+        assignWork(console, order, null);
+    }
+
+    public void assignWork(BlockPos console, int order, @Nullable UUID identity) {
         if (constructionStation() != null || miningStation() != null) return;
         if (escrowRequest != null && (!console.equals(workConsole) || order != workOrder)) return;
         this.workConsole = console.immutable();
+        this.workConsoleIdentity = identity;
         this.workOrder = order;
         this.workJob = null;
         workGoal.loadWork(new CompoundTag());
@@ -1526,6 +1533,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 死亡後の転送・再印刷でも、持ち主の物と作業用の物を区別して復元する。 */
     public CompoundTag saveWorkState() {
         CompoundTag t = workGoal.saveWork();
+        if (workConsoleIdentity != null) t.putUUID("work_console_identity", workConsoleIdentity);
         t.putInt("personal", personal);
         if (usesPersonalTanks()) {
             var balances = new net.minecraft.nbt.ListTag();
@@ -1573,6 +1581,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     public void restoreWorkState(CompoundTag t) {
+        workConsoleIdentity = t.hasUUID("work_console_identity") ? t.getUUID("work_console_identity") : null;
         if (t.hasUUID("escrow_request")) escrowRequest=t.getUUID("escrow_request");
         if (t.hasUUID("escrow_owner")) escrowOwner=t.getUUID("escrow_owner");
         if (t.contains("escrow_dimension")) escrowDimension=t.getString("escrow_dimension");
@@ -1592,6 +1601,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (escrowRequest != null && !recoverEscrowCargo()) return;
         workGoal.loadWork(new CompoundTag());
         this.workConsole = null;
+        this.workConsoleIdentity = null;
         this.workOrder = -1;
         this.workJob = null;
         this.personal = 0;
@@ -1606,6 +1616,12 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Nullable
     public BlockPos workConsole() {
         return workConsole;
+    }
+
+    /** 再印刷で担当者のUUIDが変わっても、元の指令台だけで続きを引き受ける。旧記録は従来どおり位置で判定する。 */
+    public boolean worksFor(WorkConsoleBlockEntity console) {
+        return console.getLevel() == level() && !console.isRemoved() && console.getBlockPos().equals(workConsole)
+                && (workConsoleIdentity == null || console.escrowConsoleIdentity().equals(workConsoleIdentity));
     }
 
     public int workOrder() {
@@ -1847,7 +1863,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             return 0;
         }
         if (be instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity
-                || be instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity) {
+                || be instanceof WorkConsoleBlockEntity) {
             return 2;
         }
         // まだ開けていない戦利品の箱（遺構・村など）には入れない
@@ -1992,7 +2008,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             port.storages(server, new java.util.HashSet<>(), out);
             return out;
         }
-        if (box instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity console) {
+        if (box instanceof WorkConsoleBlockEntity console) {
             return console.storages();                    // 指令台の隣とリンクした資材口の倉庫
         }
         var handler = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, null);
@@ -2293,8 +2309,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             java.util.Arrays.fill(chemAmounts, 0L);
         }
         if (station == null && workConsole != null && level.isLoaded(workConsole)
-                && level.getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
-            c.cancel(workOrder, null);           // 消費済みの作業を別の個体に最初からやり直させない
+                && level.getBlockEntity(workConsole) instanceof WorkConsoleBlockEntity c && worksFor(c)) {
+            var order = c.order(workOrder);
+            if (order != null && order.escrowRequest == null && (workConsoleIdentity != null || order.workers.contains(getUUID()))) {
+                c.cancel(workOrder, null); // 消費済みの作業を別の個体に最初からやり直させない
+            }
         }
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             net.minecraft.world.item.ItemStack stack = inventory.removeItemNoUpdate(i);
@@ -3739,7 +3758,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         // 作業中は、作業指令台に毎秒知らせる（充電で作業の手を止めている間も、作業を取り上げられないように）
         if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null
-                && LoadedChunks.blockEntity(level(), workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
+                && LoadedChunks.blockEntity(level(), workConsole) instanceof WorkConsoleBlockEntity c
                 && !c.heartbeat(this, workJob)) {
             workJob = null;
         }

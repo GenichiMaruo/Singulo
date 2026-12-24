@@ -4,6 +4,7 @@ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.work.AndroidEscrowData;
+import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.api.android.AndroidEscrows;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -108,5 +109,69 @@ public final class AndroidOrderRecoveryGameTests {
     @GameTest(template = "empty")
     public static void escrowReturnRequiresTheSameRequest(GameTestHelper h) {
         oldRequest(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void lostWorkerCannotCancelReplacementOrder(GameTestHelper h) {
+        var shop = staffedWorkshop(h, false);
+        var console = shop.console();
+        var assigned = shop.worker();
+        var receipt = AndroidOrders.submit(h.getLevel(), console.getBlockPos(), console.owner(), UUID.randomUUID(),
+                new ItemStack(Items.OAK_PLANKS), 4, List.of(assigned.getUUID()), null);
+        h.assertTrue(receipt.state() == AndroidOrders.State.RUNNING && assigned.workOrder() == receipt.orderId(), "注文の割当失敗");
+        // 同じ場所に置き直した指令台で、前の台と同じ注文番号が発行された場合。
+        var old = previousWorker(h);
+        old.assignWork(console.getBlockPos(), receipt.orderId());
+        old.dropEquipment();
+        h.assertTrue(console.order(receipt.orderId()) != null, "古い担当者の死亡で別の注文を取り消した");
+        assigned.dropEquipment();
+        h.assertTrue(console.order(receipt.orderId()) == null, "本来の担当者を失った注文が残った");
+        h.succeed();
+    }
+
+    private static void transfer(GameTestHelper h, boolean replacement, boolean legacy) {
+        var shop = staffedWorkshop(h, false);
+        var c = shop.console();
+        var original = shop.worker();
+        var receipt = AndroidOrders.submit(h.getLevel(), c.getBlockPos(), c.owner(), UUID.randomUUID(),
+                new ItemStack(Items.OAK_PLANKS), 4, List.of(original.getUUID()), null);
+        var job = c.requestJob(original);
+        h.assertTrue(job.jobId() >= 0 && receipt.orderId() == job.orderId(), "引き継ぎ前に作業を開始できない");
+        var work = original.saveWorkState();
+        if (legacy) work.remove("work_console_identity");
+        var registry = h.getLevel().registryAccess();
+        var state = c.saveWithoutMetadata(registry);
+        // 同じ座標・同じ注文番号・同じ作業番号の指令台を、台の識別子だけで区別できるか。
+        if (replacement) state.putUUID("escrow_console_identity", UUID.randomUUID());
+        c.loadWithComponents(state, registry);
+        var next = previousWorker(h);
+        next.makeGuard(c.owner(), original.home(), RuinAndroid.MODE_GUARD, 30);
+        next.assignWork(c.getBlockPos(), job.orderId());
+        next.restoreWorkState(work);
+        if (replacement) {
+            h.assertFalse(c.heartbeat(next, job), "別の指令台で同じ番号の作業を引き継いだ");
+            h.assertTrue(c.requestJob(next).type() == WorkJob.Type.EXIT
+                    && !c.order(job.orderId()).workers.contains(next.getUUID()), "別の台の注文に参加した");
+        } else {
+            h.assertTrue(c.heartbeat(next, job), "同じ台での再印刷後に作業を引き継げない");
+            c.requestJob(next);
+            h.assertTrue(c.order(job.orderId()).workers.contains(next.getUUID()), "再印刷後の担当者が記録されない");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void reprintedWorkerRejectsUnrelatedConsoleWithSameJobNumber(GameTestHelper h) {
+        transfer(h, true, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void reprintedWorkerKeepsTheOriginalConsoleAfterLoad(GameTestHelper h) {
+        transfer(h, false, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void reprintedWorkerCanResumeLegacyWorkWithoutConsoleId(GameTestHelper h) {
+        transfer(h, false, true);
     }
 }

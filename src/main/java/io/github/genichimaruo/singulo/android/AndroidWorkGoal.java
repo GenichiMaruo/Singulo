@@ -279,7 +279,7 @@ final class AndroidWorkGoal extends Goal {
         if (p == null || !LoadedChunks.at(level, p)) {
             return null;
         }
-        if (level.getBlockEntity(p) instanceof WorkConsoleBlockEntity c) {
+        if (LoadedChunks.blockEntity(level, p) instanceof WorkConsoleBlockEntity c && android.worksFor(c)) {
             if (android.escrowRequest()!=null) {
                 var e=io.github.genichimaruo.singulo.android.work.AndroidEscrowData.get(level).find(android.escrowRequest());
                 if (e==null || !e.consoleIdentity.equals(c.escrowConsoleIdentity())) {
@@ -289,7 +289,7 @@ final class AndroidWorkGoal extends Goal {
             }
             return c;
         }
-        android.clearWork();                  // 作業指令台が壊された
+        android.clearWork();                  // 作業指令台が壊されたか置き直された
         return null;
     }
 

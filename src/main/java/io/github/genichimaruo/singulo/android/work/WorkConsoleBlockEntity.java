@@ -685,7 +685,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      */
     public boolean busy(RuinAndroid a) {
         return a.constructionStation() != null || a.miningStation() != null
-                || a.workConsole() != null && (!worldPosition.equals(a.workConsole()) || a.usesPersonalTanks());
+                || a.workConsole() != null && (!a.worksFor(this) || a.usesPersonalTanks());
     }
 
     // ------------------------------------------------------------------ 注文
@@ -991,9 +991,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         orders.add(order);
         for (RuinAndroid a : chosen) {
             order.workers.add(a.getUUID());
-            if (order(a.workOrder()) == null || !worldPosition.equals(a.workConsole())) {
+            if (order(a.workOrder()) == null || !a.worksFor(this)) {
                 if (a == tankWorker || retainIdleTanks && a.workConsole() == null && !a.tanksEmpty()) a.retainTanksForWork();
-                a.assignWork(worldPosition, order.id);     // 今の注文の作業中なら、それを続けてから（手が空いたら）こちらへ
+                a.assignWork(worldPosition, order.id, escrowConsoleIdentity);     // 今の注文の作業中なら、それを続けてから（手が空いたら）こちらへ
                 if (escrowRequest != null) a.bindEscrow(escrowRequest, player.getUUID());
             }
         }
@@ -1010,7 +1010,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible, java.util.Set<WorkCapacity> requirements) {
         int needed = workersNeeded(order, eligible.stream().mapToInt(RuinAndroid::carryCapacity).max().orElse(1));
         List<RuinAndroid> sorted = new ArrayList<>(eligible);
-        sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && worldPosition.equals(a.workConsole()))
+        sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && a.worksFor(this))
                 .thenComparingDouble(a -> a.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition))));
         List<RuinAndroid> picked = new ArrayList<>(sorted.subList(0, Math.min(needed, sorted.size())));
         // Every step must still have a worker with all of its required skills,
@@ -1360,6 +1360,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * carrying なら、持ち物を持ったまま次を決める（素材を取りに行く作業だけ。最初の受け渡し場所で持ち物を戻してから取る）。
      */
     public WorkJob requestJob(RuinAndroid a, boolean carrying) {
+        if (a.workConsole() != null && !a.worksFor(this)) return WorkJob.simple(WorkJob.Type.EXIT, a.workOrder());
         WorkOrder o = order(a.workOrder());
         if (a.escrowRequest() != null && (escrowReturning(a) || o == null || !a.escrowRequest().equals(o.escrowRequest)))
             return WorkJob.simple(WorkJob.Type.EXIT, a.workOrder());
@@ -1850,7 +1851,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     /** 作業中だと知らせる（毎秒）。作業がもう取り消されていれば false。 */
     public boolean heartbeat(RuinAndroid a, WorkJob job) {
         WorkJob.Lease l = lease(job.jobId());
-        if (l == null || order(job.orderId()) == null) {
+        if (l == null || !a.worksFor(this) || l.job.orderId() != job.orderId() || order(job.orderId()) == null) {
             return false;
         }
         if (!l.worker.equals(a.getUUID())) {
@@ -2066,7 +2067,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         orders.add(order);
         for (RuinAndroid a : chosen) {
             order.workers.add(a.getUUID());
-            if (order(a.workOrder()) == null || !worldPosition.equals(a.workConsole())) a.assignWork(worldPosition, order.id);
+            if (order(a.workOrder()) == null || !a.worksFor(this)) a.assignWork(worldPosition, order.id, escrowConsoleIdentity);
         }
         setChanged();
         message = Component.translatable("gui.singulo.work_console.rebuild.ordered", pending, plan.count(RebuildPlan.SKIPPED));
