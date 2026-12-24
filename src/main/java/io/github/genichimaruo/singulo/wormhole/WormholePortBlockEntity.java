@@ -7,14 +7,12 @@ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,8 +21,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -62,10 +58,11 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
     private WormholeMouthBlockEntity cachedMouth;
     /** 手前の口の上限の数に入っていて、働けるか。 */
     private boolean active;
-    private List<IEnergyStorage> energyTargets = List.of();
-    private List<IItemHandler> itemTargets = List.of();
-    private List<IFluidHandler> fluidTargets = List.of();
-    private Set<IFluidHandler> pipeInputOnly = Set.of();
+    private boolean loaded;
+    private long routeRevision;
+    private PortTargets targets = PortTargets.EMPTY;
+    @Nullable
+    private PortTargets.Neighbors neighbors;
 
     public WormholePortBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.WORMHOLE_PORT.get(), pos, state);
@@ -96,6 +93,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         int c = Math.floorMod(channel, io.github.genichimaruo.singulo.machine.DeviceMenu.Port.MAX_CHANNEL + 1);
         if (c != this.channel) {
             this.channel = c;
+            if (loaded) PortTargets.routesChanged();
             mouthTick = -1;
             setChanged();
         }
@@ -107,6 +105,8 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         if (level != null && !level.isClientSide) {
             LoadedPorts ports = LOADED.computeIfAbsent(level, l -> new LoadedPorts());
             if (ports.all.add(this)) {
+                loaded = true;
+                PortTargets.routesChanged();
                 long chunk = ChunkPos.asLong(worldPosition);
                 ports.byChunk.computeIfAbsent(chunk, key -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
             }
@@ -126,6 +126,16 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
     }
 
     private void unregister() {
+        if (!loaded) return;
+        loaded = false;
+        PortTargets.routesChanged();
+        if (neighbors != null) {
+            neighbors.detach();
+            neighbors = null;
+        }
+        targets = PortTargets.EMPTY;
+        cachedMouth = null;
+        active = false;
         if (level != null && !level.isClientSide) {
             LoadedPorts ports = LOADED.get(level);
             if (ports != null && ports.all.remove(this)) {
@@ -141,62 +151,33 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
 
     /** 点灯に必要なのは手前の口、その中の順位、対の口だけ。 */
     private void refreshMouth() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
+        if (!loaded || isRemoved() || level == null) return;
         long now = level.getGameTime();
-        if (now == mouthTick) {
-            return;
-        }
+        if (now == mouthTick && routeRevision == PortTargets.revision()) return;
         mouthTick = now;
+        routeRevision = PortTargets.revision();
         targetsReady = false;
-        energyTargets = List.of();
-        itemTargets = List.of();
-        fluidTargets = List.of();
-        pipeInputOnly = Set.of();
+        targets = PortTargets.EMPTY;
         cachedMouth = WormholeMouthBlockEntity.near(level, worldPosition);
         active = cachedMouth != null && cachedMouth.portActive(this);
     }
 
-    /** 搬送または接続先の表示で使うときだけ、その tick の向こう側の入れ物を列挙する。 */
+    /** 搬送または接続先の表示で必要になったときだけ、同じ口・同じ番号の一覧を取得する。 */
     private void refreshTargets() {
         refreshMouth();
-        if (level == null || level.isClientSide || targetsReady) return;
+        if (!active || (targetsReady && targets.valid())) return;
         targetsReady = true;
-        WormholeMouthBlockEntity remote = active ? cachedMouth.partner() : null;
-        if (remote == null || !(remote.getLevel() instanceof ServerLevel other)) return;
-        LoadedPorts ports = LOADED.get(other);
-        if (ports == null) return;
-        List<IEnergyStorage> e = new ArrayList<>();
-        List<IItemHandler> it = new ArrayList<>();
-        List<IFluidHandler> f = new ArrayList<>();
-        Set<IFluidHandler> inputOnly = new HashSet<>();
-        for (WormholePortBlockEntity port : remote.rankedPorts()) {
-            if (port == this || port.isRemoved() || port.channel != channel || !remote.portActive(port)) continue;
-            for (Direction dir : Direction.values()) {
-                BlockPos n = port.worldPosition.relative(dir);
-                if (!other.isLoaded(n)) continue;
-                BlockEntity be = other.getBlockEntity(n);
-                if (be instanceof WormholePortBlockEntity || be instanceof WormholeMouthBlockEntity) continue;
-                add(e, other, Capabilities.EnergyStorage.BLOCK, n, dir.getOpposite());
-                add(it, other, Capabilities.ItemHandler.BLOCK, n, dir.getOpposite());
-                IFluidHandler fluid = add(f, other, Capabilities.FluidHandler.BLOCK, n, dir.getOpposite());
-                if (fluid != null && be instanceof PipeInputOnly) inputOnly.add(fluid);
-            }
+        targets = PortTargets.EMPTY;
+        WormholeMouthBlockEntity remote = cachedMouth.partner();
+        if (remote != null && remote.getLevel() instanceof ServerLevel other) {
+            targets = remote.targetsFor(other, channel);
         }
-        energyTargets = e;
-        itemTargets = it;
-        fluidTargets = f;
-        pipeInputOnly = inputOnly;
     }
 
-    @Nullable
-    private static <T> T add(List<T> list, Level level, BlockCapability<T, Direction> cap, BlockPos pos, Direction side) {
-        T t = level.getCapability(cap, pos, side);
-        if (t != null && !list.contains(t)) {
-            list.add(t);
-        }
-        return t;
+    void collectTargets(ServerLevel server, int requested, PortTargets result) {
+        if (!loaded || isRemoved() || channel != requested) return;
+        if (neighbors == null) neighbors = new PortTargets.Neighbors(server, worldPosition);
+        result.collect(server, worldPosition, neighbors);
     }
 
     /** 働いている（上限の数に入っている）ときだけ、手前の口。 */
@@ -208,7 +189,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
 
     public boolean connected() {
         refreshTargets();
-        return active && !(energyTargets.isEmpty() && itemTargets.isEmpty() && fluidTargets.isEmpty());
+        return active && !(targets.energy.isEmpty() && targets.items.isEmpty() && targets.fluids.isEmpty());
     }
 
     /** 働いているか（口に近い順で上限の数に入り、口に対がある）。 */
@@ -247,9 +228,9 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             return switch (i) {
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.STATE -> state();
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.SIZE -> cachedMouth == null ? 0 : cachedMouth.size();
-                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.ENERGY -> energyTargets.size();
-                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.ITEMS -> itemTargets.size();
-                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.FLUIDS -> fluidTargets.size();
+                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.ENERGY -> targets.energy.size();
+                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.ITEMS -> targets.items.size();
+                case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.FLUIDS -> targets.fluids.size();
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.CHANNEL -> channel;
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.RANK -> cachedMouth == null ? 0 : cachedMouth.rankOf(this);
                 case io.github.genichimaruo.singulo.machine.DeviceMenu.Port.LIMIT -> cachedMouth == null ? 0 : cachedMouth.portLimit();
@@ -306,11 +287,12 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             long sent = 0;
             busy = true;
             try {
-                for (IEnergyStorage t : energyTargets) {
-                    if (sent >= budget) {
+                PortTargets route = targets;
+                for (IEnergyStorage t : route.energy) {
+                    if (sent >= budget || !route.valid()) {
                         break;
                     }
-                    if (t.canReceive()) {
+                    if (t.canReceive() && route.valid()) {
                         sent += io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(t, budget - sent, simulate);
                     }
                 }
@@ -340,11 +322,12 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             long got = 0;
             busy = true;
             try {
-                for (IEnergyStorage t : energyTargets) {
-                    if (got >= budget) {
+                PortTargets route = targets;
+                for (IEnergyStorage t : route.energy) {
+                    if (got >= budget || !route.valid()) {
                         break;
                     }
-                    if (t.canExtract()) {
+                    if (t.canExtract() && route.valid()) {
                         long want = budget - got;
                         got += t instanceof io.github.genichimaruo.singulo.energy.LongEnergyStorage big
                                 ? big.extractLong(want, simulate)
@@ -370,7 +353,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         public int getEnergyStored() {
             refreshTargets();
             long sum = 0;
-            for (IEnergyStorage t : energyTargets) {
+            for (IEnergyStorage t : targets.energy) {
                 sum += t.getEnergyStored();
             }
             return (int) Math.min(Integer.MAX_VALUE, sum);
@@ -380,7 +363,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         public int getMaxEnergyStored() {
             refreshTargets();
             long sum = 0;
-            for (IEnergyStorage t : energyTargets) {
+            for (IEnergyStorage t : targets.energy) {
                 sum += t.getMaxEnergyStored();
             }
             return (int) Math.min(Integer.MAX_VALUE, sum);
@@ -388,12 +371,12 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
 
         @Override
         public boolean canExtract() {
-            return mouth() != null && !energyTargets.isEmpty();
+            return mouth() != null && !targets.energy.isEmpty();
         }
 
         @Override
         public boolean canReceive() {
-            return mouth() != null && !energyTargets.isEmpty();
+            return mouth() != null && !targets.energy.isEmpty();
         }
     }
 
@@ -403,12 +386,14 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         /** スロット番号 → (入れ物, その中の番号)。 */
         @Nullable
         private IItemHandler handler(int slot, int[] local) {
-            for (IItemHandler h : itemTargets) {
-                if (slot < h.getSlots()) {
+            if (slot < 0) return null;
+            for (IItemHandler h : targets.items) {
+                int count = h.getSlots();
+                if (slot < count) {
                     local[0] = slot;
                     return h;
                 }
-                slot -= h.getSlots();
+                slot -= count;
             }
             return null;
         }
@@ -419,7 +404,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
                 return 0;
             }
             int n = 0;
-            for (IItemHandler h : itemTargets) {
+            for (IItemHandler h : targets.items) {
                 n += h.getSlots();
             }
             return n;
@@ -514,7 +499,9 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
     @Override
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        channel = tag.getInt("channel");
+        int value = Math.floorMod(tag.getInt("channel"), io.github.genichimaruo.singulo.machine.DeviceMenu.Port.MAX_CHANNEL + 1);
+        if (loaded && channel != value) PortTargets.routesChanged();
+        channel = value;
     }
 
     // ------------------------------------------------------------------ 液体
@@ -529,7 +516,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
         @Override
         public boolean pipeAccepts(FluidStack fluid) {
             refreshTargets();
-            for (IFluidHandler h : fluidTargets) {
+            for (IFluidHandler h : targets.fluids) {
                 if (PipeFluidFilter.accepts(h, fluid)) {
                     return true;
                 }
@@ -539,12 +526,14 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
 
         @Nullable
         private IFluidHandler handler(int tank, int[] local) {
-            for (IFluidHandler h : fluidTargets) {
-                if (tank < h.getTanks()) {
+            if (tank < 0) return null;
+            for (IFluidHandler h : targets.fluids) {
+                int count = h.getTanks();
+                if (tank < count) {
                     local[0] = tank;
                     return h;
                 }
-                tank -= h.getTanks();
+                tank -= count;
             }
             return null;
         }
@@ -555,7 +544,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
                 return 0;
             }
             int n = 0;
-            for (IFluidHandler h : fluidTargets) {
+            for (IFluidHandler h : targets.fluids) {
                 n += h.getTanks();
             }
             return n;
@@ -596,11 +585,12 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             int filled = 0;
             busy = true;
             try {
-                for (IFluidHandler h : fluidTargets) {
-                    if (filled >= budget) {
+                PortTargets route = targets;
+                for (IFluidHandler h : route.fluids) {
+                    if (filled >= budget || !route.valid()) {
                         break;
                     }
-                    if (!fromPipe || PipeFluidFilter.accepts(h, resource)) {
+                    if (!fromPipe || (PipeFluidFilter.accepts(h, resource) && route.valid())) {
                         filled += h.fill(resource.copyWithAmount(budget - filled), action);
                     }
                 }
@@ -625,11 +615,12 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             int drained = 0;
             busy = true;
             try {
-                for (IFluidHandler h : fluidTargets) {
-                    if (drained >= budget) {
+                PortTargets route = targets;
+                for (IFluidHandler h : route.fluids) {
+                    if (drained >= budget || !route.valid()) {
                         break;
                     }
-                    if (!fromPipe || !pipeInputOnly.contains(h)) {
+                    if (!fromPipe || !route.pipeInputOnly.contains(h)) {
                         drained += h.drain(resource.copyWithAmount(budget - drained), action).getAmount();
                     }
                 }
@@ -645,17 +636,22 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
+            if (busy || maxDrain <= 0) return FluidStack.EMPTY;
             refreshTargets();
-            for (IFluidHandler h : fluidTargets) {
-                if (fromPipe && pipeInputOnly.contains(h)) {
-                    continue;
+            PortTargets route = targets;
+            FluidStack peek = FluidStack.EMPTY;
+            busy = true;
+            try {
+                for (IFluidHandler h : route.fluids) {
+                    if (!route.valid()) break;
+                    if (fromPipe && route.pipeInputOnly.contains(h)) continue;
+                    peek = h.drain(maxDrain, FluidAction.SIMULATE);
+                    if (!peek.isEmpty()) break;
                 }
-                FluidStack peek = h.drain(maxDrain, FluidAction.SIMULATE);
-                if (!peek.isEmpty()) {
-                    return drain(peek.copyWithAmount(maxDrain), action);
-                }
+            } finally {
+                busy = false;
             }
-            return FluidStack.EMPTY;
+            return peek.isEmpty() || !route.valid() ? FluidStack.EMPTY : drain(peek.copyWithAmount(maxDrain), action);
         }
     }
 }

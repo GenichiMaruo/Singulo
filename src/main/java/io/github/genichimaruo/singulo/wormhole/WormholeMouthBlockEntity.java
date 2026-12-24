@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -175,6 +176,8 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
     private List<WormholePortBlockEntity> ranked = List.of();
     private final Map<WormholePortBlockEntity, Integer> ranks = new IdentityHashMap<>();
     private long rankTick = -1;
+    /** 番号は0〜127。順位を数え直すたびに前の tick の接続先を破棄する。 */
+    private final Map<Integer, PortTargets> routes = new HashMap<>();
 
     public WormholeMouthBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.WORMHOLE_MOUTH.get(), pos, state);
@@ -280,6 +283,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         long now = level == null ? 0 : level.getGameTime();
         if (now != rankTick && level != null) {
             rankTick = now;
+            routes.clear();
             List<WormholePortBlockEntity> list = WormholePortBlockEntity.portsFor(level, this);
             list.sort(java.util.Comparator.comparingDouble((WormholePortBlockEntity p) -> p.getBlockPos().distSqr(worldPosition))
                     .thenComparingLong(p -> p.getBlockPos().asLong()));
@@ -290,6 +294,21 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             }
         }
         return ranked;
+    }
+
+    PortTargets targetsFor(ServerLevel server, int channel) {
+        List<WormholePortBlockEntity> ports = rankedPorts();
+        PortTargets cached = routes.get(channel);
+        if (cached != null && cached.valid()) return cached;
+        // 問い合わせ中の呼び返しには、作りかけの一覧を渡さない。
+        routes.put(channel, PortTargets.EMPTY);
+        PortTargets result = new PortTargets();
+        int limit = Math.min(portLimit(), ports.size());
+        for (int i = 0; i < limit; i++) {
+            ports.get(i).collectTargets(server, channel, result);
+        }
+        routes.put(channel, result);
+        return result.valid() ? result : PortTargets.EMPTY;
     }
 
     /** ポートの順位（1 から。この口を使っていなければ 0）。 */
@@ -375,7 +394,9 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             WormholeNetwork.get(level.getServer()).register(data.pair(), GlobalPos.of(level.dimension(), pos));
             registered = true;
         }
-        LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
+        if (LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this)) {
+            PortTargets.routesChanged();
+        }
         if (level.getGameTime() % 20 == 0) {
             GlobalPos p = partnerPos();
             crossDimension = p != null && !p.dimension().equals(level.dimension());
@@ -439,6 +460,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             }
         }
         if (size != before) {
+            PortTargets.routesChanged();
             setChanged();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             if (size == 0) {
@@ -478,10 +500,13 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             WormholeNetwork.get(server.getServer()).unregister(data.pair(), GlobalPos.of(level.dimension(), worldPosition));
         }
         registered = false;
+        detach(level);
+    }
+
+    private void detach(Level level) {
+        routes.clear();
         Set<WormholeMouthBlockEntity> set = LOADED.get(level);
-        if (set != null) {
-            set.remove(this);
-        }
+        if (set != null && set.remove(this)) PortTargets.routesChanged();
     }
 
     @Override
@@ -501,13 +526,14 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
     }
 
     @Override
+    public void onChunkUnloaded() {
+        if (level != null) detach(level);
+        super.onChunkUnloaded();
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null) {
-            Set<WormholeMouthBlockEntity> set = LOADED.get(level);
-            if (set != null) {
-                set.remove(this);
-            }
-        }
+        if (level != null) detach(level);
         super.setRemoved();
     }
 
