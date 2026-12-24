@@ -2308,12 +2308,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             java.util.Arrays.fill(chemIds, "");
             java.util.Arrays.fill(chemAmounts, 0L);
         }
-        if (station == null && workConsole != null && level.isLoaded(workConsole)
-                && level.getBlockEntity(workConsole) instanceof WorkConsoleBlockEntity c && worksFor(c)) {
-            var order = c.order(workOrder);
-            if (order != null && order.escrowRequest == null && (workConsoleIdentity != null || order.workers.contains(getUUID()))) {
-                c.cancel(workOrder, null); // 消費済みの作業を別の個体に最初からやり直させない
-            }
+        if (station == null && workConsole != null) {
+            PendingAndroidLosses.worker(level, workConsole, getUUID(), workOrder, workConsoleIdentity);
         }
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             net.minecraft.world.item.ItemStack stack = inventory.removeItemNoUpdate(i);
@@ -4273,9 +4269,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         super.remove(reason);
         BlockPos home = home();
-        if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level && level.isLoaded(home)
-                && level.getBlockEntity(home) instanceof AndroidFabricatorBlockEntity fabricator) {
-            fabricator.forget(getUUID(), reason == RemovalReason.KILLED);
+        if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            PendingAndroidLosses.fabricator(level, home, getUUID(), reason == RemovalReason.KILLED);
         }
         if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);

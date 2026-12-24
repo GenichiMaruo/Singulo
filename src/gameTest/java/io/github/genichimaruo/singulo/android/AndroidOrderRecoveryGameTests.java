@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.android.work.AndroidEscrowData;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.api.android.AndroidEscrows;
 import io.github.genichimaruo.singulo.api.android.AndroidOrders;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.util.List;
@@ -14,6 +15,10 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -173,5 +178,81 @@ public final class AndroidOrderRecoveryGameTests {
     @GameTest(template = "empty")
     public static void reprintedWorkerCanResumeLegacyWorkWithoutConsoleId(GameTestHelper h) {
         transfer(h, false, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void lostWorkerDoesNotWaitForConsoleTerrain(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        var worker = previousWorker(h);
+        PendingChunks.check(h, 254_000, pos -> {
+            worker.assignWork(pos, 1);
+            worker.dropEquipment();
+            h.assertTrue(level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null, "死亡時に指令台を読み込んだ");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void dismissedAndroidDoesNotWaitForItsFabricator(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        var worker = SinguloEntities.BLADE_ANDROID.get().create(level);
+        worker.setPos(h.absolutePos(new BlockPos(1, 1, 1)).getCenter());
+        PendingChunks.check(h, 256_000, pos -> {
+            worker.setHome(pos);
+            worker.discard();
+            h.assertTrue(level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null, "消滅時に印刷台を読み込んだ");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pendingWorkLossSurvivesReloadWithoutCancellingOtherOrders(GameTestHelper h) {
+        var level = h.getLevel();
+        var registry = level.registryAccess();
+        var shop = staffedWorkshop(h, false);
+        var c = shop.console();
+        var receipt = AndroidOrders.submit(level, c.getBlockPos(), c.owner(), UUID.randomUUID(),
+                new ItemStack(Items.OAK_PLANKS), 4, List.of(shop.worker().getUUID()), null);
+        int order = receipt.orderId();
+        h.assertTrue(order > 0 && c.order(order) != null, "指令台に作業を割り当てられない");
+        var data = new PendingAndroidLosses();
+        var stale = new PendingAndroidLosses.Notice(c.getBlockPos(), shop.worker().getUUID(), order, UUID.randomUUID(), false);
+        data.keep(stale);
+        data.keep(stale);
+        var saved = data.save(new CompoundTag(), registry);
+        h.assertTrue(saved.getList("pending", Tag.TAG_COMPOUND).size() == 1, "消滅通知を重複して記録した");
+        var restored = PendingAndroidLosses.load(saved, registry);
+        restored.deliverReady(level);
+        h.assertTrue(c.order(order) != null, "古い台に宛てた通知で今の注文を取り消した");
+        restored.keep(new PendingAndroidLosses.Notice(c.getBlockPos(), shop.worker().getUUID(), order, c.escrowConsoleIdentity(), false));
+        restored = PendingAndroidLosses.load(restored.save(new CompoundTag(), registry), registry);
+        restored.deliverReady(level);
+        h.assertTrue(c.order(order) == null && restored.save(new CompoundTag(), registry).getList("pending", Tag.TAG_COMPOUND).isEmpty(),
+                "担当者を失った注文か処理済みの通知が残った");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pendingFabricatorDistinguishesDefeatFromDisappearance(GameTestHelper h) {
+        var level = h.getLevel();
+        var registry = level.registryAccess();
+        var pos = new BlockPos(3, 1, 3);
+        h.setBlock(pos, SinguloBlocks.RUIN_ANDROID_FABRICATOR.get());
+        var fabricator = (AndroidFabricatorBlockEntity) level.getBlockEntity(h.absolutePos(pos));
+        for (boolean killed : new boolean[]{true, false}) {
+            var id = UUID.randomUUID();
+            var tag = fabricator.saveWithoutMetadata(registry);
+            var ids = new ListTag();
+            ids.add(NbtUtils.createUUID(id));
+            tag.put("androids", ids);
+            fabricator.loadWithComponents(tag, registry);
+            h.assertTrue(fabricator.alive() == 1, "印刷台の出撃記録を用意できない");
+            var data = new PendingAndroidLosses();
+            data.keep(new PendingAndroidLosses.Notice(fabricator.getBlockPos(), id, 0, null, killed));
+            PendingAndroidLosses.load(data.save(new CompoundTag(), registry), registry).deliverReady(level);
+            h.assertTrue(fabricator.alive() == 0 && fabricator.saveWithoutMetadata(registry).getBoolean("lost") != killed,
+                    "倒された個体と消えた個体を区別できない");
+        }
+        h.succeed();
     }
 }
