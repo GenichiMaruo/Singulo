@@ -9,8 +9,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +29,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ToastAddEvent;
 
 /** Development-only GUI smoke harness. Included only through tools/review/gui.gradle. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
@@ -41,6 +44,12 @@ public final class GuiReviewHarness {
     private static String bootScreen = "";
     private static ItemStack item(String name) {
         return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(name)));
+    }
+
+    // 小さい画面では進捗の達成通知が装置の状態アイコンを覆う。撮影用クライアントでのみ除外する。
+    @SubscribeEvent
+    public static void skipAdvancementToast(ToastAddEvent event) {
+        if (event.getToast() instanceof AdvancementToast) event.setCanceled(true);
     }
 
     // 通信やリサイズの途中で撮らない。1フレームで複数のtickが進むこともある。
@@ -114,6 +123,12 @@ public final class GuiReviewHarness {
         // Opening menus and resizing can move the real cursor back onto a tooltip.
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 20, 20);
         if (phase == 0) {
+            // プレイヤーに進捗を付与せず、通知が撮影用の画面に残らないことを確かめる。
+            var probe = new AdvancementToast(Advancement.Builder.advancement().build(Singulo.id("gui_review")));
+            mc.getToasts().addToast(probe);
+            if (mc.getToasts().getToast(AdvancementToast.class, probe.getToken()) != null) {
+                throw new IllegalStateException("Advancement toast can cover the GUI review");
+            }
             phase = 1;
             mc.getSingleplayerServer().execute(() -> prepare(mc));
             return;
