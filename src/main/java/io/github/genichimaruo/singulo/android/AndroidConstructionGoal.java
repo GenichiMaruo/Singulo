@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntit
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
 import io.github.genichimaruo.singulo.gravity.ZeroGravity;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -713,15 +714,11 @@ final class AndroidConstructionGoal extends Goal {
         int count = Math.max(1, Mth.ceil(delta.length() * 3));
         var start = android.position();
         var box = android.getBoundingBox();
-        // 平地の短い歩行なら、経路全体を包む箱が空のときだけ各歩の衝突判定を省ける。
-        // 斜め移動の角など、箱に何かあっても実際の経路が空いている場合は各歩で確かめる。
-        boolean clear = false;
-        if (walking && count >= 3) {
-            var swept = box.expandTowards(delta);
-            clear = LoadedChunks.area(level, Mth.floor(swept.minX) - 1, Mth.floor(swept.minZ) - 1,
-                    Mth.floor(swept.maxX) + 1, Mth.floor(swept.maxZ) + 1)
-                    && level.noCollision(android, swept.deflate(0.001));
-        }
+        // 飛行中は目の前の障害物で止まることが多い。長い区間を調べる前に最初の一歩だけ確かめる。
+        boolean probe = !walking && count >= 4;
+        // 短い歩行では足元の確認が必要。空きが分かれば、歩ごとの箱を作らずに済む。
+        boolean clearWalk = walking && count >= 2 && count <= 32
+                && MotionChecks.clear(level, android, box.expandTowards(delta).deflate(0.001));
         var feet = new BlockPos.MutableBlockPos();
         for (int i = 1; i <= count; i++) {
             double scale = (double) i / count;
@@ -732,9 +729,14 @@ final class AndroidConstructionGoal extends Goal {
                 if (!LoadedChunks.at(level, feet) || android.forbidden(x, y, z)
                         || clearing && !clearanceAir(x, y, z) || walking && !supported(feet)) return false;
             }
-            if (!clear && !level.noCollision(android, box.move(dx, dy, dz).deflate(0.001))) return false;
+            if ((walking ? !clearWalk : probe && i == 1)
+                    && !MotionChecks.clear(level, android, box.move(dx, dy, dz).deflate(0.001))) return false;
         }
-        return true;
+        if (walking) return true;
+        return MotionChecks.clearPath(level, android, probe ? 2 : 1, count, i -> {
+            double scale = (double) i / count;
+            return box.move(delta.x * scale, delta.y * scale, delta.z * scale).deflate(0.001);
+        });
     }
 
     /** 同じ列で手を伸ばす間は体を列の奥に向け、左右の設置先だけを目で追う。 */
@@ -757,7 +759,7 @@ final class AndroidConstructionGoal extends Goal {
                 || Math.min(Math.abs(d.x), Math.abs(d.z)) > 0.25 || d.y > 0 && !android.onGround()
                 || android.forbidden(pos.getX(), Mth.floor(android.getY() + d.y), pos.getZ())) return false;
         var high = android.getBoundingBox().move(0, Math.max(0, d.y), 0);
-        return android.level().noCollision(android, high.expandTowards(d.x, 0, d.z).deflate(0.001));
+        return MotionChecks.clear(android.level(), android, high.expandTowards(d.x, 0, d.z).deflate(0.001));
     }
 
     /** 近場なら前を向いたまま横移動・後退する。間に障害物や穴があれば経路を探す。 */

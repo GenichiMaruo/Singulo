@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -252,20 +253,21 @@ final class DroneRoute {
 
     /** ドローンが pos（足もと）にいて、ぶつからないか。 */
     static boolean clearAt(ServerLevel level, Vec3 pos) {
-        AABB box = new AABB(pos.x - HALF_WIDTH, pos.y + 0.03, pos.z - HALF_WIDTH, pos.x + HALF_WIDTH, pos.y + HEIGHT, pos.z + HALF_WIDTH);
-        return level.noCollision(box);
+        return MotionChecks.clear(level, null, body(pos));
+    }
+
+    private static AABB body(Vec3 pos) {
+        return new AABB(pos.x - HALF_WIDTH, pos.y + 0.03, pos.z - HALF_WIDTH, pos.x + HALF_WIDTH, pos.y + HEIGHT, pos.z + HALF_WIDTH);
     }
 
     /** a から b へまっすぐ飛んで、ぶつからないか。 */
     static boolean clearLine(ServerLevel level, Vec3 a, Vec3 b) {
         double len = a.distanceTo(b);
         int steps = Math.max(1, (int) Math.ceil(len / 0.2));
-        for (int i = 0; i <= steps; i++) {
-            if (!clearAt(level, a.lerp(b, i / (double) steps))) {
-                return false;
-            }
-        }
-        return true;
+        // 始点とその直後が塞がっていれば、先の区間は調べない。
+        boolean probe = steps >= 4;
+        if (probe && (!clearAt(level, a) || !clearAt(level, a.lerp(b, 1.0 / steps)))) return false;
+        return MotionChecks.clearPath(level, null, probe ? 2 : 0, steps, i -> body(a.lerp(b, i / (double) steps)));
     }
 
     /** マスの並びを、見通しのきく所を飛ばした点の並びにして足す（from は今いる所）。 */

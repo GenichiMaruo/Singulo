@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.lang.management.ManagementFactory;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,9 @@ public final class ConstructionRouteGameTests {
     public static void constructionRouteMatchesIndividualSteps(GameTestHelper h) throws ReflectiveOperationException {
         var worker = SinguloEntities.BLADE_ANDROID.get().create(h.getLevel());
         var goal = new AndroidConstructionGoal(worker);
+        var mining = new AndroidMiningGoal(worker);
+        var clear = AndroidMiningGoal.class.getDeclaredMethod("clear", Vec3.class, double.class);
+        clear.setAccessible(true);
         for (int x = 1; x <= 6; x++) {
             for (int z = 1; z <= 6; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         }
@@ -62,6 +66,12 @@ public final class ConstructionRouteGameTests {
                 h.setBlock(mid, obstacle);
                 for (var delta : List.of(straight, new Vec3(3.25, 0, 0.1), new Vec3(3, 0, 2),
                         new Vec3(1.5, 0, 2.75), new Vec3(3, 1, 0), new Vec3(0.1, 0, 0))) {
+                    for (double distance : new double[]{0.35, 1.1, delta.length()}) {
+                        boolean expected = miningReference(worker, delta, distance);
+                        if ((boolean) clear.invoke(mining, delta, distance) != expected) {
+                            h.fail("採掘時の経路が変化 " + flags + "/" + obstacle + "/" + delta + "/" + distance);
+                        }
+                    }
                     for (boolean walk : new boolean[]{true, false}) {
                         boolean expected = reference(worker, delta, walk);
                         if (expected) passed++; else blocked++;
@@ -89,5 +99,47 @@ public final class ConstructionRouteGameTests {
                         old ? "before" : "after", time / 1000, bytes);
             }
         }
+    }
+
+    /** 採掘時は半ブロックずつ、最後の端数だけ短く進む。 */
+    private static boolean miningReference(RuinAndroid worker, Vec3 direction, double distance) {
+        double length = direction.length(), reach = Math.min(distance, length);
+        int count = Math.max(1, Mth.ceil(reach / 0.5));
+        for (int i = 1; i <= count; i++) {
+            Vec3 offset = direction.scale(Math.min(reach, i * 0.5) / length);
+            BlockPos feet = BlockPos.containing(worker.position().add(offset).add(0, 0.01, 0));
+            if (worker.forbidden(feet.getX(), feet.getY(), feet.getZ())
+                    || !worker.level().noCollision(worker, worker.getBoundingBox().move(offset).deflate(0.001))) return false;
+        }
+        return true;
+    }
+
+    private static RuinAndroid edge(GameTestHelper h, int offset) {
+        var level = h.getLevel();
+        var pos = PendingChunks.loadedEdge(h, offset);
+        var worker = SinguloEntities.BLADE_ANDROID.get().create(level);
+        worker.setPos(pos.getCenter());
+        return worker;
+    }
+
+    @GameTest(template = "empty")
+    public static void constructionDoesNotCrossAnUnknownCorner(GameTestHelper h) {
+        var worker = edge(h, 244_000);
+        h.assertFalse(new AndroidConstructionGoal(worker).clearRoute(new Vec3(0.45, 0, 0), false),
+                "足元は読み込み済みでも、体が未読込の区画にはみ出した");
+        h.assertFalse(h.getLevel().isLoaded(worker.blockPosition().east()), "移動判定で隣の区画を読み込んだ");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void miningDoesNotCrossAnUnknownCorner(GameTestHelper h) throws ReflectiveOperationException {
+        var worker = edge(h, 246_000);
+        var goal = new AndroidMiningGoal(worker);
+        var clear = AndroidMiningGoal.class.getDeclaredMethod("clear", Vec3.class, double.class);
+        clear.setAccessible(true);
+        h.assertFalse((boolean) clear.invoke(goal, new Vec3(0.45, 0, 0), 0.45),
+                "採掘場で体の一部が未読込の区画にはみ出した");
+        h.assertFalse(h.getLevel().isLoaded(worker.blockPosition().east()), "移動判定で隣の区画を読み込んだ");
+        h.succeed();
     }
 }

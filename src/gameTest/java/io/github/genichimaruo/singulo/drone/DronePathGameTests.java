@@ -436,6 +436,55 @@ public final class DronePathGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void droneSweepMatchesIndividualSteps(GameTestHelper h) {
+        var start = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1)));
+        int passed = 0, blocked = 0;
+        for (int mask = 0; mask < 16; mask++) {
+            h.setBlock(new BlockPos(3, 2, 1), (mask & 1) == 0 ? Blocks.AIR : Blocks.STONE);
+            h.setBlock(new BlockPos(3, 2, 2), (mask & 2) == 0 ? Blocks.AIR : Blocks.OAK_FENCE);
+            h.setBlock(new BlockPos(2, 2, 3), (mask & 4) == 0 ? Blocks.AIR : Blocks.STONE_SLAB);
+            h.setBlock(new BlockPos(4, 3, 4), (mask & 8) == 0 ? Blocks.AIR : Blocks.STONE);
+            for (int x = 0; x <= 4; x++) {
+                for (int z = 0; z <= 4; z++) {
+                    for (int y = 0; y <= 2; y++) {
+                        Vec3 end = start.add(x, y, z);
+                        if (checkSweep(h, start, end, mask)) passed++; else blocked++;
+                        if (checkSweep(h, end, start, mask)) passed++; else blocked++;
+                    }
+                }
+            }
+        }
+        h.assertTrue(passed > 0 && blocked > 0, "通れる経路と障害物に当たる経路を比較できない");
+        h.succeed();
+    }
+
+    private static boolean checkSweep(GameTestHelper h, Vec3 start, Vec3 end, int mask) {
+        var level = h.getLevel();
+        int steps = Math.max(1, (int) Math.ceil(start.distanceTo(end) / 0.2));
+        boolean clear = true;
+        for (int i = 0; i <= steps; i++) {
+            if (!DroneRoute.clearAt(level, start.lerp(end, i / (double) steps))) {
+                clear = false;
+                break;
+            }
+        }
+        if (clear != DroneRoute.clearLine(level, start, end)) h.fail("直進判定が変化 " + mask + "/" + start + "/" + end);
+        return clear;
+    }
+
+    @GameTest(template = "empty")
+    public static void dronePathNeverWaitsForTerrain(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 248_000, pos -> {
+            Vec3 from = pos.above(8).getCenter();
+            boolean clear = DroneRoute.clearLine(level, from, from.add(3, 0, 0));
+            h.assertTrue(!clear && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null,
+                    "ドローンの直進判定が地形を待ったか、未読込の空間を空き扱いした");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void droneStationRequiresLoadedHeadroom(GameTestHelper h) throws ReflectiveOperationException {
         var level = h.getLevel();
         var edge = PendingChunks.loadedEdge(h, 250_000);
