@@ -207,6 +207,28 @@ public final class GenesisGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void removedGenesisCoreCannotStillSupplyDrops(GameTestHelper h) {
+        var p = new BlockPos(2, 1, 2);
+        h.setBlock(p, SinguloBlocks.GENESIS_CORE.get());
+        GenesisCoreBlockEntity core = h.getBlockEntity(p);
+        var level = h.getLevel();
+        var tag = core.saveCustomOnly(level.registryAccess());
+        tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+        tag.putBoolean("formed", true);
+        tag.putBoolean("feeding", true);
+        core.loadCustomOnly(tag, level.registryAccess());
+        core.outputContainer().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        var output = core.items();
+        var energy = core.energy();
+        h.assertTrue(output.extractItem(0, 1, true).getCount() == 1 && energy.receiveLong(1, true) == 1, "検査前の核が動作しない");
+        h.setBlock(p, Blocks.AIR);
+        h.assertTrue(core.isRemoved() && output.extractItem(0, 1, false).isEmpty() && output.getStackInSlot(0).isEmpty(),
+                "撤去後の核からドロップ済みの成果物を再度取り出せる");
+        h.assertTrue(!energy.canReceive() && energy.receiveLong(1, false) == 0, "撤去後の核がまだ受電した");
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {

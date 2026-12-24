@@ -1016,7 +1016,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         }
 
         private boolean accepting() {
-            return formed && feeding && (stage == KINDLING || stage == STABILIZING || stage == COMPLETE);
+            return !isRemoved() && formed && feeding && (stage == KINDLING || stage == STABILIZING || stage == COMPLETE);
         }
 
         @Override
@@ -1080,7 +1080,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return output;
+            return isRemoved() || slot != 0 ? ItemStack.EMPTY : output;
         }
 
         @Override
@@ -1090,7 +1090,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (output.isEmpty() || amount <= 0) {
+            if (isRemoved() || slot != 0 || output.isEmpty() || amount <= 0) {
                 return ItemStack.EMPTY;
             }
             ItemStack out = output.copyWithCount(Math.min(amount, output.getCount()));
