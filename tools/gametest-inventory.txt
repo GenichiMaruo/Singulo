@@ -1283,6 +1283,7 @@ singulo:selectionissavedandcleared
 singulo:sentinelcirclehitsonlyinside
 singulo:sentineldeathplaysout
 singulo:sentineldefeatunsealsvault
+singulo:sentinelfacestargetwhileorbiting
 singulo:sentinelprojectorsfirelances
 singulo:sentinelprojectorsshieldit
 singulo:sentinelstaysinitsroom
