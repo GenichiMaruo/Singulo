@@ -132,6 +132,7 @@ public final class EnergyNetwork {
     private final Set<BlockPos> lit = new HashSet<>();
     private final long configRevision = ConfigMigration.revision();
     private boolean valid = true;
+    private boolean routing;
     private long tick = -1, windowStart = -1, nextVisual;
     private State state = new State();
     /** Counts are exposed to GameTests to verify that a long run stays a single constraint. */
@@ -279,7 +280,7 @@ public final class EnergyNetwork {
     }
     /** A capability may be called directly on a run interior, without a physical adjacent device. */
     void ensureEntry(BlockPos pos) {
-        if (nodes.containsKey(pos) || !valid || !cableTypes.containsKey(pos)) return;
+        if (routing || nodes.containsKey(pos) || !valid || !cableTypes.containsKey(pos)) return;
         roll();
         Segment old = null;
         int at = -1;
@@ -347,9 +348,20 @@ public final class EnergyNetwork {
 
     /** Immediate FE compatibility, with receiver-side nearest-source priority independent of push order. */
     long distribute(BlockPos entry, @Nullable BlockPos source, long amount, boolean simulate) {
-        if (amount <= 0 || !valid) return 0;
+        if (amount <= 0 || !valid || routing) return 0;
         Node node = nodes.get(entry);
         if (node == null) return 0;
+        // 受け手が同じ導線網に折り返すと、まだ差し引いていない容量を再び使えてしまう。見積もりの循環もここで止める。
+        routing = true;
+        try {
+            return route(node, source, amount, simulate);
+        } finally {
+            routing = false;
+        }
+    }
+
+    private long route(Node node, @Nullable BlockPos source, long amount, boolean simulate) {
+        BlockPos entry = node.pos;
         roll();
         State s = simulate ? new State(state) : state;
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
