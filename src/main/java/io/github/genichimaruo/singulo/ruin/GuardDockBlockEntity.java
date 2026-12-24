@@ -39,6 +39,7 @@ public class GuardDockBlockEntity extends BlockEntity {
     /** 今の波でプレイヤーに倒されたドローンと、出撃させた数（全部倒されたときだけメモリが出る）。 */
     private final java.util.Set<UUID> killed = new java.util.HashSet<>();
     private int launched;
+    private boolean launching;
 
     public GuardDockBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.GUARD_DOCK.get(), pos, state);
@@ -59,7 +60,7 @@ public class GuardDockBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GuardDockBlockEntity be) {
-        if (level.getGameTime() % CHECK_INTERVAL != 0 || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (level.getGameTime() % CHECK_INTERVAL != 0 || be.launching || level.getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         be.tick((ServerLevel) level);
@@ -88,21 +89,35 @@ public class GuardDockBlockEntity extends BlockEntity {
 
     /** ドローンを出撃させる。 */
     public void launch(ServerLevel level) {
+        if (launching || isRemoved()) return;
+        launching = true;
+        try {
+            launchWave(level, waveSize());
+        } finally {
+            launching = false;
+        }
+    }
+
+    private void launchWave(ServerLevel level, int size) {
         killed.clear();
         launched = 0;
-        for (int i = 0; i < waveSize(); i++) {
+        for (int i = 0; i < size; i++) {
             SecurityDrone drone = SinguloEntities.SECURITY_DRONE.get().create(level);
             if (drone == null) {
                 continue;
             }
-            double angle = Math.PI * 2 * i / waveSize();
+            double angle = Math.PI * 2 * i / size;
             drone.moveTo(worldPosition.getX() + 0.5 + Math.cos(angle), worldPosition.getY() + 1.5,
                     worldPosition.getZ() + 0.5 + Math.sin(angle), level.random.nextFloat() * 360, 0);
             drone.setTier(tier);
             AndroidJam.recordOrigin(level, drone, worldPosition);
             drone.markFacilitySpawned();                           // 倒すと部品を少し落とす（ドックの個体だけ）
             drone.restrictTo(worldPosition, HOME_RADIUS);
-            level.addFreshEntity(drone);
+            if (!level.addFreshEntity(drone) || !drone.isAlive()) continue;
+            if (isRemoved()) {
+                drone.discard();
+                return;
+            }
             drones.add(drone.getUUID());
             launched++;
         }
@@ -123,7 +138,8 @@ public class GuardDockBlockEntity extends BlockEntity {
 
     /** 一波を全滅させたとき: 段階ごとの確率で、ドローン用クリスタルメモリがドックの上に出る（型も段階で選ぶ: DroneKind.rollMemory）。 */
     private void cleared(ServerLevel level) {
-        boolean all = launched > 0 && killed.size() >= launched;
+        // 一部しか出現しなかった波を少ない撃破数で達成できないようにする。
+        boolean all = launched >= waveSize() && killed.size() >= launched;
         killed.clear();
         launched = 0;
         float chance = memoryChance >= 0 ? memoryChance : io.github.genichimaruo.singulo.drone.DroneKind.memoryChance(tier);
