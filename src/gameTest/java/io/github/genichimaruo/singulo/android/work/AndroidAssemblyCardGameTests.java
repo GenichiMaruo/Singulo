@@ -227,9 +227,15 @@ public final class AndroidAssemblyCardGameTests {
         RecipeData.crafting(grid, product, alts).write(old, registries);
         var wrongCount = oldCard(h, product.copyWithCount(3), flint, clay, sand, ItemStack.EMPTY, flint, bone, ItemStack.EMPTY, clay);
         var otherParts = oldCard(h, product, new ItemStack(Items.DIRT), clay, clay);
+        // 同じ品目・個数でも、完成品に独自の名前が付くカードは書き換えない。
+        var named = product.copy();
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Legacy"));
+        var custom = item("recipe_card");
+        RecipeData.crafting(grid, named, alts).write(custom, registries);
         rack.items().setStackInSlot(1, old);
         rack.items().setStackInSlot(2, wrongCount.copy());
         rack.items().setStackInSlot(3, otherParts.copy());
+        rack.items().setStackInSlot(4, custom.copy());
 
         console.recipes();
         var now = RecipeData.read(rack.items().getStackInSlot(1), registries);
@@ -241,6 +247,7 @@ public final class AndroidAssemblyCardGameTests {
                 && now.alts().get(2).equals(alts.get(2)) && now.alts().get(4).isEmpty(), "Moved or replaced a material: " + now.grid() + now.alts());
         h.assertTrue(ItemStack.matches(wrongCount, rack.items().getStackInSlot(2)) && ItemStack.matches(otherParts, rack.items().getStackInSlot(3)),
                 "Changed a card that never belonged to this recipe");
+        h.assertTrue(ItemStack.matches(custom, rack.items().getStackInSlot(4)), "Replaced a named output with an ordinary one");
         h.succeed();
     }
 

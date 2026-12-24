@@ -140,7 +140,7 @@ final class AssemblyCards {
             long kept = shown.stream().filter(s -> !s.isEmpty()).count();
             List<ItemStack> board = kept > most ? board(recipe, shown) : null;
             RecipeData data = board == null ? null : record(recipe, board);
-            if (data != null) {
+            if (data != null && ItemStack.matches(data.output(), card.output())) {
                 best = data;
                 most = kept;
             }
@@ -191,10 +191,7 @@ final class AssemblyCards {
             grid.add(used[cell] ? card.grid().get(cell) : ItemStack.EMPTY);
             alts.add(used[cell] && cell < card.alts().size() ? card.alts().get(cell) : "");
         }
-        var input = CraftingInput.of(3, 3, RecipeData.crafting(grid, card.output(), alts).gridList());
-        if (!recipe.matches(input, level)) return null;
-        ItemStack result = recipe.assemble(input);
-        return ItemStack.isSameItem(result, card.output()) && result.getCount() == card.output().getCount() ? RecipeData.crafting(grid, result, alts) : null;
+        return updatedCrafting(level, recipe, RecipeData.crafting(grid, card.output(), alts));
     }
 
     /** 材料 index から後ろを、まだ使っていない別々の欄に割り当てる（1つの欄が2つの材料に合うこともあるので、合わなければ戻ってやり直す）。 */
@@ -224,10 +221,14 @@ final class AssemblyCards {
             grid.set(cell, part);
             if (old == card.grid().get(cell) && cell < card.alts().size()) alts.set(cell, card.alts().get(cell));
         }
-        RecipeData bare = RecipeData.crafting(grid, card.output(), alts);
-        var input = CraftingInput.of(3, 3, bare.gridList());
+        return updatedCrafting(level, recipe, RecipeData.crafting(grid, card.output(), alts));
+    }
+
+    /** 棚を読むだけで別の完成品に変わらないよう、実際に作れる物の個数や名前も照合する。 */
+    @Nullable
+    private static RecipeData updatedCrafting(ServerLevel level, CraftingRecipe recipe, RecipeData candidate) {
+        var input = CraftingInput.of(3, 3, candidate.gridList());
         if (!recipe.matches(input, level)) return null;
-        ItemStack result = recipe.assemble(input);
-        return result.isEmpty() ? null : RecipeData.crafting(grid, result, alts);
+        return ItemStack.matches(recipe.assemble(input), candidate.output()) ? candidate : null;
     }
 }
