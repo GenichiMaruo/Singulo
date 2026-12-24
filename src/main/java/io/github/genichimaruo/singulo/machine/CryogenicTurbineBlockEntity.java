@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -39,6 +40,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  */
 public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProvider, AbstractMachineBlock.MenuOpener,
         AbstractMachineBlock.BreakListener, GeneratorSlotsMenu.Owner, io.github.genichimaruo.singulo.pipe.PipeInputOnly {
+    private static final Direction[] SIDES = Direction.values();
     static final int COOLANT_TEMPERATURE = 77;
     static final int REFERENCE_HOT = 1300;
     /** 液体窒素 1 mB に詰まっている電力（冷却塔の液体窒素のレシピ: 100 mB に 25,000 FE）。加工装置の消費電力倍率も掛ける。 */
@@ -118,10 +120,10 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
     private void tick(Level level, BlockPos pos, BlockState state) {
         if (level.getGameTime() % 10 == 0) {
             hot = 0;
-            for (Direction dir : Direction.values()) {
-                BlockPos neighbor = pos.relative(dir);
-                if (!level.isLoaded(neighbor)) continue;
-                ThermalData.Hot h = ThermalData.INSTANCE.hot(level.getBlockState(neighbor));
+            for (Direction dir : SIDES) {
+                var neighbor = LoadedChunks.state(level, pos.relative(dir));
+                if (neighbor == null) continue;
+                ThermalData.Hot h = ThermalData.INSTANCE.hot(neighbor);
                 if (h != null) {
                     hot = Math.max(hot, h.temperature());
                 }

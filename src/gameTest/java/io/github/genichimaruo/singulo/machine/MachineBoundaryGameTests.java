@@ -44,6 +44,24 @@ public final class MachineBoundaryGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void turbineDoesNotLoadAHeatSource(GameTestHelper h) {
+        var level = h.getLevel();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "熱源の確認を待つ"))
+                .thenExecute(() -> {
+                    try {
+                        PendingChunks.check(h, 234_000, p -> {
+                            var state = SinguloBlocks.CRYOGENIC_TURBINE.get().defaultBlockState();
+                            var turbine = new CryogenicTurbineBlockEntity(p, state);
+                            CryogenicTurbineBlockEntity.serverTick(level, p, state, turbine);
+                            h.assertTrue(pending(level, p), "タービンが熱源を探すためにチャンクを読み込んだ");
+                        });
+                    } catch (ReflectiveOperationException e) {
+                        throw new AssertionError(e);
+                    }
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
     public static void droneDoesNotLoadAnEjectionTarget(GameTestHelper h) throws ReflectiveOperationException {
         var level = h.getLevel();
         var eject = DronePortBlockEntity.class.getDeclaredMethod("autoEject", ServerLevel.class, boolean.class);
