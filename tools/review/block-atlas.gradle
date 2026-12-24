@@ -1,0 +1,39 @@
+// GameTest の使い捨てワールドをコピーし、全登録ブロックの焼き込み済みモデルを実クライアントで撮影する。
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        sourceSets.main.java.srcDir(file('tools/review/block-atlas-src'))
+        def review = file(findProperty('atlasGameDir') ?: 'build/block-atlas/client')
+        def output = file(findProperty('atlasOutput') ?: 'build/block-atlas/images')
+        def prepare = tasks.register('prepareBlockAtlas') {
+            doLast {
+                def save = new File(review, 'saves/Review')
+                def marker = new File(review, '.block-atlas-copy')
+                if ((save.exists() || new File(review, 'options.txt').exists()) && !marker.isFile()) {
+                    throw new GradleException("Use a dedicated empty atlasGameDir: ${review}")
+                }
+                if (!new File(save, 'level.dat').isFile()) {
+                    def world = file('build/gametest/world')
+                    if (!new File(world, 'level.dat').isFile()) throw new GradleException('Run runGameTestServer first')
+                    copy { from world; into save }
+                    marker.text = 'Review'
+                }
+                new File(review, 'options.txt').text = 'lang:ja_jp\nguiScale:1\nrenderDistance:3\nsimulationDistance:5\npauseOnLostFocus:false\nenableVsync:false\nbobView:false\ntutorialStep:none\n'
+            }
+        }
+        tasks.named('runClient').configure { dependsOn prepare }
+        neoForge.runs.client {
+            gameDirectory = review
+            systemProperty 'singulo.atlasOutput', output.absolutePath
+            systemProperty 'singulo.worldStage', (project.findProperty('worldStage') ?: 'false').toString()
+            if (project.hasProperty('alsoAtlas')) systemProperty 'singulo.alsoAtlas', project.file(project.property('alsoAtlas')).absolutePath
+            systemProperty 'singulo.atlasIds', (project.findProperty('atlasIds') ?: '').toString()
+            programArgument '--quickPlaySingleplayer'
+            programArgument 'Review'
+            programArgument '--width'
+            programArgument '1344'
+            programArgument '--height'
+            programArgument '896'
+        }
+    }
+}
