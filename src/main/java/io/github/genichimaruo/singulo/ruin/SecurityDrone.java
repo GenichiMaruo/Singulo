@@ -464,9 +464,8 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     double groundBelow() {
         net.minecraft.core.BlockPos.MutableBlockPos p = blockPosition().mutable();
         for (int i = 0; i <= GROUND_SEARCH; i++) {
-            if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) {
-                return p.getY() + level().getBlockState(p).getCollisionShape(level(), p).max(net.minecraft.core.Direction.Axis.Y);
-            }
+            var shape = level().getBlockState(p).getCollisionShape(level(), p);
+            if (!shape.isEmpty()) return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
             p.move(net.minecraft.core.Direction.DOWN);
         }
         return getY() - GROUND_SEARCH;
