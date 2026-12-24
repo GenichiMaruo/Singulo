@@ -74,9 +74,11 @@ public class GuardDockBlockEntity extends BlockEntity {
         boolean hadDrones = launched > 0 || !drones.isEmpty();
         boolean found = false;
         for (int i = drones.size() - 1; i >= 0; i--) {
-            Entity drone = level.getEntity(drones.get(i));
-            if (drone == null) continue;
-            if (drone.isAlive()) {
+            UUID id = drones.get(i);
+            Entity drone = level.getEntity(id);
+            // 旧版の撃破直後は同じIDが両方の一覧にある。読み書きでは保持し、点検時に撃破済みの記録を整理する。
+            if (drone == null && !killed.contains(id)) continue;
+            if (drone != null && drone.isAlive()) {
                 found = true;
             } else {
                 drones.remove(i);
@@ -214,8 +216,6 @@ public class GuardDockBlockEntity extends BlockEntity {
             if (id != null) killed.add(id);
         }
         launched = tag.getInt("launched");
-        // 旧版は撃破通知と次の点検の間に保存すると、撃破済みの機体も出撃中の一覧に残る。
-        drones.removeAll(killed);
         missing = 0;
     }
 }
