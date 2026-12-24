@@ -16,6 +16,7 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.FactoryPower;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
 import io.github.genichimaruo.singulo.monitor.StatusProbe;
@@ -769,7 +770,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         int r = range();
         record Found(BlockEntity be, MachineReport report, double d) {}
         List<Found> found = new ArrayList<>();
-        long produce = 0, consume = 0, stored = 0, capacity = 0;
+        long produce = 0, consume = 0;
+        var power = new FactoryPower();
         int machines = 0, running = 0, stalled = 0;
         for (int cx = (worldPosition.getX() - r) >> 4; cx <= (worldPosition.getX() + r) >> 4; cx++) {
             for (int cz = (worldPosition.getZ() - r) >> 4; cz <= (worldPosition.getZ() + r) >> 4; cz++) {
@@ -785,8 +787,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                     if (rep.state().stalled()) stalled++;
                     produce += rep.produce();
                     consume += rep.consume();
-                    stored += rep.energy();
-                    capacity += rep.capacity();
+                    power.add(rep.energy(), rep.capacity());
                     found.add(new Found(be, rep, p.distSqr(worldPosition)));
                 }
             }
@@ -800,9 +801,9 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         Map<String, Object> pw = new LinkedHashMap<>();
         pw.put("produce", produce);
         pw.put("consume", consume);
-        pw.put("stored", stored);
-        pw.put("capacity", capacity);
-        pw.put("percent", capacity <= 0 ? 0L : Math.round(100.0 * stored / capacity));
+        pw.put("stored", power.stored());
+        pw.put("capacity", power.capacity());
+        pw.put("percent", power.percent());
         pw.put("machines", (long) machines);
         pw.put("running", (long) running);
         pw.put("stalled", (long) stalled);

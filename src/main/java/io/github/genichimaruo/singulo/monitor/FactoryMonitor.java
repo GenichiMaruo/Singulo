@@ -125,7 +125,8 @@ public final class FactoryMonitor {
         int racks = racks(level, monitor);
         int range = BASE_RANGE + racks * RACK_RANGE;
         int machines = 0, running = 0;
-        long produce = 0, consume = 0, stored = 0, capacity = 0;
+        long produce = 0, consume = 0;
+        var power = new FactoryPower();
         Comparator<BlockPos> near = Comparator.comparingDouble((BlockPos p) -> p.distSqr(monitor)).thenComparing(BlockPos::compareTo);
         Comparator<Stalled> stalledOrder = Comparator.comparing(Stalled::pos, near);
         Comparator<Drones> droneOrder = Comparator.comparing(Drones::pos, near);
@@ -152,8 +153,7 @@ public final class FactoryMonitor {
                         idle += detail.idle();
                         trouble += detail.trouble();
                         machines++;
-                        stored += station.energy().getEnergyStored();
-                        capacity += station.energy().getMaxEnergyStored();
+                        power.add(station.energy().getEnergyStored(), station.energy().getMaxEnergyStored());
                         continue;
                     }
                     MachineReport r = report(level, be);
@@ -164,8 +164,7 @@ public final class FactoryMonitor {
                         }
                         produce += r.produce();
                         consume += r.consume();
-                        stored += r.energy();
-                        capacity += r.capacity();
+                        power.add(r.energy(), r.capacity());
                         if (r.state().stalled()) {
                             stalled.add(new Stalled(new ItemStack(be.getBlockState().getBlock().asItem()), p.immutable(), r.state(), r.label()));
                         }
@@ -173,7 +172,7 @@ public final class FactoryMonitor {
                 }
             }
         }
-        return new Snapshot(monitor.immutable(), range, racks, machines, running, produce, consume, stored, capacity,
+        return new Snapshot(monitor.immutable(), range, racks, machines, running, produce, consume, power.stored(), power.capacity(),
                 stalled.stream().sorted(stalledOrder).toList(), new DroneTotals(stations, flying, idle, trouble),
                 drones.stream().sorted(droneOrder).toList(), List.of());
     }
