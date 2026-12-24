@@ -407,14 +407,13 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
     }
 
     private void upkeep(ServerLevel level) {
+        int oldGrace = grace, oldStarve = starve, oldGrow = grow;
+        double oldBurn = burn;
         boolean fed;
         if (grace > 0) {
             // 初めて置いたときの猶予（燃料を使わない）
             grace--;
             fed = true;
-            if (grace % 20 == 0) {
-                setChanged();
-            }
         } else {
             burn -= upkeepPerTick();
             if (burn <= 0 && !fuel.extractItem(0, 1, false).isEmpty()) {
@@ -445,6 +444,9 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             if (size == 0) {
                 close(level);
             }
+        } else if (grace != oldGrace || burn != oldBurn || starve != oldStarve || grow != oldGrow) {
+            // 途中でチャンクが保存されても時間が巻き戻らないようにする。残り時間だけなら比較器の再計算は不要。
+            level.blockEntityChanged(worldPosition);
         }
     }
 
@@ -614,6 +616,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         tag.putDouble("burn", burn);
         tag.putInt("grace", grace);
         tag.putInt("starve", starve);
+        tag.putInt("grow", grow);
         tag.put("fuel", fuel.serializeNBT(registries));
     }
 
@@ -633,6 +636,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         burn = tag.getDouble("burn");
         grace = tag.getInt("grace");
         starve = tag.getInt("starve");
+        grow = Math.clamp(tag.getInt("grow"), 0, GROW_TICKS - 1);
         if (tag.contains("fuel")) {
             FixedInventory.load(fuel, registries, tag.getCompound("fuel"));
         }
