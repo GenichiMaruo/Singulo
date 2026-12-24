@@ -1937,16 +1937,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所 point の隣の、流体の入れ物（タンクなど）。 */
     public List<net.neoforged.neoforge.fluids.capability.IFluidHandler> fluidStoresAt(BlockPos point, Set<BlockPos> seen) {
-        List<net.neoforged.neoforge.fluids.capability.IFluidHandler> out = new ArrayList<>();
-        if (endpointLinks.containsKey(point)) {
-            var e = workEndpoint(point);
-            var fluid = e == null ? null : e.supplyFluids();
-            if (fluid != null && seen.add(fluid instanceof io.github.genichimaruo.singulo.api.android.AndroidSharedStorage shared
-                    ? SupplyPortBlockEntity.sharedSeenKey(shared.sharedStorageKey()) : point)) out.add(fluid);
-            return out;
-        }
-        SupplyPortBlockEntity.collectFluids(level, point, seen, out);
-        return out;
+        return LiquidStores.fluidHandlersAt(this, point, seen);
     }
 
     private long countItems(ItemStack item, List<IItemHandler> stores) {

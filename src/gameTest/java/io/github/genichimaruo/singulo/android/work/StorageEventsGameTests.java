@@ -53,6 +53,21 @@ public final class StorageEventsGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void directFluidViewAlsoRequiresPermission(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        h.setBlock(AT.above(), SinguloBlocks.MACHINES.get(MachineType.ELECTROLYZER).get());
+        MachineBlockEntity tank = h.getBlockEntity(AT.above());
+        tank.setSide(2, SideConfig.Face.BOTTOM, SideConfig.OUTPUT, false);
+        WorkConsoleBlockEntity console = h.getBlockEntity(AT);
+        var center = console.getBlockPos();
+        h.assertTrue(console.fluidStoresAt(center, new HashSet<>()).size() == 1, "タンクを用意できない");
+        removeDuringCheck(h, AT.above(), () -> {
+            var seen = new HashSet<BlockPos>();
+            h.assertTrue(console.fluidStoresAt(center, seen).isEmpty() && seen.isEmpty(), "撤去された流体の窓口を渡した");
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void detachedTankIsExcludedAfterPermissionChecks(GameTestHelper h) {
         h.setBlock(AT, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
         h.setBlock(AT.above(), SinguloBlocks.MACHINES.get(MachineType.ELECTROLYZER).get());

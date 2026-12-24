@@ -106,8 +106,22 @@ public final class LiquidStores {
         } else adjacent(console.getLevel(), point, visit);
     }
 
+    /** 通常の在庫確認と同じ権限・共有先を使い、実際に公開する流体の窓口だけを数える。 */
+    static List<IFluidHandler> fluidHandlersAt(WorkConsoleBlockEntity console, BlockPos point, Set<BlockPos> seen) {
+        List<IFluidHandler> out = new ArrayList<>();
+        visitSupply(console, point, (pos, store) -> {
+            for (IFluidHandler handler : store.fluids) {
+                if (seen.add(storageKey(handler, pos))) out.add(handler);
+            }
+        });
+        return out;
+    }
+
     private BlockPos storageKey(ItemStack sample, BlockPos pos) {
-        Object handler = ChemicalSamples.is(sample) ? chemicals.getFirst() : fluids.getFirst();
+        return storageKey(ChemicalSamples.is(sample) ? chemicals.getFirst() : fluids.getFirst(), pos);
+    }
+
+    private static BlockPos storageKey(Object handler, BlockPos pos) {
         return handler instanceof AndroidSharedStorage shared ? SupplyPortBlockEntity.sharedSeenKey(shared.sharedStorageKey()) : pos;
     }
 

@@ -185,26 +185,6 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         collect(level, worldPosition, seen, out);
     }
 
-    /** from の隣の、流体を入れておけるブロック（タンクなど。作業のブロックは除く）。 */
-    static void collectFluids(Level level, BlockPos from, Set<BlockPos> seen,
-                              List<net.neoforged.neoforge.fluids.capability.IFluidHandler> out) {
-        if (!LoadedChunks.at(level, from)) return;
-        for (Direction d : Direction.values()) {
-            BlockPos p = from.relative(d);
-            if (!LoadedChunks.at(level, p)) {
-                continue;
-            }
-            var be = level.getBlockEntity(p);
-            if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) {
-                continue;
-            }
-            var h = level.getCapability(Capabilities.FluidHandler.BLOCK, p, d.getOpposite());
-            if (h != null && h.getTanks() > 0 && seen.add(p)) {
-                out.add(h);
-            }
-        }
-    }
-
     /**
      * {@link io.github.genichimaruo.singulo.api.android.AndroidSharedStorage} の印。実際の場所とも QIO の印
      * （x が int の最小値）とも重ならない（x が int の最小値 + 1 の場所）。
