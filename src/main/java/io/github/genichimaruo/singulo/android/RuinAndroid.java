@@ -141,15 +141,20 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /**
      * 無線充電器から ticks tick 分を speed 倍の速さで受け取る（満タンを超える分は充電器から取らない）。増えた充電の量を返す。
      */
-    int receiveWireless(net.minecraft.world.item.ItemStack charger, int ticks, int speed) {
+    int receiveWireless(ItemStack charger, int ticks, int speed) {
         int rate = PackBalance.value(ServerConfig.PORTABLE_CHARGE_PER_TICK);
         int missing = maxCharge() - charge();
-        if (rate <= 0 || missing <= 0) return 0;
-        long want = Math.min((long) CHARGER_FE_PER_TICK * ticks * speed, Math.ceilDiv((long) missing * CHARGER_FE_PER_TICK, rate));
-        int got = AndroidChargerItem.energy(charger).extractEnergy((int) want, false);
-        long added = Math.min(missing, (long) rate * got / CHARGER_FE_PER_TICK);
+        if (rate <= 0 || missing <= 0 || ticks <= 0 || speed <= 0) return 0;
+        var battery = AndroidChargerItem.energy(charger);
+        long budget = Math.min(Integer.MAX_VALUE, (long) ticks * speed) * CHARGER_FE_PER_TICK;
+        long available = Math.min(budget, battery.getEnergyStored());
+        int units = (int) Math.min(missing, available * rate / CHARGER_FE_PER_TICK);
+        if (units == 0) return 0;
+        // 充電器がほぼ空でも、次の1単位に届かない残りの FE は充電器に残す。
+        int paid = battery.extractEnergy((int) AndroidChargerItem.cost(units, rate), false);
+        int added = (int) Math.min(units, (long) rate * paid / CHARGER_FE_PER_TICK);
         addCharge(added);
-        return (int) added;
+        return added;
     }
 
     /** 無線充電器から1 tick にもらう電力（満充電 PER_ANDROID を 100 tick、5秒で）。 */
@@ -4954,10 +4959,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (state() == STATE_LOW_POWER) {
                 // 充電器を持った持ち主のほうがステーションより近いか、ステーションが遠すぎれば、持ち主のそばで充電する
                 // （追従中は遠くの持ち主へも、ほかのときは近くにいれば）
-                Player p = chargerOwner();
+                Player p = nearbyOwner();
                 double dock = home == null ? Double.MAX_VALUE : Math.sqrt(Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()));
                 boolean near = guard && mode == MODE_FOLLOW || p != null && distanceTo(p) < CHARGER_NEAR;
-                if (p != null && near && (dock > DOCK_RANGE || distanceTo(p) < dock)) {
+                if (p != null && near && (dock > DOCK_RANGE || distanceTo(p) < dock) && !AndroidChargerItem.find(p).isEmpty()) {
                     setState(STATE_CHARGING_FOLLOW);
                     return;
                 }
@@ -5194,25 +5199,23 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed()) && a.onDock(dock)).isEmpty();
         }
 
-        /** 電力の残っている無線充電器を持っている持ち主（近くにいなければ null）。 */
         @Nullable
-        private Player chargerOwner() {
+        private Player nearbyOwner() {
             Player p = ownerPlayer();
-            return p != null && p.isAlive() && p.distanceToSqr(RuinAndroid.this) < 64 * 64 && !AndroidChargerItem.find(p).isEmpty()
-                    ? p : null;
+            return p != null && p.isAlive() && p.distanceToSqr(RuinAndroid.this) < 64 * 64 ? p : null;
         }
 
         /** 持ち主のそばへ寄って、ついて歩きながら充電器から充電する（5秒で満タン）。 */
         private void followCharge(ServerLevel level) {
-            Player p = chargerOwner();
-            if (p == null) {
+            Player p = nearbyOwner();
+            ItemStack charger = p == null ? ItemStack.EMPTY : AndroidChargerItem.find(p);
+            if (p == null || charger.isEmpty()) {
                 // 充電器が切れた・持ち主がいない: ふつうの充電切れに戻る
                 setState(STATE_LOW_POWER);
                 return;
             }
             entityData.set(CHARGER_LINK, p.getId());
             double d = distanceTo(p);
-            net.minecraft.world.item.ItemStack charger = AndroidChargerItem.find(p);
             AndroidChargerItem.Tier tier = AndroidChargerItem.tierOf(charger);
             // 上の段の充電器ほど、離れたまま充電できる（寄っていくのは届く所まで）
             if (d > Math.max(2.5, tier.range - 1.5)) {
