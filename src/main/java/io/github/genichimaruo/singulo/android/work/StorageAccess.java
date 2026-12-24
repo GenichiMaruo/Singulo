@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +21,7 @@ public final class StorageAccess {
     private StorageAccess() {}
 
     static boolean adjacent(Level level, BlockPos point, BlockPos target) {
-        if (!(level instanceof ServerLevel server)) return false;
+        if (!(level instanceof ServerLevel server) || !LoadedChunks.at(level, point)) return false;
         var source = level.getBlockEntity(point);
         var console = source instanceof WorkConsoleBlockEntity c ? c
                 : source instanceof WorkLinkedBlockEntity linked ? linked.consoleEntity() : null;
@@ -40,7 +41,7 @@ public final class StorageAccess {
     }
 
     private static boolean part(ServerLevel level, BlockPos pos, Player actor) {
-        if (!level.isLoaded(pos) || !level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
+        if (!LoadedChunks.at(level, pos) || !level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
                 || level.getBlockEntity(pos) instanceof BaseContainerBlockEntity box && !box.canOpen(actor)) return false;
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         var event = new PlayerInteractEvent.RightClickBlock(actor, InteractionHand.MAIN_HAND, pos, hit);

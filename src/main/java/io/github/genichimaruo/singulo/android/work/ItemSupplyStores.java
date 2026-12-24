@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -46,14 +47,14 @@ final class ItemSupplyStores {
     private static void collectFaces(WorkConsoleBlockEntity console, List<Source> faces, List<Source> out) {
         BlockPos key = faces.getFirst().key();
         var level = console.getLevel();
-        var block = level.isLoaded(key) ? level.getBlockEntity(key) : null;
+        var block = LoadedChunks.blockEntity(level, key);
         Map<Object, Slots> winners = new LinkedHashMap<>();
         for (Source face : faces) {
             var side = Direction.fromDelta(face.point().getX() - key.getX(), face.point().getY() - key.getY(),
                     face.point().getZ() - key.getZ());
             Map<Object, Slots> visible = new LinkedHashMap<>();
             IItemHandler handler = face.handler();
-            for (int i = 0; i < handler.getSlots(); i++) {
+            for (int i = 0, slotsCount = handler.getSlots(); i < slotsCount; i++) {
                 ItemStack item = handler.getStackInSlot(i);
                 if (item.isEmpty()) continue;
                 // Vanilla sided wrappers remap indices. Singulo machines use the same indices on every face.

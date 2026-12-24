@@ -15,6 +15,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoints;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -303,7 +304,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     public AndroidWorkEndpoints.Result linkExternalEndpoint(UUID actor, BlockPos pos, @Nullable Direction face) {
         if (!externalAllowed(actor) || pos.equals(worldPosition) || !pos.closerThan(worldPosition, LINK_RANGE))
             return AndroidWorkEndpoints.Result.REJECTED;
-        if (!level.isLoaded(pos)) return AndroidWorkEndpoints.Result.UNAVAILABLE;
+        if (!LoadedChunks.at(level, pos)) return AndroidWorkEndpoints.Result.UNAVAILABLE;
         var e = endpointAt(pos, face);
         if (e == null || e.endpointId() == null
                 || !actor.equals(e.endpointOwner())) return AndroidWorkEndpoints.Result.REJECTED;
@@ -321,7 +322,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     }
     @Nullable public AndroidWorkEndpoint workEndpoint(BlockPos pos) {
         var link = endpointLinks.get(pos);
-        if (link == null || !java.util.Objects.equals(owner(), link.owner()) || level == null || !level.isLoaded(pos)) return null;
+        if (link == null || !java.util.Objects.equals(owner(), link.owner()) || level == null || !LoadedChunks.at(level, pos)) return null;
         var e = endpointAt(pos, link.face());
         return e != null && link.identity().equals(e.endpointId()) && link.owner().equals(e.endpointOwner()) ? e : null;
     }
@@ -435,7 +436,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             if (orders.isEmpty()) { endpointLinks.remove(pos); setChanged(); }
             return;
         }
-        if (level != null && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
+        if (level != null && LoadedChunks.blockEntity(level, pos) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
             b.setConsole(null);
         }
         removeLink(pos);
@@ -448,7 +449,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return out;
         }
         for (BlockPos p : links) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WorkLinkedBlockEntity b && type.isInstance(b)
+            if (LoadedChunks.blockEntity(level, p) instanceof WorkLinkedBlockEntity b && type.isInstance(b)
                     && worldPosition.equals(b.console())) {
                 out.add(type.cast(b));
             }
@@ -1170,7 +1171,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      */
     /** 加工モードのレシピを作れる場所（上から入れて、下から取り出せる）。 */
     private boolean isMachine(BlockPos pos, RecipeData recipe) {
-        return level != null && level.isLoaded(pos) && MachineWatch.handlesInput(level, pos, recipe) && MachineWatch.handlesOutput(level, pos, recipe);
+        return level != null && LoadedChunks.at(level, pos) && MachineWatch.handlesInput(level, pos, recipe) && MachineWatch.handlesOutput(level, pos, recipe);
     }
 
     /** その面から、物か流体を出し入れできるか。 */
@@ -1216,8 +1217,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     private long workbenchCrafts(WorkOrder.StepState step, int slots) {
         RecipeData recipe = step.recipe;
         if (level != null && MachineWatch.missingTool(level, step.location, recipe) != null) slots = Math.max(0, slots - 1);
-        if (recipe.processing() || recipe.procedure() || recipe.variants() || level == null || !level.isLoaded(step.location)
-                || !(level.getBlockEntity(step.location) instanceof AndroidWorkbenchBlockEntity bench)) {
+        if (recipe.processing() || recipe.procedure() || recipe.variants() || level == null || !(LoadedChunks.blockEntity(level, step.location) instanceof AndroidWorkbenchBlockEntity bench)) {
             return maxCrafts(recipe, slots, step.remaining());
         }
         int free = 0;
@@ -1856,7 +1856,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所 point での item の優先度（資材口の優先の登録。take は取り出し、そうでなければ返却。登録がなければ 0）。 */
     public int priority(BlockPos point, ItemStack item, boolean take) {
-        return level != null && level.getBlockEntity(point) instanceof SupplyPortBlockEntity port ? port.priority(item, take) : 0;
+        return level != null && LoadedChunks.blockEntity(level, point) instanceof SupplyPortBlockEntity port ? port.priority(item, take) : 0;
     }
 
     /** 受け渡し場所の番号を、item を取り出す順に並べる（優先度の高い順。同じなら元の順: 指令台、資材口）。 */
@@ -1934,7 +1934,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
             return;
         }
-        if (!level.isLoaded(point)) return;
+        if (!LoadedChunks.at(level, point)) return;
         if (level.getBlockEntity(point) instanceof AndroidWorkbenchBlockEntity bench) {
             visit.accept(point, bench.buffer());
             return;
@@ -2023,7 +2023,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             rewards.sort(java.util.Comparator.comparingInt(st -> st.has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA) ? 0 : 1));
         }
         for (var mark : beacon.marks()) {
-            if (!rebuildable(mark.state()) || !server.isLoaded(mark.pos())) continue;
+            if (!rebuildable(mark.state()) || !LoadedChunks.at(server, mark.pos())) continue;
             BlockState now = server.getBlockState(mark.pos());
             if (now.is(mark.state().getBlock()) || !now.canBeReplaced()) continue;
             net.minecraft.world.item.Item item = mark.state().getBlock().asItem();
@@ -2107,7 +2107,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (!(level instanceof ServerLevel server) || e == null || e.status != RebuildPlan.LEASED) return RebuildResult.SKIP;
         BlockPos pos = e.pos;
         ItemStack carried = carriedLike(a, e.item);
-        if (!server.isLoaded(pos) || carried.isEmpty()) return skipEntry(e);
+        if (!LoadedChunks.at(server, pos) || carried.isEmpty()) return skipEntry(e);
         BlockState now = server.getBlockState(pos);
         if (now.is(e.state.getBlock()) || !now.canBeReplaced()) return skipEntry(e);
         Player actor = storageActor(server, owner);
@@ -2176,7 +2176,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     }
 
     private static boolean mayRebuildAt(ServerLevel level, BlockPos pos, Player actor) {
-        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos)
+        return LoadedChunks.at(level, pos) && level.getWorldBorder().isWithinBounds(pos)
                 && level.mayInteract(actor, pos) && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, actor);
     }
 
@@ -2191,7 +2191,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** ビーコンの報酬の枠から、建て直しで置く物を取る（予約した分だけ）。 */
     private boolean fetchFromBeacon(RuinAndroid a, WorkOrder o, Pickup pickup) {
-        if (!(level instanceof ServerLevel server) || !server.isLoaded(pickup.point()) || !(server.getBlockEntity(pickup.point())
+        if (!(level instanceof ServerLevel server) || !(LoadedChunks.blockEntity(server, pickup.point())
                 instanceof io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon)
                 || !beacon.mayUseRewards(server, storageActor(server, owner))) return false;
         var rewards = beacon.rewards();
@@ -4013,7 +4013,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             Block.popResource(level, worldPosition, outbox.removeItemNoUpdate(i));
         }
         for (BlockPos p : links) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
+            if (LoadedChunks.blockEntity(level, p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
                 b.setConsole(null);
             }
         }

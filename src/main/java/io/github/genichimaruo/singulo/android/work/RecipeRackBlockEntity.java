@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -117,7 +118,7 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
                     if (!data.steps().isEmpty() && data.steps().stream().allMatch(s -> s.isIn(level))) {
                         BlockPos first = data.steps().get(0).pos();
                         // 一覧を読むだけで、遠くの手順の場所のチャンクを読み込まない
-                        out.add(new Entry(data, first, level.isLoaded(first) ? level.getBlockState(first).getBlock()
+                        out.add(new Entry(data, first, LoadedChunks.at(level, first) ? level.getBlockState(first).getBlock()
                                 : net.minecraft.world.level.block.Blocks.AIR));
                     }
                 } else if (loc != null) {

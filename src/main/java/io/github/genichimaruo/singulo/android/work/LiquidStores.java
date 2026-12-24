@@ -4,6 +4,7 @@ import com.google.common.math.LongMath;
 import io.github.genichimaruo.singulo.api.android.AndroidChemicalStorage;
 import io.github.genichimaruo.singulo.api.android.AndroidSharedStorage;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -70,10 +71,10 @@ public final class LiquidStores {
 
     private static void adjacent(Level level, BlockPos point, BiConsumer<BlockPos, LiquidStores> visit) {
         // Linked endpoints are resolved by the console, including ownership and placed identity.
-        if (!level.isLoaded(point) || level.getBlockEntity(point) instanceof io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint) return;
+        if (!LoadedChunks.at(level, point) || level.getBlockEntity(point) instanceof io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint) return;
         for (Direction d : Direction.values()) {
             BlockPos pos = point.relative(d);
-            if (!level.isLoaded(pos)) continue;
+            if (!LoadedChunks.at(level, pos)) continue;
             var be = level.getBlockEntity(pos);
             if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) continue;
             IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
@@ -356,6 +357,7 @@ public final class LiquidStores {
     /** 装置の1つの面の、液体・化学物質の出入口（なければ空の入れ物）。 */
     public static LiquidStores machine(Level level, BlockPos pos, Direction face) {
         LiquidStores out = new LiquidStores();
+        if (!LoadedChunks.at(level, pos)) return out;
         IFluidHandler f = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face);
         if (f != null) {
             out.fluids.add(f);
@@ -369,6 +371,7 @@ public final class LiquidStores {
 
     /** 機械の面から、液体・化学物質を出し入れできるか（化学物質は Mekanism があるときだけ）。 */
     public static boolean handles(Level level, BlockPos pos, Direction face) {
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null || Chemicals.store(level, pos, face) != null;
+        return LoadedChunks.at(level, pos)
+                && (level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null || Chemicals.store(level, pos, face) != null);
     }
 }
