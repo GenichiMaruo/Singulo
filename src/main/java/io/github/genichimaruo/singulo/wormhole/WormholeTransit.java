@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.wormhole;
 
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -190,17 +191,17 @@ public final class WormholeTransit {
         AABB box=new AABB(at.x-half,at.y,at.z-half,at.x+half,at.y+player.getBbHeight(),at.z+half);
         if(!level.getWorldBorder().isWithinBounds(box)||box.minY<level.getMinBuildHeight()||box.maxY>=level.getMaxBuildHeight())return false;
         for(BlockPos p:BlockPos.betweenClosed(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))){
-            if(!level.isLoaded(p)||hazard(level.getBlockState(p))||level.getFluidState(p).is(net.minecraft.tags.FluidTags.LAVA))return false;
+            var state=LoadedChunks.state(level,p);
+            if(state==null||hazard(state)||state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA))return false;
         }
         if(!level.noCollision(player,box))return false;
         if(!needFloor)return true;
         BlockPos feet=BlockPos.containing(at.x,at.y,at.z);
         for(int d=0;d<=FLOOR_DEPTH;d++){
             BlockPos p=feet.below(d);
-            if(!level.isLoaded(p))return false;
-            var state=level.getBlockState(p);
-            if(hazard(state)||level.getFluidState(p).is(net.minecraft.tags.FluidTags.LAVA))return false;
-            if(!state.getCollisionShape(level,p).isEmpty()||!level.getFluidState(p).isEmpty())return true;
+            var state=LoadedChunks.state(level,p);
+            if(state==null||hazard(state)||state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA))return false;
+            if(!state.getCollisionShape(level,p).isEmpty()||!state.getFluidState().isEmpty())return true;
         }
         return false;
     }
@@ -214,8 +215,8 @@ public final class WormholeTransit {
     private static boolean safe(ServerLevel level,Player player,BlockPos feet,AABB box){
         if(!level.getWorldBorder().isWithinBounds(box)||box.minY<level.getMinBuildHeight()||box.maxY>=level.getMaxBuildHeight())return false;
         BlockPos min=BlockPos.containing(box.minX,box.minY-1,box.minZ),max=BlockPos.containing(box.maxX,box.maxY,box.maxZ);
+        if(!LoadedChunks.between(level,min,max))return false;
         for(BlockPos p:BlockPos.betweenClosed(min,max)){
-            if(!level.isLoaded(p))return false;
             var state=level.getBlockState(p);
             if(!state.getFluidState().isEmpty()||hazard(state))return false;
         }

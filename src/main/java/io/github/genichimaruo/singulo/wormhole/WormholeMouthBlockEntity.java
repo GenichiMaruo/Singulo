@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.item.ExoticCharge;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -108,14 +109,8 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         long now = level.getGameTime();
         if (droneGateAt == Long.MIN_VALUE || now - droneGateAt >= 40 || now < droneGateAt) {
             droneGateAt = now;
-            droneGate = false;
-            BlockPos pos = worldPosition;
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-GATE_RANGE, -GATE_RANGE, -GATE_RANGE), pos.offset(GATE_RANGE, GATE_RANGE, GATE_RANGE))) {
-                if (level.isLoaded(p) && level.getBlockState(p).is(io.github.genichimaruo.singulo.registry.SinguloBlocks.WORMHOLE_DRONE_BEACON.get())) {
-                    droneGate = true;
-                    break;
-                }
-            }
+            droneGate = LoadedChunks.count(level, worldPosition, GATE_RANGE,
+                    io.github.genichimaruo.singulo.registry.SinguloBlocks.WORMHOLE_DRONE_BEACON.get(), 1) != 0;
         }
         return droneGate;
     }
@@ -242,10 +237,8 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
             return null;
         }
         ServerLevel other = server.getServer().getLevel(p.dimension());
-        if (other == null || !other.isLoaded(p.pos())) {
-            return null;
-        }
-        return other.getBlockEntity(p.pos()) instanceof WormholeMouthBlockEntity m && m.size > 0 ? m : null;
+        return other != null && LoadedChunks.blockEntity(other, p.pos()) instanceof WormholeMouthBlockEntity m
+                && m.size > 0 && !m.isRemoved() ? m : null;
     }
 
     /** 開いていて相手とつながっているか。 */

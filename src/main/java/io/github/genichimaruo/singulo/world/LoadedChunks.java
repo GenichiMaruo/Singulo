@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.world;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -33,6 +34,34 @@ public final class LoadedChunks {
     public static BlockEntity blockEntity(Level level, BlockPos pos) {
         var chunk = get(level, pos);
         return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+    }
+
+    /** 中心から各軸に radius 以内を数える。対象がないセクションは中を調べない。 */
+    public static int count(Level level, BlockPos center, int radius, Block block, int limit) {
+        int minX = center.getX() - radius, maxX = center.getX() + radius;
+        int minZ = center.getZ() - radius, maxZ = center.getZ() + radius;
+        int minY = Math.max(level.getMinBuildHeight(), center.getY() - radius);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + radius);
+        if (limit <= 0 || minY > maxY) return 0;
+        int n = 0;
+        java.util.function.Predicate<BlockState> match = state -> state.is(block);
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                var chunk = get(level, cx, cz);
+                if (chunk == null) continue;
+                int x = cx << 4, z = cz << 4;
+                for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
+                    int y = sy << 4;
+                    var section = chunk.getSection(level.getSectionIndex(y));
+                    if (!section.maybeHas(match)) continue;
+                    for (BlockPos p : BlockPos.betweenClosed(Math.max(minX, x), Math.max(minY, y), Math.max(minZ, z),
+                            Math.min(maxX, x + 15), Math.min(maxY, y + 15), Math.min(maxZ, z + 15))) {
+                        if (section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15).is(block) && ++n == limit) return n;
+                    }
+                }
+            }
+        }
+        return n;
     }
 
     public static boolean ready(Level level, int chunkX, int chunkZ) {

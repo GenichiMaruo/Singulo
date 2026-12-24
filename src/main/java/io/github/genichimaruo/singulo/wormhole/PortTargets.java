@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.wormhole;
 
 import io.github.genichimaruo.singulo.pipe.PipeInputOnly;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -72,9 +73,10 @@ final class PortTargets {
         neighbors.watched = validity;
         for (Direction face : FACES) {
             BlockPos at = pos.relative(face);
-            if (!level.isLoaded(at)) continue;
-            BlockState state = level.getBlockState(at);
-            BlockEntity be = state.hasBlockEntity() ? level.getBlockEntity(at) : null;
+            var chunk = LoadedChunks.get(level, at);
+            if (chunk == null) continue;
+            BlockState state = chunk.getBlockState(at);
+            BlockEntity be = state.hasBlockEntity() ? chunk.getBlockEntity(at) : null;
             if (be instanceof WormholePortBlockEntity || be instanceof WormholeMouthBlockEntity) continue;
             Direction side = face.getOpposite();
             var e = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, state, be, side);

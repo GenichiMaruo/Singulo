@@ -100,25 +100,7 @@ public final class FactoryMonitor {
 
     /** モニターのそばのサーバーラックの数（{@link #MAX_RACKS} まで。読み込まれている場所だけ数え、チャンクを読み込まない）。 */
     public static int racks(ServerLevel level, BlockPos monitor) {
-        int minX = monitor.getX() - RACK_REACH, maxX = monitor.getX() + RACK_REACH;
-        int minZ = monitor.getZ() - RACK_REACH, maxZ = monitor.getZ() + RACK_REACH;
-        int minY = Math.max(level.getMinBuildHeight(), monitor.getY() - RACK_REACH);
-        int maxY = Math.min(level.getMaxBuildHeight() - 1, monitor.getY() + RACK_REACH);
-        if (minY > maxY) return 0;
-        int n = 0;
-        var rack = SinguloBlocks.SERVER_RACK.get();
-        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
-            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
-                var chunk = LoadedChunks.get(level, cx, cz);
-                if (chunk == null) continue;
-                int x = cx << 4, z = cz << 4;
-                for (BlockPos p : BlockPos.betweenClosed(Math.max(minX, x), minY, Math.max(minZ, z),
-                        Math.min(maxX, x + 15), maxY, Math.min(maxZ, z + 15))) {
-                    if (chunk.getBlockState(p).is(rack) && ++n == MAX_RACKS) return n;
-                }
-            }
-        }
-        return n;
+        return LoadedChunks.count(level, monitor, RACK_REACH, SinguloBlocks.SERVER_RACK.get(), MAX_RACKS);
     }
 
     public static Snapshot scan(ServerLevel level, BlockPos monitor) {
