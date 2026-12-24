@@ -413,6 +413,12 @@ public class ScytheAndroid extends RuinAndroid {
         return hand.add(way.scale(eased)).add(across.scale(bulge));
     }
 
+    /** 月輪の構え始め: 円刃の道を手元へ戻す。前の道が残っていると、次の道が手元へ届くまでの一瞬、前に投げた所に円刃が映る。 */
+    private void holdRings() {
+        placeFx(ringHand(position(), yBodyRot));
+        entityData.set(RINGS_START, entityData.get(CORE_AT));
+    }
+
     /** 月輪の投げ始め: at へ向けて道を決める。壁があれば手前で折り返し、狭い所では横へのふくらみを抑える。 */
     public void aimRings(Vec3 at) {
         Vec3 hand = ringHand(position(), yBodyRot);
@@ -528,10 +534,10 @@ public class ScytheAndroid extends RuinAndroid {
         return state >= STATE_GRAND_CALL && state <= STATE_GRAND_CUT;
     }
 
-    /** 最初に狙った相手が倒れても、合技を終えるまでは充電や修理に戻らない。 */
+    /** 最初に狙った相手が倒れても、技を出し終えるまでは充電や修理に戻らない（皆既や合技は、ほかの相手を集めている途中のことがある）。 */
     @Override
     boolean busy() {
-        return leadingGrand(state()) || super.busy();
+        return combat(state()) || super.busy();
     }
 
     /** 力を貸せる仲間: 同じ持ち主で、互いに型の違う護衛を、近い順に PARTNERS 体（足りなければ空）。大鎌型どうしは数えない。 */
@@ -905,6 +911,7 @@ public class ScytheAndroid extends RuinAndroid {
                 sound("scythe_hook", 1.2F, 1.0F);
             } else if (nextRings <= 0 && (dist > REAP_REACH + 1 || high) && dist <= RINGS_REACH && energy >= COST_RINGS) {
                 begin(STATE_RINGS, COST_RINGS);
+                holdRings();
             }
         }
 

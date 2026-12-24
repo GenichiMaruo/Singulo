@@ -323,6 +323,33 @@ public final class ScytheGameTests {
         });
     }
 
+    /** 投げる前の円刃は手元にある（前に投げた所や、ほかの技の中心に残っていない。クライアントは新しい道が届く前に描き始めることがある）。 */
+    @GameTest(template = HUGE, batch = "scythe_rings", timeoutTicks = 200)
+    public static void ringBladesStartFromTheHand(GameTestHelper helper) {
+        floor(helper);
+        ScytheAndroid s = scythe(helper, new BlockPos(2, 1, 2));
+        s.targetSelector.removeAllGoals(g -> true);
+        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        s.aimRings(s.position().add(0, 1.15, 8));
+        s.placeFx(helper.absoluteVec(new Vec3(12, 2, 12)));
+        s.setPos(helper.absoluteVec(new Vec3(12.5, 1, 4.5)));
+        Zombie foe = dummy(helper, new BlockPos(12, 1, 10));
+        s.setCharge(s.maxCharge());
+        s.readyOnlyForTest(ScytheAndroid.STATE_RINGS);
+        s.setTarget(foe);
+        s.setNoAi(false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(s.state() == ScytheAndroid.STATE_RINGS, "月輪を使わない"))
+                .thenExecuteFor(ScytheAndroid.RINGS_THROW - 1, () -> {
+                    for (int side = -1; side <= 1; side += 2) {
+                        double away = s.ringAt(side, ScytheAndroid.RINGS_THROW + 0.5F).distanceTo(s.position().add(0, 1.15, 0));
+                        helper.assertTrue(away < 1, "投げる前の円刃が手元にない: " + away);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(foe.getHealth() < 200, "円刃が当たらない"))
+                .thenSucceed();
+    }
+
     /** 円刃は壁の手前で折り返し、狭い通路では横へふくらまない。 */
     @GameTest(setupTicks = 20, template = HUGE, batch = "scythe_rings_2")
     public static void ringBladesStayInsideWalls(GameTestHelper helper) {
@@ -529,6 +556,37 @@ public final class ScytheGameTests {
                     s.discard();
                     for (RuinAndroid a : allies) a.discard();
                 })
+                .thenSucceed();
+    }
+
+    /** 1体で使う皆既も、最初に狙った相手が倒れたからといって、残りの相手を集めたまま充電に戻らない。 */
+    @GameTest(template = HUGE, batch = "scythe_totality_station", timeoutTicks = 300)
+    public static void totalityIsFinishedBeforeRecharging(GameTestHelper helper) {
+        floor(helper);
+        var owner = java.util.UUID.randomUUID();
+        ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 3));
+        BlockPos home = new BlockPos(7, 1, 1);
+        helper.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
+        s.makeGuard(owner, helper.absolutePos(home), RuinAndroid.MODE_GUARD, 0);
+        register(io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(helper, home), s);
+        s.targetSelector.removeAllGoals(g -> true);
+        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Zombie first = dummy(helper, new BlockPos(7, 1, 8)), other = dummy(helper, new BlockPos(9, 1, 9));
+        s.setCharge(s.maxCharge());
+        s.tickCount = 200;                              // 出てきてから5秒は帰らない決まりを、過ぎたことにする
+        s.readyOnlyForTest(ScytheAndroid.STATE_TOTALITY);
+        s.setTarget(first);
+        s.setNoAi(false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(s.state() == ScytheAndroid.STATE_TOTALITY, "皆既を使わない"))
+                .thenExecute(() -> {
+                    first.discard();
+                    s.setTarget(null);
+                })
+                .thenExecuteAfter(21, () -> helper.assertTrue(s.state() == ScytheAndroid.STATE_TOTALITY, "最初の相手が消えると皆既の途中で帰った: " + s.state()))
+                .thenWaitUntil(() -> helper.assertTrue(other.getHealth() <= 200 - ScytheAndroid.CUT_DAMAGE, "残った相手に一閃が当たらない: " + other.getHealth()))
+                .thenWaitUntil(() -> helper.assertTrue(s.state() == RuinAndroid.STATE_RETREAT, "技のあと充電に戻らない: " + s.state()))
+                .thenExecute(s::discard)
                 .thenSucceed();
     }
 
