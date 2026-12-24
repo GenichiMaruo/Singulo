@@ -242,8 +242,16 @@ screen = (screen.replace("        blueprint = null;\n", "")
           .replace("ClientRecords.decoded()", "io.github.genichimaruo.singulo.ruin.AncientRecords.decoded(Minecraft.getInstance().player)")
           .replace("adv.progress.get(holder)",
                    "((io.github.genichimaruo.singulo.fabric.mixin.HandbookProgressAccessor) adv).singulo$progress().get(holder)")
-          .replace("new ItemStack(BuiltInRegistries.ITEM.get(rl))",
-                   "new ItemStack(BuiltInRegistries.ITEM.getOptional(rl).orElse(Items.BOOK))"))
+          .replace("record Chapter(Component title, ItemStack icon,", "record Chapter(Component title, HandbookIcon icon,")
+          .replace('icon(c.get("icon").getAsString())', 'HandbookIcon.of(c.get("icon").getAsString())')
+          .replace('icon("singulo:crystal_memory")', 'HandbookIcon.of("singulo:crystal_memory")'))
+start = screen.index("    private static ItemStack icon(String id)")
+screen = screen[:start] + screen[screen.index("    private Page textPage(", start):]
+for item in ("BOOK", "WRITABLE_BOOK", "NAME_TAG"):
+    screen = screen.replace(f"new ItemStack(Items.{item})", f"new HandbookIcon(new ItemStack(Items.{item}), null)")
+screen, changed = re.subn(r"g\.renderItem\(([^,\n]+\? [^,\n]+\.icon(?:\(\))?), ", r"(\1).draw(g, ", screen)
+if changed != 3:
+    raise SystemExit("Handbook heading, sidebar or destination icon changed")
 write("client/HandbookScreen.java", screen)
 
 visual = (handbook_source("client/HandbookVisual.java")
@@ -252,9 +260,8 @@ visual = (handbook_source("client/HandbookVisual.java")
                    "import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;")
           .replace(" @Nullable Blueprints.Kind blueprint,", "")
           .replace('                json.has("blueprint") ? Blueprints.Kind.byId(json.get("blueprint").getAsString()) : null,\n', "")
-          .replace('item(json.get("icon").getAsString())',
-                   'BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(json.get("icon").getAsString()))'
-                   '.orElse(net.minecraft.world.item.Items.BOOK).getDefaultInstance()')
+          .replace("record HandbookVisual(ItemStack icon,", "record HandbookVisual(HandbookIcon icon,")
+          .replace('item(json.get("icon").getAsString())', 'HandbookIcon.of(json.get("icon").getAsString())')
           .replace("fluid.getFluidType().getDescription()", "FluidCanister.fluidName(FluidVariant.of(fluid))")
           .replace("FluidDraw.fill(g, fluid, cx - 7, y + 1, 14, 14);",
                    "g.fill(cx - 7, y + 1, cx + 7, y + 15, 0xFF000000 | FluidCanister.color(FluidVariant.of(fluid)));"))

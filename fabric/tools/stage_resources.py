@@ -174,6 +174,9 @@ copy(assets / "textures/models/armor/gravity_layer_1.png")
 tools = Path(__file__).parent
 handbook_lang = json.loads((tools / "handbook_lang.json").read_text(encoding="utf-8"))
 model_ref("singulo:item/handbook")
+# Guide art only. None of these is an obtainable Fabric item.
+for illustration in ("holo_projector", "multiblock_port", "explorer_compass"):
+    model_ref(f"singulo:item/{illustration}")
 copy(data / "recipe/crafting/handbook.json")
 copy(assets / "guide/advancements.json")
 (target / assets / "guide/chapters.json").write_bytes((tools / "handbook_chapters.json").read_bytes())
