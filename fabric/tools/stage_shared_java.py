@@ -182,6 +182,17 @@ for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item
 
     @Override
     public int getContainerSize() {""")
+        # The worldless overload remains the base duration. Use the explicit level even
+        # for a restored cache which has not been attached to its chunk yet.
+        text, attached = re.subn(r"        return regenTicks\(ruin\);", """        return regenTicksFor(level);
+    }
+
+    private long regenTicksFor(net.minecraft.world.level.Level source) {
+        if ("observation_post".equals(ruin) && source instanceof ServerLevel server) {
+            return RuinCaches.observationRegenTicks(server.getServer());
+        }
+        return regenTicks(ruin);""", text)
+        text, due = re.subn(r"        long regen = regenTicks\(\);", "        long regen = regenTicksFor(level);", text)
         text, defaults = re.subn(r"(?s)        double mult = \(ServerConfig\.SPEC.*?return mult <= 0 .*?;", '''        int days = switch (ruin) {
             case "culture_facility", "final_lab", "sunken_reactor", "hangar" -> 14;
             default -> 7;
@@ -189,7 +200,7 @@ for name in ("ruin/RuinCacheBlock.java", "ruin/RuinCacheBlockEntity.java", "item
         return days * TICKS_PER_DAY;''', text)
         text, loot = re.subn(r"(?s)        List<ItemStack> loot = table.getRandomItems\(params\);.*?return loot;",
                              "        return table.getRandomItems(params);", text)
-        if (defaults, loot) != (1, 1):
+        if (attached, due, defaults, loot) != (1, 1, 1, 1):
             raise SystemExit("Update Fabric cache staging: upstream balance hooks moved")
     write(name, text)
 

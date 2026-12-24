@@ -123,15 +123,23 @@ now. Cross-family translucency and graphical checks are deferred to integration.
 
 Ported the original ruin-cache block, 27-slot inventory, sealed interaction,
 blocked hopper access, original NBT keys and open-time replenishment. The
-observation-post loot table is unmodified. The cache refills seven in-game
-days after becoming empty; player-placed caches do not generate loot.
+observation-post loot table is unmodified. By default the cache refills on
+opening after seven in-game days empty. Player-placed caches never generate loot.
+The optional world file `serverconfig/singulo-ruins.properties` accepts
+`regenDaysMultiplier` (default 1.0, clamped to 0–10, zero disables refills)
+and `general.preset=casual` (halves the delay). These keys affect only the
+Observation Post cache. Startup and successful `/reload` read them without
+rewriting the file or changing the saved empty time. Removing the file restores
+defaults. A malformed or non-finite multiplier uses 1.0. An unreadable file
+retains the last delay, or the default on startup. First fill, loot quantities
+and the separate single-use container are unchanged.
 Observation logs and crystal memories have the original item IDs, assets and
 five languages. Observation logs use the shared usage component and show a
 16-use default; see below for archive usage and repairs.
 Discoveries are kept in a persistent Fabric player attachment copied on death;
 the advancement and automated probe integrations are not yet ported.
-Balancing follows the original default values; config and difficulty
-multipliers, caches with unported loot, natural site generation, the sealed
+Beyond this delay, other config and difficulty multipliers,
+caches with unported loot, natural site generation, the sealed
 containers, guard and printer remain separate work. This slice is not a
 complete survival progression or a live-client validation.
 

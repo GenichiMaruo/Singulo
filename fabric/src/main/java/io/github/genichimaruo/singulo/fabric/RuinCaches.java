@@ -4,12 +4,22 @@ import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.item.SinguloItem;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlock;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -19,6 +29,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.LevelResource;
 
 public final class RuinCaches {
     public static final RuinCacheBlock CACHE = Registry.register(BuiltInRegistries.BLOCK, SinguloFabric.id("ruin_cache"),
@@ -33,7 +44,50 @@ public final class RuinCaches {
     public static final Item OBSERVATION_LOG = Registry.register(BuiltInRegistries.ITEM,
             SinguloFabric.id("observation_log"), new ObservationLog());
 
+    // Same optional world file as the isolated guardian policy. Its reset key remains startup-only.
+    private static final Map<MinecraftServer, Long> OBSERVATION_DELAY = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static long observationRegenTicks(MinecraftServer server) {
+        return OBSERVATION_DELAY.getOrDefault(server, RuinCacheBlockEntity.regenTicks("observation_post"));
+    }
+
+    static long observationDelay(Properties settings) {
+        double multiplier;
+        try {
+            multiplier = Double.parseDouble(settings.getProperty("regenDaysMultiplier", "1").trim());
+            if (!Double.isFinite(multiplier)) throw new NumberFormatException();
+        } catch (NumberFormatException ex) {
+            SinguloFabric.LOGGER.warn("Invalid regenDaysMultiplier in singulo-ruins.properties, using 1.0");
+            multiplier = 1.0;
+        }
+        multiplier = Math.clamp(multiplier, 0.0, 10.0);
+        if ("casual".equals(settings.getProperty("general.preset", "standard").trim())) multiplier *= 0.5;
+        return multiplier <= 0 ? -1 : Math.round(RuinCacheBlockEntity.regenTicks("observation_post") * multiplier);
+    }
+
+    static void reloadObservation(MinecraftServer server) {
+        loadObservation(server, server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/singulo-ruins.properties"));
+    }
+
+    static void loadObservation(MinecraftServer server, Path file) {
+        try (var reader = Files.newBufferedReader(file)) {
+            var settings = new Properties();
+            settings.load(reader);
+            OBSERVATION_DELAY.put(server, observationDelay(settings));
+        } catch (NoSuchFileException ignored) {
+            OBSERVATION_DELAY.remove(server);
+        } catch (IOException | IllegalArgumentException ex) {
+            SinguloFabric.LOGGER.warn("Cannot read {}, keeping the current observation cache delay", file, ex);
+        }
+    }
+
     static void register(List<Item> tab) {
+        ServerLifecycleEvents.SERVER_STARTING.register(RuinCaches::reloadObservation);
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            if (success) reloadObservation(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(OBSERVATION_DELAY::remove);
+
         tab.add(Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("ruin_cache"), new BlockItem(CACHE, new Item.Properties())));
         tab.add(OBSERVATION_LOG);
         for (String id : List.of("blank_data_card", "data_card_observation_log")) {

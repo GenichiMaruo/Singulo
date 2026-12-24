@@ -305,6 +305,81 @@ public final class RuinBuildingGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void observationDelayChangesPreserveTheEmptyTimestamp(GameTestHelper h) throws java.io.IOException {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var at = new net.minecraft.core.BlockPos(1, 1, 1);
+        h.setBlock(at, RuinCaches.CACHE);
+        var cache = (io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity) level.getBlockEntity(h.absolutePos(at));
+        cache.setRuin("observation_post");
+        long now = level.getGameTime();
+        long week = 7 * 24_000L;
+        var p = new java.util.Properties();
+        h.assertTrue(cache.regenTicks() == week && RuinCaches.observationDelay(p) == week, "Default delay changed");
+        for (var bad : new String[]{"NaN", "Infinity", "invalid"}) {
+            p.setProperty("regenDaysMultiplier", bad);
+            h.assertTrue(RuinCaches.observationDelay(p) == week, "Malformed multiplier changed the default");
+        }
+        p.setProperty("regenDaysMultiplier", "-1");
+        h.assertTrue(RuinCaches.observationDelay(p) == -1, "Negative delay must disable replenishment");
+        p.setProperty("regenDaysMultiplier", "11");
+        h.assertTrue(RuinCaches.observationDelay(p) == week * 10, "Maximum delay changed");
+        p.setProperty("regenDaysMultiplier", "0.00001");
+        h.assertTrue(RuinCaches.observationDelay(p) == 2, "Fractional ticks must round to nearest");
+
+        // Synchronous, no yields and no writes to the world's shared settings file.
+        var file = java.nio.file.Files.createTempFile("singulo-observation-", ".properties");
+        try {
+            java.nio.file.Files.writeString(file, "regenDaysMultiplier=0\n");
+            RuinCaches.loadObservation(server, file);
+            h.assertTrue(cache.regenTicks() == -1, "Disabled delay not applied");
+            var unopened = cache.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(!unopened.getBoolean("filled") && unopened.getLong("emptied_at") == -1, "Reload opened the cache");
+            cache.loadWithComponents(unopened, level.registryAccess());
+            cache.refillIfDue(level, now);
+            assertObservationLoot(h, cache);
+            cache.clearContent();
+            cache.refillIfDue(level, now);
+            var empty = cache.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(empty.getBoolean("filled") && empty.getLong("emptied_at") == now, "Missing empty timestamp");
+            cache.refillIfDue(level, now + 12 * week);
+            h.assertTrue(empty.equals(cache.saveWithoutMetadata(level.registryAccess())), "Disabled cache changed");
+
+            var legacy = empty.copy();
+            legacy.remove("emptied_at");
+            cache.loadWithComponents(legacy, level.registryAccess());
+            cache.refillIfDue(level, now + 12 * week);
+            h.assertTrue(cache.isEmpty() && cache.saveWithoutMetadata(level.registryAccess()).getLong("emptied_at") == now + 12 * week,
+                    "Missing legacy timestamp should start at first observed empty time");
+
+            java.nio.file.Files.writeString(file, "regenDaysMultiplier=2\n");
+            RuinCaches.loadObservation(server, file);
+            cache.loadWithComponents(empty, level.registryAccess());
+            cache.refillIfDue(level, now + week);
+            h.assertTrue(cache.regenTicks() == 2 * week && empty.equals(cache.saveWithoutMetadata(level.registryAccess())),
+                    "Longer delay reset the timestamp or refilled early");
+            java.nio.file.Files.writeString(file, "regenDaysMultiplier=1.5\ngeneral.preset=casual\nlootCountMultiplier=10\n");
+            RuinCaches.loadObservation(server, file);
+            cache.loadWithComponents(empty, level.registryAccess());
+            long due = now + 3 * week / 4;
+            cache.refillIfDue(level, due - 1);
+            h.assertTrue(cache.isEmpty() && cache.regenTicks() == due - now, "Shorter delay refilled early");
+            cache.refillIfDue(level, due);
+            assertObservationLoot(h, cache);
+            var filled = cache.saveWithoutMetadata(level.registryAccess());
+            java.nio.file.Files.delete(file);
+            RuinCaches.loadObservation(server, file);
+            cache.refillIfDue(level, now + 12 * week);
+            h.assertTrue(cache.regenTicks() == week && filled.getLong("emptied_at") == -1
+                    && filled.equals(cache.saveWithoutMetadata(level.registryAccess())), "Reload replaced unclaimed contents");
+        } finally {
+            RuinCaches.reloadObservation(server);
+            java.nio.file.Files.deleteIfExists(file);
+        }
+        h.succeed();
+    }
+
     private static void assertObservationLoot(GameTestHelper h, io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity cache) {
         h.assertTrue(cache.getContainerSize() == 27 && cache.ruin().equals("observation_post"),
                 "Cache lost the original size or ruin identifier");

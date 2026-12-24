@@ -164,6 +164,7 @@ expected = {
     "pocketkeepssparseownerslotsacrossrestart",
     "pocketfollowsowneracrossdeathanddimensions",
     "observationcacherefillswithoriginalloot",
+    "observationdelaychangespreservetheemptytimestamp",
     "meteormaterialsfollownaturalgrowthandoreloot",
     "meteorcompassclearsminedtargetandcrafts",
     "ruinrecipeskeepblueprintandoriginaloutput",
