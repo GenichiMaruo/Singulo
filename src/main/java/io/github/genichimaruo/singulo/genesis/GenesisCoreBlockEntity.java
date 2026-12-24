@@ -133,6 +133,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     private ItemStack template = ItemStack.EMPTY;
     private double synthProgress;
     private ItemStack output = ItemStack.EMPTY;
+    private boolean pendingSync;
     private boolean dirtySync;
     private int syncTimer;
     private int clientTicks;
@@ -362,6 +363,8 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 markSync();
             }
         }
+        boolean wasFeeding = feeding;
+        boolean advancing = stage == BIRTH || formed && stage == STABILIZING;
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
         stabilizationInput = formed && stage == STABILIZING ? receivedSinceTick : -1;
         receivedSinceTick = 0;
@@ -375,7 +378,11 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             case COMPLETE -> movedThisTick = tickSynthesis(level);
             default -> { }
         }
+        double previousIntake = intake;
         intake = intake * 0.9 + movedThisTick * 0.1;
+        if (intake < 0.000001) intake = 0;
+        // 安定化の予告や誕生の時計は受電がなくても進む。形・段階・完成品の変更は markSync からも届く。
+        if (advancing || movedThisTick > 0 || feeding != wasFeeding || previousIntake != intake) changed();
         if (slamTicks > 0 && --slamTicks == 0) {
             slamNearby(level);
         }
@@ -390,12 +397,22 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         if (dirtySync || ++syncTimer >= SYNC_INTERVAL) {
             syncTimer = 0;
             dirtySync = false;
-            setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            if (pendingSync) {
+                pendingSync = false;
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
         }
     }
 
+    /** 保存は移動・変更の直後。画面への定期同期を待つと、その間のチャンク解放で巻き戻る。 */
+    private void changed() {
+        if (level == null || level.isClientSide || isRemoved()) return;
+        pendingSync = true;
+        level.blockEntityChanged(worldPosition);
+    }
+
     private void markSync() {
+        changed();
         dirtySync = true;
     }
 
@@ -729,7 +746,6 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
-                setChanged();
                 level.playSound(null, worldPosition.above(5), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.2F);
                 level.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + LENS_Y, worldPosition.getZ() + 0.5,
                         24, 0.6, 0.6, 0.6, 0.02);
@@ -1019,6 +1035,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 buffer += accepted;
                 receivedThisTick += accepted;
                 receivedSinceTick += accepted;
+                changed();
             }
             return accepted;
         }

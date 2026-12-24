@@ -147,6 +147,66 @@ public final class GenesisGameTests {
         h.succeed();
     }
 
+    @GameTest(template = LARGE)
+    public static void genesisInputAndProgressAreSavedBeforeTheNextSync(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+        tag.putBoolean("formed", true);
+        core.loadCustomOnly(tag, registries);
+        var chunk = level.getChunkAt(core.getBlockPos());
+        try {
+            chunk.setUnsaved(false);
+            h.assertTrue(core.energy().receiveLong(50, true) == 50 && !chunk.isUnsaved(), "受電の見積もりが保存を要求した");
+            h.assertTrue(core.energy().receiveLong(50, false) == 50 && chunk.isUnsaved(), "受電直後のチャンクを保存しない");
+            core.loadCustomOnly(core.saveCustomOnly(registries), registries);
+            chunk.setUnsaved(false);
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            h.assertTrue(chunk.isUnsaved() && core.saveCustomOnly(registries).getDouble("charge") == 50,
+                    "同期前に進めた種火を保存しない");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void genesisExtractionIsSavedBeforeTheNextSync(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        core.outputContainer().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        var chunk = level.getChunkAt(core.getBlockPos());
+        try {
+            chunk.setUnsaved(false);
+            h.assertTrue(core.items().extractItem(0, 2, true).getCount() == 2 && !chunk.isUnsaved(), "搬出の見積もりが保存を要求した");
+            h.assertTrue(core.items().extractItem(0, 2, false).getCount() == 2 && chunk.isUnsaved(), "搬出直後のチャンクを保存しない");
+            core.loadCustomOnly(core.saveCustomOnly(registries), registries);
+            h.assertTrue(core.output().getCount() == 1, "搬出済みの成果物が再読込後に増えた");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void idleGenesisDoesNotDirtyAStableChunk(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var chunk = level.getChunkAt(core.getBlockPos());
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        try {
+            chunk.setUnsaved(false);
+            for (int i = 0; i < 30; i++) GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            h.assertFalse(chunk.isUnsaved(), "待機中の炉が同期のたびにチャンクを保存した");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {
