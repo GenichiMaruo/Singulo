@@ -89,8 +89,9 @@ public final class DirectionalCaptureProbe {
                 for (int y = 77; y <= 83; y++) {
                     for (int x = -7; x <= 7; x++)
                         world.setBlockAndUpdate(new BlockPos(x, y, -10), Blocks.BLUE_CONCRETE.defaultBlockState());
+                    // Lime retains clear green separation on a shaded vertical face.
                     for (int z = -3; z <= 3; z++)
-                        world.setBlockAndUpdate(new BlockPos(5, y, z), Blocks.GREEN_CONCRETE.defaultBlockState());
+                        world.setBlockAndUpdate(new BlockPos(5, y, z), Blocks.LIME_CONCRETE.defaultBlockState());
                 }
                 for (int y = 79; y <= 81; y++)
                     for (int x = -1; x <= 1; x++)
@@ -107,7 +108,7 @@ public final class DirectionalCaptureProbe {
         placement.join();
         armed = client.level.getBlockState(new BlockPos(0, 80, -5)).is(Blocks.RED_CONCRETE)
                 && client.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new BlockPos(4, 80, 0)) == 15
-                && client.level.getBlockState(new BlockPos(5, 80, 0)).is(Blocks.GREEN_CONCRETE)
+                && client.level.getBlockState(new BlockPos(5, 80, 0)).is(Blocks.LIME_CONCRETE)
                 && client.level.getBlockState(new BlockPos(5, 80, -10)).is(Blocks.BLUE_CONCRETE)
                 && client.level.getBlockState(new BlockPos(-5, 80, -10)).is(Blocks.BLUE_CONCRETE);
     }
