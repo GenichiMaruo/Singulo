@@ -58,18 +58,17 @@ public final class DroneAutomationGameTests {
         for (int i = 0; i < DronePortBlockEntity.CARGO; i++)
             port.items().setStackInSlot(DronePortBlockEntity.SLOT_CARGO + i, new ItemStack(Items.COBBLESTONE, 64));
         h.assertTrue(delivery.insert(new ItemStack(Items.IRON_INGOT, 40)).isEmpty(), "Delivery rejected products");
-        // Same push used by the delivery port's server tick; a full destination must retain everything.
-        var box = new net.minecraft.world.SimpleContainer(1);
-        box.setItem(0, delivery.handler().extractItem(0, 40, false));
-        SupplyPortBlockEntity.pushOut(h.getLevel(), delivery.getBlockPos(), box);
-        h.assertTrue(box.getItem(0).getCount() == 40, "Full drone cargo discarded products");
+        // 実際の納品箱で、満杯・一部だけ受入・再開の順に試す。
+        var box = delivery.handler();
+        delivery.pushOut(h.getLevel());
+        h.assertTrue(box.getStackInSlot(0).getCount() == 40, "Full drone cargo discarded products");
         port.items().setStackInSlot(DronePortBlockEntity.SLOT_CARGO, new ItemStack(Items.IRON_INGOT, 50));
-        SupplyPortBlockEntity.pushOut(h.getLevel(), delivery.getBlockPos(), box);
-        h.assertTrue(box.getItem(0).getCount() == 26 && port.items().getStackInSlot(DronePortBlockEntity.SLOT_CARGO).getCount() == 64,
+        delivery.pushOut(h.getLevel());
+        h.assertTrue(box.getStackInSlot(0).getCount() == 26 && port.items().getStackInSlot(DronePortBlockEntity.SLOT_CARGO).getCount() == 64,
                 "Partial delivery lost or duplicated products");
         port.items().setStackInSlot(DronePortBlockEntity.SLOT_CARGO + 1, ItemStack.EMPTY);
-        SupplyPortBlockEntity.pushOut(h.getLevel(), delivery.getBlockPos(), box);
-        h.assertTrue(box.isEmpty() && port.items().getStackInSlot(DronePortBlockEntity.SLOT_CARGO + 1).getCount() == 26,
+        delivery.pushOut(h.getLevel());
+        h.assertTrue(box.getStackInSlot(0).isEmpty() && port.items().getStackInSlot(DronePortBlockEntity.SLOT_CARGO + 1).getCount() == 26,
                 "Delivery did not resume after freeing a slot");
         h.succeed();
     }

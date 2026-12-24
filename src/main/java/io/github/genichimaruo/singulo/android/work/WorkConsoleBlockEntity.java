@@ -204,14 +204,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     };
     /** 納品箱（指令台そのものも納品口を兼ねる。ホッパーなどで取り出せる）。 */
     public static final int OUTBOX_SLOTS = 27;
-    private final net.minecraft.world.SimpleContainer outbox = new net.minecraft.world.SimpleContainer(OUTBOX_SLOTS) {
-        @Override
-        public void setChanged() {
-            super.setChanged();
-            WorkConsoleBlockEntity.this.setChanged();
-        }
-    };
-    private final IItemHandler outboxHandler = new net.neoforged.neoforge.items.wrapper.InvWrapper(outbox);
+    private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS);
     private final Set<BlockPos> links = new LinkedHashSet<>();
     private UUID escrowConsoleIdentity = UUID.randomUUID();
     public UUID escrowConsoleIdentity() { return escrowConsoleIdentity; }
@@ -395,7 +388,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 納品箱（ホッパーなどから見た中身）。 */
     public IItemHandler outboxHandler() {
-        return outboxHandler;
+        return outbox.handler;
     }
 
     /** 許可証にだれかが登録されていれば、持ち主と登録した人と、持ち主と同じチームの人だけ。なければだれでも。 */
@@ -3116,7 +3109,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (FluidSamples.liquid(job.fetch().get(0).item)) {
             return deliverFluid(a, job, at, o, active);
         }
-        IItemHandler box = o != null && o.toStock ? stockHandler(at) : port != null ? port.handler() : outboxHandler;
+        IItemHandler box = o != null && o.toStock ? stockHandler(at) : port != null ? port.handler() : outbox.handler;
         if (o != null && o.escrowRequest != null) {
             var e = escrowEntry(o);
             if (e == null || e.state != AndroidEscrowData.State.RUNNING || !a.getUUID().equals(e.worker)
@@ -3873,7 +3866,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             be.tick((ServerLevel) level);
         }
         if ((level.getGameTime() + phase + 5) % 10 == 0) {
-            SupplyPortBlockEntity.pushOut(level, pos, be.outbox);     // 納品箱の中身を、隣の箱へ出す
+            be.outbox.pushOut(level);     // 納品箱の中身を、隣の箱へ出す
         }
     }
 
@@ -4009,9 +4002,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(STOCK));
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_A));
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_B));
-        for (int i = 0; i < OUTBOX_SLOTS; i++) {
-            Block.popResource(level, worldPosition, outbox.removeItemNoUpdate(i));
-        }
+        outbox.onBroken(level);
         for (BlockPos p : links) {
             if (LoadedChunks.blockEntity(level, p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
                 b.setConsole(null);

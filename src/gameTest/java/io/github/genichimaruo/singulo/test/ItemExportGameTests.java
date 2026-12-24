@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
@@ -34,6 +36,7 @@ public final class ItemExportGameTests {
         private final IItemHandler source;
         private final int slot;
         int pulled;
+        Runnable action;
 
         Sink(IItemHandler source, int slot) {
             super(1);
@@ -45,7 +48,10 @@ public final class ItemExportGameTests {
 
         @Override
         public ItemStack insertItem(int i, ItemStack stack, boolean simulate) {
-            if (!simulate) pulled += source.extractItem(slot, 64, false).getCount();
+            if (!simulate) {
+                if (action != null) action.run();
+                else pulled += source.extractItem(slot, 64, false).getCount();
+            }
             return super.insertItem(i, stack, simulate);
         }
     }
@@ -115,5 +121,58 @@ public final class ItemExportGameTests {
         h.setBlock(AT, SinguloBlocks.DRONE_PORT.get());
         DronePortBlockEntity be = h.getBlockEntity(AT);
         transfer(h, be.items(), DronePortBlockEntity.SLOT_RECEIVE, be.automationItems());
+    }
+
+    private static void workshop(GameTestHelper h, boolean console, boolean remove) {
+        var level = h.getLevel();
+        h.setBlock(AT, console ? SinguloBlocks.ANDROID_WORK_CONSOLE.get() : SinguloBlocks.ANDROID_DELIVERY_PORT.get());
+        var pos = h.absolutePos(AT);
+        var block = level.getBlockEntity(pos);
+        var source = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, net.minecraft.core.Direction.NORTH);
+        int phase = console ? Math.floorMod(pos.hashCode(), 20) : 0;
+        h.startSequence().thenWaitUntil(() -> h.assertTrue((level.getGameTime() + phase + 5) % 10 == 0,
+                "納品箱の搬出 tick を待つ")).thenExecute(() -> {
+            var target = AT.east();
+            h.setBlock(target.below(), Blocks.STONE);
+            h.setBlock(target, Blocks.OAK_SIGN);
+            var sink = new Sink(source, 0);
+            if (remove) sink.action = () -> h.setBlock(AT, Blocks.AIR);
+            level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
+            level.invalidateCapabilities(h.absolutePos(target));
+            h.assertTrue(source.insertItem(0, new ItemStack(Items.IRON_INGOT, 10), false).isEmpty(), "納品箱を準備できない");
+            if (block instanceof WorkConsoleBlockEntity be) WorkConsoleBlockEntity.serverTick(level, pos, be.getBlockState(), be);
+            else DeliveryPortBlockEntity.serverTick(level, pos, block.getBlockState(), (DeliveryPortBlockEntity) block);
+            int received = sink.getStackInSlot(0).getCount();
+            int left = source.extractItem(0, 64, false).getCount();
+            int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(pos).inflate(1)).stream()
+                    .filter(e -> e.getItem().is(Items.IRON_INGOT)).mapToInt(e -> e.getItem().getCount()).sum();
+            h.assertTrue(received == 4 && sink.pulled == 0 && left == (remove ? 0 : 6) && dropped == (remove ? 6 : 0),
+                    "搬出中の納品箱で過不足 受入=" + received + " 引出=" + sink.pulled + " 残=" + left + " 撤去=" + dropped);
+            if (remove) {
+                var offer = new ItemStack(Items.GOLD_INGOT, 3);
+                h.assertTrue(source.insertItem(0, offer, false).getCount() == 3, "取り外した納品箱への搬入を受け付けた");
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void consoleOutboxCannotBeExtractedTwice(GameTestHelper h) {
+        workshop(h, true, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void deliveryPortCannotBeExtractedTwice(GameTestHelper h) {
+        workshop(h, false, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void breakingAnExportingConsoleDropsOnlyTheRemainder(GameTestHelper h) {
+        workshop(h, true, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void breakingAnExportingDeliveryPortDropsOnlyTheRemainder(GameTestHelper h) {
+        workshop(h, false, true);
     }
 }

@@ -205,34 +205,6 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         }
     }
 
-    /** box の中身を、pos の隣のストレージへ移す（作業のブロックは除く）。1回で1スタックずつ。 */
-    static void pushOut(Level level, BlockPos pos, net.minecraft.world.Container box) {
-        if (box.isEmpty()) {
-            return;
-        }
-        List<IItemHandler> targets = new java.util.ArrayList<>();
-        collect(level, pos, new java.util.HashSet<>(), targets);
-        if (targets.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < box.getContainerSize(); i++) {
-            net.minecraft.world.item.ItemStack s = box.getItem(i);
-            if (s.isEmpty()) {
-                continue;
-            }
-            net.minecraft.world.item.ItemStack rest = s.copy();
-            for (IItemHandler h : targets) {
-                rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, rest, false);
-                if (rest.isEmpty()) {
-                    break;
-                }
-            }
-            if (rest.getCount() != s.getCount()) {
-                box.setItem(i, rest);
-            }
-        }
-    }
-
     /**
      * {@link io.github.genichimaruo.singulo.api.android.AndroidSharedStorage} の印。実際の場所とも QIO の印
      * （x が int の最小値）とも重ならない（x が int の最小値 + 1 の場所）。
