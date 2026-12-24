@@ -37,6 +37,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        CompressorTooltip.register();
         net.fabricmc.fabric.api.event.client.player.ClientPickBlockGatherCallback.EVENT.register((player, hit) -> {
             if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
                     && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {

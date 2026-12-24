@@ -213,6 +213,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
+    names.update({"summary.singulo.compressor", "desc.singulo.compressor",
+                  "howto.singulo.compressor", "tooltip.singulo.more"})
     names.update({"desc.singulo.handbook", "howto.singulo.handbook", "item.singulo.handbook",
                   "key.singulo.handbook_lookup", "key.categories.singulo", "message.singulo.welcome"})
     # Handbook row labels only. These names do not require registered blocks.

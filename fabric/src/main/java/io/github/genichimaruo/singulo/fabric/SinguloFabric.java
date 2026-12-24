@@ -281,7 +281,15 @@ public final class SinguloFabric implements ModInitializer {
         for (Block block : List.of(KILN, COMPRESSOR, PELTIER_COOLER, ELECTROLYZER, ARCHIVE_TERMINAL, PRECISION_ASSEMBLER, COOLING_TOWER_CONTROLLER, CATALYTIC_REACTOR, BISMUTH_CRYSTAL, GLOWING_BISMUTH_CRYSTAL, FUEL_CELL, COMPRESSED_BLOCK_1, COMPRESSED_METAL_BLOCK_1, SOUNDPROOF_PANEL, SECURITY_CAMERA, PANORAMIC_CAMERA, MOTION_CAMERA, CAMERA_REPEATER, VIDEO_CABLE, COPPER_WIRE, SUPERCONDUCTING_CABLE, TOPOLOGICAL_WIRE, HORIZON_BUS, COVER_FRAME,
                 FLUID_PIPE, VACUUM_JACKETED_PIPE, SUPERFLUID_CONDUIT, HORIZON_DUCT, FLUID_PUMP)) {
             var key = BuiltInRegistries.BLOCK.getKey(block);
-            items.add(Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties())));
+            BlockItem item = block == COMPRESSOR ? new BlockItem(block, new Item.Properties()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
+                                            net.minecraft.world.item.TooltipFlag flag) {
+                    super.appendHoverText(stack, context, tooltip, flag);
+                    io.github.genichimaruo.singulo.item.SinguloItem.addStageLine(tooltip, 1);
+                }
+            } : new BlockItem(block, new Item.Properties());
+            items.add(Registry.register(BuiltInRegistries.ITEM, key, item));
         }
         for (String item : List.of("thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
                 "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
