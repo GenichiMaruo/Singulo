@@ -57,6 +57,9 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             LeviathanEncounter.registerIsolated();
         }
         // v0.30.1 GeneratedContent and SinguloItems.create, isolated from the ordinary registry.
+        // Also a stage-five ordinary item in RC1. No other initializer owns this ID.
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("ergosphere_chapter"),
+                new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
         Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("jet_condensate"),
                 new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
     }
@@ -221,6 +224,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         var player = room.player();
         var vault = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
         var spare = (RuinCacheBlockEntity) level.getBlockEntity(room.spare());
+        int xpBefore = player.totalExperience;
         var first = new java.util.concurrent.atomic.AtomicReference<ErgosphereLeviathan>();
         var before = new java.util.concurrent.atomic.AtomicReference<CompoundTag>();
         var spareBefore = spare.saveWithoutMetadata(level.registryAccess());
@@ -286,6 +290,11 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                     && before.get().equals(vault.saveWithoutMetadata(level.registryAccess()))
                     && spareBefore.equals(spare.saveWithoutMetadata(level.registryAccess())),
                     "A reset or retry changed a cache or its binding");
+            h.assertTrue(player.totalExperience == xpBefore, "Abandonment paid direct XP");
+            current.discard();
+            checkNoLooseRewards(h, room);
+            h.assertTrue(player.totalExperience == xpBefore && vault.isSealed() && spare.isSealed(),
+                    "Forced removal paid XP or opened a vault");
             room.close(h);
         }).thenSucceed();
     }
@@ -391,7 +400,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                 checkParts(h, actor);
                 checkFloor(h, actor, 2F / 3);
                 h.assertTrue(actor.form() == 2 && !actor.transforming(), "Restart lost the skeletal form");
-                finishFight(h, room, actor, true);
+                finishFight(h, room, actor, true, 1, null);
             } else {
                 molt(h, room, actor, () -> {
                     room.close(h, PHASE.equals("seed"));
@@ -456,7 +465,48 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         return cache;
     }
 
-    private static void finishFight(GameTestHelper h, Chamber room, ErgosphereLeviathan actor, boolean delayVault) {
+    private static Item rewardItem(String id) {
+        return BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(id)).orElseThrow();
+    }
+
+    // Collect only the independently rolled death drops before touching the cache.
+    private static void checkDirectLoot(GameTestHelper h, Chamber room, int rolls) {
+        var level = h.getLevel();
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(room.home()).inflate(40));
+        var chapter = rewardItem("ergosphere_chapter");
+        var matter = rewardItem("exotic_matter");
+        var condensate = rewardItem("hawking_condensate");
+        int first = 0, second = 0, third = 0;
+        for (var drop : drops) {
+            var stack = drop.getItem();
+            h.assertTrue(drop.position().distanceTo(Vec3.atBottomCenterOf(room.home().above()).add(0, .2, 0)) < .01,
+                    "Death reward missed the protected drop position");
+            if (stack.is(chapter)) first += stack.getCount();
+            else if (stack.is(matter)) second += stack.getCount();
+            else if (stack.is(condensate)) third += stack.getCount();
+            else h.assertTrue(false, "Unexpected direct drop");
+        }
+        h.assertTrue(first == rolls && second >= 4 * rolls && second <= 6 * rolls
+                && third >= 2 * rolls && third <= 3 * rolls, "Incorrect direct loot roll count or range");
+        // The unchanged vault-transfer checks below must see only the original cache contents.
+        drops.forEach(ItemEntity::discard);
+    }
+
+    private static void checkNoLooseRewards(GameTestHelper h, Chamber room) {
+        var area = new AABB(room.home()).inflate(40);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, area).isEmpty()
+                && h.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).isEmpty(),
+                "Loose reward outside the ordinary death payment");
+    }
+
+    private static void finishFight(GameTestHelper h, Chamber room, ErgosphereLeviathan actor,
+                                    boolean delayVault, int rolls, Chamber partner) {
+        int initialXp = room.player().totalExperience;
+        int partnerXp = partner == null ? 0 : partner.player().totalExperience;
+        int share = 2000 * rolls / (partner == null ? 1 : 2);
+        Runnable checkXp = () -> h.assertTrue(room.player().totalExperience == initialXp + share
+                && (partner == null || partner.player().totalExperience == partnerXp + share),
+                "Incorrect ordinary XP total, recipient split or duplicate payment");
         var level = h.getLevel();
         var core = room.core();
         var vault = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
@@ -474,17 +524,26 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         atTick(h, sequence, actor, start + 130, ErgosphereLeviathan.ASCEND, 3, room);
         atTick(h, sequence, actor, start + 131, ErgosphereLeviathan.SWIM, 3, room);
         sequence.thenExecute(() -> {
-            h.assertTrue(actor.rewardParticipants() == 1 && !actor.hurt(level.damageSources().genericKill(), 100_000)
+            h.assertTrue(actor.rewardParticipants() == rolls && !actor.hurt(level.damageSources().genericKill(), 100_000)
                     && actor.isAlive() && vault.isSealed(), "Bypass or late arrival changed victory eligibility");
             if (delayVault) {
                 checkUnarmoredBody(h, actor);
                 replaceVault(h, room.vault());
             }
+            checkNoLooseRewards(h, room);
+            h.assertTrue(room.player().totalExperience == initialXp
+                    && (partner == null || partner.player().totalExperience == partnerXp),
+                    "Early XP before defeat");
             boolean lethal = delayVault
                     ? actor.segment(11).hurt(level.damageSources().playerAttack(room.player()), 100_000)
                     : hit(h, room, actor);
             h.assertTrue(lethal && actor.isDeadOrDying(), "Last ordinary hit did not kill the wyrm");
+            checkDirectLoot(h, room, rolls);
+            checkXp.run();
+            actor.die(level.damageSources().playerAttack(room.player()));
             core.onBossDefeated(level, actor);
+            checkNoLooseRewards(h, room);
+            checkXp.run();
             if (delayVault) {
                 var pending = core.saveWithoutMetadata(level.registryAccess());
                 h.assertTrue(pending.getBoolean("fabric_pending_victory")
@@ -530,6 +589,9 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             h.assertTrue(actor.isRemoved() && core.encounterId() == null
                     && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isEmpty(),
                     "Death replayed a reward or failed to end");
+            checkNoLooseRewards(h, room);
+            checkXp.run();
+            if (partner != null) partner.disconnect(h);
             room.close(h);
         }).thenSucceed();
     }
@@ -549,6 +611,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                         && ((RuinCacheBlockEntity) level.getBlockEntity(room.spare())).isSealed()
                         && level.getEntitiesOfClass(ErgosphereLeviathan.class, new AABB(home).inflate(40)).isEmpty(),
                         "Consumed vault or completed encounter replayed after restart");
+                checkNoLooseRewards(h, room);
                 room.close(h);
                 h.succeed();
             });
@@ -566,13 +629,31 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             .thenExecute(() -> {
                 var actor = core.activeLeviathan(level);
                 var late = chamber(h, home, "leviathan-late", true);
+                late.player().setPos(home.getX() + 3.5, home.getY() + 1, home.getZ() + .5);
                 h.startSequence().thenWaitUntil(() -> h.assertTrue(actor.participants() == 2, "Missing late challenger"))
                     .thenExecute(() -> {
                         h.assertTrue(actor.rewardParticipants() == 1, "Late entrant multiplied the roll");
-                        late.disconnect(h);
-                        molt(h, room, actor, () -> finishFight(h, room, actor, false));
+                        // The late player shares XP but must not multiply the loot or XP budget.
+                        molt(h, room, actor, () -> finishFight(h, room, actor, false, 1, late));
                     });
             });
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 700)
+    public void sunkenTwoStartersReceiveTwoOrdinaryRolls(GameTestHelper h) {
+        var room = chamber(h, 632, "sunken-pair-a");
+        var partner = chamber(h, room.home(), "sunken-pair-b", true);
+        partner.player().setPos(room.home().getX() + 3.5, room.home().getY() + 1, room.home().getZ() + .5);
+        h.assertTrue(BossScaling.lootRolls(7) == 6 && BossScaling.xp(2000, 7) == 12000,
+                "Original default reward cap changed");
+        h.startSequence().thenIdle(15).thenExecute(() -> room.openRelay(h)).thenWaitUntil(() -> {
+            var actor = room.core().activeLeviathan(h.getLevel());
+            h.assertTrue(actor != null && actor.emergeTicks() == 0, "Waiting for two starters");
+        }).thenExecute(() -> {
+            var actor = room.core().activeLeviathan(h.getLevel());
+            h.assertTrue(actor.rewardParticipants() == 2, "Missing second starter");
+            molt(h, room, actor, () -> finishFight(h, room, actor, false, 2, partner));
+        });
     }
 
     private static void checkParts(GameTestHelper h, ErgosphereLeviathan actor) {
