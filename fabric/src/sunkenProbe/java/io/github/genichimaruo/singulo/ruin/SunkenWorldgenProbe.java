@@ -42,7 +42,7 @@ import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.LevelResource;
 
-/** Read-only inspection of one vanilla-generated start. No player, placement or forced chunks. */
+/** Verify a vanilla-generated start before any optional interactions on a disposable copy. */
 public final class SunkenWorldgenProbe implements ModInitializer {
     private static final String PHASE = System.getProperty("singulo.fabric.sunkenProbePhase", "");
     private static final ResourceLocation ID = SinguloFabric.id("sunken_reactor");
@@ -51,7 +51,7 @@ public final class SunkenWorldgenProbe implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        check(List.of("seed", "reopen").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
+        check(List.of("seed", "reopen", "encounter").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
                 && Boolean.getBoolean("singulo.fabric.sunkenAntechamber")
                 && Boolean.getBoolean("singulo.fabric.tierFourLoot"), "Dedicated Sunken probe required");
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -66,7 +66,7 @@ public final class SunkenWorldgenProbe implements ModInitializer {
     private static void inspect(MinecraftServer server) throws IOException {
         var root = server.getWorldPath(LevelResource.ROOT).normalize();
         var marker = root.resolve("sunken-start.txt");
-        boolean reopen = PHASE.equals("reopen");
+        boolean reopen = !PHASE.equals("seed");
         var level = server.overworld();
         var source = level.getChunkSource();
         var registry = level.registryAccess();
@@ -124,7 +124,13 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         if (reopen) check(evidence.equals(Files.readString(marker)), "Different Sunken start after restart");
         else Files.writeString(marker, evidence, StandardOpenOption.CREATE_NEW);
         System.out.println("SINGULO_SUNKEN_WORLDGEN_OK " + PHASE + " " + cp + " BE=34 relays=0/4 closed=true pending=2 vault=sealed");
-        server.halt(false);
+        if (PHASE.equals("encounter")) {
+            check(root.toAbsolutePath().getParent().getFileName().toString().equals("run-sunken-registered-encounter"),
+                    "Run the encounter on a separate copy only");
+            new SunkenEncounterProbe(level, start, piece);
+        } else {
+            server.halt(false);
+        }
     }
 
     private static Map<BlockPos, String> authoredEntities(MinecraftServer server) throws IOException {
@@ -206,11 +212,11 @@ public final class SunkenWorldgenProbe implements ModInitializer {
                 && !cache.saveWithoutMetadata(level.registryAccess()).getBoolean("filled"), "Bad seals or vault " + vault);
     }
 
-    private static BlockPos at(PoolElementStructurePiece piece, BlockPos local) {
+    static BlockPos at(PoolElementStructurePiece piece, BlockPos local) {
         return piece.getPosition().offset(StructureTemplate.transform(local, Mirror.NONE, piece.getRotation(), BlockPos.ZERO));
     }
 
-    private static void sameStart(ServerLevel level, StructureStart start, BlockPos pos) {
+    static void sameStart(ServerLevel level, StructureStart start, BlockPos pos) {
         check(level.isLoaded(pos) && level.structureManager().getStructureWithPieceAt(pos, start.getStructure()) == start,
                 "Missing shared Sunken start at " + pos);
     }
@@ -238,7 +244,7 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         }
     }
 
-    private static void check(boolean condition, String detail) {
+    static void check(boolean condition, String detail) {
         if (!condition) throw new IllegalStateException(detail);
     }
 }

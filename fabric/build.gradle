@@ -164,10 +164,12 @@ def gameTestReport = layout.buildDirectory.file(
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 // A separate, opt-in dedicated server. Its resources never enter GameTest or main.
 def sunkenProbePhase = providers.gradleProperty('sunkenProbePhase').getOrNull()
+def registeredEncounter = sunkenProbePhase == 'encounter'
+def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-encounter' : 'run-sunken-probe'
 if (sunkenProbePhase != null) {
-    if (!(sunkenProbePhase in ['seed', 'reopen']) || !sunkenAntechamber || !tierFourLoot ||
+    if (!(sunkenProbePhase in ['seed', 'reopen', 'encounter']) || !sunkenAntechamber || !tierFourLoot ||
             persistencePhase != 'standard' || sunkenEncounter) {
-        throw new GradleException('Use -PsunkenProbePhase=seed or reopen with -PsunkenAntechamber=true -PtierFourLoot=true')
+        throw new GradleException('Use -PsunkenProbePhase=seed, reopen or encounter with -PsunkenAntechamber=true -PtierFourLoot=true')
     }
     sourceSets {
         sunkenProbe {
@@ -212,7 +214,7 @@ loom {
             sunkenProbe {
                 inherit server
                 source sourceSets.sunkenProbe
-                runDir 'run-sunken-probe'
+                runDir sunkenRunDir
                 vmArg '-Xmx2G'
                 vmArg '-XX:ActiveProcessorCount=2'
                 vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
@@ -279,7 +281,7 @@ if (sunkenProbePhase != null) {
     tasks.named('runSunkenProbe') {
         timeout = java.time.Duration.ofMinutes(4)
         doFirst {
-            def profile = layout.projectDirectory.dir('run-sunken-probe')
+            def profile = layout.projectDirectory.dir(sunkenRunDir)
             def config = new Properties()
             profile.file('server.properties').asFile.withInputStream { config.load(it) }
             def expected = ['level-name':'sunken-probe', 'level-seed':'284092', 'level-type':'minecraft:normal',
@@ -289,9 +291,22 @@ if (sunkenProbePhase != null) {
                 throw new GradleException("Expected disposable Sunken profile $expected")
             }
             def world = profile.dir('sunken-probe').asFile
-            if (world.canonicalFile != world.absoluteFile ||
-                    (sunkenProbePhase == 'seed' ? world.exists() :
-                            !new File(world, 'level.dat').isFile() || !new File(world, 'sunken-start.txt').isFile())) {
+            if (world.canonicalFile != world.absoluteFile) throw new GradleException('Unexpected Sunken path')
+            if (registeredEncounter) {
+                // Only mutate a fresh copy of a proven, stopped probe world. Never overwrite or reseed it.
+                def saved = layout.projectDirectory.dir('run-sunken-probe/sunken-probe').asFile
+                if (world.exists() || saved.canonicalFile != saved.absoluteFile ||
+                        !new File(saved, 'level.dat').isFile() || !new File(saved, 'sunken-start.txt').isFile()) {
+                    throw new GradleException('Need a verified Sunken save and an unused encounter destination')
+                }
+                project.copy {
+                    from saved
+                    into world
+                    exclude 'session.lock'
+                }
+            }
+            if (sunkenProbePhase == 'seed' ? world.exists() :
+                            !new File(world, 'level.dat').isFile() || !new File(world, 'sunken-start.txt').isFile()) {
                 throw new GradleException('Use a new Sunken probe world or reopen its verified save')
             }
         }
