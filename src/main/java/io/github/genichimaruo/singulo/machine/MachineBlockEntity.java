@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
@@ -66,7 +67,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     private final java.util.BitSet pendingReturns = new java.util.BitSet();
     /** 触媒の装填（触媒スロットのある装置だけ使う）。触媒スロットは予備の置き場で、使う1個は中に装填する。 */
     private final CatalystMagazine magazine = new CatalystMagazine(this::markDirty);
-    private final FluidTank[] tanks;
+    private final FluidOutlet.Tank[] tanks;
     private final SinguloEnergyStorage energy;
     private final IItemHandler automationItems;
     private final IFluidHandler automationFluids;
@@ -178,9 +179,9 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 return !assemblyReturns.get(slot) && !isCatalyst(stack);
             }
         } : null;
-        this.tanks = new FluidTank[type.tanks()];
+        this.tanks = new FluidOutlet.Tank[type.tanks()];
         for (int i = 0; i < tanks.length; i++) {
-            tanks[i] = new FluidTank(MachineType.tankCapacity()) {
+            tanks[i] = new FluidOutlet.Tank(MachineType.tankCapacity()) {
                 @Override
                 public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
                     return getSpace() <= 0 ? 0 : super.fill(resource, action);
@@ -494,11 +495,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 if (dest == null) dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
                         target, dir.getOpposite());
                 if (dest == null) break;
-                FluidStack offer = tanks[i].getFluid();
-                if (io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, offer)) {
-                    int moved = dest.fill(offer.copy(), IFluidHandler.FluidAction.EXECUTE);
-                    if (moved > 0) tanks[i].drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                }
+                tanks[i].pushTo(dest);
             }
         }
     }
@@ -1901,13 +1898,20 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     /** 面の設定で絞った液体の入れ物。inTanks・outTanks は入れてよい・取り出してよいタンクのビット（-1 ならすべて）。 */
-    private final class SidedFluids implements IFluidHandler, io.github.genichimaruo.singulo.pipe.PipeFluidFilter {
+    private final class SidedFluids implements FluidOutlet, io.github.genichimaruo.singulo.pipe.PipeFluidFilter {
         private final int inTanks;
         private final int outTanks;
 
         SidedFluids(int inTanks, int outTanks) {
             this.inTanks = inTanks;
             this.outTanks = outTanks;
+        }
+
+        @Override
+        public void pushTo(IFluidHandler dest) {
+            for (int i = type.fluidInputs(); i < tanks.length; i++) {
+                if ((outTanks & (1 << i)) != 0) tanks[i].pushTo(dest);
+            }
         }
 
         @Override

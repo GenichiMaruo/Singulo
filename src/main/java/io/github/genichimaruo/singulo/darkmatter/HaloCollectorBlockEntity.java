@@ -35,7 +35,7 @@ public class HaloCollectorBlockEntity extends BlockEntity implements AbstractMac
     public static final int BUFFER = 4000;
     static final int INTERVAL = 20;
 
-    private final FluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(BUFFER), ContainmentTankBlockEntity::isDarkMatter) {
+    private final ConfiguredFluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(BUFFER), ContainmentTankBlockEntity::isDarkMatter) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -134,14 +134,10 @@ public class HaloCollectorBlockEntity extends BlockEntity implements AbstractMac
             if (tank.isEmpty()) {
                 return;
             }
-            if (!level.isLoaded(pos.relative(dir))) continue;
-            IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos.relative(dir), dir.getOpposite());
-            if (target != null && io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(target, tank.getFluid())) {
-                int moved = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
-                if (moved > 0) {
-                    tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                }
-            }
+            BlockPos next = pos.relative(dir);
+            if (!level.isLoaded(next)) continue;
+            IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, next, dir.getOpposite());
+            if (target != null) tank.pushTo(target);
         }
     }
 

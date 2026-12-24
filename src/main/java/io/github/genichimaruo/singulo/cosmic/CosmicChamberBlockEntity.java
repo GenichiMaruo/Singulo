@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.cosmic;
 import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
@@ -75,7 +76,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             return slot==3 ? stack : super.insertItem(slot,stack,simulate);
         }
     };
-    private final FluidTank tank = new ConfiguredFluidTank(this::tankCapacity, f -> true) {
+    private final ConfiguredFluidTank tank = new ConfiguredFluidTank(this::tankCapacity, f -> true) {
         @Override protected void onContentsChanged() { setChanged(); }
     };
     private final Energy input=new Energy(true,false), output=new Energy(false,true), both=new Energy(true,true);
@@ -313,9 +314,12 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         public boolean canReceive(){return receive&&kind()!=RESERVOIR;}
         public boolean canExtract(){return extract&&kind()==ACCUMULATOR;}
     }
-    private final class Fluids implements IFluidHandler {
+    private final class Fluids implements FluidOutlet {
         private final boolean fill,drain;
         Fluids(boolean fill,boolean drain){this.fill=fill;this.drain=drain;}
+        @Override public void pushTo(IFluidHandler dest) {
+            if (drain && kind() == RESERVOIR && ready()) tank.pushTo(dest);
+        }
         public int getTanks(){return kind()==ACCUMULATOR?0:1;}
         public FluidStack getFluidInTank(int n){return n==0?tank.getFluid().copy():FluidStack.EMPTY;}
         public int getTankCapacity(int n){return n==0?tankCapacity():0;}

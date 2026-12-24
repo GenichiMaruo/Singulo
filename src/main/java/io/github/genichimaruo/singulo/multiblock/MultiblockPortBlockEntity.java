@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -133,6 +134,10 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     public static void pushFluids(Level level, BlockPos target, Direction from, IFluidHandler source) {
         IFluidHandler dest = level.getCapability(Capabilities.FluidHandler.BLOCK, target, from);
         if (dest == null) {
+            return;
+        }
+        if (source instanceof FluidOutlet outlet) {
+            outlet.pushTo(dest);
             return;
         }
         for (int tank = 0; tank < source.getTanks(); tank++) {
