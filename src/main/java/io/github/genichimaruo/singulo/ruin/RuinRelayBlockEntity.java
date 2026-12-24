@@ -5,12 +5,12 @@ import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import java.util.ArrayDeque;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -43,6 +43,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -76,6 +78,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public static final double PIT_RADIUS = 2.5, PIT_HEIGHT = 9;
     /** 抜く水の上限（ブロック）。 */
     static final int DRAIN_LIMIT = 24_000;
+    private static final Direction[] SIDES = Direction.values();
     /** 構造物の外（テストや、コマンドで建てたとき）に、同じ施設と見なす広さ。 */
     static final int FALLBACK_RADIUS = 64;
     static final List<ResourceKey<Structure>> FACILITIES = List.of(
@@ -183,10 +186,13 @@ public class RuinRelayBlockEntity extends BlockEntity {
         Vec3 c = Vec3.atCenterOf(worldPosition);
         level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 0.6, c.z, 30, 0.3, 0.6, 0.3, 0.08);
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.4F, 1.2F);
-        if (DRAIN.equals(mode) && drainStep(level) > 0) {
-            draining = true;                         // 残りは上の段から少しずつ抜ける（serverTick）
-            level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 2.0F, 0.6F);
-            tell(level, Component.translatable("gui.singulo.relay.drained"));
+        if (DRAIN.equals(mode)) {
+            int removed = drainLayer(level);
+            draining = removed != 0; // 未読み込みなら serverTick で再開
+            if (removed > 0) {
+                level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 2.0F, 0.6F);
+                tell(level, Component.translatable("gui.singulo.relay.drained"));
+            }
         }
         int[] count = count(level);
         tell(level, Component.translatable("gui.singulo.relay.activated", count[0], count[1]));
@@ -218,6 +224,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     /** pos を含む、前室のある遺構（生成された構造物）の範囲。構造物の外なら null。 */
     @Nullable
     static BoundingBox structureAt(ServerLevel level, BlockPos pos) {
+        if (!LoadedChunks.at(level, pos)) return null;
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (ResourceKey<Structure> key : FACILITIES) {
             Structure structure = registry.get(key);
@@ -418,45 +425,61 @@ public class RuinRelayBlockEntity extends BlockEntity {
     }
 
     /**
-     * つながった水（中継器のまわりから、施設の範囲の中だけ）のうち、いちばん上の段だけを抜く。抜いた数を返す（0 なら抜き終わり）。
+     * つながった水（中継器のまわりから、施設の範囲の中だけ）のうち、いちばん上の段だけを抜く。抜いた数を返す（未読み込みなら 0）。
      * はしごや中継器のような水没したブロックは、水だけ抜く。
      */
     public int drainStep(ServerLevel level) {
+        return Math.max(0, drainLayer(level));
+    }
+
+    /** 水面を確定できないときは -1。途中の水を抜いて未読込の先とのつながりを切らない。 */
+    private int drainLayer(ServerLevel level) {
+        if (!LoadedChunks.at(level, worldPosition)) return -1;
         BoundingBox box = facility(level);
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> seen = new HashSet<>();
-        List<BlockPos> water = new ArrayList<>();
-        queue.add(worldPosition);                   // 水没した中継器そのもの
-        for (Direction d : Direction.values()) {
-            queue.add(worldPosition.relative(d));
-        }
-        queue.add(worldPosition.above(2));
-        int top = Integer.MIN_VALUE;
-        while (!queue.isEmpty() && water.size() < DRAIN_LIMIT) {
-            BlockPos p = queue.poll();
-            if (!seen.add(p) || !box.isInside(p) || !level.isLoaded(p) || !wet(level.getBlockState(p))) {
-                continue;
+        var queue = new LongArrayFIFOQueue();
+        var seen = new LongOpenHashSet();
+        var surface = new LongArrayList();
+        // チャンク参照はこの探索中だけ。水の更新を始めたら必ず現物を取り直す。
+        var chunks = new Long2ObjectOpenHashMap<LevelChunk>();
+        var p = new BlockPos.MutableBlockPos();
+        enqueue(queue, seen, worldPosition.asLong());
+        for (Direction side : SIDES) enqueue(queue, seen, BlockPos.offset(worldPosition.asLong(), side));
+        enqueue(queue, seen, worldPosition.above(2).asLong());
+        int top = Integer.MIN_VALUE, water = 0;
+        while (!queue.isEmpty() && water < DRAIN_LIMIT) {
+            long cell = queue.dequeueLong();
+            p.set(cell);
+            if (!box.isInside(p) || level.isOutsideBuildHeight(p)) continue;
+            long key = ChunkPos.asLong(p);
+            var chunk = chunks.get(key);
+            if (chunk == null) {
+                chunk = LoadedChunks.get(level, p);
+                if (chunk == null) return -1;
+                chunks.put(key, chunk);
             }
-            water.add(p);
-            top = Math.max(top, p.getY());
-            for (Direction d : Direction.values()) {
-                queue.add(p.relative(d));
+            if (!wet(chunk.getBlockState(p))) continue;
+            water++;
+            if (p.getY() > top) {
+                surface.clear();
+                top = p.getY();
             }
+            if (p.getY() == top) surface.add(cell);
+            for (Direction side : SIDES) enqueue(queue, seen, BlockPos.offset(cell, side));
         }
         int drained = 0;
-        for (BlockPos p : water) {
-            if (p.getY() != top) {
-                continue;
-            }
-            BlockState s = level.getBlockState(p);
-            if (s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED)) {
-                level.setBlock(p, s.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_CLIENTS);
-            } else {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-            drained++;
+        for (int i = 0; i < surface.size(); i++) {
+            var pos = BlockPos.of(surface.getLong(i));
+            var state = LoadedChunks.state(level, pos);
+            if (state == null || !wet(state)) continue;
+            var dry = state.hasProperty(BlockStateProperties.WATERLOGGED)
+                    ? state.setValue(BlockStateProperties.WATERLOGGED, false) : Blocks.AIR.defaultBlockState();
+            if (level.setBlock(pos, dry, Block.UPDATE_CLIENTS)) drained++;
         }
         return drained;
+    }
+
+    private static void enqueue(LongArrayFIFOQueue queue, LongOpenHashSet seen, long cell) {
+        if (seen.add(cell)) queue.enqueue(cell);
     }
 
     private static boolean wet(BlockState s) {
@@ -468,11 +491,9 @@ public class RuinRelayBlockEntity extends BlockEntity {
 
     /** つながった水をすべて一度に抜く（段ごとに {@link #drainStep} をくり返す）。抜いた数を返す。 */
     public int drain(ServerLevel level) {
-        int total = 0;
-        for (int step; (step = drainStep(level)) > 0; ) {
-            total += step;
-        }
-        draining = false;
+        int total = 0, step;
+        while ((step = drainLayer(level)) > 0) total += step;
+        draining = step < 0;
         setChanged();
         return total;
     }
@@ -482,13 +503,14 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, RuinRelayBlockEntity be) {
         if (be.draining && level.getGameTime() % DRAIN_INTERVAL == 0) {
             ServerLevel server = (ServerLevel) level;
-            if (be.drainStep(server) > 0) {
+            int removed = be.drainLayer(server);
+            if (removed > 0) {
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.6F, 0.5F + level.random.nextFloat() * 0.2F);
-            } else {
+            } else if (removed == 0) {
                 be.draining = false;
                 level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.4F, 0.5F);
+                be.setChanged();
             }
-            be.setChanged();
         }
         if (be.active) {
             // 最後の中継器を起動したとき、隔壁のチャンクが読み込まれていなかったときのために、ときどき開け直す

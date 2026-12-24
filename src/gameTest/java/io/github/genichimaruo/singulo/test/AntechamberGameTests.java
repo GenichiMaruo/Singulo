@@ -116,12 +116,14 @@ public final class AntechamberGameTests {
         BlockPos first = new BlockPos(6, 1, 6), second = new BlockPos(6, 1, 3), door = new BlockPos(2, 1, 4);
         helper.setBlock(door, SinguloBlocks.BULKHEAD.get().defaultBlockState().setValue(BulkheadBlock.WIRED, true));
         helper.setBlock(first, state);
+        TestScope.of(helper).defer(() -> helper.setBlock(first, Blocks.AIR));
         var relay = (RuinRelayBlockEntity) helper.getBlockEntity(first);
         wire(relay, "{stations:[[0,0,0],[3,0,0]],door:[2,0,4]}");
         relay.activate(level);
         helper.assertTrue(relay.count(level)[1] == 2 && !helper.getBlockState(door).getValue(BulkheadBlock.OPEN),
                 "未配置の回線を無視して隔壁が開いた");
         helper.setBlock(second, state);
+        TestScope.of(helper).defer(() -> helper.setBlock(second, Blocks.AIR));
         var peer = (RuinRelayBlockEntity) helper.getBlockEntity(second);
         wire(peer, "{stations:[[-3,0,0],[0,0,0]],door:[-1,0,4]}");
         peer.activate(level);
