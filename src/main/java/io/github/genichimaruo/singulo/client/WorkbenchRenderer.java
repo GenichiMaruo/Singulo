@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 
 /**
  * アンドロイド作業台: 預かり箱に物がたまっている間、台の上にその物を浮かべて回す（右クリックで受け取れる、の目印）。
@@ -18,6 +19,13 @@ public class WorkbenchRenderer implements BlockEntityRenderer<AndroidWorkbenchBl
 
     public WorkbenchRenderer(BlockEntityRendererProvider.Context context) {
         this.context = context;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(AndroidWorkbenchBlockEntity be) {
+        // 受取品が台の上に浮くため、本体が画面の下に隠れても上の1マスは判定に含める。
+        AABB body = new AABB(be.getBlockPos());
+        return !be.shown().isEmpty() ? body.expandTowards(0, 1, 0) : body;
     }
 
     @Override
