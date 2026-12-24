@@ -93,7 +93,8 @@ public class EchoSentinelRenderer extends SnapshotEntityRenderer<EchoSentinel> {
         float bob = Mth.sin(t * 0.08F) * 0.06F;
         pose.translate(jitter, bob, 0);
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - bodyYaw));
+        Quaternionf body = Axis.YP.rotationDegrees(180 - bodyYaw);
+        pose.mulPose(body);
         if (alpha > 4 && floor < 2.4F) {
             body(pose, vc, full, alpha, Math.min(255, alpha + 60), built, floor, t, e.strikeTicks(), e.isMinion(), death);
             if (e.awakened() && !e.isMinion() && built > 2.0F && floor < 1.6F) {
@@ -106,7 +107,7 @@ public class EchoSentinelRenderer extends SnapshotEntityRenderer<EchoSentinel> {
             body(pose, vc, full, (int) (95 * ghost), (int) (145 * ghost), Math.min(built, floor - 0.002F), 0, t, 0, false, death);
         }
         if (death > 0) {
-            crystalDeath(pose, vc, death, t);
+            crystalDeath(pose, vc, FxDraw.cameraWithin(body, CameraCapture.facing()), death, t);
         }
         pose.popPose();
         if (reveal && slashTime > 0 && slashTime < 13) {
@@ -223,7 +224,7 @@ public class EchoSentinelRenderer extends SnapshotEntityRenderer<EchoSentinel> {
     }
 
     /** 倒されたとき: 宙に残った記録結晶が速く回りながら膨らみ、最後に閃光とともに砕ける。 */
-    private static void crystalDeath(PoseStack pose, VertexConsumer vc, float death, float t) {
+    private static void crystalDeath(PoseStack pose, VertexConsumer vc, Quaternionf camera, float death, float t) {
         float swell = death < 0.75F ? 1 : 1 + (death - 0.75F) * 6;
         pose.pushPose();
         pose.translate(0, 1.57, 0.24);
@@ -240,7 +241,6 @@ public class EchoSentinelRenderer extends SnapshotEntityRenderer<EchoSentinel> {
             float k = (death - 0.9F) / 0.1F;
             pose.pushPose();
             pose.translate(0, 1.57, 0.24);
-            org.joml.Quaternionf camera = CameraCapture.facing();
             FxDraw.billboard(pose, vc, camera, 0.6F + 3.5F * k, 0xFFFFFF, FxSettings.flash((int) (255 * (1 - k * 0.6F))));
             FxDraw.billboard(pose, vc, camera, 1.0F + 5F * k, RGB, FxSettings.flash((int) (180 * (1 - k))));
             pose.popPose();

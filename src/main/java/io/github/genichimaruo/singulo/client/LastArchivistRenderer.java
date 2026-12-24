@@ -94,7 +94,7 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
         Quaternionf body = Axis.YP.rotationDegrees(-bodyYaw);
         // 光の位置は体と一緒に回し、光の面だけは体の回転を打ち消してカメラに向ける。
-        Quaternionf bodyCamera = body.conjugate(new Quaternionf()).mul(camera);
+        Quaternionf bodyCamera = FxDraw.cameraWithin(body, camera);
         pose.mulPose(body);
         pose.translate(0, 0.08F * Mth.sin(t * 0.06F), 0);
 
@@ -1247,9 +1247,9 @@ public class LastArchivistRenderer extends SnapshotEntityRenderer<LastArchivist>
             float a = t * 0.03F + i * Mth.TWO_PI / 6;
             pose.pushPose();
             pose.translate(Mth.cos(a) * 1.7F, 1.6F + 0.4F * Mth.sin(t * 0.05F + i), Mth.sin(a) * 1.7F);
+            FxDraw.billboard(pose, glow, camera, 0.4F, CRYSTAL, 70);
             pose.mulPose(Axis.YP.rotationDegrees(t * 4 + i * 40));
             FxDraw.octahedron(pose.last(), glow, 0.08F, 0.14F, CRYSTAL, 220);
-            FxDraw.billboard(pose, glow, camera, 0.4F, CRYSTAL, 70);
             pose.popPose();
         }
     }
