@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import java.util.ArrayList;
 import java.util.List;
@@ -357,11 +359,13 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 置ける所か: 足もとが固く、カバンの広さ（1×1）とアンドロイドの背丈（2段）が空いている。 */
     static boolean fits(ServerLevel level, BlockPos at) {
-        if (!level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
+        BlockPos below = at.below();
+        var floor = LoadedChunks.state(level, below);
+        if (floor == null || !floor.isFaceSturdy(level, below, Direction.UP)) {
             return false;
         }
         AABB box = new AABB(at).expandTowards(0, 1, 0).deflate(0.05);
-        return level.noCollision(box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
+        return MotionChecks.clear(level, null, box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
     }
 
     /** 目の前（{@link #REACH} ブロック先）の、置ける地面。上下に2段まで探す。なければ null。 */

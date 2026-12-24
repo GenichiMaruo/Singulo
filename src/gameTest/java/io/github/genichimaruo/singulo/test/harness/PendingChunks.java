@@ -12,6 +12,15 @@ import net.minecraft.world.level.ChunkPos;
 public final class PendingChunks {
     private PendingChunks() {}
 
+    /** 東隣が読み込まれていないチャンクの端。地上の空間で衝突範囲だけを調べ、ブロックは置かない。 */
+    public static BlockPos loadedEdge(GameTestHelper h, int offset) {
+        var far = h.absolutePos(new BlockPos(3, 4, 3)).offset(offset, 12, 58_000);
+        var pos = new BlockPos((far.getX() & ~15) + 15, far.getY(), (far.getZ() & ~15) + 8);
+        h.getLevel().getChunkAt(pos);
+        h.assertFalse(h.getLevel().isLoaded(pos.east()), "判定前から隣も読み込まれている");
+        return pos;
+    }
+
     public static void check(GameTestHelper h, int offset, Consumer<BlockPos> check)
             throws ReflectiveOperationException {
         var level = h.getLevel();

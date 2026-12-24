@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -439,7 +440,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
 
     private boolean topClear(ServerLevel level) {
         AABB box = new AABB(worldPosition.above()).deflate(0.05);
-        return level.noCollision(box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
+        return MotionChecks.clear(level, null, box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
     }
 
     private void print(ServerLevel level, int unit) {

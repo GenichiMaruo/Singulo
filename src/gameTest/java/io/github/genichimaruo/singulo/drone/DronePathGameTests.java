@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import com.mojang.logging.LogUtils;
@@ -432,5 +433,17 @@ public final class DronePathGameTests {
             }
             return Math.max(0, level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - p.getY()) * 0.5;
         }
+    }
+
+    @GameTest(template = "empty")
+    public static void droneStationRequiresLoadedHeadroom(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        var edge = PendingChunks.loadedEdge(h, 250_000);
+        var station = new DroneStationBlockEntity(edge, SinguloBlocks.DRONE_STATION.get().defaultBlockState());
+        var check = DroneStationBlockEntity.class.getDeclaredMethod("topClear", ServerLevel.class);
+        check.setAccessible(true);
+        h.assertFalse((boolean) check.invoke(station, level), "隣から張り出す可能性のある障害物を無視して印刷できた");
+        h.assertFalse(level.isLoaded(edge.east()), "印刷台上の確認で隣を読み込んだ");
+        h.succeed();
     }
 }

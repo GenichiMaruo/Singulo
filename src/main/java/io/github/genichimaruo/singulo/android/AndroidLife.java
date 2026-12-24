@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -334,7 +335,7 @@ final class AndroidLife extends Goal {
     }
 
     private boolean seatClear(ServerLevel level, Vec3 position) {
-        return level.noCollision(android, android.getBoundingBox().move(position.subtract(android.position())));
+        return MotionChecks.clear(level, android, android.getBoundingBox().move(position.subtract(android.position())));
     }
 
     /** ステーションのそばの、座れる物（下半分の階段・ハーフブロック、名前に chair・seat・bench・stool が入るブロック）。仲間が使っている物は除く。 */
