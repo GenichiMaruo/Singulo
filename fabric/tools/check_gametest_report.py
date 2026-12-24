@@ -148,6 +148,8 @@ expected = {
     "archiverecoversstackedoriginals",
     "archivespendsandrepairsobservationlog",
     "archivedecodesmemoryandlearnsrecord",
+    "sealedrecordresumesownerhistoryandstack",
+    "sealedrecordfillsfirstgapwithoutchargingcreative",
     "observationcacherefillswithoriginalloot",
     "meteormaterialsfollownaturalgrowthandoreloot",
     "meteorcompassclearsminedtargetandcrafts",

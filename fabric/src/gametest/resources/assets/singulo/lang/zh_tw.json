@@ -1,10 +1,13 @@
 {
   "desc.singulo.jet_condensate": "匯聚相對論性噴流粒子的凝聚體。",
+  "desc.singulo.sealed_record": "右鍵閱讀，即可將一份被封印的古代記錄加入手冊。",
   "gui.singulo.guardian.defeated.ergosphere_leviathan": "能層巨蛇沉入了漩渦之底。保管庫的力場消失了",
   "gui.singulo.leviathan.ascend": "漩渦被撕開，一條黑龍升了上來。像翅膀一樣展開的，是吸積盤的光",
   "gui.singulo.leviathan.molt": "巨蛇渾身顫抖。反應爐外殼的鱗片四散彈飛，露出了光之骨骼",
   "gui.singulo.leviathan.submerge": "巨蛇潛入了爐心的漩渦。漩渦擴張，光被吸了進去……",
   "howto.singulo.jet_condensate": "製作：彭羅斯反應爐（發電模式）（階段5）",
   "item.singulo.jet_condensate": "噴流凝聚體",
+  "item.singulo.sealed_record": "封印記錄",
+  "message.singulo.hidden_records_complete": "你已讀完所有封印記錄",
   "uses.singulo.jet_condensate": "用於：人造星核、覺醒渦核、創世爐支柱、塌縮星坯料、輸出增幅器（Mk3）"
 }

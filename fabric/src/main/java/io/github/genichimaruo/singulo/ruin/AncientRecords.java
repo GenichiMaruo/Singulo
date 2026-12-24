@@ -24,8 +24,17 @@ public final class AncientRecords {
     public static void register() {}
 
     public static String learnNext(ServerPlayer player) {
-        List<String> have = player.getAttachedOrElse(DECODED, List.of());
-        for (String id : RECORDS) {
+        return learnNext(player, RECORDS);
+    }
+
+    static List<String> decoded(ServerPlayer player) {
+        return player.getAttachedOrElse(DECODED, List.of());
+    }
+
+    // Independent reading orders append to the same owner-synced, persistent list.
+    static String learnNext(ServerPlayer player, List<String> order) {
+        List<String> have = decoded(player);
+        for (String id : order) {
             if (!have.contains(id)) {
                 List<String> updated = new ArrayList<>(have);
                 updated.add(id);
