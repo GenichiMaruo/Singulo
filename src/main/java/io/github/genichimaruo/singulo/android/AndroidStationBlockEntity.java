@@ -152,6 +152,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     private UUID owner;
     /** 受け持つアンドロイド（枠ごと。いなければ null）。 */
     private final UUID[] androids = new UUID[MAX_UNITS];
+    private boolean startingPrint;
     private int mode = RuinAndroid.MODE_GUARD;
     private int retreat = 30;
     /** 追従中に戦うか（false なら、ついていくだけ）。 */
@@ -772,6 +773,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     // ------------------------------------------------------------------ 毎 tick
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AndroidStationBlockEntity be) {
+        if (be.isRemoved() || be.startingPrint) return;
         // 電力がたまっている間は、正面の顔が目を開ける
         io.github.genichimaruo.singulo.android.work.AndroidEyes.setLit(level, pos, state, be.energy.getEnergyStored() > 0);
         be.tick((ServerLevel) level);
@@ -852,8 +854,13 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
                 statuses[i] = S_NO_ENERGY;
             } else if (printing || !topClear(level)) {
                 statuses[i] = S_BLOCKED;                 // 上で印刷中・充電中のアンドロイドがどくのを待つ
-            } else if (level.getGameTime() % 10 == 0) {
-                print(level, kind, i);
+            } else if (now % 10 == 0) {
+                startingPrint = true;
+                try {
+                    print(level, kind, i);
+                } finally {
+                    startingPrint = false;
+                }
                 printing = true;
             }
         }
@@ -890,12 +897,31 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     }
 
     private void print(ServerLevel level, AndroidKind kind, int unit) {
+        statuses[unit] = S_WAITING;
         RuinAndroid a = kind.type().create(level);
-        if (a == null || !energy.consume(printFe())) {
+        if (a == null) return;
+        ItemStack memory = items.getStackInSlot(SLOT_MEMORY).copy();
+        if (memoryKind(memory) != kind) return;
+        boolean fast = hasPrintUnit();
+        a.applyUpgrades(AndroidUpgrades.of(memory));
+        Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
+        a.moveTo(top.x, top.y, top.z, level.random.nextFloat() * 360, 0);
+        a.startPrinting();
+        if (fast) a.skipPrinting(RuinAndroid.PRINT_TICKS / 2);
+        a.makeGuard(owner, worldPosition, mode, retreat);
+        if (!names[unit].isEmpty()) {
+            a.setCustomName(Component.literal(names[unit]));
+        }
+        // 出現イベントの間に本体や設計メモリが入れ替わることがある。預かり品と作業の引き継ぎも確定後に行う。
+        if (!level.addFreshEntity(a) || a.isRemoved()) return;
+        if (isRemoved() || LoadedChunks.blockEntity(level, worldPosition) != this || unit >= units() || androids[unit] != null
+                || !linkedHere(a) || !java.util.Objects.equals(owner, a.owner()) || fast != hasPrintUnit()
+                || !ItemStack.matches(memory, items.getStackInSlot(SLOT_MEMORY))
+                || !AndroidUpgrades.kitFits(memory, items.getStackInSlot(SLOT_KIT)) || !energy.consume(printFe())) {
+            a.discard();
             return;
         }
         items.extractItem(SLOT_KIT, 1, false);
-        a.applyUpgrades(AndroidUpgrades.of(items.getStackInSlot(SLOT_MEMORY)));
         // 預かっていた持ち物を持たせ、自己修理キットをストックから補充する
         net.minecraft.world.SimpleContainer box = kept[unit];
         for (int i = 0; i < box.getContainerSize(); i++) {
@@ -905,7 +931,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         }
         refill(a);
         equipWeapon(a);
-        a.setCharge(a.maxCharge());
+        a.setCharge(a.maxCharge());  // 預かっていた増設電池を装着してから満たす
         if (keptConsole[unit] != null) {
             a.assignWork(keptConsole[unit], keptOrder[unit]);
             keptConsole[unit] = null;
@@ -914,18 +940,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
             a.restoreWorkState(keptWork[unit]);
             keptWork[unit] = null;
         }
-        Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
-        a.moveTo(top.x, top.y, top.z, level.random.nextFloat() * 360, 0);
-        a.startPrinting();
-        if (hasPrintUnit()) {
-            a.skipPrinting(RuinAndroid.PRINT_TICKS / 2);           // 工場式印刷ユニット: 半分の時間で印刷し終える
-        }
-        a.makeGuard(owner, worldPosition, mode, retreat);
         sync(a, false);
-        if (!names[unit].isEmpty()) {
-            a.setCustomName(Component.literal(names[unit]));
-        }
-        level.addFreshEntity(a);
         androids[unit] = a.getUUID();
         statuses[unit] = S_PRINTING;
         signals[unit] = 15;

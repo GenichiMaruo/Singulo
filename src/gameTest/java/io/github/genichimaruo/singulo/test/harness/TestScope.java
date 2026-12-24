@@ -32,20 +32,25 @@ public final class TestScope implements GameTestListener {
         cleanup.push(action);
     }
 
-    /** 指定の処理中だけ、この試験の範囲で指定した種類の出現を拒否する。 */
+    /** 指定の処理中だけ、この試験の範囲で指定した種類の最初の出現を拒否する。 */
     public static void cancelSpawn(GameTestHelper helper, Class<? extends Entity> type, Runnable action) {
-        boolean[] canceled = {false};
+        onFirstSpawn(helper, type, event -> event.setCanceled(true), action);
+    }
+
+    /** 再入の試験でも、最初の出現だけに介入する。 */
+    public static void onFirstSpawn(GameTestHelper helper, Class<? extends Entity> type, Consumer<EntityJoinLevelEvent> callback, Runnable action) {
+        boolean[] seen = {false};
         Consumer<EntityJoinLevelEvent> listener = event -> {
-            if (event.getLevel() == helper.getLevel() && type.isInstance(event.getEntity())
+            if (!seen[0] && event.getLevel() == helper.getLevel() && type.isInstance(event.getEntity())
                     && helper.getBounds().contains(event.getEntity().position())) {
-                canceled[0] = true;
-                event.setCanceled(true);
+                seen[0] = true;
+                callback.accept(event);
             }
         };
         NeoForge.EVENT_BUS.addListener(listener);
         try {
             action.run();
-            helper.assertTrue(canceled[0], "出現の拒否を試せていない " + type.getSimpleName());
+            helper.assertTrue(seen[0], "出現がなかった " + type.getSimpleName());
         } finally {
             NeoForge.EVENT_BUS.unregister(listener);
         }
