@@ -5,12 +5,16 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /** Own resources until the test ends, including assertion failure and timeout. */
 public final class TestScope implements GameTestListener {
@@ -26,6 +30,25 @@ public final class TestScope implements GameTestListener {
     public void defer(Runnable action) {
         if (closed) throw new IllegalStateException("Test scope already closed");
         cleanup.push(action);
+    }
+
+    /** 指定の処理中だけ、この試験の範囲で指定した種類の出現を拒否する。 */
+    public static void cancelSpawn(GameTestHelper helper, Class<? extends Entity> type, Runnable action) {
+        boolean[] canceled = {false};
+        Consumer<EntityJoinLevelEvent> listener = event -> {
+            if (event.getLevel() == helper.getLevel() && type.isInstance(event.getEntity())
+                    && helper.getBounds().contains(event.getEntity().position())) {
+                canceled[0] = true;
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            action.run();
+            helper.assertTrue(canceled[0], "出現の拒否を試せていない " + type.getSimpleName());
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
     }
 
     @SuppressWarnings("removal")

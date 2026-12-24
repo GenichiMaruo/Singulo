@@ -6,14 +6,19 @@ import io.github.genichimaruo.singulo.android.PortableAndroidPrinterItem;
 import io.github.genichimaruo.singulo.android.PortablePrinterEntity;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -26,6 +31,110 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class PortablePrinterGameTests {
+    private static final BlockPos AT = new BlockPos(3, 1, 3);
+
+    private static ServerPlayer prepared(GameTestHelper h) {
+        ServerPlayer player = TestScope.player(h);
+        BlockPos stand = h.absolutePos(new BlockPos(0, 1, 0));
+        player.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+        h.setBlock(AT.below(), Blocks.STONE);
+        var printer = new ItemStack(SinguloItems.PORTABLE_ANDROID_PRINTER.get());
+        PortableAndroidPrinterItem.setContents(printer, List.of(item("android_memory_blade", 1), item("android_kit", 2),
+                item("android_repair_kit", 10), item("android_armor_plate", 1), item("android_weapon_module", 1)));
+        PortableAndroidPrinterItem.energy(printer).receiveEnergy(Integer.MAX_VALUE, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, printer);
+        return player;
+    }
+
+    private static PortablePrinterEntity place(GameTestHelper h, ServerPlayer player) {
+        h.assertTrue(PortableAndroidPrinterItem.deploy(player, InteractionHand.MAIN_HAND, h.absolutePos(AT)), "印刷機を置けない");
+        return h.getLevel().getEntitiesOfClass(PortablePrinterEntity.class, h.getBounds()).getFirst();
+    }
+
+    @GameTest(template = "empty")
+    public static void rejectedPrinterPlacementKeepsHand(GameTestHelper h) {
+        var player = prepared(h);
+        ItemStack before = player.getMainHandItem().copy();
+        TestScope.cancelSpawn(h, PortablePrinterEntity.class, () ->
+                h.assertTrue(!PortableAndroidPrinterItem.deploy(player, InteractionHand.MAIN_HAND, h.absolutePos(AT)), "設置拒否を成功と誤認した"));
+        h.assertTrue(ItemStack.matches(before, player.getMainHandItem()), "設置できないのに手から印刷機や材料が消えた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rejectedPortablePrintReturnsAllSupplies(GameTestHelper h) {
+        var player = prepared(h);
+        ItemStack before = player.getMainHandItem().copy();
+        var placed = place(h, player);
+        for (int i = 1; i < PortablePrinterEntity.PRINT_START; i++) placed.tick();
+        placed.load(placed.saveWithoutId(new CompoundTag()));
+        TestScope.cancelSpawn(h, RuinAndroid.class, placed::tick);
+        for (int i = PortablePrinterEntity.PRINT_START; i < PortablePrinterEntity.DONE; i++) placed.tick();
+        h.assertTrue(placed.isRemoved() && player.getInventory().items.stream().filter(s -> ItemStack.matches(before, s)).count() == 1,
+                "アンドロイドの出現が拒否されたのに、印刷機・キット・電力・装備がそろって戻らない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void portablePrintAfterReloadPaysOnce(GameTestHelper h) {
+        var placed = place(h, prepared(h));
+        placed.load(placed.saveWithoutId(new CompoundTag()));
+        for (int i = 0; i < PortablePrinterEntity.PRINT_START; i++) placed.tick();
+        var androids = h.getLevel().getEntitiesOfClass(RuinAndroid.class, h.getBounds());
+        h.assertTrue(androids.size() == 1 && PortableAndroidPrinterItem.kits(placed.printer()) == 1
+                && PortableAndroidPrinterItem.energy(placed.printer()).getEnergyStored() == 0
+                && androids.getFirst().inventory().getItem(RuinAndroid.SLOT_WEAPON).is(SinguloItems.ANDROID_WEAPON_MODULE.get()),
+                "印刷開始前の再読込で支払いか装備がずれた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void oldPrepaidPortablePrintDoesNotChargeAgain(GameTestHelper h) {
+        var placed = place(h, prepared(h));
+        var saved = placed.saveWithoutId(new CompoundTag());
+        var paid = new ItemStack(SinguloItems.PORTABLE_ANDROID_PRINTER.get());
+        PortableAndroidPrinterItem.setContents(paid, List.of(item("android_memory_blade", 1), item("android_kit", 1)));
+        saved.put("printer", paid.save(h.getLevel().registryAccess()));
+        saved.remove("paymentPending");
+        placed.load(saved);
+        for (int i = 0; i < PortablePrinterEntity.PRINT_START; i++) placed.tick();
+        h.assertTrue(h.getLevel().getEntitiesOfClass(RuinAndroid.class, h.getBounds()).size() == 1
+                && ItemStack.matches(placed.printer(), paid), "旧データの支払い済みの印刷で再び材料を要求した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rejectedPrinterDropCanReturnAfterReload(GameTestHelper h) {
+        var player = prepared(h);
+        var placed = place(h, player);
+        for (int i = 1; i < PortablePrinterEntity.DONE; i++) placed.tick();
+        var expected = placed.printer().copy();
+        var slots = player.getInventory().items;
+        for (int i = 0; i < slots.size(); i++) slots.set(i, new ItemStack(Items.STONE, 64));
+        TestScope.cancelSpawn(h, ItemEntity.class, placed::tick);
+        h.assertTrue(!placed.isRemoved() && ItemStack.matches(expected, placed.printer()), "持ち物が満杯でドロップも拒否された印刷機が消えた");
+        placed.load(placed.saveWithoutId(new CompoundTag()));
+        slots.set(0, ItemStack.EMPTY);
+        for (int i = 0; i < 20 && !placed.isRemoved(); i++) placed.tick();
+        h.assertTrue(placed.isRemoved() && ItemStack.matches(slots.get(0), expected)
+                && h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "空きができた後の返却が一度にならない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void canceledForcedPrinterDropRetainsCase(GameTestHelper h) {
+        var player = prepared(h);
+        var original = player.getMainHandItem().copy();
+        var placed = place(h, player);
+        TestScope.cancelSpawn(h, ItemEntity.class, placed::discard);
+        h.assertTrue(!placed.isRemoved() && ItemStack.matches(placed.printer(), original), "取り消された強制撤去で印刷機が消えた");
+        placed.discard();
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds());
+        h.assertTrue(placed.isRemoved() && drops.size() == 1 && ItemStack.matches(drops.getFirst().getItem(), original),
+                "強制撤去で印刷前の材料が一式戻らない");
+        h.succeed();
+    }
+
     private static ItemStack item(String id, int count) {
         return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(id)), count);
     }

@@ -388,12 +388,12 @@ public class PortableAndroidPrinterItem extends Item {
     }
 
     /**
-     * 手に持った印刷機を at に置いて、次の組で印刷を始める。その組のキット1つと電力を使い、印刷機はカバン（{@link PortablePrinterEntity}）
+     * 手に持った印刷機を at に置いて、次の組で印刷を始める。アンドロイドが出現した時点で支払う。印刷機はカバン（{@link PortablePrinterEntity}）
      * として地面に置かれる（手から離れ、印刷が終わると持ち物へ戻る）。置けなければ理由を知らせて false。
      */
     public static boolean deploy(ServerPlayer player, InteractionHand hand, @Nullable BlockPos at) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!(stack.getItem() instanceof PortableAndroidPrinterItem)) {
+        if (!(stack.getItem() instanceof PortableAndroidPrinterItem) || stack.getCount() != 1) {
             return false;
         }
         int unit = readyUnit(stack);
@@ -406,18 +406,27 @@ public class PortableAndroidPrinterItem extends Item {
             player.displayClientMessage(Component.translatable("gui.singulo.portable_printer.no_space"), true);
             return false;
         }
-        AndroidKind kind = kind(stack, unit);
-        energy(stack).extractEnergy(printFe(stack, unit), false);
-        List<ItemStack> items = new ArrayList<>(contents(stack));
-        items.get(slot(unit, SLOT_KIT)).shrink(1);
+        Vec3 c = Vec3.atBottomCenterOf(at);
+        PortablePrinterEntity e = new PortablePrinterEntity(level, c, player.getYRot() + 180, stack, player.getUUID(), kind(stack, unit), unit);
+        if (!e.place(player, hand, stack)) return false;
+        level.playSound(null, at, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8F, 1.2F);
+        return true;
+    }
+
+    /** 印刷が確定したときだけ、電力とキットを引いて次の組へ進める。 */
+    static boolean payForPrint(ItemStack stack, int unit, AndroidKind expected) {
+        if (unit < 0 || unit >= units(stack)) return false;
+        var items = contents(stack);
+        ItemStack memory = items.get(slot(unit, SLOT_MEMORY));
+        ItemStack kit = items.get(slot(unit, SLOT_KIT));
+        if (AndroidStationBlockEntity.memoryKind(memory) != expected || !AndroidUpgrades.kitFits(memory, kit)) return false;
+        int cost = printFe(stack, unit);
+        var power = energy(stack);
+        if (power.getEnergyStored() < cost) return false;
+        power.extractEnergy(cost, false);
+        kit.shrink(1);
         setContents(stack, items);
         stack.set(SinguloComponents.PRINTER_NEXT.get(), (unit + 1) % units(stack));
-        ItemStack carried = stack.copy();
-        player.setItemInHand(hand, ItemStack.EMPTY);
-        Vec3 c = Vec3.atBottomCenterOf(at);
-        PortablePrinterEntity e = new PortablePrinterEntity(level, c, player.getYRot() + 180, carried, player.getUUID(), kind, unit);
-        level.addFreshEntity(e);
-        level.playSound(null, at, SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 0.8F, 1.2F);
         return true;
     }
 
