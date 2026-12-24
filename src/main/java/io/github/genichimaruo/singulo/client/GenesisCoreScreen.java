@@ -303,7 +303,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                 float shake = surge ? 1.5F * FxSettings.shake() * (float) Math.sin(t * 2.3) : 0;
                 float radius = 12 + 26 * core.progressFraction();
                 float brightness = surge ? 0.55F : core.feeding() ? 0.9F : 0.65F;
-                GalaxyDraw.preview(g, cx + shake, cy - shake, radius, (float) t, core.getBlockPos().asLong() * 31 + 7,
+                GalaxyDraw.preview(g, cx + shake, cy - shake, radius, t, core.getBlockPos().asLong() * 31 + 7,
                         core.galaxyTraits(), brightness);
                 // 染料の色と警報を区別できるよう、装置の状態は銀河を囲む光の軌道で示す。
                 orbit(g, cx + shake, cy - shake, radius + 1, phase, surge, core.instability());
@@ -312,7 +312,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                 float k = core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_TICKS;
                 if (core.birthTicks() < GenesisCoreBlockEntity.BIRTH_COLLAPSE) {
                     float collapse = 1 - core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_COLLAPSE;
-                    GalaxyDraw.preview(g, cx, cy, 38 * collapse * Mth.sqrt(collapse), (float) t, core.getBlockPos().asLong() * 31 + 7,
+                    GalaxyDraw.preview(g, cx, cy, 38 * collapse * Mth.sqrt(collapse), t, core.getBlockPos().asLong() * 31 + 7,
                             core.galaxyTraits(), collapse);
                     glow(g, cx, cy, 14 * collapse + 1, 0xFFFFFFFF, 1);
                 } else if (core.birthTicks() < GenesisCoreBlockEntity.BIRTH_BANG) {
@@ -322,12 +322,12 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                     if (flash > 0) {
                         g.fill(cx - VIEW / 2, cy - VIEW / 2, cx + VIEW / 2, cy + VIEW / 2, (FxSettings.flash((int) (flash * 230)) << 24) | 0xFFFFFF);
                     }
-                    GalaxyDraw.preview(g, cx, cy, 6 + 30 * Math.min(1, k * 1.4F), (float) t, core.galaxySeed(), core.galaxyTraits(), 1);
+                    GalaxyDraw.preview(g, cx, cy, 6 + 30 * Math.min(1, k * 1.4F), t, core.galaxySeed(), core.galaxyTraits(), 1);
                 }
             }
             case GenesisCoreBlockEntity.COMPLETE -> {
                 dust(g, cx, cy, phase, 0x50, 30);
-                GalaxyDraw.preview(g, cx, cy, 36, (float) t, core.galaxySeed(), core.galaxyTraits(), 1);
+                GalaxyDraw.preview(g, cx, cy, 36, t, core.galaxySeed(), core.galaxyTraits(), 1);
             }
             default -> { }
         }
