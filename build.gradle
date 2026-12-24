@@ -119,6 +119,20 @@ neoForge {
     }
 }
 
+// 検査の合否は1回分の logs/latest.log で照合する。日付をまたいでも、途中の完了記録を
+// 別ファイルに移さない。起動時の切り替え、通常のクライアント、指定された独自設定はそのまま。
+def validationRoot = layout.buildDirectory.get().asFile
+tasks.matching { it.name in ['prepareGameTestServerRun', 'prepareClientRun'] }.configureEach {
+    def isolated = gameDirectory.map { it.asFile.toPath().startsWith(validationRoot.toPath()) }
+    inputs.property('singuloSingleRunLog', isolated)
+    doLast { task ->
+        if (!isolated.get() || task.log4jConfigFileOverride.present) return
+        def config = task.log4jConfigFile.get().asFile
+        def xml = config.getText('UTF-8')
+        config.setText(xml.replace('<TimeBasedTriggeringPolicy/>', ''), 'UTF-8')
+    }
+}
+
 // GameTest は毎回まっさらなワールドで走らせる。テストは実行ごとに新しい場所に組まれ、前の回の場所はワールドに残る
 // （世界線アンカーが読み込み続けるチャンクの反応炉・ワームホールなどが動き続け、回を重ねるほど遅く・不安定になる）。
 // サーバー設定もワールドの外（config/）に残るので消す。古い版の設定（前の既定値）が残ると、CI（まっさらな状態）と違う値で走る。
