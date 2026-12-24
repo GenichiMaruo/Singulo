@@ -218,13 +218,12 @@ public final class NatureGameTests {
      * 隕石クレーター: 地面の高さを読んで描き込む。すり鉢は地面より低く、中心の隕石には核が1つ。描き込む範囲の外の地面は
      * 元のまま（四角く削らない）。核を掘り出すと、コンパスはもう指さない。
      */
-    // テストの場所から遠く離れた所に描く（ほかのテストの場所を荒らさないように）
-    @GameTest(template = EMPTY, batch = "meteor_crater", timeoutTicks = 100)
+    @GameTest(template = "crater", batch = "meteor_crater", skyAccess = true, timeoutTicks = 100)
     public static void craterIsCarvedIntoTheGround(GameTestHelper helper) {
         net.minecraft.server.level.ServerLevel level = helper.getLevel();
-        BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 0, 4000);
+        BlockPos base = helper.absolutePos(new BlockPos(18, 0, 18));
         var heightmap = net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE;
-        // テストの世界は薄い平地なので、厚さ10ブロックの地面（石の上に土と草）を作る
+        // テストの世界は薄い平地なので、厚さ13ブロックの地面（石の上に土と草）を作る
         int ground = base.getY() + 12;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = -18; x <= 18; x++) {
@@ -240,12 +239,17 @@ public final class NatureGameTests {
         helper.assertTrue(corner == ground, "地面を作れていない: " + corner + " / " + ground);
         io.github.genichimaruo.singulo.nature.MeteorCraterPiece piece = new io.github.genichimaruo.singulo.nature.MeteorCraterPiece(center, 1234L);
         var box = piece.getBoundingBox();
+        var generation = net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG;
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                 var chunkBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(cx * 16, level.getMinBuildHeight(), cz * 16,
                         cx * 16 + 15, level.getMaxBuildHeight(), cz * 16 + 15);
+                var chunk = level.getChunk(cx, cz);
+                boolean primed = chunk.hasPrimedHeightmap(generation);
                 piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.random, chunkBox,
                         new net.minecraft.world.level.ChunkPos(cx, cz), center);
+                helper.assertTrue(primed == chunk.hasPrimedHeightmap(generation),
+                        "既存のチャンクに隕石を置くために生成用の高さを作り直した: " + chunk.getPos());
             }
         }
         BlockPos core = piece.corePos();
@@ -271,7 +275,7 @@ public final class NatureGameTests {
         }
         helper.assertTrue(counted >= 8 && lower == counted, "すり鉢が地面より低くない: " + lower + " / " + counted);
         helper.assertTrue(level.getHeight(heightmap, center.getX() + 14, center.getZ() + 14) - 1 == corner, "描き込む範囲の外の地面が変わった");
-        // 掘ったあとも生成用の高さ（WG）が古いまま残る、出来上がったチャンク。底の上に浮いたマグマやかけらを置かない
+        // 掘ったあとの底の上に浮いたマグマやかけらを置かない
         int floating = 0;
         for (int x = -10; x <= 10; x++) {
             for (int z = -10; z <= 10; z++) {

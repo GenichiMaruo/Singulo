@@ -7,6 +7,7 @@ from pathlib import Path
 OUT_DIR = Path(__file__).resolve().parent.parent / "src" / "gameTest" / "resources" / "data" / "singulo" / "structure"
 # 名前 → (幅, 高さ, 奥行き)
 TEMPLATES = {"empty": (8, 8, 8), "tall": (5, 13, 5), "large": (9, 11, 9), "huge": (15, 15, 15),
+             "crater": (37, 20, 37),  # 隕石の周りを掘り、縁の外の地面も確かめる
              "accelerator": (40, 8, 42),  # 最大の加速器（32×1×33）と作業通路・各ステーション
              # 降着ジェット鍛造炉（44×16×15）を建てる
              "forge": (48, 18, 20)}
