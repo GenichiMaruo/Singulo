@@ -4,13 +4,34 @@ import java.util.Comparator;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.event.EventHooks;
 
-/** ブロックは置かず、サーバーのチャンク要求と読み込み完了の間で検証する。 */
+/** チャンクの読み込み待ちと読み取り範囲の変更を再現する。 */
 public final class PendingChunks {
     private PendingChunks() {}
+
+    /** 専用バッチで同一 tick の間だけ対象のチャンクを読み取り範囲から外し、終了時に必ず戻す。 */
+    public static void outside(GameTestHelper h, BlockPos target, Runnable whileOutside) {
+        var level = h.getLevel();
+        var source = level.getChunkSource();
+        var key = ChunkPos.asLong(target);
+        var holder = source.chunkMap.getVisibleChunkIfPresent(key);
+        int before = holder.getTicketLevel(), outside = ChunkLevel.byStatus(FullChunkStatus.FULL) + 1;
+        try {
+            holder.setTicketLevel(outside);
+            EventHooks.fireChunkTicketLevelUpdated(level, key, before, outside, holder);
+            h.assertFalse(level.isLoaded(target), "対象を読み取り範囲から外せない");
+            whileOutside.run();
+        } finally {
+            holder.setTicketLevel(before);
+            EventHooks.fireChunkTicketLevelUpdated(level, key, outside, before, holder);
+        }
+    }
 
     /** 東隣が読み込まれていないチャンクの端。地上の空間で衝突範囲だけを調べ、ブロックは置かない。 */
     public static BlockPos loadedEdge(GameTestHelper h, int offset) {

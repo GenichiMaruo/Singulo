@@ -2,10 +2,13 @@ package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.nature.DeepSeaCollectorBlockEntity;
+import io.github.genichimaruo.singulo.nature.Fulgurite;
 import io.github.genichimaruo.singulo.nature.KeraunosTowerBlockEntity;
 import io.github.genichimaruo.singulo.nature.MeteoriteCrustBlock;
 import io.github.genichimaruo.singulo.nature.VoidCollectorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -86,6 +89,99 @@ public final class NatureGameTests {
         helper.assertTrue(helper.absolutePos(east.above()).equals(be.findRod()), "避雷針の撤去が即時反映されなかった");
         helper.setBlock(east.above(), Blocks.AIR);
         helper.setBlock(east, Blocks.AIR);
+        helper.succeed();
+    }
+
+    /** メモリに残っていても読めない避雷針には支払わず、充電中に範囲を外れたときは同じ放電を再開する。 */
+    @GameTest(template = "accelerator", batch = "tower_target_boundary")
+    public static void towerResumesOnlyAfterRodReturns(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var center = new BlockPos(20, 1, 20);
+        int x = helper.absolutePos(center).getX() & 15;
+        var rod = x < 8 ? center.west(x + 1) : center.east(16 - x);
+        helper.setBlock(center, SinguloBlocks.KERAUNOS_TOWER.get());
+        helper.setBlock(rod, Blocks.LIGHTNING_ROD);
+        KeraunosTowerBlockEntity tower = helper.getBlockEntity(center);
+        tower.energy().setEnergy(KeraunosTowerBlockEntity.COST + 12);
+        var target = helper.absolutePos(rod);
+        helper.assertTrue(target.equals(tower.findRod()), "隣の避雷針を検出できない");
+        PendingChunks.outside(helper, target, () -> {
+            helper.assertFalse(tower.fire(null), "読み取り範囲外の避雷針へ放電を始めた");
+            helper.assertTrue(tower.energy().getEnergyStored() == KeraunosTowerBlockEntity.COST + 12, "範囲外の避雷針に支払った");
+        });
+        helper.runAfterDelay(KeraunosTowerBlockEntity.CHARGE_TICKS + 1, () -> {
+            helper.assertTrue(tower.fire(null), "戻った避雷針に放電できない");
+            // 充電を終えた時点を再現し、自動の tick が割り込む前に境界を動かす。
+            var tag = tower.saveWithoutMetadata(level.registryAccess());
+            tag.putLong("charge", level.getGameTime() - KeraunosTowerBlockEntity.CHARGE_TICKS);
+            tower.loadWithComponents(tag, level.registryAccess());
+            var pos = tower.getBlockPos();
+            var state = tower.getBlockState();
+            PendingChunks.outside(helper, target, () -> {
+                KeraunosTowerBlockEntity.serverTick(level, pos, state, tower);
+                helper.assertTrue(target.equals(tower.target()) && tower.chargeStart() >= 0 && tower.boltAt() < 0,
+                        "避雷針が読めないまま放電したか、充電済みの記録を消した");
+            });
+            KeraunosTowerBlockEntity.serverTick(level, pos, state, tower);
+            helper.assertTrue(tower.boltAt() == level.getGameTime() && tower.energy().getEnergyStored() == 12,
+                    "戻った避雷針に一度の支払いで放電できない");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void lightningDoesNotLoadPendingSand(GameTestHelper helper) throws ReflectiveOperationException {
+        var level = helper.getLevel();
+        PendingChunks.check(helper, 278_000, at -> {
+            helper.assertFalse(Fulgurite.strike(level, at), "まだ読めない地形の砂を変えた");
+            helper.assertFalse(LoadedChunks.at(level, at), "落雷の確認がチャンクの準備を待ってしまった");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void paidTowerWaitsForTargetChunk(GameTestHelper helper) {
+        // 台はメモリ上で復元するだけで、未読込の境界には何も置かない。
+        helper.runAfterDelay(KeraunosTowerBlockEntity.CHARGE_TICKS + 1, () -> {
+            var level = helper.getLevel();
+            BlockPos target = PendingChunks.loadedEdge(helper, 280_000).east();
+            BlockPos at = target.west(4);
+            var state = SinguloBlocks.KERAUNOS_TOWER.get().defaultBlockState();
+            var tower = new KeraunosTowerBlockEntity(at, state);
+            tower.setLevel(level);
+            var tag = tower.saveWithoutMetadata(level.registryAccess());
+            long start = level.getGameTime() - KeraunosTowerBlockEntity.CHARGE_TICKS;
+            tag.putLong("charge", start);
+            tag.putLong("target", target.asLong());
+            tag.putInt("energy", 12);
+            tower.loadWithComponents(tag, level.registryAccess());
+            KeraunosTowerBlockEntity.serverTick(level, at, state, tower);
+            helper.assertFalse(level.isLoaded(target), "支払い済みの放電が対象のチャンクを開いた");
+            tower.loadWithComponents(tower.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(tower.chargeStart() == start && target.equals(tower.target()), "放電待ちが消えた");
+            level.getChunkAt(target);
+            KeraunosTowerBlockEntity.serverTick(level, at, state, tower);
+            helper.assertTrue(tower.chargeStart() == -1 && tower.target() == null && tower.energy().getEnergyStored() == 12,
+                    "避雷針の不在が分かっても待ち続けたか、再び電力を使った");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY)
+    public static void strikeFollowsStackedRodsButStopsAtCover(GameTestHelper helper) {
+        var ground = new BlockPos(3, 2, 3);
+        helper.setBlock(ground.below(), Blocks.STONE);
+        helper.setBlock(ground, Blocks.SAND);
+        helper.setBlock(ground.above(), Blocks.LIGHTNING_ROD);
+        helper.setBlock(ground.above(2), Blocks.LIGHTNING_ROD);
+        helper.setBlock(ground.above(3), Blocks.STONE);
+        var strike = helper.absolutePos(ground.above(4));
+        helper.assertFalse(Fulgurite.strike(helper.getLevel(), strike), "石を貫いた");
+        helper.assertBlockPresent(Blocks.SAND, ground);
+        helper.setBlock(ground.above(3), Blocks.AIR);
+        helper.assertTrue(Fulgurite.strike(helper.getLevel(), strike), "空気2段と避雷針2段の下の砂が見つからない");
+        helper.assertBlockPresent(SinguloBlocks.FULGURITE_BLOCK.get(), ground);
+        helper.assertFalse(Fulgurite.strike(helper.getLevel(), strike), "同じ砂を重ねて変化させた");
         helper.succeed();
     }
 

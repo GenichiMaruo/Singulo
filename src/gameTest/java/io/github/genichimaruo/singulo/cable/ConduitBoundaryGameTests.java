@@ -3,17 +3,14 @@ package io.github.genichimaruo.singulo.cable;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.util.function.IntSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ChunkLevel;
-import net.minecraft.server.level.FullChunkStatus;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,33 +42,15 @@ public final class ConduitBoundaryGameTests {
         }
         if (built) h.assertTrue(offer.getAsInt() == 16, "初期経路がつながっていない");
 
-        outside(h, origin, () -> h.assertTrue(offer.getAsInt() == 0, "読み取り範囲から外れた中継部分を使い続けた"));
+        PendingChunks.outside(h, origin.east(), () -> h.assertTrue(offer.getAsInt() == 0, "読み取り範囲から外れた中継部分を使い続けた"));
         h.assertTrue(offer.getAsInt() == 16, "読み取り範囲に戻った中継部分が再接続されない");
         if (!fluid && built) {
             var inlet = level.getCapability(Capabilities.EnergyStorage.BLOCK, origin, Direction.WEST);
             h.assertTrue(inlet.receiveEnergy(1_000_000, false) == 1_000_000, "導線の容量を使い切れない");
-            outside(h, origin, () -> {});
+            PendingChunks.outside(h, origin.east(), () -> {});
             h.assertTrue(inlet.receiveEnergy(1, false) == 0, "要求が一瞬外れただけで同じ tick に容量が補充された");
         }
         h.succeed();
-    }
-
-    private static void outside(GameTestHelper h, BlockPos origin, Runnable whileOutside) {
-        var level = h.getLevel();
-        var source = level.getChunkSource();
-        // このテスト専用のバッチで、同一 tick の間だけ隣のチャンクを読み取り範囲から外す。
-        var key = ChunkPos.asLong(origin.east());
-        var holder = source.chunkMap.getVisibleChunkIfPresent(key);
-        int before = holder.getTicketLevel(), outside = ChunkLevel.byStatus(FullChunkStatus.FULL) + 1;
-        try {
-            holder.setTicketLevel(outside);
-            EventHooks.fireChunkTicketLevelUpdated(level, key, before, outside, holder);
-            h.assertFalse(level.isLoaded(origin.east()), "中継部分を読み取り範囲から外せない");
-            whileOutside.run();
-        } finally {
-            holder.setTicketLevel(before);
-            EventHooks.fireChunkTicketLevelUpdated(level, key, outside, before, holder);
-        }
     }
 
     @GameTest(template = "forge", batch = "cable_ticket_exit")

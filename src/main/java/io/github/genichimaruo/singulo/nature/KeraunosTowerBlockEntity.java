@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.nature;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Comparator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -102,7 +103,7 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
         int maxY = Math.min(y + RANGE, level.getMaxBuildHeight() - 1);
         for (BlockPos sectionPos : BlockPos.betweenClosed((x - RANGE) >> 4, minY >> 4, (z - RANGE) >> 4,
                 (x + RANGE) >> 4, maxY >> 4, (z + RANGE) >> 4)) {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.getX(), sectionPos.getZ());
+            LevelChunk chunk = LoadedChunks.get(level, sectionPos.getX(), sectionPos.getZ());
             if (chunk == null) continue;
             LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionPos.getY()));
             if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(Blocks.LIGHTNING_ROD))) continue;
@@ -168,8 +169,11 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
     }
 
     private void discharge(ServerLevel level) {
+        // 放電分はすでに支払っている。対象が読めるまで開始時刻と避雷針の座標を残す。
+        LevelChunk chunk = target == null ? null : LoadedChunks.get(level, target);
+        if (chunk == null && target != null && level.isInWorldBounds(target)) return;
         chargeStart = -1;
-        if (target == null || !level.getBlockState(target).is(Blocks.LIGHTNING_ROD)) {
+        if (chunk == null || !chunk.getBlockState(target).is(Blocks.LIGHTNING_ROD)) {
             target = null;
             sync();
             return;
