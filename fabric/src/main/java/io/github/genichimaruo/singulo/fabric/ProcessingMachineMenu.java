@@ -49,7 +49,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
-            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
+            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor() || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
         }
         for (int i = 0; i < station.outputCount(); i++) {
             addSlot(new Slot(items, outputSlot() + i, station.assembly() ? 139 : 121 + i * 21, station.assembly() ? 80 : 56) {
@@ -128,7 +128,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), copy = stack.copy();
-        int machineSlots = station.slots();
+        // The Entanglement Synthesizer retains one reserved persisted cell, not a menu slot.
+        int machineSlots = slots.size() - 36;
         boolean moved = index < machineSlots ? moveItemStackTo(stack, machineSlots, slots.size(), true)
                 : station.assembly() && PortCatalystMagazine.accepts(stack)
                         ? moveItemStackTo(stack, station.catalystSlot(), station.catalystSlot()+1, false)

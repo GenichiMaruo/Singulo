@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.UsesData;
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -25,10 +24,8 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import team.reborn.energy.api.EnergyStorage;
 
-public final class LaserCoolerGameTests implements FabricGameTest, ModInitializer {
+public final class LaserCoolerGameTests implements FabricGameTest {
     private static final long MB = FluidConstants.BUCKET / 1_000;
-
-    @Override public void onInitialize() { LaserCooler.registerIsolatedOpticalSubstrate(); }
 
     private static Block cooler() { return BuiltInRegistries.BLOCK.get(SinguloFabric.id("laser_cooler")); }
 

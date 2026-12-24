@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.SinguloItem;
 import io.github.genichimaruo.singulo.item.UsesData;
+import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -20,29 +21,33 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Original stage-three inputs and machine. No normal activation before research progression is available. */
+/** Original stage-three machine. Fragment acquisition and quantum keys remain separately gated. */
 final class EntanglementSynthesizer {
     static BlockEntityType<ProcessingMachine> TYPE;
     private static Item fragment;
 
     private EntanglementSynthesizer() {}
 
-    static Block registerIsolated() {
+    static Block register(List<Item> items) {
         var id = SinguloFabric.id("entanglement_synthesizer");
         var block = Registry.register(BuiltInRegistries.BLOCK, id, new ProcessingMachineBlock(
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6).requiresCorrectToolForDrops()
                         .sound(SoundType.METAL).lightLevel(state -> state.getValue(ProcessingMachineBlock.LIT) ? 7 : 0),
                 ProcessingStation.ENTANGLEMENT));
-        Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+        items.add(Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties())));
         TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
                 FabricBlockEntityTypeBuilder.create(ProcessingMachine::new, block).build());
         fragment = material("quantum_data_fragment", 2);
         material("data_card_quantum_fragment", 3);
-        material("quantum_key", 3);
+        material("entangled_element", 3);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), TYPE);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), TYPE);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side), TYPE);
         return block;
+    }
+
+    static void registerIsolatedQuantumKey() {
+        material("quantum_key", 3);
     }
 
     private static Item material(String id, int stage) {

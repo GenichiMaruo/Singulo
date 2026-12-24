@@ -275,7 +275,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in (*RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "gravity_lift", *video_devices]),
+    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
@@ -314,8 +314,12 @@ dormant_loot.parent.mkdir(parents=True, exist_ok=True)
 dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
 copy(data / "recipe/crafting/food_printer.json")
 copy(data / "recipe/crafting/gravity_lift.json")
-for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst"):
+for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst", "optical_lattice_substrate"):
     copy(data / "recipe/laser_cooler" / f"{name}.json")
+for name in ("precision_assembler/entanglement_synthesizer", "archive_terminal/data_card_quantum_fragment",
+             "entanglement_synthesizer/entangled_element"):
+    copy(data / "recipe" / f"{name}.json")
+copy(data / "loot_table/blocks/entanglement_synthesizer.json")
 copy(data / "tags/item/muon_catalysts.json")
 copy(data / "loot_table/blocks/laser_cooler.json")
 copy(data / "loot_table/blocks/android_station.json")

@@ -87,7 +87,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && EntanglementSynthesizer.matches(recipe.result, "entangled_element", 2)
                     && recipe.onlyFluid("singulo:liquid_nitrogen") && recipe.fluidResults.isEmpty()
                     && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
-                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported isolated entanglement recipe");
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported entanglement recipe");
         }
         if (recipe.station.equals("catalytic_reactor")) {
             boolean waterRecipe = !recipe.result.isEmpty() && recipe.onlyFluid("minecraft:water");

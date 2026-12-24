@@ -102,18 +102,16 @@ with zipfile.ZipFile(path) as jar:
             "Isolated Echo encounter rewards or incomplete research worldgen escaped their profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
-        "archive_terminal/data_card_quantum_fragment",
-        "entanglement_synthesizer/entangled_element", "time_crystal_incubator/time_crystal_catalyst",
-        "laser_cooler/optical_lattice_substrate", "precision_assembler/frost_module",
+        "time_crystal_incubator/time_crystal_catalyst", "precision_assembler/frost_module",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
-        "precision_assembler/laser_cooler", "precision_assembler/entanglement_synthesizer",
+        "precision_assembler/laser_cooler",
         "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
     require(not any(name.rsplit("/", 1)[-1] in {"ruin_relay.json", "bulkhead.json",
                                                        "artificial_sky_panel.json", "sky_panel_cable.json"}
                     for name in recipes), "Facility blocks or isolated sky panels gained premature recipes")
-    expected_base_recipes = 144 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
+    expected_base_recipes = 148 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -272,6 +270,14 @@ with zipfile.ZipFile(path) as jar:
                   "data/singulo/tags/item/muon_catalysts.json", "data/singulo/loot_table/blocks/laser_cooler.json"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or altered normal-profile laser cooling resource: {asset}")
+    for asset in ("recipe/precision_assembler/entanglement_synthesizer.json",
+                  "recipe/archive_terminal/data_card_quantum_fragment.json",
+                  "recipe/entanglement_synthesizer/entangled_element.json",
+                  "recipe/laser_cooler/optical_lattice_substrate.json",
+                  "loot_table/blocks/entanglement_synthesizer.json"):
+        asset = f"data/singulo/{asset}"
+        require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                f"Missing or altered normal entanglement resource: {asset}")
     food_printer_recipe = "data/singulo/recipe/crafting/food_printer.json"
     require(food_printer_recipe in recipes and jar.read(food_printer_recipe) == (upstream / food_printer_recipe).read_bytes(),
             "Missing or altered original food printer crafting recipe")

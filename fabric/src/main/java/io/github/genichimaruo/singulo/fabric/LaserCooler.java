@@ -53,15 +53,12 @@ final class LaserCooler {
         items.add(trap);
         items.add(worn);
         items.add(material("cold_atoms", 3));
+        items.add(material("optical_lattice_substrate", 3));
         muon = PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000);
         items.add(PortCatalystItem.registerIsolated("bose_condensate_catalyst", 3, 36_000));
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), TYPE);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), TYPE);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side), TYPE);
-    }
-
-    static void registerIsolatedOpticalSubstrate() {
-        material("optical_lattice_substrate", 3);
     }
 
     private static Item material(String id, int stage) {

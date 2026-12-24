@@ -37,7 +37,7 @@ enum ProcessingStation implements StringRepresentable {
     boolean assembly() { return this == PRECISION_ASSEMBLER; }
     boolean entanglement() { return this == ENTANGLEMENT; }
     boolean laserCooler() { return this == LASER_COOLER; }
-    boolean isolatedMenu() { return entanglement() || laserCooler() || this == ENCAPSULATOR; }
+    boolean isolatedMenu() { return laserCooler() || this == ENCAPSULATOR; }
     int capacity() { return this == ENCAPSULATOR ? 40_000_000 : stage == 3 ? 400_000 : assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
     int receiveRate() { return this == ENCAPSULATOR ? 4_000_000 : stage == 3 ? 40_000 : assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
     static int assemblySquare(int cell) { return cell + (cell < 3 ? 1 : cell < 18 ? 2 : 3); }
@@ -52,7 +52,7 @@ enum ProcessingStation implements StringRepresentable {
     int spentSlot() { return assembly() ? catalystSlot() + 1 : -1; }
     int upgradeSlot() { return inputs + outputCount() + (laserCooler() ? 1 : 0); }
     int capacitySlot() { return assembly() ? upgradeSlot() + 1 : -1; }
-    int slots() { return assembly() ? spentSlot() + 1 : upgradeSlot() + (isolatedMenu() ? 2 : 1); }
+    int slots() { return assembly() ? spentSlot() + 1 : upgradeSlot() + (isolatedMenu() || entanglement() ? 2 : 1); }
     boolean acceptsCapacity(net.minecraft.world.item.ItemStack stack) {
         return capacitySlot() >= 0 && stack.is(SinguloFabric.CAPACITY_UPGRADE_1);
     }

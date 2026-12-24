@@ -24,7 +24,8 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
     private static Block synth;
     private static final long MB = FluidConstants.BUCKET / 1000;
 
-    @Override public void onInitialize() { synth = EntanglementSynthesizer.registerIsolated(); }
+    @Override public void onInitialize() { EntanglementSynthesizer.registerIsolatedQuantumKey();
+        synth = BuiltInRegistries.BLOCK.get(SinguloFabric.id("entanglement_synthesizer")); }
 
     private static ItemStack item(String id, int count) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count); }
 
@@ -67,6 +68,20 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
         h.assertTrue(towerPort != null && port != null && port.supportsInsertion() && !port.supportsExtraction()
                 && machine.get().energy().getCapacity() == 400_000 && machine.get().inventory().getContainerSize() == 8,
                 "Expected original five slots plus output and two upgrade cells, and one nitrogen input");
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(dest.getX() + 0.5, dest.getY(), dest.getZ() + 0.5);
+        var menu = (ProcessingMachineMenu) machine.get().createMenu(1, player.getInventory(), player);
+        int firstPlayerSlot = menu.slots.size() - 36;
+        h.assertTrue(menu.stillValid(player) && firstPlayerSlot == 7
+                        && !menu.getSlot(menu.outputSlot()).mayPlace(new ItemStack(Items.QUARTZ)),
+                "Normal menu exposes the wrong slots or is inaccessible to a nearby player");
+        menu.getSlot(firstPlayerSlot).set(new ItemStack(Items.QUARTZ, 2));
+        h.assertTrue(!menu.quickMoveStack(player, firstPlayerSlot).isEmpty()
+                        && !menu.getSlot(firstPlayerSlot).hasItem()
+                        && machine.get().inventory().getItem(0).is(Items.QUARTZ)
+                        && machine.get().inventory().getItem(0).getCount() == 2,
+                "First player slot was confused with the reserved machine cell during quick-move");
+        machine.get().inventory().removeItem(0, 2);
         try (var tx = Transaction.openOuter()) {
             h.assertTrue(port.insert(FluidVariant.of(Fluids.WATER), 11 * MB, tx) == 0, "A non-nitrogen input was accepted");
         }

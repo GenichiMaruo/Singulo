@@ -247,6 +247,7 @@ public final class SinguloFabric implements ModInitializer {
         items.add(FOOD_PRINTER.asItem());
         items.add(PortCatalystItem.registerIsolated("muon_catalyst", 2, 24_000));
         LaserCooler.register(items);
+        EntanglementSynthesizer.register(items);
         RuinBuilding.register(items);
         io.github.genichimaruo.singulo.sky.ArtificialSkyBlocks.registerGravity(items);
         io.github.genichimaruo.singulo.gravity.FabricGravityLiftBlock.register(items);

@@ -95,7 +95,6 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                 FabricBlockEntityTypeBuilder.create((pos, state) -> new Controller(block.type, pos, state), block).build());
         var degraded = originalMaterial("degraded_time_crystal_seed", 3);
         seed = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("time_crystal_seed"), new ChargedSeed(degraded));
-        originalMaterial("entangled_element", 3);
         originalMaterial("phase_sync_plate", 4);
         PortCatalystItem.registerIsolated("bose_condensate_catalyst", 3, 36_000);
         PortCatalystItem.registerIsolated("time_crystal_catalyst", 4, 54_000);

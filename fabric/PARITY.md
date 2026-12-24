@@ -1898,3 +1898,22 @@ authorization, redstone, energy accounting and settings persistence.
 Staged assets were checked against the upstream bytes. The required GameTests
 passed in both seed and reopen runs. First-person carriage and the original
 shaft-effect renderer remain unverified; Open Pit Station remains separately gated.
+
+### Ordinary Entanglement Synthesizer and optical-substrate processing
+
+The original Precision Assembler board recipe consumes the full collected
+24,000-use Muon Catalyst and 20,000 FE for the Entanglement Synthesizer.
+The normal Fabric profile registers the original block, saved inventory,
+basic processing menu, and sided item, nitrogen and energy interfaces.
+The original Archive Terminal encoding, Entanglement Synthesizer pair,
+and Laser Cooler optical-substrate recipes are also staged normally.
+The menu leaves the original reserved inventory cell untouched while using
+the displayed slot order for shift-clicks. Original recipe and mining-drop
+bytes are required by the JAR audit.
+
+The research-building fragment source, Quantum Key and sealed tier-two
+container are still gated. The machine is Survival-craftable, but the
+entangled-element and optical-material routes still require a supplied
+authentic quantum fragment pending natural acquisition. Graphical layout,
+an installed-client run and this change's hosted GameTest results are
+unverified.
