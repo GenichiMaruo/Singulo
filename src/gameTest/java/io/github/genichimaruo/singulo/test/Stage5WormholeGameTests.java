@@ -11,6 +11,7 @@ import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
 import io.github.genichimaruo.singulo.wormhole.WormholeData;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.github.genichimaruo.singulo.wormhole.WormholeGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.wormhole.WormholeMouthBlockEntity;
 import io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity;
@@ -70,6 +71,114 @@ public final class Stage5WormholeGameTests {
             helper.assertTrue(da != null && db != null && da.pair() == db.pair(), "2つの口が対になっていない");
             helper.assertTrue(gen.core().equals(helper.absolutePos(new BlockPos(3, 3, 3))), "球の中心がずれている");
         });
+    }
+
+    private static void step(WormholeGeneratorBlockEntity generator) {
+        WormholeGeneratorBlockEntity.serverTick(generator.getLevel(), generator.getBlockPos(), generator.getBlockState(), generator);
+    }
+
+    private static WormholeGeneratorBlockEntity formedGenerator(GameTestHelper h) {
+        TestBuild.build(h, io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.WORMHOLE_GENERATOR, GENERATOR,
+                net.minecraft.core.Direction.SOUTH, 5);
+        WormholeGeneratorBlockEntity gen = h.getBlockEntity(GENERATOR);
+        step(gen);
+        h.assertTrue(gen.formed(), "ワームホール生成器が形成されない");
+        return gen;
+    }
+
+    @GameTest(template = EMPTY)
+    public static void generatorSavesIntakeAndCompletedTicks(GameTestHelper h) {
+        var gen = formedGenerator(h);
+        int cost = WormholeGeneratorBlockEntity.requiredPerTick();
+        var chunk = h.getLevel().getChunkAt(gen.getBlockPos());
+        try {
+            chunk.setUnsaved(false);
+            h.assertTrue(gen.energy().receiveEnergy(cost, true) == cost && !chunk.isUnsaved(), "受電見積もりで保存を要求した");
+            h.assertTrue(gen.energy().receiveEnergy(cost, false) == cost && chunk.isUnsaved(), "受電直後に保存を要求しない");
+            step(gen);
+            gen.energy().receiveEnergy(cost, false);
+            chunk.setUnsaved(false);
+            step(gen);
+            h.assertTrue(gen.progress() == 2 && chunk.isUnsaved(), "生成の進捗と使用済みの電力が保存されない");
+            chunk.setUnsaved(false);
+            step(gen);
+            h.assertTrue(gen.progress() == 0 && chunk.isUnsaved(), "電力不足で止まったことが保存されない");
+            chunk.setUnsaved(false);
+            step(gen);
+            h.assertFalse(chunk.isUnsaved(), "待機中にも保存を要求した");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void generatorResumesExactlyOnePaidPair(GameTestHelper h) {
+        var gen = formedGenerator(h);
+        int cost = WormholeGeneratorBlockEntity.requiredPerTick();
+        for (int i = 1; i < WormholeGeneratorBlockEntity.GENERATE_TICKS; i++) {
+            h.assertTrue(gen.energy().receiveEnergy(cost, false) == cost, "受電に失敗した");
+            step(gen);
+        }
+        gen.energy().receiveEnergy(cost, false);
+        gen = TestScope.reload(h, gen, WormholeGeneratorBlockEntity.class);
+        h.assertTrue(gen.progress() == WormholeGeneratorBlockEntity.GENERATE_TICKS - 1
+                && gen.energy().getEnergyStored() == cost && gen.output().getStackInSlot(0).isEmpty(), "最後の1tickの受電と進捗を失った");
+        step(gen);
+        for (int i = 0; i < 2; i++) {
+            h.assertTrue(gen.automationItems().extractItem(i, 1, false).getItem() instanceof UnstableMouthItem, "1対生成できない");
+        }
+        gen = TestScope.reload(h, gen, WormholeGeneratorBlockEntity.class);
+        step(gen);
+        h.assertTrue(gen.progress() == 0 && gen.energy().getEnergyStored() == 0
+                && gen.output().getStackInSlot(0).isEmpty() && gen.output().getStackInSlot(1).isEmpty(), "生成済みの電力を二重に使った");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void reformingGeneratorWaitsForItsFirstPayment(GameTestHelper h) {
+        var gen = formedGenerator(h);
+        int cost = WormholeGeneratorBlockEntity.requiredPerTick();
+        gen.energy().receiveEnergy(cost, false);
+        step(gen);
+        gen = TestScope.reload(h, gen, WormholeGeneratorBlockEntity.class);
+        h.assertFalse(gen.energy().canReceive(), "形を確認する前から受電できる");
+        step(gen);
+        h.assertTrue(gen.progress() == 1, "受電できない再形成のtickで進捗を失った");
+        gen.energy().receiveEnergy(cost, false);
+        step(gen);
+        h.assertTrue(gen.progress() == 2, "再形成後の受電で続きから動かない");
+        gen.energy().receiveEnergy(cost - 1, false);
+        gen = TestScope.reload(h, gen, WormholeGeneratorBlockEntity.class);
+        h.assertTrue(gen.energy().getEnergyStored() == cost - 1, "不足した電力が変わった");
+        step(gen);
+        h.assertTrue(gen.progress() == 0 && gen.energy().getEnergyStored() == 0, "既に受電した不十分なtickを有効にした");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void generatorWaitsForItsShellBeforeSpending(GameTestHelper h) throws ReflectiveOperationException {
+        var gen = formedGenerator(h);
+        int cost = WormholeGeneratorBlockEntity.requiredPerTick();
+        gen.energy().receiveEnergy(cost, false);
+        step(gen);
+        gen.energy().receiveEnergy(cost, false);
+        var level = h.getLevel();
+        var saved = gen.saveCustomOnly(level.registryAccess());
+        io.github.genichimaruo.singulo.test.harness.PendingChunks.check(h, 236_000, pos -> {
+            var loading = new WormholeGeneratorBlockEntity(pos, gen.getBlockState());
+            loading.loadCustomOnly(saved, level.registryAccess());
+            loading.setLevel(level);
+            step(loading);
+            h.assertTrue(!loading.formed() && !loading.energy().canReceive() && loading.progress() == 1
+                    && loading.energy().getEnergyStored() == cost, "未読込の外殻を解体扱いにした");
+        });
+        // 外殻の読み込みが終わっていて、実際に壊れている場合は中断する。
+        h.setBlock(new BlockPos(3, 5, 3), net.minecraft.world.level.block.Blocks.AIR);
+        var broken = TestScope.reload(h, gen, WormholeGeneratorBlockEntity.class);
+        step(broken);
+        h.assertTrue(!broken.formed() && broken.progress() == 0 && broken.energy().getEnergyStored() == 0, "解体した生成を続けた");
+        h.succeed();
     }
 
     /** 外殻の代わりにマルチブロック搬入出ポートを置いても形成でき、ポートから電力を入れ、できた口を取り出せる。 */

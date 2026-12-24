@@ -10,6 +10,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Own resources until the test ends, including assertion failure and timeout. */
 public final class TestScope implements GameTestListener {
@@ -59,7 +60,22 @@ public final class TestScope implements GameTestListener {
         return player;
     }
 
-    public void ownBlockEntity(GameTestHelper helper, net.minecraft.world.level.block.entity.BlockEntity entity) {
+    /** 保存データから新しい実体に差し替える。ブロックを破壊せず、読み込み前の窓口も無効にする。 */
+    public static <B extends BlockEntity> B reload(GameTestHelper helper, B entity, Class<B> type) {
+        var level = helper.getLevel();
+        var pos = entity.getBlockPos();
+        helper.assertTrue(level.getBlockEntity(pos) == entity, "置き換える装置がない");
+        var saved = entity.saveWithFullMetadata(level.registryAccess());
+        entity.onChunkUnloaded();
+        level.removeBlockEntity(pos);
+        var next = type.cast(BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess()));
+        helper.assertTrue(next != null, "装置を復元できない");
+        level.setBlockEntity(next);
+        of(helper).ownBlockEntity(helper, next);
+        return next;
+    }
+
+    public void ownBlockEntity(GameTestHelper helper, BlockEntity entity) {
         var level = helper.getLevel();
         var pos = entity.getBlockPos();
         defer(() -> {
