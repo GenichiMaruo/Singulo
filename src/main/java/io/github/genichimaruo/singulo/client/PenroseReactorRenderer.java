@@ -43,25 +43,28 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
             return;
         }
         PenroseReactorBlockEntity.State state = be.state();
-        float now = be.getLevel().getGameTime() + partialTick;
-        Long flash = trackFormation(be, state);
-        if (state == PenroseReactorBlockEntity.State.IGNITING) {
-            renderIgnition(be, now, pose, buffers);
+        double time = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
+        var motion = MOTION.computeIfAbsent(be, ignored -> new PenroseMotion());
+        boolean ignition = state == PenroseReactorBlockEntity.State.IGNITING;
+        if (motion.advance(time, ignition, state == PenroseReactorBlockEntity.State.RUNNING, be.spin())) {
+            formationParticles(be);
         }
-        if (flash != null) {
-            renderFormationFlash(be, now - flash, pose, buffers);
+        if (ignition) renderIgnition(be, time, motion, pose, buffers);
+        double flashAge = time - motion.formedAt;
+        if (flashAge >= 0 && flashAge < FLASH_TICKS) {
+            renderFormationFlash(be, (float) flashAge, pose, buffers);
         }
         if (state != PenroseReactorBlockEntity.State.RUNNING) {
             return;
         }
         float horizon = (float) be.horizonRadius();
-        float time = be.getLevel().getGameTime() + partialTick;
         Vec3 center = Vec3.atCenterOf(be.getBlockPos().above(Structures.CONTROLLER_BELOW_CENTER));
         pose.pushPose();
         pose.translate(0.5, 0.5 + Structures.CONTROLLER_BELOW_CENTER, 0.5);
         // ペレットを飲み込むたびに、降着円盤がしばらく明るく燃える
         float flare = renderPellets(be, pose, buffers, time, horizon);
-        renderHole(pose, buffers, horizon, (float) be.spin(), time, center, Structures.REACTOR_RADIUS - 0.5F, 1 + Math.min(1.6F, 0.7F * flare));
+        drawHole(pose, buffers, horizon, (float) be.spin(), (float) motion.disk, center,
+                Structures.REACTOR_RADIUS - 0.5F, 1 + Math.min(1.6F, 0.7F * flare), null);
         pose.popPose();
         if (be.collapsing()) {
             renderCollapse(be, pose, buffers, time, center);
@@ -72,13 +75,13 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
      * ブラックホール本体: 黒い地平線、傾いて回る降着円盤、画面の重力レンズ。pose は中心に合わせておく。
      * horizonRadius は判定に使う地平線の半径。region は景色を歪める範囲の半径（リアクターの中ではリングの内側だけ）。
      */
-    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float time, Vec3 worldCenter,
+    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, double time, Vec3 worldCenter,
                            float region) {
         renderHole(pose, buffers, horizonRadius, spin, time, worldCenter, region, 1);
     }
 
     /** brightness は降着円盤の明るさの倍率（1 で普段どおり。ペレットを飲み込んだ直後は明るくなる）。 */
-    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float time, Vec3 worldCenter,
+    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, double time, Vec3 worldCenter,
                            float region, float brightness) {
         renderHole(pose, buffers, horizonRadius, spin, time, worldCenter, region, brightness, null);
     }
@@ -93,8 +96,14 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
     }
 
     /** group があれば、その光（{@link GlowDepth.JetGroup}）ではさんでレンズを掛ける。 */
-    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float time, Vec3 worldCenter,
+    static void renderHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, double time, Vec3 worldCenter,
                            float region, float brightness, @javax.annotation.Nullable LensGroup group) {
+        float angle = AnimationTime.degrees(time * (0.5 + 4.0 * spin));
+        drawHole(pose, buffers, horizonRadius, spin, angle, worldCenter, region, brightness, group);
+    }
+
+    private static void drawHole(PoseStack pose, MultiBufferSource buffers, float horizonRadius, float spin, float angle,
+                                 Vec3 worldCenter, float region, float brightness, @javax.annotation.Nullable LensGroup group) {
         // 見た目の地平線は判定の地平線より小さく描く（影は地平線の約2.6倍に見えるので、そのままでは大きすぎる）。
         // 最小 0.6 → 0.39、上限 1.6 → 0.84。質量で大きくなる分も抑える。増え方を判定の 0.45 倍にしているので、
         // 影（見た目の地平線の約2.6倍）はどの大きさでも判定の地平線より大きく、触れると消える範囲は黒い中に収まる
@@ -125,7 +134,6 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         drawShadow(pose, solid, shadow);
         pose.popPose();
         // 降着円盤: スピンに比例した速さで回す
-        float angle = time * (0.5F + 4.0F * spin);
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vec3 toCamera = camera.subtract(worldCenter).normalize();
         pose.pushPose();
@@ -149,7 +157,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
      *
      * @return 円盤を明るくする量（飲み込んだばかりのペレットが多いほど大きい）
      */
-    private static float renderPellets(PenroseReactorBlockEntity be, PoseStack pose, MultiBufferSource buffers, float time, float horizon) {
+    private static float renderPellets(PenroseReactorBlockEntity be, PoseStack pose, MultiBufferSource buffers, double time, float horizon) {
         var flights = be.clientPellets();
         if (flights.isEmpty()) {
             return 0;
@@ -161,7 +169,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         float tilt = 12 * Mth.DEG_TO_RAD;
         float flare = 0;
         for (PenroseReactorBlockEntity.PelletFlight f : flights) {
-            float k = (time - f.start()) / PenroseReactorBlockEntity.PELLET_FLIGHT_TICKS;
+            float k = (float) (time - f.start()) / PenroseReactorBlockEntity.PELLET_FLIGHT_TICKS;
             if (k < 0 || k > 1 + PELLET_AFTERGLOW) {
                 continue;
             }
@@ -256,10 +264,10 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
      * 炉の崩壊: リングや周りのブロックが、近いものから順に中心へ吸い込まれていく。回りながら縮み、地平線に消える。
      * サーバーがブロックを消す瞬間から、ここで同じブロックが飛んでいくのを描く。
      */
-    private static void renderCollapse(PenroseReactorBlockEntity be, PoseStack pose, MultiBufferSource buffers, float time, Vec3 center) {
+    private static void renderCollapse(PenroseReactorBlockEntity be, PoseStack pose, MultiBufferSource buffers, double time, Vec3 center) {
         var blocks = be.collapseBlocks();
         int n = blocks.size();
-        float t = time - be.collapseStart();
+        float t = (float) (time - be.collapseStart());
         var dispatcher = Minecraft.getInstance().getBlockRenderer();
         BlockPos origin = be.getBlockPos();
         int fly = 24;
@@ -295,36 +303,22 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
 
     // ------------------------------------------------------------------ 点火と、ブラックホールができる瞬間
 
-    /** 炉心ごとの、前に見た状態と、ブラックホールができた時刻（クライアント）。 */
-    private static final java.util.Map<PenroseReactorBlockEntity, PenroseReactorBlockEntity.State> LAST_STATE = new java.util.WeakHashMap<>();
-    private static final java.util.Map<PenroseReactorBlockEntity, Long> FORMED_AT = new java.util.WeakHashMap<>();
+    /** 値に炉心の参照を保持せず、チャンクの解放とともに表示状態も解放する。 */
+    private static final java.util.Map<PenroseReactorBlockEntity, PenroseMotion> MOTION = new java.util.WeakHashMap<>();
     private static final int FLASH_TICKS = 40;
 
-    /** 点火から稼働に変わった瞬間を見つけ、光と粒を出す。光っている間はその時刻を返す。 */
-    @javax.annotation.Nullable
-    private static Long trackFormation(PenroseReactorBlockEntity be, PenroseReactorBlockEntity.State state) {
-        long now = be.getLevel().getGameTime();
-        PenroseReactorBlockEntity.State last = LAST_STATE.put(be, state);
-        if (last == PenroseReactorBlockEntity.State.IGNITING && state == PenroseReactorBlockEntity.State.RUNNING) {
-            FORMED_AT.put(be, now);
-            Vec3 c = be.coreCenter();
-            var level = be.getLevel();
-            var rnd = level.random;
-            for (int i = 0; i < 120; i++) {
-                Vec3 d = new Vec3(rnd.nextGaussian(), rnd.nextGaussian(), rnd.nextGaussian()).normalize().scale(0.4 + rnd.nextDouble() * 0.6);
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, c.x, c.y, c.z, d.x, d.y, d.z);
-            }
-            for (int i = 0; i < 80; i++) {
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, c.x + rnd.nextGaussian() * 2,
-                        c.y + rnd.nextGaussian() * 2, c.z + rnd.nextGaussian() * 2, 0, 0, 0);
-            }
+    private static void formationParticles(PenroseReactorBlockEntity be) {
+        Vec3 c = be.coreCenter();
+        var level = be.getLevel();
+        var rnd = level.random;
+        for (int i = 0; i < 120; i++) {
+            Vec3 d = new Vec3(rnd.nextGaussian(), rnd.nextGaussian(), rnd.nextGaussian()).normalize().scale(0.4 + rnd.nextDouble() * 0.6);
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, c.x, c.y, c.z, d.x, d.y, d.z);
         }
-        Long at = FORMED_AT.get(be);
-        if (at != null && now - at > FLASH_TICKS) {
-            FORMED_AT.remove(be);
-            return null;
+        for (int i = 0; i < 80; i++) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, c.x + rnd.nextGaussian() * 2,
+                    c.y + rnd.nextGaussian() * 2, c.z + rnd.nextGaussian() * 2, 0, 0, 0);
         }
-        return at;
     }
 
     /**
@@ -337,7 +331,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
      *     種が激しく明滅し、最後に黒い地平線が生まれかける。</li>
      * </ol>
      */
-    private static void renderIgnition(PenroseReactorBlockEntity be, float t, PoseStack pose, MultiBufferSource buffers) {
+    private static void renderIgnition(PenroseReactorBlockEntity be, double t, PenroseMotion motion, PoseStack pose, MultiBufferSource buffers) {
         float p = be.ignitionProgress();
         float charge = be.ignitionCharge();
         float wake = Mth.clamp(p / 0.375F, 0, 1);                          // 目覚め
@@ -349,13 +343,14 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         var camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         int beamRgb = lerpRgb(0x64DCFF, 0xFFFFFF, power + collapse);
         // 電力が満ちていないうちは、流れ込む光がちらつく
-        float flicker = charge >= 1F ? 1F : 0.55F + 0.45F * Mth.sin(t * 2.3F) * Mth.sin(t * 0.7F);
+        float flicker = charge >= 1F ? 1F : 0.55F + 0.45F * AnimationTime.sin(t * 2.3) * AnimationTime.sin(t * 0.7);
         pose.pushPose();
         pose.translate(0.5, 0.5 + Structures.CONTROLLER_BELOW_CENTER, 0.5);
 
         // ジャイロのリングを駆ける光の筋（3平面）。崩壊では半径が中心へ縮む
         float radius = Structures.REACTOR_RADIUS * (1 - 0.82F * collapse * collapse);
-        float spin = t * (1.5F + 30 * power * power + 90 * collapse);
+        motion.ignite(power, inject, collapse);
+        float spin = (float) motion.streaks;
         for (int plane = 0; plane < 3; plane++) {
             pose.pushPose();
             if (plane == 1) {
@@ -397,7 +392,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
                         FxDraw.beam(pose.last(), glow, from.scale(1 - 0.82 * collapse * collapse), to.scale(0),
                                 0.03F + 0.14F * inject + 0.1F * collapse, beamRgb, (int) ((50 + 190 * inject) * flicker));
                         for (int k = 0; k < 2; k++) {
-                            float s = ((t * (0.03F + 0.08F * inject + 0.2F * collapse) + i * 0.137F + k * 0.5F) % 1F);
+                            float s = (float) ((motion.injection + i * 0.137F + k * 0.5F) % 1F);
                             Vec3 dot = from.scale((1 - s) * (1 - 0.82 * collapse * collapse));
                             pose.pushPose();
                             pose.translate(dot.x, dot.y, dot.z);
@@ -411,7 +406,7 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         }
 
         // 中心の種: 何重にも重なった光。芯・にじむ光・回る光の筋・種を囲むジャイロの輪・周りを巡る火花
-        float pulse = 1 + (0.12F + 0.25F * collapse) * Mth.sin(t * (0.3F + 1.4F * power + 4F * collapse));
+        float pulse = 1 + (0.12F + 0.25F * collapse) * AnimationTime.sin(motion.pulse);
         float seed = (0.5F + 3.0F * power) * (1 - 0.55F * collapse) * pulse;
         FxDraw.billboard(pose, glow, camera, seed * 3.2F, 0x3A70FF, (int) (30 + 60 * power));
         FxDraw.billboard(pose, glow, camera, seed * 1.8F, 0x64DCFF, (int) (60 + 110 * power));
@@ -419,18 +414,18 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
         // 光の筋（長い4本はゆっくり、短い4本は逆向きに速く回る）
         float streak = seed * (2.2F + 2.5F * collapse);
         for (int k = 0; k < 4; k++) {
-            FxDraw.flare(pose, glow, camera, streak, 0.06F + 0.1F * power, t * 0.6F + k * 45, 0xDDF4FF, (int) (90 + 140 * power));
-            FxDraw.flare(pose, glow, camera, streak * 0.55F, 0.05F + 0.06F * power, -t * 1.7F + k * 45 + 22.5F, 0x9EDCFF,
+            FxDraw.flare(pose, glow, camera, streak, 0.06F + 0.1F * power, AnimationTime.degrees(t * 0.6) + k * 45, 0xDDF4FF, (int) (90 + 140 * power));
+            FxDraw.flare(pose, glow, camera, streak * 0.55F, 0.05F + 0.06F * power, AnimationTime.degrees(-t * 1.7) + k * 45 + 22.5F, 0x9EDCFF,
                     (int) (60 + 120 * power));
         }
         // 種を囲むジャイロの輪（注入から現れ、崩壊で種へ絞り込まれる）
         if (inject > 0) {
             float ringR = (0.6F + 1.6F * inject) * (1 - 0.7F * collapse);
-            FxDraw.gyroRings(pose, glow, ringR, 0.05F + 0.06F * inject, t * (1 + 4 * collapse), 0xB8ECFF, (int) (120 * inject + 100 * collapse));
+            FxDraw.gyroRings(pose, glow, ringR, 0.05F + 0.06F * inject, (float) motion.rings, 0xB8ECFF, (int) (120 * inject + 100 * collapse));
         }
         // 種の周りを巡る火花
         for (int k = 0; k < 10; k++) {
-            float ang = t * (0.08F + 0.02F * k) + k * 2.4F;
+            float ang = AnimationTime.radians(t * (0.08 + 0.02 * k)) + k * 2.4F;
             float tilt = k * 0.7F;
             float orbit = (0.9F + 0.25F * (k % 3)) * seed * 0.8F;
             pose.pushPose();
