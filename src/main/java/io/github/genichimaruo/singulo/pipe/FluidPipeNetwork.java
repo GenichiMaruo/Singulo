@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.data.ConfigMigration;
 
 import io.github.genichimaruo.singulo.android.work.SurveyGlassesItem;
@@ -191,7 +192,9 @@ public final class FluidPipeNetwork {
     }
 
     static boolean mayBeEndpoint(Level level, BlockPos pos, @Nullable Direction face) {
-        return level.getBlockEntity(pos) != null || level.getCapability(Capabilities.FluidHandler.BLOCK, pos, face) != null;
+        var chunk = LoadedChunks.get(level, pos);
+        return chunk != null && (chunk.getBlockEntity(pos) != null
+                || level.getCapability(Capabilities.FluidHandler.BLOCK, pos, chunk.getBlockState(pos), null, face) != null);
     }
 
     boolean hasNode(BlockPos pos) { return nodes.containsKey(pos); }
@@ -222,6 +225,7 @@ public final class FluidPipeNetwork {
     }
 
     static void build(Level level, FluidPipeBlockEntity start) {
+        if (start.isRemoved() || LoadedChunks.blockEntity(level, start.getBlockPos()) != start) return;
         Map<BlockPos, FluidPipeBlockEntity> pipes = new HashMap<>();
         Map<BlockPos, Long> capacities = new HashMap<>();
         Map<BlockPos, List<BlockPos>> adjacent = new HashMap<>();
@@ -243,16 +247,16 @@ public final class FluidPipeNetwork {
             for (Direction d : Direction.values()) {
                 BlockPos next = pos.relative(d);
                 // 読み込まれていない先は強制的に読み込まない（読み込まれたときに作り直す）
-                if (!level.isLoaded(next)) {
-                    continue;
-                }
-                if (level.getBlockEntity(next) instanceof FluidPipeBlockEntity
-                        && level.getBlockState(next).getBlock() instanceof FluidPipeBlock) {
+                var chunk = LoadedChunks.get(level, next);
+                if (chunk == null) continue;
+                var neighbor = chunk.getBlockEntity(next);
+                if (neighbor instanceof FluidPipeBlockEntity && chunk.getBlockState(next).getBlock() instanceof FluidPipeBlock) {
                     neighbors.add(next);
                     if (seen.add(next)) {
                         queue.add(next);
                     }
-                } else if (mayBeEndpoint(level, next, d.getOpposite())) {
+                } else if (neighbor != null || level.getCapability(Capabilities.FluidHandler.BLOCK,
+                        next, chunk.getBlockState(next), null, d.getOpposite()) != null) {
                     devices.computeIfAbsent(pos, p -> new ArrayList<>()).add(Map.entry(next, d.getOpposite()));
                 }
             }
@@ -308,7 +312,7 @@ public final class FluidPipeNetwork {
     public static void onServerTick(ServerTickEvent.Post event) {
         for (FluidPipeBlockEntity pipe : List.copyOf(PENDING)) {
             Level level = pipe.getLevel();
-            if (level == null || pipe.isRemoved() || !level.isLoaded(pipe.getBlockPos())) {
+            if (level == null || pipe.isRemoved() || !LoadedChunks.at(level, pipe.getBlockPos())) {
                 PENDING.remove(pipe);
             } else if (pipe.network == null) {
                 build(level, pipe);
@@ -335,7 +339,7 @@ public final class FluidPipeNetwork {
                 var level = player.serverLevel();
                 if (level.getGameTime() % DISPLAY != 0 || !SurveyGlassesItem.wearing(player)) continue;
                 if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
-                        && hit.getType() == HitResult.Type.BLOCK && level.isLoaded(hit.getBlockPos())
+                        && hit.getType() == HitResult.Type.BLOCK && LoadedChunks.at(level, hit.getBlockPos())
                         && level.getBlockEntity(hit.getBlockPos()) instanceof FluidPipeBlockEntity pipe) {
                     pipe.syncSurveyRate();
                 }
@@ -365,7 +369,7 @@ public final class FluidPipeNetwork {
         long limit = Math.min(requested, inletRoom);
         if (limit <= 0) return 0;
         BlockPos source = face == null ? null : inlet.relative(face);
-        BlockPos owner = source == null || !level.isLoaded(source) ? source : ownerOf(level, source);
+        BlockPos owner = source == null || !LoadedChunks.at(level, source) ? source : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
         int transferred = 0;
         Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : action.simulate() ? new IdentityHashMap<>() : Map.of();
@@ -376,7 +380,7 @@ public final class FluidPipeNetwork {
             for (int n = 0; n < endpoints.size() && valid && transferred < limit; n++) {
                 Endpoint e = endpoints.get(index);
                 if (++index == endpoints.size()) index = 0;
-                if (!level.isLoaded(e.pos) || !canReach(origin, e.node) || e.pos.equals(source)) continue;
+                if (!LoadedChunks.at(level, e.pos) || !canReach(origin, e.node) || e.pos.equals(source)) continue;
                 BlockPos receiver = ownerOf(level, e.pos);
                 if (receiver.equals(owner) || receiver.equals(intake) || counted.contains(receiver)) continue;
                 IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, e.pos, e.side);
@@ -607,7 +611,7 @@ public final class FluidPipeNetwork {
         for (BlockPos old : lit) {
             if (!current.contains(old)) {
                 FluidPipeBlockEntity be = pipes.get(old);
-                if (be != null && !be.isRemoved() && level.isLoaded(old)) {
+                if (be != null && !be.isRemoved() && LoadedChunks.at(level, old)) {
                     be.show(0, 0, 0, 0, FluidStack.EMPTY, false);
                 }
             }
@@ -621,7 +625,7 @@ public final class FluidPipeNetwork {
 
     private void show(BlockPos pos, int state, int in, int out, Sample s, Set<BlockPos> current) {
         FluidPipeBlockEntity be = pipes.get(pos);
-        if (be == null || be.isRemoved() || !level.isLoaded(pos)) {
+        if (be == null || be.isRemoved() || !LoadedChunks.at(level, pos)) {
             return;
         }
         long perTick = s.amount / DISPLAY;

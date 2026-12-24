@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.Collections;
@@ -61,7 +62,7 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
 
         int route(FluidStack fluid, FluidAction action, @Nullable FluidPumpBlockEntity.Outlet pump) {
             if (level == null || level.isClientSide || isRemoved() || fluid.isEmpty()
-                    || !level.isLoaded(worldPosition) || level.getBlockEntity(worldPosition) != FluidPipeBlockEntity.this) return 0;
+                    || LoadedChunks.blockEntity(level, worldPosition) != FluidPipeBlockEntity.this) return 0;
             if (!injectionPoint) {
                 injectionPoint = true;
                 if (network != null && !network.hasNode(worldPosition)) invalidateNetwork();
@@ -176,11 +177,10 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
 
     /** 隣が変わった。口が増えた・消えたときだけネットワークを作り直す。 */
     void neighborChanged(BlockPos from) {
-        if (level == null || network == null || !level.isLoaded(from)) {
+        if (level == null || network == null || !LoadedChunks.at(level, from)) {
             return;
         }
-        boolean pipe = level.getBlockEntity(from) instanceof FluidPipeBlockEntity;
-        if (pipe ? FluidPipeNetwork.of((FluidPipeBlockEntity) level.getBlockEntity(from)) != network
+        if (level.getBlockEntity(from) instanceof FluidPipeBlockEntity pipe ? FluidPipeNetwork.of(pipe) != network
                 : FluidPipeNetwork.mayBeEndpoint(level, from, FluidPipeNetwork.direction(from, worldPosition)) != network.hasEndpoint(from)) {
             network.invalidate();
         }
@@ -210,7 +210,7 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
             FluidPipeNetwork.schedule(this);
             for (Direction d : Direction.values()) {
                 BlockPos next = worldPosition.relative(d);
-                if (level.isLoaded(next) && level.getBlockEntity(next) instanceof FluidPipeBlockEntity pipe) {
+                if (LoadedChunks.at(level, next) && level.getBlockEntity(next) instanceof FluidPipeBlockEntity pipe) {
                     pipe.invalidateNetwork();
                 }
             }

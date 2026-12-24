@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
@@ -108,7 +109,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
     private IFluidHandler neighbour(Direction face) {
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
-        if (!server.isLoaded(pos)) return null;
+        if (!LoadedChunks.at(server, pos)) return null;
         if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         var cache = neighbours.get(face);
         if (cache == null) {
@@ -199,7 +200,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
         BlockPos sourceOwner() {
             BlockPos source = worldPosition.relative(intake());
-            return level.isLoaded(source) ? FluidPipeNetwork.ownerOf(level, source) : source;
+            return LoadedChunks.at(level, source) ? FluidPipeNetwork.ownerOf(level, source) : source;
         }
 
         @Override public int getTanks() {
@@ -250,7 +251,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 for (Direction side : FACES) {
                     if (price.affordable((long) legacyFe + offered) >= requested.getAmount()) break;
                     BlockPos pos = worldPosition.relative(side);
-                    if (!level.isLoaded(pos)) continue;
+                    if (!LoadedChunks.at(level, pos)) continue;
                     var cap = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side.getOpposite());
                     if (cap == null || !cap.canExtract()) continue;
                     int quote = cap.extractEnergy(Integer.MAX_VALUE, true);
