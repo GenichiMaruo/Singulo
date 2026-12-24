@@ -4275,7 +4275,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         super.remove(reason);
         BlockPos home = home();
         if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
-            PendingAndroidLosses.fabricator(level, home, getUUID(), reason == RemovalReason.KILLED);
+            PendingAndroidLosses.facility(level, home, getUUID(), reason == RemovalReason.KILLED);
         }
         if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);

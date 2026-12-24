@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.android.PendingAndroidLosses;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -332,6 +333,9 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
+        if (!dead && facilitySpawned && reason.shouldDestroy() && hasRestriction() && level() instanceof ServerLevel level) {
+            PendingAndroidLosses.facility(level, getRestrictCenter(), getUUID(), false);
+        }
         if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);
         }
@@ -615,16 +619,17 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         boolean wasDead = dead;
+        super.die(source);
+        if (wasDead || !dead) return;
         if (isVehicle()) {
             ejectPassengers();                            // 運び手が落とされたら、アンドロイドはその場に落ちる
         }
-        super.die(source);
-        if (!wasDead && dead && raidBeacon != null && level() instanceof ServerLevel raidLevel) {
-            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(raidLevel, this, source);
+        if (!(level() instanceof ServerLevel level)) return;
+        if (raidBeacon != null) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(level, this, source);
         }
-        if (facilitySpawned && source.getEntity() instanceof net.minecraft.world.entity.player.Player && hasRestriction()
-                && level().getBlockEntity(getRestrictCenter()) instanceof GuardDockBlockEntity dock) {
-            dock.recordKill(getUUID());
+        if (facilitySpawned && hasRestriction()) {
+            PendingAndroidLosses.facility(level, getRestrictCenter(), getUUID(), source.getEntity() instanceof Player);
         }
     }
 

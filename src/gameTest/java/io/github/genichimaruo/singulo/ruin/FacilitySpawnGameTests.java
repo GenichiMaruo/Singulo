@@ -5,11 +5,16 @@ import io.github.genichimaruo.singulo.android.AndroidFabricatorBlockEntity;
 import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -40,6 +45,96 @@ public final class FacilitySpawnGameTests {
         int live = h.getLevel().getEntitiesOfClass(SecurityDrone.class, h.getBounds()).size();
         h.assertTrue(live == dock.waveSize() && dock.aliveDrones() == live, "出撃処理中にもう一波が出た");
         h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void partialWaveDoesNotAwardMemory(GameTestHelper h) {
+        var dock = dock(h);
+        var level = h.getLevel();
+        dock.setMemoryChanceForTest(1);
+        TestScope.cancelSpawn(h, SecurityDrone.class, () -> dock.launch(level));
+        var player = TestScope.player(h);
+        var drone = level.getEntitiesOfClass(SecurityDrone.class, h.getBounds()).getFirst();
+        drone.hurt(level.damageSources().playerAttack(player), 1000);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(dock.aliveDrones() == 0 && dock.saveWithoutMetadata(level.registryAccess()).getLong("next_wave") > level.getGameTime(),
+                    "出撃した機体をすべて倒しても待ち時間が始まらない");
+            h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, h.getBounds(),
+                    e -> io.github.genichimaruo.singulo.drone.DroneKind.ofMemory(e.getItem()) != null).isEmpty(),
+                    "一部しか出撃していない波で設計メモリが出た");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void dockKeepsUnloadedDronesAcrossSave(GameTestHelper h) {
+        var dock = dock(h);
+        var level = h.getLevel();
+        dock.launch(level);
+        var wave = level.getEntitiesOfClass(SecurityDrone.class, h.getBounds());
+        h.assertTrue(wave.size() == dock.waveSize(), "出撃数が違う");
+        wave.forEach(d -> d.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK));
+        dock.loadWithComponents(dock.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(dock.aliveDrones() == wave.size()
+                    && dock.saveWithoutMetadata(level.registryAccess()).getLong("next_wave") == 0,
+                    "未読込のドローンを消滅扱いにして次の出撃を予約した");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void dockIgnoresCancelledDeath(GameTestHelper h) {
+        var dock = dock(h);
+        var level = h.getLevel();
+        dock.launch(level);
+        var drone = level.getEntitiesOfClass(SecurityDrone.class, h.getBounds()).getFirst();
+        var player = TestScope.player(h);
+        Consumer<LivingDeathEvent> listener = event -> {
+            if (event.getEntity() == drone) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            drone.die(level.damageSources().playerAttack(player));
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        h.assertTrue(drone.isAlive() && dock.aliveDrones() == dock.waveSize()
+                && dock.saveWithoutMetadata(level.registryAccess()).getList("killed", Tag.TAG_INT_ARRAY).isEmpty(),
+                "キャンセルされた撃破を記録した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "pending_delivery")
+    public static void droneDeathDoesNotLoadDistantDock(GameTestHelper h) throws ReflectiveOperationException {
+        var dock = dock(h);
+        var level = h.getLevel();
+        dock.launch(level);
+        var drone = level.getEntitiesOfClass(SecurityDrone.class, h.getBounds()).getFirst();
+        var player = TestScope.player(h);
+        PendingChunks.check(h, 270_000, pos -> {
+            drone.restrictTo(pos, GuardDockBlockEntity.HOME_RADIUS);
+            drone.die(level.damageSources().playerAttack(player));
+            h.assertTrue(level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null,
+                    "撃破の通知がドックのチャンクを読み込んだ");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void dockFinishesOldWaveSavedBetweenKillAndCheck(GameTestHelper h) {
+        var dock = dock(h);
+        var registry = h.getLevel().registryAccess();
+        dock.launch(h.getLevel());
+        var tag = dock.saveWithoutMetadata(registry);
+        tag.put("killed", tag.getList("drones", Tag.TAG_INT_ARRAY).copy());
+        h.getLevel().getEntitiesOfClass(SecurityDrone.class, h.getBounds()).forEach(SecurityDrone::discard);
+        dock.loadWithComponents(tag, registry);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(dock.aliveDrones() == 0 && dock.saveWithoutMetadata(registry).getLong("next_wave") > h.getLevel().getGameTime(),
+                    "旧版で既に撃破した機体を探し続けた");
+            h.succeed();
+        });
     }
 
     private static void firstPrint(GameTestHelper h, Consumer<AndroidFabricatorBlockEntity> check) {

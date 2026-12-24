@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.world.PendingChunkDeliveries;
 import java.util.UUID;
@@ -12,7 +13,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** 倒れた作業者と遺構の個体の通知。離れた指令台や印刷台を読み込まず、その台が戻るまで保存する。 */
+/** 倒れた作業者と遺構の個体の通知。離れた設備を読み込まず、その設備が戻るまで保存する。 */
 public final class PendingAndroidLosses extends PendingChunkDeliveries<PendingAndroidLosses.Notice> {
     private static final String KEY = "singulo_pending_android_losses";
     private static final Factory<PendingAndroidLosses> FACTORY = new Factory<>(PendingAndroidLosses::new, PendingAndroidLosses::load, null);
@@ -21,7 +22,7 @@ public final class PendingAndroidLosses extends PendingChunkDeliveries<PendingAn
         register(KEY, FACTORY);
     }
 
-    /** 注文番号は1から。0は遺構の印刷台にだけ届ける。 */
+    /** 注文番号は1から。0は遺構の印刷台か警備機ドックに届け、出撃記録のUUIDと照合する。 */
     record Notice(BlockPos pos, UUID worker, int order, @Nullable UUID identity, boolean killed) implements Delivery {
         @Override
         public CompoundTag save(HolderLookup.Provider registries) {
@@ -40,6 +41,7 @@ public final class PendingAndroidLosses extends PendingChunkDeliveries<PendingAn
             if (target == null || target.isRemoved()) return;
             if (order == 0) {
                 if (target instanceof AndroidFabricatorBlockEntity fabricator) fabricator.forget(worker, killed);
+                else if (target instanceof GuardDockBlockEntity dock) dock.forget(worker, killed);
             } else if (target instanceof WorkConsoleBlockEntity console) {
                 var job = console.order(order);
                 if (job == null || job.escrowRequest != null) return;
@@ -55,7 +57,7 @@ public final class PendingAndroidLosses extends PendingChunkDeliveries<PendingAn
         if (order > 0) send(level, new Notice(pos.immutable(), worker, order, identity, false));
     }
 
-    static void fabricator(ServerLevel level, BlockPos pos, UUID worker, boolean killed) {
+    public static void facility(ServerLevel level, BlockPos pos, UUID worker, boolean killed) {
         send(level, new Notice(pos.immutable(), worker, 0, null, killed));
     }
 
