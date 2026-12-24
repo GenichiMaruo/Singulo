@@ -4,7 +4,11 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.data.PackBalance;
 
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -32,6 +36,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  */
 public class FluidCapsuleItem extends DroneCrateItem {
     public static final int CAPACITY = 64_000;
+    // タンクの問い合わせや注入が別の物の操作を呼び返しても、同じカプセルだけは二度注げない。
+    private static final ThreadLocal<Set<ItemStack>> POURING =
+            ThreadLocal.withInitial(() -> Collections.newSetFromMap(new IdentityHashMap<>(2)));
 
     public static int capacityMb() {
         return PackBalance.value(ServerConfig.FLUID_CAPSULE_CAPACITY);
@@ -75,34 +82,50 @@ public class FluidCapsuleItem extends DroneCrateItem {
     /** タンクの画面を開くブロック操作より先に注ぐ（スニークを要求しない）。 */
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
-        return useOn(context);
+        return stack == context.getItemInHand() ? useOn(context) : InteractionResult.FAIL;
     }
 
     /** 液体を受けるブロック（タンク・装置）に使うと、入るだけ注ぐ。残りはカプセルに残る。 */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         ItemStack stack = context.getItemInHand();
-        FluidStack inside = fluid(stack);
-        if (inside.isEmpty()) {
-            return InteractionResult.PASS;
-        }
-        Level level = context.getLevel();
-        IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, context.getClickedPos(), context.getClickedFace());
-        if (target == null || target.fill(inside, IFluidHandler.FluidAction.SIMULATE) <= 0) {
-            return InteractionResult.PASS;
-        }
-        if (!level.isClientSide) {
+        SimpleFluidContent content = stack.get(SinguloComponents.CAPSULE_FLUID.get());
+        if (content == null || content.isEmpty()) return InteractionResult.PASS;
+        if (!held(context, stack)) return InteractionResult.FAIL;
+        var active = POURING.get();
+        if (!active.add(stack)) return InteractionResult.FAIL;
+        try {
+            Level level = context.getLevel();
+            var pos = context.getClickedPos();
+            var state = LoadedChunks.state(level, pos);
+            if (state == null) return InteractionResult.PASS;
+            var block = state.hasBlockEntity() ? LoadedChunks.blockEntity(level, pos) : null;
+            IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, state, block, context.getClickedFace());
+            if (target == null || target.fill(content.copy(), IFluidHandler.FluidAction.SIMULATE) <= 0) {
+                return InteractionResult.PASS;
+            }
+            if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (!held(context, stack) || !content.equals(stack.get(SinguloComponents.CAPSULE_FLUID.get()))
+                    || state != LoadedChunks.state(level, pos) || state.hasBlockEntity() && block != LoadedChunks.blockEntity(level, pos)) {
+                return InteractionResult.FAIL;
+            }
+            FluidStack inside = content.copy();
             int filled = target.fill(inside, IFluidHandler.FluidAction.EXECUTE);
             if (filled > 0) {
-                ItemStack next = context.getPlayer() == null ? stack : stack.copyWithCount(1);
-                setFluid(next, inside.copyWithAmount(inside.getAmount() - filled));
-                if (context.getPlayer() != null) {
-                    context.getPlayer().setItemInHand(context.getHand(), next);
-                }
-                level.playSound(null, context.getClickedPos(), SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F);
+                // UseOnContext は操作開始時の実物を保持する。手が交代していても、注いだ元の1個からだけ引く。
+                setFluid(stack, inside.copyWithAmount(content.getAmount() - filled));
+                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F);
             }
+            return InteractionResult.CONSUME;
+        } finally {
+            active.remove(stack);
+            if (active.isEmpty()) POURING.remove();
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private boolean held(UseOnContext context, ItemStack stack) {
+        Player player = context.getPlayer();
+        return stack.is(this) && stack.getCount() == 1 && (player == null || player.getItemInHand(context.getHand()) == stack);
     }
 
     @Override

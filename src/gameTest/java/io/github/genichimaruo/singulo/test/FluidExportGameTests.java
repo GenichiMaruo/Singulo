@@ -4,19 +4,29 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.darkmatter.ContainmentTankBlockEntity;
 import io.github.genichimaruo.singulo.darkmatter.HaloCollectorBlockEntity;
 import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
+import io.github.genichimaruo.singulo.drone.FluidCapsuleItem;
 import io.github.genichimaruo.singulo.drone.FluidDronePortBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -38,6 +48,11 @@ public final class FluidExportGameTests {
     private static final class Sink extends ChestBlockEntity {
         int pulled;
         final FluidTank tank;
+
+        Sink(BlockPos pos, FluidTank target) {
+            super(pos, Blocks.CHEST.defaultBlockState());
+            tank = target;
+        }
 
         Sink(BlockPos pos, IFluidHandler source) {
             super(pos, Blocks.CHEST.defaultBlockState());
@@ -68,6 +83,68 @@ public final class FluidExportGameTests {
         int left = source.drain(100, FluidAction.EXECUTE).getAmount();
         h.assertTrue(sink.tank.getFluidAmount() == 40 && sink.pulled == 0 && left == 60,
                 "100 mBの排出中に二重取り出しまたは消失 受入=" + sink.tank.getFluidAmount() + " 引出=" + sink.pulled + " 残=" + left);
+    }
+
+    /** 同じ操作の再利用、注入先からの再入、手に持つ物の交代があっても、注いだ分だけ元の1個から減る。 */
+    private static void pour(GameTestHelper h, FluidAction during, BiConsumer<ServerPlayer, UseOnContext> callback, int expected, boolean switched) {
+        var player = TestScope.player(h);
+        try {
+            var capsule = FluidCapsuleItem.pack(new ItemStack(SinguloItems.FLUID_CAPSULE.get()), new FluidStack(Fluids.WATER, 1_000));
+            player.setItemInHand(InteractionHand.OFF_HAND, capsule);
+            var pos = h.absolutePos(AT);
+            var context = new UseOnContext(player, InteractionHand.OFF_HAND, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+            var tank = new FluidTank(2_000) {
+                boolean called;
+
+                @Override
+                public int fill(FluidStack resource, FluidAction action) {
+                    if (during == action && !called) {
+                        called = true;
+                        callback.accept(player, context);
+                    }
+                    return super.fill(resource, action);
+                }
+            };
+            h.setBlock(AT, Blocks.CHEST);
+            h.getLevel().setBlockEntity(new Sink(pos, tank));
+            h.getLevel().invalidateCapabilities(pos);
+            capsule.getItem().onItemUseFirst(capsule, context);
+            if (during == null) callback.accept(player, context);
+            h.assertTrue(during == null || tank.called, "注入先の処理が呼ばれていない");
+            int left = FluidCapsuleItem.fluid(capsule).getAmount();
+            h.assertTrue(tank.getFluidAmount() == expected && left + expected == 1_000,
+                    "カプセル1個の水量が変化した 受入=" + tank.getFluidAmount() + " 残=" + left);
+            h.assertTrue(switched ? player.getOffhandItem().is(Items.STICK) : player.getOffhandItem() == capsule,
+                    "注入後に手の中身を上書きした");
+        } finally {
+            player.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void reusedCapsuleClickCannotPourTwice(GameTestHelper h) {
+        pour(h, null, (player, click) -> click.getItemInHand().getItem().useOn(click), 1_000, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void fillingTankCannotPourSameCapsuleAgain(GameTestHelper h) {
+        pour(h, FluidAction.EXECUTE, (player, click) -> click.getItemInHand().getItem().useOn(click), 1_000, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void capsuleSwitchDuringProbeAbortsPour(GameTestHelper h) {
+        pour(h, FluidAction.SIMULATE, (player, click) -> player.setItemInHand(click.getHand(), new ItemStack(Items.STICK)), 0, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void capsuleSwitchDuringFillKeepsNewItem(GameTestHelper h) {
+        pour(h, FluidAction.EXECUTE, (player, click) -> player.setItemInHand(click.getHand(), new ItemStack(Items.STICK)), 1_000, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void capsuleDoesNotFillRemovedTank(GameTestHelper h) {
+        pour(h, FluidAction.SIMULATE, (player, click) -> h.setBlock(AT, Blocks.AIR), 0, false);
     }
 
     private static MachineBlockEntity machine(GameTestHelper h) {
