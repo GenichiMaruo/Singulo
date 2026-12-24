@@ -20,6 +20,7 @@ expected = {
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
     "monitorcapturefollowsposeandviewrevocation", "monitorkeepsmetadataforpanoramicandunloadedsources",
     "replacinglocalcamerainvalidatesonlycapture",
+    "monitorsurvivesclockcorrectionandhonorsclose",
     "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
     "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",
     "fabriccamerapacketsrespectownercodecandlifecycle",

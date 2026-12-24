@@ -16,6 +16,58 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
 public final class CameraSessionGameTests implements FabricGameTest {
+    // Dedicated GameTests have no client world tick event.
+    private static void advance(MonitorCaptureSession client, int ticks) {
+        for (int i = 0; i < ticks; i++) client.tick();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void monitorSurvivesClockCorrectionAndHonorsClose(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, CameraControllerRegistration.MONITOR);
+        var tile = h.absolutePos(pos);
+        var client = new MonitorCaptureSession();
+        var open = new CameraTransportWire.ViewReply(73, CameraTransportWire.ViewStatus.OPEN, tile, null);
+        var frame = new CameraViewSession.Frame(tile.east(), 45, 0);
+        var reply = new CameraTransportWire.ViewReply(open.token(), CameraTransportWire.ViewStatus.FRAME, null, frame);
+        // Only read this subscription during the correction. Restore time before any server tick.
+        var data = world.getServer().getWorldData().overworldData();
+        long saved = data.getGameTime();
+        try {
+            data.setGameTime(100);
+            client.receive(world, open);
+            client.receive(world, reply);
+            h.assertTrue(world.getGameTime() == 100 && frame.equals(client.metadata(world)), "Missing initial frame");
+            data.setGameTime(99);
+            h.assertTrue(world.getGameTime() == 99 && tile.equals(client.position(world))
+                    && frame.equals(client.metadata(world)), "Clock correction 100 -> 99 closed an active monitor");
+        } finally {
+            data.setGameTime(saved);
+        }
+        var close = client.close(world);
+        client.receive(world, reply);
+        h.assertTrue(close != null && close.action() == CameraTransportWire.ViewAction.CLOSE
+                && close.token() == open.token() && client.position(world) == null
+                && client.refresh(world, true) == null, "Late frame revived an explicitly closed monitor");
+        client.receive(world, open);
+        client.receive(world, reply);
+        for (int t = 1; t < CameraViewSession.MAX_IDLE_TICKS; t++) {
+            client.tick();
+            var refresh = client.refresh(world, true);
+            h.assertTrue(tile.equals(client.position(world)) && client.refresh(world, true) == null
+                    && (refresh != null) == (t % CameraViewSession.MIN_REFRESH_TICKS == 0),
+                    "Repeated demand changed the refresh budget or expired the view early at " + t);
+            h.assertTrue((client.metadata(world) != null) == (t < 2 * CameraViewSession.MIN_REFRESH_TICKS),
+                    "Unexpected frame lifetime at " + t);
+        }
+        client.tick();
+        client.receive(world, reply);
+        h.assertTrue(client.position(world) == null && client.refresh(world, true) == null,
+                "Requests or a late response kept an unanswered view alive");
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:cold_chain")
     public void panoramicPresetIsLocalAndRequiresAuthorizedSource(GameTestHelper h) {
         var level = h.getLevel();
@@ -279,6 +331,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.assertTrue(transport.view(actor, fetch) == null && transport.view(guest, fetch) == null,
                 "A monitor sent data before its refresh interval or to a different player");
         h.runAfterDelay(6, () -> {
+            advance(client, 6);
             var automatic = client.refresh(world, false);
             h.assertTrue(fetch.equals(automatic) && client.refresh(world, true) == null,
                     "Client tick and explicit demand did not share one refresh budget");
@@ -306,6 +359,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
             client.receive(world, reply);
             h.assertTrue(client.metadata(world) == null, "Old session supplied metadata to a reopened monitor");
             h.runAfterDelay(6, () -> {
+                advance(client, 6);
                 var next = transport.view(actor, client.refresh(world, false));
                 h.assertTrue(next != null && next.frame() != null, "The new session failed to renew");
                 client.receive(world, next);
@@ -313,6 +367,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
                 h.assertTrue(second != null && client.isCurrent(world, second) && !client.isCurrent(world, capture),
                         "The same camera and pose reused the previous session's capture");
                 h.runAfterDelay(2 * CameraViewSession.MIN_REFRESH_TICKS, () -> {
+                    advance(client, 2 * CameraViewSession.MIN_REFRESH_TICKS);
                     h.assertTrue(client.metadata(world) == null && !client.isCurrent(world, second)
                             && client.poll(world, tile) == null, "A stale frame remained available for display or capture");
                     client.clear();
@@ -367,12 +422,14 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var tile = display.getBlockPos();
         client.receive(world, open);
         h.runAfterDelay(6, () -> {
+            advance(client, 6);
             var first = server.view(viewer, client.refresh(world, false));
             client.receive(world, first);
             var before = client.poll(world, tile);
             h.assertTrue(before != null && before.yaw() == 5 && source.steerLocally(owner, 40, 12),
                     "Missing initial capture or failed steering");
             h.runAfterDelay(6, () -> {
+                advance(client, 6);
                 var update = server.view(viewer, client.refresh(world, false));
                 client.receive(world, update);
                 var after = client.poll(world, tile);
@@ -380,6 +437,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
                         && after.yaw() == 40 && after.pitch() == 12, "Old pose survived a live update");
                 h.assertTrue(source.configure(owner, "Lens", 64, locked, locked, Set.of()), "Could not revoke viewing");
                 h.runAfterDelay(6, () -> {
+                    advance(client, 6);
                     var closed = server.view(viewer, client.refresh(world, false));
                     h.assertTrue(closed.status() == CameraTransportWire.ViewStatus.CLOSED, "Server did not revoke viewing");
                     client.receive(world, closed);
@@ -416,6 +474,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.runAfterDelay(6, () -> {
             for (int i = 0; i < clients.size(); i++) {
                 var client = clients.get(i);
+                advance(client, 6);
                 var frame = new CameraViewSession.Frame(sources.get(i), 23, -6);
                 var packet = new CameraTransportWire.ViewReply(open.token(), CameraTransportWire.ViewStatus.FRAME, null, frame);
                 client.receive(world, roundTrip(h, CameraTransportWire.ViewReply.CODEC, packet));
@@ -426,12 +485,14 @@ public final class CameraSessionGameTests implements FabricGameTest {
             }
             h.runAfterDelay(2 * CameraViewSession.MIN_REFRESH_TICKS, () -> {
                 for (var client : clients) {
+                    advance(client, 2 * CameraViewSession.MIN_REFRESH_TICKS);
                     h.assertTrue(tile.equals(client.position(world)) && client.metadata(world) == null
                             && client.poll(world, tile) == null, "Expired metadata survived or ended an active session");
                 }
             });
             h.runAfterDelay(CameraViewSession.MAX_IDLE_TICKS, () -> {
                 for (var client : clients) {
+                    advance(client, CameraViewSession.MAX_IDLE_TICKS - 2 * CameraViewSession.MIN_REFRESH_TICKS);
                     h.assertTrue(client.position(world) == null && client.refresh(world, true) == null,
                             "Idle metadata-only session still active");
                 }
@@ -456,6 +517,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var packet = new CameraTransportWire.ViewReply(open.token(), CameraTransportWire.ViewStatus.FRAME, null, frame);
         client.receive(world, open);
         h.runAfterDelay(6, () -> {
+            advance(client, 6);
             client.receive(world, packet);
             var issued = client.poll(world, tile);
             h.assertTrue(client.isCurrent(world, issued), "Initial directional capture was missing");
@@ -464,6 +526,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
             h.assertTrue(!client.isCurrent(world, issued) && frame.equals(client.metadata(world))
                     && tile.equals(client.position(world)), "Camera replacement invalidated the wrong state");
             h.runAfterDelay(6, () -> {
+                advance(client, 6);
                 // A delayed reply cannot authorize the new device at the old coordinates.
                 client.receive(world, packet);
                 h.assertTrue(frame.equals(client.metadata(world)) && client.poll(world, tile) == null

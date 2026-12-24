@@ -48,6 +48,9 @@ public final class CameraTransportClient {
         ClientPlayNetworking.registerGlobalReceiver(ViewReply.TYPE, (reply, context) -> {
             if (inWorld(context.client())) VIEW.receive(world, reply);
         });
+        ClientTickEvents.END_WORLD_TICK.register(level -> {
+            if (level == world) VIEW.tick();
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (inWorld(client)) sendView(VIEW.refresh(world, false));
         });

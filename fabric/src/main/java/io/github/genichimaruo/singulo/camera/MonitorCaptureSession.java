@@ -19,12 +19,17 @@ public final class MonitorCaptureSession {
     public record Capture(BlockPos monitor, CameraBlockEntity camera, int yaw, int pitch) {}
 
     private CameraMonitorBlockEntity display;
-    private long token, lastTick, lastReply, lastRefresh, lastDemand, lastCapture;
+    private long token, clientTick, lastReply, lastRefresh, lastDemand, lastCapture;
     private CameraViewSession.Frame metadata;
     // The server session is bound to one source instance. A replacement needs a fresh OPEN.
     private CameraBlockEntity boundCamera;
     private Capture latest;
     private boolean pending;
+
+    /** Advance once per client world tick. Server time corrections and render passes do not age a view. */
+    public void tick() {
+        if (display != null) clientTick++;
+    }
 
     public void receive(Level level, ViewReply reply) {
         if (reply.status() == ViewStatus.OPEN) {
@@ -34,7 +39,7 @@ public final class MonitorCaptureSession {
                     || monitor.isRemoved()) return;
             display = monitor;
             token = reply.token();
-            lastTick = lastReply = lastRefresh = lastDemand = lastCapture = level.getGameTime();
+            lastReply = lastRefresh = lastDemand = lastCapture = clientTick;
             return;
         }
         if (!active(level) || reply.token() != token) return;
@@ -44,7 +49,7 @@ public final class MonitorCaptureSession {
         }
         // A valid FRAME refreshes the monitor even if its source cannot be captured locally.
         var frame = reply.frame();
-        lastReply = lastTick;
+        lastReply = clientTick;
         metadata = frame;
         discardCapture();
         if (!level.isLoaded(frame.source())
@@ -59,18 +64,18 @@ public final class MonitorCaptureSession {
     /** Open primes the first refreshes. Stop automatic requests when neither the renderer nor a caller asks for updates. */
     public ViewRequest refresh(Level level, boolean requested) {
         if (!active(level)) return null;
-        if (requested) lastDemand = lastTick;
-        if (lastTick - lastDemand > FRAME_TICKS || lastTick - lastRefresh < MIN_REFRESH_TICKS) return null;
-        lastRefresh = lastTick;
+        if (requested) lastDemand = clientTick;
+        if (clientTick - lastDemand > FRAME_TICKS || clientTick - lastRefresh < MIN_REFRESH_TICKS) return null;
+        lastRefresh = clientTick;
         return new ViewRequest(token, ViewAction.REFRESH);
     }
 
     public Capture poll(Level level, BlockPos monitor) {
         if (!active(level) || !display.getBlockPos().equals(monitor)) return null;
-        lastDemand = lastTick;
-        if (!pending || lastTick - lastCapture < MIN_REFRESH_TICKS) return null;
+        lastDemand = clientTick;
+        if (!pending || clientTick - lastCapture < MIN_REFRESH_TICKS) return null;
         pending = false;
-        lastCapture = lastTick;
+        lastCapture = clientTick;
         return latest;
     }
 
@@ -108,13 +113,11 @@ public final class MonitorCaptureSession {
 
     private boolean active(Level level) {
         if (display == null) return false;
-        if (level == null || !loaded(level, display)
-                || level.getGameTime() < lastTick || level.getGameTime() - lastReply >= MAX_IDLE_TICKS) {
+        if (level == null || !loaded(level, display) || clientTick - lastReply >= MAX_IDLE_TICKS) {
             clear();
             return false;
         }
-        lastTick = level.getGameTime();
-        if (lastTick - lastReply >= FRAME_TICKS) metadata = null;
+        if (clientTick - lastReply >= FRAME_TICKS) metadata = null;
         if (latest != null && (metadata == null || !loaded(level, latest.camera()))) discardCapture();
         return true;
     }
