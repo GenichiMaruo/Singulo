@@ -666,10 +666,12 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, template) || output.getCount() >= output.getMaxStackSize())) {
             return 0;
         }
-        long moved = buffer;
-        buffer = 0;
-        synthProgress += moved;
+        // 1 tick に作れるのは1個。余った整数 FE を次の見本に縛らず、端数と旧版の前払いだけ繰り越す。
         double cost = MassSynthesis.cost(e);
+        long needed = (long) Math.ceil(Math.max(0, cost - synthProgress));
+        long moved = Math.min(buffer, needed);
+        buffer -= moved;
+        synthProgress += moved;
         if (synthProgress >= cost) {
             synthProgress -= cost;
             if (output.isEmpty()) {

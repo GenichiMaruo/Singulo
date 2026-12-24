@@ -84,6 +84,69 @@ public final class GenesisGameTests {
         h.succeed();
     }
 
+    @GameTest(template = LARGE)
+    public static void synthesisPaysOnlyForTheNextItemAndKeepsTheRest(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var sample = new ItemStack(Items.DIRT);
+        double cost = MassSynthesis.cost(MassSynthesis.INSTANCE.entry(sample));
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+        tag.put("template", sample.save(registries));
+        tag.putDouble("synth", cost - 1);
+        tag.putLong("buffer", 100);
+        core.loadCustomOnly(tag, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        h.assertTrue(core.output().is(Items.DIRT) && core.output().getCount() == 1, "必要な電力に達しても1個できない");
+        core.clearTemplate();
+        core.loadCustomOnly(core.saveCustomOnly(registries), registries);
+        h.assertTrue(core.energy().getEnergyStored() == 99, "生成し終わった直後に見本を外すと余剰電力が消えた");
+
+        // 既存のセーブには何個分もの前払いが残り得る。毎 tick の生成数は従来どおり1個まで。
+        tag.putBoolean("formed", true);
+        tag.putDouble("synth", cost * 2 + 0.5);
+        core.loadCustomOnly(tag, registries);
+        for (int i = 1; i <= 2; i++) {
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            var saved = core.saveCustomOnly(registries);
+            h.assertTrue(core.formed() && core.output().getCount() == i, "前払いから生成した個数が違う " + i);
+            h.assertTrue(saved.getLong("buffer") == 100 && saved.getDouble("synth") == cost * (2 - i) + 0.5,
+                    "前払い済みの質量生成で追加の電力を消費した");
+            core.loadCustomOnly(saved, registries);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE, batch = "genesis_partial_synthesis")
+    public static void fractionalSynthesisCarriesTheRoundingCredit(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var setting = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_BASE_COST;
+        long previous = setting.get();
+        try {
+            setting.set(101L);
+            var sample = new ItemStack(Items.DIRT);
+            h.assertTrue(MassSynthesis.cost(MassSynthesis.INSTANCE.entry(sample)) == 50.5, "試験の見本が変わった");
+            var tag = core.saveCustomOnly(registries);
+            tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+            tag.put("template", sample.save(registries));
+            tag.putLong("buffer", 120);
+            core.loadCustomOnly(tag, registries);
+            for (int i = 1; i <= 2; i++) {
+                GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+                var saved = core.saveCustomOnly(registries);
+                h.assertTrue(core.output().getCount() == i && saved.getLong("buffer") == (i == 1 ? 69 : 19)
+                        && saved.getDouble("synth") == (i == 1 ? 0.5 : 0), "端数を繰り越して2個を101 FEで生成できない");
+                core.loadCustomOnly(saved, registries);
+            }
+        } finally {
+            setting.set(previous);
+        }
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {
