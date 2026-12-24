@@ -410,6 +410,11 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
         return assemble(input.items(), plan(input.items()));
     }
 
+    /** 仕上がりが材料のデータに依存せず、出力の空きを result そのもので調べられるか。 */
+    public boolean fixedResult() {
+        return restore.isEmpty() && mass.isEmpty() && (result.getCount() != 1 || upgradeFor(result.getItem()) == null);
+    }
+
     public ItemStack assemble(List<ItemStack> inputs, @Nullable Plan plan) {
         ItemStack out = result.copy();
         Upgrade upgrade = plan == null || out.getCount() != 1 ? null : upgradeFor(out.getItem());

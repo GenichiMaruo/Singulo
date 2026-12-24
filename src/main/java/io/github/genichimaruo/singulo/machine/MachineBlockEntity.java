@@ -805,19 +805,23 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         waitingSettle = false;
         ResourceLocation previous = current != null ? current.id() : resumeRecipe;
         RecipeHolder<MachineRecipe> found = null;
-        boolean manual = assemblyGrid != null;
-        List<ItemStack> inputs;
+        double catalystSpeed = 1;
         if (mode > 0) {
-            inputs = inputsExceptMassSlot();
             RecipeHolder<MachineRecipe> selected = selectedMassRecipe(level);
-            if (selected != null && massAvailable(selected.value()) && selected.value().plan(inputs) != null
-                    && fluidsAvailable(selected.value())) {
-                found = selected;
+            if (selected != null && massAvailable(selected.value()) && fluidsAvailable(selected.value())) {
+                MachineRecipe.Plan plan = selected.value().plan(inputsExceptMassSlot());
+                if (plan != null) {
+                    found = selected;
+                    catalystSpeed = plan.speed();
+                }
             }
         } else {
-            hasFree = false;
-            inputs = manual ? assemblyInputs() : inputStacks();
-            found = findRecipe(level, inputs, manual);
+            boolean manual = assemblyGrid != null;
+            var match = findRecipe(level, manual ? assemblyInputs() : inputStacks(), manual);
+            if (match != null) {
+                found = match.holder();
+                catalystSpeed = match.speed();
+            }
         }
         resumeRecipe = null;
         if (found == null || !found.id().equals(previous)) {
@@ -841,10 +845,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 speed *= ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get();
             }
             // 上位の触媒で払うレシピは速く進む
-            MachineRecipe.Plan plan = inputPlan(found.value(), inputs, manual);
-            if (plan != null) {
-                speed *= plan.speed();
-            }
+            speed *= catalystSpeed;
             int duration = completedDuration > 0 ? completedDuration
                     : Math.clamp(Math.round(found.value().time() / speed), 1, Integer.MAX_VALUE);
             // 加工途中で速度が変わっても、支払い済みの割合を保つ。電解槽などの総消費も変えない。
@@ -869,21 +870,24 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         }
     }
 
+    /** 材料の割り当てから得た速度は今回の照合でだけ使う。次の照合までスロットを保持しない。 */
+    private record Match(RecipeHolder<MachineRecipe> holder, double speed) {}
+
     @Nullable
-    private RecipeHolder<MachineRecipe> findRecipe(Level level, List<ItemStack> inputs, boolean manual) {
-        RecipeHolder<MachineRecipe> found = null, blocked = null;
-        for (RecipeHolder<MachineRecipe> holder : stationRecipes(level)) {
+    private Match findRecipe(Level level, List<ItemStack> inputs, boolean manual) {
+        Match blocked = null;
+        var lists = MachineRecipeIndex.lists(level, type);
+        hasFree = lists.hasFree();
+        for (RecipeHolder<MachineRecipe> holder : lists.station()) {
             MachineRecipe r = holder.value();
-            boolean free = isFree(r);
-            hasFree |= free;
-            if (found != null || r.isMassRecipe() || !sizeAllows(r) || free && !makeFree || !fluidsAvailable(r)) continue;
+            if (r.isMassRecipe() || !sizeAllows(r) || !makeFree && isFree(r) || !fluidsAvailable(r)) continue;
             MachineRecipe.Plan plan = inputPlan(r, inputs, manual);
-            // The board specifies a complete recipe. The selected product and hopper settling delay are for bulk inputs.
+            // 組立盤は配置自体が指定になる。製品の選択とホッパーの搬入待ちは通常の入力だけで行う。
             if (plan == null || !manual && !selectionAllows(level, holder, inputs, plan)) continue;
-            if (canOutput(r, inputs, plan)) found = holder;
-            else if (blocked == null) blocked = holder;
+            if (canOutput(r, inputs, plan)) return new Match(holder, plan.speed());
+            if (blocked == null) blocked = new Match(holder, plan.speed());
         }
-        return found != null ? found : blocked;
+        return blocked;
     }
 
     @Nullable
@@ -1217,8 +1221,10 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     private boolean canOutput(MachineRecipe r) {
-        if (r.result().isEmpty() && r.byproduct().isEmpty() && assemblyGrid == null) {
-            return assignFluidOutputs(r.fluidResults(), true);
+        // 入力・触媒・設定が変われば tick の先頭で再照合する。固定品は毎 tick 出口だけを確認し、
+        // 組立盤の失活触媒、修復、質量混成、データを引き継ぐ製品はその場で材料から見積もる。
+        if (assemblyGrid == null && !dirty && current != null && current.value() == r && r.fixedResult()) {
+            return fitsOutputs(r.result(), r.byproduct()) && assignFluidOutputs(r.fluidResults(), true);
         }
         List<ItemStack> inputs = currentInputs(r);
         return canOutput(r, inputs, inputPlan(r, inputs, assemblyGrid != null));
@@ -1230,7 +1236,8 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             if (!type.hasOutput()) {
                 return false;
             }
-            if (!fitsOutputs(previewResult(r, inputs, plan), r.byproduct())) {
+            var result = r.fixedResult() ? r.result() : previewResult(r, inputs, plan);
+            if (!fitsOutputs(result, r.byproduct())) {
                 return false;
             }
         }
@@ -1448,7 +1455,10 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         if (assemblyPreview == -2 && level != null) {
             RecipeHolder<MachineRecipe> match = null;
             if (!dirty) match = current;
-            else if (hasAssemblyInputs()) match = findRecipe(level, assemblyInputs(), true);
+            else if (hasAssemblyInputs()) {
+                var candidate = findRecipe(level, assemblyInputs(), true);
+                if (candidate != null) match = candidate.holder();
+            }
             assemblyPreview = match == null ? -1 : RecipeSelection.indexOf(level, type, match.id());
         }
         return Math.max(0, assemblyPreview + 1);
