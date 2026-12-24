@@ -136,8 +136,13 @@ and the separate single-use container are unchanged.
 Observation logs and crystal memories have the original item IDs, assets and
 five languages. Observation logs use the shared usage component and show a
 16-use default; see below for archive usage and repairs.
-Discoveries are kept in a persistent Fabric player attachment copied on death;
-the advancement and automated probe integrations are not yet ported.
+Discoveries are kept in a persistent Fabric player attachment copied on death.
+The RC1 advancement path includes root, steel, circuit, archive and
+ruin_observation. Parent links arrange the tab and do not gate completion.
+A normal tick and inventory changes use vanilla criteria. Opening the unsealed
+Observation Post cache sends the original milestone, including on a return
+visit. Loading the saved discovery list never awards it. Other milestones and
+automated probes remain outside this port.
 Beyond this delay, other config and difficulty multipliers,
 caches with unported loot, natural site generation, the sealed
 containers, guard and printer remain separate work. This slice is not a
@@ -152,7 +157,7 @@ repair restores 12 uses. Blank cards have the original shaped recipe.
 The archive also decodes crystal memories (300 ticks at 60 FE/t). The
 decoded item learns the next public record and keeps the learned sequence in
 a persistent, owner-synced attachment copied on death. The handbook history
-view, hidden records, advancements and later-tier archive recipes remain
+view, hidden records, other advancements and later-tier archive recipes remain
 unported. Natural generation and graphical checks are still pending.
 
 ### Meteor materials

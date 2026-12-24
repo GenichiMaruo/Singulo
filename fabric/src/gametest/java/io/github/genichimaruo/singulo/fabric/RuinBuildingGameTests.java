@@ -1,18 +1,32 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
+import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
+import java.util.UUID;
 import io.github.genichimaruo.singulo.ruin.FactoryConveyorBlock;
 import io.github.genichimaruo.singulo.ruin.lab.InstrumentPanelBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabPoweredBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabTerminalBlock;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -376,6 +390,99 @@ public final class RuinBuildingGameTests implements FabricGameTest {
         } finally {
             RuinCaches.reloadObservation(server);
             java.nio.file.Files.deleteIfExists(file);
+        }
+        h.succeed();
+    }
+
+    private static final List<String> PATH = List.of("root", "steel", "circuit", "archive", "ruin_observation");
+
+    private static void checkPath(GameTestHelper h, ServerPlayer player, int completed) {
+        var manager = h.getLevel().getServer().getAdvancements();
+        for (int i = 0; i < PATH.size(); i++) {
+            var goal = manager.get(SinguloFabric.id(PATH.get(i)));
+            h.assertTrue(goal != null && manager.tree().get(goal) != null, "Missing tree node " + PATH.get(i));
+            var parent = goal.value().parent();
+            h.assertTrue(i == 0 ? parent.isEmpty() : parent.orElseThrow().equals(SinguloFabric.id(PATH.get(i - 1))),
+                    "Wrong parent for " + PATH.get(i));
+            h.assertTrue(player.getAdvancements().getOrStartProgress(goal).isDone() == (i < completed),
+                    "Wrong progress for " + PATH.get(i) + " at step " + completed);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void observationAdvancementsFollowEventsAndPersist(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var id = phase.equals("standard") ? UUID.randomUUID() : UUID.fromString("df07d2f5-1476-4d7a-98bb-85df35ec33bf");
+        var level = h.getLevel();
+        var server = level.getServer();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "ObservationPath"), false);
+        var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            if (phase.equals("reopen")) {
+                // Before any new tick, inventory event or cache interaction.
+                checkPath(h, player, 5);
+                var saved = RuinDiscovery.discovered(player);
+                h.assertTrue(saved.size() == 1 && saved.getFirst().ruin().equals("observation_post"),
+                        "Discovery lost on reopen");
+            } else {
+                checkPath(h, player, 0);
+                player.tick();
+                checkPath(h, player, 1);
+                var items = List.of("steel_ingot", "basic_circuit", "archive_terminal");
+                for (int i = 0; i < items.size(); i++) {
+                    var item = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(items.get(i))).orElseThrow();
+                    player.getInventory().setItem(9 + i, new ItemStack(item));
+                    player.inventoryMenu.broadcastChanges();
+                    checkPath(h, player, i + 2);
+                }
+
+                var relative = new BlockPos(1, 1, 1);
+                h.setBlock(relative, RuinCaches.CACHE);
+                var pos = h.absolutePos(relative);
+                var cache = (RuinCacheBlockEntity) level.getBlockEntity(pos);
+                cache.setRuin("observation_post");
+                player.teleportTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+                player.getInventory().selected = 8;
+                var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false);
+                Runnable open = () -> player.gameMode.useItemOn(player, level, player.getMainHandItem(),
+                        InteractionHand.MAIN_HAND, hit);
+                cache.setSealed(true);
+                open.run();
+                checkPath(h, player, 4);
+                h.assertTrue(player.containerMenu == player.inventoryMenu && RuinDiscovery.discovered(player).isEmpty(),
+                        "Sealed cache counted as a discovery");
+                cache.setSealed(false);
+                open.run();
+                checkPath(h, player, 5);
+                var expected = List.of(new RuinDiscovery.Discovered("observation_post", pos));
+                h.assertTrue(player.containerMenu != player.inventoryMenu && RuinDiscovery.discovered(player).equals(expected),
+                        "Opening did not record the exact site");
+                player.closeContainer();
+                var goal = server.getAdvancements().get(SinguloFabric.id("ruin_observation"));
+                var progress = player.getAdvancements().getOrStartProgress(goal);
+                var first = progress.getCriterion("done").getObtained();
+                open.run();
+                h.assertTrue(first.equals(progress.getCriterion("done").getObtained())
+                        && RuinDiscovery.discovered(player).equals(expected), "Repeated opening duplicated progress");
+                player.closeContainer();
+                // Model a pre-port discovery with no advancement, without editing the attachment.
+                h.assertTrue(player.getAdvancements().revoke(goal, "done"), "Expected a completed criterion");
+                player.tick();
+                checkPath(h, player, 4);
+                h.assertTrue(RuinDiscovery.discovered(player).equals(expected), "Prior record was overwritten");
+                open.run();
+                checkPath(h, player, 5);
+                h.assertTrue(RuinDiscovery.discovered(player).equals(expected), "Revisit duplicated the old record");
+            }
+            System.out.println("SINGULO_OBSERVATION_PATH_OK " + phase + " completed=5 discoveries=1");
+        } finally {
+            player.closeContainer();
+            server.getPlayerList().remove(player);
+            channel.finishAndReleaseAll();
         }
         h.succeed();
     }

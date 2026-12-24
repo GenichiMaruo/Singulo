@@ -338,6 +338,9 @@ public final class ObservationWorldgenProbe implements ModInitializer {
             }
             check(player.getMainHandItem().isEmpty(), "Cache interaction must be empty-handed");
             var discoveries = RuinDiscovery.discovered(player);
+            if ("observation_post".equals(cache.ruin())) {
+                checkObservationProgress(server, player, reopen);
+            }
             if (reopen) {
                 check(discoveries.equals(java.util.List.of(new RuinDiscovery.Discovered(cache.ruin(), cache.getBlockPos()))),
                         "Saved player did not retain the original discovery");
@@ -348,6 +351,9 @@ public final class ObservationWorldgenProbe implements ModInitializer {
                     + " books=1 heldOnJoin=" + heldBook + " discoveries=" + discoveries.size());
             if (reopen) return ItemStack.EMPTY;
             var reward = collect.apply(player);
+            if ("observation_post".equals(cache.ruin())) {
+                checkObservationProgress(server, player, true);
+            }
             checkOnlyHandbook(inventory);
             return reward;
         } finally {
@@ -355,6 +361,16 @@ public final class ObservationWorldgenProbe implements ModInitializer {
             server.getPlayerList().remove(player);
             channel.finishAndReleaseAll();
         }
+    }
+
+    private static void checkObservationProgress(MinecraftServer server, ServerPlayer player, boolean discovered) {
+        var manager = server.getAdvancements();
+        var goal = manager.get(SinguloFabric.id("ruin_observation"));
+        var parent = manager.get(SinguloFabric.id("archive"));
+        check(goal != null && parent != null && !player.getAdvancements().getOrStartProgress(parent).isDone()
+                && player.getAdvancements().getOrStartProgress(goal).isDone() == discovered,
+                "Natural discovery must depend on opening the site, not on owning the parent item");
+        System.out.println("SINGULO_OBSERVATION_PROGRESS " + PHASE + " archive=false discovery=" + discovered);
     }
 
     private static void checkOnlyHandbook(Inventory inventory) {

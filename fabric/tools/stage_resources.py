@@ -169,8 +169,12 @@ model_refs(read(assets / "blockstates/fulgurite_block.json"))
 copy(assets / "blockstates/fulgurite_block.json")
 copy(assets / "textures/models/armor/gravity_layer_1.png")
 
-# Handbook data from v0.30.1 (802e9837). The guide index lives under assets,
-# never data/advancement. The overlay describes which tools are available on Fabric.
+# Only the RC1 observation path. The root background is artwork, not a block registration.
+for goal in ("root", "steel", "circuit", "archive", "ruin_observation"):
+    copy(data / "advancement" / f"{goal}.json")
+copy(assets / "textures/block/degenerate_furnace_frame.png")
+
+# Handbook index from v0.30.1 (802e9837). It remains a client asset.
 tools = Path(__file__).parent
 handbook_lang = json.loads((tools / "handbook_lang.json").read_text(encoding="utf-8"))
 model_ref("singulo:item/handbook")

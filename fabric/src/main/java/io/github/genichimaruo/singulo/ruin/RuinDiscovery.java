@@ -5,9 +5,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -26,11 +32,35 @@ public final class RuinDiscovery {
 
     private RuinDiscovery() {}
 
-    /** Initialize on startup so the codec is present even before any chest is opened. */
-    public static void register() {}
+    private static final Milestone MILESTONE = new Milestone();
+
+    public static void register() {
+        Registry.register(BuiltInRegistries.TRIGGER_TYPES, SinguloFabric.id("milestone"), MILESTONE);
+    }
+
+    // RC1 SinguloTriggers.Milestone. Only the observation event is emitted by this port.
+    private static final class Milestone extends SimpleCriterionTrigger<Milestone.Instance> {
+        @Override
+        public Codec<Instance> codec() {
+            return Instance.CODEC;
+        }
+
+        public void trigger(ServerPlayer player, String id) {
+            trigger(player, i -> i.id.equals(id));
+        }
+
+        public record Instance(Optional<ContextAwarePredicate> player, String id) implements SimpleInstance {
+            public static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
+                    Codec.STRING.fieldOf("id").forGetter(Instance::id)
+            ).apply(i, Instance::new));
+        }
+    }
 
     public static void record(Player player, String ruin, BlockPos pos) {
-        if (!(player instanceof ServerPlayer) || ruin.isEmpty()) return;
+        if (!(player instanceof ServerPlayer serverPlayer) || ruin.isEmpty()) return;
+        // Notify on a real opening even for an existing discovery, never by replaying saved entries.
+        if ("observation_post".equals(ruin)) MILESTONE.trigger(serverPlayer, "discover/observation_post");
         var current = discovered(player);
         var entry = new Discovered(ruin, pos.immutable());
         if (current.contains(entry)) return;
