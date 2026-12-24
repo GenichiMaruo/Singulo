@@ -173,6 +173,8 @@ expected = {
     "archivecraftsbutrequiresrestorableunit",
     "archiveresumesexactrestorationafterrestart",
     "generatesandpreservescharge",
+    "campfirepreserveswaterandchargessmes",
+    "thermoelectricrecheckssourcesbeforemelting",
     "onesourceisnotenough",
     "completecraftingchainisregistered",
     "originalceramicandsteelrecipecraftwithtags",

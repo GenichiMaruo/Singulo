@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
@@ -36,6 +37,7 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
     private int hot, cold, tolerance;
     private BlockPos coldPos;
     private double rate, fraction, meltProgress;
+    private long meltPerTick;
 
     ThermoelectricGenerator(BlockPos position, BlockState state) {
         super(SinguloFabric.GENERATOR_ENTITY, position, state);
@@ -44,7 +46,11 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
     EnergyStorage energy() { return energy; }
 
     static void tick(Level level, BlockPos pos, BlockState state, ThermoelectricGenerator generator) {
-        if (!generator.scanned || level.getGameTime() % SCAN_INTERVAL == 0) generator.scan(level, pos);
+        // Recheck the winning sources before consuming a coolant, even between regular scans.
+        if (!generator.scanned || level.getGameTime() % SCAN_INTERVAL == 0
+                || generator.meltProgress + generator.meltPerTick >= MELT_THRESHOLD) {
+            generator.scan(level, pos);
+        }
         if (generator.rate > 0) {
             generator.generate();
             generator.melt(level);
@@ -62,17 +68,23 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
         int bestCold = Integer.MAX_VALUE;
         int bestTolerance = 0;
         BlockPos bestColdPos = null;
+        boolean campfire = false, water = false;
         for (Direction face : Direction.values()) {
             BlockPos relative = pos.relative(face);
             if (!level.isLoaded(relative)) continue;
             BlockState state = level.getBlockState(relative);
             var warmer = ThermalData.INSTANCE.hot(state);
-            if (warmer != null) bestHot = Math.max(bestHot, warmer.temperature());
+            if (warmer != null && warmer.temperature() > bestHot) {
+                bestHot = warmer.temperature();
+                campfire = (state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE))
+                        && state.getValue(BlockStateProperties.LIT);
+            }
             var cooler = ThermalData.INSTANCE.cold(state);
             if (cooler != null && cooler.temperature() < bestCold) {
                 bestCold = cooler.temperature();
                 bestTolerance = cooler.tolerance();
                 bestColdPos = relative;
+                water = state.is(Blocks.WATER);
             }
         }
         if (bestColdPos == null || !bestColdPos.equals(coldPos)) {
@@ -83,11 +95,13 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
         hot = bestHot;
         cold = coldPos == null ? 0 : bestCold;
         tolerance = bestTolerance;
-        rate = delta() * DEFAULT_COEFFICIENT;
-    }
-
-    private int delta() {
-        return hot > 0 && coldPos != null ? Math.clamp((long) hot - cold, 0, Integer.MAX_VALUE) : 0;
+        boolean ultraWarm = level.dimensionType().ultraWarm();
+        int delta = hot > 0 && coldPos != null ? Math.clamp((long) hot - cold, 0, Integer.MAX_VALUE) : 0;
+        // RC1 limits the effective difference only for the selected lit campfire and water source.
+        // Keep actual temperatures in the menu and any prior wear on the same cold block.
+        if (campfire && water && !ultraWarm && tolerance > 0 && delta > tolerance) delta = tolerance;
+        rate = delta * DEFAULT_COEFFICIENT;
+        meltPerTick = rate > 0 ? Math.max(0L, (long) delta - tolerance) * (ultraWarm ? 2 : 1) : 0;
     }
 
     private void generate() {
@@ -100,10 +114,8 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
     }
 
     private void melt(Level level) {
-        if (coldPos == null || !level.isLoaded(coldPos)) return;
-        long excess = (long) delta() - tolerance;
-        if (excess <= 0) return;
-        meltProgress += excess * (level.dimensionType().ultraWarm() ? 2.0 : 1.0);
+        if (coldPos == null || meltPerTick <= 0 || !level.isLoaded(coldPos)) return;
+        meltProgress += meltPerTick;
         setChanged();
         if (meltProgress < MELT_THRESHOLD) return;
         meltProgress = 0;
@@ -126,7 +138,7 @@ public final class ThermoelectricGenerator extends BlockEntity implements Extend
             case D_ENERGY -> Math.toIntExact(energy.amount);
             case D_CAPACITY -> CAPACITY;
             case D_TOLERANCE -> tolerance;
-            case D_MELTING -> coldPos != null && delta() > tolerance ? 1 : 0;
+            case D_MELTING -> meltPerTick > 0 ? 1 : 0;
             case D_FLUID -> -1;
             default -> 0;
         });

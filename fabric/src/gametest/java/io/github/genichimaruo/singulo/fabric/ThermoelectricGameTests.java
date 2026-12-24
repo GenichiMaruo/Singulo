@@ -92,6 +92,93 @@ public final class ThermoelectricGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void campfirePreservesWaterAndChargesSmes(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(GENERATOR);
+        level.setBlockAndUpdate(pos, SinguloFabric.GENERATOR.defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), Blocks.WATER.defaultBlockState());
+        level.setBlockAndUpdate(pos.west(), Blocks.CAMPFIRE.defaultBlockState());
+        var generator = (ThermoelectricGenerator) level.getBlockEntity(pos);
+        Runnable tick = () -> ThermoelectricGenerator.tick(level, pos, level.getBlockState(pos), generator);
+        // Run past the old evaporation point (391 ticks at 307 K above tolerance).
+        for (int i = 0; i < 400; i++) tick.run();
+        var data = generator.syncData();
+        h.assertTrue(generator.energy().getAmount() == 8_000 && level.getBlockState(pos.east()).is(Blocks.WATER)
+                && data.getInt(ThermoelectricGenerator.D_HOT) == 800 && data.getInt(ThermoelectricGenerator.D_COLD) == 293
+                && data.getDouble(ThermoelectricGenerator.D_RATE) == 20 && data.getInt(ThermoelectricGenerator.D_MELTING) == 0,
+                "Campfire must regulate output without consuming water or masking actual temperatures");
+        var saved = generator.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(saved.getDouble("melt") == 0, "Regulation accumulated hidden wear");
+        var soul = Blocks.SOUL_CAMPFIRE.defaultBlockState();
+        level.setBlockAndUpdate(pos.west(), soul.setValue(ThermoelectricBlock.LIT, false));
+        generator.loadWithComponents(saved, level.registryAccess());
+        tick.run();
+        h.assertTrue(generator.energy().getAmount() == 8_000 && !level.getBlockState(pos).getValue(ThermoelectricBlock.LIT),
+                "An unlit campfire continued generating after reload");
+        level.setBlockAndUpdate(pos.west(), soul);
+        generator.loadWithComponents(generator.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        level.setBlockAndUpdate(pos.north(), SinguloFabric.SMES_CELL.defaultBlockState().setValue(SmesBlock.FACING, Direction.NORTH));
+        tick.run();
+        var cell = EnergyStorage.SIDED.find(level, pos.north(), Direction.SOUTH);
+        h.assertTrue(cell.getAmount() == 2_000 && generator.energy().getAmount() == 6_020
+                && level.getBlockState(pos).getValue(ThermoelectricBlock.LIT)
+                && generator.saveWithoutMetadata(level.registryAccess()).getDouble("melt") == 0,
+                "Relit soul campfire did not resume at 20 FE/t and transfer stored energy exactly once");
+        System.out.println("SINGULO_CAMPFIRE_OK ticks=400 water=source off=8000 soul=20 smes=2000 stored=6020");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void thermoelectricRechecksSourcesBeforeMelting(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(GENERATOR);
+        // Both ticks must fall outside the normal ten-tick scan.
+        h.runAfterDelay(level.getGameTime() % 10 == 9 ? 2 : 1, () -> {
+            h.assertTrue(level.getGameTime() % 10 != 0, "Expected an inter-scan test tick");
+            level.setBlockAndUpdate(pos, SinguloFabric.GENERATOR.defaultBlockState());
+            level.setBlockAndUpdate(pos.west(), Blocks.CAMPFIRE.defaultBlockState());
+            level.setBlockAndUpdate(pos.east(), Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.MAGMA_BLOCK.defaultBlockState());
+            var generator = (ThermoelectricGenerator) level.getBlockEntity(pos);
+            Runnable tick = () -> ThermoelectricGenerator.tick(level, pos, level.getBlockState(pos), generator);
+            var legacy = new CompoundTag();
+            legacy.putInt("energy", 20_000);
+            legacy.putDouble("generation_fraction", 0.25);
+            legacy.putLong("fabric_cold_source", pos.east().asLong());
+            legacy.putDouble("melt", 119_000);
+            generator.loadWithComponents(legacy, level.registryAccess());
+            tick.run();
+            var worn = generator.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(worn.getDouble("melt") == 119_507 && generator.syncData().getInt(ThermoelectricGenerator.D_MELTING) == 1,
+                    "A weaker campfire shielded water from magma at full charge");
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            tick.run();
+            var regulated = generator.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(level.getBlockState(pos.east()).is(Blocks.WATER) && regulated.getDouble("melt") == 119_507
+                    && regulated.getInt("energy") == 20_000 && regulated.getDouble("generation_fraction") == 0.25
+                    && generator.syncData().getDouble(ThermoelectricGenerator.D_RATE) == 20
+                    && generator.syncData().getInt(ThermoelectricGenerator.D_MELTING) == 0,
+                    "Removing magma just before evaporation must pause wear and retain the old save");
+            level.setBlockAndUpdate(pos.above(), Blocks.MAGMA_BLOCK.defaultBlockState());
+            generator.loadWithComponents(regulated, level.registryAccess());
+            tick.run();
+            h.assertTrue(level.getBlockState(pos.east()).isAir() && generator.syncData().getDouble(ThermoelectricGenerator.D_RATE) == 0,
+                    "Returning magma must finish evaporation even with a full buffer");
+
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.east(), Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(pos.south(), Blocks.ICE.defaultBlockState());
+            generator.loadWithComponents(regulated, level.registryAccess());
+            tick.run();
+            h.assertTrue(generator.syncData().getInt(ThermoelectricGenerator.D_COLD) == 263
+                    && generator.saveWithoutMetadata(level.registryAccess()).getDouble("melt") == 137,
+                    "Water must not protect colder ice or transfer its accumulated wear");
+            System.out.println("SINGULO_THERMAL_RECHECK_OK full=20000 fraction=0.25 paused=119507 magma=evaporated ice=137");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void oneSourceIsNotEnough(GameTestHelper helper) {
         helper.setBlock(GENERATOR, SinguloFabric.GENERATOR);
         helper.setBlock(GENERATOR.west(), Blocks.MAGMA_BLOCK);
