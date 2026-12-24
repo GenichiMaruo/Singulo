@@ -33,7 +33,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -380,6 +384,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
             System.out.println("SINGULO_SUNKEN_VAULT " + PHASE + " " + actor.getUUID());
             room.enter();
             if (resume) {
+                checkParts(h, actor);
                 checkFloor(h, actor, 2F / 3);
                 h.assertTrue(actor.form() == 2 && !actor.transforming(), "Restart lost the skeletal form");
                 finishFight(h, room, actor, true);
@@ -411,7 +416,10 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                             "Wrong transition at " + actor.tickCount + ": state=" + actor.state() + " form=" + actor.form());
                     if (state != ErgosphereLeviathan.SWIM) {
                         float health = actor.getHealth();
-                        h.assertTrue(actor.transforming() && !hit(h, room, actor) && actor.getHealth() == health,
+                        h.assertTrue(actor.transforming() && !hit(h, room, actor)
+                                && !actor.segment(4).hurt(level.damageSources().playerAttack(room.player()), 100_000)
+                                && !actor.segment(11).hurt(level.damageSources().playerAttack(room.player()), 100_000)
+                                && actor.getHealth() == health,
                                 "Hit landed while transforming");
                     }
                     room.core().onBossDefeated(level, actor);
@@ -449,6 +457,7 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         var core = room.core();
         var vault = (RuinCacheBlockEntity) level.getBlockEntity(room.vault());
         var saved = vault.saveWithoutMetadata(level.registryAccess());
+        if (delayVault) checkUnarmoredBody(h, actor);
         h.assertTrue(actor.form() == 2 && hit(h, room, actor), "Skeletal form did not take an ordinary hit");
         checkFloor(h, actor, 1F / 3);
         int start = actor.tickCount;
@@ -463,8 +472,14 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         sequence.thenExecute(() -> {
             h.assertTrue(actor.rewardParticipants() == 1 && !actor.hurt(level.damageSources().genericKill(), 100_000)
                     && actor.isAlive() && vault.isSealed(), "Bypass or late arrival changed victory eligibility");
-            if (delayVault) replaceVault(h, room.vault());
-            h.assertTrue(hit(h, room, actor) && actor.isDeadOrDying(), "Last ordinary hit did not kill the wyrm");
+            if (delayVault) {
+                checkUnarmoredBody(h, actor);
+                replaceVault(h, room.vault());
+            }
+            boolean lethal = delayVault
+                    ? actor.segment(11).hurt(level.damageSources().playerAttack(room.player()), 100_000)
+                    : hit(h, room, actor);
+            h.assertTrue(lethal && actor.isDeadOrDying(), "Last ordinary hit did not kill the wyrm");
             core.onBossDefeated(level, actor);
             if (delayVault) {
                 var pending = core.saveWithoutMetadata(level.registryAccess());
@@ -537,7 +552,12 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
         }
         h.startSequence().thenIdle(15).thenExecute(() -> room.openRelay(h))
             .thenWaitUntil(() -> h.assertTrue(core.activeLeviathan(level) != null, "Missing encounter"))
-            .thenExecute(() -> h.assertTrue(!hit(h, room, core.activeLeviathan(level)), "Emerging actor took damage"))
+            .thenExecute(() -> {
+                var actor = core.activeLeviathan(level);
+                h.assertTrue(!hit(h, room, actor)
+                        && !actor.segment(11).hurt(level.damageSources().playerAttack(room.player()), 100_000),
+                        "Emerging actor took damage");
+            })
             .thenWaitUntil(() -> h.assertTrue(core.activeLeviathan(level).emergeTicks() == 0, "Still emerging"))
             .thenExecute(() -> {
                 var actor = core.activeLeviathan(level);
@@ -549,6 +569,133 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
                         molt(h, room, actor, () -> finishFight(h, room, actor, false));
                     });
             });
+    }
+
+    private static void checkParts(GameTestHelper h, ErgosphereLeviathan actor) {
+        h.assertTrue(actor.hasTrail() && ErgosphereLeviathan.SEGMENTS == 12, "Missing twelve-part trail");
+        for (int i = 0; i < 12; i++) {
+            var part = actor.segment(i);
+            double width = 2 * (1.15 - 0.62 * i / 11);
+            var center = actor.alongTrail(1.9 + 1.7 * i);
+            h.assertTrue(part.index == i && part.is(actor) && part.isPickable() && !part.shouldBeSaved()
+                    && h.getLevel().getEntity(part.getId()) == null && Math.abs(part.getBbWidth() - width) < 0.0001
+                    && Math.abs(part.getBbHeight() - width) < 0.0001
+                    && part.getBoundingBox().getCenter().distanceTo(center) < 0.0001,
+                    "Incorrect or independently tracked segment " + i);
+        }
+    }
+
+    private static void checkUnarmoredBody(GameTestHelper h, ErgosphereLeviathan actor) {
+        float before = actor.getHealth();
+        h.assertTrue(actor.segment(4).hurt(h.getLevel().damageSources().magic(), 10)
+                && Math.abs(before - actor.getHealth() - 9) < 0.01,
+                "Skeletal or wyrm body did not forward 90% of pre-armor damage");
+    }
+
+    private record Shot(Arrow arrow, float before, Vec3 center) {}
+
+    private static Shot shoot(GameTestHelper h, Chamber room, int index) {
+        var level = h.getLevel();
+        var actor = room.core().activeLeviathan(level);
+        var target = actor.segment(index);
+        var center = target.getBoundingBox().getCenter();
+        var player = room.player();
+        player.setPos(center.x, center.y + 3.1 - player.getEyeHeight(), center.z);
+        var arrow = new Arrow(level, player, new ItemStack(Items.ARROW), null);
+        arrow.setDeltaMovement(0, -3, 0);
+        var start = arrow.position();
+        var end = start.add(arrow.getDeltaMovement());
+        var area = arrow.getBoundingBox().expandTowards(arrow.getDeltaMovement()).inflate(1);
+        var pick = ProjectileUtil.getEntityHitResult(level, arrow, start, end, area,
+                e -> e != player && e.canBeHitByProjectile());
+        h.assertTrue(pick != null && pick.getEntity() == target
+                && actor.getBoundingBox().inflate(0.3).clip(start, end).isEmpty()
+                && ProjectileUtil.getEntityHitResult(level, arrow, start, end, area, e -> false) == null
+                && ProjectileUtil.getEntityHitResult(level, arrow, start, start.add(0, -0.5, 0), area,
+                        e -> e == target) == null, "Wrong box, predicate or ray length for arrow " + index);
+        h.assertTrue(level.addFreshEntity(arrow), "Could not launch player arrow");
+        return new Shot(arrow, actor.getHealth(), center);
+    }
+
+    private static void checkShot(GameTestHelper h, Chamber room, Shot shot, int index, double factor) {
+        var actor = room.core().activeLeviathan(h.getLevel());
+        // A noncritical vanilla arrow moving three blocks per tick deals six points before scaling and armor.
+        double raw = 6 * factor;
+        double expected = raw * (1 - (10 - raw / 2) / 25);
+        var source = actor.getLastDamageSource();
+        h.assertTrue(shot.arrow().isRemoved() && source != null && source.getDirectEntity() == shot.arrow()
+                && source.getEntity() == room.player() && Math.abs(shot.before() - actor.getHealth() - expected) < 0.01
+                && actor.segment(index).getBoundingBox().getCenter().distanceTo(shot.center()) > 0.01,
+                "Moving segment " + index + " took " + (shot.before() - actor.getHealth()) + " instead of " + expected);
+        room.enter();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 390)
+    public void sunkenArrowFindsTheBodyAndSharesTheHeadDamageWindow(GameTestHelper h) {
+        var room = chamber(h, -376, "leviathan-arrow");
+        var level = h.getLevel();
+        var core = room.core();
+        var shot = new java.util.concurrent.atomic.AtomicReference<Shot>();
+        h.startSequence().thenIdle(15).thenExecute(() -> room.openRelay(h))
+            .thenWaitUntil(() -> h.assertTrue(core.activeLeviathan(level) != null
+                    && core.activeLeviathan(level).emergeTicks() == 0, "Waiting for real emergence"))
+            .thenIdle(20).thenExecute(() -> {
+                var actor = core.activeLeviathan(level);
+                checkParts(h, actor);
+                var blocked = shoot(h, room, 4);
+                shot.set(blocked);
+                var wall = BlockPos.containing(blocked.center().add(0, 1.5, 0));
+                h.assertTrue(level.getBlockState(wall).isAir(), "Need a clear arrow path");
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            }).thenIdle(2).thenExecute(() -> {
+                var blocked = shot.get();
+                h.assertTrue(core.activeLeviathan(level).getHealth() == blocked.before()
+                        && !blocked.arrow().isRemoved(), "Arrow passed through a solid block");
+                blocked.arrow().discard();
+                level.setBlockAndUpdate(BlockPos.containing(blocked.center().add(0, 1.5, 0)), Blocks.AIR.defaultBlockState());
+                shot.set(shoot(h, room, 4));
+            }).thenIdle(2).thenExecute(() -> {
+                checkShot(h, room, shot.get(), 4, 0.6);
+                var actor = core.activeLeviathan(level);
+                var attack = level.damageSources().playerAttack(room.player());
+                h.assertTrue(!actor.hurt(attack, 3) && !actor.segment(11).hurt(attack, 2),
+                        "Head or tail bypassed the arrow owner's immunity window");
+            }).thenIdle(12).thenExecute(() -> shot.set(shoot(h, room, 11)))
+            .thenIdle(2).thenExecute(() -> checkShot(h, room, shot.get(), 11, 1.6))
+            .thenIdle(12).thenExecute(() -> checkWindows(h, room));
+    }
+
+    private static void checkWindows(GameTestHelper h, Chamber room) {
+        var level = h.getLevel();
+        var actor = room.core().activeLeviathan(level);
+        var body = actor.segment(4);
+        var tail = actor.segment(11);
+        var attack = level.damageSources().playerAttack(room.player());
+        var magic = level.damageSources().magic();
+        float health = actor.getHealth();
+        h.assertTrue(body.hurt(magic, 10) && Math.abs(health - actor.getHealth() - 6) < 0.01,
+                "Armored body did not forward 60% before armor");
+        health = actor.getHealth();
+        h.assertTrue(body.hurt(attack, 10) && !actor.hurt(attack, 6) && tail.hurt(attack, 10)
+                && Math.abs(health - actor.getHealth() - (6 * 0.72 + 10 * 0.8)) < 0.01,
+                "Stronger tail hit did not apply only the difference in the shared window");
+        var other = chamber(h, room.home(), "leviathan-other", true);
+        h.assertTrue(body.hurt(level.damageSources().playerAttack(other.player()), 10),
+                "A second Survival player inherited the first player's window");
+        other.disconnect(h);
+        int start = actor.tickCount;
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(actor.tickCount >= start + 9, "Waiting for tick nine"))
+            .thenExecute(() -> h.assertTrue(actor.tickCount == start + 9 && !tail.hurt(attack, 10),
+                    "Equal hit landed before tick ten"))
+            .thenIdle(1).thenExecute(() -> {
+                h.assertTrue(actor.tickCount == start + 10 && tail.hurt(attack, 10), "Tail failed to reopen at tick ten");
+                h.assertTrue(actor.isAlive() && room.core().activeLeviathan(level) == actor
+                        && ((RuinCacheBlockEntity) level.getBlockEntity(room.vault())).isSealed()
+                        && ((RuinCacheBlockEntity) level.getBlockEntity(room.spare())).isSealed(),
+                        "Part hits opened a vault early");
+                room.close(h);
+                h.assertTrue(!tail.hurt(magic, 100_000), "Detached segment still accepted damage");
+            }).thenSucceed();
     }
 
     private static ListTag coord(int x,int y,int z) {

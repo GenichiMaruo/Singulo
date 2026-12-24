@@ -1323,6 +1323,30 @@ Multipart hits, later attack patterns, flying plates, rendering, new
 sound cues, awakened fights and boss loot are outside this slice. Ordinary
 Sunken registration and natural generation remain disabled.
 
+### Isolated Leviathan arrow hits on the body
+
+This path depends on the final-form death and vault logic in `3f7a3804`.
+The v0.30.1 head trail drives twelve transient hitboxes. The first is
+1.9 blocks behind the head and the spacing is 1.7 blocks. Radii decrease
+from 1.15 to 0.53. The server rebuilds the trail after loading. Parts have
+no separate registration, tracking, saves or drops.
+
+The GameTest server includes intersecting parts only for player-owned
+`Arrow` entities. Vanilla still limits the ray to the projectile movement,
+clips it against blocks and selects the nearest eligible hit. The head
+keeps its usual damage. The body passes 60% in form one and 90% in later
+forms. The tail passes 160% in all forms. The parent applies armor,
+per-attacker windows, health floors and the existing final death checks.
+
+The targeted chamber fires unenchanted arrows at a moving body and tail
+and checks a shot blocked by stone. Direct damage calls exercise stronger
+hits, independent attackers, the tick 9/10 boundary, detached parts,
+emergence and transformation immunity. A resumed fight uses a direct
+tail hit to finish while the original vault is absent. The fresh fight
+keeps the original head-kill test. Client picking, melee routing, other
+projectiles, outgoing segment contact and plate attacks remain pending.
+Ordinary input, registration, rendering and worldgen are unchanged.
+
 ### End Void Collector (normal profile, Creative acquisition only)
 The original collector, dust, block entity and collection sound now register in
 ordinary Fabric games. Creative can place it; only an unobstructed column to

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import java.util.ArrayDeque;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +26,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 
-/** Isolated ordinary head damage and form progression. Entity rewards remain disabled. */
+/** Isolated hitboxes and form progression. Entity rewards remain disabled. */
 final class ErgosphereLeviathan extends RuinBoss {
     static final int ARENA = 24, EMERGE_TICKS = 230, EMERGE_VORTEX = 30;
     static final int HATCH_SETTLE = 118, RIFT_SNAP = 122, SWALLOW = 125, SWALLOW_END = 135;
@@ -55,9 +56,22 @@ final class ErgosphereLeviathan extends RuinBoss {
     private double orbitAngle;
     private int form = 1;
     private boolean loading, finalHit;
+    static final int SEGMENTS = 12;
+    static final float SPACING = 1.7F, HEAD_GAP = 1.9F;
+    private static final float BODY_FACTOR = 0.6F, BODY_FACTOR_2 = 0.9F, TAIL_FACTOR = 1.6F;
+    private final LeviathanSegment[] parts = new LeviathanSegment[SEGMENTS];
+    private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
+
+    LeviathanSegment segment(int i) { return parts[i]; }
+    boolean hasTrail() { return !trail.isEmpty(); }
+
+    static float radius(int i) {
+        return 1.15F - 0.62F * i / (SEGMENTS - 1);
+    }
 
     ErgosphereLeviathan(EntityType<? extends ErgosphereLeviathan> type, Level level) {
         super(type, level, BossEvent.BossBarColor.PURPLE);
+        for (int i = 0; i < SEGMENTS; i++) parts[i] = new LeviathanSegment(this, i, 2 * radius(i));
         setNoGravity(true);
         noPhysics = true;
         if (!level.isClientSide) setEffectiveHealth(BossScaling.baseHealth(BossScaling.hardMode() ? HEALTH : HEALTH * 0.625));
@@ -115,6 +129,79 @@ final class ErgosphereLeviathan extends RuinBoss {
     @Override protected void dropExperience(net.minecraft.world.entity.Entity killer) {}
     @Override protected void dropFromLootTable(DamageSource source, boolean recentlyHit) {}
     private Vec3 headCenter() { return position().add(0, getBbHeight() / 2.0, 0); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        recordTrail();
+        placeSegments();
+    }
+
+    private void recordTrail() {
+        Vec3 head = headCenter();
+        Vec3 last = trail.peekFirst();
+        if (last == null) {
+            seedTrail(head);
+            return;
+        }
+        if (last.distanceToSqr(head) > 0.01) {
+            trail.addFirst(head);
+            while (trail.size() > 400) {
+                trail.removeLast();
+            }
+        }
+    }
+
+    /** 跡がまだないとき: 出現の途中なら炉心の下へ、そうでなければ後ろへまっすぐ伸ばしておく。 */
+    private void seedTrail(Vec3 head) {
+        Vec3 back = emergeTicks() > 0 ? new Vec3(0, -1, 0)
+                : Vec3.directionFromRotation(getXRot(), getYRot()).scale(-1);
+        double length = HEAD_GAP + SPACING * SEGMENTS + 2;
+        for (double d = length; d >= 0; d -= 0.5) {
+            trail.addFirst(head.add(back.scale(d)));
+        }
+    }
+
+    /** 跡の上で、頭から道のり distance の位置。跡が足りなければ最後の向きのまま延ばす。 */
+    Vec3 alongTrail(double distance) {
+        Vec3 prev = null;
+        double walked = 0;
+        Vec3 lastDir = new Vec3(0, -1, 0);
+        for (Vec3 p : trail) {
+            if (prev != null) {
+                double step = prev.distanceTo(p);
+                if (walked + step >= distance && step > 1e-6) {
+                    return prev.lerp(p, (distance - walked) / step);
+                }
+                walked += step;
+                lastDir = p.subtract(prev).normalize();
+            }
+            prev = p;
+        }
+        return prev == null ? headCenter() : prev.add(lastDir.scale(distance - walked));
+    }
+
+    private void placeSegments() {
+        for (int i = 0; i < SEGMENTS; i++) {
+            LeviathanSegment part = parts[i];
+            Vec3 c = alongTrail(HEAD_GAP + SPACING * i);
+            part.xo = part.getX();
+            part.yo = part.getY();
+            part.zo = part.getZ();
+            part.xOld = part.getX();
+            part.yOld = part.getY();
+            part.zOld = part.getZ();
+            part.setPos(c.x, c.y - radius(i), c.z);
+        }
+    }
+
+    /** 体のどこかに当たったとき（部位から呼ばれる）。骨格からは胴も効く。 */
+    boolean hurtPart(LeviathanSegment part, DamageSource source, float amount) {
+        if (part.index < 0 || part.index >= SEGMENTS || parts[part.index] != part || trail.isEmpty()
+                || !(level() instanceof ServerLevel server) || server.getEntity(getUUID()) != this) return false;
+        float factor = part.index == SEGMENTS - 1 ? TAIL_FACTOR : form() >= 2 ? BODY_FACTOR_2 : BODY_FACTOR;
+        return hurt(source, amount * factor);
+    }
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
@@ -174,6 +261,7 @@ final class ErgosphereLeviathan extends RuinBoss {
         } finally {
             loading = false;
         }
+        trail.clear();
         orbitAngle = tag.getDouble("orbit");
         if (!Double.isFinite(orbitAngle)) orbitAngle = 0;
         openingDiveConsumed = tag.getBoolean("fabric_opening_dive_consumed");

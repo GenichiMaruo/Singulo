@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.genichimaruo.singulo.ruin.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["LeviathanArrowMixin"],
+  "injectors": {"defaultRequire": 1}
+}
