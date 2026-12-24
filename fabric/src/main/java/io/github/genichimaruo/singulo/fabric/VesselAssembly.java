@@ -7,11 +7,13 @@ import net.minecraft.world.item.Item;
 
 /** Only filling the vessel and the Encapsulator still need the isolated profile. */
 final class VesselAssembly {
-    static Item FILLED_VESSEL;
+    static Item FILLED_VESSEL, RELOCATION_WRENCH;
     static net.minecraft.world.level.block.entity.BlockEntityType<ProcessingMachine> ENCAPSULATOR_TYPE;
     static ProcessingMachineBlock ENCAPSULATOR;
     static void registerIsolated() {
         FILLED_VESSEL = register("micro_black_hole_vessel");
+        RELOCATION_WRENCH = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("relocation_wrench"),
+                new EncapsulatorWrench());
 
         var id = SinguloFabric.id("singularity_encapsulator");
         ENCAPSULATOR = Registry.register(BuiltInRegistries.BLOCK, id, new ProcessingMachineBlock(

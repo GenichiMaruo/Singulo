@@ -2,9 +2,22 @@ package io.github.genichimaruo.singulo.fabric;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -245,5 +258,148 @@ public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitial
                     && tag.getDouble("spin") == 0 && tag.getLong("buffer") == 0 && stopped.slot(1).getCount() == 1
                     && !port.supportsExtraction(), "Evaporated core retained energy or a stale output port");
         }).thenSucceed();
+    }
+
+    // Supplied running-state fixture, one eligible tick before original Hawking production.
+    @GameTest(template = "singulo:huge", timeoutTicks = 1260)
+    public void condensateFillsAndRelocatesOneVesselWithoutMovingTheReactor(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var from = home.offset(2, 0, 2);
+        var to = home.offset(-2, 0, 2);
+        var reactor = (PenroseIgnition) level.getBlockEntity(home);
+        var inlet = ItemStorage.SIDED.find(level, home, Direction.NORTH);
+        var collector = ItemVariant.of(HawkingAssembly.COLLECTOR);
+        var seed = ItemVariant.of(PenroseIgnition.SEED);
+        var condensate = ItemVariant.of(PenroseIgnition.CONDENSATE);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(inlet.insert(seed, 2, tx) == 1 && inlet.insert(collector, 9, tx) == 8
+                    && inlet.extract(seed, 1, tx) == 0 && inlet.extract(collector, 1, tx) == 0
+                    && inlet.insert(condensate, 1, tx) == 0, "Original slot limits or directions changed");
+        }
+        h.assertTrue(reactor.slot(0).isEmpty() && reactor.slot(3).isEmpty(), "Simulated attachments were retained");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(inlet.insert(collector, 1, tx) == 1, "Collector was rejected");
+            tx.commit();
+        }
+        supplyPellets(h, home, 2);
+        var running = reactor.saveWithoutMetadata(level.registryAccess());
+        running.putString("state", "RUNNING");
+        running.putBoolean("ignited_before", true);
+        running.putDouble("mass", 490);
+        running.putDouble("spin", 0.5);
+        running.putLong("buffer", 2_345_678_901L);
+        running.putInt("hawking", PenroseIgnition.HAWKING_TICKS - 1);
+        var core = reload(h, home, running);
+        level.setBlockAndUpdate(from, VesselAssembly.ENCAPSULATOR.defaultBlockState());
+        level.setBlockAndUpdate(to.below(), Blocks.STONE.defaultBlockState());
+        var station = (ProcessingMachine) level.getBlockEntity(from);
+        var inv = station.inventory();
+        int[] paidTicks = {0};
+        boolean[] working = {false};
+        int residue = 123_456;
+        h.onEachTick(() -> {
+            if (!working[0] || paidTicks[0] >= 1200) return;
+            long amount = 200_000L + (paidTicks[0] == 0 ? residue : 0);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(station.energy().insert(amount, tx) == amount, "Encapsulator rejected work budget");
+                tx.commit();
+                paidTicks[0]++;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(core.slot(5).is(PenroseIgnition.CONDENSATE),
+                "No real Hawking output"))
+        .thenExecute(() -> {
+            var before = core.saveWithoutMetadata(level.registryAccess());
+            var source = ItemStorage.SIDED.find(level, home, Direction.DOWN);
+            var target = ItemStorage.SIDED.find(level, from, Direction.UP);
+            for (int i = 0; i < 6; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+            h.assertTrue(StorageUtil.move(source, target, condensate::equals, 1, null) == 0
+                    && before.equals(core.saveWithoutMetadata(level.registryAccess())), "Full receiver lost condensate");
+            inv.clearContent();
+            inv.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("empty_black_hole_vessel"))));
+            inv.setItem(2, new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("exotic_matter")), 2));
+            var ready = station.saveWithoutMetadata(level.registryAccess());
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(StorageUtil.move(source, target, condensate::equals, 1, tx) == 1, "Probe failed");
+            }
+            h.assertTrue(before.equals(core.saveWithoutMetadata(level.registryAccess()))
+                    && ready.equals(station.saveWithoutMetadata(level.registryAccess())), "Transfer rollback changed NBT");
+            h.assertTrue(StorageUtil.move(source, target, condensate::equals, 2, null) == 1 && core.slot(5).isEmpty()
+                    && inv.getItem(1).is(PenroseIgnition.CONDENSATE), "Expected exactly one condensate in slot 1");
+            working[0] = true;
+        }).thenWaitUntil(() -> h.assertTrue(inv.getItem(station.outputSlot()).is(VesselAssembly.FILLED_VESSEL),
+                "The actual Encapsulator recipe did not finish"))
+        .thenExecute(() -> {
+            h.assertTrue(paidTicks[0] == 1200 && station.energy().getAmount() == residue && station.progress() == 0
+                    && inv.getItem(station.outputSlot()).getCount() == 1
+                    && inv.getItem(0).isEmpty() && inv.getItem(1).isEmpty() && inv.getItem(2).isEmpty(),
+                    "Expected one vessel for 240 MFE and the exact original ingredients");
+            var original = core.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(original.getLong("buffer") == 2_345_678_901L && original.getDouble("spin") == 0.5
+                    && core.slot(1).getCount() == 2 && core.slot(3).is(HawkingAssembly.COLLECTOR),
+                    "Harvesting disturbed running reactor reserves");
+            relocate(h, home, from, to, station, residue);
+            h.assertTrue(original.equals(core.saveWithoutMetadata(level.registryAccess())), "Relocation changed reactor NBT");
+            var restored = reload(h, home, original);
+            h.assertTrue(original.equals(restored.saveWithoutMetadata(level.registryAccess())),
+                    "Reactor lost its mass, spin, inventory, FE or collector timer on reload");
+        }).thenSucceed();
+    }
+
+    private static UseOnContext click(ServerPlayer player, BlockPos pos) {
+        return new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    private static void relocate(GameTestHelper h, BlockPos home, BlockPos from, BlockPos to,
+                                 ProcessingMachine station, int residue) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var oldPort = ItemStorage.SIDED.find(level, from, Direction.DOWN);
+        var filled = ItemVariant.of(VesselAssembly.FILLED_VESSEL);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(home.south(2)));
+            var wrench = new ItemStack(VesselAssembly.RELOCATION_WRENCH);
+            player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            player.setShiftKeyDown(true);
+            h.assertTrue(wrench.useOn(click(player, home)) == InteractionResult.PASS,
+                    "Wrench must never pack the Penrose controller");
+            var bag = player.getInventory();
+            int free = bag.getFreeSlot();
+            h.assertTrue(free >= 0, "Missing test inventory slot");
+            while (bag.getFreeSlot() >= 0) bag.setItem(bag.getFreeSlot(), new ItemStack(Items.STONE, 64));
+            var before = station.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(wrench.useOn(click(player, from)) == InteractionResult.FAIL && level.getBlockEntity(from) == station
+                    && before.equals(station.saveWithoutMetadata(level.registryAccess())), "Full inventory lost the station");
+            bag.setItem(free, ItemStack.EMPTY);
+            h.assertTrue(wrench.useOn(click(player, from)).consumesAction() && level.getBlockState(from).isAir()
+                    && level.getEntitiesOfClass(ItemEntity.class, new AABB(from).inflate(1)).isEmpty(),
+                    "Packing failed or spilled the vessel");
+            var packed = bag.getItem(free);
+            h.assertTrue(packed.is(VesselAssembly.ENCAPSULATOR.asItem()) && packed.getMaxStackSize() == 1
+                    && packed.has(DataComponents.BLOCK_ENTITY_DATA), "Missing packed station state");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(oldPort.extract(filled, 1, tx) == 0, "Detached item view duplicated vessel");
+            }
+            var carried = ItemStack.parse(level.registryAccess(), packed.save(level.registryAccess())).orElseThrow();
+            player.setShiftKeyDown(false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, carried);
+            bag.setItem(free, wrench);
+            h.assertTrue(carried.useOn(click(player, to.below())).consumesAction() && carried.isEmpty(), "Reinstallation failed");
+            var moved = (ProcessingMachine) level.getBlockEntity(to);
+            h.assertTrue(moved != null && moved.energy().getAmount() == residue && moved.progress() == 0
+                    && moved.inventory().getItem(moved.outputSlot()).getCount() == 1, "Lost residual charge or duplicated output");
+            var output = ItemStorage.SIDED.find(level, to, Direction.DOWN);
+            var destination = InventoryStorage.of(bag, null);
+            h.assertTrue(StorageUtil.move(output, destination, filled::equals, 2, null) == 1
+                    && StorageUtil.move(output, destination, filled::equals, 1, null) == 0
+                    && bag.countItem(VesselAssembly.FILLED_VESSEL) == 1
+                    && moved.inventory().getItem(moved.outputSlot()).isEmpty(),
+                    "Exactly one original filled vessel must reach the Survival inventory");
+        } finally {
+            player.discard();
+        }
     }
 }

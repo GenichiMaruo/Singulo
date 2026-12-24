@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedSlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.*;
@@ -47,16 +48,35 @@ final class PenroseIgnition extends BlockEntity {
     private double mass, spin, pelletCarry;
     private int feedInterval, spinTarget;
 
-    private final SingleStackStorage fuel = new SingleStackStorage() {
-        @Override protected ItemStack getStack() { return items.get(FUEL_SLOT); }
-        @Override protected void setStack(ItemStack stack) { items.set(FUEL_SLOT, stack); }
-        @Override protected boolean canInsert(ItemVariant resource) {
-            return !isRemoved() && resource.isOf(PelletPress.pellet());
+    // Preserve the nine upstream slot indices. Jet and ergosphere attachments remain unavailable.
+    private final CombinedSlottedStorage<ItemVariant, ReactorSlot> automation = new CombinedSlottedStorage<>(
+            java.util.stream.IntStream.range(0, SLOTS).mapToObj(ReactorSlot::new).toList());
+
+    private final class ReactorSlot extends SingleStackStorage {
+        private final int slot;
+
+        ReactorSlot(int slot) { this.slot = slot; }
+        @Override protected ItemStack getStack() { return items.get(slot); }
+        @Override protected void setStack(ItemStack stack) { items.set(slot, stack); }
+        @Override public boolean supportsInsertion() {
+            return !isRemoved() && (slot == SEED_SLOT || slot == FUEL_SLOT || slot == HAWKING_SLOT);
         }
-        @Override protected boolean canExtract(ItemVariant resource) { return false; }
-        @Override public boolean supportsExtraction() { return false; }
+        @Override protected boolean canInsert(ItemVariant resource) {
+            return supportsInsertion() && switch (slot) {
+                case SEED_SLOT -> resource.isOf(SEED) || resource.isOf(CORE);
+                case FUEL_SLOT -> resource.isOf(PelletPress.pellet());
+                case HAWKING_SLOT -> resource.isOf(HawkingAssembly.COLLECTOR);
+                default -> false;
+            };
+        }
+        @Override protected int getCapacity(ItemVariant resource) {
+            int limit = slot == SEED_SLOT ? 1 : slot == HAWKING_SLOT ? 8 : 64;
+            return Math.min(limit, super.getCapacity(resource));
+        }
+        @Override public boolean supportsExtraction() { return !isRemoved() && slot >= FIRST_OUTPUT; }
+        @Override protected boolean canExtract(ItemVariant resource) { return supportsExtraction(); }
         @Override protected void onFinalCommit() { setChanged(); }
-    };
+    }
 
     PenroseIgnition(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
 
@@ -72,7 +92,7 @@ final class PenroseIgnition extends BlockEntity {
         CORE = PortCatalystItem.registerIsolated("singularity_core",5,72_000);
         CONDENSATE = item("hawking_condensate");
         EnergyStorage.SIDED.registerForBlockEntity((be,side) -> be.energy, TYPE);
-        ItemStorage.SIDED.registerForBlockEntity((be,side) -> be.fuel, TYPE);
+        ItemStorage.SIDED.registerForBlockEntity((be,side) -> be.automation, TYPE);
     }
 
     private static Item item(String name) {
