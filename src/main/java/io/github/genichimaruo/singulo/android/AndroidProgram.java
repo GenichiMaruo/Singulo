@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.android.program.ProgramMemoryPool;
 import io.github.genichimaruo.singulo.android.program.ProgramSensors;
 import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.program.Vm;
+import io.github.genichimaruo.singulo.android.work.StorageAccess;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -29,10 +30,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -829,7 +827,7 @@ public final class AndroidProgram implements Vm.Host {
     // ------------------------------------------------------------------ 使う・掘る
 
     /** だれとして（持ち主の代わりのプレイヤー）。 */
-    private net.minecraft.world.entity.player.Player actor(ServerLevel level) {
+    net.minecraft.world.entity.player.Player actor(ServerLevel level) {
         java.util.UUID id = android.owner();
         var as = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
@@ -852,17 +850,7 @@ public final class AndroidProgram implements Vm.Host {
     }
 
     boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
-        if (!mayOpenStoragePart(level, pos)) return false;
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return true;
-        // The capability can expose both halves of a double chest through a single face.
-        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
-        return inStationRange(other, android.home()) && LoadedChunks.at(level, other) && mayOpenStoragePart(level, other);
-    }
-
-    private boolean mayOpenStoragePart(ServerLevel level, BlockPos pos) {
-        return mayInteract(level, pos) && (!(level.getBlockEntity(pos) instanceof BaseContainerBlockEntity container)
-                || container.canOpen(actor(level)));
+        return StorageAccess.allowed(level, pos, actor(level), other -> inStationRange(other, android.home()));
     }
 
     private Boolean use(ServerLevel level, BlockPos p) {

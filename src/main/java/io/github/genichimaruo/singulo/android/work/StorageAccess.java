@@ -2,6 +2,10 @@ package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import java.util.Objects;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -10,6 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -35,26 +41,41 @@ public final class StorageAccess {
     }
 
     public static boolean allowed(ServerLevel level, BlockPos pos, Player actor) {
-        if (!part(level, pos, actor)) return false;
-        var state = level.getBlockState(pos);
-        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE)
-            return part(level, pos.relative(ChestBlock.getConnectedDirection(state)), actor);
-        if (level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
-                && port.controllerPos() != null) return part(level, port.controllerPos(), actor);
-        return true;
+        return allowed(level, pos, actor, other -> true);
     }
 
-    private static boolean part(ServerLevel level, BlockPos pos, Player actor) {
-        if (!LoadedChunks.at(level, pos)) return false;
-        var state = level.getBlockState(pos);
+    /** ラージチェストの反対側や、ポートが実際に操作する本体にも許可と到達範囲を適用する。 */
+    public static boolean allowed(ServerLevel level, BlockPos pos, Player actor, Predicate<BlockPos> inRange) {
+        var state = LoadedChunks.state(level, pos);
+        if (state == null) return false;
         var block = level.getBlockEntity(pos);
+        BlockPos other = null;
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            other = pos.relative(ChestBlock.getConnectedDirection(state));
+        } else if (block instanceof PortBlockEntity port) {
+            other = port.controllerPos();
+        }
+        if (!part(level, pos, actor, state, block)) return false;
+        if (other != null) {
+            if (!inRange.test(other)) return false;
+            var second = LoadedChunks.state(level, other);
+            if (second == null || !part(level, other, actor, second, level.getBlockEntity(other))) return false;
+            // 反対側の問い合わせ中に、先に確認した方が変わっていないか。
+            if (!unchanged(level, pos, state, block)) return false;
+        }
+        return !(block instanceof PortBlockEntity port) || Objects.equals(other, port.controllerPos());
+    }
+
+    private static boolean part(ServerLevel level, BlockPos pos, Player actor, BlockState state, @Nullable BlockEntity block) {
         if (!level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
                 || block instanceof BaseContainerBlockEntity box && !box.canOpen(actor)) return false;
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         var event = new PlayerInteractEvent.RightClickBlock(actor, InteractionHand.MAIN_HAND, pos, hit);
-        // 権限の問い合わせ中にブロックを外す、または同じ種類に交換する連携がある。
         return !NeoForge.EVENT_BUS.post(event).isCanceled() && event.getUseBlock() != TriState.FALSE
-                && LoadedChunks.at(level, pos) && level.getBlockState(pos) == state && level.getBlockEntity(pos) == block
-                && (block == null || !block.isRemoved());
+                && unchanged(level, pos, state, block);
+    }
+
+    private static boolean unchanged(ServerLevel level, BlockPos pos, BlockState state, @Nullable BlockEntity block) {
+        return LoadedChunks.state(level, pos) == state && level.getBlockEntity(pos) == block && (block == null || !block.isRemoved());
     }
 }
