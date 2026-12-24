@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.camera;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -77,8 +78,9 @@ public final class MotionCameraBlockEntity extends CameraBlockEntity {
     private boolean visible(Level level, Vec3 eye, Vec3 target) {
         return BlockGetter.traverseBlocks(eye, target, level, (world, pos) -> {
             if (pos.equals(worldPosition)) return null;
-            if (!world.isLoaded(pos)) return false;
-            var shape = world.getBlockState(pos).getVisualShape(world, pos, CollisionContext.empty());
+            var chunk = LoadedChunks.get(world, pos);
+            if (chunk == null) return false;
+            var shape = chunk.getBlockState(pos).getVisualShape(world, pos, CollisionContext.empty());
             return shape.clip(eye, target, pos) == null ? null : Boolean.FALSE;
         }, world -> true);
     }

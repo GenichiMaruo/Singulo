@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,8 +38,8 @@ public final class CameraNetwork {
     }
 
     public static boolean inRange(Level level, BlockPos receiver, CameraBlockEntity camera) {
-        if (camera == null || camera.getLevel() != level || camera.isRemoved() || !level.isLoaded(receiver)
-                || !level.isLoaded(camera.getBlockPos()) || level.getBlockEntity(camera.getBlockPos()) != camera) return false;
+        if (camera == null || camera.getLevel() != level || camera.isRemoved() || !LoadedChunks.at(level, receiver)
+                || LoadedChunks.blockEntity(level, camera.getBlockPos()) != camera) return false;
         int range = effectiveRange(camera);
         if (receiver.distSqr(camera.getBlockPos()) <= range * range) return true;
         return routes(level, receiver).reaches(camera);
@@ -46,7 +47,7 @@ public final class CameraNetwork {
 
     /** 無線・有線の重複は1台にまとめる。呼び出し側で種類と権限を絞る。 */
     public static List<CameraBlockEntity> discover(Level level, BlockPos receiver) {
-        if (!level.isLoaded(receiver)) return List.of();
+        if (!LoadedChunks.at(level, receiver)) return List.of();
         Routes routes = routes(level, receiver);
         Set<CameraBlockEntity> candidates = new HashSet<>();
         Set<Long> chunks = new HashSet<>();
@@ -55,7 +56,7 @@ public final class CameraNetwork {
             for (int cx = (from.getX() - limit) >> 4; cx <= (from.getX() + limit) >> 4; cx++) {
                 for (int cz = (from.getZ() - limit) >> 4; cz <= (from.getZ() + limit) >> 4; cz++) {
                     if (!chunks.add(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) continue;
-                    var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                    var chunk = LoadedChunks.get(level, cx, cz);
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if (be instanceof CameraBlockEntity camera && !camera.isRemoved() && routes.reaches(camera)) {
@@ -66,7 +67,7 @@ public final class CameraNetwork {
             }
         }
         for (BlockPos pos : routes.wired) {
-            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof CameraBlockEntity camera && !camera.isRemoved()) {
+            if (LoadedChunks.blockEntity(level, pos) instanceof CameraBlockEntity camera && !camera.isRemoved()) {
                 candidates.add(camera);
             }
         }
@@ -135,7 +136,7 @@ public final class CameraNetwork {
             int r = Math.min(limit, REPEATER_RANGE);
             for (int cx = (pos.getX() - r) >> 4; cx <= (pos.getX() + r) >> 4; cx++) {
                 for (int cz = (pos.getZ() - r) >> 4; cz <= (pos.getZ() + r) >> 4; cz++) {
-                    var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                    var chunk = LoadedChunks.get(level, cx, cz);
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if (be instanceof CameraRepeaterBlockEntity && !be.isRemoved()
@@ -155,8 +156,9 @@ public final class CameraNetwork {
                 BlockPos from = queue.removeFirst();
                 for (Direction side : SIDES) {
                     BlockPos next = from.relative(side);
-                    if (!level.isLoaded(next)) continue;
-                    var block = level.getBlockState(next).getBlock();
+                    var chunk = LoadedChunks.get(level, next);
+                    if (chunk == null) continue;
+                    var block = chunk.getBlockState(next).getBlock();
                     if (block instanceof VideoCableBlock) {
                         if (cables.size() < MAX_CABLES && cables.add(next)) queue.addLast(next);
                     } else if (!from.equals(port)) {

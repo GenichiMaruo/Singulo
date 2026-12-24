@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.netty.buffer.ByteBuf;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -70,7 +71,7 @@ public record CameraPreviewPayload(BlockPos controller, @Nullable BlockPos camer
                     || control.isRemoved() || target.isRemoved() || player.level() != control.getLevel()
                     || !control.canOperate(player) || !control.canView(player) || !target.canOperate(player) || !target.canView(player)
                     || !player.canInteractWithBlock(control.getBlockPos(), 1.0)
-                    || !player.level().isLoaded(target.getBlockPos()) || elapsed >= 60
+                    || !LoadedChunks.at(player.level(), target.getBlockPos()) || elapsed >= 60
                     || (elapsed >= 10 && elapsed % 10 == 0 && !connected(player));
         }
 
