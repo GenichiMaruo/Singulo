@@ -83,4 +83,35 @@ public final class PortLifetimeGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void removedSmesRejectsOutstandingEnergyViews(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_CELL.get());
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        var energy = cell.energyFor(null);
+        var side = cell.energyFor(Direction.EAST);
+        h.assertTrue(energy.receiveEnergy(100, false) == 100, "撤去前の蓄電池を充電できない");
+        h.setBlock(AT, Blocks.AIR);
+        h.assertTrue(cell.isRemoved() && !energy.canReceive() && !energy.canExtract()
+                && energy.receiveEnergy(10, false) == 0 && energy.extractEnergy(20, false) == 0
+                && !side.canReceive() && !side.canExtract(), "撤去済みの蓄電池がまだ充放電した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void smesOutputWaitsForReadyChunk(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 92_000, pos -> {
+            // 範囲外のワールドには何も置かない。仮の電池から生成中の空気に向けて送電だけ試す。
+            var state = SinguloBlocks.SMES_CELL.get().defaultBlockState()
+                    .setValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING, Direction.EAST);
+            var cell = new SmesCellBlockEntity(pos.west(), state);
+            cell.setLevel(level);
+            cell.energy().setEnergy(100);
+            SmesCellBlockEntity.serverTick(level, cell.getBlockPos(), state, cell);
+            h.assertTrue(cell.energy().getEnergyStored() == 100
+                    && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null,
+                    "生成中の隣を送電時に読み込んだ");
+        });
+        h.succeed();
+    }
 }

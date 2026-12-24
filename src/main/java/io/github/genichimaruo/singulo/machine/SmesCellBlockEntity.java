@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.machine;
 import io.github.genichimaruo.singulo.storage.FixedInventory;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -65,17 +66,17 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
         @Override
         public net.minecraft.world.item.ItemStack getStackInSlot(int slot) {
-            return charge.getStackInSlot(slot);
+            return isRemoved() ? net.minecraft.world.item.ItemStack.EMPTY : charge.getStackInSlot(slot);
         }
 
         @Override
         public net.minecraft.world.item.ItemStack insertItem(int slot, net.minecraft.world.item.ItemStack stack, boolean simulate) {
-            return slot == CHARGE_IN ? charge.insertItem(slot, stack, simulate) : stack;
+            return !isRemoved() && slot == CHARGE_IN ? charge.insertItem(slot, stack, simulate) : stack;
         }
 
         @Override
         public net.minecraft.world.item.ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == CHARGE_OUT ? charge.extractItem(slot, amount, simulate) : net.minecraft.world.item.ItemStack.EMPTY;
+            return !isRemoved() && slot == CHARGE_OUT && amount > 0 ? charge.extractItem(slot, amount, simulate) : net.minecraft.world.item.ItemStack.EMPTY;
         }
 
         @Override
@@ -85,7 +86,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
         @Override
         public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
-            return charge.isItemValid(slot, stack);
+            return !isRemoved() && charge.isItemValid(slot, stack);
         }
     };
 
@@ -99,7 +100,18 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         this.rate = rate;
         this.energy = new SinguloEnergyStorage(capacity, rate, rate, this::setChanged) {
             @Override
+            public boolean canReceive() {
+                return !isRemoved() && super.canReceive();
+            }
+
+            @Override
+            public boolean canExtract() {
+                return !isRemoved() && super.canExtract();
+            }
+
+            @Override
             public int receiveEnergy(int amount, boolean simulate) {
+                if (isRemoved()) return 0;
                 updateTransferTick();
                 int got = super.receiveEnergy(Math.min(amount, rate - inThisTick), simulate);
                 if (!simulate) inThisTick += got;
@@ -108,7 +120,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
             @Override
             public int extractEnergy(int amount, boolean simulate) {
-                if (exporting) return 0;
+                if (isRemoved() || exporting) return 0;
                 updateTransferTick();
                 int sent = super.extractEnergy(Math.clamp(amount, 0, rate - outThisTick), simulate);
                 if (!simulate) outThisTick += sent;
@@ -175,7 +187,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmesCellBlockEntity be) {
-        if (be.exporting) return;
+        if (be.isRemoved() || be.exporting) return;
         be.updateTransferTick();
         // 送電先と充電中のアイテムのどちらも、受電処理の中から出力の口を呼び返せる。
         be.exporting = true;
@@ -184,6 +196,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         } finally {
             be.exporting = false;
         }
+        if (be.isRemoved()) return;
         boolean active = be.lastOut > 0 || be.outThisTick > 0;
         if (state.getValue(AbstractMachineBlock.LIT) != active && level.getGameTime() % 10 == 0) {
             level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
@@ -194,7 +207,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         int available = Math.min(energy.getEnergyStored(), rate - outThisTick);
         if (available > 0) {
             BlockPos neighbor = pos.relative(front);
-            if (level.isLoaded(neighbor)) {
+            if (LoadedChunks.at(level, neighbor)) {
                 IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, front.getOpposite());
                 if (target != null && target.canReceive()) {
                     debit(Math.min(available, target.receiveEnergy(available, false)));
@@ -282,12 +295,12 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
         @Override
         public boolean canExtract() {
-            return !receive;
+            return !receive && energy.canExtract();
         }
 
         @Override
         public boolean canReceive() {
-            return receive;
+            return receive && energy.canReceive();
         }
     }
 }
