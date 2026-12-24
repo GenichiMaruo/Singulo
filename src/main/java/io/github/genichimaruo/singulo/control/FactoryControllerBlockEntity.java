@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.control;
 
+import com.google.common.collect.MinMaxPriorityQueue;
 import io.github.genichimaruo.singulo.android.AndroidProgram;
 import io.github.genichimaruo.singulo.android.ProgramServerBudget;
 import io.github.genichimaruo.singulo.android.program.Library;
@@ -535,7 +536,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         List<String> watch = null;
         for (ServerPlayer p : level.players()) {
             if (p.containerMenu instanceof FactoryControllerMenu menu && menu.boundTo(this)) {
-                if (watch == null) watch = watch();
+                if (menu.watching() && watch == null) watch = watch();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new io.github.genichimaruo.singulo.network.ProgramWatchPayload(
                         menu.containerId, status(), line(), message(), logLines(), menu.watching() ? watch : List.of()));
             }
@@ -566,9 +567,10 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                 if (!LoadedChunks.at(level, p) || !mayAccessStorage(level, p)) yield 0L;
                 IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, p, null);
                 if (h == null) yield 0L;
-                if (h.getSlots() > 4096) throw new ProgramError("too_big");
+                int slots = h.getSlots();
+                if (slots > 4096) throw new ProgramError("too_big");
                 long n = 0;
-                for (int i = 0; i < h.getSlots(); i++) {
+                for (int i = 0; i < slots; i++) {
                     ItemStack s = h.getStackInSlot(i);
                     if (!s.isEmpty() && (what == null || what.test(s))) n += s.getCount();
                 }
@@ -769,7 +771,8 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         if (scan != null && now - scanTick < SCAN_TICKS) return scan;
         int r = range();
         record Found(BlockEntity be, MachineReport report, double d) {}
-        List<Found> found = new ArrayList<>();
+        var order = java.util.Comparator.comparingDouble(Found::d).thenComparing(f -> f.be().getBlockPos());
+        var found = MinMaxPriorityQueue.orderedBy(order).maximumSize(MAX_MACHINES).create();
         long produce = 0, consume = 0;
         var power = new FactoryPower();
         int machines = 0, running = 0, stalled = 0;
@@ -788,14 +791,17 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
                     produce += rep.produce();
                     consume += rep.consume();
                     power.add(rep.energy(), rep.capacity());
-                    found.add(new Found(be, rep, p.distSqr(worldPosition)));
+                    // 電力と稼働台数には全台を含め、明細だけを距離と位置の順で絞る。
+                    double distance = p.distSqr(worldPosition);
+                    if (found.size() < MAX_MACHINES || distance <= found.peekLast().d()) {
+                        found.add(new Found(be, rep, distance));
+                    }
                 }
             }
         }
-        found.sort(java.util.Comparator.comparingDouble(Found::d).thenComparing(f -> f.be().getBlockPos()));
-        List<Values.Info> list = new ArrayList<>();
-        for (Found f : found) {
-            if (list.size() >= MAX_MACHINES) break;
+        List<Values.Info> list = new ArrayList<>(found.size());
+        while (!found.isEmpty()) {
+            Found f = found.removeFirst();
             list.add(machineInfo(f.be(), f.report()));
         }
         Map<String, Object> pw = new LinkedHashMap<>();

@@ -738,7 +738,7 @@ public final class AndroidProgram implements Vm.Host {
 
     private static long count(IItemHandler h, @Nullable Predicate<ItemStack> what) {
         long n = 0;
-        for (int i = 0; i < h.getSlots(); i++) {
+        for (int i = 0, slots = h.getSlots(); i < slots; i++) {
             ItemStack s = h.getStackInSlot(i);
             if (matches(what, s)) {
                 n += s.getCount();
