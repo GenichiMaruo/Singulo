@@ -137,6 +137,8 @@ expected = {
     "originalfabricatorresolvesallthreekindsandfacilityloot",
     "stationpermitrestrictsteamandrevokesstalemenu",
     "originalstationblockcontrolsandunlinksactualvariant",
+    "idlemaintenanceobservesguarddutiesandrange",
+    "idlemaintenanceuseslinkedstationpower",
     "bladesinksandrechargesundersolidceiling",
     "bladepillarwarnshitsonceandsparesfacilityguards",
     "androidoriginalprintandhomesurvivesavedstate",

@@ -515,6 +515,117 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void idleMaintenanceObservesGuardDutiesAndRange(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = h.absolutePos(new BlockPos(2, 1, 2));
+        var dock = Vec3.atBottomCenterOf(home.above());
+        // Evaluate exact distances without loading chunks or placing units beyond the test area.
+        var unit = variants.whip().create(level);
+        unit.setPos(dock);
+        unit.setCharge(unit.maxCharge() - 1);
+        unit.tickCount = 113;
+        h.assertTrue(!unit.needsIdleService(), "Non-guard requested station service");
+        unit.assignOwner(java.util.UUID.randomUUID(), net.minecraft.core.GlobalPos.of(level.dimension(), home));
+        unit.configureOwnedMode(RuinAndroid.MODE_WANDER, 30, true);
+        unit.setPos(dock.add(24, 0, 0));
+        h.assertTrue(!unit.needsIdleService(), "Top-up range must exclude exactly 24 blocks");
+        unit.setPos(dock.add(23.99, 0, 0));
+        h.assertTrue(unit.needsIdleService(), "Nearby wanderer did not request a top-up");
+        unit.configureOwnedMode(RuinAndroid.MODE_FOLLOW, 30, true);
+        h.assertTrue(!unit.needsIdleService(), "Idle service interrupted Follow");
+        unit.configureOwnedMode(RuinAndroid.MODE_GUARD, 30, true);
+        var enemy = EntityType.ZOMBIE.create(level);
+        enemy.setPos(unit.position());
+        unit.setTarget(enemy);
+        h.assertTrue(!unit.needsIdleService(), "Service interrupted combat");
+        unit.setTarget(null);
+        unit.setLastHurtByMob(enemy);
+        unit.tickCount = 213;
+        h.assertTrue(!unit.needsIdleService(), "Top-up started within 100 ticks of a hit");
+        unit.tickCount = 233;
+        h.assertTrue(unit.needsIdleService(), "Top-up did not resume after combat");
+        unit.setCharge(unit.maxCharge());
+        h.assertTrue(!unit.needsIdleService(), "Full battery triggered top-up");
+        unit.setHealth(unit.getMaxHealth() - 1);
+        unit.setPos(dock.add(25, 0, 0));
+        unit.tickCount = 247;
+        h.assertTrue(unit.needsIdleService(), "Minor repair was restricted to top-up range");
+        var busy = unit.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        busy.put("work_console", net.minecraft.nbt.NbtUtils.writeBlockPos(home));
+        unit.load(busy);
+        unit.tickCount = 267;
+        h.assertTrue(!unit.needsIdleService(), "Saved work was interrupted for idle repair");
+        System.out.println("SINGULO_IDLE_RULES_OK range=strict24 follow=skip combat=skip grace=100 work=skip");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void idleMaintenanceUsesLinkedStationPower(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, realStation);
+        OwnedAndroidStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        // Keep enemies in neighboring tests out of sight while this unit is off duty.
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            if (x == 0 && z == 0) continue;
+            h.setBlock(pos.offset(x, 1, z), Blocks.STONE);
+            h.setBlock(pos.offset(x, 2, z), Blocks.STONE);
+        }
+        var owner = stationPlayer(h, "service-owner", home);
+        realStation.setPlacedBy(level, home, station.getBlockState(), owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var registry = BuiltInRegistries.ITEM;
+        station.slots().setItem(OwnedAndroidStation.MEMORY, new net.minecraft.world.item.ItemStack(registry.get(RuinAndroidKind.BLADE.memoryId)));
+        station.slots().setItem(OwnedAndroidStation.KIT, new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT))));
+        var initial = station.saveWithoutMetadata(level.registryAccess());
+        initial.putInt("energy", OwnedAndroidStation.PRINT_FE + 99);
+        station.loadWithComponents(initial, level.registryAccess());
+        h.runAfterDelay(10 - Math.floorMod(level.getGameTime(), 10), () -> {
+            station.tick(level);
+            var unit = (BladeAndroid) level.getEntity(station.linkedAndroid());
+            h.assertTrue(unit != null && station.serves(unit), "No linked Blade from the original station");
+            for (int i = 0; i < 70; i++) level.tickNonPassenger(unit);
+            int full = unit.maxCharge();
+            unit.setCharge(full - 56);
+            unit.tickCount = 112;
+            level.tickNonPassenger(unit);
+            h.assertTrue(unit.state() == RuinAndroid.STATE_RETREAT, "Partial battery did not trigger idle return");
+            for (int i = 0; i < 12; i++) level.tickNonPassenger(unit);
+            h.assertTrue(unit.state() == RuinAndroid.STATE_CHARGING && unit.charge() == full - 56
+                    && station.powerInput().getAmount() == 99, "Underpowered station granted charge or spent partial FE");
+
+            var savedUnit = unit.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            var savedStation = station.saveWithoutMetadata(level.registryAccess());
+            unit.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            station.loadWithComponents(savedStation, level.registryAccess());
+            var restored = variants.blade().create(level);
+            restored.load(savedUnit);
+            h.assertTrue(level.addFreshEntity(restored) && station.serves(restored) && restored.charge() == full - 56,
+                    "Reload lost the station link or changed charge");
+            try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                h.assertTrue(station.powerInput().insert(600, tx) == 600, "Could not power maintenance");
+                tx.commit();
+            }
+            restored.tickCount = 112;
+            for (int i = 0; i < 12; i++) level.tickNonPassenger(restored);
+            h.assertTrue(restored.charge() == full && restored.state() == RuinAndroid.STATE_IDLE
+                    && station.powerInput().getAmount() == 499, "Expected two paid 28-unit charge ticks after reload");
+            restored.setHealth(restored.getMaxHealth() - 1);
+            restored.tickCount = 126;
+            level.tickNonPassenger(restored);
+            h.assertTrue(restored.state() == RuinAndroid.STATE_RETREAT, "Above-threshold damage did not trigger idle repair");
+            for (int i = 0; i < 24; i++) level.tickNonPassenger(restored);
+            h.assertTrue(restored.getHealth() == restored.getMaxHealth() && restored.charge() == full
+                    && restored.state() == RuinAndroid.STATE_IDLE && station.powerInput().getAmount() == 99
+                    && station.serves(restored) && station.slots().getItem(OwnedAndroidStation.KIT).isEmpty(),
+                    "Expected four paid repair ticks, then no further maintenance cost or reprint");
+            System.out.println("SINGULO_IDLE_DOCK_OK blocked=99 reload=linked topup=56/200FE repair=1/400FE remaining=99");
+            restored.discard();
+            h.succeed();
+        });
+    }
+
     private static BladeAndroid blade(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         var blade = fixture.create(h.getLevel());

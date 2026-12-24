@@ -66,7 +66,8 @@ public abstract class RuinAndroid extends Monster {
     public static final int STATE_IDLE = 0, STATE_LOW_POWER = 1, STATE_CHARGING = 2, STATE_SOLAR = 3, STATE_RESTING = 4;
     public static final int STATE_SOLAR_FOLD = 7, STATE_RETREAT = 5;
     public static final int MODE_GUARD = 0, MODE_WANDER = 1, MODE_FOLLOW = 2;
-    private static final int WANDER_RADIUS = 16;
+    private static final int WANDER_RADIUS = 16, TOP_UP_RANGE = 24;
+    private int retreatCooldown;
     private int ownedMode, retreatPercent = 30;
     private boolean escort = true;
     public static final int STATE_FLOAT_REST = 94, STATE_SEABED_REST = 95;
@@ -308,6 +309,20 @@ public abstract class RuinAndroid extends Monster {
 
     final int ownedMode() { return ownedMode; }
     final boolean armedEscort() { return escort; }
+
+    /** Ordinary idle maintenance, separate from manual recall and emergency retreat. */
+    final boolean needsIdleService() {
+        int phase = tickCount % 20;
+        if (phase != 7 && phase != 13) return false;
+        if (!isGuard() || !active() || home() == null || ownedMode == MODE_FOLLOW || retreatCooldown > 0
+                || getTarget() != null || tickCount - getLastHurtByMobTimestamp() <= 100
+                || constructionStation() != null || hasConstructionCargo() || pitOre.station != null || work.hasOtherWork()) {
+            return false;
+        }
+        if (phase == 7) return getHealth() < getMaxHealth();
+        return charge() < maxCharge()
+                && Vec3.atBottomCenterOf(home().above()).distanceToSqr(position()) < TOP_UP_RANGE * TOP_UP_RANGE;
+    }
 
     final void recallToOwnedStation() {
         if (isGuard() && printed() && active()) {
@@ -730,6 +745,7 @@ public abstract class RuinAndroid extends Monster {
             if (state() == STATE_LOW_POWER || state() == STATE_RETREAT) {
                 double range = state() == STATE_RETREAT ? 96 : DOCK_RANGE;
                 if (state() == STATE_RETREAT && (dock == null || dock.distanceToSqr(position()) > range * range)) {
+                    if (dock != null) retreatCooldown = 600; // RC1 waits 30 seconds after a distant return fails.
                     setState(charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);
                     return;
                 }
@@ -750,6 +766,8 @@ public abstract class RuinAndroid extends Monster {
                 }
                 return;
             }
+            // The scheduler can tick a finishing power goal once more after the guard goes idle.
+            if (!usesPowerGoal(state())) return;
             getNavigation().stop();
             if (state() == STATE_CHARGING) {
                 if (dock == null || !onDock(dock)) {
@@ -970,8 +988,16 @@ public abstract class RuinAndroid extends Monster {
         if (isGuard()) {
             if (getTarget() != null && !targetPolicy(getTarget())) setTarget(null);
             BlockPos pos = home();
-            if (pos != null && server.isLoaded(pos) && !validChargeDock(server, pos)) loseOwnedHome();
-            else if (printed() && active() && pos != null && getHealth() < getMaxHealth() * retreatPercent / 100F) recallToOwnedStation();
+            if (!jammed() && retreatCooldown > 0) retreatCooldown--;
+            if (pos != null) {
+                boolean loaded = server.isLoaded(pos);
+                if (loaded && !validChargeDock(server, pos)) loseOwnedHome();
+                else if (retreatCooldown == 0 && active() && getHealth() < getMaxHealth() * retreatPercent / 100F) {
+                    recallToOwnedStation();
+                } else if (loaded && needsIdleService()) {
+                    setState(STATE_RETREAT);
+                }
+            }
         }
         if (lifecycle.jammed()) {
             interruptMotion();

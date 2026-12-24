@@ -2128,6 +2128,13 @@ This supersedes the earlier fixture-only statement about opening the station
 screen. It does not test a linked Android following these controls, or an
 end-to-end fresh Survival path.
 
+Owned guards and wanderers now return to their linked, loaded station for
+idle repairs or a nearby top-up. RC1 checks for damage at tick 7 of each
+20-tick cycle and missing charge at tick 13, strictly within 24 blocks for
+top-ups. Both wait more than 100 ticks after a mob hit and skip combat,
+active work and Follow mode. The existing dock still needs 100 FE per
+charging or repair tick. This covers the three registered ruin variants,
+without adding standby docks, portable chargers or repair-kit inventories.
 
 ### Opaque mixed panel slabs, laser cooling and powered zero gravity
 
