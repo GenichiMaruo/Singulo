@@ -1231,6 +1231,31 @@ body contact, later attacks/forms, victory, rewards, normal registration and
 natural generation are still gated. Client rendering/playback and a full
 restart at the attack are unverified.
 
+### Isolated Leviathan abandonment and retry
+
+NeoForge v0.30.1 checks the arena every 20 ticks after emergence. A living
+Survival or Adventure player resets the count. Creative players and spectators
+do not count. After 180 consecutive empty checks the actor returns to its core
+unless `wardenResetOnLeave` is false. The isolated Fabric guardian profile
+reads this original key from optional `serverconfig/singulo-ruins.properties`
+in the world directory at server start, following the Fabric transport
+configuration convention. Missing or invalid values default to true. The
+adapter never writes a file or changes entity or block entity NBT. A bound
+actor defers the reset while its home chunk is unavailable, so the saved core
+can clear its own actor UUID without a forced load.
+
+The isolated chamber test completes the wired relay and waits through the
+230-tick emergence. It uses the upstream `skipResetGrace` helper to advance
+the empty counter to the last check, then lets the server perform the actual
+check. It covers cancellation by a present challenger, sealed and unchanged
+primary and spare caches, no item or XP payout, and reentry. A detached actor
+loaded from NBT exercises an unloaded home separately. This does not cover
+a full three-minute wait, a live chunk unload/reload or server restart.
+
+The Sunken Reactor still needs multipart combat, remaining forms, a genuine
+victory path, and complete original vault, boss and high-tier lock rewards.
+Normal registration, world generation and loot remain disabled.
+
 ### End Void Collector (normal profile, Creative acquisition only)
 The original collector, dust, block entity and collection sound now register in
 ordinary Fabric games. Creative can place it; only an unobstructed column to

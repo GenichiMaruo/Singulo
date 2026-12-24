@@ -51,6 +51,7 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
     GuardianCoreBlockEntity(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
 
     static void registerIsolated() {
+        RuinResetPolicy.register();
         var key = SinguloFabric.id("guardian_core");
         BLOCK = Registry.register(BuiltInRegistries.BLOCK, key, new GuardianCoreBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.SAND).strength(-1.0F, 3_600_000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 9)));

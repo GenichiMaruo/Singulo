@@ -450,10 +450,18 @@ public abstract class RuinBoss extends Monster {
             lockRewardParticipants();
         }
         emptyChecks = present ? 0 : emptyChecks + 1;
-        if (emptyChecks >= resetChecks()) {
+        if (emptyChecks >= resetChecks() && RuinResetPolicy.enabled(level.getServer())) {
+            // A bound core keeps the actor UUID across unload. Let it receive the
+            // reset before discarding its actor, without forcing its chunk to load.
+            if (guardianAnchor != null && !level.isLoaded(home)) return;
             onAbandoned(level);
             discard();
         }
+    }
+
+    /** Upstream GameTest helper. The next normal check still counts any returning challenger. */
+    void skipResetGrace() {
+        emptyChecks = Math.max(emptyChecks, resetChecks() - 1);
     }
 
     /** 挑戦者がいないのを何回（1秒ごと）続けて確かめたら核へ戻るか。 */
