@@ -551,6 +551,7 @@ public final class FluidPipeNetwork {
 
     /** 測量メガネをかけた人が近くにいるか（詰まりを見せるのは、そのときだけ）。 */
     private boolean observed() {
+        if (level.players().isEmpty()) return false;
         AABB around = bounds.inflate(24);
         for (var player : level.players()) {
             if (around.contains(player.position()) && SurveyGlassesItem.wearing(player)) {
@@ -562,6 +563,13 @@ public final class FluidPipeNetwork {
 
     /** 流れた経路だけを広げて、パイプに見せる流れを決める。変わらないパイプには何も送らない。 */
     private void publish() {
+        boolean blocked = offered && !moved && observed();
+        // 前回の点灯分を消す必要があるときと、観測中の詰まりだけは流量ゼロでも処理する。
+        if (samples.isEmpty() && lit.isEmpty() && !blocked) {
+            offered = false;
+            moved = false;
+            return;
+        }
         Map<Node, Flow> nodeFlow = new IdentityHashMap<>();
         Map<Segment, SegmentFlow> segmentFlow = new IdentityHashMap<>();
         for (var e : samples.entrySet()) {
@@ -599,7 +607,6 @@ public final class FluidPipeNetwork {
                 show(pos, 1, in, out, sf.sample, current);
             }
         });
-        boolean blocked = offered && !moved && observed();
         if (blocked) {
             Sample none = new Sample();
             for (BlockPos pos : pipes.keySet()) {

@@ -87,7 +87,8 @@ public final class FluidPipeGameTests {
         var player=io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
         player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.Singulo.id("survey_glasses"))));
         var at=net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(p.above()));player.setPos(at.x,at.y,at.z);
-        h.onEachTick(()->giver.forceOutputTankForTest(new FluidStack(Fluids.WATER,500)));
+        boolean[] sending = {true};
+        h.onEachTick(() -> giver.forceOutputTankForTest(sending[0] ? new FluidStack(Fluids.WATER, 500) : FluidStack.EMPTY));
         h.runAtTickTime(25,()->{
             io.github.genichimaruo.singulo.pipe.FluidPipeBlockEntity pipe=h.getBlockEntity(p);
             h.assertTrue(pipe.visualState()==1&&pipe.visualAmount()>0,"Observed transfer not reported");
@@ -96,7 +97,14 @@ public final class FluidPipeGameTests {
         });
         h.runAtTickTime(50,()->{
             io.github.genichimaruo.singulo.pipe.FluidPipeBlockEntity pipe=h.getBlockEntity(p);
-            h.assertTrue(pipe.visualState()==2&&pipe.visualAmount()==0&&pipe.inMask()==0&&pipe.outMask()==0,"Blocked pipe retained flow arrows");h.succeed();
+            h.assertTrue(pipe.visualState()==2&&pipe.visualAmount()==0&&pipe.inMask()==0&&pipe.outMask()==0,"Blocked pipe retained flow arrows");
+            sending[0] = false;
+        });
+        h.runAtTickTime(75, () -> {
+            io.github.genichimaruo.singulo.pipe.FluidPipeBlockEntity pipe = h.getBlockEntity(p);
+            h.assertTrue(pipe.visualState() == 0 && pipe.visualAmount() == 0 && pipe.visualFluid().isEmpty(),
+                    "供給を止めても詰まり表示が残った");
+            h.succeed();
         });
     }
 
