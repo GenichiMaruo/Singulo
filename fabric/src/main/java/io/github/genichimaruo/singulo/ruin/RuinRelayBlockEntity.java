@@ -345,7 +345,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         return false;
     }
 
-    private static boolean completedNetwork(ServerLevel level, BlockPos gate, BoundingBox bounds,
+    static boolean completedNetwork(ServerLevel level, BlockPos gate, BoundingBox bounds,
                                             Direction forward, boolean mirrored) {
         Direction right = mirrored ? forward.getClockWise() : forward.getCounterClockWise();
         var peers = new ArrayList<RuinRelayBlockEntity>();

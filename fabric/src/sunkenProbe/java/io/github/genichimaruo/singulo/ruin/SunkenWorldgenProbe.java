@@ -54,6 +54,7 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         check(List.of("seed", "reopen", "encounter").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
                 && Boolean.getBoolean("singulo.fabric.sunkenAntechamber")
                 && Boolean.getBoolean("singulo.fabric.tierFourLoot"), "Dedicated Sunken probe required");
+        GuardianCoreBlockEntity.alarmFactory = SunkenIntrusionAlarm::new;
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 inspect(server);

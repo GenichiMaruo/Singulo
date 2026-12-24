@@ -1,0 +1,6 @@
+{
+  "entity.singulo.ergosphere_leviathan.intruder": "Ergosphere Leviathan (Purge Mode)",
+  "gui.singulo.intrusion.alarm": "Intrusion detected. The bulkhead is released: evacuate now. The purge-mode guardian carries no reward",
+  "gui.singulo.intrusion.cleared": "Evacuation confirmed. The bulkhead seals and the alarm clears",
+  "gui.singulo.intrusion.warning": "ALERT: evacuate the chamber"
+}

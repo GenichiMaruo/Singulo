@@ -67,7 +67,7 @@ public final class FrameDragPalette {
         return start == null ? null : (world, pos) -> loadedStart(world, structure, pos) == start;
     }
 
-    @Nullable private static StructureStart loadedStart(ServerLevel level, Structure structure, BlockPos pos) {
+    @Nullable static StructureStart loadedStart(ServerLevel level, Structure structure, BlockPos pos) {
         var chunks = level.getChunkSource();
         var here = chunks.getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (here == null) return null;

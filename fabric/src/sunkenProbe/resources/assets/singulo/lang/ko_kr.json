@@ -1,0 +1,6 @@
+{
+  "entity.singulo.ergosphere_leviathan.intruder": "배제 모드의 에르고구의 거대 뱀",
+  "gui.singulo.intrusion.alarm": "침입을 감지했다. 격벽을 개방한다. 즉시 대피하라. 배제 모드의 수호자는 아무 보상도 주지 않는다",
+  "gui.singulo.intrusion.cleared": "대피를 확인했다. 격벽을 폐쇄하고 경보를 해제한다",
+  "gui.singulo.intrusion.warning": "경보: 보스 방에서 대피하라"
+}
