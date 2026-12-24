@@ -6,15 +6,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * v0.30.1 storage and signal half only. A scan must supply a complete Sample.
- * Do not synthesize empty readings or tick away saved history without machine and drone reports.
- */
+/** v0.30.1 history and signals with isolated sampling for one supported generator. */
 public final class FactoryMonitorBlockEntity extends BlockEntity {
-    public static final int HISTORY = 72;
+    public static final int SAMPLE_TICKS = 100, HISTORY = 72;
 
     /** 1回分の記録: 発電・消費（FE/t）・蓄電・蓄電の上限・止まっている装置・困っているドローンの枠。 */
     public record Sample(long produce, long consume, long stored, long capacity, int stalled, int trouble) {
@@ -33,6 +31,7 @@ public final class FactoryMonitorBlockEntity extends BlockEntity {
     private final ArrayDeque<Sample> history = new ArrayDeque<>();
     /** コンパレーターの強さ（困りごとの数、15まで）。 */
     private int signal;
+    private long nextSample;
 
     public FactoryMonitorBlockEntity(BlockPos pos, BlockState state) {
         super(FactoryMonitorBlock.TYPE, pos, state);
@@ -46,6 +45,7 @@ public final class FactoryMonitorBlockEntity extends BlockEntity {
     public void activate() {
         if (!active) {
             active = true;
+            nextSample = 0;
             setChanged();
         }
     }
@@ -64,7 +64,16 @@ public final class FactoryMonitorBlockEntity extends BlockEntity {
         return signal;
     }
 
+    void serverTick(ServerLevel server, BlockPos pos) {
+        if (!active) return;
+        long now = server.getGameTime();
+        if (now < nextSample) return;
+        FactoryMonitor.sample(server, pos).ifPresent(this::record);
+        nextSample = now + SAMPLE_TICKS - Math.floorMod(pos.hashCode() + now, 7);
+    }
+
     public void record(Sample sample) {
+        if (level != null) nextSample = level.getGameTime() + SAMPLE_TICKS;
         history.addLast(sample);
         while (history.size() > HISTORY) history.removeFirst();
         setSignal(Math.min(15, sample.problems()));
@@ -113,6 +122,7 @@ public final class FactoryMonitorBlockEntity extends BlockEntity {
         active = tag.getBoolean("active");
         signal = Math.clamp(tag.getInt("signal"), 0, 15);
         history.clear();
+        nextSample = 0;
         if (!active || !tag.contains("produce", Tag.TAG_LONG_ARRAY)) return;
         long[] produce = tag.getLongArray("produce"), consume = tag.getLongArray("consume"), stored = tag.getLongArray("stored"),
                 capacity = tag.getLongArray("capacity");

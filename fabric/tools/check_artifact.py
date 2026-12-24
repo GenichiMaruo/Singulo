@@ -36,6 +36,8 @@ with zipfile.ZipFile(path) as jar:
                                        "/DimensionalPocketItem.class", "/SealedRecordItem.class")) for name in names),
             "Isolated tier-four rewards or item adapter escaped the GameTest profile")
     require(not any(name.endswith(("/FactoryMonitorBlock.class", "/FactoryMonitorBlockEntity.class",
+                                   "/FactoryMonitor.class", "/ThermoelectricReport.class",
+                                   "/MachineReport.class", "/MachineReports.class",
                                    "/sunken_reactor_antechamber.nbt")) for name in names),
             "Isolated factory monitor or raw antechamber fixture leaked into the normal jar")
     require("singulo.charge.gametest.mixins.json" not in names and not any(
