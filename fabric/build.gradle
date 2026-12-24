@@ -162,15 +162,64 @@ def gameTestReport = layout.buildDirectory.file(
         reopenSunken ? 'reports/gametest-sunken-antechamber-reopen.xml' :
         sunkenAntechamber ? 'reports/gametest-sunken-antechamber.xml' :
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
+// A separate, opt-in dedicated server. Its resources never enter GameTest or main.
+def sunkenProbePhase = providers.gradleProperty('sunkenProbePhase').getOrNull()
+if (sunkenProbePhase != null) {
+    if (!(sunkenProbePhase in ['seed', 'reopen']) || !sunkenAntechamber || !tierFourLoot ||
+            persistencePhase != 'standard' || sunkenEncounter) {
+        throw new GradleException('Use -PsunkenProbePhase=seed or reopen with -PsunkenAntechamber=true -PtierFourLoot=true')
+    }
+    sourceSets {
+        sunkenProbe {
+            compileClasspath += gametest.output + gametest.compileClasspath
+            runtimeClasspath += gametest.runtimeClasspath
+        }
+    }
+    def sunkenFiles = [
+        'worldgen/structure/sunken_reactor.json': '86661b7da1805c5fd7cfee4821b598ecd893a06678acef1524a919380316699a',
+        'worldgen/structure_set/sunken_reactor.json': '2428135b5a0fbd47ebaf18f3712fae8d6f1238d006b6b6d793884c20ba256e19',
+        'worldgen/template_pool/ruins/sunken_reactor.json': 'ba95facd708f08077af3af6ea2b8750a453987db3ce205ea6a0003796326b3f0',
+        'tags/worldgen/biome/has_structure/sunken_reactor.json': '38da68760b2f030db8423bee9e3eacff294d4ece8bc71bfd98dc939d5423ee85',
+        'structure/ruins/sunken_reactor_antechamber.nbt': '4a4e05d7d16491d446fdb4d6cf86dff2ba33a2028184e6b14e0a7babc95e0cd4'
+    ]
+    tasks.named('processSunkenProbeResources') {
+        from(portResourceRoot) { include sunkenFiles.keySet().collect { "data/singulo/$it".toString() } }
+        inputs.property('sunkenFiles', sunkenFiles)
+        doFirst {
+            sunkenFiles.each { path, expected ->
+                def bytes = portResourceRoot.file("data/singulo/$path").asFile.bytes
+                if (java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() != expected) {
+                    throw new GradleException("Expected v0.30.1 $path")
+                }
+            }
+        }
+    }
+}
+
 loom {
     mixin { useLegacyMixinAp = false }
     mods {
         singulo { sourceSet sourceSets.main }
         'singulo-fabric-test' { sourceSet sourceSets.gametest }
+        if (sunkenProbePhase != null) {
+            'singulo-fabric-sunken-probe' { sourceSet sourceSets.sunkenProbe }
+        }
         'singulo-fabric-observation-probe' { sourceSet sourceSets.observationProbe }
         'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
     }
     runs {
+        if (sunkenProbePhase != null) {
+            sunkenProbe {
+                inherit server
+                source sourceSets.sunkenProbe
+                runDir 'run-sunken-probe'
+                vmArg '-Xmx2G'
+                vmArg '-XX:ActiveProcessorCount=2'
+                vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
+                vmArg '-Dsingulo.fabric.tierFourLoot=true'
+                vmArg "-Dsingulo.fabric.sunkenProbePhase=${sunkenProbePhase}"
+            }
+        }
         observationProbe {
             inherit server
             source sourceSets.observationProbe
@@ -223,6 +272,28 @@ loom {
             vmArg '-Dfabric-api.gametest'
             vmArg "-Dsingulo.fabric.persistencePhase=${persistencePhase}"
             vmArg "-Dfabric-api.gametest.report-file=${gameTestReport.get().asFile}"
+        }
+    }
+}
+if (sunkenProbePhase != null) {
+    tasks.named('runSunkenProbe') {
+        timeout = java.time.Duration.ofMinutes(4)
+        doFirst {
+            def profile = layout.projectDirectory.dir('run-sunken-probe')
+            def config = new Properties()
+            profile.file('server.properties').asFile.withInputStream { config.load(it) }
+            def expected = ['level-name':'sunken-probe', 'level-seed':'284092', 'level-type':'minecraft:normal',
+                            'generate-structures':'true', 'server-ip':'127.0.0.1', 'server-port':'0',
+                            'view-distance':'3', 'simulation-distance':'3', 'online-mode':'true']
+            if (!expected.every { key, value -> config.getProperty(key) == value }) {
+                throw new GradleException("Expected disposable Sunken profile $expected")
+            }
+            def world = profile.dir('sunken-probe').asFile
+            if (world.canonicalFile != world.absoluteFile ||
+                    (sunkenProbePhase == 'seed' ? world.exists() :
+                            !new File(world, 'level.dat').isFile() || !new File(world, 'sunken-start.txt').isFile())) {
+                throw new GradleException('Use a new Sunken probe world or reopen its verified save')
+            }
         }
     }
 }

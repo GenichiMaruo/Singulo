@@ -51,11 +51,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * One rigid v0.30.1 pool element, with no processors or entities. This does not test site selection.
  */
 public final class SunkenAntechamberGameTests implements FabricGameTest {
-    private static final String TEMPLATE = "4a4e05d7d16491d446fdb4d6cf86dff2ba33a2028184e6b14e0a7babc95e0cd4";
+    static final String TEMPLATE = "4a4e05d7d16491d446fdb4d6cf86dff2ba33a2028184e6b14e0a7babc95e0cd4";
     private static final Map<String, String> TABLES = Map.of(
             "sealed/tier_4", "944a715c93f5eabfe224172b62e8e02e0ca374e99941131a05583469fc6d1cf2",
             "ruins/sunken_reactor", "273d148f2fdb51543755bcb111f016fa71adb1f51dd27366938f1664feec0c04");
-    private static final Map<String, String> TYPES = Map.of(
+    static final Map<String, String> TYPES = Map.of(
             "minecraft:warped_wall_sign", "minecraft:sign",
             "singulo:ruin_relay", "singulo:ruin_relay",
             "singulo:ruin_cache", "singulo:ruin_cache",
@@ -81,7 +81,7 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
         return at(p.getInt(0), p.getInt(1), p.getInt(2));
     }
 
-    private static byte[] original(InputStream stream, String digest) throws IOException {
+    static byte[] original(InputStream stream, String digest) throws IOException {
         if (stream == null) throw new IOException("Missing original fixture " + digest);
         try (stream) {
             var bytes = stream.readAllBytes();
@@ -117,7 +117,7 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
         }
     }
 
-    private static void dependencies(ServerLevel level) throws IOException {
+    static void dependencies(ServerLevel level) throws IOException {
         for (String name : List.of("singularity_key", "sealed_record", "dimensional_pocket", "ruin_lamp_crimson",
                 "crystal_memory", "jet_condensate", "hawking_condensate", "exotic_matter", "overclock_chip")) {
             BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(name)).orElseThrow(() -> new IOException("Missing " + name));
