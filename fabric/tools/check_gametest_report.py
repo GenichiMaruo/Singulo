@@ -75,6 +75,7 @@ expected = {
     "originaldeepseaassemblymakespressurecrystal",
     "voidcollectorusekeepsoutputthatdoesnotfit",
     "singularitysealconsumescorrectkeyandpreservesstoreditems",
+    "singularitysealkeepsmissinglootacrossrestart",
     "leviathanopeningrequiresauthoredgateandvault",
     "sunkenabandonmentkeepsbothvaultssealedandallowsretry",
     "paidpenrosefeedsandexportsacrossreload", "penrosespinandfuelpausewithbrokenring",

@@ -9,13 +9,17 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 public final class SingularitySealGameTests implements FabricGameTest, ModInitializer {
     private static SealedContainerBlock block;
@@ -55,5 +59,52 @@ public final class SingularitySealGameTests implements FabricGameTest, ModInitia
                     && item.is(Items.IRON_INGOT) && item.getCount()==7 && !restored.saveWithoutMetadata(level.registryAccess()).getBoolean("Loot"),
                     "Original shared identity, paid phase and non-generated inventory must survive reload");
         }).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void singularitySealKeepsMissingLootAcrossRestart(GameTestHelper h) {
+        var level = h.getLevel();
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var pos = phase.equals("standard") ? h.absolutePos(new BlockPos(2, 2, 2)) : new BlockPos(169, -57, 169);
+        level.getChunkAt(pos);
+        var key = ResourceKey.create(Registries.LOOT_TABLE, SinguloFabric.id("sealed/tier_4"));
+        var registries = level.getServer().reloadableRegistries();
+        h.assertTrue(registries.get().registryOrThrow(Registries.LOOT_TABLE).getOptional(key).isEmpty()
+                && registries.getLootTable(key) == LootTable.EMPTY, "Expected missing tier four and vanilla empty fallback");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX(), pos.getY(), pos.getZ() + 1.5);
+        var held = new ItemStack(SealedContainerBlockEntity.keyItem(4), 2);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            var box = (SealedContainerBlockEntity) level.getBlockEntity(pos);
+            var authored = new CompoundTag();
+            authored.putInt("Loot", 1); // Both original antechamber containers have only this tag.
+            box.loadWithComponents(authored, level.registryAccess());
+            box.interact(player, held);
+            h.assertTrue(box.phase() == Phase.SEALED && held.getCount() == 2
+                    && box.saveWithoutMetadata(level.registryAccess()).getBoolean("Loot"),
+                    "Missing definition must not charge a fresh key or clear pending loot");
+
+            // Existing save after payment, with the table lost during the countdown.
+            var paid = box.saveWithoutMetadata(level.registryAccess());
+            paid.putString("Phase", "UNSEALING");
+            paid.putLong("PhaseStart", -SealedContainerBlockEntity.UNSEAL_TICKS);
+            box.loadWithComponents(paid, level.registryAccess());
+            box.setChanged();
+        }
+        var restored = (SealedContainerBlockEntity) level.getBlockEntity(pos);
+        h.assertTrue(restored != null && restored.tier() == 4 && restored.phase() == Phase.UNSEALING,
+                "Missing paid tier-four container");
+        for (int i = 0; i < 2; ++i) {
+            SealedContainerBlockEntity.serverTick(level, pos, level.getBlockState(pos), restored);
+            restored.interact(player, held);
+            var saved = restored.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(restored.phase() == Phase.UNSEALING && saved.getBoolean("Loot")
+                    && saved.getLong("PhaseStart") == -SealedContainerBlockEntity.UNSEAL_TICKS
+                    && held.getCount() == 2 && restored.isEmpty() && !restored.stillValid(player)
+                    && !restored.canPlaceItem(0, held) && restored.createMenu(1, player.getInventory(), player) == null,
+                    "A paid unresolved seal must remain inaccessible and retry without charging again");
+        }
+        h.succeed();
     }
 }

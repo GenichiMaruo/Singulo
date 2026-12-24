@@ -35,9 +35,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 封印コンテナの中身と、開け閉めの段取り。
@@ -123,6 +125,10 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
             case UNSEALING, SEALING -> player.displayClientMessage(Component.translatable("message.singulo.sealed.busy"), true);
             case SEALED -> {
                 if (isKey(stack, tier())) {
+                    // Do not charge for an unavailable authored reward. Player-sealed storage needs no table.
+                    if (lootPending && tier() == 4 && (!(level instanceof ServerLevel server) || lootTable(server) == null)) {
+                        return;
+                    }
                     useKey(player, stack);
                     start(Phase.UNSEALING);
                 } else {
@@ -186,9 +192,9 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
                 be.play("sealed_container.rise", 1.0F);
             }
             if (t >= UNSEAL_TICKS) {
-                if (be.lootPending && level instanceof ServerLevel server) {
-                    be.fillLoot(server);
-                }
+                // A reload may remove the table after payment. Keep the paid phase and original
+                // start time until the live registry can resolve it, including across restarts.
+                if (be.lootPending && level instanceof ServerLevel server && !be.fillLoot(server)) return;
                 be.phase = Phase.OPEN;
                 be.sync();
             }
@@ -231,10 +237,19 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
         }
     }
 
-    private void fillLoot(ServerLevel level) {
-        lootPending = false;
-        var table = level.getServer().reloadableRegistries()
-                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, SinguloFabric.id("sealed/tier_" + tier())));
+    @Nullable
+    private LootTable lootTable(ServerLevel level) {
+        var registries = level.getServer().reloadableRegistries();
+        var key = ResourceKey.create(Registries.LOOT_TABLE, SinguloFabric.id("sealed/tier_" + tier()));
+        if (tier() != 4) return registries.getLootTable(key);
+        // getLootTable substitutes LootTable.EMPTY for a missing definition. Check actual
+        // registry membership so a present table that rolls nothing still settles once.
+        return registries.get().registry(Registries.LOOT_TABLE).flatMap(tables -> tables.getOptional(key)).orElse(null);
+    }
+
+    private boolean fillLoot(ServerLevel level) {
+        var table = lootTable(level);
+        if (table == null) return false;
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition))
                 .create(LootContextParamSets.CHEST);
         int slot = 0;
@@ -243,6 +258,8 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
                 items.set(slot++, stack.split(stack.getMaxStackSize()));
             }
         }
+        lootPending = false;
+        return true;
     }
 
     /** 封印中に壊された: 中身は失われる。 */
@@ -302,7 +319,9 @@ public class SealedContainerBlockEntity extends BaseContainerBlockEntity impleme
     }
 
     @Override
+    @Nullable
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+        if (lootPending && tier() == 4) return null;
         return new ChestMenu(MenuType.GENERIC_9x1, containerId, inventory, this, 1);
     }
 
