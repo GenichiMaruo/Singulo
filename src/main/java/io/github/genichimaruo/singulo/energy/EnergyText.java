@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.energy;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
@@ -15,7 +17,16 @@ public final class EnergyText {
     private EnergyText() {}
 
     public static String of(long fe) {
-        return detail.getAsBoolean() ? String.format(Locale.ROOT, "%,d", fe) : shortForm(fe);
+        return detail.getAsBoolean() ? grouped(fe) : shortForm(fe);
+    }
+
+    private static String grouped(long value) {
+        String digits = Long.toString(value);
+        if (value > -1000 && value < 1000) return digits;
+        var text = new StringBuilder(digits.length() + 6).append(digits);
+        int start = value < 0 ? 1 : 0;
+        for (int i = digits.length() - 3; i > start; i -= 3) text.insert(i, ',');
+        return text.toString();
     }
 
     public static String of(double fe) {
@@ -23,8 +34,12 @@ public final class EnergyText {
             return shortForm(fe);
         }
         if (!Double.isFinite(fe) || Math.abs(fe) >= 1e21) return shortForm(fe);
-        if (fe == Math.rint(fe)) return String.format(Locale.ROOT, "%,.0f", fe);
-        return java.math.BigDecimal.valueOf(fe).stripTrailingZeros().toPlainString();
+        if (fe == Math.rint(fe)) {
+            // 負のゼロと、十進表示の末尾が long への変換で変わり得る値は浮動小数点のまま書く。
+            if (fe != 0 && Math.abs(fe) < 0x1p53) return grouped((long) fe);
+            return String.format(Locale.ROOT, "%,.0f", fe);
+        }
+        return BigDecimal.valueOf(fe).stripTrailingZeros().toPlainString();
     }
 
     /** ツールチップに添える「Shift: 正確な値」（暗い文字）。 */
@@ -43,17 +58,15 @@ public final class EnergyText {
         if (!Double.isFinite(fe)) return "—";
         if (a >= 999.5e18 || a > 0 && a < 0.05) return String.format(Locale.ROOT, "%.2e", fe);
         if (a < 1000) {
-            return fe == Math.rint(fe) ? String.valueOf((long) fe) : String.format(Locale.ROOT, "%.1f", fe);
+            return fe == Math.rint(fe) ? String.valueOf((long) fe) : BigDecimal.valueOf(fe).setScale(1, RoundingMode.HALF_UP).toPlainString();
         }
         int unit = -1;
         while (a >= 999.5 && unit < UNITS.length - 1) {
             a /= 1000;
             unit++;
         }
-        String number = String.format(Locale.ROOT, a < 9.995 ? "%.2f" : a < 99.95 ? "%.1f" : "%.0f", a);
-        if (number.contains(".")) {
-            number = number.replaceAll("0+$", "").replaceAll("\\.$", "");
-        }
+        int places = a < 9.995 ? 2 : a < 99.95 ? 1 : 0;
+        String number = BigDecimal.valueOf(a).setScale(places, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
         return (fe < 0 ? "-" : "") + number + UNITS[unit];
     }
 }
