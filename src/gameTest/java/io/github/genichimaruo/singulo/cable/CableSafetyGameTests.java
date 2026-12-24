@@ -75,6 +75,29 @@ public final class CableSafetyGameTests {
     public static void cableSimulationRejectsRecursiveQueries(GameTestHelper h) { cycle(h, true); }
 
     @GameTest(template = "empty")
+    public static void repeatedQuotesStartWithOnlyActualPayments(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        h.setBlock(AT.east(), SinguloBlocks.SMES_MODULE.get().defaultBlockState()
+                .setValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING, Direction.EAST));
+        io.github.genichimaruo.singulo.machine.SmesCellBlockEntity target = h.getBlockEntity(AT.east());
+        var pos = h.absolutePos(AT);
+        var west = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.WEST);
+        var north = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.NORTH);
+        h.assertTrue(west.receiveEnergy(200_000, false) == 200_000, "最初の送電が届かない");
+        for (int i = 0; i < 10; i++) {
+            h.assertTrue(north.receiveEnergy(1_000_000, true) == 800_000
+                    && west.receiveEnergy(500_000, true) == 500_000, "別の見積もりの予約が残った");
+        }
+        h.assertTrue(target.energy().getEnergyStored() == 200_000 && north.receiveEnergy(700_000, false) == 700_000
+                && west.receiveEnergy(500_000, true) == 100_000, "実際の送電だけが容量を使うはず");
+        h.startSequence().thenExecuteAfter(1, () -> {
+            h.assertTrue(north.receiveEnergy(1_000_000, true) == 1_000_000 && west.receiveEnergy(1_000_000, false) == 1_000_000
+                    && target.energy().getEnergyStored() == 1_900_000, "前の tick の使用量が残った");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
     public static void cableTopologySkipsPendingChunks(GameTestHelper h) throws ReflectiveOperationException {
         var level = h.getLevel();
         PendingChunks.check(h, 96_000, p -> {

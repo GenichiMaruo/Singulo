@@ -8,6 +8,8 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.data.ConfigMigration;
 
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -107,15 +109,29 @@ public final class EnergyNetwork {
         int fromA = Integer.MAX_VALUE, fromB = Integer.MAX_VALUE;
     }
 
-    /** Per-tick accounting; simulation copies only this small endpoint/segment state, never cables. */
+    /** 集計表は導線網ごとに実行用と見積もり用を最大1組ずつ。ノード・区間・接続先以外は記録しない。 */
     private static final class State {
-        final Map<Budget, Long> used = new IdentityHashMap<>();
-        final Map<BlockPos, Long> sourceLimits = new HashMap<>(), paid = new HashMap<>();
-        final Map<BlockPos, Long> receiverLimits = new HashMap<>(), received = new HashMap<>();
-        State() {}
-        State(State other) {
-            used.putAll(other.used); sourceLimits.putAll(other.sourceLimits); paid.putAll(other.paid);
-            receiverLimits.putAll(other.receiverLimits); received.putAll(other.received);
+        final Reference2LongOpenHashMap<Budget> used = new Reference2LongOpenHashMap<>(4);
+        final Object2LongOpenHashMap<BlockPos> sourceLimits = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> paid = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> receiverLimits = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> received = new Object2LongOpenHashMap<>(2);
+
+        void clear() {
+            used.clear();
+            sourceLimits.clear();
+            paid.clear();
+            receiverLimits.clear();
+            received.clear();
+        }
+
+        void copyFrom(State other) {
+            clear();
+            if (!other.used.isEmpty()) used.putAll(other.used);
+            if (!other.sourceLimits.isEmpty()) sourceLimits.putAll(other.sourceLimits);
+            if (!other.paid.isEmpty()) paid.putAll(other.paid);
+            if (!other.receiverLimits.isEmpty()) receiverLimits.putAll(other.receiverLimits);
+            if (!other.received.isEmpty()) received.putAll(other.received);
         }
     }
 
@@ -135,7 +151,8 @@ public final class EnergyNetwork {
     private boolean valid = true;
     private boolean routing;
     private long tick = -1, windowStart = -1, nextVisual;
-    private State state = new State();
+    private final State state = new State();
+    @Nullable private State simulation;
     /** Counts are exposed to GameTests to verify that a long run stays a single constraint. */
     private final Set<Segment> segments = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -302,8 +319,7 @@ public final class EnergyNetwork {
         old.a.edges.remove(old); old.b.edges.remove(old);
         old.a.edges.add(first); entry.edges.add(first); entry.edges.add(second); old.b.edges.add(second);
         nodes.put(pos,entry); segments.remove(old); segments.add(first); segments.add(second);
-        long used = state.used.getOrDefault(old.budget,0L);
-        state.used.remove(old.budget);
+        long used = state.used.removeLong(old.budget);
         if (used > 0) {
             state.used.put(first.budget,used); state.used.put(entry.budget,used); state.used.put(second.budget,used);
         }
@@ -316,7 +332,7 @@ public final class EnergyNetwork {
 
     private void roll() {
         long now = level.getGameTime();
-        if (now != tick) { state = new State(); tick = now; }
+        if (now != tick) { state.clear(); tick = now; }
     }
     private IEnergyStorage capability(Endpoint e) {
         if (!LoadedChunks.at(level, e.pos)) return null;
@@ -327,18 +343,25 @@ public final class EnergyNetwork {
                 : source.extractEnergy((int)Math.min(Integer.MAX_VALUE,amount),simulate);
     }
     private long sourceLeft(State s, Endpoint e, IEnergyStorage cap, long offer) {
-        long limit = s.sourceLimits.computeIfAbsent(e.pos,k -> cap != null && cap.canExtract() ? extract(cap,Long.MAX_VALUE,true) : Long.MAX_VALUE);
-        if (offer > limit) { limit = offer; s.sourceLimits.put(e.pos,limit); }
-        long available = Math.max(0,limit - s.paid.getOrDefault(e.pos,0L));
+        long limit = s.sourceLimits.getOrDefault(e.pos, -1L);
+        if (limit < 0) {
+            long initial = cap != null && cap.canExtract() ? extract(cap, Long.MAX_VALUE, true) : Long.MAX_VALUE;
+            limit = Math.max(initial, offer);
+            s.sourceLimits.put(e.pos, limit);
+        } else if (offer > limit) {
+            limit = offer;
+            s.sourceLimits.put(e.pos, limit);
+        }
+        long available = Math.max(0, limit - s.paid.getLong(e.pos));
         return offer == 0 && cap != null && cap.canExtract() ? Math.min(available,extract(cap,Long.MAX_VALUE,true)) : available;
     }
     private long receiverLeft(State s, Endpoint e, IEnergyStorage cap) {
         long limit = LongEnergyStorage.receive(cap,Long.MAX_VALUE,true);
-        limit = Math.max(limit,s.receiverLimits.getOrDefault(e.pos,0L));
+        limit = Math.max(limit,s.receiverLimits.getLong(e.pos));
         s.receiverLimits.put(e.pos,limit);
-        return Math.max(0,limit-s.received.getOrDefault(e.pos,0L));
+        return Math.max(0,limit-s.received.getLong(e.pos));
     }
-    private static long remaining(State s, Budget b) { return b.capacity-s.used.getOrDefault(b,0L); }
+    private static long remaining(State s, Budget b) { return b.capacity-s.used.getLong(b); }
     private static long available(State s, Path path) {
         long available = Long.MAX_VALUE;
         for (Node n : path.nodes) available = Math.min(available,remaining(s,n.budget));
@@ -346,9 +369,10 @@ public final class EnergyNetwork {
         return available;
     }
     private static void account(State s, Path path, Endpoint source, Endpoint target, long paid, long received) {
-        for (Node n : path.nodes) s.used.merge(n.budget,paid,Long::sum);
-        for (Segment edge : path.segments) s.used.merge(edge.budget,paid,Long::sum);
-        s.paid.merge(source.pos,paid,Long::sum); s.received.merge(target.pos,received,Long::sum);
+        for (Node n : path.nodes) s.used.addTo(n.budget, paid);
+        for (Segment edge : path.segments) s.used.addTo(edge.budget, paid);
+        s.paid.addTo(source.pos, paid);
+        s.received.addTo(target.pos, received);
     }
 
     /** Immediate FE compatibility, with receiver-side nearest-source priority independent of push order. */
@@ -368,7 +392,12 @@ public final class EnergyNetwork {
     private long route(Node node, @Nullable BlockPos source, long amount, boolean simulate) {
         BlockPos entry = node.pos;
         roll();
-        State s = simulate ? new State(state) : state;
+        State s = state;
+        if (simulate) {
+            if (simulation == null) simulation = new State();
+            simulation.copyFrom(state);
+            s = simulation;
+        }
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
         if (face == null) face = Direction.DOWN;
         Endpoint caller = new Endpoint(source == null ? entry : source,face,node,null);
@@ -447,7 +476,7 @@ public final class EnergyNetwork {
         long budget = Math.min(offer, available(s, path));
         if (budget <= 0 || path.efficiency <= 0) return 0;
         // A simulated cable offer can reach the same pump by more than one path.
-        long reserved = simulate ? s.received.getOrDefault(target.pos, 0L) - state.received.getOrDefault(target.pos, 0L) : 0;
+        long reserved = simulate ? s.received.getLong(target.pos) - state.received.getLong(target.pos) : 0;
         long available = Math.min(Integer.MAX_VALUE, delivered(budget, path.efficiency));
         int request = (int) Math.min(Integer.MAX_VALUE, reserved + available);
         long received = Math.max(0, pump.receiveEnergy(request, simulate) - reserved);
