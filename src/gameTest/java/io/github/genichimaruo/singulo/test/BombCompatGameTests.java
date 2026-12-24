@@ -103,11 +103,16 @@ public final class BombCompatGameTests {
         var bomb = new BlackHoleBomb(SinguloEntities.BLACK_HOLE_BOMB.get(), level);
         var micro = new MicroBlackHole(SinguloEntities.MICRO_BLACK_HOLE.get(), level);
         var charge = new ChargeBlackHole(level, at, 0);
+        // 先に受け取った一覧も、列挙した時ではなく取得した時の呼び出し元に従う。
+        var external = BombProbe.all(helper);
+        var internal = level.getAllEntities();
         for (Entity e : List.of(bomb, micro, charge)) {
             e.setPos(at);
             level.addFreshEntity(e);
             helper.assertTrue(level.getEntitiesOfClass(e.getClass(), helper.getBounds()).contains(e)
                     && level.getEntity(e.getId()) == e && level.getEntity(e.getUUID()) == e, "Singuloから見えない " + e);
+            helper.assertTrue(com.google.common.collect.Iterables.contains(internal, e), "取得済みの内部一覧にいない " + e);
+            helper.assertFalse(com.google.common.collect.Iterables.contains(external, e), "取得済みの外部一覧に現れた " + e);
             BombProbe.check(helper, helper.getBounds(), e, false);
             e.kill();
             e.discard();
