@@ -320,6 +320,7 @@ for name in ("precision_assembler/entanglement_synthesizer", "archive_terminal/d
              "entanglement_synthesizer/entangled_element"):
     copy(data / "recipe" / f"{name}.json")
 copy(data / "loot_table/blocks/entanglement_synthesizer.json")
+copy(data / "recipe/precision_assembler/quantum_key.json")
 for name in ("phase_sync_plate", "ender_pearl_from_entanglement"):
     copy(data / "recipe/entanglement_synthesizer" / f"{name}.json")
 model_ref("singulo:item/phase_sync_plate")

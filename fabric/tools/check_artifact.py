@@ -105,13 +105,13 @@ with zipfile.ZipFile(path) as jar:
         "time_crystal_incubator/time_crystal_catalyst", "precision_assembler/frost_module",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
         "precision_assembler/laser_cooler",
-        "precision_assembler/quantum_key", "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
+        "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")
     require(RUIN_RECIPES <= recipes, f"Missing ruin recipes: {sorted(RUIN_RECIPES - recipes)}")
     require(not any(name.rsplit("/", 1)[-1] in {"ruin_relay.json", "bulkhead.json",
                                                        "artificial_sky_panel.json", "sky_panel_cable.json"}
                     for name in recipes), "Facility blocks or isolated sky panels gained premature recipes")
-    expected_base_recipes = 150 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
+    expected_base_recipes = 151 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -272,6 +272,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or altered normal-profile laser cooling resource: {asset}")
     for asset in ("recipe/precision_assembler/entanglement_synthesizer.json",
                   "recipe/archive_terminal/data_card_quantum_fragment.json",
+                  "recipe/precision_assembler/quantum_key.json",
                   "recipe/entanglement_synthesizer/entangled_element.json",
                   "recipe/entanglement_synthesizer/phase_sync_plate.json",
                   "recipe/entanglement_synthesizer/ender_pearl_from_entanglement.json",

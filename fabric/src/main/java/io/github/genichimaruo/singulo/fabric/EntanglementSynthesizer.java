@@ -40,15 +40,12 @@ final class EntanglementSynthesizer {
         fragment = material("quantum_data_fragment", 2);
         material("data_card_quantum_fragment", 3);
         material("entangled_element", 3);
+        items.add(material("quantum_key", 3));
         items.add(material("phase_sync_plate", 4));
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), TYPE);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), TYPE);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side), TYPE);
         return block;
-    }
-
-    static void registerIsolatedQuantumKey() {
-        material("quantum_key", 3);
     }
 
     private static Item material(String id, int stage) {

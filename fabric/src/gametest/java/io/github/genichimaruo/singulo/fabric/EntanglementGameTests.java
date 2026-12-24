@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.UsesData;
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -20,10 +19,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 
-public final class EntanglementGameTests implements FabricGameTest, ModInitializer {
+public final class EntanglementGameTests implements FabricGameTest {
     private static final long MB = FluidConstants.BUCKET / 1000;
-
-    @Override public void onInitialize() { EntanglementSynthesizer.registerIsolatedQuantumKey(); }
 
     private static ItemStack item(String id, int count) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count); }
 

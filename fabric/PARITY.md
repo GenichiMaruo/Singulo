@@ -1909,11 +1909,12 @@ The original Archive Terminal encoding, Entanglement Synthesizer pair,
 and Laser Cooler optical-substrate recipes are also staged normally.
 The menu leaves the original reserved inventory cell untouched while using
 the displayed slot order for shift-clicks. Original recipe and mining-drop
-bytes are required by the JAR audit.
+bytes are required by the JAR audit. The original Phase Sync Plate and Ender
+Pearl conversion recipes are also staged; their required GameTest checks
+item counts, paid ticks and the absence of nitrogen consumption.
 
-The research-building fragment source, Quantum Key and sealed tier-two
-container are still gated. The machine is Survival-craftable, but the
-entangled-element and optical-material routes still require a supplied
-authentic quantum fragment pending natural acquisition. Graphical layout,
-an installed-client run and this change's hosted GameTest results are
-unverified.
+The original Precision Assembler Quantum Key recipe is staged normally. It
+uses two entangled elements, two cold atoms, one encoded card and 200 ticks
+at 2,000 FE/t. Research-building fragment acquisition and the sealed tier-two
+container remain gated; the key still needs supplied authentic ingredients
+until a complete fresh Survival route exists.
