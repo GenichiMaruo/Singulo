@@ -71,6 +71,14 @@ public final class SingularitySealGameTests implements FabricGameTest, ModInitia
         var registries = level.getServer().reloadableRegistries();
         h.assertTrue(registries.get().registryOrThrow(Registries.LOOT_TABLE).getOptional(key).isEmpty()
                 && registries.getLootTable(key) == LootTable.EMPTY, "Expected missing tier four and vanilla empty fallback");
+        // A real item lookup is independent of table availability. Never silently fall back to AIR.
+        for (String name : new String[]{"sealed_record", "jet_condensate", "hawking_condensate", "exotic_matter",
+                "crystal_memory", "dimensional_pocket", "ruin_lamp_crimson", "singularity_key"}) {
+            var item = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(name)).orElseThrow();
+            var stack = new ItemStack(item);
+            h.assertTrue(!stack.isEmpty(), "Unresolved tier-four dependency " + name);
+            SinguloFabric.LOGGER.info("Tier-four dependency {}: {} rarity {}", name, item.getClass().getSimpleName(), stack.getRarity());
+        }
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX(), pos.getY(), pos.getZ() + 1.5);
         var held = new ItemStack(SealedContainerBlockEntity.keyItem(4), 2);

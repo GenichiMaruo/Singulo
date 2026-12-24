@@ -1,4 +1,6 @@
 {
+  "container.singulo.dimensional_pocket": "次元ポケット",
+  "desc.singulo.dimensional_pocket": "右クリックで、どこからでも開ける自分だけの収納（27枠）。中身は死んでも消えない。",
   "desc.singulo.jet_condensate": "相対論的ジェットの粒子を集めた凝縮体。",
   "desc.singulo.sealed_record": "右クリックで読むと、旧文明の封印された記録がハンドブックに加わる。",
   "gui.singulo.guardian.defeated.ergosphere_leviathan": "エルゴ球の大蛇は渦の底へ沈んでいった。保管庫の力場が消えた",
@@ -6,8 +8,12 @@
   "gui.singulo.leviathan.molt": "大蛇が身を震わせた。炉殻の鱗が弾け飛び、光の骨格があらわになる",
   "gui.singulo.leviathan.submerge": "大蛇が炉心の渦へ潜っていく。渦は広がり、光を呑み込んでいく……",
   "howto.singulo.jet_condensate": "作り方: Pリアクター（発電モード）（段階5）",
+  "item.singulo.dimensional_pocket": "次元ポケット",
   "item.singulo.jet_condensate": "ジェット凝縮体",
   "item.singulo.sealed_record": "封印記録",
   "message.singulo.hidden_records_complete": "封印された記録をすべて読み終えた",
+  "subtitles.singulo.dimensional_pocket.close": "次元ポケットが閉じる",
+  "subtitles.singulo.dimensional_pocket.open": "次元ポケットが開く",
+  "summary.singulo.dimensional_pocket": "どこからでも開ける自分だけの収納。",
   "uses.singulo.jet_condensate": "使い道: 人工星核、覚醒の渦核、創世炉の柱、コラプサー・ビレット、出力増幅器（Mk3）"
 }

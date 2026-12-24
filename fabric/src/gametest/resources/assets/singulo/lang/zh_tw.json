@@ -1,4 +1,6 @@
 {
+  "container.singulo.dimensional_pocket": "次元口袋",
+  "desc.singulo.dimensional_pocket": "右鍵即可隨時隨地打開專屬的 27 格收納空間。死亡後內容也不會消失。",
   "desc.singulo.jet_condensate": "匯聚相對論性噴流粒子的凝聚體。",
   "desc.singulo.sealed_record": "右鍵閱讀，即可將一份被封印的古代記錄加入手冊。",
   "gui.singulo.guardian.defeated.ergosphere_leviathan": "能層巨蛇沉入了漩渦之底。保管庫的力場消失了",
@@ -6,8 +8,12 @@
   "gui.singulo.leviathan.molt": "巨蛇渾身顫抖。反應爐外殼的鱗片四散彈飛，露出了光之骨骼",
   "gui.singulo.leviathan.submerge": "巨蛇潛入了爐心的漩渦。漩渦擴張，光被吸了進去……",
   "howto.singulo.jet_condensate": "製作：彭羅斯反應爐（發電模式）（階段5）",
+  "item.singulo.dimensional_pocket": "次元口袋",
   "item.singulo.jet_condensate": "噴流凝聚體",
   "item.singulo.sealed_record": "封印記錄",
   "message.singulo.hidden_records_complete": "你已讀完所有封印記錄",
+  "subtitles.singulo.dimensional_pocket.close": "次元口袋關閉",
+  "subtitles.singulo.dimensional_pocket.open": "次元口袋打開",
+  "summary.singulo.dimensional_pocket": "隨時隨地都能打開的個人儲物空間。",
   "uses.singulo.jet_condensate": "用於：人造星核、覺醒渦核、創世爐支柱、塌縮星坯料、輸出增幅器（Mk3）"
 }

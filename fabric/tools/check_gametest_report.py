@@ -151,6 +151,7 @@ expected = {
     "archivedecodesmemoryandlearnsrecord",
     "sealedrecordresumesownerhistoryandstack",
     "sealedrecordfillsfirstgapwithoutchargingcreative",
+    "pocketitemsharesonemenuinventoryacrossrestart",
     "pocketkeepssparseownerslotsacrossrestart",
     "pocketfollowsowneracrossdeathanddimensions",
     "observationcacherefillswithoriginalloot",

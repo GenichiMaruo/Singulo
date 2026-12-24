@@ -6,11 +6,12 @@ import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Server storage from v0.30.1 DimensionalPocketItem.Pocket. No item or menu registration. */
+/** Server storage from v0.30.1 DimensionalPocketItem.Pocket. */
 final class DimensionalPocket extends SimpleContainer {
     static final int SIZE = 27;
     private static final AttachmentType<List<ItemStack>> CONTENTS = AttachmentRegistry.create(
@@ -59,5 +60,6 @@ final class DimensionalPocket extends SimpleContainer {
         super.stopOpen(player);
         setChanged();
         closed = true;
+        player.level().playSound(null, player.blockPosition(), DimensionalPocketItem.CLOSE, SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 }

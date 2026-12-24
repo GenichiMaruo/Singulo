@@ -16,16 +16,23 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 
 public final class DimensionalPocketGameTests implements ModInitializer, FabricGameTest {
     private static final String PHASE = System.getProperty("singulo.fabric.persistencePhase", "standard");
 
-    @Override public void onInitialize() { DimensionalPocket.register(); }
+    @Override public void onInitialize() {
+        DimensionalPocket.register();
+        DimensionalPocketItem.register();
+    }
 
     private static void session(GameTestHelper h, UUID id, Consumer<ServerPlayer> action) {
         var level = h.getLevel();
@@ -69,10 +76,56 @@ public final class DimensionalPocketGameTests implements ModInitializer, FabricG
         }
     }
 
+    private static ChestMenu openPocket(GameTestHelper h, ServerPlayer player, InteractionHand hand) {
+        var held = player.getItemInHand(hand);
+        var before = held.copy();
+        h.assertTrue(held.getItem() instanceof DimensionalPocketItem item && item.stage() == 5
+                && held.getMaxStackSize() == 1 && held.getRarity() == Rarity.EPIC, "Incorrect pocket item");
+        var result = player.gameMode.useItem(player, player.serverLevel(), held, hand);
+        h.assertTrue(result == InteractionResult.CONSUME && ItemStack.matches(before, player.getItemInHand(hand))
+                && player.containerMenu instanceof ChestMenu menu && menu.getRowCount() == 3
+                && menu.getContainer() instanceof DimensionalPocket && menu.stillValid(player),
+                "Use must open the original three rows without consuming the pocket");
+        return (ChestMenu) player.containerMenu;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pocketItemSharesOneMenuInventoryAcrossRestart(GameTestHelper h) {
+        var item = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id("dimensional_pocket")).orElseThrow();
+        UUID id = PHASE.equals("standard") ? UUID.randomUUID() : UUID.fromString("cd0b3fa2-012c-4574-9b6a-4853bc01f449");
+        if (!PHASE.equals("reopen")) {
+            session(h, id, p -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                p.getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, 11));
+                var menu = openPocket(h, p, InteractionHand.MAIN_HAND);
+                h.assertTrue(menu.getContainer().isEmpty() && menu.quickMoveStack(p, 27).getCount() == 11
+                        && p.getInventory().countItem(Items.COPPER_INGOT) == 0, "Deposit must transfer the stack");
+                p.closeContainer();
+                h.assertTrue(!menu.stillValid(p) && new DimensionalPocket(p).countItem(Items.COPPER_INGOT) == 11,
+                        "Closing must retain exactly one stack on the owner");
+            });
+        }
+        if (!PHASE.equals("seed")) {
+            session(h, id, p -> {
+                h.assertTrue(p.getMainHandItem().is(item) && p.getInventory().countItem(Items.COPPER_INGOT) == 0,
+                        "Pocket or inventory did not persist");
+                p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
+                var menu = openPocket(h, p, InteractionHand.OFF_HAND);
+                h.assertTrue(menu.getContainer().countItem(Items.COPPER_INGOT) == 11
+                        && menu.quickMoveStack(p, 0).getCount() == 11 && menu.getContainer().isEmpty(),
+                        "A second pocket must access the original inventory");
+                p.closeContainer();
+                var again = openPocket(h, p, InteractionHand.MAIN_HAND);
+                h.assertTrue(again.getContainer().isEmpty() && p.getInventory().countItem(Items.COPPER_INGOT) == 11,
+                        "Reopening duplicated a withdrawn stack");
+                p.closeContainer();
+            });
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void pocketKeepsSparseOwnerSlotsAcrossRestart(GameTestHelper h) {
-        h.assertTrue(!BuiltInRegistries.ITEM.containsKey(SinguloFabric.id("dimensional_pocket")),
-                "Storage alone must not register a pocket item");
         UUID id = PHASE.equals("standard") ? UUID.randomUUID() : UUID.fromString("ce8a90af-bb0a-4327-8702-cc4a9cb03479");
         if (!PHASE.equals("reopen")) {
             session(h, id, p -> {

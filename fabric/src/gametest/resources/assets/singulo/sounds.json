@@ -1,0 +1,20 @@
+{
+  "dimensional_pocket.open": {
+    "subtitle": "subtitles.singulo.dimensional_pocket.open",
+    "sounds": [
+      {
+        "name": "minecraft:block/enderchest/open",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "dimensional_pocket.close": {
+    "subtitle": "subtitles.singulo.dimensional_pocket.close",
+    "sounds": [
+      {
+        "name": "minecraft:block/enderchest/close",
+        "attenuation_distance": 8
+      }
+    ]
+  }
+}
