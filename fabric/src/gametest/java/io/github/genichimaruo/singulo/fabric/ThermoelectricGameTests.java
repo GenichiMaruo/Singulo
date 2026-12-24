@@ -125,7 +125,7 @@ public final class ThermoelectricGameTests implements FabricGameTest {
             requireStack(helper, powder, "limestone_powder", 1);
             var ceramic = craft(helper, "unfired_ceramic_from_flint", 3, 2,
                     new ItemStack(Items.CLAY_BALL), new ItemStack(Items.CLAY_BALL),
-                    new ItemStack(Items.FLINT), new ItemStack(Items.FLINT), powder,
+                    new ItemStack(Items.FLINT), ItemStack.EMPTY, powder,
                     new ItemStack(Items.RED_SAND));
             requireStack(helper, ceramic, "unfired_ceramic", 2);
         }

@@ -264,7 +264,7 @@ for group, name in (
     ("blasting", "steel_ingot"), ("blasting", "meteoric_iron_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"), ("crafting", "superconducting_cable"),
     ("crafting", "superconducting_cable_from_copper_wire"),
-    ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
+    ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "steel_plate_by_hand"),
     ("crafting", "fluid_pipe"), ("crafting", "vacuum_jacketed_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
     ("crafting", "archive_terminal"), ("archive_terminal", "restore_degraded_control_unit"),
     ("crafting", "blank_data_card"), ("archive_terminal", "data_card_observation_log"),

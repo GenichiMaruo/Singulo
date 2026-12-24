@@ -17,7 +17,7 @@
       "item": "singulo:basic_circuit"
     },
     "S": {
-      "item": "minecraft:sculk_sensor"
+      "item": "minecraft:observer"
     }
   },
   "result": {

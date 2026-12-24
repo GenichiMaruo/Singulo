@@ -430,6 +430,9 @@ with zipfile.ZipFile(path) as jar:
         require(slab_ids | {"singulo:black_reinforced_panel", "singulo:mixed_panel_slab"} <= values,
                 f"Wrong opaque panel harvest tier: {tag}")
     fabric_resources = Path(__file__).resolve().parents[1] / "src/main/resources"
+    # The RC1 flint recipe is bundled alongside the Fabric camera recipes.
+    flint_recipe = "data/singulo/recipe/crafting/unfired_ceramic_from_flint.json"
+    require(flint_recipe in recipes, "Missing flint ceramic recipe")
     panel_recipe = "data/singulo/recipe/crafting/soundproof_panel.json"
     require(panel_recipe in recipes, "Missing soundproof panel recipe")
     video_devices = ("camera_repeater", "video_cable", "camera_controller", "camera_monitor")
@@ -437,7 +440,7 @@ with zipfile.ZipFile(path) as jar:
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
     for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
-        original = upstream / name
+        original = (fabric_resources if name == flint_recipe else upstream) / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     for device in ("security_camera", "panoramic_camera", "motion_camera"):
         for template in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/block/{}.json",
