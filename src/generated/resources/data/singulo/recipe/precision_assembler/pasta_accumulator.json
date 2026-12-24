@@ -1,0 +1,50 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 240,
+  "energy": 100000,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:pasta_laminate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:nuclear_pasta"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "singulo:degenerate_matter_shell"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:horizon_bus"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 2
+    }
+  ],
+  "shape": [
+    "     ",
+    " BDB ",
+    " EAE ",
+    " BCB ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:pasta_accumulator",
+    "count": 1
+  }
+}

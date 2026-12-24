@@ -53,7 +53,7 @@ public class FoundryOverseerRenderer extends EntityRenderer<FoundryOverseer> {
         float lift = 5 * descend - 1.6F * death + 0.08F * Mth.sin(t * 0.08F);
         boolean awakened = e.awakened();
         int accent = awakened ? AWAKENED : ORANGE;
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         Vec3 origin = e.getPosition(partialTick);
 
         // ---- 不透明な部分（ケーブル・コア・檻・爪・プレス）
@@ -102,7 +102,8 @@ public class FoundryOverseerRenderer extends EntityRenderer<FoundryOverseer> {
             FxDraw.billboard(pose, glow, camera, 3.8F + 0.4F * lines, accent, a);
             FxDraw.gyroRings(pose, glow, 1.55F, 0.05F, t * 1.5F, accent, Math.min(255, a * 2));
         }
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot)));
+        Quaternionf body = Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot));
+        pose.mulPose(body);
         // 単眼: 出現の最後に開き、倒されるとちらついて消える
         float open = Mth.clamp((emerge - 0.8F) / 0.2F, 0, 1);
         if (death > 0) {
@@ -113,8 +114,9 @@ public class FoundryOverseerRenderer extends EntityRenderer<FoundryOverseer> {
             FxDraw.box(pose, glow, -0.22F, -0.22F * open, 0.86F, 0.22F, 0.22F * open, 0.92F, FxDraw.FULL_BRIGHT, eye, 255);
             pose.pushPose();
             pose.translate(0, 0, 0.95F);
-            FxDraw.billboard(pose, glow, camera, 1.1F * open, eye, (int) (200 * open));
-            FxDraw.billboard(pose, glow, camera, 0.4F * open, 0xFFFFFF, (int) (180 * open));
+            Quaternionf bodyCamera = FxDraw.cameraWithin(body, camera);
+            FxDraw.billboard(pose, glow, bodyCamera, 1.1F * open, eye, (int) (200 * open));
+            FxDraw.billboard(pose, glow, bodyCamera, 0.4F * open, 0xFFFFFF, (int) (180 * open));
             pose.popPose();
         }
         // 檻の灯（動いているラインの数だけ）

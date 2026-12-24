@@ -133,7 +133,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      */
     public static final int GRID = 9, RESULT = 9, CARD = 10, STOCK = 11, EXTRA = 12, EXTRAS = 2, LOC_A = 14, LOC_B = 15, PITEM = 16,
             FUEL = 17, ENCODER_SLOTS = 18;
-    public static final int MODE_CRAFTING = 0, MODE_PROCESSING = 1, MODE_PROCEDURE = 2, MODES = 3;
+    public static final int MODE_CRAFTING = 0, MODE_PROCESSING = 1, MODE_PROCEDURE = 2, MODE_ASSEMBLY = 3, MODES = 4;
+    /** 切り替えボタンで回る順。番号はワールドに保存してあるので、足したモードは後ろの番号にして、順だけをここで決める。 */
+    private static final List<Integer> MODE_ORDER = List.of(MODE_CRAFTING, MODE_ASSEMBLY, MODE_PROCESSING, MODE_PROCEDURE);
     /** 記録のモードと、手順モードで次に足す手順の種類。 */
     private int mode;
     private int stepKind;
@@ -172,6 +174,16 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return 5;
         }
     };
+    /** 精密組立台モードの見本（実際の盤と同じ21マスと、触媒。物は減らない）。 */
+    private final net.minecraft.world.SimpleContainer board = new net.minecraft.world.SimpleContainer(AssemblyCards.SIZE) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            WorkConsoleBlockEntity.this.setChanged();
+        }
+    };
+    /** 盤のない版の保存を読んだ: 加工モードに精密組立台のレシピが置いてあれば、画面を開くときに盤へ移す。 */
+    private boolean movesToBoard;
     private final List<RecipeData.Tool> encoderTools = new ArrayList<>();
     private boolean encoderGuaranteedExtras;
     private final net.minecraft.world.SimpleContainer encoder = new net.minecraft.world.SimpleContainer(ENCODER_SLOTS) {
@@ -517,7 +529,29 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         for (RecipeRackBlockEntity rack : linked(RecipeRackBlockEntity.class)) {
             rack.entries(level, out);
         }
+        out.replaceAll(this::atAssembler);
         return out;
+    }
+
+    /**
+     * 作業台の行に残っている精密組立台のカード（{@link AssemblyCards#refresh} が直したもの）は、つないだ棚に記録してある精密組立台で作る。
+     * 精密組立台を記録していなければそのまま返し、注文のときに理由を出す。
+     */
+    private RecipeRackBlockEntity.Entry atAssembler(RecipeRackBlockEntity.Entry e) {
+        if (!needsAssembler(e.recipe(), e.block())) return e;
+        for (RecipeRackBlockEntity rack : linked(RecipeRackBlockEntity.class)) {
+            BlockPos at = rack.assembler(level);
+            if (at != null) {
+                return new RecipeRackBlockEntity.Entry(e.recipe(), at,
+                        io.github.genichimaruo.singulo.registry.SinguloBlocks.MACHINES.get(
+                                io.github.genichimaruo.singulo.machine.MachineType.PRECISION_ASSEMBLER).get());
+            }
+        }
+        return e;
+    }
+
+    private boolean needsAssembler(RecipeData recipe, @Nullable Block block) {
+        return block != null && recipe.processing() && isWorkbench(block) && AndroidAssembly.find(level, recipe) != null;
     }
 
     /** その場所でそのレシピを作っている: レシピが並んでいる棚の顔が目を開ける（場所と完成品で見分ける）。 */
@@ -526,6 +560,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         for (RecipeRackBlockEntity rack : linked(RecipeRackBlockEntity.class)) {
             entries.clear();
             rack.entries(level, entries);
+            entries.replaceAll(this::atAssembler);
             for (RecipeRackBlockEntity.Entry e : entries) {
                 if (e.location().equals(location) && (ItemStack.isSameItemSameComponents(e.recipe().output(), recipe.output())
                         || e.recipe().extras().stream().anyMatch(extra -> ItemStack.isSameItemSameComponents(extra, recipe.output())))) {
@@ -903,6 +938,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
             if (!s.recipe.processing() && !s.recipe.procedure() && !isWorkbench(s.block)) {
                 return Component.translatable("gui.singulo.work_console.error.not_workbench", s.recipe.output().getHoverName());
+            }
+            if (needsAssembler(s.recipe, s.block)) {
+                return Component.translatable("gui.singulo.work_console.error.not_assembler", s.recipe.output().getHoverName());
             }
             if (s.recipe.processing() && !isMachine(s.location, s.recipe)) {
                 return Component.translatable("gui.singulo.work_console.error.not_machine", s.recipe.output().getHoverName());
@@ -3335,8 +3373,50 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         return encoder;
     }
 
-    /** 見本の並びから、作る物を出す（作業台のレシピに合わなければ空）。加工モードでは、作る物は自分で置くので何もしない。 */
+    public net.minecraft.world.SimpleContainer board() {
+        return board;
+    }
+
+    /** 盤の見本が合うレシピの記録（合わなければ null）。 */
+    @Nullable
+    private RecipeData assemblyCard() {
+        List<ItemStack> cells = new ArrayList<>();
+        for (int i = 0; i < board.getContainerSize(); i++) cells.add(board.getItem(i));
+        return level == null ? null : AssemblyCards.read(level, cells);
+    }
+
+    private void setBoard(List<ItemStack> cells) {
+        for (int i = 0; i < board.getContainerSize(); i++) board.setItem(i, i < cells.size() ? cells.get(i).copy() : ItemStack.EMPTY);
+    }
+
+    /** 盤のない版で加工モードに置いたままの精密組立台のレシピを、盤へ移す（1回だけ）。 */
+    private void moveToBoard() {
+        if (!movesToBoard || !(level instanceof ServerLevel)) return;
+        movesToBoard = false;
+        if (mode != MODE_PROCESSING || encoder.getItem(RESULT).isEmpty()) return;
+        List<ItemStack> grid = new ArrayList<>();
+        for (int i = 0; i < GRID; i++) grid.add(encoder.getItem(i).copy());
+        RecipeData old = RecipeData.processing(grid, encoder.getItem(RESULT).copy(), List.of(), ItemStack.EMPTY);
+        AndroidAssembly assembly = AndroidAssembly.find(level, old);
+        if (assembly == null || AssemblyCards.read(level, assembly.board(old)) == null) return;      // 触媒を省いた見本は加工モードのまま
+        for (int i = 0; i < GRID; i++) encoder.setItem(i, ItemStack.EMPTY);
+        encoder.setItem(FUEL, ItemStack.EMPTY);
+        setBoard(assembly.board(old));
+        setMode(MODE_ASSEMBLY);
+    }
+
+    /**
+     * 見本の並びから、作る物を出す（作業台・精密組立台のレシピに合わなければ空）。加工モードでは、作る物は自分で置くので何もしない。
+     */
     public void updateResult() {
+        if (level instanceof ServerLevel && mode == MODE_ASSEMBLY) {
+            RecipeData card = assemblyCard();
+            encoder.setItem(RESULT, card == null ? ItemStack.EMPTY : card.output().copy());
+            for (int i = 0; i < EXTRAS; i++) {
+                encoder.setItem(EXTRA + i, card == null || i >= card.extras().size() ? ItemStack.EMPTY : card.extras().get(i).copy());
+            }
+            return;
+        }
         if (!(level instanceof ServerLevel server) || mode != MODE_CRAFTING) {
             return;
         }
@@ -3354,9 +3434,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         return mode;
     }
 
-    /** 記録のモードを、作業台 → 加工 → 手順 の順に切り替える。 */
+    /** 記録のモードを、作業台 → 精密組立台 → 加工 → 手順 の順に切り替える。 */
     public void cycleMode() {
-        setMode((mode + 1) % MODES);
+        setMode(MODE_ORDER.get((MODE_ORDER.indexOf(mode) + 1) % MODES));
     }
 
     /** 記録のモードを変える。作る物の欄は空にし、作業台モードに戻すときは見本を1個ずつに戻す。 */
@@ -3384,6 +3464,15 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** Use the selected ingredient alternatives and the server recipe's actual counts, components and fluids. */
     public void setMachineProcess(MachineRecipe recipe, List<ItemStack> displayed) {
+        if (recipe.fitsAssemblyBoard()) {
+            List<ItemStack> cells = AssemblyCards.board(recipe, displayed);
+            if (cells == null) return;
+            setBoard(cells);
+            mode = MODE_ASSEMBLY;
+            updateResult();
+            setChanged();
+            return;
+        }
         List<ItemStack> inputs = new ArrayList<>(), outputs = new ArrayList<>();
         if (recipe.mass().isPresent()) {
             var mass = recipe.mass().get();
@@ -3469,7 +3558,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 加工モードの見本・出てくる物の数を変える（1〜64）。 */
     public void adjustGhost(int index, int delta) {
-        if (mode == MODE_CRAFTING || index < 0 || index >= ENCODER_SLOTS || index == CARD || index == STOCK || index == LOC_A
+        if (mode == MODE_CRAFTING || mode == MODE_ASSEMBLY || index < 0 || index >= ENCODER_SLOTS || index == CARD || index == STOCK || index == LOC_A
                 || index == LOC_B) {
             return;
         }
@@ -3510,6 +3599,10 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (mode == MODE_PROCEDURE && (procSteps.isEmpty() || !procedureLocationsValid())) {
             return false;
         }
+        RecipeData assembly = mode == MODE_ASSEMBLY ? assemblyCard() : null;
+        if (mode == MODE_ASSEMBLY && assembly == null) {
+            return false;                       // 置いたあとでレシピが変わった
+        }
         ItemStack card = encoder.getItem(CARD);
         if (card.isEmpty()) {
             ItemStack stock = encoder.getItem(STOCK);
@@ -3535,7 +3628,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         for (int i = 0; i < GRID; i++) {
             grid.add(processing ? encoder.getItem(i).copy() : encoder.getItem(i).copyWithCount(1));
         }
-        if (processing) {
+        if (assembly != null) {
+            assembly.write(card, level.registryAccess());
+        } else if (processing) {
             List<ItemStack> extras = new ArrayList<>();
             for (int i = 0; i < EXTRAS; i++) {
                 if (!encoder.getItem(EXTRA + i).isEmpty()) {
@@ -3562,6 +3657,11 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             encoder.setItem(PITEM, ItemStack.EMPTY);
             encoder.setItem(RESULT, ItemStack.EMPTY);
             setChanged();
+            return;
+        }
+        if (mode == MODE_ASSEMBLY) {
+            setBoard(List.of());
+            updateResult();
             return;
         }
         int keep = mode;
@@ -3886,7 +3986,8 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new WorkConsoleMenu(id, inventory, worldPosition, permit, encoder, outbox, routes, modeData);
+        moveToBoard();
+        return new WorkConsoleMenu(id, inventory, worldPosition, permit, encoder, board, outbox, routes, modeData);
     }
 
     @Override
@@ -3974,6 +4075,13 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             enc.set(i, encoder.getItem(i));
         }
         tag.put("encoder", net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), enc, registries));
+        net.minecraft.core.NonNullList<ItemStack> cells = net.minecraft.core.NonNullList.withSize(board.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < cells.size(); i++) {
+            cells.set(i, board.getItem(i));
+        }
+        if (!movesToBoard) {                    // まだ盤へ移していない古い保存は、盤のない形のまま残す
+            tag.put("assembly_board", net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), cells, registries));
+        }
         tag.putInt("encoder_mode", mode);
         tag.putInt("step_kind", stepKind);
         tag.putInt("step_option", stepOption);
@@ -4072,6 +4180,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         net.minecraft.core.NonNullList<ItemStack> enc = net.minecraft.core.NonNullList.withSize(ENCODER_SLOTS, ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound("encoder"), enc, registries);
         mode = Math.floorMod(tag.getInt("encoder_mode"), MODES);
+        movesToBoard = tag.contains("encoder") && !tag.contains("assembly_board");
+        net.minecraft.core.NonNullList<ItemStack> cells = net.minecraft.core.NonNullList.withSize(board.getContainerSize(), ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound("assembly_board"), cells, registries);
+        for (int i = 0; i < cells.size(); i++) {
+            board.setItem(i, cells.get(i));
+        }
         stepKind = Math.floorMod(tag.getInt("step_kind"), ProcedureStep.KINDS);
         stepOption = tag.contains("step_option") ? tag.getInt("step_option") : ProcedureStep.defaultOption(stepKind);
         faces = tag.contains("faces") ? tag.getInt("faces") : RecipeData.DEFAULT_FACES;

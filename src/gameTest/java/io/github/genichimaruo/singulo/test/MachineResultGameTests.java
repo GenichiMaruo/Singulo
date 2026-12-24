@@ -3,7 +3,7 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.PortableAndroidPrinterItem;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
-import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.SideConfig;
@@ -20,6 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -47,6 +48,67 @@ public final class MachineResultGameTests {
 
     private static void tick(GameTestHelper h, MachineBlockEntity machine) {
         MachineBlockEntity.serverTick(h.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+    }
+
+    @GameTest(template = "empty")
+    public static void kilnUsesEveryFeAndReportsHalfSpeed(GameTestHelper h) {
+        var kiln = place(h, MachineType.KILN, 1);
+        kiln.items().setStackInSlot(0, stack("unfired_ceramic", 1));
+        int out = kiln.type().outputSlot();
+        for (int i = 1; i <= 100; i++) {
+            kiln.energy().setEnergy(20);
+            tick(h, kiln);
+            h.assertTrue(kiln.energy().getEnergyStored() == 0, "The kiln must spend exactly 20 FE per tick");
+            if (i < 100) {
+                h.assertTrue(kiln.items().getStackInSlot(out).isEmpty() && kiln.remainingTicks() == 100 - i,
+                        "Half power must give half speed and an accurate ETA");
+            }
+        }
+        h.assertTrue(ItemStack.matches(kiln.items().getStackInSlot(out), stack("white_ceramic_composite", 1))
+                && kiln.items().getStackInSlot(0).isEmpty(), "Expected one plate after 2000 FE");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void catalyticReactorChargesFractionalLastTick(GameTestHelper h) {
+        var reactor = place(h, MachineType.CATALYTIC_REACTOR, 1);
+        reactor.items().setStackInSlot(0, new ItemStack(Items.SAND, 2));
+        reactor.automationFluids().fill(new FluidStack(Fluids.WATER, 250), FluidAction.EXECUTE);
+        int out = reactor.type().outputSlot();
+        // 定格200 FE/tの60%。速度も60%で、合計は定格と同じ40,000 FE。
+        double duration = 200 / 0.6;
+        for (int i = 1; i <= Math.ceil(duration); i++) {
+            reactor.energy().setEnergy(120);
+            tick(h, reactor);
+            if (i < duration) h.assertTrue(reactor.items().getStackInSlot(out).isEmpty()
+                    && reactor.energy().getEnergyStored() == 0, "Unexpected result or power use at tick " + i);
+        }
+        h.assertTrue(reactor.items().getStackInSlot(out).is(Items.QUARTZ)
+                && reactor.energy().getEnergyStored() == 120 * 334 - 40_000,
+                "The reactor must charge only the used fraction of the last tick");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void electrolyzerKeepsPaidShareAcrossUpgradeAndReload(GameTestHelper h) {
+        var machine = place(h, MachineType.ELECTROLYZER, 1);
+        machine.automationFluids().fill(new FluidStack(Fluids.WATER, 200), FluidAction.EXECUTE);
+        machine.energy().setEnergy(840);
+        for (int i = 0; i < 11; i++) tick(h, machine);
+        // 10.5 of 20 ticks paid. The upgrade doubles the rate and halves the remaining tick count.
+        machine.items().setStackInSlot(machine.type().upgradeSlot(), stack("monopole_upgrade", 1));
+        machine = reload(h, machine, 2);
+        machine.energy().setEnergy(759);
+        for (int i = 0; i < 5; i++) tick(h, machine);
+        var tanks = machine.automationFluids();
+        h.assertTrue(tanks.getFluidInTank(0).getAmount() == 200 && machine.energy().getEnergyStored() == 0,
+                "Changing speed must not complete electrolysis at 1599 FE");
+        machine.energy().setEnergy(160);
+        tick(h, machine);
+        h.assertTrue(tanks.getFluidInTank(0).isEmpty() && tanks.getFluidInTank(1).getAmount() == 200
+                && tanks.getFluidInTank(2).getAmount() == 100 && machine.energy().getEnergyStored() == 159,
+                "Changing speed must preserve the original 1600 FE cost");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -176,52 +238,96 @@ public final class MachineResultGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty")
-    public static void incubatorKeepsPurityAndIngredientsUntilOutputFits(GameTestHelper h) {
+    /** 旧版で低電力のまま育成し、完成まで残り remaining tick で保存した状態を作る。 */
+    private static MachineBlockEntity legacyGrowth(GameTestHelper h, int remaining, ItemStack output) {
         var machine = place(h, MachineType.TIME_CRYSTAL_INCUBATOR, 1);
         machine.items().setStackInSlot(0, stack("time_crystal_seed", 1));
         machine.items().setStackInSlot(1, new ItemStack(Items.ECHO_SHARD, 2));
         machine.items().setStackInSlot(2, stack("entangled_element", 2));
         machine.items().setStackInSlot(3, stack("phase_sync_plate", 1));
         machine.items().setStackInSlot(machine.type().catalystSlot(), stack("bose_condensate_catalyst", 1));
-        ItemStack original = stack("time_crystal_catalyst", 1);
-        int out = machine.type().outputSlot();
-        machine.items().setStackInSlot(out, original.copy());
+        tick(h, machine); // 装填とレシピ選択を実際のコントローラーに任せる。
+        machine.items().setStackInSlot(machine.type().outputSlot(), output.copy());
         int growth = ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.get();
-        for (int i = 0; i < growth / 2; i++) {
-            machine.energy().setEnergy(15_000);
-            tick(h, machine);
-        }
-        machine = reload(h, machine, 2);
-        for (int i = growth / 2; i < growth + 2; i++) {
-            machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
-            tick(h, machine);
-        }
-        int status = machine.syncData().getInt(MachineBlockEntity.D_STATUS);
-        var echo = machine.items().getStackInSlot(1);
-        var entangled = machine.items().getStackInSlot(2);
-        var waiting = machine.items().getStackInSlot(out);
-        h.assertTrue(status == MachineBlockEntity.Status.OUTPUT_FULL.ordinal() && echo.getCount() == 2 && entangled.getCount() == 2
-                && ItemStack.matches(waiting, original), "Blocked growth: status=" + MachineBlockEntity.Status.values()[status]
-                + ", echo=" + echo + ", entangled=" + entangled + ", output=" + waiting + ", progress=" + machine.syncData().getInt(MachineBlockEntity.D_PROGRESS));
-        machine.items().setStackInSlot(machine.type().upgradeSlot(), stack("overclock_chip", 1));
-        int stored = machine.energy().getEnergyStored();
-        tick(h, machine);
-        h.assertTrue(machine.syncData().getInt(MachineBlockEntity.D_MAX_PROGRESS) == growth && machine.energy().getEnergyStored() == stored,
-                "Changing the speed while output was blocked changed the paid duration or consumed more energy");
-        machine = reload(h, machine, 3);
-        machine.automationItems().extractItem(out, 1, false);
-        machine.energy().setEnergy(0);
-        tick(h, machine);
-        var grown = machine.items().getStackInSlot(out);
-        h.assertTrue(grown.is(original.getItem()) && grown.getCount() == 1
-                && Math.abs(UsesHelper.get(grown).max() - UsesHelper.get(original).max() / 2) <= 1,
-                "Completed catalyst lost its low-power history or required more energy after reload");
+        var registry = h.getLevel().registryAccess();
+        var tag = machine.saveWithoutMetadata(registry);
+        tag.putInt("progress", growth - remaining);
+        tag.putInt("underpowered_ticks", growth / 2);
+        if (remaining == 0) tag.putInt("completed_duration", growth);
+        var restored = place(h, machine.type(), 2);
+        restored.loadWithComponents(tag, registry);
+        return restored;
+    }
+
+    private static ItemStack shortLivedCrystal() {
+        ItemStack old = stack("time_crystal_catalyst", 1);
+        old.set(SinguloComponents.USES.get(), new UsesData(0, 1, 0));
+        return old;
+    }
+
+    private static void checkCrystalOutput(GameTestHelper h, MachineBlockEntity machine, int count) {
+        int out = machine.type().outputSlot();
+        var expected = stack("time_crystal_catalyst", count);
+        h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(out), expected), "Expected fresh crystals: " + count);
         h.assertTrue(machine.items().getStackInSlot(1).getCount() == 1 && machine.items().getStackInSlot(2).isEmpty(),
                 "Growth did not consume exactly one recipe");
         tick(h, machine);
-        h.assertTrue(machine.items().getStackInSlot(out).getCount() == 1, "Growth produced twice");
+        h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(out), expected), "Growth produced twice");
         h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void incubatorStacksFreshCrystalsAfterPartialPowerAndReload(GameTestHelper h) {
+        var machine = legacyGrowth(h, 2, stack("time_crystal_catalyst", 1));
+        int growth = ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.get();
+        // 1/8給電なら速度も1/8。最初の3/8を保存し、残る5/8と合わせてちょうど1 tick進む。
+        for (int i = 0; i < 8; i++) {
+            if (i == 3) machine = reload(h, machine, 3);
+            machine.energy().setEnergy(3_750);
+            tick(h, machine);
+            h.assertTrue(machine.energy().getEnergyStored() == 0, "Partial growth did not spend the supplied energy");
+            h.assertValueEqual(machine.syncData().getInt(MachineBlockEntity.D_PROGRESS), growth - 2 + (i + 1) / 8,
+                    "Fractional growth or legacy progress was lost");
+        }
+        machine.energy().setEnergy(30_000);
+        tick(h, machine);
+        checkCrystalOutput(h, machine, 2);
+    }
+
+    @GameTest(template = "empty")
+    public static void incubatorPausesBeforeSpendingPowerOnIncompatibleOutput(GameTestHelper h) {
+        var old = shortLivedCrystal();
+        var machine = legacyGrowth(h, 1, old);
+        int out = machine.type().outputSlot();
+        machine.energy().setEnergy(60_000);
+        tick(h, machine);
+        h.assertTrue(machine.status() == MachineBlockEntity.Status.OUTPUT_FULL && machine.energy().getEnergyStored() == 60_000
+                && machine.items().getStackInSlot(1).getCount() == 2 && machine.items().getStackInSlot(2).getCount() == 2,
+                "An incompatible old crystal must stop growth before any payment");
+        machine = reload(h, machine, 3);
+        h.assertTrue(ItemStack.matches(machine.automationItems().extractItem(out, 1, false), old), "Changed a pre-existing crystal");
+        tick(h, machine);
+        h.assertValueEqual(machine.energy().getEnergyStored(), 30_000, "Resuming the last growth tick charged the wrong amount");
+        checkCrystalOutput(h, machine, 1);
+    }
+
+    @GameTest(template = "empty")
+    public static void incubatorReleasesPaidLegacyCrystalWithoutChargingAgain(GameTestHelper h) {
+        var old = shortLivedCrystal();
+        var machine = legacyGrowth(h, 0, old);
+        int out = machine.type().outputSlot();
+        machine.items().setStackInSlot(machine.type().upgradeSlot(), stack("overclock_chip", 1));
+        machine.energy().setEnergy(30_000);
+        tick(h, machine);
+        h.assertTrue(machine.status() == MachineBlockEntity.Status.OUTPUT_FULL
+                && machine.syncData().getInt(MachineBlockEntity.D_MAX_PROGRESS) == ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.get()
+                && machine.energy().getEnergyStored() == 30_000 && machine.items().getStackInSlot(1).getCount() == 2,
+                "Changing the speed while output was blocked changed the paid duration or consumed resources");
+        machine = reload(h, machine, 3);
+        h.assertTrue(ItemStack.matches(machine.automationItems().extractItem(out, 1, false), old), "Lost the old output");
+        machine.energy().setEnergy(0);
+        tick(h, machine);
+        checkCrystalOutput(h, machine, 1);
     }
 
     @GameTest(template = "empty")

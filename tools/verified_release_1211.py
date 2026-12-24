@@ -19,6 +19,11 @@ def git(source, *args):
     return subprocess.check_output(['git', '-C', str(source), *args], text=True).strip()
 
 
+# Every job of pr-validation.yml. test_actions_safety.py keeps this list and the workflow in step.
+VALIDATION_JOBS = {'build-and-gametest', 'optional-mekanism', 'client-review (screens)', 'client-review (effects)',
+                   'client-review (sodium-lighting)', 'client-review (sodium-effects)'}
+
+
 def inspect(repo, run_id, tag, source):
     props = dict(line.split('=', 1) for line in (source / 'gradle.properties').read_text().splitlines()
                  if '=' in line and not line.startswith('#'))
@@ -32,11 +37,11 @@ def inspect(repo, run_id, tag, source):
             and run['head_repository']['full_name'] == repo):
         raise RuntimeError('Expected successful PR validation in this repository')
     jobs = api(repo, f'actions/runs/{run_id}/jobs?per_page=100')['jobs']
-    required = {'build-and-gametest', 'optional-mekanism', 'sodium-lighting'}
+    required = set(VALIDATION_JOBS)
     if (source / 'native/Cargo.toml').is_file():
         required.update({'native-windows-x86_64', 'native-linux-aarch64', 'native-macos-aarch64'})
     if len(jobs) != len(required) or {j['name'] for j in jobs} != required or any(j['conclusion'] != 'success' for j in jobs):
-        raise RuntimeError('The NeoForge/GUI job, real Mekanism validation, Sodium lighting validation and all native builds for this tag must succeed')
+        raise RuntimeError('The NeoForge/GUI job, real Mekanism validation, every client review and all native builds for this tag must succeed')
     ref = api(repo, f'git/ref/tags/{tag}')['object']
     while ref['type'] == 'tag':
         ref = api(repo, 'git/tags/' + ref['sha'])['object']
@@ -69,7 +74,7 @@ def promote(metadata, artifacts, output, source):
         validate(root, loader, name, source=source)
         gui = (root / 'gui-review/logs/latest.log').read_text()
         pixels = json.loads((root / 'gui-review/inventory-pixels.json').read_text())
-        if 'SINGULO_GUI_COMPLETE 22' not in gui or 'SINGULO_SEARCH_COMPLETE' not in gui or 'SINGULO_HANDBOOK_SEARCH_COMPLETE' not in gui or 'SINGULO_MACHINE_GUI_COMPLETE 250' not in gui or len(list((root / 'gui-review/screenshots').glob('*.png'))) != 272:
+        if 'SINGULO_GUI_COMPLETE 22' not in gui or 'SINGULO_SEARCH_COMPLETE' not in gui or 'SINGULO_HANDBOOK_SEARCH_COMPLETE' not in gui or 'SINGULO_MACHINE_GUI_COMPLETE 250' not in gui or len(list((root / 'gui-review/screenshots').glob('*.png'))) != 273:
             raise RuntimeError('Missing real GUI/search validation for ' + loader)
         if 'SINGULO_JEI_SYNC_COMPLETE' not in gui:
             raise RuntimeError('Missing bidirectional JEI search validation')

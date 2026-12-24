@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.machine;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -29,7 +30,8 @@ import net.neoforged.neoforge.items.wrapper.RangedWrapper;
 
 /**
  * 自動探査機ステーション（ティア4）。発見済みの遺構（段階の N−2 ルールで飛べるもの）へ探査機を送り、回収物を持ち帰る。
- * 1回の出撃は MISSION_TICKS（5分）で1か所。持ち帰る量は手動遠征の probeYieldMultiplier 倍（既定0.5）で、
+ * 定格なら1回の出撃は MISSION_TICKS（5分）で1か所。低給電時は供給率の1.5乗で進む。
+ * 持ち帰る量は手動遠征の probeYieldMultiplier 倍（既定0.5）で、
  * 同じ遺構には中身が再生するまで（7日）行かない。同ティアの触媒を消費する。
  * 遺構の登録は、発見したプレイヤーがこのステーションを開いたときに行う。持ち帰った物はホッパーなどで取り出す。
  */
@@ -110,6 +112,11 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
     @Override
     protected int baseUsage(ItemStack catalyst) {
         return FE_PER_TICK;
+    }
+
+    @Override
+    protected double speedAtSupply(double suppliedFraction) {
+        return PowerCurve.speed(suppliedFraction, 1.5);
     }
 
     @Override
@@ -214,7 +221,8 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
 
     @Override
     protected int displayValue() {
-        return (int) Math.ceil(Math.max(0, (MISSION_TICKS - progress) / 20));
+        double speed = runningSpeed();
+        return speed > 0 && progress > 0 ? (int) Math.ceil((MISSION_TICKS - progress) / (20 * speed)) : 0;
     }
 
     @Override
@@ -267,7 +275,9 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         FixedInventory.load(output, registries, tag.getCompound("output"));
-        progress = Math.clamp(tag.getDouble("progress"), 0, MISSION_TICKS - 1);
+        // 完了直前の1 tickに含まれる小数も、既に支払い済みの進捗。
+        double saved = tag.getDouble("progress");
+        progress = Double.isFinite(saved) ? Math.clamp(saved, 0, Math.nextDown((double) MISSION_TICKS)) : 0;
         pending.clear();
         for (Tag entry : tag.getList("pending", Tag.TAG_COMPOUND))
             ItemStack.parse(registries, entry).filter(stack -> !stack.isEmpty()).ifPresent(pending::add);

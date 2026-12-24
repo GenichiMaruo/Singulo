@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.pipe;
 
 import io.github.genichimaruo.singulo.cable.CableProfile;
+import io.github.genichimaruo.singulo.cable.ConduitShapes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -26,6 +28,7 @@ public enum PipeProfile {
     public final int flange;
     private final VoxelShape[] arms = new VoxelShape[6];
     private final VoxelShape[] cores = new VoxelShape[4];
+    private final ConduitShapes shapes = new ConduitShapes(cores, arms);
 
     PipeProfile(int tube, int flange) {
         this.tube = tube;
@@ -52,6 +55,11 @@ public enum PipeProfile {
             case Y -> Block.box(lo, from, lo, hi, to, hi);
             case Z -> Block.box(lo, lo, from, hi, hi, to);
         };
+    }
+
+    /** 中心と、つながった面の腕を合わせた形（カバーのない状態）。 */
+    public VoxelShape shape(BlockState state) {
+        return shapes.of(state);
     }
 
     public VoxelShape arm(Direction d) {

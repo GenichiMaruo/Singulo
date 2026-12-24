@@ -24,12 +24,25 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
     private final ItemStack[] decodedCards = new ItemStack[SLOTS];
     private final RecipeData[] decodedRecipes = new RecipeData[SLOTS];
 
-    /** 変わっていないカードは1回だけ読む。部品（コンポーネント）も比べるので、カードを書き換えればちゃんと読み直す。 */
+    /**
+     * 変わっていないカードは1回だけ読む。部品（コンポーネント）も比べるので、カードを書き換えればちゃんと読み直す。
+     * 版を上げて作る場所や材料が変わったレシピのカードは、読むときに今のレシピへ書き直す（{@link AssemblyCards#refresh}）。
+     */
     private RecipeData recipe(int slot, HolderLookup.Provider registries) {
         ItemStack card = items.getStackInSlot(slot);
         if (decodedCards[slot] == null || !ItemStack.isSameItemSameComponents(decodedCards[slot], card)) {
+            RecipeData data = RecipeData.read(card, registries);
+            if (data != null && level instanceof net.minecraft.server.level.ServerLevel server) {
+                RecipeData now = AssemblyCards.refresh(server, data);
+                if (now != data) {
+                    data = now;
+                    card = card.copy();
+                    now.write(card, registries);
+                    items.setStackInSlot(slot, card);
+                }
+            }
             decodedCards[slot] = card.copy();
-            decodedRecipes[slot] = RecipeData.read(card, registries);
+            decodedRecipes[slot] = data;
         }
         return decodedRecipes[slot];
     }
@@ -98,11 +111,26 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
         }
     }
 
+    /** 精密組立台を記録した行の場所（上の行から探す。この次元になければ null）。 */
+    @Nullable
+    BlockPos assembler(Level level) {
+        for (int row = 0; row < ROWS; row++) {
+            ItemStack loc = items.getStackInSlot(row * COLS);
+            if (AndroidAssembly.isTable(WorkLocationCardItem.block(loc)) && WorkLocationCardItem.sameDimension(loc, level)) {
+                return WorkLocationCardItem.pos(loc);
+            }
+        }
+        return null;
+    }
+
     @Override
     protected boolean openScreen(ServerPlayer player) {
         if (!mayOperate(player)) {
             player.displayClientMessage(Component.translatable("gui.singulo.work_console.locked"), true);
             return true;
+        }
+        for (int slot = 0; slot < SLOTS; slot++) {
+            if (slot % COLS != 0) recipe(slot, player.registryAccess());      // 指令台につないでいない棚の古いカードも、開いたときに直す
         }
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> new RecipeRackMenu(id, inv, worldPosition, items),
                 Component.translatable(getBlockState().getBlock().getDescriptionId())), buf -> buf.writeBlockPos(worldPosition));

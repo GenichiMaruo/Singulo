@@ -112,6 +112,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public static final int STATE_FLOAT_REST = 94;
     /** 水の底で、ひざを抱えて座って充電する（上に水面がない水の中。天井の下や水中の洞窟）。 */
     public static final int STATE_SEABED_REST = 95;
+    /** 大鎌型の合技「四重皆既」に力を貸している（片手を黒い太陽へかざす。どの型でも使う）。 */
+    public static final int STATE_ASSIST = 96;
+    /** 合技に力を貸すのに使う充電。 */
+    public static final int COST_ASSIST = 250;
     /** 水中（頭まで水に入っている）を動いている間、この tick ごとに充電を1減らす。 */
     static final int WATER_DRAIN_INTERVAL = 2;
     /** 水中で充電するとき、陸を探す範囲（横のブロック数）。 */
@@ -2582,9 +2586,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return mode != MODE_PROGRAM || program == null || program.autoFight();
     }
 
-    /** 手がふさがっているか（作業指令台の作業中か、プログラムを動かしている）。暇なときの充電・修理・暮らしをしない。 */
+    /** 手がふさがっているか（作業指令台の作業中か、合技に呼ばれているか、プログラムを動かしている）。暇なときの充電・修理・暮らしをしない。 */
     boolean busy() {
-        return isWorking() || mode == MODE_PROGRAM && program != null && program.runnable();
+        return isWorking() || assisting != null && assisting.gathersAssist(this) || mode == MODE_PROGRAM && program != null && program.runnable();
     }
 
     /** 仲間に呼ばれた: その相手を迎え撃つ（持ち場から離れていても）。 */
@@ -3419,6 +3423,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             }
         });
         goalSelector.addGoal(1, new PowerGoal());
+        goalSelector.addGoal(1, new AssistGoal());
         workGoal = new AndroidWorkGoal(this);
         goalSelector.addGoal(2, workGoal);
         construction = new AndroidConstructionGoal(this);
@@ -4719,6 +4724,69 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     sparks(level, position().add(0, 0.2, 0), 2, 0.3);
                 }
             }
+        }
+    }
+
+    /** 力を貸している相手（合技を呼びかけた大鎌型）。保存しない: 読み込み直したら、合技はなかったことになる。 */
+    @Nullable
+    private ScytheAndroid assisting;
+
+    /** 合技に力を貸せるか: 戦えるか手の空いた護衛で、充電が足り、作業・昼寝・プログラムの最中でない。 */
+    boolean canAssist() {
+        return isAlive() && guard && active() && !isWorking() && !napping() && mode != MODE_PROGRAM && !isPassenger() && charge() > COST_ASSIST
+                && (assisting == null || !assisting.gathersAssist(this)) && (state() == STATE_IDLE || getTarget() != null && getTarget().isAlive());
+    }
+
+    void assist(ScytheAndroid leader) {
+        assisting = leader;
+    }
+
+    /** 力を貸す構えに入っているか。 */
+    boolean assists(ScytheAndroid leader) {
+        return isAlive() && assisting == leader && state() == STATE_ASSIST;
+    }
+
+    /** 合技に力を貸す。今の技を出し切ってから構え、合技が終わるか取りやめになったら、すぐ元の行動へ戻る。 */
+    private final class AssistGoal extends Goal {
+        AssistGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return assisting != null && active() && state() == STATE_IDLE && assisting.gathersAssist(RuinAndroid.this);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return assisting != null && state() == STATE_ASSIST && assisting.gathersAssist(RuinAndroid.this);
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            setState(STATE_ASSIST);
+        }
+
+        @Override
+        public void stop() {
+            assisting = null;
+            if (state() == STATE_ASSIST) setState(STATE_IDLE);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 at = assisting.assistFocus();
+            getNavigation().stop();
+            getLookControl().setLookAt(at.x, at.y, at.z, 30, 60);
+            float yaw = Mth.approachDegrees(yBodyRot, (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90, 20);
+            setYRot(yaw);
+            yBodyRot = yaw;
         }
     }
 

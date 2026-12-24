@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -30,17 +31,26 @@ public class RayleighPanelRenderer implements BlockEntityRenderer<RayleighPanelB
     static final int LAB_FRAME = 0xD6DCE4, MADE_FRAME = 0x4C525E;
     /** 縁の太さ（ブロック）と、面から少し下げる量（モデルの面と重ねない）。 */
     private static final float FRAME = 1 / 16F, DROP = 0.0015F;
-    /** 1辺の分け方（色を頂点ごとに決めるので、細かく分けるほど滑らか）。 */
+    /** 1辺の分け方（色を頂点ごとに決めるので、細かく分けるほど滑らか）。遠くは1枚の中の色の差が小さいので粗くする。 */
     private static final int GRID = 4;
+    private static final ToIntFunction<RayleighPanelBlockEntity> SHAPE = RayleighPanelRenderer::shape;
     private static final int POINTS = GRID + 1;
-    private static final float[][] AXES = {
-            axis(FRAME, 1 - FRAME), axis(0, 1 - FRAME), axis(FRAME, 1), axis(0, 1)
-    };
+    private static final float[][][] AXES = {axes(GRID), axes(2), axes(1)};
 
-    private static float[] axis(float start, float end) {
-        float[] points = new float[POINTS];
-        for (int i = 0; i < POINTS; i++) points[i] = Mth.lerp(i / (float) GRID, start, end);
+    private static float[][] axes(int grid) {
+        return new float[][]{axis(grid, FRAME, 1 - FRAME), axis(grid, 0, 1 - FRAME), axis(grid, FRAME, 1), axis(grid, 0, 1)};
+    }
+
+    private static float[] axis(int grid, float start, float end) {
+        float[] points = new float[grid + 1];
+        for (int i = 0; i <= grid; i++) points[i] = Mth.lerp(i / (float) grid, start, end);
         return points;
+    }
+
+    /** 分割数は辺に沿う距離だけで決める。隣り合う2枚が共有する辺で、必ず同じ頂点になる。 */
+    private static float[] axis(double distance, boolean start, boolean end) {
+        distance = Math.abs(distance);
+        return AXES[distance < 6 ? 0 : distance < 12 ? 1 : 2][(start ? 1 : 0) + (end ? 2 : 0)];
     }
 
     public RayleighPanelRenderer(BlockEntityRendererProvider.Context context) {}
@@ -78,20 +88,34 @@ public class RayleighPanelRenderer implements BlockEntityRenderer<RayleighPanelB
         }
         boolean lit = be.getBlockState().getValue(RayleighPanelBlock.LIT);
         // 隣にパネルがある辺は縁まで広げる
-        boolean west = panel.connects(level, pos, Direction.WEST), east = panel.connects(level, pos, Direction.EAST);
-        boolean north = panel.connects(level, pos, Direction.NORTH), south = panel.connects(level, pos, Direction.SOUTH);
-        float[] xs = AXES[(west ? 1 : 0) + (east ? 2 : 0)];
-        float[] zs = AXES[(north ? 1 : 0) + (south ? 2 : 0)];
+        int shape = be.shape(SHAPE);
+        boolean west = (shape & 1) != 0, east = (shape & 2) != 0, north = (shape & 4) != 0, south = (shape & 8) != 0;
+        float[] xs = axis(pos.getX() + 0.5 - eye.x, west, east);
+        float[] zs = axis(pos.getZ() + 0.5 - eye.z, north, south);
         VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(FxDraw.WHITE));
         PoseStack.Pose last = pose.last();
         // 点いている間は自分で光る（周りの暗さに関係なく真昼の色）。消えていれば周りの明るさのまま
         int packed = lit ? FxDraw.FULL_BRIGHT : light;
         drawSky(vc, last, pos, eye, xs, zs, lit, packed);
         // 角: 2つの隣はあるのに斜めの隣がない所（L字の内側の角）は、縁の角（1ドット）を描き足す
-        if (west && north) corner(level, panel, last, vc, pos, Direction.WEST, Direction.NORTH, 0, 0);
-        if (east && north) corner(level, panel, last, vc, pos, Direction.EAST, Direction.NORTH, 1 - FRAME, 0);
-        if (west && south) corner(level, panel, last, vc, pos, Direction.WEST, Direction.SOUTH, 0, 1 - FRAME);
-        if (east && south) corner(level, panel, last, vc, pos, Direction.EAST, Direction.SOUTH, 1 - FRAME, 1 - FRAME);
+        if ((shape & 16) != 0) corner(level, panel, last, vc, pos, 0, 0);
+        if ((shape & 32) != 0) corner(level, panel, last, vc, pos, 1 - FRAME, 0);
+        if ((shape & 64) != 0) corner(level, panel, last, vc, pos, 0, 1 - FRAME);
+        if ((shape & 128) != 0) corner(level, panel, last, vc, pos, 1 - FRAME, 1 - FRAME);
+    }
+
+    /** つながる向き（西・東・北・南）と、斜めだけが欠けた角（北西・北東・南西・南東）を1ビットずつ。 */
+    private static int shape(RayleighPanelBlockEntity be) {
+        Level level = be.getLevel();
+        BlockPos pos = be.getBlockPos();
+        var panel = (RayleighPanelBlock) be.getBlockState().getBlock();
+        boolean west = panel.connects(level, pos, Direction.WEST), east = panel.connects(level, pos, Direction.EAST);
+        boolean north = panel.connects(level, pos, Direction.NORTH), south = panel.connects(level, pos, Direction.SOUTH);
+        return (west ? 1 : 0) | (east ? 2 : 0) | (north ? 4 : 0) | (south ? 8 : 0)
+                | (west && north && !panel.connects(level, pos.west(), Direction.NORTH) ? 16 : 0)
+                | (east && north && !panel.connects(level, pos.east(), Direction.NORTH) ? 32 : 0)
+                | (west && south && !panel.connects(level, pos.west(), Direction.SOUTH) ? 64 : 0)
+                | (east && south && !panel.connects(level, pos.east(), Direction.SOUTH) ? 128 : 0);
     }
 
     private static void drawSky(VertexConsumer vc, PoseStack.Pose last, BlockPos pos, Vec3 eye, float[] xs, float[] zs,
@@ -100,13 +124,13 @@ public class RayleighPanelRenderer implements BlockEntityRenderer<RayleighPanelB
         int[] colors = new int[POINTS];
         double dy = pos.getY() - DROP - eye.y;
         double dx = pos.getX() + xs[0] - eye.x;
-        for (int k = 0; k < POINTS; k++) colors[k] = skyColor(dx, dy, pos.getZ() + zs[k] - eye.z, lit);
-        for (int i = 0; i < GRID; i++) {
+        for (int k = 0; k < zs.length; k++) colors[k] = skyColor(dx, dy, pos.getZ() + zs[k] - eye.z, lit);
+        for (int i = 0; i < xs.length - 1; i++) {
             dx = pos.getX() + xs[i + 1] - eye.x;
             int left = colors[0];
             int right = skyColor(dx, dy, pos.getZ() + zs[0] - eye.z, lit);
             colors[0] = right;
-            for (int k = 0; k < GRID; k++) {
+            for (int k = 0; k < zs.length - 1; k++) {
                 int nextLeft = colors[k + 1];
                 int nextRight = skyColor(dx, dy, pos.getZ() + zs[k + 1] - eye.z, lit);
                 vertex(vc, last, xs[i], -DROP, zs[k], left, light, 1);
@@ -122,8 +146,7 @@ public class RayleighPanelRenderer implements BlockEntityRenderer<RayleighPanelB
 
     /** 縁の角の1ドット: 投影面は辺ごとに縁まで広げるので、2辺とも広げると角まで空になる。斜めの隣がなければ、そこに縁を戻す。 */
     private static void corner(Level level, RayleighPanelBlock panel, PoseStack.Pose last, VertexConsumer vc, BlockPos pos,
-                               Direction a, Direction b, float cx, float cz) {
-        if (level.getBlockState(pos.relative(a).relative(b)).is(panel)) return;
+                               float cx, float cz) {
         int rgb = panel.lab() ? LAB_FRAME : MADE_FRAME;
         int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos.below());
         float y = -DROP * 2;

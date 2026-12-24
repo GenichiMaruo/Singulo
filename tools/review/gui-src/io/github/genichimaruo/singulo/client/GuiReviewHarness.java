@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.registry.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -119,16 +120,26 @@ public final class GuiReviewHarness {
             }
             case 7 -> {
                 capture(mc, "console-record-crafting");
+                recordCorner(mc);
                 mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
                 phase++;
             }
             case 8 -> {
+                if (!assemblyShown) {
+                    assemblyShown = true;                 // 作業台の次は精密組立台。もう一度押すと加工
+                    capture(mc, "console-record-assembly");
+                    recordCorner(mc);
+                    mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
+                    return;
+                }
                 capture(mc, "console-record-processing");
+                recordCorner(mc);
                 mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, WorkConsoleMenu.BUTTON_MODE);
                 phase++;
             }
             case 9 -> {
                 capture(mc, "console-record-procedure");
+                recordCorner(mc);
                 var method = WorkConsoleScreen.class.getDeclaredMethod("openPicking", ItemStack.class);
                 method.setAccessible(true);
                 ((Popup) field(mc.screen, "recordPop")).open = false;
@@ -271,9 +282,16 @@ public final class GuiReviewHarness {
                     if (ready >= 300) throw new IllegalStateException("Handbook discovery equipment did not sync");
                     return;
                 }
-                if (!HandbookScreen.lookup(item("android_backpack_upgrade"))) {
-                    throw new IllegalStateException("Handbook item lookup did not open");
+                verifyHandbookGoals();
+                require(mc, AndroidScreen.class);
+                var parent = mc.screen;
+                var menu = mc.player.containerMenu;
+                verifyItemLookup(mc, "thermocouple_module");
+                mc.screen.keyPressed(256, 0, 0);
+                if (mc.screen != parent || mc.player.containerMenu != menu || menu == mc.player.inventoryMenu) {
+                    throw new IllegalStateException("Handbook lookup closed or replaced the underlying container");
                 }
+                verifyItemLookup(mc, "android_backpack_upgrade");
                 phase = 27;
             }
             case 27 -> {
@@ -302,8 +320,8 @@ public final class GuiReviewHarness {
                     throw new IllegalStateException("Handbook did not find the backpack page");
                 }
                 box.setValue("singulo:android_backpack_upgrade");
-                if (((List<?>) field(mc.screen, "results")).isEmpty()) {
-                    throw new IllegalStateException("Handbook did not find the backpack page by item ID");
+                if (((List<?>) field(mc.screen, "results")).size() < 2) {
+                    throw new IllegalStateException("Handbook did not find both the item sheet and the guide by item ID");
                 }
                 box.setValue(item("android_backpack_upgrade").getHoverName().getString());
                 box.setFocused(true);
@@ -313,6 +331,48 @@ public final class GuiReviewHarness {
                     throw new IllegalStateException("Typing in handbook search turned the page");
                 }
                 capture(mc, "handbook-search-en-1280x800");
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
+                mc.pushGuiLayer(new HandbookScreen());
+                phase = 32;
+            }
+            case 32 -> {
+                followHandbookLink(mc, "stage1.flow");
+                phase++;
+            }
+            case 33 -> {
+                followHandbookLink(mc, "stage1.supplies");
+                phase++;
+            }
+            case 34 -> {
+                verifyHandbookText(mc, "stage1.supplies");
+                int x = (int) field(mc.screen, "left") + (int) field(mc.screen, "listWidth") + 18;
+                int y = (int) field(mc.screen, "top") + (int) field(mc.screen, "bookHeight") - 12;
+                mc.screen.mouseScrolled(x, y - 30, 0, -1);
+                mc.screen.mouseClicked(x, y, 0);
+                if ((boolean) field(mc.screen, "details") || (int) field(mc.screen, "scroll") != 0) {
+                    throw new IllegalStateException("Handbook overview did not reopen at the top");
+                }
+                phase++;
+            }
+            case 35 -> {
+                followHandbookLink(mc, "stage1.materials");
+                verifyHandbookText(mc, "stage1.materials");
+                for (String topic : List.of("stage1.parts", "stage1.devices", "stage1.expedition", "stage1.power")) {
+                    mc.screen.keyPressed(262, 0, 0);
+                    verifyHandbookText(mc, topic);
+                }
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
+                mc.pushGuiLayer(new HandbookScreen());
+                phase++;
+            }
+            case 36 -> {
+                verifyHandbookText(mc, "stage1.power");
+                mc.screen.keyPressed(256, 0, 0);
+                require(mc, AndroidScreen.class);
+                mc.player.closeContainer();
+                Singulo.LOGGER.info("SINGULO_HANDBOOK_TUTORIAL_COMPLETE");
                 Singulo.LOGGER.info("SINGULO_HANDBOOK_SEARCH_COMPLETE");
                 Singulo.LOGGER.info("SINGULO_GUI_COMPLETE 22");
                 // The machine screenshot runner reuses this player and verifies empty slots too.
@@ -337,6 +397,64 @@ public final class GuiReviewHarness {
                 else mc.stop();
             }
             default -> {}
+        }
+    }
+
+    private static void followHandbookLink(Minecraft mc, String topic) throws Exception {
+        require(mc, HandbookScreen.class);
+        Object target = ((java.util.Map<?, ?>) field(mc.screen, "targets")).get(topic);
+        for (Object area : (List<?>) field(mc.screen, "linkAreas")) {
+            if (field(area, "target") == target) {
+                mc.screen.mouseClicked((int) field(area, "x") + 4, (int) field(area, "y") + 4, 0);
+                return;
+            }
+        }
+        throw new IllegalStateException("Missing visible handbook link: " + topic);
+    }
+
+    private static void verifyHandbookText(Minecraft mc, String topic) throws Exception {
+        require(mc, HandbookScreen.class);
+        Object chapter = ((List<?>) field(mc.screen, "chapters")).get((int) field(mc.screen, "chapter"));
+        Object page = ((List<?>) field(chapter, "pages")).get((int) field(mc.screen, "page"));
+        if (!Component.translatable("guide.singulo." + topic + ".title").equals(field(page, "title"))
+                || !(boolean) field(mc.screen, "details") || (boolean) field(mc.screen, "contents")
+                || (int) field(mc.screen, "scroll") != 0 || ((List<?>) field(page, "lines")).isEmpty()) {
+            throw new IllegalStateException("Handbook did not open on the first paragraph: " + topic);
+        }
+    }
+
+    /** Check the item sheet both with and without a matching authored topic. */
+    private static void verifyItemLookup(Minecraft mc, String id) throws Exception {
+        if (!HandbookScreen.lookup(item(id))) throw new IllegalStateException("Handbook lookup failed: " + id);
+        require(mc, HandbookScreen.class);
+        var chapter = ((List<?>) field(mc.screen, "chapters")).get((Integer) field(mc.screen, "chapter"));
+        var page = ((List<?>) field(chapter, "pages")).get((Integer) field(mc.screen, "page"));
+        var lines = (List<?>) field(page, "lines");
+        for (String prefix : List.of("desc", "howto", "uses")) {
+            String key = prefix + ".singulo." + id;
+            String text = Component.translatable(key).getString();
+            boolean found = false;
+            for (Object line : lines) {
+                if (((Component) field(line, "text")).getString().contains(text)) found = true;
+            }
+            if (key.equals(text) || !found) throw new IllegalStateException("Missing lookup text: " + key);
+        }
+    }
+
+    private static void verifyHandbookGoals() {
+        if (!"steel".equals(HandbookScreen.nextGoal(1, Set.of()))
+                || !"ruin_observation".equals(HandbookScreen.nextGoal(1, Set.of(
+                        "steel", "ceramic", "circuit", "thermo", "compressor", "projector", "archive", "compass")))
+                || !"ruin_research".equals(HandbookScreen.nextGoal(2, Set.of(
+                        "ruin_observation", "coil", "assembler", "accelerator", "muon")))
+                || !"bose".equals(HandbookScreen.nextGoal(3, Set.of("ruin_research", "entangled")))
+                || !"ruin_final".equals(HandbookScreen.nextGoal(4, Set.of(
+                        "ruin_culture", "compactor", "crystal", "cavity", "exotic")))
+                || !"ruin_sunken".equals(HandbookScreen.nextGoal(5, Set.of("core", "star_core")))
+                || !"genesis_formed".equals(HandbookScreen.nextGoal(5, Set.of("core", "star_core", "ruin_sunken")))
+                || !"genesis_birth".equals(HandbookScreen.nextGoal(5, Set.of("genesis_formed")))
+                || !"synth_legendary".equals(HandbookScreen.nextGoal(5, Set.of("genesis_birth")))) {
+            throw new IllegalStateException("Handbook next objective is out of order");
         }
     }
 
@@ -528,6 +646,20 @@ public final class GuiReviewHarness {
         Singulo.LOGGER.info("SINGULO_GUI_CAPTURE {}", name);
     }
 
+    private static int[] recordCorner;
+    private static boolean assemblyShown;
+
+    /** レシピ登録の窓は、モードで大きさが変わっても右上（切り替えボタンの場所）が動かない。 */
+    private static void recordCorner(Minecraft mc) throws Exception {
+        var pop = (Popup) field(mc.screen, "recordPop");
+        int[] corner = {pop.x + pop.w, pop.y};
+        if (recordCorner != null && !java.util.Arrays.equals(corner, recordCorner)) {
+            throw new IllegalStateException("Record window moved from " + java.util.Arrays.toString(recordCorner) + " to " + java.util.Arrays.toString(corner));
+        }
+        recordCorner = corner;
+        Singulo.LOGGER.info("SINGULO_GUI_RECORD_WINDOW {}x{}", pop.w, pop.h);
+    }
+
     private static void openAndroid(Minecraft mc) {
         UUID playerId = mc.player.getUUID();
         mc.getSingleplayerServer().execute(() -> {
@@ -611,6 +743,10 @@ public final class GuiReviewHarness {
         var rack = (RecipeRackBlockEntity) level.getBlockEntity(RACK);
         rack.items().setStackInSlot(0, table);
         rack.items().setStackInSlot(1, card);
+        var module = io.github.genichimaruo.singulo.machine.MachineBlockEntity.stationRecipes(level,
+                io.github.genichimaruo.singulo.machine.MachineType.PRECISION_ASSEMBLER).stream().map(r -> r.value())
+                .filter(r -> r.hasAssemblyShape() && r.ingredients().stream().anyMatch(r::assemblyCatalyst)).findFirst().orElseThrow();
+        console.setMachineProcess(module, java.util.List.of());
         console.setGrid(grid);
         console.encoder().setItem(WorkConsoleBlockEntity.STOCK, item("recipe_card").copyWithCount(4));
         prepared = true;

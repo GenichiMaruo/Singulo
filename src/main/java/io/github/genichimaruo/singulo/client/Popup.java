@@ -23,6 +23,8 @@ final class Popup {
     private boolean dragging;
     private double grabX;
     private double grabY;
+    /** 位置を左端でなく右端で覚える（{@link #layoutTopRight}）。 */
+    private boolean fromRight;
 
     Popup(String key) {
         this.key = key;
@@ -43,6 +45,24 @@ final class Popup {
         x = Math.max(2, Math.min(left + off[0], screenW - w - 2));
         y = Math.max(2, Math.min(top + off[1], screenH - h - 2));
         off[0] = x - left;
+        off[1] = y - top;
+    }
+
+    /**
+     * 大きさが変わっても右上を動かさない窓の、大きさと位置を決める（毎フレーム呼ぶ）。伸び縮みするのは左と下だけなので、
+     * 右の列のボタンは大きさを変えても同じ場所にある。いちばん大きいとき（maxWidth × maxHeight）にも画面に収まる範囲にだけ置き、
+     * 伸びたときに画面の端で押し戻されて動くこともないようにする。defaultRight は、初めて開くときの右端（枠の左端から）。
+     */
+    void layoutTopRight(int left, int top, int width, int height, int maxWidth, int maxHeight, int defaultRight, int defaultY,
+                        int screenW, int screenH) {
+        fromRight = true;
+        int[] off = OFFSETS.computeIfAbsent(key, k -> new int[]{defaultRight, defaultY, 0});
+        w = width;
+        h = height;
+        int right = Math.max(maxWidth + 2, Math.min(left + off[0], screenW - 2));
+        x = right - w;
+        y = Math.max(2, Math.min(top + off[1], screenH - maxHeight - 2));
+        off[0] = right - left;
         off[1] = y - top;
     }
 
@@ -107,7 +127,7 @@ final class Popup {
             return false;
         }
         int[] off = OFFSETS.get(key);
-        off[0] = (int) Math.round(mx - grabX) - left;
+        off[0] = (int) Math.round(mx - grabX) - left + (fromRight ? w : 0);
         off[1] = (int) Math.round(my - grabY) - top;
         return true;
     }

@@ -6,6 +6,7 @@
       "pages": [
         "intro.welcome",
         "intro.howto",
+        "intro.units",
         "intro.basics"
       ]
     },
@@ -14,7 +15,11 @@
       "icon": "singulo:thermoelectric_generator",
       "pages": [
         "stage1.flow",
+        "stage1.supplies",
         "stage1.materials",
+        "stage1.parts",
+        "stage1.devices",
+        "stage1.expedition",
         "stage1.power",
         "stage1.thermal_pairs",
         "stage1.machines",
@@ -28,7 +33,9 @@
         "stage2.flow",
         "stage2.tower",
         "stage2.accelerator",
-        "stage2.others"
+        "stage2.others",
+        "stage2.muon",
+        "stage2.fusion"
       ]
     },
     {
@@ -36,7 +43,11 @@
       "icon": "singulo:quantum_computing_module",
       "pages": [
         "stage3.flow",
-        "stage3.quantum"
+        "stage3.quantum",
+        "stage3.parts",
+        "stage3.helium",
+        "stage3.atoms",
+        "stage3.nihonium"
       ]
     },
     {
@@ -46,7 +57,8 @@
         "stage4.flow",
         "stage4.compression",
         "stage4.time",
-        "stage4.power"
+        "stage4.power",
+        "stage4.growth"
       ]
     },
     {
@@ -56,7 +68,8 @@
         "stage5.flow",
         "stage5.reactor",
         "stage5.ignite",
-        "stage5.byproducts"
+        "stage5.byproducts",
+        "stage5.seed"
       ]
     },
     {
@@ -86,7 +99,28 @@
         "power.capacity",
         "power.lift",
         "power.status_display",
-        "power.diagnostics"
+        "power.diagnostics",
+        "power.smes"
+      ]
+    },
+    {
+      "id": "cameras",
+      "icon": "singulo:security_camera",
+      "pages": [
+        "cameras.start",
+        "cameras.aim",
+        "cameras.signal",
+        "cameras.wiring",
+        "cameras.privacy",
+        "cameras.permit",
+        "cameras.watch",
+        "cameras.motion",
+        "cameras.power",
+        "cameras.join",
+        "cameras.light",
+        "cameras.panorama",
+        "cameras.quality",
+        "cameras.sound"
       ]
     },
     {
@@ -98,7 +132,11 @@
         "ruins.records",
         "ruins.antechamber",
         "ruins.drop_pod",
-        "ruins.facility_imprinter"
+        "ruins.facility_imprinter",
+        "ruins.recovery",
+        "ruins.bearings",
+        "ruins.overwrite",
+        "ruins.reconstruct"
       ]
     },
     {
@@ -254,9 +292,23 @@
     "intro.basics": {
       "icon": "singulo:copper_wire"
     },
+    "intro.units": {
+      "icon": "minecraft:water_bucket"
+    },
+    "stage1.supplies": {
+      "icon": "singulo:unfired_ceramic",
+      "links": [
+        "stage1.materials",
+        "stage1.parts",
+        "stage1.devices",
+        "stage1.power",
+        "intro.units"
+      ]
+    },
     "stage1.flow": {
       "icon": "singulo:thermoelectric_generator",
       "links": [
+        "stage1.supplies",
         "stage1.materials",
         "stage1.power",
         "stage1.machines",
@@ -267,6 +319,10 @@
     },
     "stage1.materials": {
       "icon": "singulo:steel_ingot",
+      "links": [
+        "stage1.parts",
+        "stage1.devices"
+      ],
       "rows": [
         {
           "title": "block.minecraft.crafting_table",
@@ -303,16 +359,27 @@
           ]
         }
       ],
-      "action": "guide.singulo.action.stage1.materials"
+      "action": "guide.singulo.action.stage1.materials",
+      "search_items": [
+        "singulo:steel_blend",
+        "singulo:basic_frame",
+        "singulo:basic_circuit",
+        "singulo:white_ceramic_composite"
+      ]
     },
     "stage1.power": {
       "icon": "singulo:thermoelectric_generator",
+      "links": [
+        "stage1.thermal_pairs",
+        "intro.units",
+        "stage1.machines"
+      ],
       "rows": [
         {
           "title": "block.singulo.thermoelectric_generator",
           "inputs": [
             {
-              "item": "minecraft:magma_block",
+              "item": "minecraft:campfire",
               "amount": ""
             },
             {
@@ -320,18 +387,35 @@
               "amount": ""
             },
             {
-              "item": "minecraft:blue_ice",
+              "item": "minecraft:water_bucket",
               "amount": ""
             }
           ],
-          "reading": "≈76 FE/t"
+          "reading": "20 FE/t"
         }
       ],
-      "action": "guide.singulo.action.stage1.power"
+      "action": "guide.singulo.action.stage1.power",
+      "search_items": [
+        "singulo:thermocouple_module"
+      ]
     },
     "stage1.thermal_pairs": {
       "icon": "minecraft:blue_ice",
       "rows": [
+        {
+          "title": "block.minecraft.campfire",
+          "inputs": [
+            {
+              "item": "minecraft:campfire",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:water_bucket",
+              "amount": ""
+            }
+          ],
+          "reading": "20 FE/t"
+        },
         {
           "title": "block.minecraft.magma_block",
           "inputs": [
@@ -440,7 +524,12 @@
           ]
         }
       ],
-      "action": "guide.singulo.action.stage1.machines"
+      "action": "guide.singulo.action.stage1.machines",
+      "search_items": [
+        "singulo:peltier_cooler",
+        "singulo:kiln",
+        "singulo:electrolyzer"
+      ]
     },
     "stage1.steel": {
       "icon": "singulo:kiln",
@@ -513,6 +602,8 @@
       "icon": "singulo:superconducting_coil",
       "stage": 2,
       "links": [
+        "stage2.muon",
+        "stage2.fusion",
         "stage2.others",
         "stage2.accelerator",
         "stage2.tower",
@@ -563,6 +654,10 @@
       "icon": "singulo:quantum_computing_module",
       "stage": 3,
       "links": [
+        "stage3.parts",
+        "stage3.helium",
+        "stage3.atoms",
+        "stage3.nihonium",
         "stage3.quantum",
         "catalysts.slots",
         "ruins.compass"
@@ -599,6 +694,8 @@
       "icon": "singulo:time_crystal_catalyst",
       "stage": 4,
       "links": [
+        "stage4.growth",
+        "power.smes",
         "stage4.time",
         "stage4.power",
         "stage4.compression",
@@ -626,6 +723,7 @@
       "icon": "singulo:singularity_core",
       "stage": 5,
       "links": [
+        "stage5.seed",
         "stage5.reactor",
         "stage5.ignite",
         "stage5.byproducts",
@@ -709,6 +807,12 @@
     },
     "ruins.list": {
       "icon": "singulo:explorer_compass",
+      "links": [
+        "ruins.compass",
+        "ruins.bearings",
+        "ruins.recovery",
+        "ruins.overwrite"
+      ],
       "action": "guide.singulo.action.ruins.list"
     },
     "ruins.compass": {
@@ -1204,6 +1308,351 @@
         "android_printed",
         "android_work",
         "item/android_station"
+      ]
+    },
+    "cameras.start": {
+      "icon": "singulo:security_camera",
+      "links": [
+        "cameras.aim",
+        "cameras.signal",
+        "cameras.privacy",
+        "cameras.power"
+      ],
+      "search_items": [
+        "singulo:camera_monitor",
+        "singulo:camera_controller"
+      ]
+    },
+    "cameras.aim": {
+      "icon": "singulo:camera_controller",
+      "search_items": [
+        "singulo:security_camera",
+        "singulo:motion_camera"
+      ]
+    },
+    "cameras.signal": {
+      "icon": "singulo:camera_monitor",
+      "links": [
+        "cameras.wiring",
+        "cameras.permit",
+        "cameras.watch"
+      ],
+      "search_items": [
+        "singulo:security_camera",
+        "singulo:camera_controller",
+        "singulo:panoramic_camera"
+      ]
+    },
+    "cameras.wiring": {
+      "icon": "singulo:video_cable",
+      "search_items": [
+        "singulo:camera_repeater",
+        "singulo:cover_frame"
+      ]
+    },
+    "cameras.privacy": {
+      "icon": "singulo:shield_permit",
+      "search_items": [
+        "singulo:security_camera",
+        "singulo:camera_controller",
+        "singulo:split_monitor",
+        "singulo:portable_monitor"
+      ]
+    },
+    "cameras.permit": {
+      "icon": "singulo:surveillance_server",
+      "search_items": [
+        "singulo:shield_permit",
+        "singulo:security_camera"
+      ]
+    },
+    "cameras.watch": {
+      "icon": "singulo:split_monitor",
+      "search_items": [
+        "singulo:portable_monitor"
+      ]
+    },
+    "cameras.motion": {
+      "icon": "singulo:motion_camera",
+      "search_items": [
+        "singulo:camera_controller"
+      ]
+    },
+    "cameras.power": {
+      "icon": "singulo:gravity_panel_receiver",
+      "links": [
+        "cameras.join",
+        "cameras.light",
+        "cameras.panorama",
+        "cameras.quality"
+      ],
+      "search_items": [
+        "singulo:artificial_sky_panel",
+        "singulo:sky_panel_cable",
+        "singulo:rayleigh_panel"
+      ]
+    },
+    "cameras.join": {
+      "icon": "singulo:sky_panel_cable",
+      "search_items": [
+        "singulo:artificial_sky_panel",
+        "singulo:gravity_panel_receiver"
+      ]
+    },
+    "cameras.light": {
+      "icon": "singulo:artificial_sky_panel",
+      "search_items": [
+        "singulo:sky_panel_cable",
+        "singulo:rayleigh_panel"
+      ]
+    },
+    "cameras.panorama": {
+      "icon": "singulo:panoramic_camera",
+      "search_items": [
+        "singulo:sky_panel_controller",
+        "singulo:artificial_sky_panel",
+        "singulo:sky_panel_cable"
+      ]
+    },
+    "cameras.quality": {
+      "icon": "singulo:sky_panel_controller",
+      "search_items": [
+        "singulo:panoramic_camera",
+        "singulo:split_monitor",
+        "singulo:camera_monitor"
+      ]
+    },
+    "cameras.sound": {
+      "icon": "singulo:soundproof_panel",
+      "search_items": [
+        "singulo:steel_plate"
+      ]
+    },
+    "ruins.recovery": {
+      "icon": "singulo:archive_terminal",
+      "discoveries": [
+        "archive",
+        "ruin_observation",
+        "item/archive_terminal",
+        "item/observation_log",
+        "item/degraded_control_unit"
+      ],
+      "search_items": [
+        "singulo:degraded_control_unit",
+        "singulo:control_unit",
+        "singulo:observation_log",
+        "singulo:data_card_observation_log",
+        "singulo:blank_data_card"
+      ]
+    },
+    "stage2.muon": {
+      "icon": "singulo:muon_catalyst",
+      "stage": 2,
+      "search_items": [
+        "singulo:muon_bundle",
+        "singulo:accelerator_controller",
+        "singulo:catalytic_reactor",
+        "singulo:data_card_observation_log",
+        "singulo:electrolyzer"
+      ]
+    },
+    "stage2.fusion": {
+      "icon": "singulo:muon_fusion_reactor",
+      "stage": 2,
+      "search_items": [
+        "singulo:muon_catalyst",
+        "singulo:spent_muon_catalyst",
+        "singulo:catalytic_reactor"
+      ]
+    },
+    "power.smes": {
+      "icon": "singulo:smes_cell",
+      "stage": 2,
+      "search_items": [
+        "singulo:smes_module"
+      ]
+    },
+    "stage3.parts": {
+      "icon": "singulo:entangled_element",
+      "stage": 2,
+      "discoveries": [
+        "ruin_research",
+        "quantum",
+        "entangled",
+        "item/quantum_data_fragment",
+        "item/data_card_quantum_fragment",
+        "item/entanglement_synthesizer"
+      ],
+      "search_items": [
+        "singulo:quantum_data_fragment",
+        "singulo:data_card_quantum_fragment",
+        "singulo:entanglement_synthesizer",
+        "singulo:quantum_computing_module",
+        "singulo:coolant_cartridge"
+      ]
+    },
+    "stage3.helium": {
+      "icon": "singulo:helium_cartridge",
+      "stage": 3,
+      "search_items": [
+        "singulo:compressor",
+        "singulo:cooling_tower_controller",
+        "singulo:laser_cooler",
+        "singulo:fluid_pipe",
+        "singulo:empty_coolant_cartridge"
+      ]
+    },
+    "stage3.atoms": {
+      "icon": "singulo:cold_atom_trap",
+      "stage": 3,
+      "search_items": [
+        "singulo:degraded_cold_atom_trap",
+        "singulo:cold_atoms",
+        "singulo:bose_condensate_catalyst",
+        "singulo:laser_cooler",
+        "singulo:stardust"
+      ]
+    },
+    "stage3.nihonium": {
+      "icon": "singulo:nihonium_ingot",
+      "stage": 3,
+      "search_items": [
+        "singulo:zinc_dust",
+        "singulo:zinc_ingot",
+        "singulo:bismuth_ingot",
+        "singulo:nihonium",
+        "singulo:nihonium_plate",
+        "singulo:nihonium_frame",
+        "singulo:accelerator_controller"
+      ]
+    },
+    "stage4.growth": {
+      "icon": "singulo:time_crystal_seed",
+      "stage": 3,
+      "discoveries": [
+        "ruin_culture",
+        "gravity",
+        "crystal",
+        "item/degraded_time_crystal_seed",
+        "item/time_crystal_seed",
+        "item/time_crystal_incubator"
+      ],
+      "search_items": [
+        "singulo:time_crystal_incubator",
+        "singulo:degraded_time_crystal_seed",
+        "singulo:phase_sync_plate",
+        "singulo:time_crystal_catalyst",
+        "singulo:bose_condensate_catalyst"
+      ]
+    },
+    "stage5.seed": {
+      "icon": "singulo:dormant_singularity_seed",
+      "stage": 4,
+      "discoveries": [
+        "ruin_final",
+        "warden",
+        "seed",
+        "reactor",
+        "ignite",
+        "item/dormant_singularity_seed",
+        "item/singularity_seed"
+      ],
+      "search_items": [
+        "singulo:singularity_seed",
+        "singulo:singularity_encapsulator",
+        "singulo:degenerate_matter_shell",
+        "singulo:confinement_ring",
+        "singulo:degenerate_nucleus",
+        "singulo:reactor_core_controller"
+      ]
+    },
+    "ruins.bearings": {
+      "icon": "singulo:meteor_compass",
+      "discoveries": [
+        "compass",
+        "ruin_observation",
+        "item/explorer_compass",
+        "item/meteor_compass"
+      ],
+      "search_items": [
+        "singulo:explorer_compass",
+        "singulo:meteorite_core",
+        "singulo:ruin_cache"
+      ]
+    },
+    "ruins.overwrite": {
+      "icon": "singulo:facility_imprinter_2",
+      "discoveries": [
+        "ruin_research",
+        "item/facility_reconstructor",
+        "item/facility_imprinter_2",
+        "item/facility_imprinter_3",
+        "item/facility_imprinter_4",
+        "item/facility_imprinter_5"
+      ],
+      "links": [
+        "ruins.reconstruct",
+        "ruins.facility_imprinter"
+      ],
+      "search_items": [
+        "singulo:facility_reconstructor",
+        "singulo:facility_imprinter_2",
+        "singulo:facility_imprinter_3",
+        "singulo:facility_imprinter_4",
+        "singulo:facility_imprinter_5"
+      ]
+    },
+    "ruins.reconstruct": {
+      "icon": "singulo:facility_reconstructor",
+      "discoveries": [
+        "ruin_research",
+        "item/facility_reconstructor",
+        "item/precision_actuator"
+      ],
+      "search_items": [
+        "singulo:guardian_core",
+        "singulo:seal_console",
+        "singulo:ruin_cache",
+        "singulo:precision_actuator",
+        "singulo:crystal_memory"
+      ]
+    },
+    "stage1.parts": {
+      "icon": "singulo:basic_circuit",
+      "links": [
+        "stage1.supplies",
+        "stage1.devices",
+        "stage1.expedition"
+      ],
+      "search_items": [
+        "singulo:basic_frame",
+        "singulo:thermocouple_module",
+        "singulo:copper_wire"
+      ]
+    },
+    "stage1.devices": {
+      "icon": "singulo:thermoelectric_generator",
+      "links": [
+        "stage1.parts",
+        "stage1.power",
+        "stage1.machines"
+      ],
+      "search_items": [
+        "singulo:kiln",
+        "singulo:compressor"
+      ]
+    },
+    "stage1.expedition": {
+      "icon": "singulo:explorer_compass",
+      "links": [
+        "ruins.list",
+        "ruins.compass",
+        "ruins.recovery",
+        "multiblocks.projector"
+      ],
+      "search_items": [
+        "singulo:holo_projector",
+        "singulo:archive_terminal"
       ]
     }
   }

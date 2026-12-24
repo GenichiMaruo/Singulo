@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.machine.*;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
@@ -36,6 +38,137 @@ public final class BalanceRevisionGameTests {
 
     private static void tick(GameTestHelper h, ProbeStationBlockEntity station) {
         CatalystDeviceBlockEntity.serverTick(h.getLevel(), station.getBlockPos(), station.getBlockState(), station);
+    }
+
+    private static ProbeStationBlockEntity readyProbe(GameTestHelper h, String catalyst) {
+        var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+        RuinDiscovery.record(player, "observation_post", new BlockPos(100, 64, 100));
+        var probe = station(h, 1);
+        probe.registerFrom(player);
+        probe.catalystSlot().setStackInSlot(0, item(catalyst));
+        return probe;
+    }
+
+    @GameTest(template = "empty")
+    public static void probePowerScalesSpeedWearAndReturnTime(GameTestHelper h) {
+        var probe = readyProbe(h, "time_crystal_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var fresh = probe.saveWithoutMetadata(registry);
+        int life = UsesHelper.remaining(probe.catalyst());
+        // 同じ新品の触媒で定格2,000 FEの40%・80%の両境界と、その前後を比べる。
+        for (int paid : new int[]{0, 1, 799, 800, 801, 1_200, 1_599, 1_600, 1_601, 1_999, 2_000}) {
+            probe.loadWithComponents(fresh, registry);
+            probe.energy().setEnergy(paid);
+            tick(h, probe);
+            var saved = probe.saveWithoutMetadata(registry);
+            var sync = probe.syncData();
+            double speed = Math.pow(paid / 2_000.0, 1.5);
+            double wear = paid == 0 ? 0 : speed * Math.clamp(2.0 - paid / 1_600.0, 1, 1.5);
+            int seconds = paid == 0 ? 0 : (int) Math.ceil((ProbeStationBlockEntity.MISSION_TICKS - speed) / (20 * speed));
+            double used = life - UsesHelper.remaining(probe.catalyst()) + saved.getDouble("wear");
+            h.assertTrue(probe.energy().getEnergyStored() == 0 && sync.getInt(CatalystDeviceBlockEntity.D_USAGE) == paid,
+                    "Incorrect probe power draw at " + paid);
+            h.assertTrue(Math.abs(saved.getDouble("progress") - speed) < 1e-12
+                            && sync.getInt(CatalystDeviceBlockEntity.D_SPEED_X100) == Math.round(speed * 100)
+                            && sync.getInt(CatalystDeviceBlockEntity.D_VALUE) == seconds,
+                    "Probe speed or ETA did not use the actual supply at " + paid);
+            h.assertTrue(Math.abs(used - wear) < 1e-12
+                            && sync.getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == Math.round(wear * 100),
+                    "Probe wear changed discontinuously or was misreported at " + paid);
+        }
+        h.succeed();
+    }
+
+    /** 電力を絞った探査機は遅くなるが、出撃1回で減る触媒は通常の1.5倍を超えない。 */
+    @GameTest(template = "empty")
+    public static void probeMissionWearStaysBoundedAtLowPower(GameTestHelper h) {
+        var probe = readyProbe(h, "time_crystal_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var fresh = probe.saveWithoutMetadata(registry);
+        int life = UsesHelper.remaining(probe.catalyst());
+        for (int paid : new int[]{600, 1_000, 1_600}) {
+            probe.loadWithComponents(fresh, registry);
+            int limit = (int) Math.ceil(ProbeStationBlockEntity.MISSION_TICKS / Math.pow(paid / 4_000.0, 1.5));
+            int ticks = 0;
+            boolean away = false;
+            boolean returned = false;
+            while (!returned && ticks++ < limit) {
+                probe.energy().setEnergy(paid);
+                tick(h, probe);
+                boolean flying = probe.syncData().getInt(CatalystDeviceBlockEntity.D_VALUE) > 0;
+                returned = away && !flying;
+                away = flying;
+            }
+            h.assertTrue(returned, "The probe never returned at " + paid);
+            int used = life - UsesHelper.remaining(probe.catalyst());
+            h.assertTrue(used >= ProbeStationBlockEntity.MISSION_TICKS - 1
+                            && used <= ProbeStationBlockEntity.MISSION_TICKS * 1.5 + 1,
+                    "A mission at " + paid + " FE/t used " + used + " ticks of catalyst");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void probeKeepsPaidFractionUntilReturn(GameTestHelper h) {
+        var probe = readyProbe(h, "bose_condensate_catalyst");
+        var registry = h.getLevel().registryAccess();
+        var saved = probe.saveWithoutMetadata(registry);
+        saved.putDouble("progress", ProbeStationBlockEntity.MISSION_TICKS - 1);
+        probe.loadWithComponents(saved, registry);
+        // 1段下の触媒で半速、1/4給電でさらに1/8。消耗は2倍 × 1.5倍 × 1/8。
+        probe.energy().setEnergy(500);
+        tick(h, probe);
+        var mid = probe.saveWithoutMetadata(registry);
+        double expected = ProbeStationBlockEntity.MISSION_TICKS - 1 + 1.0 / 16;
+        h.assertTrue(mid.getDouble("progress") == expected && probe.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 38,
+                "Tier and power multipliers did not stack");
+        var restored = station(h, 5);
+        restored.loadWithComponents(mid, registry);
+        tick(h, restored);
+        h.assertTrue(restored.status() == CatalystDeviceBlockEntity.Status.NO_POWER
+                        && restored.saveWithoutMetadata(registry).getDouble("progress") == expected,
+                "Reload or outage discarded a paid fraction of the final tick");
+        restored.energy().setEnergy(10_000);
+        tick(h, restored);
+        h.assertTrue(restored.saveWithoutMetadata(registry).getDouble("progress") == expected + 0.5,
+                "The resumed probe lost its half-speed catalyst");
+        tick(h, restored);
+        var done = restored.saveWithoutMetadata(registry);
+        h.assertTrue(done.getDouble("progress") == 0
+                        && done.getList("targets", Tag.TAG_COMPOUND).getCompound(0).getLong("next") > h.getLevel().getGameTime(),
+                "The restored mission did not complete");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void catalystWearRespectsConfigurationAndKeepsFieldRadius(GameTestHelper h) {
+        double threshold = ServerConfig.UNDERPOWER_THRESHOLD.get();
+        double factor = ServerConfig.UNDERPOWER_CONSUMPTION.get();
+        try {
+            ServerConfig.UNDERPOWER_THRESHOLD.set(0.5);
+            ServerConfig.UNDERPOWER_CONSUMPTION.set(2.0);
+            h.assertTrue(CatalystHelper.underpowerFactor(0.25) == 2 && CatalystHelper.underpowerFactor(0.375) == 1.5
+                            && CatalystHelper.underpowerFactor(0.5) == 1, "Custom wear curve ignored its settings");
+            ServerConfig.UNDERPOWER_THRESHOLD.set(0.0);
+            h.assertTrue(CatalystHelper.underpowerFactor(0) == 1 && CatalystHelper.underpowerFactor(0.01) == 1,
+                    "A zero threshold must disable extra wear");
+        } finally {
+            ServerConfig.UNDERPOWER_THRESHOLD.set(threshold);
+            ServerConfig.UNDERPOWER_CONSUMPTION.set(factor);
+        }
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.INERTIAL_STABILIZER.get());
+        InertialStabilizerBlockEntity field = h.getBlockEntity(pos);
+        field.catalystSlot().setStackInSlot(0, item("bose_condensate_catalyst"));
+        field.energy().setEnergy(1);
+        CatalystDeviceBlockEntity.serverTick(h.getLevel(), field.getBlockPos(), field.getBlockState(), field);
+        var edge = field.getBlockPos().east(InertialStabilizerBlockEntity.RADIUS);
+        h.assertTrue(field.protects(edge) && !field.protects(edge.east())
+                        && field.syncData().getInt(CatalystDeviceBlockEntity.D_WEAR_X100) == 150,
+                "Low power changed the stabilizer radius or failed to increase wear");
+        CatalystDeviceBlockEntity.serverTick(h.getLevel(), field.getBlockPos(), field.getBlockState(), field);
+        h.assertTrue(!field.protects(edge), "The field stayed on without power");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -133,18 +266,23 @@ public final class BalanceRevisionGameTests {
     }
     @GameTest(template = "empty")
     public static void smesRecipesRequireTheirMeaningfulShapedLayout(GameTestHelper h) {
+        var recipes = h.getLevel().getRecipeManager();
+        var recipe = recipes.getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
+                .stream().filter(r -> r.id().equals(Singulo.id("crafting/smes_module_from_cell"))).findFirst().orElseThrow().value();
         var stacks = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
-        stacks.set(0, item("toroidal_magnetic_coil")); stacks.set(2, item("toroidal_magnetic_coil"));
-        stacks.set(3, item("coolant_cartridge")); stacks.set(5, item("coolant_cartridge"));
-        stacks.set(4, item("entangled_element")); stacks.set(7, item("time_crystal_module"));
-        var recipe = h.getLevel().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
-                .stream().filter(r -> r.id().equals(Singulo.id("crafting/smes_module"))).findFirst().orElseThrow().value();
-        h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe, "Module is not shaped");
-        h.assertTrue(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Correct layout rejected");
+        var correct = smesUpgradeInput(item("smes_cell"));
+        for (int i = 0; i < 9; i++) stacks.set(i, correct.getItem(i));
+        h.assertTrue(recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Correct layout rejected");
         java.util.Collections.swap(stacks, 4, 7);
-        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Arbitrary layout accepted");
-        stacks.set(4, ItemStack.EMPTY); stacks.set(7, ItemStack.EMPTY);
-        h.assertTrue(!recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, stacks), h.getLevel()), "Time part can be omitted");
+        h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Arbitrary layout accepted");
+        java.util.Collections.swap(stacks, 4, 7);
+        stacks.set(7, ItemStack.EMPTY);
+        h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, stacks), h.getLevel()), "Time part can be omitted");
+        // セルを使わないレシピは精密組立台だけにある
+        h.assertTrue(recipes.byKey(Singulo.id("crafting/smes_module")).isEmpty()
+                        && recipes.byKey(Singulo.id("precision_assembler/smes_module")).orElseThrow().value()
+                        instanceof io.github.genichimaruo.singulo.recipe.MachineRecipe,
+                "A new module must be assembled, not hand-crafted");
         h.succeed();
     }
 

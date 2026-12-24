@@ -64,7 +64,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
         float t = e.tickCount + partialTick;
         float em = e.emergeProgress(partialTick);
         float d = e.deathProgress(partialTick);
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         int phase = e.phase();
         Vec3 origin = e.getPosition(partialTick);
 
@@ -93,12 +93,15 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
         }
         pose.pushPose();
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        Quaternionf body = Axis.YP.rotationDegrees(-bodyYaw);
+        // 光の位置は体と一緒に回し、光の面だけは体の回転を打ち消してカメラに向ける。
+        Quaternionf bodyCamera = FxDraw.cameraWithin(body, camera);
+        pose.mulPose(body);
         pose.translate(0, 0.08F * Mth.sin(t * 0.06F), 0);
 
         renderVeil(e, phase, em, d, t, origin, camera, pose, buffers);
         if (revealFrom < 3.0F) {
-            renderRobe(e, phase, revealFrom, t, pose, buffers, light);
+            renderRobe(e, phase, revealFrom, t, bodyCamera, pose, buffers, light);
             if (em >= 0.4F && em < 0.75F || d > 0.2F && d < 0.6F) {
                 renderScanRing(revealFrom, em, d, pose, buffers);
             }
@@ -107,7 +110,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
             renderWings(phase, unfold, d, t, pose, buffers);
         }
         if (d < 0.6F && em >= 0.55F) {
-            renderChest(e, t, d, camera, pose, buffers);
+            renderChest(e, t, d, bodyCamera, pose, buffers);
         }
         if (d < 0.05F) {
             if (haloOn > 0) {
@@ -120,7 +123,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
 
         renderArena(e, phase, em, d, t, partialTick, origin, camera, pose, buffers);
         if (e.absorbTicks() > 0 && d <= 0) {
-            renderAbsorb(e, t, partialTick, camera, pose, buffers);
+            renderAbsorb(e, t, partialTick, body, bodyCamera, pose, buffers);
         }
         renderHead(e, phase, em, d, t, origin, camera, pose, buffers);
         if (d <= 0 && em >= 1) {
@@ -177,7 +180,8 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
     // ------------------------------------------------------------------ 衣
 
     /** 衣: 裾から肩へすぼまる筒（裾がゆらぐ）、胴、金の縁取り。from より下は描かない（編まれていない／塵になった）。 */
-    private static void renderRobe(LastArchivist e, int phase, float from, float t, PoseStack pose, MultiBufferSource buffers, int light) {
+    private static void renderRobe(LastArchivist e, int phase, float from, float t, Quaternionf camera, PoseStack pose,
+                                   MultiBufferSource buffers, int light) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE));
         int seg = 18;
         // 衣の下半分（裾は闇へ溶ける）
@@ -215,7 +219,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
                 float hy = 2.25F + Mth.cos(a) * 1.05F;
                 pose.pushPose();
                 pose.translate(hx, hy, 0.05F);
-                FxDraw.billboard(pose, glow, Minecraft.getInstance().gameRenderer.getMainCamera().rotation(), 0.45F + 0.1F * Mth.sin(t * 0.3F),
+                FxDraw.billboard(pose, glow, camera, 0.45F + 0.1F * Mth.sin(t * 0.3F),
                         phase == 3 ? VIOLET : GOLD, 220);
                 pose.popPose();
             }
@@ -316,29 +320,31 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
      * 終焉では黒い羽根に金の先だけが残る。出現では背に畳まれた翼が開き、倒されると羽根が一枚ずつ外れて舞い落ちる。
      */
     private static void renderWings(int phase, float unfold, float d, float t, PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer glow = glow(buffers);
-        // 骨は少し透ける固体。羽根（光）を描き終えてから描くので、羽根との前後は深度で決まり、並べ替えの揺れでちらつかない
-        VertexConsumer solid = GlowDepth.glazed(buffers, FxDraw.WHITE);
         float beat = Mth.sin(t * 0.05F);
         float flicker = d > 0 ? (((int) (t * 2)) % 3 == 0 ? 0.55F : 1) : 1;
         // 開いたとき: 少し後ろへ流し、羽ばたきで上下する。畳んだとき: 背に沿って下へ
         float sweep = 22 + 58 * (1 - unfold);
         float roll = (18 + 10 * beat) * unfold - 68 * (1 - unfold);
-        for (int side = -1; side <= 1; side += 2) {
+        // 骨は少し透ける固体。羽根（光）を描き終えてから描くので、羽根との前後は深度で決まり、並べ替えの揺れでちらつかない。
+        // 監視カメラの撮影では描画先を1つずつしか使えないので、両方の翼の羽根、両方の翼の骨の順に分ける
+        for (int i = 0; i < 4; i++) {
+            boolean feathers = i < 2;
+            int side = i % 2 == 0 ? -1 : 1;
+            VertexConsumer vc = feathers ? glow(buffers) : GlowDepth.glazed(buffers, FxDraw.WHITE);
             pose.pushPose();
             pose.translate(side * 0.22F, 2.25F, -0.3F);
             pose.scale(side, 1, 1);                       // 左の翼は右の翼を鏡に映したもの
             pose.mulPose(Axis.YP.rotationDegrees(sweep));
             pose.mulPose(Axis.ZP.rotationDegrees(roll));
             pose.scale(WING_SCALE, WING_SCALE, WING_SCALE);
-            drawWing(phase, unfold, d, beat, flicker, pose, glow, solid);
+            if (feathers) drawFeathers(phase, unfold, d, beat, flicker, pose, vc);
+            else drawBones(phase, d, pose, vc);
             pose.popPose();
         }
     }
 
-    /** 右の翼を、付け根を原点に描く（X が外、Y が上、Z が前）。 */
-    private static void drawWing(int phase, float unfold, float d, float beat, float flicker, PoseStack pose, VertexConsumer vc,
-                                 VertexConsumer solid) {
+    /** 右の翼の羽根を、付け根を原点に描く（X が外、Y が上、Z が前）。 */
+    private static void drawFeathers(int phase, float unfold, float d, float beat, float flicker, PoseStack pose, VertexConsumer vc) {
         int k = 0;
         float open = 0.35F + 0.65F * unfold;
         // 初列風切（手首 → 手の先、10枚）
@@ -373,7 +379,10 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
             float[] at = alongArm(u * 0.8F);
             feather(phase, k++, d, flicker, pose, vc, at[0], at[1] + 0.02F, 0.0F, -85 + 25 * u + jitter(i + 60, 6), 0.55F, 0.3F);
         }
-        // 骨（肩→肘→手首→手の先）。少し透ける。倒されるときは細くなって消える
+    }
+
+    /** 右の翼の骨（肩→肘→手首→手の先）。少し透ける。倒されるときは細くなって消える。 */
+    private static void drawBones(int phase, float d, PoseStack pose, VertexConsumer solid) {
         if (d < 0.5F) {
             float thin = 1 - d * 2;
             int rgb = phase == 3 ? GOLD : BONE_RGB;
@@ -921,13 +930,13 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
      * ブラックホール爆弾を飲み込んで回復する: 頭の特異点がいったんふくらんでから飲み込み、光輪がまぶしく燃え上がる。
      * 胸から金の波紋が何重にも広がり、命の光（緑がかった金）が足元から体を昇っていく。
      */
-    private static void renderAbsorb(LastArchivist e, float t, float partialTick, Quaternionf camera, PoseStack pose, MultiBufferSource buffers) {
+    private static void renderAbsorb(LastArchivist e, float t, float partialTick, Quaternionf body, Quaternionf camera,
+                                     PoseStack pose, MultiBufferSource buffers) {
         float k = Mth.clamp((e.absorbTicks() - partialTick) / LastArchivist.ABSORB_TICKS, 0, 1);    // 1 → 0
         float p = 1 - k;
         int life = 0xB8FF9A;
         pose.pushPose();
-        float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        pose.mulPose(body);
         // 頭: 飲み込む瞬間にふくらんで、すっと戻る
         pose.pushPose();
         pose.translate(0, LastArchivist.HEAD_Y, 0);
@@ -1239,9 +1248,9 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
             float a = t * 0.03F + i * Mth.TWO_PI / 6;
             pose.pushPose();
             pose.translate(Mth.cos(a) * 1.7F, 1.6F + 0.4F * Mth.sin(t * 0.05F + i), Mth.sin(a) * 1.7F);
+            FxDraw.billboard(pose, glow, camera, 0.4F, CRYSTAL, 70);
             pose.mulPose(Axis.YP.rotationDegrees(t * 4 + i * 40));
             FxDraw.octahedron(pose.last(), glow, 0.08F, 0.14F, CRYSTAL, 220);
-            FxDraw.billboard(pose, glow, camera, 0.4F, CRYSTAL, 70);
             pose.popPose();
         }
     }

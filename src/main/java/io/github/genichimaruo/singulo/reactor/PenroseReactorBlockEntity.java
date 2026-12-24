@@ -91,6 +91,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
      * ペレットはこの値を超えない分だけ入れる（発電は小さくなる）。
      */
     public static final double HARVEST_CEILING = 480;
+    public static final double HARVEST_FEED_MASS = HARVEST_CEILING - PELLET_MASS * GROWTH_FRACTION;
     /** 回収運転で、上限を超えた炉心からジェットで放出する質量（毎秒）。質量5,000からでも約38分で戻る。 */
     public static final double SHED_PER_SECOND = 2.0;
     public static final long BUFFER_CAPACITY = 40_000_000_000L;
@@ -234,8 +235,15 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
     /** エディントン限界（1 tick あたりのペレット数）。 */
     public double eddingtonPerTick() {
-        double coef = ServerConfig.SPEC.isLoaded() ? ServerConfig.EDDINGTON_PELLETS_PER_SECOND_PER1000_MASS.get() : 1.0;
-        return mass / 1000.0 * coef / 20.0;
+        return eddingtonPerTick(mass, eddingtonCoefficient());
+    }
+
+    private static double eddingtonCoefficient() {
+        return ServerConfig.SPEC.isLoaded() ? ServerConfig.EDDINGTON_PELLETS_PER_SECOND_PER1000_MASS.get() : 1.0;
+    }
+
+    private static double eddingtonPerTick(double mass, double coefficient) {
+        return mass / 1000.0 * coefficient / 20.0;
     }
 
     private static long addProduction(long stored, long rate, int count, long capacity) {
@@ -501,18 +509,25 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         }
     }
 
-    private void run(ServerLevel level) {
-        double eta = efficiency(spin);
-        long perPellet = Math.round(energyPerPellet() * eta * (ServerConfig.SPEC.isLoaded() ? ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get() : 1.0));
-        double max = eddingtonPerTick();
-        double wanted = perPellet <= 0 ? 0 : (double) (BUFFER_CAPACITY - buffer) / perPellet;
-        // 投入間隔を決めていればその間隔で（エディントン限界まで）、自動なら蓄電の減った分だけ
-        double rate = feedInterval > 0 ? Math.min(max, 1.0 / feedInterval) : Math.max(MIN_INJECTION * max, Math.min(max, wanted));
+    private long pelletOutput() {
+        return Math.round(energyPerPellet() * efficiency(spin) * (ServerConfig.SPEC.isLoaded() ? ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get() : 1.0));
+    }
+
+    private double wantedPellets(long perPellet) {
+        return perPellet <= 0 ? 0 : (double) (BUFFER_CAPACITY - buffer) / perPellet;
+    }
+
+    private double feedRate(double mass, double coefficient, double wanted) {
         // 回収運転: ペレットで質量が上限を超えるなら入れない（H凝縮体のできる質量に保つ）
-        if (harvestMode && mass + PELLET_MASS * GROWTH_FRACTION > HARVEST_CEILING) {
-            rate = 0;
-        }
-        pelletCarry += rate;
+        if (harvestMode && mass > HARVEST_FEED_MASS) return 0;
+        double max = eddingtonPerTick(mass, coefficient);
+        // 投入間隔を決めていればその間隔で（エディントン限界まで）、自動なら蓄電の減った分だけ
+        return feedInterval > 0 ? Math.min(max, 1.0 / feedInterval) : Math.max(MIN_INJECTION * max, Math.min(max, wanted));
+    }
+
+    private void run(ServerLevel level) {
+        long perPellet = pelletOutput();
+        pelletCarry += feedRate(mass, eddingtonCoefficient(), wantedPellets(perPellet));
         int whole = (int) pelletCarry;
         int taken = whole <= 0 ? 0 : items.extractItem(SLOT_FUEL, whole, false).getCount();
         pelletCarry = taken < whole ? 0 : pelletCarry - whole;
@@ -527,9 +542,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             return;
         }
         // 回収運転: 育ちすぎた炉心は、ジェットで質量を少しずつ捨てて上限まで戻す（降着していないので発電はしない）
-        if (harvestMode && mass > HARVEST_CEILING) {
-            mass = Math.max(HARVEST_CEILING, mass - SHED_PER_SECOND / 20.0);
-        }
+        mass = afterShedding(mass);
         // 角運動量インジェクター
         double target = SPIN_TARGETS[spinTarget];
         if (spin < target && buffer > 0) {
@@ -555,10 +568,18 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         }
     }
 
+    private double afterShedding(double mass) {
+        return harvestMode && mass > HARVEST_CEILING ? Math.max(HARVEST_CEILING, mass - SHED_PER_SECOND / 20.0) : mass;
+    }
+
+    private static double afterEvaporation(double mass) {
+        double m = mass / 1000.0;
+        return mass - EVAPORATION_PER_SECOND / (m * m) / 20.0;
+    }
+
     /** ホーキング放射で質量が減る。小さいほど速く、100 を割ると暴走してバーストする。 */
     private void evaporate(ServerLevel level) {
-        double m = mass / 1000.0;
-        mass -= EVAPORATION_PER_SECOND / (m * m) / 20.0;
+        mass = afterEvaporation(mass);
         if (mass < BURST_MASS) {
             burst(level);
         }
@@ -796,6 +817,36 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
      * 取り逃がさない。切ると、蓄電の減った分だけペレットを入れる発電運転になる。
      */
     private boolean harvestMode = true;
+
+    private boolean showHarvestFeed() {
+        return formed && collapseStart < 0 && harvestMode && mode() == Mode.CATALYST
+                && items.isItemValid(SLOT_FUEL, items.getStackInSlot(SLOT_FUEL));
+    }
+
+    public static Component harvestFeedHint() {
+        return Component.translatable("gui.singulo.reactor.harvest.wait", (int) HARVEST_FEED_MASS,
+                (int) (PELLET_MASS * GROWTH_FRACTION), (int) HARVEST_CEILING);
+    }
+
+    /**
+     * 画面を開いている間だけ、次の1個まで実際の投入・蒸発・放出の順に予測する。
+     * 0 は非表示。負荷で速度が変わるときや5分を超えるときは、質量待ちなら -1（理由のみ）。
+     */
+    private int harvestFeedSeconds() {
+        if (!showHarvestFeed()) return 0;
+        int unknown = mass > HARVEST_FEED_MASS ? -1 : 0;
+        double coefficient = eddingtonCoefficient();
+        double wanted = wantedPellets(pelletOutput());
+        if (feedInterval == 0 && buffer > 0 && wanted < eddingtonPerTick(mass, coefficient)) return unknown;
+        double projected = mass;
+        double carry = pelletCarry;
+        for (int ticks = 1; ticks <= 5 * 60 * 20 && projected >= 150; ticks++) {
+            carry += feedRate(projected, coefficient, wanted);
+            if (carry >= 1) return (ticks + 19) / 20;
+            projected = afterShedding(afterEvaporation(projected));
+        }
+        return unknown;
+    }
 
     public boolean harvestMode() {
         return harvestMode;
@@ -1255,7 +1306,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             case RUNNING -> Component.translatable("gui.singulo.reactor.mode." + mode().name().toLowerCase(java.util.Locale.ROOT));
             default -> Component.translatable("gui.singulo.reactor.state." + state.name().toLowerCase(java.util.Locale.ROOT));
         };
-        return new io.github.genichimaruo.singulo.machine.MachineReport(s, label, List.of(), 0, 0, buffer, BUFFER_CAPACITY, 0,
+        List<Component> details = showHarvestFeed() && mass > HARVEST_FEED_MASS ? List.of(harvestFeedHint()) : List.of();
+        return new io.github.genichimaruo.singulo.machine.MachineReport(s, label, details, 0, 0, buffer, BUFFER_CAPACITY, 0,
                 (int) Math.min(Integer.MAX_VALUE, lastOutput), ItemStack.EMPTY, 0, List.of(), 0);
     }
 
@@ -1385,7 +1437,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
     public static final int D_STATE = 0, D_MASS_X10 = 1, D_SPIN_X1000 = 2, D_ETA_X10000 = 3, D_OUT_LO = 4, D_OUT_HI = 5,
             D_BUFFER_MFE = 6, D_IGNITION_PCT = 7, D_IGNITION_SECS = 8, D_TARGET = 9, D_MODE = 10, D_INTERVAL = 11, D_HARVEST = 12,
-            D_IGNITION_BAND_MFE = 13, D_IGNITION_STORED_GFE10 = 14, COUNT = 15;
+            D_IGNITION_BAND_MFE = 13, D_IGNITION_STORED_GFE10 = 14, D_HARVEST_FEED_SECS = 15, COUNT = 16;
 
     public SyncedInts syncData() {
         return SyncedInts.server(COUNT, i -> switch (i) {
@@ -1402,6 +1454,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             case D_MODE -> mode().ordinal();
             case D_INTERVAL -> feedInterval;
             case D_HARVEST -> harvestMode ? 1 : 0;
+            case D_HARVEST_FEED_SECS -> harvestFeedSeconds();
             case D_IGNITION_BAND_MFE -> (int) Math.min(Integer.MAX_VALUE, ignitionBandwidth / 1_000_000L);
             case D_IGNITION_STORED_GFE10 -> (int) Math.min(Integer.MAX_VALUE, ignitionReachable / 100_000_000L);
             default -> 0;

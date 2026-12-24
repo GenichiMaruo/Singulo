@@ -59,7 +59,7 @@ public final class LegacyIds {
             Map.entry("crafting/heat_exchange_core", "crafting/cooling_tower_heat_exchange_core"),
             Map.entry("crafting/heat_exchange_core_from_packed_ice", "crafting/cooling_tower_heat_exchange_core_from_packed_ice"),
             Map.entry("crafting/ruin_glass", "crafting/broken_ruin_glass"),
-            Map.entry("crafting/spindle_cradle", "crafting/tidal_spindle_cradle"),
+            Map.entry("crafting/spindle_cradle", "precision_assembler/tidal_spindle_cradle"),
             Map.entry("crafting/worldline_anchor_small", "crafting/worldline_anchor"),
             Map.entry("precision_assembler/bh_container", "precision_assembler/empty_black_hole_vessel"),
             Map.entry("precision_assembler/core_controller", "precision_assembler/reactor_core_controller"),

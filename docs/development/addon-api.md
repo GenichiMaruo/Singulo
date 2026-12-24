@@ -18,7 +18,7 @@ NeoForge ModDevGradle プロジェクトの `libs/` に対応するSingulo JAR�
 
 ```groovy
 dependencies {
-    implementation files('libs/Singulo-0.24.0-1.21.1N.jar')
+    implementation files('libs/Singulo-1.0.0-rc1-1.21.1N.jar')
 }
 ```
 
@@ -28,10 +28,12 @@ dependencies {
 [[dependencies.example_addon]]
 modId="singulo"
 type="required"
-versionRange="[0.24.0,0.25.0)"
+versionRange="[1.0.0-rc1,1.1.0)"
 ordering="AFTER"
 side="BOTH"
 ```
+
+`1.0.0-rc1` は `1.0.0` より前の版として扱われる。公開候補でも動かすアドオンは、下限を `1.0.0-rc1` にする。
 
 ## 指令台・機械・触媒を使うコード例
 

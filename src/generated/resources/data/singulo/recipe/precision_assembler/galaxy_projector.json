@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 160,
+  "energy": 100000,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:holo_projector"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:optical_lattice_substrate"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:stardust"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:plates/steel"
+      },
+      "count": 3
+    }
+  ],
+  "shape": [
+    "     ",
+    "  A  ",
+    " CBC ",
+    " DDD ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:galaxy_projector",
+    "count": 1
+  }
+}

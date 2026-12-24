@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Singulo の効果音をすべて作り直す（tools/sounds/recipes.py のレシピから、src/main/resources/assets/singulo/sounds/ へ）。
+"""Singulo の効果音をすべて作り直す（各イベントの合成処理から、src/main/resources/assets/singulo/sounds/ へ）。
 
     uv run --no-project --python 3.12 --with numpy --with scipy --with soundfile python tools/sounds/render.py [--only 部分一致] [--check]
 
 - 22050 Hz のモノラル、Vorbis（音質は控えめにして、mod を軽くする）。
 - 'loop' は継ぎ目なく繰り返せる長さ（recipes.LOOP 秒）で作る。'shot' は鳴り終わりの無音を切る。
 - variants のある音は <path>_1.ogg … に分けて書き、番号なしのファイルは消す（gen_data が番号つきを束ねる）。
-- --check: tools/gen_data.py の SOUNDS のパスに、レシピがそろっているかだけ確かめる。
+- --check: tools/gen_data.py の SOUNDS とレシピの過不足を調べる。--verify は書き出した全音源も復号して検査する。
 """
 import argparse
 import ast
@@ -33,8 +33,10 @@ def sound_paths():
     start = src.index('SOUNDS = {')
     end = src.index('\n}\n', start)
     table = ast.literal_eval(src[start + len('SOUNDS = '):end + 2])
-    # バニラの音源は配布物に含めず、共有する自作音は一度だけ生成する。
-    return {source for source, *_ in table.values() if isinstance(source, str)}
+    paths = {event: spec[0] for event, spec in table.items()}
+    if len(set(paths.values())) != len(paths):
+        raise ValueError('複数のイベントが同じ音源を上書きする')
+    return paths
 
 
 def trim(x, floor_db=-60):
@@ -67,10 +69,17 @@ def write_mastered(path, x):
     raise ValueError(f'Vorbis peak exceeds -0.8 dBTP: {path}')
 
 
+def filenames(path, variants):
+    if variants:
+        for v in range(1, variants + 1):
+            yield v, f'{path}_{v}.ogg'
+    else:
+        yield 0, f'{path}.ogg'
+
+
 def render(path, spec):
-    seeds = range(1, spec['variants'] + 1) if spec['variants'] else [0]
     written = []
-    for v in seeds:
+    for v, name in filenames(path, spec['variants']):
         seed = _seed(path) + v * 101
         if spec['kind'] == 'loop':
             x = loop(lambda dur: spec['fn'](dur, seed), LOOP)
@@ -80,11 +89,9 @@ def render(path, spec):
             x = normalize(x, spec['peak'], spec['level'])
             if spec['punch_db']:
                 x = punch(x, spec['punch_db'], min(spec['peak'], -2.0))
-        name = f'{path}_{v}.ogg' if spec['variants'] else f'{path}.ogg'
-        if spec['punch_db']:
-            write_mastered(OUT / name, x)
-        else:
-            write(OUT / name, x)
+        if not np.isfinite(x).all() or np.max(np.abs(x)) < 1e-5:
+            raise ValueError(f'波形が不正: {name}')
+        write_mastered(OUT / name, x)
         written.append(name)
     # 版の数が変わったときの、古いファイルを消す
     base = OUT / f'{path}.ogg'
@@ -105,24 +112,58 @@ def _seed(path):
     return h
 
 
+def verify(paths):
+    """パッケージに入る音声そのものを調べる。OGG の管理番号だけが違う重複も見つける。"""
+    from hashlib import sha256
+
+    waves = {}
+    loops = 0
+    for event, path in paths.items():
+        spec = RECIPES[event]
+        for _, name in filenames(path, spec['variants']):
+            x, rate = sf.read(OUT / name)
+            if rate != SR or x.ndim != 1 or not len(x) or not np.isfinite(x).all() or np.std(x) < 1e-5:
+                raise ValueError(f'形式・振幅が不正: {name}')
+            if np.max(np.abs(resample_poly(x, 4, 1))) > 10 ** (-.8 / 20):
+                raise ValueError(f'復号後のピーク超過: {name}')
+            key = sha256(x.tobytes()).digest()
+            if key in waves:
+                raise ValueError(f'波形の重複: {name}, {waves[key]}')
+            waves[key] = name
+            if spec['kind'] == 'loop':
+                loops += 1
+                if len(x) != round(SR * LOOP):
+                    raise ValueError(f'ループ長の誤り: {name}')
+                # 端と端の段差が素材中の変動を超える場合を検出する。
+                if abs(x[0] - x[-1]) > max(.003, np.max(np.abs(np.diff(x)))):
+                    raise ValueError(f'ループの継ぎ目に段差: {name}')
+    extra = {p.relative_to(OUT).as_posix() for p in OUT.rglob('*.ogg')} - set(waves.values())
+    if extra:
+        raise ValueError(f'未使用の音源: {sorted(extra)}')
+    print(f'確認済み {len(waves)} 音源（ループ {loops} 件）')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--verify', action='store_true')
     a = ap.parse_args()
     paths = sound_paths()
-    missing = sorted(paths - set(RECIPES))
-    extra = sorted(set(RECIPES) - paths)
+    missing = sorted(paths.keys() - RECIPES.keys())
+    extra = sorted(RECIPES.keys() - paths.keys())
     if missing or extra:
         print('レシピがない音:', missing)
-        print('SOUNDS にない音（gen_data に足す）:', extra)
-        if a.check:
-            sys.exit(1)
-    if a.check:
+        print('SOUNDS にない音:', extra)
+        sys.exit(1)
+    if a.verify:
+        verify(paths)
+    if a.check or a.verify:
         print('ok', len(paths))
         return
     total = 0
-    for path, spec in RECIPES.items():
+    for event, path in paths.items():
+        spec = RECIPES[event]
         if a.only and not re.search(a.only, path):
             continue
         for name in render(path, spec):

@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "singulo:meteor_compass"
+      "id": "singulo:explorer_compass"
     },
     "title": {
       "translate": "advancement.singulo.compass.title"
@@ -20,7 +20,7 @@
       "conditions": {
         "items": [
           {
-            "items": "singulo:meteor_compass"
+            "items": "singulo:explorer_compass"
           }
         ]
       }

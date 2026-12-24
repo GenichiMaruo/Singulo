@@ -2167,6 +2167,42 @@
     "source": "A cat tail that sways behind the waist, with a lighter tip. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "허리 뒤에서 살랑살랑 흔들리는 고양이 꼬리. 끝부분만 색이 밝습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
   },
+  "desc.singulo.android_headphones": {
+    "source": "Headphones with a microphone and softly pulsing ear lights. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "귀 부분의 고리가 천천히 깜박이는 마이크 달린 헤드폰. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_visor": {
+    "source": "A pane of light across the eyes, swept by a slow scanning line. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the light.",
+    "translation": "눈앞을 가로지르는 빛의 판. 가는 빛이 그 위를 천천히 오갑니다. 장식 페이지의 얼굴 칸에 답니다(안경과 같은 칸). 염료와 함께 제작대에서 염색하면 빛의 색이 바뀝니다."
+  },
+  "desc.singulo.android_mech_wings": {
+    "source": "Six plates that hover just behind the back, half folded while standing and spread wide while walking. For looks only: it does not grant flight. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the plates.",
+    "translation": "등에서 조금 떨어져 떠 있는 판 여섯 장의 날개. 서 있을 때는 반쯤 접히고 걸으면 크게 펼쳐집니다. 겉모습만 바뀌며 날 수 있게 되지는 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색하면 판의 색이 바뀝니다."
+  },
+  "desc.singulo.android_tool_pouch": {
+    "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
+    "translation": "스패너와 드라이버를 꽂은 벨트 달린 가죽 파우치. 겉모습만 바뀌며 물건은 넣을 수 없습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 가죽의 색이 바뀝니다."
+  },
+  "desc.singulo.android_bunny_ears": {
+    "source": "A headband with long bunny ears, one of them folded over. They sway while walking and twitch now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "긴 토끼 귀가 달린 머리띠. 한쪽 귀는 중간에서 접혀 늘어집니다. 걸으면 흔들리고 가끔 쫑긋 움직입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_heart_glasses": {
+    "source": "Glasses with heart-shaped lenses. Goes in the face slot of the decoration page. Dyeing them on a crafting table changes both the frame and the lenses.",
+    "translation": "하트 모양 렌즈의 안경. 장식 페이지의 얼굴 칸에 답니다. 염료와 함께 제작대에서 염색하면 테와 렌즈의 색이 바뀝니다."
+  },
+  "desc.singulo.android_bell_choker": {
+    "source": "A choker with a ribbon and a golden bell that swings while walking. For looks only: it does not ring. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "리본과 금색 방울이 달린 초커. 걸으면 방울이 흔들립니다. 겉모습만 바뀌며 소리는 나지 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_teddy_bear": {
+    "source": "A teddy bear with a red ribbon that an android holds while idle. Goes in the hand slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "빨간 리본을 맨 곰 인형. 대기 중인 안드로이드가 손에 안습니다. 장식 페이지의 손 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_bunny_tail": {
+    "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "동글동글 폭신한 토끼 꼬리. 가끔 씰룩씰룩 움직입니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -2302,6 +2338,10 @@
   "desc.singulo.android_memory_saber": {
     "source": "A compact crystal memory with a reader, holding the design of the Saber Android. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "광검형 안드로이드의 설계를 기록한, 판독 단자가 달린 소형 크리스털 메모리. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음)."
+  },
+  "desc.singulo.android_memory_scythe": {
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up). With three allied androids of different types nearby, an Eclipse can use a joint finisher.",
+    "translation": "대낫형 안드로이드의 설계를 기록한 소형 크리스털 메모리. 최후의 기록자의 광륜에서 옮겨 적은 것으로, 결정 앞을 검은 달이 천천히 가로지릅니다. 안드로이드 조립 스테이션에 넣으면 그 형을 출력할 수 있습니다(소모되지 않음). 서로 다른 타입의 동료 안드로이드 3대가 곁에 있으면 힘을 합친 필살기를 사용합니다."
   },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2444,8 +2484,8 @@
     "translation": "폐허의 기록을 데이터 카드에 옮기고, 열화된 부품을 수리하며, 크리스털 메모리를 읽어 냅니다."
   },
   "desc.singulo.archivist_halo": {
-    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue.",
-    "translation": "최후의 기록자가 쓰고 있던 광륜입니다. 지금도 조용히 따뜻하며, 희미하게 옛말을 속삭입니다."
+    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue. Deep inside sleeps one design that was never printed. A Singularity Encapsulator can copy it into a crystal.",
+    "translation": "최후의 기록자가 쓰고 있던 광륜입니다. 지금도 조용히 따뜻하며, 희미하게 옛말을 속삭입니다. 그 안쪽에 한 번도 출력된 적 없는 설계가 하나 잠들어 있습니다. 특이점 캡슐화기라면 결정에 옮겨 적을 수 있습니다."
   },
   "desc.singulo.area_card": {
     "source": "Sneak-use two blocks to record the area between them as corners (up to 128 blocks per side; one card is split off a stack). Sneak-use again to record anew; sneak-use on nothing to clear it. Used on the Routes page of the work console and assembly station for the area a waypoint covers and for no-entry zones.",
@@ -3228,8 +3268,8 @@
     "translation": "창세로에서 태어난 은하를 위쪽에 작은 입체 영상으로 계속 비춥니다. 맨손으로 사용하면 다음 은하를 고르고, 웅크리고 사용하면 투영을 끄거나 다시 켭니다. 고른 은하가 밤하늘에서 사라진 뒤에도 계속 비춥니다."
   },
   "desc.singulo.genesis_core": {
-    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 1.5 TFE to begin. Once born, the universe turns power into mass (items).",
-    "translation": "에너지로 우주를 만들어 내는 노(爐)의 심장입니다. 프레임 8개와 기둥 12개로 둘러싸고, 원초의 씨앗을 사용한 뒤 1.5 TFE를 쏟아부으면 시작됩니다. 태어난 우주는 전력을 질량(아이템)으로 바꿉니다."
+    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 2.25 TFE by default to begin. Once born, the universe turns power into mass (items).",
+    "translation": "에너지로 우주를 만들어 내는 노(爐)의 심장입니다. 프레임 8개와 기둥 12개로 둘러싸고, 원초의 씨앗을 사용한 뒤 기본값인 2.25 TFE를 쏟아부으면 시작됩니다. 태어난 우주는 전력을 질량(아이템)으로 바꿉니다."
   },
   "desc.singulo.genesis_frame": {
     "source": "Placed level with the Genesis Core in an octagon three blocks out (four on the axes, four on the 2-2 diagonals).",
@@ -4224,8 +4264,8 @@
     "translation": "온도 차를 전력으로 바꾸는 소자."
   },
   "desc.singulo.thermoelectric_generator": {
-    "source": "Place it between something hot and something cold to generate power. Your first generator. Magma block + blue ice gives about 76 FE/t without melting.",
-    "translation": "뜨거운 것과 차가운 것 사이에 두면 전력을 만듭니다. 첫 발전기입니다. 마그마 블록＋푸른 얼음이면 녹지 않고 약 76 FE/t."
+    "source": "Place between a heat source and a coolant. In the Overworld, a lit campfire and a water source sustain 20 FE/t. Magma block and blue ice yield about 76 FE/t by default.",
+    "translation": "열원과 냉각재 사이에 놓습니다. 오버월드에서 켜진 모닥불과 수원은 20 FE/t, 마그마 블록과 푸른 얼음은 약 76 FE/t를 꾸준히 냅니다(기본값)."
   },
   "desc.singulo.tidal_draw_ring": {
     "source": "Forms the core drum and draw rings of the Tidal Spindle, narrowing the thread.",
@@ -4264,8 +4304,8 @@
     "translation": "대부분의 상위 장치에 쓰이는 티어 4 촉매."
   },
   "desc.singulo.time_crystal_incubator": {
-    "source": "Grows time crystal catalysts. Underpowering lowers their purity.",
-    "translation": "시간 결정 촉매를 기릅니다. 전력이 부족하면 순도가 낮아집니다."
+    "source": "Grows Time Crystal Catalysts. Low power slows growth without shortening their lifetime.",
+    "translation": "시간 결정 촉매를 기릅니다. 전력이 부족하면 배양이 느려지지만 수명은 그대로입니다."
   },
   "desc.singulo.time_crystal_module": {
     "source": "A component containing time-crystal oscillations.",
@@ -4723,6 +4763,10 @@
     "source": "Security Drone",
     "translation": "경비 드론"
   },
+  "entity.singulo.scythe_android": {
+    "source": "Scythe Android \"Eclipse\"",
+    "translation": "대낫형 안드로이드 \"이클립스\""
+  },
   "entity.singulo.shift_android": {
     "source": "Shift Android \"Renard\"",
     "translation": "전환형 안드로이드 \"르나르\""
@@ -4806,6 +4850,10 @@
   "galaxy.singulo.grand": {
     "source": "grand",
     "translation": "거대 은하"
+  },
+  "galaxy.singulo.singularity": {
+    "source": "Singularity galaxy",
+    "translation": "특이점 은하"
   },
   "galaxy.singulo.separator": {
     "source": ", ",
@@ -4944,40 +4992,40 @@
     "translation": "머리"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension or a tiara",
-    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·모자·붙임머리·티아라"
+    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·토끼 귀·모자·붙임머리·티아라·헤드폰"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "목・등"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, necktie or necklace",
-    "translation": "망토·목도리·요정 날개·넥타이·목걸이"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
+    "translation": "망토·목도리·요정 날개·기계 날개·넥타이·목걸이·초커"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "손"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern or broom (held only while idle)",
-    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루(대기 중에만 듭니다)"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
+    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루·곰 인형(대기 중에만 듭니다)"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
     "translation": "얼굴"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle or earrings",
-    "translation": "안경·외알 안경·귀걸이"
+    "source": "Glasses, monocle, visor or earrings",
+    "translation": "안경·외알 안경·바이저·귀걸이"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "허리"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch or cat tail",
-    "translation": "허리 리본·앞치마·브로치·고양이 꼬리"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
+    "translation": "허리 리본·앞치마·브로치·고양이 꼬리·토끼 꼬리·공구 파우치"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -5086,6 +5134,10 @@
   "gui.singulo.android.nickname.saber": {
     "source": "Soleil",
     "translation": "솔레이유"
+  },
+  "gui.singulo.android.nickname.scythe": {
+    "source": "Eclipse",
+    "translation": "이클립스"
   },
   "gui.singulo.android.nickname.shift": {
     "source": "Renard",
@@ -5790,6 +5842,10 @@
   "gui.singulo.android_upgrade_bench.weapon.saber": {
     "source": "Sword waves: +1 wave, fanned out",
     "translation": "참격파 +1개(부채꼴로 펼쳐짐)"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.scythe": {
+    "source": "Pull and totality radius +1 block, black sun lasts +0.5 s",
+    "translation": "끌어당기기와 개기식의 반경 +1블록, 검은 태양이 열려 있는 시간 +0.5초"
   },
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
@@ -6636,8 +6692,8 @@
     "translation": "특이점 씨앗(특이점 코어도 가능): 점화하면 소모되어 노심에 블랙홀이 생김(점화 중에는 뺄 수 없음)"
   },
   "gui.singulo.device.forge.demand": {
-    "source": "Irradiation needs %s/t (about %s per run)",
-    "translation": "조사 중 필요 %1$s/t (1회 약 %2$s)"
+    "source": "Rated %s/t (%s per run at full power)",
+    "translation": "정격 %s/t (전 공정을 정격으로 가동하면 %s)"
   },
   "gui.singulo.device.forge.empties": {
     "source": "Emptied containers (multiblock ports push them out)",
@@ -7732,8 +7788,8 @@
     "translation": "태어날 은하: %s"
   },
   "gui.singulo.genesis.screen.galaxy_tip": {
-    "source": "Use materials on the core before birth: a dye sets the arm color; a blaze rod makes it barred, a slime ball elliptical, an eye of ender a ring, magma cream irregular; a nether star makes it grand",
-    "translation": "태어나기 전에 핵에 재료를 사용하면 바뀐다: 염료는 나선팔의 색, 블레이즈 막대는 막대나선, 슬라임볼은 타원, 엔더의 눈은 고리, 마그마 크림은 불규칙, 네더의 별은 거대하게"
+    "source": "Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy. Add dye for color, a Nether Star for size or an unused Singularity Core for a singularity before stabilization ends.",
+    "translation": "안정화가 끝나기 전에 코어에 블레이즈 막대를 사용하면 막대나선, 슬라임볼은 타원, 엔더의 눈은 고리, 마그마 크림은 불규칙 은하가 됩니다. 염료로 색을 바꾸고 네더의 별로 크기를 키우거나 새 특이점 코어로 특이점을 더할 수 있습니다."
   },
   "gui.singulo.genesis.screen.instability": {
     "source": "Instability",
@@ -7806,6 +7862,10 @@
   "gui.singulo.genesis.trait_same": {
     "source": "Already set (%s)",
     "translation": "이미 그렇게 되어 있다 (%s)"
+  },
+  "gui.singulo.genesis.fresh_core": {
+    "source": "A singularity galaxy requires one unused Singularity Core.",
+    "translation": "특이점 은하를 만들려면 사용하지 않은 특이점 코어 1개가 필요합니다."
   },
   "gui.singulo.genesis.unformed": {
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
@@ -9944,8 +10004,8 @@
     "translation": "작업대"
   },
   "gui.singulo.recipe_encoder.mode.hint": {
-    "source": "Switch what is recorded. Crafting: made at a crafting table. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
-    "translation": "기록할 종류를 전환합니다. 제작대: 제작대에서 만들기. 가공: 화로나 장치에 위로 넣고 아래로 꺼내기. 절차: 절차 카드에 투입·꺼내기·채굴 절차를 기록"
+    "source": "Switch what is recorded. Crafting: made at a crafting table. Assembler: made at a precision assembler. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
+    "translation": "기록할 종류를 전환합니다. 제작대: 제작대에서 만들기. 정밀 조립기: 정밀 조립기에서 조립. 가공: 화로나 장치에 위로 넣고 아래로 꺼내기. 절차: 절차 카드에 투입·꺼내기·채굴 절차를 기록"
   },
   "gui.singulo.recipe_encoder.mode.procedure": {
     "source": "Procedure",
@@ -11336,8 +11396,8 @@
     "translation": "순찰 경비"
   },
   "guide.singulo.androids.process.body": {
-    "source": "The mode button in the console's Record tab switches what you record.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
-    "translation": "지령대 \"기록\"의 모드 버튼으로 기록할 종류를 전환합니다.\n・가공: 화로와 장치의 레시피. 왼쪽에 넣는 것, 오른쪽에 나오는 것(부산물도 2개까지)을 놓고, 휠로 개수를 바꿉니다(JEI의 \"+\"로도 가능). 안드로이드는 장치에 재료를 넣고 완성품을 꺼냅니다(면은 자동. 기록할 때 \"입\" \"출\" 버튼으로 정할 수도 있음). 오래 걸리는 가공은 기다리는 동안 다른 작업(맡은 다른 주문도)을 하고, 완성되면 가지러 돌아옵니다. 부산물은 재료 보관소로 돌려놓습니다. 연료와 전력은 직접 준비하세요. 2분 동안 진행이 없으면 주문이 취소됩니다.\n・절차: 절차 카드에 투입·꺼내기·채굴 절차를 8개까지 기록합니다. 작업 위치 카드를 놓아 위치를 옮기고, 아이템 칸에 아이템을 놓은 뒤 \"추가\"를 누릅니다. 오른쪽에 만들어지는 것을 놓고 기록합니다. 절차 카드는 위치를 스스로 가지므로 레시피 선반의 어느 줄에나 놓을 수 있습니다.\n・채굴: 채굴 업그레이드를 단 안드로이드만 합니다. 작업 위치 카드 2장으로 범위를 정하면 위층부터 캐며, 목표 아이템이 모일 때까지 계속합니다(조약돌 생성기에도 쓸 수 있음). 부술 수 없는 블록·액체·보관함·실드로 보호된 곳은 캐지 않습니다. 캘 것이 없는 상태가 30초 계속되면 취소됩니다."
+    "source": "The mode button in the console's Record tab switches what you record.\n- Assembler: place patterns on the same board and catalyst slot as the real Precision Assembler, and the product is worked out for you (JEI's + button lays out the whole recipe). Put a Work Location Card holding a Precision Assembler on the left of the recipe rack row.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
+    "translation": "지령대 \"기록\"의 모드 버튼으로 기록할 종류를 전환합니다.\n・정밀 조립기: 실제와 같은 판과 촉매 칸에 견본을 놓으면 만들 물건이 자동으로 정해집니다(JEI의 「+」로 레시피대로 배치됩니다). 레시피 선반 줄의 왼쪽에는 정밀 조립기를 기록한 작업 위치 카드를 둡니다.\n・가공: 화로와 장치의 레시피. 왼쪽에 넣는 것, 오른쪽에 나오는 것(부산물도 2개까지)을 놓고, 휠로 개수를 바꿉니다(JEI의 \"+\"로도 가능). 안드로이드는 장치에 재료를 넣고 완성품을 꺼냅니다(면은 자동. 기록할 때 \"입\" \"출\" 버튼으로 정할 수도 있음). 오래 걸리는 가공은 기다리는 동안 다른 작업(맡은 다른 주문도)을 하고, 완성되면 가지러 돌아옵니다. 부산물은 재료 보관소로 돌려놓습니다. 연료와 전력은 직접 준비하세요. 2분 동안 진행이 없으면 주문이 취소됩니다.\n・절차: 절차 카드에 투입·꺼내기·채굴 절차를 8개까지 기록합니다. 작업 위치 카드를 놓아 위치를 옮기고, 아이템 칸에 아이템을 놓은 뒤 \"추가\"를 누릅니다. 오른쪽에 만들어지는 것을 놓고 기록합니다. 절차 카드는 위치를 스스로 가지므로 레시피 선반의 어느 줄에나 놓을 수 있습니다.\n・채굴: 채굴 업그레이드를 단 안드로이드만 합니다. 작업 위치 카드 2장으로 범위를 정하면 위층부터 캐며, 목표 아이템이 모일 때까지 계속합니다(조약돌 생성기에도 쓸 수 있음). 부술 수 없는 블록·액체·보관함·실드로 보호된 곳은 캐지 않습니다. 캘 것이 없는 상태가 30초 계속되면 취소됩니다."
   },
   "guide.singulo.androids.process.title": {
     "source": "Processing, procedures and mining",
@@ -11456,8 +11516,8 @@
     "translation": "촉매 슬롯 및 재활용"
   },
   "guide.singulo.catalysts.tiers.body": {
-    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6); below 80% power, incomplete reactions make it wear ×1.5 faster.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
-    "translation": "뮤온(2), BE 응축(3), 시간 결정(4), 특이점 코어(5).\n- 장치와 같은 티어: 표준\n- 한 티어 높음: 속도 +25%, 소모 −20%(두 티어 높은 것까지 겹침)\n- 한 티어 낮음: 속도 ×0.5, 소모 ×2(발전기는 정격 출력의 25%)\n- 두 티어 낮음: 사용 불가\n남은 양이 줄수록 필요 전력이 늘고(최대 ×1.6), 전력이 80% 아래로 떨어지면 불완전 반응으로 소모가 ×1.5가 됩니다.\n이 규칙은 촉매 슬롯으로 가동하는 장치(앵커, 안정기, 발전기, 보호막 등)에 적용됩니다. 가공 레시피에 재료로 적힌 촉매는 정해진 수명만큼 씁니다(통째로 1개라면 새 촉매 1개분). 그 티어 이상의 촉매로 낼 수 있으며, 한 단계 위마다 소모 −20%, 속도 +25%입니다(두 단계까지). 하위 촉매로는 낼 수 없습니다."
+    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6). Wear increases gradually below 80% power, reaching ×1.25 at 60% and ×1.5 at 40% or less.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
+    "translation": "뮤온(2), BE 응축(3), 시간 결정(4), 특이점 코어(5).\n- 장치와 같은 티어: 표준\n- 한 티어 높음: 속도 +25%, 소모 −20%(두 티어 높은 것까지 겹침)\n- 한 티어 낮음: 속도 ×0.5, 소모 ×2(발전기는 정격 출력의 25%)\n- 두 티어 낮음: 사용 불가\n남은 양이 줄수록 필요 전력이 최대 1.6배로 늘어납니다. 공급률이 80% 아래로 떨어지면 소모량이 점차 늘어나 60%에서 1.25배, 40% 이하에서 1.5배가 됩니다.\n이 규칙은 촉매 슬롯으로 가동하는 장치(앵커, 안정기, 발전기, 보호막 등)에 적용됩니다. 가공 레시피에 재료로 적힌 촉매는 정해진 수명만큼 씁니다(통째로 1개라면 새 촉매 1개분). 그 티어 이상의 촉매로 낼 수 있으며, 한 단계 위마다 소모 −20%, 속도 +25%입니다(두 단계까지). 하위 촉매로는 낼 수 없습니다."
   },
   "guide.singulo.catalysts.tiers.title": {
     "source": "Tiers and effects",
@@ -11596,16 +11656,16 @@
     "translation": "공장 확장"
   },
   "guide.singulo.factory_expansion.limits.body": {
-    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nAt initial mass 500 and spin 0, sustained generation with fuel supply is about 28.6 MFE/t. The 2.1 GFE/t transfer cap is not the initial generation rate.",
-    "translation": "금속 압축 Lv2의 질량은 81입니다. 철이나 구리 블록은 하나당 질량 3이므로 Lv1은 3블록, Lv2는 27블록, 즉 주괴 243개를 씁니다. 철 대신 구리도 가능합니다. 열전대와 열교환 코어는 용도가 한정되어 처음부터 많이 비축할 필요는 없습니다.\nP 리액터 점화에는 10초 안에 50 GFE를 공급해야 합니다. SMES 모듈 하나당 2 GFE이므로 용량만으로는 최소 25개가 필요합니다. 모듈 하나의 출력 한도는 100 MFE/t이므로 적어도 3개를 병렬로 연결하고 합계 250 MFE/t 이상의 전송량을 확보해야 합니다.\n점화 직후 질량 500, 스핀 0에서 연료를 유지하면 지속 출력은 약 28.6 MFE/t입니다. 2.1 GFE/t는 전송 상한이며 초기 발전량이 아닙니다."
+    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nA new core starts in harvest mode at mass 500. Pellets wait until mass drops to 476 or less. In power mode, mass 500 and spin 0 give a theoretical 28.6 MFE/t with enough fuel. Transfer is capped at 2.1 GFE/t.",
+    "translation": "금속 압축 Lv2의 질량은 81입니다. 철이나 구리 블록은 하나당 질량 3이므로 Lv1은 3블록, Lv2는 27블록, 즉 주괴 243개를 씁니다. 철 대신 구리도 가능합니다. 열전대와 열교환 코어는 용도가 한정되어 처음부터 많이 비축할 필요는 없습니다.\nP 리액터 점화에는 10초 안에 50 GFE를 공급해야 합니다. SMES 모듈 하나당 2 GFE이므로 용량만으로는 최소 25개가 필요합니다. 모듈 하나의 출력 한도는 100 MFE/t이므로 적어도 3개를 병렬로 연결하고 합계 250 MFE/t 이상의 전송량을 확보해야 합니다.\n새 노심은 질량 500에서 회수 운전으로 시작합니다. 질량이 476 이하가 되어야 펠릿을 넣습니다. 발전 운전에서 질량 500, 스핀 0에 연료가 충분하면 이론 출력은 약 28.6 MFE/t입니다. 전송 상한은 2.1 GFE/t입니다."
   },
   "guide.singulo.factory_expansion.limits.title": {
     "source": "Mass, output and ignition",
     "translation": "질량, 출력과 점화"
   },
   "guide.singulo.factory_expansion.probes.body": {
-    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst.",
-    "translation": "탐사기는 등록된 목적지를 차례로 방문합니다. 직전 방문 후 충분한 시간이 지났는지 확인하고 회수품을 받을 출력 칸을 비워 두세요. 대기 중에는 전력과 촉매를 쓰지 않습니다."
+    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%. Catalyst wear slows by the same amount, but below 80% power each mission uses more catalyst, up to ×1.5 at 40% or less.",
+    "translation": "탐사기는 등록된 목적지를 차례로 방문합니다. 직전 방문 후 충분한 시간이 지났는지 확인하고 회수품을 받을 출력 칸을 비워 두세요. 대기 중에는 전력과 촉매를 쓰지 않습니다. 출동 중 속도는 전력 공급률의 1.5제곱에 비례합니다. 필요 전력의 절반만 공급하면 속도가 약 35%로 떨어집니다. 촉매 소모도 같은 비율로 느려지지만, 공급률이 80% 아래로 떨어지면 출동 1회에 드는 촉매가 늘어 40% 이하에서는 평소의 1.5배가 됩니다."
   },
   "guide.singulo.factory_expansion.probes.title": {
     "source": "When a probe is idle",
@@ -11648,24 +11708,24 @@
     "translation": "창세로"
   },
   "guide.singulo.genesis.birth.body": {
-    "source": "When the alarm sounds, pause the feed with the core’s switch or a redstone signal. Resume once the alarm clears.\nUpkeep still draws power while paused. Check stored energy as well as progress.",
-    "translation": "경보가 울리면 코어 화면의 스위치나 레드스톤 신호로 투입을 멈추고, 경보가 끝나면 재개하세요.\n정지 중에도 유지 전력이 듭니다. 진행도와 저장량을 각각 확인하세요."
+    "source": "Stabilization is rated at 150 MFE/t by default. Once the buffer runs out, a single Topological Wire path supplying 100 MFE/t gives about 54.4% of full speed. Working below the rated draw adds instability. Use a Horizon Bus for full speed.\nWhen the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.",
+    "translation": "안정화의 기본 정격 전력은 150 MFE/t입니다. 저장량이 바닥난 뒤 위상 전선 한 경로로 100 MFE/t를 공급하면 약 54.4% 속도로 진행됩니다. 전력이 부족하면 불안정도가 증가하므로 지평선 버스로 정격 전력을 공급하세요.\n경보가 울리면 코어 스위치나 레드스톤으로 투입을 멈추고 경보가 끝나면 재개하세요. 정지 중에는 입력이 끊기고 저장분만 유지에 쓰입니다. 완충 시 약 2초분입니다."
   },
   "guide.singulo.genesis.birth.title": {
     "source": "Power during stabilization",
     "translation": "안정화 중 전력 공급"
   },
   "guide.singulo.genesis.build.body": {
-    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.",
-    "translation": "프레임을 코어와 같은 층에 놓고 대각선 프레임 위에 기둥을 쌓으세요. 층별 도면으로 높이를 비교하세요.\n구조가 인식되면 빈손으로 코어를 사용해 수전량과 진행도를 확인할 수 있습니다."
+    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.\nCheck the supply before using a Primordial Seed. By default kindling requires 2.25 TFE, or 75 seconds at the 1.5 GFE/t intake limit. Server settings can change these values.",
+    "translation": "프레임을 코어와 같은 층에 놓고 대각선 프레임 위에 기둥을 쌓으세요. 층별 도면으로 높이를 비교하세요.\n구조가 인식되면 빈손으로 코어를 사용해 수전량과 진행도를 확인할 수 있습니다.\n원초의 씨앗을 쓰기 전에 송전을 확인하세요. 기본 점화에는 2.25 TFE가 필요하며 입력 한도인 1.5 GFE/t로 75초가 걸립니다. 서버 설정에 따라 달라집니다."
   },
   "guide.singulo.genesis.build.title": {
     "source": "Building the Genesis Engine",
     "translation": "창세로 짓기"
   },
   "guide.singulo.genesis.galaxies.body": {
-    "source": "When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.",
-    "translation": "다음 코어를 준비할 때 안정화가 끝나기 전에 재료를 들고 코어에 사용해 보세요. 한 번에 하나씩 소모합니다. 코어 화면의 미리 보기에 마우스를 올리면 현재 설정을 확인할 수 있습니다."
+    "source": "Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\nThe default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\nYou can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\nLook up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\nUnder [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.",
+    "translation": "안정화가 끝나기 전에 재료를 들고 창세로 코어에 사용하세요. 설정을 바꿀 때마다 재료를 1개씩 소모합니다. 코어 화면의 미리 보기에 마우스를 올리면 현재 설정을 확인할 수 있습니다.\n기본 모양은 나선 은하입니다. 블레이즈 막대로 막대나선 은하, 슬라임볼로 타원 은하, 엔더의 눈으로 고리 은하, 마그마 크림으로 불규칙 은하를 만들 수 있습니다.\n어떤 모양이든 염료로 색을 바꾸고 네더의 별로 크기를 키울 수 있습니다. 여기에 사용하지 않은 특이점 코어를 1개 더하면 중심에 빛의 고리가 있는 특이점 은하가 됩니다.\n탄생 후 처음으로 별이 보이는 밤에 오버월드의 하늘을 올려다보세요. 약 30초에 걸쳐 은하가 모습을 드러냅니다. 다음 은하를 만들려면 코어에 원초의 씨앗을 다시 사용하세요.\nconfig/singulo-client.toml의 [render]에서 밝기(galaxyBrightness), 채도(galaxySaturation), 별 밀도(galaxyStarDensity)를 조절할 수 있습니다. 경량 모드인 별 모자이크를 사용하려면 galaxyLightweight를 true로 설정하세요."
   },
   "guide.singulo.genesis.galaxies.title": {
     "source": "Choosing and adding galaxies",
@@ -11688,8 +11748,8 @@
     "translation": "은하 전시하기"
   },
   "guide.singulo.genesis.synth.body": {
-    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nCost per item = mass × 1 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
-    "translation": "우주가 태어난 창세로는 전력으로 아이템을 만듭니다. 맨손으로 코어를 사용해 화면을 열고, 만들고 싶은 아이템을 왼쪽 칸에 등록하세요(아이템을 들고 코어에 사용해도 등록됩니다). 완성품은 화면 오른쪽 슬롯에서 받을 수 있습니다(아래에서 호퍼로 빼낼 수도 있습니다).\n아이템 1개당 비용 = 질량 × 1 GFE × 10^희귀도. 희귀도는 0(돌, 흙)부터 4(네더의 별, 겉날개, 드래곤 알)까지이며, 희귀한 것일수록 자릿수가 다를 만큼 전력이 듭니다. 부순 코어는 우주의 기억을 간직하므로, 다른 곳에 다시 설치해도 그대로 쓸 수 있습니다(단, 저장된 전력과 만들던 진행도는 이어지지 않으니, 비싼 물건을 만드는 도중에는 부수지 마세요). 목록은 데이터팩(mass_synthesis)으로 정해집니다."
+    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nDefault cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
+    "translation": "우주가 태어난 창세로는 전력으로 아이템을 만듭니다. 맨손으로 코어를 사용해 화면을 열고, 만들고 싶은 아이템을 왼쪽 칸에 등록하세요(아이템을 들고 코어에 사용해도 등록됩니다). 완성품은 화면 오른쪽 슬롯에서 받을 수 있습니다(아래에서 호퍼로 빼낼 수도 있습니다).\n아이템 1개당 기본 비용 = 질량 × 1.5 GFE × 10^희귀도. 희귀도는 0(돌, 흙)부터 4(네더의 별, 겉날개, 드래곤 알)까지이며, 희귀한 것일수록 자릿수가 다를 만큼 전력이 듭니다. 부순 코어는 우주의 기억을 간직하므로, 다른 곳에 다시 설치해도 그대로 쓸 수 있습니다(단, 저장된 전력과 만들던 진행도는 이어지지 않으니, 비싼 물건을 만드는 도중에는 부수지 마세요). 목록은 데이터팩(mass_synthesis)으로 정해집니다."
   },
   "guide.singulo.genesis.synth.title": {
     "source": "Mass synthesis",
@@ -11720,8 +11780,8 @@
     "translation": "첫 배선과 배관"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.",
-    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 H를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다."
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "장을 고른 뒤 아이콘을 누르세요. 오른쪽 위 버튼은 목차를 엽니다. 도표의 재료에 마우스를 올리면 이름이 보입니다.\n아이템에 마우스를 올리고 %1$s를 누르면 현재 읽을 수 있는 설명을 찾습니다. 기계나 조작 이름으로도 검색할 수 있습니다.\n제작대나 상자의 칸에서도 %1$s로 찾아볼 수 있습니다. Esc를 누르면 원래 화면으로 돌아갑니다."
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",
@@ -11756,8 +11816,8 @@
     "translation": "콜랍사 주괴"
   },
   "guide.singulo.jet_forge.run.body": {
-    "source": "Check the required power on the controller before ignition. A forging batch needs materials, coolant and a free product slot.\nIf power runs short, check stored energy and the delivery route before restoring the supply.",
-    "translation": "점화 전에 제어 화면에서 요구 전력을 확인하세요. 단조에는 재료와 냉매, 빈 완성품 칸이 필요합니다.\n도중에 전력이 부족해지면 저장량과 송전 경로를 확인한 뒤 전력을 다시 공급하세요."
+    "source": "Initial core ignition requires 25 GFE within 10 seconds by default. For each batch, provide materials, coolant, output space and power.\nDuring forging, ignition, focusing and irradiation each run at the power fraction for that phase raised to 1.5. Irradiating a Collapsar Ingot takes 250 MFE/t at full speed, or 1 GFE/t for four at once. At 600 MFE/t, four run at about 46.5% of full speed. Load fewer materials to reduce the batch size if progress is slow.",
+    "translation": "처음 노심을 점화할 때는 기본적으로 10초 이내에 25 GFE를 공급해야 합니다. 가공할 때는 재료, 냉매, 출력 공간과 전력이 필요합니다.\n가공 중 점화, 수렴, 조사의 속도는 각 단계 전력 공급률의 1.5제곱입니다. 콜랍사 주괴의 조사 단계 정격 전력은 1개에 250 MFE/t, 4개 병렬 가공에 1 GFE/t입니다. 600 MFE/t라면 4개 조사 속도가 약 46.5%이므로 너무 느리면 재료를 줄여 병렬 가공량을 낮추세요."
   },
   "guide.singulo.jet_forge.run.title": {
     "source": "How forging works",
@@ -11780,8 +11840,8 @@
     "translation": "전력 및 물류"
   },
   "guide.singulo.power.cables.body": {
-    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf a machine stalls while the battery is charged, follow the line from the source and check for low-capacity sections.",
-    "translation": "발전기와 기계를 구리 전선으로 연결하세요. 같은 전선을 쓰는 기계는 틱당 전송량을 나눠 씁니다.\n전기가 남아 있는데 기계가 멈추면 전원에서부터 전송량이 낮은 구간을 찾아보세요."
+    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf processing is slow, trace the line from the source for bottlenecks. Divide actual draw, including stored energy, by rated draw to get the power fraction.\nProcessing machines run in proportion to this fraction. At half power, a batch takes twice as long but uses the same total energy.\nThe Accretion Jet Forge, Genesis Engine stabilization and probe missions run at the fraction raised to 1.5. Short of power, they slow down more sharply and use more energy in total.",
+    "translation": "발전기와 기계를 구리 전선으로 연결하세요. 같은 전선을 쓰는 기계는 틱당 전송량을 나눠 씁니다.\n가공이 느리면 전원부터 전선을 따라가며 전송량이 부족한 구간을 찾으세요. 저장된 에너지까지 포함한 실제 소비 전력을 정격 전력으로 나누면 공급률이 됩니다.\n가공 기계의 속도는 공급률에 비례합니다. 전력이 절반이면 시간은 두 배가 되지만 총 에너지 소비량은 같습니다.\n강착 제트 단조로, 창세로의 안정화, 탐사기 출동의 속도는 공급률의 1.5제곱입니다. 전력이 부족하면 속도가 더 크게 떨어지고 완료까지 드는 총 에너지도 늘어납니다."
   },
   "guide.singulo.power.cables.title": {
     "source": "Cables",
@@ -11936,32 +11996,32 @@
     "translation": "1단계: 시작"
   },
   "guide.singulo.stage1.flow.body": {
-    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.",
-    "translation": "강철과 기초 회로를 만든 뒤 열전 발전기를 구리 전선으로 소성로나 압축기에 연결하세요. 레시피가 없는 부품이 필요하다면 탐험가의 나침반을 들고 밖으로 나가 보세요.\n냉각탑을 지을 때는 산소 제강이 유용합니다. 높이 7인 탑에서 액체 질소를 연속 생산하면 약 1,786 FE/t가 필요하며, 전력이 부족해도 진행도는 유지됩니다."
+    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower needs about 1,786 FE/t for full-speed nitrogen production. Less power slows production and increases the energy cost per batch.",
+    "translation": "강철과 기초 회로를 만든 뒤 열전 발전기를 구리 전선으로 소성로나 압축기에 연결하세요. 레시피가 없는 부품이 필요하다면 탐험가의 나침반을 들고 밖으로 나가 보세요.\n냉각탑을 지을 때는 산소 제강이 유용합니다. 높이 7인 탑에서 액체 질소를 최대 속도로 생산하려면 약 1,786 FE/t가 필요합니다. 전력이 부족하면 생산이 느려지고 같은 양을 만드는 데 더 많은 에너지가 듭니다."
   },
   "guide.singulo.stage1.flow.title": {
     "source": "Stage 1 at a glance",
     "translation": "1단계의 흐름"
   },
   "guide.singulo.stage1.machines.body": {
-    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.",
-    "translation": "소성로는 재료를 굽고 압축기는 판재를 만듭니다. 한 번 가공할 분량만 넣고 전력과 출력 칸을 확인하세요.\n물을 전기 분해할 때는 두 출력 탱크에 모두 여유가 있어야 합니다. 기체를 따로 모으려면 각각의 출력 면을 설정하세요."
+    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\nNo ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.",
+    "translation": "소성로는 재료를 굽고 압축기는 판재를 만듭니다. 한 번 가공할 분량만 넣고 전력과 출력 칸을 확인하세요.\n물을 전기 분해할 때는 두 출력 탱크에 모두 여유가 있어야 합니다. 기체를 따로 모으려면 각각의 출력 면을 설정하세요.\n근처에 얼음이 없으면 펠티에 냉각기에 물 1,000 mB와 60 FE/t를 10초간 공급하세요. 압축기로 얼음 4개를 꽁꽁 언 얼음 1개로, 다시 4개를 푸른 얼음 1개로 만듭니다."
   },
   "guide.singulo.stage1.machines.title": {
     "source": "Stage 1 machines",
     "translation": "1단계 기계"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 철과 석탄으로 스틸 블렌드를 만들고, 용광로에서 강철 주괴로 제련합니다.\n2. 점토, 네더 석영, 뼛가루, 모래로 소성되지 않은 세라믹을 만들고, 화로에서 구워 화이트 세라믹 복합재로 만듭니다. 네더에 가기 전에는 네더 석영 대신 부싯돌 2개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
+    "source": "1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 철 주괴 1개와 석탄 2개를 빈 칸 세 곳에 하나씩 놓아 스틸 블렌드 1개를 만드세요. 용광로에서 강철 주괴로 제련합니다.\n2. 제작대의 빈 칸 다섯 곳에 점토 덩이 2개, 네더 석영 1개, 뼛가루 1개, 모래 1개를 놓으면 소성되지 않은 세라믹 2개가 나옵니다. 화로에서 구워 화이트 세라믹 복합재로 만드세요. 네더에 가기 전에는 네더 석영 대신 부싯돌 1개를 쓸 수 있습니다. 뼛가루 대신 방해석을 부순 석회 가루를 써도 됩니다(제작대는 1개에서 1개, 압축기는 2개).\n3. 세라믹, 레드스톤, 구리로 기본 회로를, 강철과 세라믹으로 기본 프레임을 만듭니다.\n이 세 가지(강철, 세라믹, 회로)가 거의 모든 장치의 재료입니다."
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",
     "translation": "첫 재료"
   },
   "guide.singulo.stage1.power.body": {
-    "source": "The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot (a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\nEach cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). See the next page for pairs that last.\nConnect machines with copper wire.",
-    "translation": "열전 발전기는 온도 차로 전력을 만듭니다(온도 차 1 K당 0.10 FE/t). 한쪽에는 뜨거운 것(마그마 블록, 켜진 모닥불이나 소성로), 다른 쪽에는 차가운 것(푸른 얼음, 꽁꽁 언 얼음)을 둡니다.\n차가운 블록은 견딜 수 있는 온도 차가 정해져 있어서, 넘으면 녹아 다른 블록으로 바뀝니다(물은 증발합니다). 녹지 않는 조합은 다음 페이지를 보세요.\n구리 전선으로 기계를 연결합니다."
+    "source": "In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\nRun a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\nCheck the generator for time left before the cold block changes. Heat still flows with a full battery.",
+    "translation": "오버월드에서 켜진 모닥불, 열전 발전기, 수원을 일렬로 놓고 물은 한 칸에 가두세요. 온도차를 200 K로 제한해 기본 20 FE/t를 유지합니다. 흐르는 물로는 발전할 수 없습니다.\n다른 면에 구리 전선 하나를 놓아 소성로를 연결하고 남은 세라믹을 구워 보세요. 소성로가 발전기에 직접 닿으면 가동 중에는 모닥불보다 우선되어 수원도 증발합니다.\n발전기에서 냉각재가 바뀔 때까지의 시간을 확인하세요. 완충 후에도 열은 전달됩니다."
   },
   "guide.singulo.stage1.power.title": {
     "source": "First power",
@@ -11976,8 +12036,8 @@
     "translation": "냉각탑에 쓸 강철 만들기"
   },
   "guide.singulo.stage1.thermal_pairs.body": {
-    "source": "Pairs whose cold block never melts (output of one generator):\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
-    "translation": "차가운 블록이 녹지 않는 조합(발전기 1대의 출력):\n- 마그마 블록＋푸른 얼음: 약 76 FE/t\n- 가동 중인 소성로＋푸른 얼음: 약 66 FE/t\n- 모닥불＋푸른 얼음: 약 56 FE/t\n- 모닥불＋꽁꽁 언 얼음: 약 55 FE/t\n용암 옆에서는 푸른 얼음도 약 40초 만에 꽁꽁 언 얼음이 된 뒤 계속 녹습니다. 모닥불 옆의 물·눈·얼음은 1분 안에 녹습니다.\n2단계 액체 질소는 100 mB당 약 25,000 FE가 듭니다. 높이 7인 냉각탑은 작동 중 약 1,786 FE/t를 쓰며, 전력이 부족하면 진행도를 유지하고 기다립니다. 처음에는 발전기 2~4대로 기계를 번갈아 돌리고 필요에 따라 발전량과 축전량을 늘리세요. 처음부터 정속 전력을 갖출 필요는 없습니다."
+    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nAt full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at half speed and uses the same total energy. Start with 2–4 generators, run one machine at a time and add generators when you need more speed.",
+    "translation": "차가운 블록이 녹지 않는 조합(발전기 1대의 출력):\n- 모닥불＋수원: 20 FE/t (오버월드)\n- 마그마 블록＋푸른 얼음: 약 76 FE/t\n- 가동 중인 소성로＋푸른 얼음: 약 66 FE/t\n- 모닥불＋푸른 얼음: 약 56 FE/t\n- 모닥불＋꽁꽁 언 얼음: 약 55 FE/t\n용암 옆에서는 푸른 얼음도 약 40초 만에 꽁꽁 언 얼음이 된 뒤 계속 녹습니다. 모닥불 옆의 눈·얼음은 1분 안에 녹습니다.\n2단계에서 정격 전력으로 액체 질소 100 mB를 만드는 데 약 25,000 FE가 듭니다. 높이 7인 탑의 정격 전력은 약 1,786 FE/t입니다. 전력을 절반만 공급하면 속도도 절반이 되지만 총 에너지 소비량은 같습니다. 처음에는 발전기 2~4대로 기계를 번갈아 돌리고, 부족하면 발전기를 늘리세요."
   },
   "guide.singulo.stage1.thermal_pairs.title": {
     "source": "Pairs that last",
@@ -12052,8 +12112,8 @@
     "translation": "압축 체인"
   },
   "guide.singulo.stage4.flow.body": {
-    "source": "If purity falls in the incubator, check the incoming power as well as stored energy. Aim for at least 80% of the requested rate.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
-    "translation": "배양조의 순도가 떨어지면 저장량뿐 아니라 들어오는 전력도 확인하세요. 요구 전력의 80% 이상이 기준입니다.\n대형 설비는 제어기에 홀로그램 투영기를 사용하고 아래층부터 확인하세요."
+    "source": "If time crystals grow slowly, hover over the incubator energy bar to check power use and time remaining. Try pausing another machine or upgrading the cable.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
+    "translation": "시간 결정이 천천히 자라면 배양기의 전력 게이지에 커서를 올려 소비 전력과 남은 시간을 확인하세요. 다른 기계를 멈추거나 전선을 교체해 공급량을 늘릴 수 있습니다.\n대형 설비는 제어기에 홀로그램 투영기를 사용하고 아래층부터 확인하세요."
   },
   "guide.singulo.stage4.flow.title": {
     "source": "Stage 4 at a glance",
@@ -12068,8 +12128,8 @@
     "translation": "대형 발전과 자동화"
   },
   "guide.singulo.stage4.time.body": {
-    "source": "The incubator grows time crystals over 8 minutes of real running time. At 80% of the requested power (24 kFE/t) or more purity is kept; time spent below that lowers purity and lifetime.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. Crystals with less life left than that (used or low-purity ones) cannot be cut; lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
-    "translation": "배양기는 실제 가동 시간 8분 동안 시간 결정을 기릅니다. 요구 전력의 80%(24 kFE/t) 이상이면 순도가 유지되고, 그보다 낮은 시간의 비율만큼 순도와 수명이 줄어듭니다.\n노심 제어기, 특이점 캡슐화기, 실드 타워 코어 등은 시간 결정 모듈을 사용합니다. 정밀 조립기는 촉매 슬롯의 결정에서 새 결정 수명의 2/3(기본 30분)를 잘라 모듈 4개를 만들고, 남은 기본 15분은 이종 물질 가공이나 코어에 쓸 수 있습니다. 수명이 부족한 결정은 가공할 수 없으며 수명 설정과 프리셋에 따라 요구량도 비례합니다. 건설용과 운전용이 촉매를 함께 쓰므로 배양기 두 대가 편리합니다.\nC 공동은 위아래 안쪽이 거울인 5×5×5 진공 용기로, 시간 결정 촉매를 써서 이종 물질과 액시온 응축물을 만듭니다."
+    "source": "A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, 10 minutes at 24 kFE/t and 16 minutes at 15 kFE/t.\nGrowth speed is proportional to the power supplied. Reduced power does not change the total energy each crystal needs.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. If the loaded crystal falls short, add another of the same kind to the reserve. Lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
+    "translation": "시간 결정 촉매는 전력이 부족해도 수명이 온전히 남은 상태로 완성됩니다. 기본 수명은 45분입니다. 정상 틱 속도에서 배양 시간은 정격 30 kFE/t로 8분, 24 kFE/t로 10분, 15 kFE/t로 16분입니다.\n배양 속도는 전력 공급률에 비례합니다. 전력을 줄여도 완성까지 드는 총 에너지는 같습니다.\n노심 제어기, 특이점 캡슐화기, 실드 타워 코어 등은 시간 결정 모듈을 사용합니다. 정밀 조립기는 촉매 슬롯의 결정에서 새 결정 수명의 2/3(기본 30분)를 잘라 모듈 4개를 만들고, 남은 기본 15분은 이종 물질 가공이나 코어에 쓸 수 있습니다. 수명이 부족하면 같은 촉매를 예비 칸에 넣어 보충하세요. 수명 설정과 프리셋에 따라 요구량도 비례합니다. 건설용과 운전용이 촉매를 함께 쓰므로 배양기 두 대가 편리합니다.\nC 공동은 위아래 안쪽이 거울인 5×5×5 진공 용기로, 시간 결정 촉매를 써서 이종 물질과 액시온 응축물을 만듭니다."
   },
   "guide.singulo.stage4.time.title": {
     "source": "Time crystals and exotic matter",
@@ -12268,6 +12328,42 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.android_cat_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_headphones": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_visor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_mech_wings": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_tool_pouch": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bunny_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_heart_glasses": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bell_choker": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_teddy_bear": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bunny_tail": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
@@ -12488,8 +12584,8 @@
     "translation": "입수: 열화된 이상 샘플을 복원"
   },
   "howto.singulo.anti_air_laser_tower": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.antigravity_module": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -12528,6 +12624,10 @@
     "translation": "제작: 특이점 캡슐화기(5단계)"
   },
   "howto.singulo.awakening_gravity_core": {
+    "source": "Made in: Singularity Encapsulator (stage 5)",
+    "translation": "제작: 특이점 캡슐화기(5단계)"
+  },
+  "howto.singulo.android_memory_scythe": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "제작: 특이점 캡슐화기(5단계)"
   },
@@ -12700,8 +12800,8 @@
     "translation": "제작: 강착 제트 단조로(5단계)"
   },
   "howto.singulo.collapsar_lining": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.collapsar_parallel_cassette": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12840,8 +12940,8 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.cosmic_frame": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.cosmic_muon_collector": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13120,8 +13220,8 @@
     "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.genesis_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
@@ -13140,8 +13240,8 @@
     "translation": "제작: 제작대(2단계)"
   },
   "howto.singulo.grand_galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.gravitational_containment_tank": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13160,12 +13260,12 @@
     "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.gravity_lift": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
-  },
-  "howto.singulo.gravity_panel_receiver": {
     "source": "Made in: Precision Assembler (stage 3)",
     "translation": "제작: 정밀 조립기(3단계)"
+  },
+  "howto.singulo.gravity_panel_receiver": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.gravity_well_trap": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13196,8 +13296,8 @@
     "translation": "제작: 극저온 냉각탑(3단계)"
   },
   "howto.singulo.high_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "제작: 정밀 조립기(3단계)"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.high_threat_lure_catalyst_2": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -13232,8 +13332,8 @@
     "translation": "제작: 축퇴 압축로(5단계)"
   },
   "howto.singulo.horizon_vault": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.hydrogen_fuel_cell": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13260,8 +13360,8 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.interferometer_arm": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.jammer_tower": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13288,8 +13388,8 @@
     "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.jet_forge_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.jet_forge_foundation": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13360,12 +13460,12 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.large_battery_fluid_capsule": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.large_battery_packing_crate": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.laser_cooler": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13376,8 +13476,8 @@
     "translation": "제작: 압축기(1단계)"
   },
   "howto.singulo.low_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "제작: 정밀 조립기(3단계)"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.lure_beacon": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13512,12 +13612,12 @@
     "translation": "입수: 지표 관측소의 보관고"
   },
   "howto.singulo.observatory_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.observatory_deck": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.open_pit_station": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13544,12 +13644,12 @@
     "translation": "제작: 멀티블록 조립(2단계)"
   },
   "howto.singulo.pasta_accumulator": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.pasta_conductor": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.pasta_laminate": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13832,8 +13932,8 @@
     "translation": "제작: 제작대(2단계)"
   },
   "howto.singulo.smes_module": {
-    "source": "Made in: Crafting Table (stage 4)",
-    "translation": "제작: 제작대(4단계)"
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "제작: 정밀 조립기(4단계)"
   },
   "howto.singulo.standby_dock": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13888,28 +13988,28 @@
     "translation": "제작: 제작대(2단계)"
   },
   "howto.singulo.suspension_crown": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.suspension_reservoir": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.suspension_strut": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "제작: 제작대(3단계)"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "제작: 정밀 조립기(3단계)"
   },
   "howto.singulo.telescope_mount": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.telescope_objective": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.telescope_tube": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.temporal_key": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -13928,20 +14028,20 @@
     "translation": "제작: 제작대(1단계)"
   },
   "howto.singulo.tidal_draw_ring": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.tidal_filament": {
     "source": "Made in: Tidal Spindle (stage 5)",
     "translation": "제작: 조석 방사기(5단계)"
   },
   "howto.singulo.tidal_spindle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.tidal_spindle_cradle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.tiled_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -14112,8 +14212,8 @@
     "translation": "제작: 제작대(2단계)"
   },
   "howto.singulo.wormhole_drone_beacon": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "제작: 제작대(5단계)"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.wormhole_generator": {
     "source": "Made in: Multiblock assembly (stage 5)",
@@ -14164,12 +14264,12 @@
     "translation": "제작: 정밀 조립기(5단계)"
   },
   "howto.singulo.zero_gravity_block": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "제작: 정밀 조립기(3단계)"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.zero_gravity_controller": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "제작: 정밀 조립기(3단계)"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "제작: 정밀 조립기(2단계)"
   },
   "howto.singulo.zinc_dust": {
     "source": "Made in: Compressor (stage 1)",
@@ -14246,6 +14346,42 @@
   "item.singulo.android_cat_tail": {
     "source": "Cat Tail",
     "translation": "고양이 꼬리"
+  },
+  "item.singulo.android_headphones": {
+    "source": "Headphones",
+    "translation": "헤드폰"
+  },
+  "item.singulo.android_visor": {
+    "source": "Glowing Visor",
+    "translation": "빛나는 바이저"
+  },
+  "item.singulo.android_mech_wings": {
+    "source": "Mechanical Wings",
+    "translation": "기계 날개"
+  },
+  "item.singulo.android_tool_pouch": {
+    "source": "Tool Pouch",
+    "translation": "공구 파우치"
+  },
+  "item.singulo.android_bunny_ears": {
+    "source": "Bunny Ear Headband",
+    "translation": "토끼 귀 머리띠"
+  },
+  "item.singulo.android_heart_glasses": {
+    "source": "Heart Glasses",
+    "translation": "하트 안경"
+  },
+  "item.singulo.android_bell_choker": {
+    "source": "Bell Choker",
+    "translation": "방울 초커"
+  },
+  "item.singulo.android_teddy_bear": {
+    "source": "Teddy Bear",
+    "translation": "곰 인형"
+  },
+  "item.singulo.android_bunny_tail": {
+    "source": "Bunny Tail",
+    "translation": "토끼 꼬리"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -14354,6 +14490,10 @@
   "item.singulo.android_memory_saber": {
     "source": "Compact Crystal Memory (Saber)",
     "translation": "소형 크리스털 메모리(광검형)"
+  },
+  "item.singulo.android_memory_scythe": {
+    "source": "Compact Crystal Memory (Scythe)",
+    "translation": "소형 크리스털 메모리(대낫형)"
   },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
@@ -15379,6 +15519,10 @@
     "source": "Only %s is registered now",
     "translation": "등록을 %s만 남겼습니다"
   },
+  "item.singulo.scythe_android_spawn_egg": {
+    "source": "Scythe Android Spawn Egg",
+    "translation": "대낫형 안드로이드 생성 알"
+  },
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
     "translation": "전환형 안드로이드 생성 알"
@@ -15895,14 +16039,6 @@
     "source": "The area is too large (up to %s blocks per side)",
     "translation": "범위가 너무 큽니다(한 변 %s블록까지)"
   },
-  "message.singulo.arsenal_notice": {
-    "source": "Singulo Arsenal, the official Singulo add-on, is out: armor, weapons and tools made from Singulo materials, each built around a physical phenomenon. %s",
-    "translation": "Singulo 공식 애드온 \"Singulo Arsenal\"이 공개되었습니다. Singulo 재료로 물리 현상을 주제로 한 방어구·무기·도구를 만들 수 있습니다. %s"
-  },
-  "message.singulo.arsenal_notice.link": {
-    "source": "[View on CurseForge]",
-    "translation": "[CurseForge에서 보기]"
-  },
   "message.singulo.construction.busy": {
     "source": "The scanner is busy with another build.",
     "translation": "다른 건축물을 스캔하고 있습니다."
@@ -16208,8 +16344,8 @@
     "translation": "공허 %s%%: 약 %s초마다 공허의 먼지 1개"
   },
   "message.singulo.welcome": {
-    "source": "You received the Singulo Handbook. Right-click to open it",
-    "translation": "Singulo 핸드북을 받았습니다. 마우스 오른쪽 버튼을 클릭하여 엽니다."
+    "source": "You received the Singulo Handbook. Hold it and right-click to open it. In your inventory or a crafting table, hover over a Singulo item and press %s to look it up. Press Esc to return.",
+    "translation": "Singulo 핸드북을 받았습니다. 손에 들고 마우스 오른쪽 버튼을 눌러 여세요. 인벤토리나 제작대에서 Singulo 아이템에 마우스를 올리고 %s 키를 눌러 설명을 확인하세요. Esc를 누르면 원래 화면으로 돌아갑니다."
   },
   "message.singulo.work_link.added": {
     "source": "Linked to the work console at %s, %s, %s",
@@ -17323,6 +17459,26 @@
     "source": "Float ring inflates",
     "translation": "튜브가 부풀어 오름"
   },
+  "subtitles.singulo.android.scythe_hook": {
+    "source": "Gravity reels foes in",
+    "translation": "중력이 적을 끌어당긴다"
+  },
+  "subtitles.singulo.android.scythe_play": {
+    "source": "A tiny eclipse lights a palm",
+    "translation": "손바닥에 작은 일식이 켜진다"
+  },
+  "subtitles.singulo.android.scythe_reap": {
+    "source": "Scythe reaps",
+    "translation": "대낫이 베어 낸다"
+  },
+  "subtitles.singulo.android.scythe_totality": {
+    "source": "A black sun opens",
+    "translation": "검은 태양이 열린다"
+  },
+  "subtitles.singulo.android.scythe_totality_cut": {
+    "source": "The eclipse is cut shut",
+    "translation": "일식이 베여 닫힌다"
+  },
   "subtitles.singulo.android.shift_change": {
     "source": "Tail tool changes",
     "translation": "꼬리 도구가 바뀐다"
@@ -17935,6 +18091,10 @@
     "source": "Laser burns",
     "translation": "레이저가 태운다"
   },
+  "subtitles.singulo.horizon_warden.melee": {
+    "source": "Warden blade strikes",
+    "translation": "지평선 감시자의 칼날이 적중한다"
+  },
   "subtitles.singulo.horizon_warden.phase": {
     "source": "Armor bursts off",
     "translation": "외장이 튕겨 나간다"
@@ -18423,6 +18583,42 @@
     "source": "A swaying cat tail for an android.",
     "translation": "안드로이드 허리에서 흔들리는 고양이 꼬리."
   },
+  "summary.singulo.android_headphones": {
+    "source": "Headphones for an android.",
+    "translation": "안드로이드 머리에 다는 헤드폰."
+  },
+  "summary.singulo.android_visor": {
+    "source": "A glowing visor for an android.",
+    "translation": "안드로이드 눈가에서 빛나는 바이저."
+  },
+  "summary.singulo.android_mech_wings": {
+    "source": "Mechanical wings that hover behind an android.",
+    "translation": "안드로이드 등 뒤에 떠 있는 기계 날개."
+  },
+  "summary.singulo.android_tool_pouch": {
+    "source": "A tool pouch for an android.",
+    "translation": "안드로이드 허리에 다는 공구 파우치."
+  },
+  "summary.singulo.android_bunny_ears": {
+    "source": "Bunny ears for an android.",
+    "translation": "안드로이드 머리에 다는 토끼 귀."
+  },
+  "summary.singulo.android_heart_glasses": {
+    "source": "Heart-shaped glasses for an android.",
+    "translation": "안드로이드가 쓰는 하트 모양 안경."
+  },
+  "summary.singulo.android_bell_choker": {
+    "source": "A choker with a bell for an android.",
+    "translation": "안드로이드 목에 다는 방울 초커."
+  },
+  "summary.singulo.android_teddy_bear": {
+    "source": "A teddy bear an idle android holds.",
+    "translation": "대기 중인 안드로이드가 안는 곰 인형."
+  },
+  "summary.singulo.android_bunny_tail": {
+    "source": "A fluffy bunny tail for an android.",
+    "translation": "안드로이드 허리에 다는 토끼 꼬리."
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "들고 다니면 따라오는 안드로이드를 걸으면서 충전한다."
@@ -18534,6 +18730,10 @@
   "summary.singulo.android_memory_saber": {
     "source": "The design for printing Saber Androids.",
     "translation": "광검형 안드로이드를 출력할 수 있는 설계."
+  },
+  "summary.singulo.android_memory_scythe": {
+    "source": "The design for printing Scythe Androids.",
+    "translation": "대낫형 안드로이드를 출력할 수 있는 설계."
   },
   "summary.singulo.android_memory_shift": {
     "source": "The design for printing Shift Androids.",
@@ -20303,13 +20503,17 @@
     "source": "Used in: Singularity Core, Primordial Seed",
     "translation": "사용처: 특이점 코어, 원초의 씨앗"
   },
+  "uses.singulo.archivist_halo": {
+    "source": "Used in: Compact Crystal Memory (Scythe)",
+    "translation": "사용처: 소형 크리스털 메모리(대낫형)"
+  },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
     "translation": "사용처: 창세로 코어, 원초의 씨앗, 대형 은하 홀로 투영대, 성계 유인 촉매"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
-    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 82개"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 83 more",
+    "translation": "사용처: 설정 카드, 탐험가의 나침반, 홀로그램 투영기, 열전 발전기, 소성로 외 83개"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -20392,8 +20596,8 @@
     "translation": "사용처: 거울판, 카시미르 공동 제어기, 카시미르 공동 진공 펌프, 카시미르 공동 용기 벽, 카시미르 공동 자기 차폐 외 2개"
   },
   "uses.singulo.casimir_cavity_mirror_plate": {
-    "source": "Used in: C-Cavity",
-    "translation": "사용처: 카시미르 공동"
+    "source": "Used in: C-Cavity, Reflector Panel",
+    "translation": "사용처: 카시미르 공동, 반사경 패널"
   },
   "uses.singulo.casimir_cavity_pump": {
     "source": "Used in: C-Cavity",
@@ -21044,8 +21248,8 @@
     "translation": "사용처: 기본 프레임, 강판, 압축기, 이전 렌치, 온전한 폐허 기둥 외 1개"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
-    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 140개"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 141 more",
+    "translation": "사용처: 흰색 패널, 검은 강화 패널, 흰색 슬라이딩 도어, 검은 강화 유리, 냉각탑 베이스 외 141개"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
@@ -21894,5 +22098,629 @@
   "gui.singulo.permit.blank_hint": {
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "빈 허가증을 선택한 후 편집 화면에서 저장 후 복사를 누르면 두 허가증에 명단이 저장됩니다."
+  },
+  "gui.singulo.black_hole_charge.loss": {
+    "source": "Warning! Destroyed machines and chests lose all contents.",
+    "translation": "경고! 파괴된 기계와 상자의 내용물도 모두 사라집니다."
+  },
+  "gui.singulo.camera.check_access": {
+    "source": "Check range and access",
+    "translation": "송신 거리와 권한 확인"
+  },
+  "gui.singulo.camera.check_panorama": {
+    "source": "A panoramic camera must be loaded",
+    "translation": "파노라마 카메라가 로드되어야 합니다"
+  },
+  "gui.singulo.camera.check_security": {
+    "source": "A security or motion camera must be loaded",
+    "translation": "감시 카메라 또는 동작 감지 카메라가 로드되어야 합니다"
+  },
+  "gui.singulo.camera.check_source": {
+    "source": "Right-click the camera",
+    "translation": "카메라를 우클릭해"
+  },
+  "gui.singulo.camera.signal_tip": {
+    "source": "You need both viewing and control access. If the camera is out of range, try a repeater or video cable.",
+    "translation": "보기와 조작 권한이 모두 필요합니다. 무선 범위를 벗어난 경우 중계기나 영상 케이블을 사용하세요."
+  },
+  "gui.singulo.camera.sky_power_tip": {
+    "source": "Projection needs a panel receiver and %s FE/t per panel. Right-click a panel with an empty hand to change the sky and see how much power it needs.",
+    "translation": "투영하려면 패널 수전기와 패널당 %s FE/t가 필요합니다. 빈손으로 패널을 우클릭하면 하늘이 바뀌고 필요한 전력이 표시됩니다."
+  },
+  "gui.singulo.camera.wireless_cap": {
+    "source": "Limit %s m",
+    "translation": "무선 한도 %s m"
+  },
+  "gui.singulo.camera.wireless_default": {
+    "source": "Default range %s m",
+    "translation": "기본 송신 거리 %s m"
+  },
+  "gui.singulo.handbook.goal.genesis_birth": {
+    "source": "Make a Primordial Seed from the Chapter of the Vortex and use it on the Genesis Core. Supply power and watch for runaway warnings as the universe grows.",
+    "translation": "소용돌이의 단장으로 원초의 씨앗을 만들어 창세로 코어에 사용하세요. 전력을 공급하고 폭주 경고에 주의하며 우주를 키우세요."
+  },
+  "gui.singulo.handbook.goal.genesis_formed": {
+    "source": "Craft a Genesis Core in the Singularity Encapsulator. Use the Holo Projector on the core to place the frames and pylons.",
+    "translation": "특이점 캡슐화기에서 창세로 코어를 만드세요. 코어에 홀로그램 투영기를 사용해 틀과 기둥을 조립하세요."
+  },
+  "gui.singulo.handbook.goal.ruin_culture": {
+    "source": "Tune the compass at the shallow underground cache. Open the cache in the deeper ruins and bring back a Degraded Time Crystal Seed.",
+    "translation": "얕은 지하의 보관함에서 나침반을 조정하세요. 더 깊은 유적의 보관함을 열고 열화된 시간 결정 씨앗을 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_final": {
+    "source": "Tune the compass at the cache where you found the seed for your time crystal. Clear the next facility and open its cache.",
+    "translation": "시간 결정 씨앗을 찾은 보관함에서 나침반을 조정하세요. 다음 시설을 공략하고 보관함을 여세요."
+  },
+  "gui.singulo.handbook.goal.ruin_observation": {
+    "source": "Right-click the sky with your exploration compass. Open the cache at the surface ruins and bring back an Observation Log and a Degraded Control Unit.",
+    "translation": "탐험가의 나침반을 들고 하늘을 우클릭하세요. 지상의 유적에서 보관함을 열고 관측 로그와 열화된 제어 장치를 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_research": {
+    "source": "Tune the compass at the surface cache and search just underground. Bring back a Quantum Data Fragment and a Degraded Cold Atom Trap from the cache.",
+    "translation": "지상의 보관함에서 나침반을 조정한 뒤 얕은 지하의 유적을 찾으세요. 보관함에서 양자 데이터 조각과 열화된 냉각 원자 트랩을 가져오세요."
+  },
+  "gui.singulo.handbook.goal.ruin_sunken": {
+    "source": "Tune the compass at the cache where you found the Singularity Seed. In the deepest ruins, collect the Chapter of the Vortex and open the cache.",
+    "translation": "특이점 씨앗을 찾은 보관함에서 나침반을 조정하세요. 가장 깊은 유적에서 소용돌이의 단장을 얻고 보관함을 여세요."
+  },
+  "gui.singulo.handbook.goal.seed": {
+    "source": "Retrieve the Dormant Singularity Seed from the cache and awaken it in the Singularity Encapsulator.",
+    "translation": "보관함에서 휴면 특이점 씨앗을 꺼내 특이점 캡슐화기에서 깨우세요."
+  },
+  "gui.singulo.thermo.regulated": {
+    "source": "Using only %s K of the difference to keep the water source",
+    "translation": "수원을 유지하기 위해 발전에 쓰는 온도차를 %s K로 제한"
+  },
+  "gui.singulo.thermo.remaining": {
+    "source": "Cold source changes in about %s s at normal speed",
+    "translation": "저온원이 바뀌기까지 약 %s초 (기본 속도)"
+  },
+  "guide.singulo.cameras": {
+    "source": "Cameras and Artificial Skies",
+    "translation": "감시 카메라와 인공 하늘"
+  },
+  "guide.singulo.cameras.aim.body": {
+    "source": "Select a camera at the controller. Drag the sliders or use the wheel for 1° steps. Reset the angles to return all axes to 0°. The lens moves during adjustment, so other viewers see your changes live.\nPress Apply to keep the connection and angles, or Esc to restore the previous settings. Press Unlink to disconnect.",
+    "translation": "제어기에서 카메라를 선택하고 슬라이더를 끌거나 휠로 1°씩 조절하세요. 각도를 초기화하면 모든 축이 0°로 돌아갑니다. 조정 중에도 렌즈가 움직여 다른 사람의 화면도 바뀝니다.\n적용을 누르면 연결과 각도가 저장됩니다. Esc로 이전 설정으로 돌아가거나 연결 해제를 눌러 연결을 끊으세요."
+  },
+  "guide.singulo.cameras.aim.title": {
+    "source": "Aiming and undoing changes",
+    "translation": "방향 조정과 취소"
+  },
+  "guide.singulo.cameras.join.body": {
+    "source": "Face the ceiling, wall and floor panels into the room and meet their edges at corners. Building along an edge copies the orientation and sky. Sneak while placing to face out from the clicked surface.\nJoin distant panels with Sky Panel Cable to share power and scenery. To select skies independently, break the link and feed the two sides through a Panel Receiver. Only power crosses the receiver.",
+    "translation": "천장, 벽, 바닥의 투사면을 실내로 향하게 하고 모서리에서 가장자리를 맞추세요. 가장자리에 이어 놓으면 방향과 하늘이 복사됩니다. 웅크리고 놓으면 클릭한 면을 향합니다.\n떨어진 패널을 인공 하늘 패널 연결 케이블로 이으면 전력과 하늘을 공유합니다. 하늘을 따로 선택하려면 연결을 끊고 사이에 패널 수전기를 넣어 전력만 나누세요."
+  },
+  "guide.singulo.cameras.join.title": {
+    "source": "Joining skies around corners",
+    "translation": "모서리에서 하늘 잇기"
+  },
+  "guide.singulo.cameras.light.body": {
+    "source": "Right-click an Artificial Sky Panel empty-handed to cycle all linked, loaded panels through dawn, sunset, night, space and a black hole. Powered panels emit block light 13 at dawn, 11 at sunset and 0 otherwise.\nOnly downward panels simulate sunlight below. Space and the black hole count as midnight. Daylight detectors and mobs that burn in sunlight respond locally. World time and weather stay the same.",
+    "translation": "빈손으로 인공 하늘 패널을 우클릭하면 연결되어 불러온 패널이 아침노을, 저녁노을, 밤하늘, 우주, 블랙홀 순으로 바뀝니다. 전원이 들어오면 블록 빛은 아침노을 13, 저녁노을 11, 나머지는 0입니다.\n아래를 향한 패널만 밑에 햇빛을 재현합니다. 우주와 블랙홀은 자정입니다. 햇빛 감지기와 햇빛에 타는 몹에 영향을 주며 세계의 시간과 날씨는 그대로입니다."
+  },
+  "guide.singulo.cameras.light.title": {
+    "source": "Sky scenes and sunlight",
+    "translation": "하늘 전환과 햇빛"
+  },
+  "guide.singulo.cameras.motion.body": {
+    "source": "Place a redstone lamp against a Motion Detection Camera. Use a Camera Controller to aim at the entrance. Walk through to test the lamp.\nA player or mob moving in view within about 20 blocks triggers a strength-15 signal. It ends 10 ticks after the last detection. Add a pulse extender for a longer alarm.",
+    "translation": "동작 감지 카메라에 레드스톤 조명을 붙이고 카메라 제어기로 렌즈를 입구에 맞추세요. 입구를 걸어 지나가며 조명이 켜지는지 확인하세요.\n시야 안의 약 20블록 이내에서 플레이어나 몹이 움직이면 세기 15의 신호가 나옵니다. 마지막 감지 후 10틱 뒤에 꺼집니다. 경보를 길게 울리려면 신호를 연장하세요."
+  },
+  "guide.singulo.cameras.motion.title": {
+    "source": "Motion Detection Camera signals",
+    "translation": "동작 감지 경보"
+  },
+  "guide.singulo.cameras.panorama.body": {
+    "source": "Place a Sky Panel Controller against a powered panel or its Sky Panel Cable. Right-click the controller empty-handed, select a Panoramic Camera, adjust Projection and press Apply. Rotation affects only panels linked to this controller.\nThe view spans about 220° facing away from the mounting surface. The area behind is black. Each panel still draws 20 FE/t and uses the underlying sky for light and sunlight.",
+    "translation": "전원이 들어온 패널이나 연결 케이블에 하늘 패널 제어기를 붙이세요. 빈손으로 제어기를 우클릭해 파노라마 카메라를 선택하고 투사 각도를 조절한 뒤 적용하세요. 각도는 이 제어기의 패널에만 반영됩니다.\n설치면에서 바깥쪽으로 약 220°가 보이며 뒤쪽은 검게 나옵니다. 패널당 20 FE/t를 계속 소모하며 빛과 햇빛은 기존 하늘에 따릅니다."
+  },
+  "guide.singulo.cameras.panorama.title": {
+    "source": "Projecting a panoramic view",
+    "translation": "파노라마 카메라 투사"
+  },
+  "guide.singulo.cameras.permit.body": {
+    "source": "Right-click a Shield Permit, add online friends and save. Select it on the camera. Set Viewing to Permit list and Control to Owner only, then Apply to share with those friends. You keep the permit. Select it again and reapply after edits.\nRight-click a Surveillance Server to select up to 64 reachable cameras you own. Applying overwrites range, both permissions and the roster together. Camera names stay intact.",
+    "translation": "보호막 허가증을 우클릭해 접속 중인 친구를 추가하고 저장하세요. 카메라에서 허가증을 선택하고 보기 권한은 허가증 명단, 조작 권한은 소유자만으로 설정한 뒤 적용하세요. 허가증은 소모되지 않습니다. 명단을 수정하면 다시 선택해 적용하세요.\n감시 서버를 우클릭하면 연결 가능한 내 카메라를 최대 64대 선택할 수 있습니다. 송신 거리, 두 권한과 명단이 한꺼번에 덮어써지며 이름은 유지됩니다."
+  },
+  "guide.singulo.cameras.permit.title": {
+    "source": "Permits and bulk changes",
+    "translation": "허가증과 일괄 설정"
+  },
+  "guide.singulo.cameras.power.body": {
+    "source": "Craft four Artificial Sky Panels from four Rayleigh Sky Panels, two amethyst shards, two lapis lazuli and one Basic Circuit. Make a Panel Receiver in the Precision Assembler.\nSupply the receiver with power. Place it next to a panel or connect it with Sky Panel Cable. Budget 20 FE/t per panel. A 2×2 array needs 80 FE/t and an 8×8 array needs 1,280 FE/t. The cable adds no load.",
+    "translation": "작업대에서 레일리 산란 패널 4개, 자수정 조각 2개, 청금석 2개, 기본 회로 1개로 인공 하늘 패널 4개를 만드세요. 패널 수전기는 정밀 조립기로 만듭니다.\n수전기에 전력을 공급하고 패널을 직접 붙이거나 인공 하늘 패널 연결 케이블로 연결하세요. 패널당 20 FE/t이므로 2×2는 80 FE/t, 8×8은 1,280 FE/t가 필요합니다. 케이블은 전력을 소모하지 않습니다."
+  },
+  "guide.singulo.cameras.power.title": {
+    "source": "Crafting and powering a sky",
+    "translation": "인공 하늘 제작과 전력"
+  },
+  "guide.singulo.cameras.privacy.body": {
+    "source": "New devices allow public viewing and owner-only control. A Portable Monitor can pick up the feed too. For privacy, right-click the camera itself, set Viewing to Owner only and press Apply.\nTo let teammates aim the camera, set Viewing and Control to Team only on the camera and in Access on the controller or Split Monitor. Old devices without an owner allow public control until someone saves settings on them.",
+    "translation": "새 기기의 보기 권한은 공개, 조작 권한은 소유자만입니다. 휴대용 감시 단말기로도 수신할 수 있으므로 비공개로 하려면 카메라 본체를 우클릭해 보기 권한을 소유자만으로 설정하고 적용하세요.\n팀원에게 조작을 맡기려면 카메라와 제어기 또는 분할 감시 모니터의 권한 설정에서 보기와 조작을 모두 팀 전용으로 바꾸세요. 소유자가 없는 구형 기기는 처음 설정을 저장할 때까지 누구나 조작할 수 있습니다."
+  },
+  "guide.singulo.cameras.privacy.title": {
+    "source": "Making a feed private",
+    "translation": "영상 비공개 설정"
+  },
+  "guide.singulo.cameras.quality.body": {
+    "source": "Use the button beside Projection on a Sky Panel Controller to choose Standard 512×256, High 1024×512 or Ultra 2048×1024. Press Apply. Previews always use Standard. Lower quality and show fewer feeds if rendering slows.\nUp to 12 distinct feeds can appear at once. A joined screen counts as one. Controller previews are excluded. Monitors seen through a camera also count and lag slightly because they reuse their last frame.",
+    "translation": "하늘 패널 제어기의 투사 각도 옆 버튼으로 표준 512×256, 고화질 1024×512, 최고 화질 2048×1024 중 선택하고 적용하세요. 미리 보기는 항상 표준입니다. 느려지면 화질과 영상 수를 줄이세요.\n동시 표시 한도는 서로 다른 영상 12개입니다. 연결된 화면은 전체가 하나이며 제어기 미리 보기는 제외합니다. 카메라에 찍힌 모니터도 포함하며 마지막 화면을 사용해 조금 늦게 보입니다."
+  },
+  "guide.singulo.cameras.quality.title": {
+    "source": "Quality and feed limits",
+    "translation": "화질과 동시 표시 한도"
+  },
+  "guide.singulo.cameras.signal.body": {
+    "source": "Use a compatible camera in the same dimension. Check Viewing and Control on both devices. The owner can right-click the camera empty-handed to name it and set Range. The default is 64 blocks. For an 80-block gap, try 128 and press Apply if the server allows it.\nBlack screen? Move closer to the camera. It shows terrain your client has loaded within about 20 blocks of the lens. Cameras never load chunks.",
+    "translation": "같은 차원의 호환 카메라를 찾으세요. 두 기기의 보기 권한과 조작 권한을 확인하세요. 소유자가 빈손으로 카메라를 우클릭하면 이름과 송신 거리를 설정할 수 있습니다. 기본은 64블록입니다. 80블록 거리라면 서버가 허용할 때 128을 선택하고 적용하세요.\n화면이 검다면 카메라에 다가가세요. 렌즈 반경 약 20블록 중 내가 불러온 지형만 보입니다. 카메라는 청크를 불러오지 않습니다."
+  },
+  "guide.singulo.cameras.signal.title": {
+    "source": "No cameras or no signal",
+    "translation": "카메라 없음 또는 신호 없음"
+  },
+  "guide.singulo.cameras.sound.body": {
+    "source": "Craft six Soundproof Panels from two Steel Plates and three wool blocks. They need no power.\nPut a panel across the straight line from a running machine to your ears to reduce its volume to a quarter. Extra layers give no further reduction. If the noise returns as you walk, cover gaps at the sides or above.",
+    "translation": "작업대에서 강판 2개와 양털 3개로 방음 패널 6개를 만듭니다. 전력은 필요 없습니다.\n기계와 귀를 잇는 직선을 패널로 막으면 소리가 4분의 1로 줄어듭니다. 여러 겹을 쌓아도 효과는 같습니다. 걸을 때 다시 시끄러워지면 옆이나 위의 틈을 메우세요."
+  },
+  "guide.singulo.cameras.sound.title": {
+    "source": "Quieting the machine room",
+    "translation": "기계실 방음"
+  },
+  "guide.singulo.cameras.start.body": {
+    "source": "Mount a Security Camera on a wall, ceiling or floor with the lens facing your target. Place a Camera Monitor nearby and a Camera Controller touching it. Everyone can see the feed by default.\nRight-click the controller with an empty hand, select the camera and press Apply. Extend the screen with more monitors in the same plane facing the same way. One controller serves the whole wall.",
+    "translation": "벽, 천장 또는 바닥에 감시 카메라를 달고 렌즈를 목표로 향하게 하세요. 근처에 감시 모니터를 놓고 바로 옆에 카메라 제어기를 붙이세요. 기본적으로 누구나 영상을 볼 수 있습니다.\n빈손으로 제어기를 우클릭해 카메라를 선택하고 적용을 누르세요. 같은 평면에 같은 방향으로 모니터를 이어 놓으면 제어기 하나로 큰 화면을 쓸 수 있습니다."
+  },
+  "guide.singulo.cameras.start.title": {
+    "source": "Your first Camera Monitor",
+    "translation": "첫 감시 모니터"
+  },
+  "guide.singulo.cameras.watch.body": {
+    "source": "A Split Monitor works on its own. Right-click it, pick 2×2 or 3×3 and assign a camera to each tile. Give cameras names like Front Gate and Furnace Rear to find them easily.\nOn the move, hold a Portable Monitor and right-click to watch feeds in range of your current position. The handheld is view-only.",
+    "translation": "분할 감시 모니터는 단독으로 작동합니다. 우클릭해 2×2 또는 3×3을 선택하고 각 화면에 카메라를 지정하세요. 정문, 용광로 뒤처럼 카메라에 이름을 붙이면 찾기 쉽습니다.\n이동 중에는 휴대용 감시 단말기를 들고 우클릭하면 현재 위치에서 수신 가능한 영상을 볼 수 있습니다. 단말기는 보기 전용입니다."
+  },
+  "guide.singulo.cameras.watch.title": {
+    "source": "Split Monitor and Portable Monitor",
+    "translation": "분할 화면과 휴대용 단말기"
+  },
+  "guide.singulo.cameras.wiring.body": {
+    "source": "Place a Camera Repeater within range to extend the signal up to 64 blocks farther. Chain up to four hops. Run Video Cable between camera and controller for longer links. A repeater can bridge wired and wireless sections.\nKeep the route loaded. The search covers up to 2,048 cables including branches. Fit a Cover Frame to the cable and insert glass to inspect the line or planks to hide it.",
+    "translation": "송신 범위 안에 카메라 중계기를 놓으면 최대 64블록 더 전송됩니다. 중계는 최대 4단계입니다. 더 먼 곳은 영상 케이블로 카메라와 제어기를 연결하세요. 중계기로 유선과 무선을 이을 수 있습니다.\n불러온 경로만 작동하며 분기를 포함해 케이블 2,048개까지 탐색합니다. 케이블에 커버 틀을 달고 유리를 끼워 배선을 보거나 판자로 숨기세요."
+  },
+  "guide.singulo.cameras.wiring.title": {
+    "source": "Repeaters and video wiring",
+    "translation": "중계기와 영상 배선"
+  },
+  "guide.singulo.intro.units.body": {
+    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in a kiln takes 40 FE/t × 50 ticks = 2,000 FE. With an empty buffer and a steady 20 FE/t, it runs at half speed and finishes in 100 ticks (5 seconds).\nIf processing is slow, compare actual power use with the rated draw. When both storage and supply run out, processing pauses. It resumes from the same point when power returns.",
+    "translation": "FE는 에너지양이고 FE/t는 틱당 에너지양입니다. 보통 1초는 20틱이며 k, M, G, T 순으로 1,000배씩 커집니다. 양동이 한 통은 1,000 mB입니다.\n소성로에서 세라믹 하나를 굽는 데 40 FE/t × 50틱 = 2,000 FE가 듭니다. 저장된 전력이 없어도 20 FE/t를 꾸준히 공급하면 절반의 속도로 100틱(5초) 만에 구울 수 있습니다.\n가공이 느리면 실제 소비 전력과 정격 전력을 비교하세요. 저장량이 바닥나고 전력 공급도 끊기면 가공이 일시 정지됩니다. 전력이 다시 들어오면 멈춘 지점부터 이어서 가공합니다."
+  },
+  "guide.singulo.intro.units.title": {
+    "source": "Reading gauges and tanks",
+    "translation": "전력계와 탱크 읽기"
+  },
+  "guide.singulo.power.smes.body": {
+    "source": "A SMES Cell sends power through its front and accepts it on the other five faces. Wire a generator to the back and a machine to the front. Check both rates in the cell screen.\nFeed rechargeable tools in with a hopper. Another hopper can take them out once fully charged. The front output gets power first. If a tool is waiting despite stored energy, try pausing the machine in front.",
+    "translation": "SMES 셀은 앞면으로 전력을 보내고 나머지 다섯 면으로 받습니다. 뒷면에 발전기를, 앞면에 기계를 연결한 뒤 셀 화면에서 입력과 출력을 확인하세요.\n호퍼로 충전식 도구를 넣으면 완전히 충전된 도구를 다른 호퍼로 꺼낼 수 있습니다. 앞면으로 전력을 먼저 보냅니다. 저장된 전력이 있어도 충전이 안 된다면 앞면에 연결된 기계를 잠시 멈춰 보세요."
+  },
+  "guide.singulo.power.smes.title": {
+    "source": "Wiring an SMES Cell and charging items",
+    "translation": "SMES 셀 배선과 자동 충전"
+  },
+  "guide.singulo.ruins.bearings.body": {
+    "source": "The Explorer’s Compass shows horizontal distance. If the needle swings back as you pass, check the hillside and look for a shaft. You may be directly above an underground entrance.\nTo unlock another destination, check the compass tooltip for the facility needed to tune it. Open its Ruin Cache yourself before tuning, even if a teammate already opened it.\nA sealed cache means a fight. Approach the core in the floor or, in a room with a console, right-click it with an empty hand. Defeat the guardian to lift the seal.\nEmpty a natural cache and close it to start the refill timer. Settings can change the delay or disable refills. A moved cache never refills. If a refill seals the cache again, defeat the guardian again.\nRight-click the Meteor Compass to find an unmined Meteorite Core. It skips old craters without cores. When anyone mines the target, the needle spins. Right-click again for another bearing.",
+    "translation": "탐험가의 나침반은 수평 거리를 표시합니다. 근처에서 바늘이 반대로 돌아가면 비탈과 지하로 이어지는 수직 통로를 살펴보세요. 지하 입구 바로 위에 서 있을 수도 있습니다.\n목적지가 늘어나지 않으면 나침반 설명에서 다음 조정에 필요한 시설을 확인하세요. 동료가 이미 열었던 폐허 보관고도 직접 한 번 열고 조정해야 합니다.\n보관고가 봉인되어 있으면 전투를 준비하세요. 바닥의 핵에 다가가거나 콘솔이 있는 방에서는 빈손으로 콘솔을 우클릭하세요. 수호자를 쓰러뜨리면 봉인이 풀립니다.\n자연 생성된 보관고는 완전히 비우고 닫아야 보충 대기 시간이 시작됩니다. 설정에 따라 기간이 달라지거나 보충이 꺼질 수 있습니다. 옮겨 놓은 보관고는 보충되지 않습니다. 보충 후 다시 봉인되면 수호자를 다시 쓰러뜨리세요.\n운석 나침반을 우클릭하면 아직 캐지 않은 운석 핵을 찾습니다. 핵이 없는 구버전의 충돌구는 건너뜁니다. 누군가 목표를 캐면 바늘이 빙빙 도니 다시 우클릭해 다음 핵을 찾으세요."
+  },
+  "guide.singulo.ruins.bearings.title": {
+    "source": "Nothing at the end of the needle?",
+    "translation": "바늘 끝에 아무것도 안 보일 때"
+  },
+  "guide.singulo.ruins.overwrite.body": {
+    "source": "Back up the world first. Move buildings, storage and valuables out of the bounds shown in red. Overwriting terrain and builds is irreversible. You can also explore fresh terrain farther away.\nUse a Facility Reconstructor for an existing old facility. A Facility Imprinter finds sites where a facility never generated. The Imprinter checks spawn and shield restrictions. Check the entire area yourself before reconstruction, even on protected land.\nKeep the whole area inside the world border, load all its chunks and ask other players to leave it. By default the world owner or an admin can proceed. Multiplayer and LAN worlds use facilityReconstruction.multiplayerAccess.\nIn Survival, a preview costs nothing and success consumes one tool. A partial failure still uses up the site. Restore your backup if that happens.",
+    "translation": "먼저 세계를 백업하고 빨간 좌표로 표시된 범위 밖으로 건물, 보관함과 귀중품을 옮기세요. 지형과 건물을 덮어쓰면 되돌릴 수 없습니다. 멀리 떨어진 미탐험 지역을 탐색할 수도 있습니다.\n구버전의 시설이 남아 있다면 시설 재건 장치를 사용하세요. 시설 전사기는 시설이 생성되지 않은 자리를 찾습니다. 스폰 보호나 보호막으로 작업이 차단된 곳에서는 전사기를 쓸 수 없습니다. 재건할 때는 보호 구역이라도 범위 전체를 직접 확인하세요.\n범위 전체가 세계 경계 안에 있고 모든 청크가 로드되어야 합니다. 다른 플레이어에게 범위 밖으로 나가 달라고 하세요. 기본적으로 세계 소유자나 관리자만 사용할 수 있습니다. 멀티플레이 및 LAN 공개 세계는 facilityReconstruction.multiplayerAccess 설정을 따릅니다.\n서바이벌에서는 범위 확인만 하면 도구가 소모되지 않고, 성공 시 하나가 소모됩니다. 작업 도중 실패해도 해당 장소는 사용한 것으로 처리되므로 백업에서 복원하세요."
+  },
+  "guide.singulo.ruins.overwrite.title": {
+    "source": "Before changing an old world",
+    "translation": "기존 세계의 지형을 바꾸기 전에"
+  },
+  "guide.singulo.ruins.reconstruct.body": {
+    "source": "Craft a Facility Reconstructor with Crystal Memory in the middle, Precision Actuators in the four corners, copper blocks above and below, and diamonds on the left and right. Disabling the recipe leaves existing tools usable.\nAn old facility must still have its activation block and original Ruin Cache. Defeat the guardian to unseal the cache and wait for combat and alarms to end. Creative players can rebuild with the seal intact.\nAfter backing up, right-click the Guardian Seal Core or Seal Console with the tool. Check the bounds in red. To proceed, sneak and right-click the same block with the same tool within 30 seconds.\nEach site can be rebuilt once. The original Ruin Cache keeps its contents and refill history. Move everything out of your own storage beforehand.",
+    "translation": "작업대 중앙에 크리스털 메모리, 네 모서리에 정밀 액추에이터, 위아래에 구리 블록, 좌우에 다이아몬드를 놓으면 시설 재건 장치가 만들어집니다. 서버에서 레시피를 꺼도 기존 장치는 사용할 수 있습니다.\n구버전 시설에 기동 블록과 원래의 폐허 보관고가 남아 있어야 합니다. 수호자를 쓰러뜨려 봉인을 풀고 전투와 경보가 끝날 때까지 기다리세요. 크리에이티브에서는 봉인을 유지한 채로 재건할 수 있습니다.\n백업 후 장치로 수호자 봉인 핵이나 봉인 콘솔을 우클릭하세요. 빨간색으로 표시된 범위를 확인하고 진행하려면 30초 안에 같은 장치를 든 채 웅크리고 같은 블록을 다시 우클릭하세요.\n한 장소에서 한 번만 재건할 수 있습니다. 원래 폐허 보관고의 내용물과 보충 기록은 유지됩니다. 직접 둔 보관함의 내용물은 미리 옮기세요."
+  },
+  "guide.singulo.ruins.reconstruct.title": {
+    "source": "Rebuilding a cleared facility",
+    "translation": "공략한 시설 재건하기"
+  },
+  "guide.singulo.ruins.recovery.body": {
+    "source": "After exploring the ruins on the surface, run two separate jobs at the Archive Terminal.\nRestore the Degraded Control Unit with 1 Basic Circuit, 1 Ceramic Substrate and 2 copper ingots. Each coil batch in the cooling tower costs one use of the unit.\nCopy the Observation Log onto a Blank Data Card. Send the card to the Catalytic Reactor. The original can only be repaired when it has no uses left. Once you have exhausted all repairs and uses, look for another log.",
+    "translation": "지상 폐허에서 돌아오면 기록 보관 단말기에서 두 작업을 따로 진행하세요.\n열화된 제어 장치에 기본 회로 1개, 세라믹 기판 1개, 구리 주괴 2개를 넣어 복원합니다. 냉각탑에서 코일을 한 번 만들 때마다 제어 장치의 남은 사용 횟수가 1회 줄어듭니다.\n관측 로그를 빈 데이터 카드에 복사하고 카드를 촉매 반응기에 넣으세요. 원본은 남은 사용 횟수가 0일 때 수리할 수 있습니다. 수리와 사용 횟수를 모두 소진하면 새 원본을 찾으세요."
+  },
+  "guide.singulo.ruins.recovery.title": {
+    "source": "Restoring a Control Unit and copying a log",
+    "translation": "제어 장치 복원과 로그 복사"
+  },
+  "guide.singulo.stage1.devices.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nThermoelectric Generator\nCopper | Circuit | Copper\nThermocouple | Frame | Thermocouple\nIron | White | Iron\nKiln\nWhite | Circuit | White\nWhite | Frame | White\nIron | Blast Furnace | Iron\nCompressor\nIron | Piston | Iron\nSteel | Frame | Steel\nCircuit | Piston | Circuit",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n열전 발전기\n구리 | 회로 | 구리\n열전대 | 프레임 | 열전대\n철 | 흰색 | 철\n소성로\n흰색 | 회로 | 흰색\n흰색 | 프레임 | 흰색\n철 | 용광로 | 철\n압축기\n철 | 피스톤 | 철\n강철 | 프레임 | 강철\n회로 | 피스톤 | 회로"
+  },
+  "guide.singulo.stage1.devices.title": {
+    "source": "Crafting the first machines",
+    "translation": "첫 기계 제작"
+  },
+  "guide.singulo.stage1.expedition.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nExplorer's Compass\nCopper | Compass | Copper\n□ | Circuit | □\nHolo Projector\n□ | Glass | □\nCopper | Glass | Copper\n□ | Circuit | □\nArchive Terminal\nGlass | Glowstone Dust | Glass\nGlass | Frame | Glass\n□ | Circuit | □",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n탐험가의 나침반\n구리 | 나침반 | 구리\n□ | 회로 | □\n홀로그램 투영기\n□ | 유리 | □\n구리 | 유리 | 구리\n□ | 회로 | □\n기록 보관 단말기\n유리 | 발광석 가루 | 유리\n유리 | 프레임 | 유리\n□ | 회로 | □"
+  },
+  "guide.singulo.stage1.expedition.title": {
+    "source": "Crafting for exploration",
+    "translation": "탐험 준비물"
+  },
+  "guide.singulo.stage1.parts.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nBasic Circuit\n□ | Redstone | □\nCopper | White | Copper\n□ | Redstone | □\nBasic Frame\nSteel | White | Steel\nWhite | Redstone | White\nSteel | White | Steel\nThermocouple Module\nCopper | □ | Iron\nCopper | Redstone | Iron\nCopper Wire ×8\n□ | White | □\nCopper | Copper | Copper\n□ | White | □",
+    "translation": "기본 레시피를 위에서부터 한 줄씩 표시합니다. □는 빈칸, 금속은 주괴, 흰색은 화이트 세라믹 복합재입니다.\n기본 회로\n□ | 레드스톤 | □\n구리 | 흰색 | 구리\n□ | 레드스톤 | □\n기본 프레임\n강철 | 흰색 | 강철\n흰색 | 레드스톤 | 흰색\n강철 | 흰색 | 강철\n열전대 모듈\n구리 | □ | 철\n구리 | 레드스톤 | 철\n구리 전선 ×8\n□ | 흰색 | □\n구리 | 구리 | 구리\n□ | 흰색 | □"
+  },
+  "guide.singulo.stage1.parts.title": {
+    "source": "Crafting parts",
+    "translation": "제작대에서 만드는 부품"
+  },
+  "guide.singulo.stage1.supplies.body": {
+    "source": "For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\nGather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\nUse 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.",
+    "translation": "열전 발전기 1대, 소성로 1대, 구리 전선 8개를 만들려면 용광로와 화로를 준비하세요.\n철 주괴 16개, 구리 주괴 13개, 레드스톤 가루 8개, 석탄 16개, 점토 덩이 18개, 부싯돌 9개, 모래 9개, 뼛가루 9개가 필요합니다. 연료용 석탄 4개와 모닥불, 물 양동이도 챙기세요.\n철 8개와 석탄 16개로 스틸 블렌드를 만들어 용광로에서 강철 8개를 제련하세요. 세라믹을 9번 제작해 18개 중 17개를 화로에 굽고 나머지 하나는 시험용으로 보관하세요. 용광로를 회수해 소성로를 만드세요."
+  },
+  "guide.singulo.stage1.supplies.title": {
+    "source": "First workshop supplies",
+    "translation": "첫 작업장 준비물"
+  },
+  "guide.singulo.stage2.fusion.body": {
+    "source": "The Muon-Catalyzed Fusion Reactor needs a Muon Catalyst and water. Right-click it with a water bucket or pipe water in. Leave space for a spent catalyst in the output so the reactor can load the next one.\nAt 98% charge the reactor goes on standby, saving water and catalyst. It resumes below 75%. Put 4 Spent Muon Catalysts in a Catalytic Reactor to recover 2 Muon Bundles.",
+    "translation": "뮤온 촉매 핵융합로에는 뮤온 촉매와 물이 필요합니다. 물 양동이로 우클릭하거나 파이프로 물을 공급하세요. 다음 촉매를 장전하려면 다 쓴 촉매가 나갈 공간이 있어야 합니다.\n충전량이 98% 이상이면 대기하고 75% 미만이면 발전을 재개합니다. 대기 중에는 물과 촉매가 소모되지 않습니다. 소모된 뮤온 촉매 4개를 촉매 반응기에 넣어 뮤온 다발 2개를 회수하세요."
+  },
+  "guide.singulo.stage2.fusion.title": {
+    "source": "When the fusion reactor stops",
+    "translation": "핵융합로가 멈췄을 때"
+  },
+  "guide.singulo.stage2.muon.body": {
+    "source": "The Electrolyzer splits 200 mB of water into 200 mB of hydrogen and 100 mB of oxygen. Send the hydrogen to the Particle Accelerator for four batches of 50 mB, giving 4 Muon Bundles. Route oxygen to a kiln or tank to make room for the next batch.\nFor one Muon Catalyst, feed the Catalytic Reactor 2 Muon Bundles, 1 Ceramic Substrate, 2 copper ingots, 1 redstone dust, 1 Data Card (Observation Log) and 20 mB of liquid nitrogen.",
+    "translation": "전해조에서 물 200 mB를 분해하면 수소 200 mB와 산소 100 mB가 나옵니다. 입자 가속기에 수소를 50 mB씩 네 번 보내면 뮤온 다발 4개를 얻습니다. 산소도 소성로나 탱크로 보내 다음 작업을 위한 공간을 확보하세요.\n뮤온 촉매 1개를 만들려면 촉매 반응기에 뮤온 다발 2개, 세라믹 기판 1개, 구리 주괴 2개, 레드스톤 가루 1개, 데이터 카드(관측 로그) 1개와 액체 질소 20 mB를 넣으세요."
+  },
+  "guide.singulo.stage2.muon.title": {
+    "source": "From hydrogen to a Muon Catalyst",
+    "translation": "수소로 뮤온 촉매 만들기"
+  },
+  "guide.singulo.stage3.atoms.body": {
+    "source": "Allow 95 mB of liquid helium and 20 mB of liquid nitrogen for the first BE Condensate Catalyst, including trap repairs. Use the Laser Cooler throughout.\n1. Restore the Degraded Cold Atom Trap with 2 Steel Plates, 1 diamond and 50 mB of liquid helium.\n2. Use the trap twice. Each batch takes 1 Stardust, 1 nether quartz and 10 mB of liquid helium, yielding 2 Cold Atoms.\n3. Remove the trap. Combine 4 Cold Atoms, 2 Superconducting Wires, 1 Muon Catalyst, 20 mB of liquid nitrogen and 25 mB of liquid helium.",
+    "translation": "첫 BE 응축 촉매에는 트랩 복원까지 액체 헬륨 95 mB와 액체 질소 20 mB가 필요합니다. 모든 작업은 레이저 냉각기에서 진행합니다.\n1. 열화된 냉각 원자 트랩을 강판 2개, 다이아몬드 1개, 액체 헬륨 50 mB로 복원하세요.\n2. 트랩을 두 번 사용하세요. 매번 별가루 1개, 네더 석영 1개, 액체 헬륨 10 mB를 넣으면 냉각 원자 2개가 나옵니다.\n3. 트랩을 꺼내고 냉각 원자 4개, 초전도 선재 2개, 뮤온 촉매 1개, 액체 질소 20 mB와 액체 헬륨 25 mB를 넣으세요."
+  },
+  "guide.singulo.stage3.atoms.title": {
+    "source": "From a damaged trap to a BE catalyst",
+    "translation": "트랩 복원부터 BE 응축 촉매까지"
+  },
+  "guide.singulo.stage3.helium.body": {
+    "source": "Set the Compressor to Normal processing. Feed it 16 deepslate, cobbled deepslate, basalt or smooth basalt for 20 mB of helium gas. Five batches take 80 blocks.\nUse a fluid pipe to send 100 mB of gas to a cooling tower at least 10 blocks tall. You get 100 mB of liquid helium. If gas cannot enter, check the tower input tank for leftover water or lava.\nThe tower recipe that fills an Empty Coolant Cartridge directly needs 250 mB of helium gas.",
+    "translation": "압축기를 일반 처리로 설정하세요. 심층암, 심층암 조약돌, 현무암, 매끄러운 현무암 중 한 종류를 16개 넣으면 헬륨 기체 20 mB가 나옵니다. 5회분은 블록 80개입니다.\n유체 파이프로 높이 10 이상의 냉각탑에 기체 100 mB를 보내면 액체 헬륨 100 mB를 얻습니다. 기체가 들어가지 않으면 탑의 입력 탱크에 물이나 용암이 남아 있는지 확인하세요.\n냉각탑에서 빈 냉매 카트리지를 직접 채우는 조합법에는 헬륨 기체 250 mB가 필요합니다."
+  },
+  "guide.singulo.stage3.helium.title": {
+    "source": "Making 100 mB of liquid helium",
+    "translation": "액체 헬륨 100 mB 만들기"
+  },
+  "guide.singulo.stage3.nihonium.body": {
+    "source": "In Normal processing, compress 8 tuff into 1 Zinc Dust and fire it in the Kiln. For bismuth, put 8 raw copper and 250 mB of water into the Catalytic Reactor. Leave room for both 6 copper ingots and 1 Bismuth Ingot.\nUse a Particle Accelerator with sides at least 16 blocks long. One ingot each of zinc and bismuth yields 1 Nihonium. Fire 2 Nihonium in the Kiln for 1 ingot, then press it into 1 plate in the Compressor. A Nihonium Frame needs 2 plates.",
+    "translation": "압축기의 일반 처리로 응회암 8개를 아연 가루 1개로 만들고 소성로에서 구우세요. 촉매 반응기에 구리 원석 8개와 물 250 mB를 넣으면 구리 주괴 6개와 비스무트 주괴 1개가 나옵니다. 두 출력 칸에 모두 공간을 남겨 두세요.\n한 변이 16블록 이상인 입자 가속기에 아연과 비스무트 주괴를 하나씩 넣으면 니호늄 1개를 얻습니다. 니호늄 2개를 소성로에서 주괴 1개로 만들고 압축기에서 판 1개로 만드세요. 니호늄 프레임에는 판 2개가 필요합니다."
+  },
+  "guide.singulo.stage3.nihonium.title": {
+    "source": "From zinc and bismuth to a Nihonium Plate",
+    "translation": "아연과 비스무트로 니호늄 판 만들기"
+  },
+  "guide.singulo.stage3.parts.body": {
+    "source": "At the Archive Terminal, copy the Quantum Data Fragment found just below the surface onto two Blank Data Cards, one at a time.\nFor each batch in the Entanglement Synthesizer, add 1 copied card, 2 nether quartz, 2 amethyst shards, 1 diamond, 1 Superconducting Wire and 10 mB of liquid nitrogen. Two batches yield 4 Entangled Elements.\nIn the Precision Assembler, combine all 4 with 1 Basic Circuit and 1 Coolant Cartridge filled with liquid nitrogen.",
+    "translation": "지하의 얕은 곳에서 찾은 양자 데이터 조각을 기록 보관 단말기에서 빈 데이터 카드 2장에 한 번씩 복사하세요.\n양자 얽힘 합성기에 매번 복사한 카드 1장, 네더 석영 2개, 자수정 조각 2개, 다이아몬드 1개, 초전도 선재 1개와 액체 질소 10 mB를 넣으세요. 두 번 가동하면 양자 얽힘 소자 4개가 모입니다.\n정밀 조립기에서 소자 4개에 기본 회로 1개와 액체 질소를 채운 냉매 카트리지 1개를 조립하세요."
+  },
+  "guide.singulo.stage3.parts.title": {
+    "source": "Parts for one Quantum Computing Module",
+    "translation": "양자 연산 모듈 1개에 필요한 재료"
+  },
+  "guide.singulo.stage4.growth.body": {
+    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Both restoration and growth slow down on low power. After an outage, restore power to resume.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
+    "translation": "지하 깊은 곳의 폐허에서 찾은 열화된 시간 결정 씨앗을 시간 결정 배양기에서 복원하세요. 촉매 칸에 BE 응축 촉매를 넣고 재료 칸에 씨앗, 자수정 조각 4개와 양자 얽힘 소자 1개를 넣으세요. 복원과 배양 모두 전력이 부족할수록 시간이 더 걸립니다. 정전으로 멈추면 전력을 다시 공급해 이어서 진행하세요.\n복원한 씨앗을 재료 칸에 다시 넣고 메아리 조각 1개, 양자 얽힘 소자 2개와 위상 동기판 1개를 넣으세요. 배양에도 BE 응축 촉매가 필요하며 한 번 배양할 때마다 씨앗의 사용 횟수가 1회 줄어듭니다."
+  },
+  "guide.singulo.stage4.growth.title": {
+    "source": "Restoring and growing a Time Crystal Seed",
+    "translation": "시간 결정 씨앗 복원과 배양"
+  },
+  "guide.singulo.stage5.seed.body": {
+    "source": "If you find a Dormant Singularity Seed in a cache deep underground, take it with you. The seed only appears on the first opening and never restocks.\nPut the dormant seed in a Singularity Encapsulator with 4 Exotic Matter, 1 Degenerate Matter Shell, 1 Magnetic Confinement Ring and 1 Degenerate Nucleus. Move the finished Singularity Seed to the seed slot in the Core Controller and leave it there until ignition completes.\nIf ignition times out, the energy supplied is lost but the seed stays. Check the power route and recharge before trying again.",
+    "translation": "지하 깊은 곳의 폐허 보관고에서 휴면 특이점 씨앗을 발견하면 꼭 챙기세요. 씨앗은 처음 열 때만 나오며 보관고가 다시 채워져도 보충되지 않습니다.\n특이점 캡슐화기에 휴면 씨앗, 특이 물질 4개, 축퇴 물질 껍질 1개, 자기 가둠 고리 1개와 축퇴 핵 1개를 넣으세요. 완성된 특이점 씨앗을 노심 제어기의 씨앗 칸에 옮기고 점화가 끝날 때까지 그대로 두세요.\n점화 시간이 초과되면 공급한 전력은 사라지지만 씨앗은 남습니다. 송전 경로를 점검하고 다시 충전한 뒤 점화하세요."
+  },
+  "guide.singulo.stage5.seed.title": {
+    "source": "Awakening a Dormant Singularity Seed",
+    "translation": "휴면 특이점 씨앗 깨우기"
+  },
+  "howto.singulo.android_memory_blade": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.android_memory_saber": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.android_memory_whip": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "폐허 안드로이드 출력대에서 나온 안드로이드를 모두 처치하면 50% 확률로 해당 기종의 메모리가 나옵니다."
+  },
+  "howto.singulo.annunciator_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lab_building": {
+    "source": "Check supply chests and research rooms in the Underground Android Laboratory.",
+    "translation": "지하 안드로이드 연구소의 보급품 상자와 실험실을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lab_furniture": {
+    "source": "Check the office, private rooms and kitchen in the Underground Android Laboratory.",
+    "translation": "지하 안드로이드 연구소의 사무실, 개인실, 주방을 찾아보세요."
+  },
+  "howto.singulo.blueprint_lighting": {
+    "source": "Search Observation Post and Culture Facility caches or supply chests in the Underground Android Laboratory.",
+    "translation": "지표 관측소와 봉쇄 배양 시설의 보관고 또는 지하 안드로이드 연구소의 보급품 상자를 찾아보세요."
+  },
+  "howto.singulo.blueprint_pristine_ruin": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "연구동, 봉쇄 배양 시설, 최종 실험 시설의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.blueprint_rayleigh": {
+    "source": "In the Underground Android Laboratory, try the observation hut on the outdoor test ground first. Check research rooms too.",
+    "translation": "지하 안드로이드 연구소의 야외 시험장에 있는 관측 오두막을 먼저 살펴보세요. 실험실에도 있을 수 있습니다."
+  },
+  "howto.singulo.blueprint_ruin_glass": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "연구동, 봉쇄 배양 시설, 최종 실험 시설의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.blueprint_ruin_panels": {
+    "source": "Search Ruin Caches at Observation Posts and Research Buildings.",
+    "translation": "지표 관측소와 연구동의 폐허 보관고를 찾아보세요."
+  },
+  "howto.singulo.catalyst_stabilizer": {
+    "source": "Sometimes found in Sealed Containers with Temporal Locks in ruins.",
+    "translation": "폐허의 시간 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.control_cabinet": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.coolant_cladding": {
+    "source": "Look for blue-green panels along walls and pipes in the Sunken Reactor Sector.",
+    "translation": "가라앉은 노심 구획에서 벽과 배관을 덮은 청록색 판을 찾아보세요."
+  },
+  "howto.singulo.crystal_memory": {
+    "source": "Search Ruin Caches at Observation Posts and other ruins. Decode the memory at an Archive Terminal.",
+    "translation": "지표 관측소 등지의 폐허 보관고를 찾아보세요. 기록 보관 단말기에서 기록을 해독할 수 있습니다."
+  },
+  "howto.singulo.degenerate_nucleus": {
+    "source": "Defeat the Gravity Remnant in a Culture Facility for the first nucleus. Reconstruct more in a Precision Assembler with a Time Crystal Catalyst at stage 4.",
+    "translation": "첫 핵은 봉쇄 배양 시설의 중력 잔재를 처치해 얻으세요. 4단계부터 정밀 조립기에서 시간 결정 촉매로 추가 재구성할 수 있습니다."
+  },
+  "howto.singulo.dial_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.dimensional_pocket": {
+    "source": "Sometimes found in Sealed Containers with Singularity Locks in ruins.",
+    "translation": "폐허의 특이점 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.fruit_gel_cube": {
+    "source": "Use a Food Printer with 4 Sweet paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단맛 4입니다."
+  },
+  "howto.singulo.gravity_boots": {
+    "source": "Sometimes found in Sealed Containers with Quantum Locks in ruins.",
+    "translation": "폐허의 양자 잠금 봉인 컨테이너에서 나올 수 있습니다."
+  },
+  "howto.singulo.honeycomb_cake": {
+    "source": "Use a Food Printer with 3 Carbohydrate paste and 4 Sweet paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 탄수화물 3 및 단맛 4입니다."
+  },
+  "howto.singulo.mimic_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.nutrient_bar": {
+    "source": "Use a Food Printer with 2 Protein paste and 4 Carbohydrate paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 2 및 탄수화물 4입니다."
+  },
+  "howto.singulo.operator_chair": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.operator_desk": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "최종 실험 시설이나 가라앉은 노심 구획에서 계기와 조작대가 모인 방을 찾아보세요."
+  },
+  "howto.singulo.overclock_chip": {
+    "source": "Look in Sealed Containers with Magnetic Locks in ruins, or win a rematch against an awakened guardian.",
+    "translation": "폐허의 자기 잠금 봉인 컨테이너에서 나올 수 있습니다. 각성한 수호자와 재대결해 이겨도 얻을 수 있습니다."
+  },
+  "howto.singulo.precision_actuator": {
+    "source": "Search Ruin Caches in the Android Hangar and Underground Android Laboratory. Check the laboratory research rooms too.",
+    "translation": "기체 격납고와 지하 안드로이드 연구소의 폐허 보관고를 찾아보세요. 연구소 실험실에서도 나옵니다."
+  },
+  "howto.singulo.printed_steak": {
+    "source": "Use a Food Printer with 8 Protein paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 8입니다."
+  },
+  "howto.singulo.raw_meteoric_iron": {
+    "source": "Mine Meteoric Iron Chunks or the Meteorite Core in a crater with an iron pickaxe or better.",
+    "translation": "운석 구덩이에서 철 곡괭이 이상으로 운철 덩어리나 운석 핵을 캐세요."
+  },
+  "howto.singulo.sealed_record": {
+    "source": "An unopened Sealed Container with a Singularity Lock in a ruin holds one record.",
+    "translation": "폐허의 미개봉 특이점 잠금 봉인 컨테이너에 하나씩 들어 있습니다."
+  },
+  "howto.singulo.sentinel_core": {
+    "source": "Defeat the Echo Sentinel in a Research Building for the first core. Reconstruct more in a Precision Assembler with a BE Condensate Catalyst at stage 3.",
+    "translation": "첫 핵은 연구동의 메아리 파수꾼을 처치해 얻으세요. 3단계부터 정밀 조립기에서 BE 응축 촉매로 추가 재구성할 수 있습니다."
+  },
+  "howto.singulo.spent_bose_condensate_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_muon_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_singularity_core": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spent_time_crystal_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "촉매를 다 쓰면 배출됩니다. 정밀 조립기에서는 소모된 촉매 전용 칸을 확인하세요."
+  },
+  "howto.singulo.spiral_pasta": {
+    "source": "Use a Food Printer with 2 Protein paste and 6 Carbohydrate paste.",
+    "translation": "푸드 프린터로 만드세요. 필요한 페이스트는 단백질 2 및 탄수화물 6입니다."
+  },
+  "howto.singulo.stardust": {
+    "source": "Break the Stardust Clusters on Meteorite Fusion Crust. Leave the crust in place for more to grow.",
+    "translation": "운석 용융각에 자라는 별가루 결정을 깨세요. 다시 자라도록 용융각은 그대로 두세요."
+  },
+  "howto.singulo.void_dust": {
+    "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
+    "translation": "엔드에서 아래가 공허까지 뚫린 곳에 공허 수집기를 놓으세요. 전력 없이 분당 하나씩 모입니다."
+  },
+  "message.singulo.artificial_sky_panel.power": {
+    "source": "%s · %s/%s active · Needs %s FE/t",
+    "translation": "%s · %s/%s 작동 · 필요 전력 %s FE/t"
+  },
+  "message.singulo.artificial_sky_panel.receiver_hint": {
+    "source": "Check panel receiver",
+    "translation": "패널 수전기 확인"
+  },
+  "message.singulo.camera.public_notice": {
+    "source": "Anyone can view this camera. To restrict viewing, right-click it with an empty hand, change Viewing, then click Apply.",
+    "translation": "누구나 이 카메라 영상을 볼 수 있습니다. 공개 범위를 변경하려면 빈손으로 카메라를 우클릭하고 보기 권한을 선택한 다음 적용을 누르세요."
+  },
+  "gui.singulo.thermo.layout": {
+    "source": "Layout",
+    "translation": "배치 예시"
+  },
+  "gui.singulo.thermo.layout_tip": {
+    "source": "Top view. Place a lit campfire and a water source on opposite sides of the generator. Run one Copper Wire from the front to the Kiln.",
+    "translation": "위에서 본 배치입니다. 발전기 양쪽에 불붙은 모닥불과 물 근원을 놓고 앞에 구리 전선 한 칸을 둔 뒤 그 끝에 소성로를 놓으세요."
+  },
+  "gui.singulo.thermo.kiln_risk": {
+    "source": "Move kiln",
+    "translation": "소성로 떼기"
+  },
+  "gui.singulo.thermo.kiln_tip": {
+    "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
+    "translation": "소성로가 발전기에 닿으면 가동 중 열로 물 근원이 증발합니다. 사이에 구리 전선을 한 칸 놓으세요."
+  },
+  "gui.singulo.genesis.screen.upkeep": {
+    "source": "Rated %s/t",
+    "translation": "정격 %s/t"
+  },
+  "gui.singulo.genesis.screen.reserve": {
+    "source": "Using reserves",
+    "translation": "비축 전력 사용 중"
+  },
+  "gui.singulo.genesis.screen.shortfall": {
+    "source": "Once reserves run out, low power slows stabilization and raises instability. Progress stops at zero power. Pause the feed while fixing supply.",
+    "translation": "비축 전력이 바닥나면 전력 부족으로 안정화가 느려지고 불안정도가 높아집니다. 전력이 없으면 진행이 멈춥니다. 전력 공급을 복구하는 동안 투입을 멈추세요."
+  },
+  "gui.singulo.reactor.harvest.wait": {
+    "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
+    "translation": "회수 운전에서는 질량이 %s 이하가 될 때까지 연료 투입을 기다립니다. 펠릿 하나당 질량이 %s 증가하며 상한은 %s입니다."
+  },
+  "gui.singulo.reactor.harvest.next": {
+    "source": "Next pellet in about %s s",
+    "translation": "다음 펠릿 투입까지 약 %s초"
+  },
+  "gui.singulo.catalyst.remaining": {
+    "source": "Remaining lifetime · %s",
+    "translation": "남은 수명　%s"
+  },
+  "tooltip.singulo.ticks": {
+    "source": "%s tick(s)",
+    "translation": "%s틱"
+  },
+  "gui.singulo.curve.speed": {
+    "source": "Speed %s",
+    "translation": "처리 속도 %s"
+  },
+  "gui.singulo.curve.supply": {
+    "source": "Supply %s",
+    "translation": "공급률 %s"
+  },
+  "gui.singulo.curve.efficiency": {
+    "source": "Energy efficiency %s",
+    "translation": "전력 효율 %s"
+  },
+  "gui.singulo.curve.paid": {
+    "source": "Draw %s/t",
+    "translation": "소비 %s/t"
+  },
+  "gui.singulo.curve.rated": {
+    "source": "Rated %s/t",
+    "translation": "정격 %s/t"
+  },
+  "gui.singulo.curve.eta": {
+    "source": "About %s left",
+    "translation": "완료까지 약 %s"
+  },
+  "gui.singulo.curve.life": {
+    "source": "Lifetime when ready %s",
+    "translation": "완성 시 수명 %s"
+  },
+  "gui.singulo.curve.stopped": {
+    "source": "No power. Check storage and wiring.",
+    "translation": "전력 공급이 멈췄습니다. 저장량과 배선을 확인하세요."
+  },
+  "gui.singulo.recipe_encoder.mode.assembly": {
+    "source": "Assembler",
+    "translation": "정밀 조립기"
+  },
+  "gui.singulo.recipe_encoder.assembly.result.hint": {
+    "source": "The product appears here when the board and catalyst match a Precision Assembler recipe (the + button in JEI lays out the whole recipe)",
+    "translation": "판의 배치와 촉매가 정밀 조립기 레시피와 맞으면 만들 물건이 여기에 나타납니다(JEI의 「+」를 누르면 레시피대로 배치됩니다)"
+  },
+  "gui.singulo.recipe_encoder.assembly.catalyst.hint": {
+    "source": "The catalyst pattern. Click with a catalyst to place a copy (it is not used up). Leave it empty for recipes without a catalyst",
+    "translation": "촉매 견본. 촉매를 들고 클릭하면 놓입니다(줄지 않습니다). 촉매를 쓰지 않는 레시피에서는 비워 두세요"
+  },
+  "tooltip.singulo.recipe_card.assembly": {
+    "source": "Assembled at a Precision Assembler",
+    "translation": "정밀 조립기에서 조립"
+  },
+  "gui.singulo.work_console.error.not_assembler": {
+    "source": "%s is made at a Precision Assembler (put a Work Location Card holding one on the left of a recipe rack row)",
+    "translation": "%s은(는) 정밀 조립기에서 만듭니다(정밀 조립기를 기록한 작업 위치 카드를 레시피 선반 줄의 왼쪽에 두세요)"
+  },
+  "subtitles.singulo.android.scythe_rise": {
+    "source": "Scythe slashes back up",
+    "translation": "되돌린 낫이 베어 올린다"
+  },
+  "subtitles.singulo.android.scythe_rings": {
+    "source": "Ring blades fly out and return",
+    "translation": "고리 칼날이 날아갔다 돌아온다"
+  },
+  "subtitles.singulo.android.scythe_shadow": {
+    "source": "Android sinks into its shadow",
+    "translation": "그림자 속으로 가라앉는다"
+  },
+  "subtitles.singulo.android.scythe_shadow_cut": {
+    "source": "A cut from the shadows",
+    "translation": "그림자 속에서 베어 낸다"
+  },
+  "subtitles.singulo.android.scythe_grand_call": {
+    "source": "Eclipse calls its allies",
+    "translation": "이클립스가 동료를 부른다"
+  },
+  "subtitles.singulo.android.scythe_grand": {
+    "source": "Four lights feed a black sun",
+    "translation": "네 빛이 검은 태양을 키운다"
+  },
+  "subtitles.singulo.android.scythe_grand_cut": {
+    "source": "The Fourfold Totality is cut shut",
+    "translation": "사중 개기식이 베여 닫힌다"
   }
 }

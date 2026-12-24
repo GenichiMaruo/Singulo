@@ -146,6 +146,10 @@ public final class SinguloEntities {
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.MedicAndroid>> MEDIC_ANDROID = REGISTER.register(
             "medic_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.MedicAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("medic_android").toString()));
+    /** 大鎌型アンドロイド「エクリプス」（最後の記録者の光輪から作るメモリで印刷する）。 */
+    public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ScytheAndroid>> SCYTHE_ANDROID = REGISTER.register(
+            "scythe_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ScytheAndroid::new, MobCategory.MONSTER)
+                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("scythe_android").toString()));
     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SaberAndroid>> SABER_ANDROID = REGISTER.register(
             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
                     .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("saber_android").toString()));
@@ -190,6 +194,7 @@ public final class SinguloEntities {
         event.put(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
         event.put(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
         event.put(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
+        event.put(SCYTHE_ANDROID.get(), io.github.genichimaruo.singulo.android.ScytheAndroid.createAttributes().build());
         event.put(MEDIC_ANDROID.get(), io.github.genichimaruo.singulo.android.MedicAndroid.createAttributes().build());
         event.put(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
         event.put(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());

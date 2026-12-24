@@ -41,6 +41,7 @@ public final class SinguloClient {
         modBus.addListener(SinguloClient::addWingLayers);
         modBus.addListener(GravitationalLensing::registerShaders);
         modBus.addListener(CameraAtlas::registerShaders);
+        modBus.addListener(CameraFeeds::modelsChanged);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
@@ -67,6 +68,8 @@ public final class SinguloClient {
         modBus.addListener(SinguloKeys::register);
         NeoForge.EVENT_BUS.addListener(SinguloClient::onTooltip);
         NeoForge.EVENT_BUS.addListener(CameraFeeds::beforeFrame);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load event) -> CameraFeeds.chunkChanged(event));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload event) -> CameraFeeds.chunkChanged(event));
         NeoForge.EVENT_BUS.addListener(SinguloClient::sizeTooltip);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderStage);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, GlowDepth::onRenderStage);
@@ -91,12 +94,11 @@ public final class SinguloClient {
                 net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress.class, RaidNoticeOverlay::bossBar);
         NeoForge.EVENT_BUS.addListener(RaidNoticeOverlay::hud);
         NeoForge.EVENT_BUS.addListener(SkyGalaxyRenderer::onRenderStage);
-        NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogin);
-        NeoForge.EVENT_BUS.addListener(ArsenalNotice::onLogout);
-        NeoForge.EVENT_BUS.addListener(ArsenalNotice::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ClientGalaxies::onClientTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
             ClientGalaxies.set(java.util.List.of(), java.util.List.of(), false);
             ClientRecords.set(java.util.List.of());
+            ClientSecretRecipes.set(java.util.List.of());
             clearWorldState();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
@@ -241,6 +243,7 @@ public final class SinguloClient {
         event.registerEntityRenderer(SinguloEntities.SPARK_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SPARK));
         event.registerEntityRenderer(SinguloEntities.SHIFT_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SHIFT));
         event.registerEntityRenderer(SinguloEntities.MEDIC_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.MEDIC));
+        event.registerEntityRenderer(SinguloEntities.SCYTHE_ANDROID.get(), ctx -> new AndroidRenderer(ctx, AndroidRenderer.Variant.SCYTHE));
         event.registerEntityRenderer(SinguloEntities.ANDROID_CRESCENT.get(), AndroidCrescentRenderer::new);
         event.registerEntityRenderer(SinguloEntities.ANDROID_LASER.get(), AndroidLaserRenderer::new);
         event.registerEntityRenderer(SinguloEntities.HORIZON_WARDEN.get(), HorizonWardenRenderer::new);
@@ -365,6 +368,7 @@ public final class SinguloClient {
         event.registerLayerDefinition(AndroidModel.SPARK_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SPARK));
         event.registerLayerDefinition(AndroidModel.SHIFT_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SHIFT));
         event.registerLayerDefinition(AndroidModel.MEDIC_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.MEDIC));
+        event.registerLayerDefinition(AndroidModel.SCYTHE_LAYER, () -> AndroidModel.createLayer(AndroidRenderer.Variant.SCYTHE));
         event.registerLayerDefinition(HorizonWardenRenderer.LAYER, HorizonWardenRenderer::createLayer);
     }
 

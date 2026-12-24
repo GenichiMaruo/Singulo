@@ -4,6 +4,8 @@ import io.github.genichimaruo.singulo.data.ThermalData;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -21,10 +23,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
  * 熱電発電機（ゼーベック効果）。隣の最も熱いブロックと最も冷たいブロックの温度差 ΔT から
  * P = thermoelectricCoefficient × ΔT FE/t を出す。
+ * 焚き火と水源の組み合わせは、超高温のディメンションを除き、水を維持できる温度差まで出力を絞る。
  * ΔT が低温源の「維持できる温度差」を超えると、超えた分に比例した速さで低温源が溶けて劣化する。
  */
 public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements MenuProvider, AbstractMachineBlock.MenuOpener,
@@ -35,7 +39,8 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     static final int PUSH_PER_TICK = 2_000;
 
     public static final int D_HOT = 0, D_COLD = 1, D_RATE_X100 = 2, D_ENERGY = 3, D_CAPACITY = 4, D_TOLERANCE = 5,
-            D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, COUNT = 11;
+            D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, D_REGULATED = 11, D_MELT_SECONDS = 12,
+            D_KILN_RISK = 13, COUNT = 14;
 
     private final SinguloEnergyStorage energy = new SinguloEnergyStorage(20_000, 0, PUSH_PER_TICK, this::setChanged);
     private int hot;
@@ -44,6 +49,9 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     @Nullable
     private BlockPos coldPos;
     private double rate;
+    private boolean regulated;
+    private boolean kilnRisk;
+    private double meltPerTick;
     private double meltProgress;
 
     public ThermoelectricGeneratorBlockEntity(BlockPos pos, BlockState state) {
@@ -58,13 +66,15 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     @Override
     public MachineReport report() {
         boolean noSource = hot <= 0 || cold <= 0;
-        boolean melting = deltaT() > tolerance && coldPos != null;
-        MachineReport.State state = noSource || melting ? MachineReport.State.WARN
+        boolean melting = meltPerTick > 0;
+        MachineReport.State state = noSource || melting || kilnRisk ? MachineReport.State.WARN
                 : rate > 0 ? MachineReport.State.RUN : MachineReport.State.IDLE;
-        var label = noSource ? net.minecraft.network.chat.Component.translatable("gui.singulo.thermo.none")
-                : melting ? net.minecraft.network.chat.Component.translatable("gui.singulo.thermo.melting", tolerance)
-                : net.minecraft.network.chat.Component.translatable(rate > 0 ? "gui.singulo.status.running" : "gui.singulo.status.idle");
-        return new MachineReport(state, label, java.util.List.of(), 0, 0, energy.getEnergyStored(), energy.getMaxEnergyStored(), 0,
+        var label = kilnRisk ? Component.translatable("gui.singulo.thermo.kiln_risk")
+                : noSource ? Component.translatable("gui.singulo.thermo.none")
+                : melting ? Component.translatable("gui.singulo.thermo.melting", tolerance)
+                : Component.translatable(rate > 0 ? "gui.singulo.status.running" : "gui.singulo.status.idle");
+        return new MachineReport(state, label, coldDetails(regulated, tolerance, meltSeconds(), kilnRisk), 0, 0,
+                energy.getEnergyStored(), energy.getMaxEnergyStored(), 0,
                 (int) Math.round(rate), net.minecraft.world.item.ItemStack.EMPTY, 0, java.util.List.of(), 0);
     }
 
@@ -73,7 +83,8 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     }
 
     private void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.getGameTime() % SCAN_INTERVAL == 0) {
+        // 走査の合間に熱源が外れた場合は、低温源を変化させる前に判定し直す。
+        if (level.getGameTime() % SCAN_INTERVAL == 0 || meltProgress + meltPerTick >= MELT_THRESHOLD) {
             scan(level, pos);
         }
         boolean active = rate > 0;
@@ -91,20 +102,30 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         int bestHot = 0;
         int bestCold = Integer.MAX_VALUE;
         int bestTolerance = 0;
+        boolean campfire = false;
+        boolean water = false;
+        int kilnHeat = 0;
         BlockPos bestColdPos = null;
         for (Direction dir : Direction.values()) {
             BlockPos p = pos.relative(dir);
             if (!level.isLoaded(p)) continue;
             BlockState s = level.getBlockState(p);
+            // 稼働前にも危険を知らせる。仮の温度は発電・蒸発の計算に使わない。
+            if (s.is(SinguloBlocks.MACHINES.get(MachineType.KILN).get())) {
+                ThermalData.Hot lit = ThermalData.INSTANCE.hot(s.setValue(AbstractMachineBlock.LIT, true));
+                if (lit != null) kilnHeat = lit.temperature();
+            }
             ThermalData.Hot h = ThermalData.INSTANCE.hot(s);
             if (h != null && h.temperature() > bestHot) {
                 bestHot = h.temperature();
+                campfire = (s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) && s.getValue(BlockStateProperties.LIT);
             }
             ThermalData.Cold c = ThermalData.INSTANCE.cold(s);
             if (c != null && c.temperature() < bestCold) {
                 bestCold = c.temperature();
                 bestTolerance = c.tolerance();
                 bestColdPos = p;
+                water = s.is(Blocks.WATER);
             }
         }
         if (bestColdPos == null || !bestColdPos.equals(coldPos)) {
@@ -114,21 +135,39 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         cold = bestColdPos == null ? 0 : bestCold;
         tolerance = bestTolerance;
         coldPos = bestColdPos;
-        int delta = deltaT();
+        // 採用された組み合わせだけを制御する。溶岩などに焚き火を添えても水の消耗は防げない。
+        boolean ultraWarm = level.dimensionType().ultraWarm();
+        int delta = hot > 0 && coldPos != null ? Math.max(0, hot - cold) : 0;
+        kilnRisk = water && kilnHeat >= hot && kilnHeat - cold > tolerance;
+        regulated = campfire && water && !ultraWarm && tolerance > 0 && delta > tolerance;
+        if (regulated) {
+            delta = tolerance;
+        }
         rate = energy.prepareGeneration(delta * ServerConfig.THERMOELECTRIC_COEFFICIENT.get() * ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
+        meltPerTick = rate > 0 ? Math.max(0.0, (double) delta - tolerance) * (ultraWarm ? 2.0 : 1.0) : 0;
     }
 
-    private int deltaT() {
-        return hot > 0 && coldPos != null ? Math.max(0, hot - cold) : 0;
+    private int meltSeconds() {
+        return meltPerTick > 0 ? (int) Math.ceil((MELT_THRESHOLD - meltProgress) / (20 * meltPerTick)) : 0;
+    }
+
+    /** 低温側ツールチップと工場モニターで同じ説明を使う。 */
+    public static List<Component> coldDetails(boolean regulated, int tolerance, int seconds, boolean kilnRisk) {
+        List<Component> details = new ArrayList<>();
+        if (kilnRisk) details.add(Component.translatable("gui.singulo.thermo.kiln_tip"));
+        if (regulated) details.add(Component.translatable("gui.singulo.thermo.regulated", tolerance));
+        if (seconds > 0) details.add(Component.translatable("gui.singulo.thermo.remaining", seconds));
+        return details;
     }
 
     private void melt(Level level) {
-        int excess = deltaT() - tolerance;
-        if (coldPos == null || excess <= 0 || !level.isLoaded(coldPos)) {
+        if (coldPos == null || meltPerTick <= 0 || !level.isLoaded(coldPos)) {
             return;
         }
-        // ネザーでは氷系が速く溶ける
-        meltProgress += excess * (level.dimensionType().ultraWarm() ? 2.0 : 1.0);
+        meltProgress += meltPerTick;
+        if (energy.getEnergyStored() >= energy.getMaxEnergyStored()) {
+            setChanged(); // 満充電で発電量が増えなくても低温源は消耗する。
+        }
         if (meltProgress < MELT_THRESHOLD) {
             return;
         }
@@ -157,7 +196,10 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
             case D_ENERGY -> energy.getEnergyStored();
             case D_CAPACITY -> energy.getMaxEnergyStored();
             case D_TOLERANCE -> tolerance;
-            case D_MELTING -> deltaT() > tolerance && coldPos != null ? 1 : 0;
+            case D_MELTING -> meltPerTick > 0 ? 1 : 0;
+            case D_REGULATED -> regulated ? 1 : 0;
+            case D_MELT_SECONDS -> meltSeconds();
+            case D_KILN_RISK -> kilnRisk ? 1 : 0;
             case D_FLUID -> -1;
             default -> 0;
         });
@@ -183,6 +225,9 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         super.saveAdditional(tag, registries);
         energy.saveGeneration(tag);
         tag.putDouble("melt", meltProgress);
+        if (meltProgress > 0 && coldPos != null) {
+            tag.putLong("meltSource", coldPos.asLong());
+        }
     }
 
     @Override
@@ -190,5 +235,8 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         super.loadAdditional(tag, registries);
         energy.loadGeneration(tag);
         meltProgress = tag.getDouble("melt");
+        // 初回走査で同じ低温源の残り時間をリセットしない。
+        BlockPos source = tag.contains("meltSource") ? BlockPos.of(tag.getLong("meltSource")) : null;
+        coldPos = source != null && worldPosition.distManhattan(source) == 1 ? source : null;
     }
 }

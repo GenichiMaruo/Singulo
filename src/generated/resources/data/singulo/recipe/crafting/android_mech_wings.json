@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S S",
+    "SCS",
+    "G G"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:plates/steel"
+    },
+    "C": {
+      "item": "singulo:basic_circuit"
+    },
+    "G": {
+      "tag": "c:dusts/glowstone"
+    }
+  },
+  "result": {
+    "id": "singulo:android_mech_wings",
+    "count": 1
+  }
+}

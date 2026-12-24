@@ -2167,6 +2167,42 @@
     "source": "A cat tail that sways behind the waist, with a lighter tip. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "在腰后轻轻摇摆的猫尾巴，尖端颜色较浅。装在装饰页的腰部槽中。与染料一起在工作台上可以染色。"
   },
+  "desc.singulo.android_headphones": {
+    "source": "Headphones with a microphone and softly pulsing ear lights. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带麦克风的耳机，耳罩上的光环缓缓明灭。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_visor": {
+    "source": "A pane of light across the eyes, swept by a slow scanning line. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the light.",
+    "translation": "横在眼前的光板，细光在上面缓缓往返。装在装饰页的脸部槽中（与眼镜同一槽）。与染料一起在工作台上染色会改变光的颜色。"
+  },
+  "desc.singulo.android_mech_wings": {
+    "source": "Six plates that hover just behind the back, half folded while standing and spread wide while walking. For looks only: it does not grant flight. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the plates.",
+    "translation": "悬浮在背后不远处的六片翼板。站立时半收，行走时大幅展开。仅改变外观，不会让仿生人飞行。装在装饰页的颈部・背部槽中。与染料一起在工作台上染色会改变翼板的颜色。"
+  },
+  "desc.singulo.android_tool_pouch": {
+    "source": "A leather belt pouch with a wrench and a screwdriver. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the leather.",
+    "translation": "带腰带的皮革小包，插着扳手和螺丝刀。仅改变外观，不能存放物品。装在装饰页的腰部槽中。与染料一起在工作台上染色会改变皮革的颜色。"
+  },
+  "desc.singulo.android_bunny_ears": {
+    "source": "A headband with long bunny ears, one of them folded over. They sway while walking and twitch now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带长长兔耳的发箍，其中一只耳朵从中间折下。行走时会摇晃，偶尔会抖动一下。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_heart_glasses": {
+    "source": "Glasses with heart-shaped lenses. Goes in the face slot of the decoration page. Dyeing them on a crafting table changes both the frame and the lenses.",
+    "translation": "镜片为心形的眼镜。装在装饰页的脸部槽中。与染料一起在工作台上染色会改变镜框和镜片的颜色。"
+  },
+  "desc.singulo.android_bell_choker": {
+    "source": "A choker with a ribbon and a golden bell that swings while walking. For looks only: it does not ring. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带蝴蝶结和金色铃铛的颈圈，行走时铃铛会摇晃。仅改变外观，不会发出声音。装在装饰页的颈部・背部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_teddy_bear": {
+    "source": "A teddy bear with a red ribbon that an android holds while idle. Goes in the hand slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "系着红色蝴蝶结的小熊玩偶，由待机中的仿生人抱在手上。装在装饰页的手部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_bunny_tail": {
+    "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "圆滚滚、毛茸茸的兔尾巴，偶尔会抖一抖。装在装饰页的腰部槽中。与染料一起在工作台上可以染色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -2302,6 +2338,10 @@
   "desc.singulo.android_memory_saber": {
     "source": "A compact crystal memory with a reader, holding the design of the Saber Android. Put it in an Android Assembly Station to print that design (it is not used up).",
     "translation": "记录了光剑型仿生人设计、带读取端子的小型水晶存储器。放入仿生人组装站即可打印该型号（不会消耗）。"
+  },
+  "desc.singulo.android_memory_scythe": {
+    "source": "A compact crystal memory holding the design of the Scythe Android, copied from the Last Archivist's halo. A black moon slowly crosses its crystal. Put it in an Android Assembly Station to print that design (it is not used up). With three allied androids of different types nearby, an Eclipse can use a joint finisher.",
+    "translation": "记录大镰型仿生人设计的小型水晶存储器。由最后的记录者的光环转录而来，一轮黑月缓缓掠过晶体。放入仿生人组装站即可打印该型号（不会消耗）。附近有三台不同类型的同伴仿生人时，可以使出合力大招。"
   },
   "desc.singulo.android_memory_shift": {
     "source": "A compact crystal memory holding the design of the Shift Android, the Nine Tails' tail design copied into a single tail. A pale foxfire circles inside its crystal. Found the first time an Android Hangar's cache is opened. Put it in an Android Assembly Station to print that design (it is not used up).",
@@ -2444,8 +2484,8 @@
     "translation": "将废墟记录抄写到数据卡上，修复劣化的零件，并读取水晶存储器。"
   },
   "desc.singulo.archivist_halo": {
-    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue.",
-    "translation": "最后的记录者曾戴着的光环。至今仍静静地温热着，隐约低语着古老的语言。"
+    "source": "The halo the Last Archivist wore. It is still quietly warm and faintly whispers in an old tongue. Deep inside sleeps one design that was never printed. A Singularity Encapsulator can copy it into a crystal.",
+    "translation": "最后的记录者曾戴着的光环。至今仍静静地温热着，隐约低语着古老的语言。深处沉睡着一份从未被打印过的设计。奇点封装器可以把它转录到晶体中。"
   },
   "desc.singulo.area_card": {
     "source": "Sneak-use two blocks to record the area between them as corners (up to 128 blocks per side; one card is split off a stack). Sneak-use again to record anew; sneak-use on nothing to clear it. Used on the Routes page of the work console and assembly station for the area a waypoint covers and for no-entry zones.",
@@ -3228,8 +3268,8 @@
     "translation": "在上方以小型立体影像持续投影创世炉诞生的星系。空手使用会选择下一个星系，潜行使用可关闭或重新开启投影。即使该星系已从夜空消失，仍会继续投影所选的星系。"
   },
   "desc.singulo.genesis_core": {
-    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 1.5 TFE to begin. Once born, the universe turns power into mass (items).",
-    "translation": "从能量中孕育宇宙之炉的核心。用8个框架和12根支柱（4根×3层）围住它，使用原初之种并注入 1.5 TFE，宇宙便开始诞生。诞生后的宇宙能将电力转化为质量（物品）。"
+    "source": "The heart of an engine that makes a universe from energy. Surround it with 8 frames and 12 pylons, use a Primordial Seed and pour in 2.25 TFE by default to begin. Once born, the universe turns power into mass (items).",
+    "translation": "从能量中孕育宇宙之炉的核心。用8个框架和12根支柱（4根×3层）围住它，使用原初之种并注入 默认所需的 2.25 TFE，宇宙便开始诞生。诞生后的宇宙能将电力转化为质量（物品）。"
   },
   "desc.singulo.genesis_frame": {
     "source": "Placed level with the Genesis Core in an octagon three blocks out (four on the axes, four on the 2-2 diagonals).",
@@ -4224,8 +4264,8 @@
     "translation": "将温差转化为电力的元件。"
   },
   "desc.singulo.thermoelectric_generator": {
-    "source": "Place it between something hot and something cold to generate power. Your first generator. Magma block + blue ice gives about 76 FE/t without melting.",
-    "translation": "将其放在热的东西和冷的东西之间即可发电。你的第一台发电机。岩浆块＋蓝冰不会融化，约 76 FE/t。"
+    "source": "Place between a heat source and a coolant. In the Overworld, a lit campfire and a water source sustain 20 FE/t. Magma block and blue ice yield about 76 FE/t by default.",
+    "translation": "放在热源与冷却物之间。在主世界，点燃的篝火与水源可稳定提供 20 FE/t，岩浆块与蓝冰约为 76 FE/t（默认值）。"
   },
   "desc.singulo.tidal_draw_ring": {
     "source": "Forms the core drum and draw rings of the Tidal Spindle, narrowing the thread.",
@@ -4264,8 +4304,8 @@
     "translation": "4 级催化剂，大多数高级设备都靠它运转。"
   },
   "desc.singulo.time_crystal_incubator": {
-    "source": "Grows time crystal catalysts. Underpowering lowers their purity.",
-    "translation": "培育时间晶体催化剂。电力不足会降低其纯度。"
+    "source": "Grows Time Crystal Catalysts. Low power slows growth without shortening their lifetime.",
+    "translation": "培育时间晶体催化剂。供电不足会减慢培育速度，成品寿命不变。"
   },
   "desc.singulo.time_crystal_module": {
     "source": "A component containing time-crystal oscillations.",
@@ -4723,6 +4763,10 @@
     "source": "Security Drone",
     "translation": "警卫无人机"
   },
+  "entity.singulo.scythe_android": {
+    "source": "Scythe Android \"Eclipse\"",
+    "translation": "大镰型仿生人“艾克莉普丝”"
+  },
   "entity.singulo.shift_android": {
     "source": "Shift Android \"Renard\"",
     "translation": "换装型仿生人“露娜尔”"
@@ -4806,6 +4850,10 @@
   "galaxy.singulo.grand": {
     "source": "grand",
     "translation": "巨大星系"
+  },
+  "galaxy.singulo.singularity": {
+    "source": "Singularity galaxy",
+    "translation": "奇点星系"
   },
   "galaxy.singulo.separator": {
     "source": ", ",
@@ -4944,40 +4992,40 @@
     "translation": "头部"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat ears, a hat, a hair extension or a tiara",
-    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、帽子、接发、头冠"
+    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
+    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、兔耳、帽子、接发、头冠、耳机"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "颈部・背部"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, necktie or necklace",
-    "translation": "披风、围巾、妖精之翼、领带、项链"
+    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
+    "translation": "披风、围巾、妖精之翼、机械之翼、领带、项链、颈圈"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "手部"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern or broom (held only while idle)",
-    "translation": "文库本、花束、茶杯、伞、提灯、扫帚（仅在待机时拿着）"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
+    "translation": "文库本、花束、茶杯、伞、提灯、扫帚、小熊玩偶（仅在待机时拿着）"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
     "translation": "脸部"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle or earrings",
-    "translation": "眼镜、单片眼镜、耳环"
+    "source": "Glasses, monocle, visor or earrings",
+    "translation": "眼镜、单片眼镜、护目镜、耳环"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "腰部"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch or cat tail",
-    "translation": "腰部缎带、围裙、胸针、猫尾巴"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
+    "translation": "腰部缎带、围裙、胸针、猫尾巴、兔尾巴、工具包"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -5086,6 +5134,10 @@
   "gui.singulo.android.nickname.saber": {
     "source": "Soleil",
     "translation": "索蕾伊"
+  },
+  "gui.singulo.android.nickname.scythe": {
+    "source": "Eclipse",
+    "translation": "艾克莉普丝"
   },
   "gui.singulo.android.nickname.shift": {
     "source": "Renard",
@@ -5790,6 +5842,10 @@
   "gui.singulo.android_upgrade_bench.weapon.saber": {
     "source": "Sword waves: +1 wave, fanned out",
     "translation": "斩击波 +1 道（呈扇形展开）"
+  },
+  "gui.singulo.android_upgrade_bench.weapon.scythe": {
+    "source": "Pull and totality radius +1 block, black sun lasts +0.5 s",
+    "translation": "牵引与全食的半径 +1 格，黑日持续时间 +0.5 秒"
   },
   "gui.singulo.android_upgrade_bench.weapon.shift": {
     "source": "1st and 3rd: +1 cannon shot. 2nd: faster tool changes",
@@ -6636,8 +6692,8 @@
     "translation": "奇点种子（也可以用奇点核心）：点火时消耗，在炉心形成黑洞（点火中无法取出）"
   },
   "gui.singulo.device.forge.demand": {
-    "source": "Irradiation needs %s/t (about %s per run)",
-    "translation": "照射时需要 %1$s/t（每次约 %2$s）"
+    "source": "Rated %s/t (%s per run at full power)",
+    "translation": "额定 %s/t（全程满功率消耗 %s）"
   },
   "gui.singulo.device.forge.empties": {
     "source": "Emptied containers (multiblock ports push them out)",
@@ -7732,8 +7788,8 @@
     "translation": "将要诞生的星系：%s"
   },
   "gui.singulo.genesis.screen.galaxy_tip": {
-    "source": "Use materials on the core before birth: a dye sets the arm color; a blaze rod makes it barred, a slime ball elliptical, an eye of ender a ring, magma cream irregular; a nether star makes it grand",
-    "translation": "诞生前对核心使用材料即可改变：染料决定旋臂颜色，烈焰棒变为棒旋星系，黏液球变为椭圆星系，末影之眼变为环状星系，岩浆膏变为不规则星系，下界之星使其变大"
+    "source": "Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy. Add dye for color, a Nether Star for size or an unused Singularity Core for a singularity before stabilization ends.",
+    "translation": "稳定完成前，对核心使用烈焰棒可形成棒旋星系，黏液球形成椭圆星系，末影之眼形成环状星系，岩浆膏形成不规则星系。还可用染料改色、下界之星放大、全新的奇点核心添加奇点。"
   },
   "gui.singulo.genesis.screen.instability": {
     "source": "Instability",
@@ -7806,6 +7862,10 @@
   "gui.singulo.genesis.trait_same": {
     "source": "Already set (%s)",
     "translation": "已经是这样了（%s）"
+  },
+  "gui.singulo.genesis.fresh_core": {
+    "source": "A singularity galaxy requires one unused Singularity Core.",
+    "translation": "形成奇点星系需要 1 个未使用过的奇点核心。"
   },
   "gui.singulo.genesis.unformed": {
     "source": "Not formed (surround the core with 8 frames and 12 pylons)",
@@ -9944,8 +10004,8 @@
     "translation": "工作台"
   },
   "gui.singulo.recipe_encoder.mode.hint": {
-    "source": "Switch what is recorded. Crafting: made at a crafting table. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
-    "translation": "切换要记录的种类。工作台：在工作台制作。加工：从上方放入熔炉或装置，从下方取出。步骤：在步骤卡上记录放入、取出、采掘的步骤"
+    "source": "Switch what is recorded. Crafting: made at a crafting table. Assembler: made at a precision assembler. Processing: put into a furnace or machine from above and taken out from below. Procedure: insert, extract and mine steps on a Procedure Card",
+    "translation": "切换要记录的种类。工作台：在工作台制作。精密组装台：在精密组装台组装。加工：从上方放入熔炉或装置，从下方取出。步骤：在步骤卡上记录放入、取出、采掘的步骤"
   },
   "gui.singulo.recipe_encoder.mode.procedure": {
     "source": "Procedure",
@@ -11336,8 +11396,8 @@
     "translation": "巡逻警备"
   },
   "guide.singulo.androids.process.body": {
-    "source": "The mode button in the console's Record tab switches what you record.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
-    "translation": "用指令台“记录”的模式按钮切换要记录的种类。\n・加工：熔炉和装置的配方。左边放放入的物品，右边放产出的物品（另可放最多 2 个副产物），用滚轮更改数量（也可用 JEI 的“+”）。仿生人把材料放入装置，取出产物（面会自动决定，也可以在记录时用“入”“出”按钮指定）。耗时较长的加工，会在等待期间去做其他作业（包括承担的其他订单），完成后再回来取。副产物放回资材存放处。燃料和电力需自己准备。2 分钟没有进展时，订单会被取消。\n・步骤：在步骤卡上记录最多 8 个放入、取出、采掘的步骤。放入作业位置卡来复制位置，在物品栏放入物品后按“添加”。在右边放产物后记录。步骤卡自带位置，所以可以放在配方架的任意一行。\n・采掘：只有装有采掘升级的仿生人会执行。用 2 张作业位置卡决定范围后，从上层开始挖，直到收集到所需物品（也可用于刷石机）。无法破坏的方块、液体、容器、受护盾保护的地方不会挖。没有可挖的东西持续 30 秒时会取消。"
+    "source": "The mode button in the console's Record tab switches what you record.\n- Assembler: place patterns on the same board and catalyst slot as the real Precision Assembler, and the product is worked out for you (JEI's + button lays out the whole recipe). Put a Work Location Card holding a Precision Assembler on the left of the recipe rack row.\n- Processing: furnace and machine recipes. Put what goes in on the left and what comes out on the right (plus up to two byproducts), and scroll to change counts (JEI's + button works too). Androids put the items in and take the results out (the faces are chosen automatically, or set them with the In and Out buttons when recording). While a slow machine works, they do other jobs (including their other orders) and come back when it is done. Byproducts go back to the stockpile. Provide fuel or power yourself. If nothing happens for two minutes, the order is cancelled.\n- Procedure: record up to eight insert, extract and mine steps on a Procedure Card. Place a Work Location Card to copy the place, put the item in the item slot and press Add. Put the product on the right and record. Procedure cards hold their own places, so they work in any recipe rack row.\n- Mining: only androids with a Mining Upgrade do it. Two Work Location Cards mark an area; it is dug from the top layer down until enough of the wanted item is collected (it works with a cobblestone generator too). Unbreakable blocks, liquids, containers and shield-protected places are skipped. If there is nothing to dig for 30 seconds, the order is cancelled.",
+    "translation": "用指令台“记录”的模式按钮切换要记录的种类。\n・精密组装台：在与实物相同的装配盘和催化剂栏放置样本，成品会自动确定（JEI 的“+”会按配方摆好）。在配方架该行左侧放置记录了精密组装台的作业位置卡。\n・加工：熔炉和装置的配方。左边放放入的物品，右边放产出的物品（另可放最多 2 个副产物），用滚轮更改数量（也可用 JEI 的“+”）。仿生人把材料放入装置，取出产物（面会自动决定，也可以在记录时用“入”“出”按钮指定）。耗时较长的加工，会在等待期间去做其他作业（包括承担的其他订单），完成后再回来取。副产物放回资材存放处。燃料和电力需自己准备。2 分钟没有进展时，订单会被取消。\n・步骤：在步骤卡上记录最多 8 个放入、取出、采掘的步骤。放入作业位置卡来复制位置，在物品栏放入物品后按“添加”。在右边放产物后记录。步骤卡自带位置，所以可以放在配方架的任意一行。\n・采掘：只有装有采掘升级的仿生人会执行。用 2 张作业位置卡决定范围后，从上层开始挖，直到收集到所需物品（也可用于刷石机）。无法破坏的方块、液体、容器、受护盾保护的地方不会挖。没有可挖的东西持续 30 秒时会取消。"
   },
   "guide.singulo.androids.process.title": {
     "source": "Processing, procedures and mining",
@@ -11456,8 +11516,8 @@
     "translation": "催化剂槽和回收"
   },
   "guide.singulo.catalysts.tiers.body": {
-    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6); below 80% power, incomplete reactions make it wear ×1.5 faster.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
-    "translation": "缪子（2）、玻色凝聚态（3）、时间晶体（4）、奇点核心（5）。\n- 与装置同级：标准\n- 高一级：速度 +25%，消耗 −20%（最多叠加到高两级）\n- 低一级：速度 ×0.5，消耗 ×2（发电机输出为额定的 25%）\n- 低两级：无法使用\n剩余越少，所需电力越多（最多 ×1.6）；电力低于 80% 时会因反应不完全而使消耗 ×1.5。\n这些规则适用于通过催化剂槽运行的装置（锚、稳定器、发电机、护盾等）。加工配方中作为材料列出的催化剂，只消耗固定的寿命（整个 1 个即新品 1 个的寿命）。同级或更高级的催化剂都能支付：每高一级，消耗 −20%、速度 +25%（最多两级）。低级的催化剂无法支付。"
+    "source": "Muon (2), BE condensate (3), time crystal (4), Singularity Core (5).\n- Same tier as the machine: standard\n- One tier higher: speed +25%, wear −20% (stacks up to two tiers higher)\n- One tier lower: ×0.5 speed, ×2 wear (generators run at 25% of their rated output)\n- Two tiers lower: unusable\nAs a catalyst wears down, the power it needs rises (up to ×1.6). Wear increases gradually below 80% power, reaching ×1.25 at 60% and ×1.5 at 40% or less.\nThese rules apply to devices that run on a catalyst slot (anchors, stabilizers, generators, shields and so on). When a processing recipe lists a catalyst as an ingredient, it uses a fixed amount of life (a whole catalyst means one fresh catalyst's worth). Any catalyst of that tier or higher can pay: each tier higher wears 20% less and works 25% quicker (up to two tiers). Lower tiers cannot pay.",
+    "translation": "缪子（2）、玻色凝聚态（3）、时间晶体（4）、奇点核心（5）。\n- 与装置同级：标准\n- 高一级：速度 +25%，消耗 −20%（最多叠加到高两级）\n- 低一级：速度 ×0.5，消耗 ×2（发电机输出为额定的 25%）\n- 低两级：无法使用\n剩余量越少，所需电力越多，最高为原来的 1.6 倍。供电率低于 80% 后消耗逐渐增加，供电率为 60% 时消耗为 1.25 倍，降至 40% 或更低时为 1.5 倍。\n这些规则适用于通过催化剂槽运行的装置（锚、稳定器、发电机、护盾等）。加工配方中作为材料列出的催化剂，只消耗固定的寿命（整个 1 个即新品 1 个的寿命）。同级或更高级的催化剂都能支付：每高一级，消耗 −20%、速度 +25%（最多两级）。低级的催化剂无法支付。"
   },
   "guide.singulo.catalysts.tiers.title": {
     "source": "Tiers and effects",
@@ -11596,16 +11656,16 @@
     "translation": "工厂扩建"
   },
   "guide.singulo.factory_expansion.limits.body": {
-    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nAt initial mass 500 and spin 0, sustained generation with fuel supply is about 28.6 MFE/t. The 2.1 GFE/t transfer cap is not the initial generation rate.",
-    "translation": "金属压缩Lv2的质量为81。铁块或铜块每个质量为3，因此Lv1需3块，Lv2需27块，相当于243个锭。可用铜代替铁。热电偶和热交换核心的用途有限，无须一开始大量囤积。\nP反应堆需在10秒内接收50 GFE才能点火。每个SMES 模块容量为2 GFE，至少需要25个满足总容量。单个输出上限为100 MFE/t，须至少3个并联，总传输速率达到250 MFE/t以上。\n点火后初始质量500、自旋0时，维持燃料供给的持续发电量约为28.6 MFE/t。2.1 GFE/t是传输上限，并非初始发电量。"
+    "source": "Compressed metal Lv2 has mass 81. An iron or copper block has mass 3, so Lv1 uses 3 blocks and Lv2 uses 27 blocks, or 243 ingots. Copper can replace iron. Thermocouples and heat-exchange cores have limited uses, so large stockpiles are unnecessary.\nThe P-Reactor needs 50 GFE within 10 seconds to ignite. At 2 GFE each, 25 SMES Modules are the capacity minimum. Each can output at most 100 MFE/t, so connect at least three in parallel and provide an aggregate transfer rate of at least 250 MFE/t.\nA new core starts in harvest mode at mass 500. Pellets wait until mass drops to 476 or less. In power mode, mass 500 and spin 0 give a theoretical 28.6 MFE/t with enough fuel. Transfer is capped at 2.1 GFE/t.",
+    "translation": "金属压缩Lv2的质量为81。铁块或铜块每个质量为3，因此Lv1需3块，Lv2需27块，相当于243个锭。可用铜代替铁。热电偶和热交换核心的用途有限，无须一开始大量囤积。\nP反应堆需在10秒内接收50 GFE才能点火。每个SMES 模块容量为2 GFE，至少需要25个满足总容量。单个输出上限为100 MFE/t，须至少3个并联，总传输速率达到250 MFE/t以上。\n新炉心以质量 500 开始回收运行。质量降至 476 或以下才会投入颗粒。发电模式下，质量 500、自旋 0 且燃料充足时理论输出约为 28.6 MFE/t。传输上限为 2.1 GFE/t。"
   },
   "guide.singulo.factory_expansion.limits.title": {
     "source": "Mass, output and ignition",
     "translation": "质量、输出与点火"
   },
   "guide.singulo.factory_expansion.probes.body": {
-    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst.",
-    "translation": "探测器按顺序访问已登记地点。检查上次访问后是否已过足够时间，并为回收物留出输出空间。待机时不消耗电力和催化剂。"
+    "source": "Probes visit registered destinations in order. Check the time since the last visit and leave room in the output for the collection. A waiting probe uses neither power nor catalyst. Mission speed scales with the power fraction raised to 1.5. At half power it drops to about 35%. Catalyst wear slows by the same amount, but below 80% power each mission uses more catalyst, up to ×1.5 at 40% or less.",
+    "translation": "探测器按顺序访问已登记地点。检查上次访问后是否已过足够时间，并为回收物留出输出空间。待机时不消耗电力和催化剂。出动速度与供电率的 1.5 次方成正比。仅提供一半所需电力时，速度降至约 35%。催化剂的消耗也会同比减慢，但供电率低于 80% 时，每次出动消耗的催化剂会增加，降至 40% 或更低时为平时的 1.5 倍。"
   },
   "guide.singulo.factory_expansion.probes.title": {
     "source": "When a probe is idle",
@@ -11648,24 +11708,24 @@
     "translation": "创世炉"
   },
   "guide.singulo.genesis.birth.body": {
-    "source": "When the alarm sounds, pause the feed with the core’s switch or a redstone signal. Resume once the alarm clears.\nUpkeep still draws power while paused. Check stored energy as well as progress.",
-    "translation": "警报响起时，用核心界面的开关或红石信号暂停输入。警报解除后再恢复。\n暂停时仍会消耗维持电力，请分别留意进度与储能。"
+    "source": "Stabilization is rated at 150 MFE/t by default. Once the buffer runs out, a single Topological Wire path supplying 100 MFE/t gives about 54.4% of full speed. Working below the rated draw adds instability. Use a Horizon Bus for full speed.\nWhen the alarm sounds, pause the feed with the core switch or redstone. Resume once it clears. Pausing stops intake. Upkeep consumes the remaining buffer, about two seconds when full.",
+    "translation": "稳定化的默认额定功率为 150 MFE/t。缓存耗尽后，一条拓扑导线线路供应 100 MFE/t，稳定化速度约为 54.4%。供电不足会增加不稳定度，建议使用视界总线达到额定功率。\n警报响起时用核心开关或红石暂停投入，解除后再恢复。暂停时停止接收电力，维持仅消耗内部储能，充满约够 2 秒。"
   },
   "guide.singulo.genesis.birth.title": {
     "source": "Power during stabilization",
     "translation": "稳定期间的供电"
   },
   "guide.singulo.genesis.build.body": {
-    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.",
-    "translation": "框架与核心放在同一层，柱子叠放在对角线上的框架上。可用分层图核对高度。\n结构成形后，空手使用核心可查看受电和进度。"
+    "source": "Place the frames level with the core and stack pylons on the diagonal frames. Compare their heights in the layer view.\nOnce the structure forms, use the core with an empty hand to check power and progress.\nCheck the supply before using a Primordial Seed. By default kindling requires 2.25 TFE, or 75 seconds at the 1.5 GFE/t intake limit. Server settings can change these values.",
+    "translation": "框架与核心放在同一层，柱子叠放在对角线上的框架上。可用分层图核对高度。\n结构成形后，空手使用核心可查看受电和进度。\n使用原初之种前先检查供电。默认点火需要 2.25 TFE，按输入上限 1.5 GFE/t 需要 75 秒。服务器设置可改变这些数值。"
   },
   "guide.singulo.genesis.build.title": {
     "source": "Building the Genesis Engine",
     "translation": "建造创世炉"
   },
   "guide.singulo.genesis.galaxies.body": {
-    "source": "When preparing another core, try using a material on it before stabilization finishes. Each use takes one item. Hover over the preview in the core screen to check its current settings.",
-    "translation": "准备下一枚核心时，可以在稳定完成前手持材料对其使用。每次消耗一个物品。把鼠标移到核心界面的预览窗上可查看当前设置。"
+    "source": "Use a material on the Genesis Core before stabilization ends. Each change consumes one item. Hover over the preview in the core screen to check the current settings.\nThe default shape is a spiral. Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy.\nYou can color any shape with dye and enlarge it with a Nether Star. Add one unused Singularity Core to create a singularity galaxy with a ring of light at its center.\nLook up in the Overworld on the first starry night after birth. The galaxy appears over about 30 seconds. Use another Primordial Seed on the core to start the next galaxy.\nUnder [render] in config/singulo-client.toml, adjust brightness (galaxyBrightness), saturation (galaxySaturation) and star density (galaxyStarDensity). Set galaxyLightweight to true for the lightweight star mosaic.",
+    "translation": "稳定完成前，手持材料对创世炉核心使用。每次更改设置会消耗 1 个材料。将鼠标移到核心界面的预览窗上可查看当前设置。\n默认形状为旋涡星系。使用烈焰棒可形成棒旋星系，黏液球形成椭圆星系，末影之眼形成环状星系，岩浆膏形成不规则星系。\n任何形状都能用染料改变颜色，用下界之星放大。再用 1 个未使用过的奇点核心，即可形成中心有光环的奇点星系。\n诞生后，在第一个能看见星星的夜晚仰望主世界的天空。星系会在约 30 秒内逐渐显现。对核心再次使用原初之种，即可开始创造下一个星系。\n在 config/singulo-client.toml 的 [render] 下可调整亮度（galaxyBrightness）、饱和度（galaxySaturation）和恒星密度（galaxyStarDensity）。将 galaxyLightweight 设为 true 即可切换至轻量的星光马赛克模式。"
   },
   "guide.singulo.genesis.galaxies.title": {
     "source": "Choosing and adding galaxies",
@@ -11688,8 +11748,8 @@
     "translation": "展示星系"
   },
   "guide.singulo.genesis.synth.body": {
-    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nCost per item = mass × 1 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
-    "translation": "诞生了宇宙的创世炉能将电力转化为物品。空手使用核心打开界面，把想制造的物品登记到左侧框中（手持物品对核心使用也可登记）。成品可从界面右侧的槽位取出（也可在下方用漏斗抽取）。\n每个物品的耗电 = 质量 × 1 GFE × 10^稀有度。稀有度从 0（石头、泥土）到 4（下界之星、鞘翅、龙蛋），越稀有的物品耗电量高出几个数量级。拆下的核心会保留宇宙的记忆，放到别处后仍可直接使用（但储存的电力与未完成的进度不会保留，制造昂贵物品途中请勿拆除）。可制造的物品由数据包（mass_synthesis）定义。"
+    "source": "A Genesis Engine that has given birth can make items from power. Use the core empty-handed to open its screen and put the item you want in the left frame (or use the item on the core). Collect results from the slot on the right (or pull them from below with a hopper).\nDefault cost per item = mass × 1.5 GFE × 10^rarity. Rarity runs from 0 (stone, dirt) to 4 (nether star, elytra, dragon egg), so rarer items cost orders of magnitude more power. A broken core keeps the memory of its universe and works again wherever you place it, but stored power and partial progress are lost, so do not break it in the middle of an expensive item. The list of items is a datapack (mass_synthesis).",
+    "translation": "诞生了宇宙的创世炉能将电力转化为物品。空手使用核心打开界面，把想制造的物品登记到左侧框中（手持物品对核心使用也可登记）。成品可从界面右侧的槽位取出（也可在下方用漏斗抽取）。\n每个物品的默认耗电 = 质量 × 1.5 GFE × 10^稀有度。稀有度从 0（石头、泥土）到 4（下界之星、鞘翅、龙蛋），越稀有的物品耗电量高出几个数量级。拆下的核心会保留宇宙的记忆，放到别处后仍可直接使用（但储存的电力与未完成的进度不会保留，制造昂贵物品途中请勿拆除）。可制造的物品由数据包（mass_synthesis）定义。"
   },
   "guide.singulo.genesis.synth.title": {
     "source": "Mass synthesis",
@@ -11720,8 +11780,8 @@
     "translation": "初次接线与配管"
   },
   "guide.singulo.intro.howto.body": {
-    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press H to look it up in the pages available to you. You can also search for a machine or an operation.",
-    "translation": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 H 可从已开放的页面查找说明，也可以搜索机器或操作名称。"
+    "source": "Pick a chapter and then an icon. The top-right button opens its contents. Hover over a diagram to identify a material.\nHover over an item and press %1$s to look it up in the pages available to you. You can also search for a machine or an operation.\nYou can also press %1$s over a slot in a crafting table or chest. Press Esc to return to that screen.",
+    "translation": "先选章节，再点图标。右上角可打开目录。将鼠标移到图中的材料上可查看名称。\n指向物品按 %1$s 可从已开放的页面查找说明，也可以搜索机器或操作名称。\n在工作台或箱子的槽位上也可按 %1$s 查询。按 Esc 回到原界面。"
   },
   "guide.singulo.intro.howto.title": {
     "source": "Using this book",
@@ -11756,8 +11816,8 @@
     "translation": "坍缩星锭"
   },
   "guide.singulo.jet_forge.run.body": {
-    "source": "Check the required power on the controller before ignition. A forging batch needs materials, coolant and a free product slot.\nIf power runs short, check stored energy and the delivery route before restoring the supply.",
-    "translation": "点火前在控制界面确认所需电力。锻造需要材料、冷媒和空闲的成品槽。\n中途缺电时，先检查储能和输电路线再恢复供电。"
+    "source": "Initial core ignition requires 25 GFE within 10 seconds by default. For each batch, provide materials, coolant, output space and power.\nDuring forging, ignition, focusing and irradiation each run at the power fraction for that phase raised to 1.5. Irradiating a Collapsar Ingot takes 250 MFE/t at full speed, or 1 GFE/t for four at once. At 600 MFE/t, four run at about 46.5% of full speed. Load fewer materials to reduce the batch size if progress is slow.",
+    "translation": "初次点燃炉心默认需要在 10 秒内供应 25 GFE。每批锻造都需要备好材料、冷媒、输出空间和电力。\n锻造时，点火、收束和照射的速度分别为各阶段供电比例的 1.5 次方。照射 1 个坍缩星锭的额定功率为 250 MFE/t，并行加工 4 个为 1 GFE/t。供应 600 MFE/t 时，4 个同时照射的速度约为 46.5%。若进度缓慢，可少放材料以减少并行数量。"
   },
   "guide.singulo.jet_forge.run.title": {
     "source": "How forging works",
@@ -11780,8 +11840,8 @@
     "translation": "电力与物流"
   },
   "guide.singulo.power.cables.body": {
-    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf a machine stalls while the battery is charged, follow the line from the source and check for low-capacity sections.",
-    "translation": "用铜导线连接发电机与设备。共用一段线缆的设备也共享其每刻的输电能力。\n电池有电而机器停转时，从电源沿线检查容量较小的区段。"
+    "source": "Wire the generator to the machine. Machines on the same cable share its transfer capacity each tick.\nIf processing is slow, trace the line from the source for bottlenecks. Divide actual draw, including stored energy, by rated draw to get the power fraction.\nProcessing machines run in proportion to this fraction. At half power, a batch takes twice as long but uses the same total energy.\nThe Accretion Jet Forge, Genesis Engine stabilization and probe missions run at the fraction raised to 1.5. Short of power, they slow down more sharply and use more energy in total.",
+    "translation": "用铜导线连接发电机与设备。共用一段线缆的设备也共享其每刻的输电能力。\n加工缓慢时，从电源开始沿线查找输电瓶颈。将实际耗电功率（含储能供电）除以额定功率，即为供电比例。\n加工设备的速度与供电比例成正比。供电减半时，加工时间加倍，但总耗电量不变。\n吸积喷流锻造炉、创世炉的稳定化和探测器出动的速度为供电比例的 1.5 次方。供电不足时，速度下降得更多，完成所需的总电量也会增加。"
   },
   "guide.singulo.power.cables.title": {
     "source": "Cables",
@@ -11936,32 +11996,32 @@
     "translation": "第一阶段：启动"
   },
   "guide.singulo.stage1.flow.body": {
-    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower draws about 1,786 FE/t during continuous nitrogen production. It keeps its progress when power runs short.",
-    "translation": "先制作钢和基础电路，用铜导线把热电发电机接到烧制炉或压缩机。如果某个部件没有制造配方，带上探索罗盘出门看看。\n建造冷却塔时可用氧气炼钢。7格高的塔连续生产液氮约需1,786 FE/t，供电不足时会保留加工进度。"
+    "source": "Start with steel and basic circuits. Wire a thermoelectric generator to a kiln or compressor. If a part has no manufacturing recipe, take an Explorer’s Compass outside.\nOxygen steelmaking helps when building a cooling tower. A height-7 tower needs about 1,786 FE/t for full-speed nitrogen production. Less power slows production and increases the energy cost per batch.",
+    "translation": "先制作钢和基础电路，用铜导线把热电发电机接到烧制炉或压缩机。如果某个部件没有制造配方，带上探索罗盘出门看看。\n建造冷却塔时可用氧气炼钢。7 格高的塔全速生产液氮约需 1,786 FE/t。供电不足会降低产速，生产等量液氮也会消耗更多电能。"
   },
   "guide.singulo.stage1.flow.title": {
     "source": "Stage 1 at a glance",
     "translation": "第 1 阶段的流程"
   },
   "guide.singulo.stage1.machines.body": {
-    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.",
-    "translation": "烧制炉用于烧制，压缩机可压制板材。先放入一批材料，检查电量和输出槽。\n电解水时，两只输出罐都要有空位。要分开收集气体，可在面设置中分别指定出口。"
+    "source": "Use the kiln for firing and the compressor for pressing plates. Try one batch first and check the power buffer and output slot.\nWhen splitting water, leave room in both electrolyzer output tanks. To collect the gases separately, choose an output face for each.\nNo ice nearby? Feed 1,000 mB of water and 60 FE/t for 10 seconds to the Peltier Cooler. Compress four ice into one packed ice, then four packed ice into one blue ice.",
+    "translation": "烧制炉用于烧制，压缩机可压制板材。先放入一批材料，检查电量和输出槽。\n电解水时，两只输出罐都要有空位。要分开收集气体，可在面设置中分别指定出口。\n附近没有冰时，向珀耳帖冷却器输入 1,000 mB 水，以 60 FE/t 供电 10 秒。用压缩机把 4 块冰压成 1 块浮冰，再把 4 块浮冰压成 1 块蓝冰。"
   },
   "guide.singulo.stage1.machines.title": {
     "source": "Stage 1 machines",
     "translation": "第一阶段机器"
   },
   "guide.singulo.stage1.materials.body": {
-    "source": "1. Mix iron and coal into steel blend and smelt it into steel ingots in a blast furnace.\n2. Make unfired ceramic from clay, nether quartz, bone meal and sand, and fire it in a furnace into white ceramic composite. Before you reach the Nether, two flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
-    "translation": "1. 用铁和煤制作钢混合物，在高炉中炼成钢锭。\n2. 用粘土、下界石英、骨粉和沙子制作未烧制陶瓷，在熔炉中烧成白色陶瓷复合材料。去下界之前，可用 2 个燧石代替下界石英。骨粉可用粉碎方解石得到的石灰粉代替（工作台 1 个得 1 个，压缩机得 2 个）。\n3. 用陶瓷、红石和铜制作基本电路，用钢和陶瓷制作基本框架。\n这三样（钢、陶瓷、电路）是几乎所有装置的材料。"
+    "source": "1. Put 1 iron ingot and 2 coal in any three separate slots to make 1 steel blend. Smelt it in a blast furnace for a steel ingot.\n2. Place 2 clay balls, 1 nether quartz, 1 bone meal and 1 sand in any five separate crafting table slots for 2 unfired ceramics. Fire them in a furnace for white ceramic composite. Before you reach the Nether, one flint can replace the nether quartz. Limestone powder, crushed from calcite (1 at a crafting table, 2 in the Compressor), can replace the bone meal.\n3. Make basic circuits from ceramic, redstone and copper, and basic frames from steel and ceramic.\nThese three (steel, ceramic and circuits) go into almost every machine.",
+    "translation": "1. 将 1 个铁锭和 2 个煤炭分别放在任意 3 格中，制成 1 个钢混合物。在高炉中炼成钢锭。\n2. 在工作台任意 5 格中分别放入 2 个黏土球、1 个下界石英、1 个骨粉和 1 个沙子，制成 2 个未烧制陶瓷。在熔炉中烧成白色陶瓷复合材料。去下界之前，可用 1 个燧石代替下界石英。骨粉可用粉碎方解石得到的石灰粉代替（工作台 1 个得 1 个，压缩机得 2 个）。\n3. 用陶瓷、红石和铜制作基本电路，用钢和陶瓷制作基本框架。\n这三样（钢、陶瓷、电路）是几乎所有装置的材料。"
   },
   "guide.singulo.stage1.materials.title": {
     "source": "First materials",
     "translation": "最初的材料"
   },
   "guide.singulo.stage1.power.body": {
-    "source": "The Thermoelectric Generator produces power from a temperature difference (0.10 FE/t per kelvin): put something hot (a magma block, a lit campfire or kiln) on one side and something cold (blue ice, packed ice) on the other.\nEach cold block only tolerates so much difference; beyond that it melts into another block (water evaporates). See the next page for pairs that last.\nConnect machines with copper wire.",
-    "translation": "热电发电机通过温差发电（每 1 K 温差 0.10 FE/t）：在一侧放热的东西（岩浆块、点燃的篝火或烧制炉），另一侧放冷的东西（蓝冰、浮冰）。\n每种冷方块能承受的温差有限，超过后会融化成别的方块（水会蒸发）。不会融化的组合见下一页。\n用铜导线连接机器。"
+    "source": "In the Overworld, line up a lit campfire, a Thermoelectric Generator and a water source. Keep the water in a one-block basin. This pair limits the difference to 200 K for a steady 20 FE/t by default. Flowing water does not work.\nRun a copper wire from another side to the kiln. Test it with your spare unfired ceramic. A running kiln touching the generator takes priority over the campfire and boils the water away.\nCheck the generator for time left before the cold block changes. Heat still flows with a full battery.",
+    "translation": "在主世界依次放置点燃的篝火、热电发电机和水源。把水围在一格内。温差限制为 200 K，默认稳定输出 20 FE/t。流动的水不能发电。\n从另一面用一根铜导线连接烧制炉，用剩下的未烧制陶瓷试机。若烧制炉紧贴发电机，运行时会优先用它的热量，水源也会蒸发。\n在发电机查看冷却物变化前的剩余时间。储能已满时仍会传热。"
   },
   "guide.singulo.stage1.power.title": {
     "source": "First power",
@@ -11976,8 +12036,8 @@
     "translation": "为冷却塔炼钢"
   },
   "guide.singulo.stage1.thermal_pairs.body": {
-    "source": "Pairs whose cold block never melts (output of one generator):\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with water, snow or ice melt them in under a minute.\nStage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t while working. It retains progress while waiting for enough power. Start with 2–4 generators and one machine at a time. Add generation and storage as needed.",
-    "translation": "冷方块可以一直使用而不融化的组合（每台发电机的输出）：\n- 岩浆块＋蓝冰：约 76 FE/t\n- 运转中的烧制炉＋蓝冰：约 66 FE/t\n- 篝火＋蓝冰：约 56 FE/t\n- 篝火＋浮冰：约 55 FE/t\n熔岩太热，即使蓝冰也会在约 40 秒内变成浮冰并继续融化；篝火搭配水、雪或冰，不到 1 分钟就会融化。\n第 2 阶段每 100 mB 液氮约需 25,000 FE。高度为 7 的冷却塔工作时约需 1,786 FE/t，电力不足时会保留进度等待。初期可先用 2–4 台发电机交替运行装置，再扩大发电和储能，不必一开始就满足全速供电。"
+    "source": "Pairs whose cold block never melts (output of one generator):\n- Campfire + water source: 20 FE/t (Overworld)\n- Magma block + blue ice: about 76 FE/t (best)\n- Running kiln + blue ice: about 66 FE/t\n- Campfire + blue ice: about 56 FE/t\n- Campfire + packed ice: about 55 FE/t\nLava is too hot: even blue ice turns into packed ice in about 40 s and keeps melting. Campfires with snow or ice melt them in under a minute.\nAt full speed, stage 2 liquid nitrogen costs about 25,000 FE per 100 mB. A height-7 tower draws about 1,786 FE/t at full speed. At half power, the tower runs at half speed and uses the same total energy. Start with 2–4 generators, run one machine at a time and add generators when you need more speed.",
+    "translation": "冷方块可以一直使用而不融化的组合（每台发电机的输出）：\n- 篝火＋水源：20 FE/t（主世界）\n- 岩浆块＋蓝冰：约 76 FE/t\n- 运转中的烧制炉＋蓝冰：约 66 FE/t\n- 篝火＋蓝冰：约 56 FE/t\n- 篝火＋浮冰：约 55 FE/t\n熔岩太热，即使蓝冰也会在约 40 秒内变成浮冰并继续融化；篝火搭配雪或冰，不到 1 分钟就会融化。\n第 2 阶段全速生产 100 mB 液氮约需 25,000 FE。7 格高的塔额定功率约为 1,786 FE/t。供电减半时，速度也减半，但总耗电量不变。起步时用 2 至 4 台发电机轮流为各台机器供电，不够时再增加发电机。"
   },
   "guide.singulo.stage1.thermal_pairs.title": {
     "source": "Pairs that last",
@@ -12052,8 +12112,8 @@
     "translation": "压缩链"
   },
   "guide.singulo.stage4.flow.body": {
-    "source": "If purity falls in the incubator, check the incoming power as well as stored energy. Aim for at least 80% of the requested rate.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
-    "translation": "培育槽纯度下降时，除了储能量，也要检查实时供电，目标是达到需求的80%以上。\n对大型设备的控制器使用全息投影仪，从底层逐层核对。"
+    "source": "If time crystals grow slowly, hover over the incubator energy bar to check power use and time remaining. Try pausing another machine or upgrading the cable.\nUse the Holo Projector on a large machine’s controller and check the structure from the bottom up.",
+    "translation": "时间晶体生长缓慢时，将光标移到育成槽的电量条上查看耗电功率和剩余时间。可暂停其他机器或升级导线以增加供电。\n对大型设备的控制器使用全息投影仪，从底层逐层核对。"
   },
   "guide.singulo.stage4.flow.title": {
     "source": "Stage 4 at a glance",
@@ -12068,8 +12128,8 @@
     "translation": "大功率及自动化"
   },
   "guide.singulo.stage4.time.body": {
-    "source": "The incubator grows time crystals over 8 minutes of real running time. At 80% of the requested power (24 kFE/t) or more purity is kept; time spent below that lowers purity and lifetime.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. Crystals with less life left than that (used or low-purity ones) cannot be cut; lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
-    "translation": "培养槽以实际运行时间培育时间晶体，需8分钟。供电达到需求的80%（24 kFE/t）以上时不降低纯度；低于此值的时间占比会降低纯度和寿命。\n炉心控制装置、奇点封装器、护盾塔核心等设备使用时间晶体模块。精密组装台从催化剂槽中的晶体切取新品寿命的2/3（默认30分钟），制成4个模块，余下默认15分钟仍可用于奇异物质加工或核心。剩余寿命不足的晶体无法加工，寿命设置和预设也会按比例改变需求。建造与运行会争用催化剂，建议准备两个培养槽。\nC空腔是5×5×5的真空容器，顶底内侧为镜面，使用时间晶体催化剂制造奇异物质和轴子凝聚体。"
+    "source": "A Time Crystal Catalyst always finishes with its full lifetime, 45 minutes by default. At normal tick speed, growth takes 8 minutes at the rated 30 kFE/t, 10 minutes at 24 kFE/t and 16 minutes at 15 kFE/t.\nGrowth speed is proportional to the power supplied. Reduced power does not change the total energy each crystal needs.\nEquipment (core controller, singularity encapsulator, shield tower core and more) takes Time Crystal Modules: the precision assembler cuts two thirds of a fresh crystal's life (30 minutes with default settings) into four modules from the crystal in its catalyst slot, and the rest (15 minutes by default) stays usable for exotic matter or as a core ingredient. If the loaded crystal falls short, add another of the same kind to the reserve. Lifetime settings and presets scale the amount. Two incubators keep equipment and running needs from competing.\nThe C-Cavity (5×5×5, mirror top and bottom) makes exotic matter.",
+    "translation": "即使供电不足，培育完成的时间晶体催化剂也有完整寿命，默认 45 分钟。游戏刻速率正常时，以额定功率 30 kFE/t 培育需 8 分钟，24 kFE/t 需 10 分钟，15 kFE/t 需 16 分钟。\n培育速度与供电比例成正比。降低供电不会改变培育一次所需的总电量。\n炉心控制装置、奇点封装器、护盾塔核心等设备使用时间晶体模块。精密组装台从催化剂槽中的晶体切取新品寿命的2/3（默认30分钟），制成4个模块，余下默认15分钟仍可用于奇异物质加工或核心。寿命不足时可放入同种备用催化剂补足。寿命设置和预设也会按比例改变需求。建造与运行会争用催化剂，建议准备两个培养槽。\nC空腔是5×5×5的真空容器，顶底内侧为镜面，使用时间晶体催化剂制造奇异物质和轴子凝聚体。"
   },
   "guide.singulo.stage4.time.title": {
     "source": "Time crystals and exotic matter",
@@ -12268,6 +12328,42 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.android_cat_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_headphones": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_visor": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_mech_wings": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_tool_pouch": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bunny_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_heart_glasses": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bell_choker": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_teddy_bear": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bunny_tail": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
@@ -12488,8 +12584,8 @@
     "translation": "获取：修复退化的异常样本"
   },
   "howto.singulo.anti_air_laser_tower": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.antigravity_module": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -12528,6 +12624,10 @@
     "translation": "制作：奇点封装器（阶段5）"
   },
   "howto.singulo.awakening_gravity_core": {
+    "source": "Made in: Singularity Encapsulator (stage 5)",
+    "translation": "制作：奇点封装器（阶段5）"
+  },
+  "howto.singulo.android_memory_scythe": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
     "translation": "制作：奇点封装器（阶段5）"
   },
@@ -12700,8 +12800,8 @@
     "translation": "制作：吸积喷流锻造炉（阶段5）"
   },
   "howto.singulo.collapsar_lining": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.collapsar_parallel_cassette": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -12840,8 +12940,8 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.cosmic_frame": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.cosmic_muon_collector": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13120,8 +13220,8 @@
     "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.genesis_core": {
     "source": "Made in: Singularity Encapsulator (stage 5)",
@@ -13140,8 +13240,8 @@
     "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.grand_galaxy_projector": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.gravitational_containment_tank": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13160,12 +13260,12 @@
     "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.gravity_lift": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
-  },
-  "howto.singulo.gravity_panel_receiver": {
     "source": "Made in: Precision Assembler (stage 3)",
     "translation": "制作：精密组装台（阶段3）"
+  },
+  "howto.singulo.gravity_panel_receiver": {
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
   },
   "howto.singulo.gravity_well_trap": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13196,8 +13296,8 @@
     "translation": "制作：低温冷却塔（阶段3）"
   },
   "howto.singulo.high_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "制作：精密组装台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
   },
   "howto.singulo.high_threat_lure_catalyst_2": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -13232,8 +13332,8 @@
     "translation": "制作：简并压缩炉（阶段5）"
   },
   "howto.singulo.horizon_vault": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.hydrogen_fuel_cell": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -13260,8 +13360,8 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.interferometer_arm": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.jammer_tower": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13288,8 +13388,8 @@
     "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.jet_forge_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.jet_forge_foundation": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13360,12 +13460,12 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.large_battery_fluid_capsule": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.large_battery_packing_crate": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.laser_cooler": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13376,8 +13476,8 @@
     "translation": "制作：压缩机（阶段1）"
   },
   "howto.singulo.low_gravity_panel": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "制作：精密组装台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
   },
   "howto.singulo.lure_beacon": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13512,12 +13612,12 @@
     "translation": "获取：地表观测站的保管库"
   },
   "howto.singulo.observatory_core": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.observatory_deck": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.open_pit_station": {
     "source": "Made in: Precision Assembler (stage 3)",
@@ -13544,12 +13644,12 @@
     "translation": "制作：多方块组装（阶段2）"
   },
   "howto.singulo.pasta_accumulator": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.pasta_conductor": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.pasta_laminate": {
     "source": "Made in: Precision Assembler (stage 5)",
@@ -13832,8 +13932,8 @@
     "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.smes_module": {
-    "source": "Made in: Crafting Table (stage 4)",
-    "translation": "制作：工作台（阶段4）"
+    "source": "Made in: Precision Assembler (stage 4)",
+    "translation": "制作：精密组装台（阶段4）"
   },
   "howto.singulo.standby_dock": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -13888,28 +13988,28 @@
     "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.suspension_crown": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.suspension_reservoir": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.suspension_strut": {
-    "source": "Made in: Crafting Table (stage 3)",
-    "translation": "制作：工作台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 3)",
+    "translation": "制作：精密组装台（阶段3）"
   },
   "howto.singulo.telescope_mount": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.telescope_objective": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.telescope_tube": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.temporal_key": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -13928,20 +14028,20 @@
     "translation": "制作：工作台（阶段1）"
   },
   "howto.singulo.tidal_draw_ring": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.tidal_filament": {
     "source": "Made in: Tidal Spindle (stage 5)",
     "translation": "制作：潮汐纺丝机（阶段5）"
   },
   "howto.singulo.tidal_spindle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.tidal_spindle_cradle": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.tiled_ruin_panel": {
     "source": "Made in: Crafting Table (stage 1)",
@@ -14112,8 +14212,8 @@
     "translation": "制作：工作台（阶段2）"
   },
   "howto.singulo.wormhole_drone_beacon": {
-    "source": "Made in: Crafting Table (stage 5)",
-    "translation": "制作：工作台（阶段5）"
+    "source": "Made in: Precision Assembler (stage 5)",
+    "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.wormhole_generator": {
     "source": "Made in: Multiblock assembly (stage 5)",
@@ -14164,12 +14264,12 @@
     "translation": "制作：精密组装台（阶段5）"
   },
   "howto.singulo.zero_gravity_block": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "制作：精密组装台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
   },
   "howto.singulo.zero_gravity_controller": {
-    "source": "Made in: Precision Assembler (stage 3)",
-    "translation": "制作：精密组装台（阶段3）"
+    "source": "Made in: Precision Assembler (stage 2)",
+    "translation": "制作：精密组装台（阶段2）"
   },
   "howto.singulo.zinc_dust": {
     "source": "Made in: Compressor (stage 1)",
@@ -14246,6 +14346,42 @@
   "item.singulo.android_cat_tail": {
     "source": "Cat Tail",
     "translation": "猫尾巴"
+  },
+  "item.singulo.android_headphones": {
+    "source": "Headphones",
+    "translation": "耳机"
+  },
+  "item.singulo.android_visor": {
+    "source": "Glowing Visor",
+    "translation": "发光护目镜"
+  },
+  "item.singulo.android_mech_wings": {
+    "source": "Mechanical Wings",
+    "translation": "机械之翼"
+  },
+  "item.singulo.android_tool_pouch": {
+    "source": "Tool Pouch",
+    "translation": "工具包"
+  },
+  "item.singulo.android_bunny_ears": {
+    "source": "Bunny Ear Headband",
+    "translation": "兔耳发箍"
+  },
+  "item.singulo.android_heart_glasses": {
+    "source": "Heart Glasses",
+    "translation": "爱心眼镜"
+  },
+  "item.singulo.android_bell_choker": {
+    "source": "Bell Choker",
+    "translation": "铃铛颈圈"
+  },
+  "item.singulo.android_teddy_bear": {
+    "source": "Teddy Bear",
+    "translation": "小熊玩偶"
+  },
+  "item.singulo.android_bunny_tail": {
+    "source": "Bunny Tail",
+    "translation": "兔尾巴"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -14354,6 +14490,10 @@
   "item.singulo.android_memory_saber": {
     "source": "Compact Crystal Memory (Saber)",
     "translation": "小型水晶存储器（光剑型）"
+  },
+  "item.singulo.android_memory_scythe": {
+    "source": "Compact Crystal Memory (Scythe)",
+    "translation": "小型水晶存储器（大镰型）"
   },
   "item.singulo.android_memory_shift": {
     "source": "Compact Crystal Memory (Shift)",
@@ -15379,6 +15519,10 @@
     "source": "Only %s is registered now",
     "translation": "目前仅登记 %1$s"
   },
+  "item.singulo.scythe_android_spawn_egg": {
+    "source": "Scythe Android Spawn Egg",
+    "translation": "大镰型仿生人刷怪蛋"
+  },
   "item.singulo.shift_android_spawn_egg": {
     "source": "Shift Android Spawn Egg",
     "translation": "换装型仿生人刷怪蛋"
@@ -15895,14 +16039,6 @@
     "source": "The area is too large (up to %s blocks per side)",
     "translation": "范围太大（每边最多 %s 格）"
   },
-  "message.singulo.arsenal_notice": {
-    "source": "Singulo Arsenal, the official Singulo add-on, is out: armor, weapons and tools made from Singulo materials, each built around a physical phenomenon. %s",
-    "translation": "Singulo 官方附属模组“Singulo Arsenal”已发布：用 Singulo 的材料制作以物理现象为题材的防具、武器和工具。%s"
-  },
-  "message.singulo.arsenal_notice.link": {
-    "source": "[View on CurseForge]",
-    "translation": "[在 CurseForge 查看]"
-  },
   "message.singulo.construction.busy": {
     "source": "The scanner is busy with another build.",
     "translation": "正在扫描另一座建筑。"
@@ -16208,8 +16344,8 @@
     "translation": "虚空 %s%%：约每 %s 秒收集 1 个虚空之尘"
   },
   "message.singulo.welcome": {
-    "source": "You received the Singulo Handbook. Right-click to open it",
-    "translation": "您收到了 Singulo 手册。右键单击打开它"
+    "source": "You received the Singulo Handbook. Hold it and right-click to open it. In your inventory or a crafting table, hover over a Singulo item and press %s to look it up. Press Esc to return.",
+    "translation": "你收到了 Singulo 手册。手持手册点击右键即可打开。在物品栏或工作台中，将鼠标移到 Singulo 物品上，按 %s 查看说明，按 Esc 返回原界面。"
   },
   "message.singulo.work_link.added": {
     "source": "Linked to the work console at %s, %s, %s",
@@ -17323,6 +17459,26 @@
     "source": "Float ring inflates",
     "translation": "游泳圈鼓起"
   },
+  "subtitles.singulo.android.scythe_hook": {
+    "source": "Gravity reels foes in",
+    "translation": "重力将敌人拉近"
+  },
+  "subtitles.singulo.android.scythe_play": {
+    "source": "A tiny eclipse lights a palm",
+    "translation": "掌心亮起小小的日食"
+  },
+  "subtitles.singulo.android.scythe_reap": {
+    "source": "Scythe reaps",
+    "translation": "大镰收割"
+  },
+  "subtitles.singulo.android.scythe_totality": {
+    "source": "A black sun opens",
+    "translation": "黑日张开"
+  },
+  "subtitles.singulo.android.scythe_totality_cut": {
+    "source": "The eclipse is cut shut",
+    "translation": "日食被斩断闭合"
+  },
   "subtitles.singulo.android.shift_change": {
     "source": "Tail tool changes",
     "translation": "尾部工具变换"
@@ -17935,6 +18091,10 @@
     "source": "Laser burns",
     "translation": "激光灼烧"
   },
+  "subtitles.singulo.horizon_warden.melee": {
+    "source": "Warden blade strikes",
+    "translation": "视界守卫的刀刃击中目标"
+  },
   "subtitles.singulo.horizon_warden.phase": {
     "source": "Armor bursts off",
     "translation": "外装崩飞"
@@ -18423,6 +18583,42 @@
     "source": "A swaying cat tail for an android.",
     "translation": "在仿生人腰后摇摆的猫尾巴。"
   },
+  "summary.singulo.android_headphones": {
+    "source": "Headphones for an android.",
+    "translation": "戴在仿生人头上的耳机。"
+  },
+  "summary.singulo.android_visor": {
+    "source": "A glowing visor for an android.",
+    "translation": "在仿生人眼前发光的护目镜。"
+  },
+  "summary.singulo.android_mech_wings": {
+    "source": "Mechanical wings that hover behind an android.",
+    "translation": "悬浮在仿生人背后的机械之翼。"
+  },
+  "summary.singulo.android_tool_pouch": {
+    "source": "A tool pouch for an android.",
+    "translation": "系在仿生人腰间的工具包。"
+  },
+  "summary.singulo.android_bunny_ears": {
+    "source": "Bunny ears for an android.",
+    "translation": "戴在仿生人头上的兔耳。"
+  },
+  "summary.singulo.android_heart_glasses": {
+    "source": "Heart-shaped glasses for an android.",
+    "translation": "给仿生人戴的心形眼镜。"
+  },
+  "summary.singulo.android_bell_choker": {
+    "source": "A choker with a bell for an android.",
+    "translation": "戴在仿生人颈部的铃铛颈圈。"
+  },
+  "summary.singulo.android_teddy_bear": {
+    "source": "A teddy bear an idle android holds.",
+    "translation": "待机中的仿生人抱着的小熊玩偶。"
+  },
+  "summary.singulo.android_bunny_tail": {
+    "source": "A fluffy bunny tail for an android.",
+    "translation": "系在仿生人腰后的兔尾巴。"
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "随身携带时，为跟随的仿生人边走边充电。"
@@ -18534,6 +18730,10 @@
   "summary.singulo.android_memory_saber": {
     "source": "The design for printing Saber Androids.",
     "translation": "可打印光剑型仿生人的设计。"
+  },
+  "summary.singulo.android_memory_scythe": {
+    "source": "The design for printing Scythe Androids.",
+    "translation": "可打印大镰型仿生人的设计。"
   },
   "summary.singulo.android_memory_shift": {
     "source": "The design for printing Shift Androids.",
@@ -20303,13 +20503,17 @@
     "source": "Used in: Singularity Core, Primordial Seed",
     "translation": "用于：奇点核心、原初之种"
   },
+  "uses.singulo.archivist_halo": {
+    "source": "Used in: Compact Crystal Memory (Scythe)",
+    "translation": "用于：小型水晶存储器（大镰型）"
+  },
   "uses.singulo.artificial_star_core": {
     "source": "Used in: Genesis Core, Primordial Seed, Grand Galaxy Holo Projector, Stellar Lure Catalyst",
     "translation": "用于：创世炉核心、原初之种、大型银河全息投影台、星界诱引催化剂"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 82 more",
-    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 82 个"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 83 more",
+    "translation": "用于：设置卡、探索罗盘、全息投影仪、热电发电机、烧制炉 等 83 个"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -20392,8 +20596,8 @@
     "translation": "用于：镜板、卡西米尔腔控制器、C型腔真空泵、C型腔容器壁、C型腔磁屏蔽 等 2 个"
   },
   "uses.singulo.casimir_cavity_mirror_plate": {
-    "source": "Used in: C-Cavity",
-    "translation": "用于：卡西米尔腔"
+    "source": "Used in: C-Cavity, Reflector Panel",
+    "translation": "用于：卡西米尔腔、反射镜面板"
   },
   "uses.singulo.casimir_cavity_pump": {
     "source": "Used in: C-Cavity",
@@ -21044,8 +21248,8 @@
     "translation": "用于：基本框架、钢板、压缩机、迁移扳手、无瑕废墟柱 等 1 个"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 140 more",
-    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 140 个"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 141 more",
+    "translation": "用于：白色面板、黑色强化面板、白色滑动门、黑色强化玻璃、冷却塔底座 等 141 个"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
@@ -21894,5 +22098,629 @@
   "gui.singulo.permit.blank_hint": {
     "source": "Choose a blank permit, then select Save and copy in the editor to update both permits.",
     "translation": "选择空白通行证，然后在编辑界面按保存并复制，即可将名单写入两张通行证。"
+  },
+  "gui.singulo.black_hole_charge.loss": {
+    "source": "Warning! Destroyed machines and chests lose all contents.",
+    "translation": "警告！受破坏的机器和箱子内的物品也会全部消失。"
+  },
+  "gui.singulo.camera.check_access": {
+    "source": "Check range and access",
+    "translation": "检查发射距离和权限"
+  },
+  "gui.singulo.camera.check_panorama": {
+    "source": "A panoramic camera must be loaded",
+    "translation": "需要已加载的全景摄像头"
+  },
+  "gui.singulo.camera.check_security": {
+    "source": "A security or motion camera must be loaded",
+    "translation": "需要已加载的监控摄像头或移动侦测摄像头"
+  },
+  "gui.singulo.camera.check_source": {
+    "source": "Right-click the camera",
+    "translation": "右键点击摄像头"
+  },
+  "gui.singulo.camera.signal_tip": {
+    "source": "You need both viewing and control access. If the camera is out of range, try a repeater or video cable.",
+    "translation": "需要查看和操作权限。若超出无线范围，可使用中继器或视频线缆。"
+  },
+  "gui.singulo.camera.sky_power_tip": {
+    "source": "Projection needs a panel receiver and %s FE/t per panel. Right-click a panel with an empty hand to change the sky and see how much power it needs.",
+    "translation": "投影需要面板受电器，每块面板消耗 %s FE/t。空手右键点击面板可切换天空并查看所需电力。"
+  },
+  "gui.singulo.camera.wireless_cap": {
+    "source": "Limit %s m",
+    "translation": "无线最大 %s m"
+  },
+  "gui.singulo.camera.wireless_default": {
+    "source": "Default range %s m",
+    "translation": "默认发射距离 %s m"
+  },
+  "gui.singulo.handbook.goal.genesis_birth": {
+    "source": "Make a Primordial Seed from the Chapter of the Vortex and use it on the Genesis Core. Supply power and watch for runaway warnings as the universe grows.",
+    "translation": "用漩涡断章制作原初之种，对创世炉核心使用。持续供电，留意失控预警，培育宇宙。"
+  },
+  "gui.singulo.handbook.goal.genesis_formed": {
+    "source": "Craft a Genesis Core in the Singularity Encapsulator. Use the Holo Projector on the core to place the frames and pylons.",
+    "translation": "在奇点封装器中制作创世炉核心。对核心使用全息投影仪，按照投影搭建框架和立柱。"
+  },
+  "gui.singulo.handbook.goal.ruin_culture": {
+    "source": "Tune the compass at the shallow underground cache. Open the cache in the deeper ruins and bring back a Degraded Time Crystal Seed.",
+    "translation": "在浅层地下的储藏箱处校准罗盘。打开更深处遗迹中的储藏箱，带回退化的时间晶种。"
+  },
+  "gui.singulo.handbook.goal.ruin_final": {
+    "source": "Tune the compass at the cache where you found the seed for your time crystal. Clear the next facility and open its cache.",
+    "translation": "在找到时间晶种的储藏箱处校准罗盘。攻克下一座设施并打开储藏箱。"
+  },
+  "gui.singulo.handbook.goal.ruin_observation": {
+    "source": "Right-click the sky with your exploration compass. Open the cache at the surface ruins and bring back an Observation Log and a Degraded Control Unit.",
+    "translation": "手持探索罗盘对着天空右键点击。在地表遗迹中打开储藏箱，带回观测日志和退化的控制单元。"
+  },
+  "gui.singulo.handbook.goal.ruin_research": {
+    "source": "Tune the compass at the surface cache and search just underground. Bring back a Quantum Data Fragment and a Degraded Cold Atom Trap from the cache.",
+    "translation": "在地表的储藏箱处校准罗盘，寻找浅层地下的遗迹。从储藏箱带回量子数据片段和退化的冷原子陷阱。"
+  },
+  "gui.singulo.handbook.goal.ruin_sunken": {
+    "source": "Tune the compass at the cache where you found the Singularity Seed. In the deepest ruins, collect the Chapter of the Vortex and open the cache.",
+    "translation": "在找到奇点种子的储藏箱处校准罗盘。前往最深处的遗迹，取得漩涡断章并打开储藏箱。"
+  },
+  "gui.singulo.handbook.goal.seed": {
+    "source": "Retrieve the Dormant Singularity Seed from the cache and awaken it in the Singularity Encapsulator.",
+    "translation": "从储藏箱中取出休眠奇点种子，在奇点封装器中将其唤醒。"
+  },
+  "gui.singulo.thermo.regulated": {
+    "source": "Using only %s K of the difference to keep the water source",
+    "translation": "为保留水源，发电使用的温差限制为 %s K"
+  },
+  "gui.singulo.thermo.remaining": {
+    "source": "Cold source changes in about %s s at normal speed",
+    "translation": "正常速度下低温源将在约 %s 秒后变化"
+  },
+  "guide.singulo.cameras": {
+    "source": "Cameras and Artificial Skies",
+    "translation": "监控摄像头与人工天空"
+  },
+  "guide.singulo.cameras.aim.body": {
+    "source": "Select a camera at the controller. Drag the sliders or use the wheel for 1° steps. Reset the angles to return all axes to 0°. The lens moves during adjustment, so other viewers see your changes live.\nPress Apply to keep the connection and angles, or Esc to restore the previous settings. Press Unlink to disconnect.",
+    "translation": "在控制器上选择摄像头，拖动滑块或用滚轮每次微调 1°。重置角度可将各轴归零。调整时镜头会转动，其他观众也能看到变化。\n点击“应用”保存连接和角度，按 Esc 恢复原设置。点击“断开连接”可移除当前连接。"
+  },
+  "guide.singulo.cameras.aim.title": {
+    "source": "Aiming and undoing changes",
+    "translation": "调整方向与撤销"
+  },
+  "guide.singulo.cameras.join.body": {
+    "source": "Face the ceiling, wall and floor panels into the room and meet their edges at corners. Building along an edge copies the orientation and sky. Sneak while placing to face out from the clicked surface.\nJoin distant panels with Sky Panel Cable to share power and scenery. To select skies independently, break the link and feed the two sides through a Panel Receiver. Only power crosses the receiver.",
+    "translation": "让天花板、墙壁和地板的投影面朝向室内，在转角对齐边缘。沿边缘扩建会继承朝向和天空。潜行放置可让面板朝向所点击面的外侧。\n用人工天空面板连接线缆连接相隔的面板，即可共享电力和天空。若想分别选择天空，请断开线缆，在中间放置面板受电器，只共享电力。"
+  },
+  "guide.singulo.cameras.join.title": {
+    "source": "Joining skies around corners",
+    "translation": "在转角连接天空"
+  },
+  "guide.singulo.cameras.light.body": {
+    "source": "Right-click an Artificial Sky Panel empty-handed to cycle all linked, loaded panels through dawn, sunset, night, space and a black hole. Powered panels emit block light 13 at dawn, 11 at sunset and 0 otherwise.\nOnly downward panels simulate sunlight below. Space and the black hole count as midnight. Daylight detectors and mobs that burn in sunlight respond locally. World time and weather stay the same.",
+    "translation": "空手右击人工天空面板，已连接且加载的面板会依次切换至朝霞、晚霞、夜空、宇宙和黑洞。供电时方块光照为朝霞 13、晚霞 11，其余为 0。\n只有朝下的面板会在下方模拟对应时段的日照。宇宙和黑洞相当于午夜。阳光探测器和会在阳光下燃烧的生物都会受影响。世界时间和天气保持不变。"
+  },
+  "guide.singulo.cameras.light.title": {
+    "source": "Sky scenes and sunlight",
+    "translation": "切换天空与日照"
+  },
+  "guide.singulo.cameras.motion.body": {
+    "source": "Place a redstone lamp against a Motion Detection Camera. Use a Camera Controller to aim at the entrance. Walk through to test the lamp.\nA player or mob moving in view within about 20 blocks triggers a strength-15 signal. It ends 10 ticks after the last detection. Add a pulse extender for a longer alarm.",
+    "translation": "在移动侦测摄像头旁紧贴放置红石灯，用摄像头控制器将镜头对准入口。走过入口，观察灯是否亮起。\n视野内约 20 格以内有玩家或生物移动时，会发出强度为 15 的信号。最后一次侦测到移动 10 刻后信号消失。可用脉冲延长器延长警报。"
+  },
+  "guide.singulo.cameras.motion.title": {
+    "source": "Motion Detection Camera signals",
+    "translation": "移动侦测警报"
+  },
+  "guide.singulo.cameras.panorama.body": {
+    "source": "Place a Sky Panel Controller against a powered panel or its Sky Panel Cable. Right-click the controller empty-handed, select a Panoramic Camera, adjust Projection and press Apply. Rotation affects only panels linked to this controller.\nThe view spans about 220° facing away from the mounting surface. The area behind is black. Each panel still draws 20 FE/t and uses the underlying sky for light and sunlight.",
+    "translation": "将天空面板控制器紧贴通电的人工天空面板或连接线缆放置。空手右击控制器，选择全景摄像头，调整投影角度并点击“应用”。角度只影响此控制器所连的面板。\n摄像头从安装面向外拍摄约 220°，后方为黑色。每块面板仍消耗 20 FE/t，发光和日照仍由原来的天空决定。"
+  },
+  "guide.singulo.cameras.panorama.title": {
+    "source": "Projecting a panoramic view",
+    "translation": "投影全景画面"
+  },
+  "guide.singulo.cameras.permit.body": {
+    "source": "Right-click a Shield Permit, add online friends and save. Select it on the camera. Set Viewing to Permit list and Control to Owner only, then Apply to share with those friends. You keep the permit. Select it again and reapply after edits.\nRight-click a Surveillance Server to select up to 64 reachable cameras you own. Applying overwrites range, both permissions and the roster together. Camera names stay intact.",
+    "translation": "右击护盾通行证，添加在线好友并保存。在摄像头上选择通行证，将查看权限设为“仅许可名单”，操作权限设为“仅所有者”，再点击“应用”即可只与这些好友分享。通行证不会消耗。更改名单后需重新选择并应用。\n右击监控服务器，最多可选择自己拥有且能连接的 64 台摄像头。应用会同时覆盖发送距离、两项权限和名单，保留名称。"
+  },
+  "guide.singulo.cameras.permit.title": {
+    "source": "Permits and bulk changes",
+    "translation": "通行证与批量设置"
+  },
+  "guide.singulo.cameras.power.body": {
+    "source": "Craft four Artificial Sky Panels from four Rayleigh Sky Panels, two amethyst shards, two lapis lazuli and one Basic Circuit. Make a Panel Receiver in the Precision Assembler.\nSupply the receiver with power. Place it next to a panel or connect it with Sky Panel Cable. Budget 20 FE/t per panel. A 2×2 array needs 80 FE/t and an 8×8 array needs 1,280 FE/t. The cable adds no load.",
+    "translation": "用 4 块瑞利散射面板、2 个紫水晶碎片、2 个青金石和 1 个基本电路在工作台合成 4 块人工天空面板。在精密组装台制作面板受电器。\n给受电器供电，让面板紧贴受电器或用人工天空面板连接线缆相连。每块消耗 20 FE/t，2×2 需 80 FE/t，8×8 需 1,280 FE/t。线缆本身不耗电。"
+  },
+  "guide.singulo.cameras.power.title": {
+    "source": "Crafting and powering a sky",
+    "translation": "人工天空的合成与供电"
+  },
+  "guide.singulo.cameras.privacy.body": {
+    "source": "New devices allow public viewing and owner-only control. A Portable Monitor can pick up the feed too. For privacy, right-click the camera itself, set Viewing to Owner only and press Apply.\nTo let teammates aim the camera, set Viewing and Control to Team only on the camera and in Access on the controller or Split Monitor. Old devices without an owner allow public control until someone saves settings on them.",
+    "translation": "新设备默认允许所有人查看，仅所有者可操作。便携式监视器也能接收画面。若要保密，右击摄像头本体，将查看权限设为“仅所有者”并点击“应用”。\n要让队友操作，请在摄像头上和控制器或分屏监视器的“权限设置”中，将查看与操作权限都设为“仅队伍”。无所有者的旧设备在首次保存设置前允许所有人操作。"
+  },
+  "guide.singulo.cameras.privacy.title": {
+    "source": "Making a feed private",
+    "translation": "将画面设为私密"
+  },
+  "guide.singulo.cameras.quality.body": {
+    "source": "Use the button beside Projection on a Sky Panel Controller to choose Standard 512×256, High 1024×512 or Ultra 2048×1024. Press Apply. Previews always use Standard. Lower quality and show fewer feeds if rendering slows.\nUp to 12 distinct feeds can appear at once. A joined screen counts as one. Controller previews are excluded. Monitors seen through a camera also count and lag slightly because they reuse their last frame.",
+    "translation": "用天空面板控制器上“投影角度”旁的按钮选择标准 512×256、高清 1024×512 或超高清 2048×1024，再点击“应用”。预览始终使用标准画质。卡顿时可降低画质并减少画面数量。\n同时最多显示 12 种画面。拼接大屏算一种，控制器预览不计入。镜头拍到的监视器也占用名额，因沿用上一帧而略有延迟。"
+  },
+  "guide.singulo.cameras.quality.title": {
+    "source": "Quality and feed limits",
+    "translation": "画质与同时显示上限"
+  },
+  "guide.singulo.cameras.signal.body": {
+    "source": "Use a compatible camera in the same dimension. Check Viewing and Control on both devices. The owner can right-click the camera empty-handed to name it and set Range. The default is 64 blocks. For an 80-block gap, try 128 and press Apply if the server allows it.\nBlack screen? Move closer to the camera. It shows terrain your client has loaded within about 20 blocks of the lens. Cameras never load chunks.",
+    "translation": "在同一维度寻找兼容的摄像头。检查两台设备的查看权限和操作权限。所有者可空手右击摄像头设置名称和发送距离，默认距离为 64 格。相距 80 格时，若服务器允许，可选 128 并点击“应用”。\n黑屏时请靠近摄像头。只能看到镜头周围约 20 格内你的客户端已加载的地形。摄像头不会加载区块。"
+  },
+  "guide.singulo.cameras.signal.title": {
+    "source": "No cameras or no signal",
+    "translation": "没有摄像头或无信号"
+  },
+  "guide.singulo.cameras.sound.body": {
+    "source": "Craft six Soundproof Panels from two Steel Plates and three wool blocks. They need no power.\nPut a panel across the straight line from a running machine to your ears to reduce its volume to a quarter. Extra layers give no further reduction. If the noise returns as you walk, cover gaps at the sides or above.",
+    "translation": "用 2 块钢板和 3 块羊毛在工作台合成 6 块隔音面板。无需供电。\n用面板挡住机器与耳朵之间的直线，音量就会降至四分之一。叠放多层效果相同。若走动时噪声又变大，请填补侧面或上方的空隙。"
+  },
+  "guide.singulo.cameras.sound.title": {
+    "source": "Quieting the machine room",
+    "translation": "机房隔音"
+  },
+  "guide.singulo.cameras.start.body": {
+    "source": "Mount a Security Camera on a wall, ceiling or floor with the lens facing your target. Place a Camera Monitor nearby and a Camera Controller touching it. Everyone can see the feed by default.\nRight-click the controller with an empty hand, select the camera and press Apply. Extend the screen with more monitors in the same plane facing the same way. One controller serves the whole wall.",
+    "translation": "将监控摄像头安装在墙壁、天花板或地板上，让镜头朝向目标。在附近放置监视器，紧挨着它放置摄像头控制器。默认所有人都能看到画面。\n空手右击控制器，选择摄像头并点击“应用”。在同一平面上并排放置朝向一致的监视器，即可用一个控制器驱动整面大屏。"
+  },
+  "guide.singulo.cameras.start.title": {
+    "source": "Your first Camera Monitor",
+    "translation": "第一台监视器"
+  },
+  "guide.singulo.cameras.watch.body": {
+    "source": "A Split Monitor works on its own. Right-click it, pick 2×2 or 3×3 and assign a camera to each tile. Give cameras names like Front Gate and Furnace Rear to find them easily.\nOn the move, hold a Portable Monitor and right-click to watch feeds in range of your current position. The handheld is view-only.",
+    "translation": "分屏监视器可以独立使用。右击选择 2×2 或 3×3，再给每格指定摄像头。先给摄像头起名，如“正门”和“炉后”，更容易查找。\n外出时手持便携式监视器右击，可查看当前位置能接收的画面。便携式监视器仅供查看。"
+  },
+  "guide.singulo.cameras.watch.title": {
+    "source": "Split Monitor and Portable Monitor",
+    "translation": "分屏与便携式监视器"
+  },
+  "guide.singulo.cameras.wiring.body": {
+    "source": "Place a Camera Repeater within range to extend the signal up to 64 blocks farther. Chain up to four hops. Run Video Cable between camera and controller for longer links. A repeater can bridge wired and wireless sections.\nKeep the route loaded. The search covers up to 2,048 cables including branches. Fit a Cover Frame to the cable and insert glass to inspect the line or planks to hide it.",
+    "translation": "在发送范围内放置摄像头中继器可再传输最多 64 格，最多中继 4 次。距离更远时可用视频线缆连接摄像头和控制器。中继器能衔接有线与无线线路。\n只有已加载的路径有效，搜索上限为含分支在内的 2,048 段线缆。给线缆装上覆盖框，嵌入玻璃可查看布线，嵌入木板可隐藏布线。"
+  },
+  "guide.singulo.cameras.wiring.title": {
+    "source": "Repeaters and video wiring",
+    "translation": "中继器与视频布线"
+  },
+  "guide.singulo.intro.units.body": {
+    "source": "FE measures stored energy. FE/t is energy per tick, normally 20 ticks per second. Each step from FE to kFE, MFE, GFE and TFE multiplies by 1,000. A bucket holds 1,000 mB.\nFiring one ceramic in a kiln takes 40 FE/t × 50 ticks = 2,000 FE. With an empty buffer and a steady 20 FE/t, it runs at half speed and finishes in 100 ticks (5 seconds).\nIf processing is slow, compare actual power use with the rated draw. When both storage and supply run out, processing pauses. It resumes from the same point when power returns.",
+    "translation": "FE 表示能量，FE/t 表示每游戏刻的能量，正常每秒 20 刻。k、M、G、T 每升一级乘以 1,000。一桶为 1,000 mB。\n烧制炉烧一片陶瓷消耗 40 FE/t × 50 刻 = 2,000 FE。即使没有储能，只要持续供应 20 FE/t，就能以一半速度在 100 刻（5 秒）内烧好。\n加工缓慢时，请比较实际耗电功率与额定功率。储能耗尽且断电时，加工会暂停并保留进度，恢复供电后继续。"
+  },
+  "guide.singulo.intro.units.title": {
+    "source": "Reading gauges and tanks",
+    "translation": "读懂电表与储罐"
+  },
+  "guide.singulo.power.smes.body": {
+    "source": "A SMES Cell sends power through its front and accepts it on the other five faces. Wire a generator to the back and a machine to the front. Check both rates in the cell screen.\nFeed rechargeable tools in with a hopper. Another hopper can take them out once fully charged. The front output gets power first. If a tool is waiting despite stored energy, try pausing the machine in front.",
+    "translation": "SMES 电池正面输出电力，其余五面接收电力。把发电机接到背面，用电设备接到正面，在电池界面查看输入和输出功率。\n用漏斗送入可充电的工具，充满后可用另一个漏斗取出。正面供电优先。如果电池有电但工具一直没充上，试着暂停正面的设备。"
+  },
+  "guide.singulo.power.smes.title": {
+    "source": "Wiring an SMES Cell and charging items",
+    "translation": "SMES 电池接线与自动充电"
+  },
+  "guide.singulo.ruins.bearings.body": {
+    "source": "The Explorer’s Compass shows horizontal distance. If the needle swings back as you pass, check the hillside and look for a shaft. You may be directly above an underground entrance.\nTo unlock another destination, check the compass tooltip for the facility needed to tune it. Open its Ruin Cache yourself before tuning, even if a teammate already opened it.\nA sealed cache means a fight. Approach the core in the floor or, in a room with a console, right-click it with an empty hand. Defeat the guardian to lift the seal.\nEmpty a natural cache and close it to start the refill timer. Settings can change the delay or disable refills. A moved cache never refills. If a refill seals the cache again, defeat the guardian again.\nRight-click the Meteor Compass to find an unmined Meteorite Core. It skips old craters without cores. When anyone mines the target, the needle spins. Right-click again for another bearing.",
+    "translation": "探索罗盘显示的是水平距离。接近目的地时若指针突然反向，请查看附近的山坡和通往地下的竖井。你可能正站在地下入口的上方。\n找不到新目标时，请查看罗盘说明，确认下次调校需要前往哪座设施。即使队友已经打开过废墟保管库，你也要亲自打开一次再调校。\n如果保管库处于封印状态，请做好战斗准备。靠近地板上的核心，或在有控制台的房间空手右击控制台。击败守卫即可解除封印。\n自然生成的保管库清空并关闭后才开始计算补货时间。设置可以更改等待时间或关闭补货。搬动过的保管库不会补货。如果补货后再次封印，请再次击败守卫。\n右击陨石罗盘可寻找尚未开采的陨石核心。罗盘会跳过没有核心的旧版陨石坑。有人采走目标后，指针就会旋转，再次右击即可寻找下一个核心。"
+  },
+  "guide.singulo.ruins.bearings.title": {
+    "source": "Nothing at the end of the needle?",
+    "translation": "指针尽头空无一物？"
+  },
+  "guide.singulo.ruins.overwrite.body": {
+    "source": "Back up the world first. Move buildings, storage and valuables out of the bounds shown in red. Overwriting terrain and builds is irreversible. You can also explore fresh terrain farther away.\nUse a Facility Reconstructor for an existing old facility. A Facility Imprinter finds sites where a facility never generated. The Imprinter checks spawn and shield restrictions. Check the entire area yourself before reconstruction, even on protected land.\nKeep the whole area inside the world border, load all its chunks and ask other players to leave it. By default the world owner or an admin can proceed. Multiplayer and LAN worlds use facilityReconstruction.multiplayerAccess.\nIn Survival, a preview costs nothing and success consumes one tool. A partial failure still uses up the site. Restore your backup if that happens.",
+    "translation": "请先备份世界，再把建筑、储物容器和贵重物品移出红字坐标标示的范围。覆盖地形和建筑后无法撤销。你也可以去远处尚未探索的区域寻找设施。\n旧版设施仍在时可使用设施重建设备。设施转写仪能找到原本应有设施却未生成的地点。转写仪无法在受出生点保护或护盾限制操作的区域使用。重建前即使有保护，也请亲自检查整个范围。\n整个范围必须在世界边界内，所有区块都要加载，并请其他玩家离开该区域。默认仅世界所有者或管理员可以操作。多人游戏和对局域网开放的世界遵循 facilityReconstruction.multiplayerAccess 设置。\n生存模式下预览范围不消耗工具，成功后消耗一个。若写入中途失败，该地点仍会标记为已用，请从备份恢复。"
+  },
+  "guide.singulo.ruins.overwrite.title": {
+    "source": "Before changing an old world",
+    "translation": "改动旧世界的地形之前"
+  },
+  "guide.singulo.ruins.reconstruct.body": {
+    "source": "Craft a Facility Reconstructor with Crystal Memory in the middle, Precision Actuators in the four corners, copper blocks above and below, and diamonds on the left and right. Disabling the recipe leaves existing tools usable.\nAn old facility must still have its activation block and original Ruin Cache. Defeat the guardian to unseal the cache and wait for combat and alarms to end. Creative players can rebuild with the seal intact.\nAfter backing up, right-click the Guardian Seal Core or Seal Console with the tool. Check the bounds in red. To proceed, sneak and right-click the same block with the same tool within 30 seconds.\nEach site can be rebuilt once. The original Ruin Cache keeps its contents and refill history. Move everything out of your own storage beforehand.",
+    "translation": "在工作台中央放水晶存储器，四角放精密致动器，上下放铜块，左右放钻石，即可合成设施重建设备。服务器关闭配方后，已有的设备仍可使用。\n旧版设施必须保留启动方块和原来的废墟保管库。击败守卫解除封印，再等战斗和警报结束。创造模式下可以保留封印进行重建。\n备份后，手持设备右击守卫封印核心或封印控制台。核对红字标出的范围。决定重建时，在30秒内手持同一设备潜行并再次右击同一方块。\n每处只能重建一次。原来的废墟保管库会保留物品和补货记录。请提前搬走自行放置的储物容器里的所有物品。"
+  },
+  "guide.singulo.ruins.reconstruct.title": {
+    "source": "Rebuilding a cleared facility",
+    "translation": "重建已攻克的设施"
+  },
+  "guide.singulo.ruins.recovery.body": {
+    "source": "After exploring the ruins on the surface, run two separate jobs at the Archive Terminal.\nRestore the Degraded Control Unit with 1 Basic Circuit, 1 Ceramic Substrate and 2 copper ingots. Each coil batch in the cooling tower costs one use of the unit.\nCopy the Observation Log onto a Blank Data Card. Send the card to the Catalytic Reactor. The original can only be repaired when it has no uses left. Once you have exhausted all repairs and uses, look for another log.",
+    "translation": "从地表的废墟回来后，在档案终端分两次加工。\n用1个基本电路、1块陶瓷基板和2个铜锭修复退化的控制单元。冷却塔每生产一批线圈，控制单元的剩余使用次数就会减少1次。\n把观测日志复制到空白数据卡上，再把卡放入催化反应器。原件的剩余使用次数降到0后才能修复。修复次数和使用次数都耗尽后，去寻找新的原件。"
+  },
+  "guide.singulo.ruins.recovery.title": {
+    "source": "Restoring a Control Unit and copying a log",
+    "translation": "修复控制单元与复制日志"
+  },
+  "guide.singulo.stage1.devices.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nThermoelectric Generator\nCopper | Circuit | Copper\nThermocouple | Frame | Thermocouple\nIron | White | Iron\nKiln\nWhite | Circuit | White\nWhite | Frame | White\nIron | Blast Furnace | Iron\nCompressor\nIron | Piston | Iron\nSteel | Frame | Steel\nCircuit | Piston | Circuit",
+    "translation": "默认配方，按从上到下的顺序排列。□ 表示空格，金属用锭，白表示白色陶瓷复合材料。\n热电发电机\n铜 | 电路 | 铜\n热电偶 | 框架 | 热电偶\n铁 | 白 | 铁\n烧制炉\n白 | 电路 | 白\n白 | 框架 | 白\n铁 | 高炉 | 铁\n压缩机\n铁 | 活塞 | 铁\n钢 | 框架 | 钢\n电路 | 活塞 | 电路"
+  },
+  "guide.singulo.stage1.devices.title": {
+    "source": "Crafting the first machines",
+    "translation": "制作第一批机器"
+  },
+  "guide.singulo.stage1.expedition.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nExplorer's Compass\nCopper | Compass | Copper\n□ | Circuit | □\nHolo Projector\n□ | Glass | □\nCopper | Glass | Copper\n□ | Circuit | □\nArchive Terminal\nGlass | Glowstone Dust | Glass\nGlass | Frame | Glass\n□ | Circuit | □",
+    "translation": "默认配方，按从上到下的顺序排列。□ 表示空格，金属用锭，白表示白色陶瓷复合材料。\n探索罗盘\n铜 | 指南针 | 铜\n□ | 电路 | □\n全息投影仪\n□ | 玻璃 | □\n铜 | 玻璃 | 铜\n□ | 电路 | □\n档案终端\n玻璃 | 荧石粉 | 玻璃\n玻璃 | 框架 | 玻璃\n□ | 电路 | □"
+  },
+  "guide.singulo.stage1.expedition.title": {
+    "source": "Crafting for exploration",
+    "translation": "探索前的准备"
+  },
+  "guide.singulo.stage1.parts.body": {
+    "source": "Default recipes, top row first. Leave □ empty. Metals are ingots. White means White Ceramic Composite.\nBasic Circuit\n□ | Redstone | □\nCopper | White | Copper\n□ | Redstone | □\nBasic Frame\nSteel | White | Steel\nWhite | Redstone | White\nSteel | White | Steel\nThermocouple Module\nCopper | □ | Iron\nCopper | Redstone | Iron\nCopper Wire ×8\n□ | White | □\nCopper | Copper | Copper\n□ | White | □",
+    "translation": "默认配方，按从上到下的顺序排列。□ 表示空格，金属用锭，白表示白色陶瓷复合材料。\n基本电路\n□ | 红石 | □\n铜 | 白 | 铜\n□ | 红石 | □\n基本框架\n钢 | 白 | 钢\n白 | 红石 | 白\n钢 | 白 | 钢\n热电偶模块\n铜 | □ | 铁\n铜 | 红石 | 铁\n铜导线 ×8\n□ | 白 | □\n铜 | 铜 | 铜\n□ | 白 | □"
+  },
+  "guide.singulo.stage1.parts.title": {
+    "source": "Crafting parts",
+    "translation": "工作台上的零件"
+  },
+  "guide.singulo.stage1.supplies.body": {
+    "source": "For one thermoelectric generator, one kiln and eight copper wires, start with a blast furnace and a furnace.\nGather 16 iron ingots, 13 copper ingots, 8 redstone dust, 16 coal, 18 clay balls, 9 flint, 9 sand and 9 bone meal. Bring 4 extra coal for fuel, a campfire and a water bucket.\nUse 8 iron and 16 coal for steel blend and smelt 8 steel in the blast furnace. Craft 9 batches of unfired ceramic and fire 17 of the 18 in the furnace. Save the last for a test run. Pick up the blast furnace and use it to craft the kiln.",
+    "translation": "制作热电发电机 1 台、烧制炉 1 台和铜导线 8 根。先准备高炉和熔炉。\n铁锭 16、铜锭 13、红石粉 8、煤 16、粘土球 18、燧石 9、沙子 9、骨粉 9。另备燃料用煤 4 个、篝火和水桶。\n先用 8 铁和 16 煤制作钢混合物，在高炉炼成 8 钢锭。制作 9 次未烧制陶瓷共 18 片，在熔炉烧 17 片，留 1 片试机。回收高炉，用它制作烧制炉。"
+  },
+  "guide.singulo.stage1.supplies.title": {
+    "source": "First workshop supplies",
+    "translation": "第一间工坊的材料清单"
+  },
+  "guide.singulo.stage2.fusion.body": {
+    "source": "The Muon-Catalyzed Fusion Reactor needs a Muon Catalyst and water. Right-click it with a water bucket or pipe water in. Leave space for a spent catalyst in the output so the reactor can load the next one.\nAt 98% charge the reactor goes on standby, saving water and catalyst. It resumes below 75%. Put 4 Spent Muon Catalysts in a Catalytic Reactor to recover 2 Muon Bundles.",
+    "translation": "缪子催化核聚变炉需要缪子催化剂和水。手持水桶右击炉子或用管道供水。出口有空间容纳失活的催化剂时，炉子才能装入下一个催化剂。\n电量达到98%时进入待机，降至75%以下时恢复发电。待机期间不消耗水和催化剂。把4个失活的缪子催化剂放入催化反应器，可以回收2个缪子束。"
+  },
+  "guide.singulo.stage2.fusion.title": {
+    "source": "When the fusion reactor stops",
+    "translation": "核聚变炉停机排查"
+  },
+  "guide.singulo.stage2.muon.body": {
+    "source": "The Electrolyzer splits 200 mB of water into 200 mB of hydrogen and 100 mB of oxygen. Send the hydrogen to the Particle Accelerator for four batches of 50 mB, giving 4 Muon Bundles. Route oxygen to a kiln or tank to make room for the next batch.\nFor one Muon Catalyst, feed the Catalytic Reactor 2 Muon Bundles, 1 Ceramic Substrate, 2 copper ingots, 1 redstone dust, 1 Data Card (Observation Log) and 20 mB of liquid nitrogen.",
+    "translation": "电解槽将200 mB水分解为200 mB氢气和100 mB氧气。把氢气送入粒子加速器，每次50 mB，分4次得到4个缪子束。把氧气送到烧制炉或储罐，为下一次电解腾出空间。\n制作1个缪子催化剂时，向催化反应器中加入2个缪子束、1块陶瓷基板、2个铜锭、1份红石粉、1张数据卡（观测日志）和20 mB液氮。"
+  },
+  "guide.singulo.stage2.muon.title": {
+    "source": "From hydrogen to a Muon Catalyst",
+    "translation": "从氢气到缪子催化剂"
+  },
+  "guide.singulo.stage3.atoms.body": {
+    "source": "Allow 95 mB of liquid helium and 20 mB of liquid nitrogen for the first BE Condensate Catalyst, including trap repairs. Use the Laser Cooler throughout.\n1. Restore the Degraded Cold Atom Trap with 2 Steel Plates, 1 diamond and 50 mB of liquid helium.\n2. Use the trap twice. Each batch takes 1 Stardust, 1 nether quartz and 10 mB of liquid helium, yielding 2 Cold Atoms.\n3. Remove the trap. Combine 4 Cold Atoms, 2 Superconducting Wires, 1 Muon Catalyst, 20 mB of liquid nitrogen and 25 mB of liquid helium.",
+    "translation": "从修复陷阱到制成第1个玻色凝聚态催化剂，共需95 mB液氦和20 mB液氮。全程使用激光冷却器。\n1. 用2块钢板、1颗钻石和50 mB液氦修复退化的冷原子陷阱。\n2. 使用陷阱加工两次，每次投入1份星尘、1个下界石英和10 mB液氦，得到2个冷原子。\n3. 取出陷阱，放入4个冷原子、2根超导线材、1个缪子催化剂、20 mB液氮和25 mB液氦。"
+  },
+  "guide.singulo.stage3.atoms.title": {
+    "source": "From a damaged trap to a BE catalyst",
+    "translation": "从修复陷阱到制作玻色凝聚态催化剂"
+  },
+  "guide.singulo.stage3.helium.body": {
+    "source": "Set the Compressor to Normal processing. Feed it 16 deepslate, cobbled deepslate, basalt or smooth basalt for 20 mB of helium gas. Five batches take 80 blocks.\nUse a fluid pipe to send 100 mB of gas to a cooling tower at least 10 blocks tall. You get 100 mB of liquid helium. If gas cannot enter, check the tower input tank for leftover water or lava.\nThe tower recipe that fills an Empty Coolant Cartridge directly needs 250 mB of helium gas.",
+    "translation": "将压缩机设为普通加工，放入16个深板岩、深板岩圆石、玄武岩或平滑玄武岩，得到20 mB氦气。加工5次共需80个方块。\n用流体管道将100 mB氦气送入高度至少为10的冷却塔，可得到100 mB液氦。如果送不进去，检查塔的输入罐中是否还留有水或熔岩。\n用冷却塔的配方直接灌装空冷媒罐需要250 mB氦气。"
+  },
+  "guide.singulo.stage3.helium.title": {
+    "source": "Making 100 mB of liquid helium",
+    "translation": "制取100 mB液氦"
+  },
+  "guide.singulo.stage3.nihonium.body": {
+    "source": "In Normal processing, compress 8 tuff into 1 Zinc Dust and fire it in the Kiln. For bismuth, put 8 raw copper and 250 mB of water into the Catalytic Reactor. Leave room for both 6 copper ingots and 1 Bismuth Ingot.\nUse a Particle Accelerator with sides at least 16 blocks long. One ingot each of zinc and bismuth yields 1 Nihonium. Fire 2 Nihonium in the Kiln for 1 ingot, then press it into 1 plate in the Compressor. A Nihonium Frame needs 2 plates.",
+    "translation": "用压缩机的普通加工模式把8个凝灰岩制成1份锌粉，再用烧制炉烧成锌锭。在催化反应器中加入8个粗铜和250 mB水，可得到6个铜锭和1个铋锭。两个输出槽都要留出空间。\n将锌锭和铋锭各1个放入边长至少为16的粒子加速器，可得到1个鿭。用烧制炉把2个鿭烧成1个鿭锭，再用压缩机压成1块鿭板。制作鿭框架需要2块板。"
+  },
+  "guide.singulo.stage3.nihonium.title": {
+    "source": "From zinc and bismuth to a Nihonium Plate",
+    "translation": "用锌和铋制作鿭板"
+  },
+  "guide.singulo.stage3.parts.body": {
+    "source": "At the Archive Terminal, copy the Quantum Data Fragment found just below the surface onto two Blank Data Cards, one at a time.\nFor each batch in the Entanglement Synthesizer, add 1 copied card, 2 nether quartz, 2 amethyst shards, 1 diamond, 1 Superconducting Wire and 10 mB of liquid nitrogen. Two batches yield 4 Entangled Elements.\nIn the Precision Assembler, combine all 4 with 1 Basic Circuit and 1 Coolant Cartridge filled with liquid nitrogen.",
+    "translation": "在档案终端把地下浅层找到的量子数据片段复制两次，每次用1张空白数据卡。\n每次向量子纠缠合成器放入1张复制好的卡、2个下界石英、2个紫水晶碎片、1颗钻石、1根超导线材和10 mB液氮。加工两次就能得到4个量子纠缠元件。\n在精密组装台把4个元件、1个基本电路和1个装满液氮的冷媒罐组装起来。"
+  },
+  "guide.singulo.stage3.parts.title": {
+    "source": "Parts for one Quantum Computing Module",
+    "translation": "制作1个量子计算模块"
+  },
+  "guide.singulo.stage4.growth.body": {
+    "source": "Restore the Degraded Time Crystal Seed found deep underground in a Time Crystal Incubator. Put a BE Condensate Catalyst in the catalyst slot. Add the seed, 4 amethyst shards and 1 Entangled Element to the material slots. Both restoration and growth slow down on low power. After an outage, restore power to resume.\nReturn the restored seed to the input with 1 echo shard, 2 Entangled Elements and 1 Phase Sync Plate. Growth also needs a BE Condensate Catalyst and costs one use of the seed.",
+    "translation": "在地下深处找到退化的时间晶种后，用时间晶体育成槽修复。催化剂槽放入玻色凝聚态催化剂，材料槽放入晶种、4个紫水晶碎片和1个量子纠缠元件。供电不足会减慢修复和培育速度。断电后恢复供电即可继续。\n将修复好的晶种放回材料槽，加入1个回响碎片、2个量子纠缠元件和1块相位同步板。培育也需要玻色凝聚态催化剂，每次消耗晶种的1次使用次数。"
+  },
+  "guide.singulo.stage4.growth.title": {
+    "source": "Restoring and growing a Time Crystal Seed",
+    "translation": "修复与培育时间晶种"
+  },
+  "guide.singulo.stage5.seed.body": {
+    "source": "If you find a Dormant Singularity Seed in a cache deep underground, take it with you. The seed only appears on the first opening and never restocks.\nPut the dormant seed in a Singularity Encapsulator with 4 Exotic Matter, 1 Degenerate Matter Shell, 1 Magnetic Confinement Ring and 1 Degenerate Nucleus. Move the finished Singularity Seed to the seed slot in the Core Controller and leave it there until ignition completes.\nIf ignition times out, the energy supplied is lost but the seed stays. Check the power route and recharge before trying again.",
+    "translation": "在地下深处的废墟保管库中找到休眠奇点种子后，记得带走。种子仅在首次开启时出现，库内补充物资时不会再生。\n把休眠种子、4份奇异物质、1个简并物质壳、1个磁约束环和1个简并核放入奇点封装器。把制成的奇点种子放入炉心控制器的种子槽，等到点火完成。\n点火超时会损失已输入的电能，但种子会保留。检查输电线路，重新蓄电后再点火。"
+  },
+  "guide.singulo.stage5.seed.title": {
+    "source": "Awakening a Dormant Singularity Seed",
+    "translation": "唤醒休眠奇点种子"
+  },
+  "howto.singulo.android_memory_blade": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.android_memory_saber": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.android_memory_whip": {
+    "source": "Defeat every android sent out by a Ruin Android Fabricator for a 50% chance of a memory for that model.",
+    "translation": "击败一台废墟仿生人打印台派出的全部仿生人，有 50% 的概率获得该型号的记忆。"
+  },
+  "howto.singulo.annunciator_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.blueprint_lab_building": {
+    "source": "Check supply chests and research rooms in the Underground Android Laboratory.",
+    "translation": "在地下仿生人研究所的物资箱和实验室中寻找。"
+  },
+  "howto.singulo.blueprint_lab_furniture": {
+    "source": "Check the office, private rooms and kitchen in the Underground Android Laboratory.",
+    "translation": "在地下仿生人研究所的办公室、单人房和厨房中寻找。"
+  },
+  "howto.singulo.blueprint_lighting": {
+    "source": "Search Observation Post and Culture Facility caches or supply chests in the Underground Android Laboratory.",
+    "translation": "在地表观测站和封闭培养设施的保管库或地下仿生人研究所的物资箱中寻找。"
+  },
+  "howto.singulo.blueprint_pristine_ruin": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "在研究楼、封闭培养设施和最终实验室的废墟保管库中寻找。"
+  },
+  "howto.singulo.blueprint_rayleigh": {
+    "source": "In the Underground Android Laboratory, try the observation hut on the outdoor test ground first. Check research rooms too.",
+    "translation": "优先寻找地下仿生人研究所室外试验场的观测小屋。实验室中也可能有。"
+  },
+  "howto.singulo.blueprint_ruin_glass": {
+    "source": "Search Ruin Caches in Research Buildings, Culture Facilities and Final Labs.",
+    "translation": "在研究楼、封闭培养设施和最终实验室的废墟保管库中寻找。"
+  },
+  "howto.singulo.blueprint_ruin_panels": {
+    "source": "Search Ruin Caches at Observation Posts and Research Buildings.",
+    "translation": "在地表观测站和研究楼的废墟保管库中寻找。"
+  },
+  "howto.singulo.catalyst_stabilizer": {
+    "source": "Sometimes found in Sealed Containers with Temporal Locks in ruins.",
+    "translation": "可能出现在遗迹的时间锁封印容器中。"
+  },
+  "howto.singulo.control_cabinet": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.coolant_cladding": {
+    "source": "Look for blue-green panels along walls and pipes in the Sunken Reactor Sector.",
+    "translation": "在沉没的炉心区寻找覆盖墙壁和管线的蓝绿色板材。"
+  },
+  "howto.singulo.crystal_memory": {
+    "source": "Search Ruin Caches at Observation Posts and other ruins. Decode the memory at an Archive Terminal.",
+    "translation": "在地表观测站等处的废墟保管库中寻找。可在档案终端解读记录。"
+  },
+  "howto.singulo.degenerate_nucleus": {
+    "source": "Defeat the Gravity Remnant in a Culture Facility for the first nucleus. Reconstruct more in a Precision Assembler with a Time Crystal Catalyst at stage 4.",
+    "translation": "首次需击败封闭培养设施的重力残渣。阶段 4 起可在精密组装台用时间晶体催化剂重构更多简并核。"
+  },
+  "howto.singulo.dial_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.dimensional_pocket": {
+    "source": "Sometimes found in Sealed Containers with Singularity Locks in ruins.",
+    "translation": "可能出现在遗迹的奇点锁封印容器中。"
+  },
+  "howto.singulo.fruit_gel_cube": {
+    "source": "Use a Food Printer with 4 Sweet paste.",
+    "translation": "用食品打印机制作。所需糊料为甜味 4。"
+  },
+  "howto.singulo.gravity_boots": {
+    "source": "Sometimes found in Sealed Containers with Quantum Locks in ruins.",
+    "translation": "可能出现在遗迹的量子锁封印容器中。"
+  },
+  "howto.singulo.honeycomb_cake": {
+    "source": "Use a Food Printer with 3 Carbohydrate paste and 4 Sweet paste.",
+    "translation": "用食品打印机制作。所需糊料为碳水化合物 3、甜味 4。"
+  },
+  "howto.singulo.mimic_panel": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.nutrient_bar": {
+    "source": "Use a Food Printer with 2 Protein paste and 4 Carbohydrate paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 2、碳水化合物 4。"
+  },
+  "howto.singulo.operator_chair": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.operator_desk": {
+    "source": "Look in the control rooms of the Final Lab or Sunken Reactor Sector.",
+    "translation": "在最终实验室或沉没的炉心区寻找摆有仪表和操作台的房间。"
+  },
+  "howto.singulo.overclock_chip": {
+    "source": "Look in Sealed Containers with Magnetic Locks in ruins, or win a rematch against an awakened guardian.",
+    "translation": "遗迹的磁力锁封印容器中可能有。再次击败觉醒的守卫也能获得。"
+  },
+  "howto.singulo.precision_actuator": {
+    "source": "Search Ruin Caches in the Android Hangar and Underground Android Laboratory. Check the laboratory research rooms too.",
+    "translation": "在机体格纳库和地下仿生人研究所的废墟保管库中寻找。研究所的实验室中也可能有。"
+  },
+  "howto.singulo.printed_steak": {
+    "source": "Use a Food Printer with 8 Protein paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 8。"
+  },
+  "howto.singulo.raw_meteoric_iron": {
+    "source": "Mine Meteoric Iron Chunks or the Meteorite Core in a crater with an iron pickaxe or better.",
+    "translation": "用铁镐或更好的镐在陨石坑中开采陨铁块或陨石核心。"
+  },
+  "howto.singulo.sealed_record": {
+    "source": "An unopened Sealed Container with a Singularity Lock in a ruin holds one record.",
+    "translation": "遗迹中未开启的奇点锁封印容器里有一份记录。"
+  },
+  "howto.singulo.sentinel_core": {
+    "source": "Defeat the Echo Sentinel in a Research Building for the first core. Reconstruct more in a Precision Assembler with a BE Condensate Catalyst at stage 3.",
+    "translation": "首次需击败研究楼的回响守卫。阶段 3 起可在精密组装台用玻色凝聚态催化剂重构更多核心。"
+  },
+  "howto.singulo.spent_bose_condensate_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_muon_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_singularity_core": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spent_time_crystal_catalyst": {
+    "source": "Collect it when a catalyst runs out. Check the dedicated Spent slot on the Precision Assembler.",
+    "translation": "催化剂耗尽后会排出。使用精密组装台时，请检查失活催化剂专用槽。"
+  },
+  "howto.singulo.spiral_pasta": {
+    "source": "Use a Food Printer with 2 Protein paste and 6 Carbohydrate paste.",
+    "translation": "用食品打印机制作。所需糊料为蛋白质 2、碳水化合物 6。"
+  },
+  "howto.singulo.stardust": {
+    "source": "Break the Stardust Clusters on Meteorite Fusion Crust. Leave the crust in place for more to grow.",
+    "translation": "打碎陨石熔壳上生长的星尘晶簇。保留原地的熔壳，晶簇会再次生长。"
+  },
+  "howto.singulo.void_dust": {
+    "source": "Place a Void Collector in the End with a clear drop to the void. It gathers one per minute without power.",
+    "translation": "在末地将虚空收集器放在正下方直通虚空的位置。无需供电，每分钟收集 1 个。"
+  },
+  "message.singulo.artificial_sky_panel.power": {
+    "source": "%s · %s/%s active · Needs %s FE/t",
+    "translation": "%s · %s/%s 块工作中 · 需要 %s FE/t"
+  },
+  "message.singulo.artificial_sky_panel.receiver_hint": {
+    "source": "Check panel receiver",
+    "translation": "检查面板受电器"
+  },
+  "message.singulo.camera.public_notice": {
+    "source": "Anyone can view this camera. To restrict viewing, right-click it with an empty hand, change Viewing, then click Apply.",
+    "translation": "所有人均可查看此摄像头的画面。要限制查看范围，请空手右键点击摄像头，修改查看权限后点击“应用”。"
+  },
+  "gui.singulo.thermo.layout": {
+    "source": "Layout",
+    "translation": "布局示例"
+  },
+  "gui.singulo.thermo.layout_tip": {
+    "source": "Top view. Place a lit campfire and a water source on opposite sides of the generator. Run one Copper Wire from the front to the Kiln.",
+    "translation": "俯视图。在发电机两侧分别放置点燃的营火和水源，在前方放一格铜导线，再接上烧制炉。"
+  },
+  "gui.singulo.thermo.kiln_risk": {
+    "source": "Move kiln",
+    "translation": "移开烧制炉"
+  },
+  "gui.singulo.thermo.kiln_tip": {
+    "source": "A running Kiln touching the generator can boil away the water source. Place one Copper Wire between them.",
+    "translation": "烧制炉紧贴发电机时，运转产生的热量会使水源蒸发。请在两者之间放一格铜导线。"
+  },
+  "gui.singulo.genesis.screen.upkeep": {
+    "source": "Rated %s/t",
+    "translation": "额定 %s/t"
+  },
+  "gui.singulo.genesis.screen.reserve": {
+    "source": "Using reserves",
+    "translation": "正在使用储能"
+  },
+  "gui.singulo.genesis.screen.shortfall": {
+    "source": "Once reserves run out, low power slows stabilization and raises instability. Progress stops at zero power. Pause the feed while fixing supply.",
+    "translation": "储能耗尽后，供电不足会减慢稳定化并增加不稳定度。供电为零时进度暂停。修复供电时请暂停投料。"
+  },
+  "gui.singulo.reactor.harvest.wait": {
+    "source": "Harvest mode waits for mass %s or less before feeding. Each pellet adds %s mass. The limit is %s.",
+    "translation": "回收运行时，炉心质量降至 %s 或以下才会投入燃料。每颗燃料使质量增加 %s，质量上限为 %s。"
+  },
+  "gui.singulo.reactor.harvest.next": {
+    "source": "Next pellet in about %s s",
+    "translation": "约 %s 秒后投入下一颗燃料"
+  },
+  "gui.singulo.catalyst.remaining": {
+    "source": "Remaining lifetime · %s",
+    "translation": "剩余寿命　%s"
+  },
+  "tooltip.singulo.ticks": {
+    "source": "%s tick(s)",
+    "translation": "%s tick"
+  },
+  "gui.singulo.curve.speed": {
+    "source": "Speed %s",
+    "translation": "处理速度 %s"
+  },
+  "gui.singulo.curve.supply": {
+    "source": "Supply %s",
+    "translation": "供电率 %s"
+  },
+  "gui.singulo.curve.efficiency": {
+    "source": "Energy efficiency %s",
+    "translation": "能效 %s"
+  },
+  "gui.singulo.curve.paid": {
+    "source": "Draw %s/t",
+    "translation": "消耗 %s/t"
+  },
+  "gui.singulo.curve.rated": {
+    "source": "Rated %s/t",
+    "translation": "额定 %s/t"
+  },
+  "gui.singulo.curve.eta": {
+    "source": "About %s left",
+    "translation": "预计剩余 %s"
+  },
+  "gui.singulo.curve.life": {
+    "source": "Lifetime when ready %s",
+    "translation": "成品寿命 %s"
+  },
+  "gui.singulo.curve.stopped": {
+    "source": "No power. Check storage and wiring.",
+    "translation": "供电已中断。请检查储能和线路。"
+  },
+  "gui.singulo.recipe_encoder.mode.assembly": {
+    "source": "Assembler",
+    "translation": "精密组装台"
+  },
+  "gui.singulo.recipe_encoder.assembly.result.hint": {
+    "source": "The product appears here when the board and catalyst match a Precision Assembler recipe (the + button in JEI lays out the whole recipe)",
+    "translation": "装配盘的摆放和催化剂符合精密组装台配方时，成品会显示在这里（JEI 的“+”会按配方摆好）"
+  },
+  "gui.singulo.recipe_encoder.assembly.catalyst.hint": {
+    "source": "The catalyst pattern. Click with a catalyst to place a copy (it is not used up). Leave it empty for recipes without a catalyst",
+    "translation": "催化剂样本。拿着催化剂点击即可放置（物品不会减少）。不使用催化剂的配方请留空"
+  },
+  "tooltip.singulo.recipe_card.assembly": {
+    "source": "Assembled at a Precision Assembler",
+    "translation": "在精密组装台组装"
+  },
+  "gui.singulo.work_console.error.not_assembler": {
+    "source": "%s is made at a Precision Assembler (put a Work Location Card holding one on the left of a recipe rack row)",
+    "translation": "%s 在精密组装台制作（请把记录了精密组装台的作业位置卡放在配方架该行左侧）"
+  },
+  "subtitles.singulo.android.scythe_rise": {
+    "source": "Scythe slashes back up",
+    "translation": "回刃向上斩起"
+  },
+  "subtitles.singulo.android.scythe_rings": {
+    "source": "Ring blades fly out and return",
+    "translation": "环刃飞出并返回"
+  },
+  "subtitles.singulo.android.scythe_shadow": {
+    "source": "Android sinks into its shadow",
+    "translation": "沉入影中"
+  },
+  "subtitles.singulo.android.scythe_shadow_cut": {
+    "source": "A cut from the shadows",
+    "translation": "自影中斩出"
+  },
+  "subtitles.singulo.android.scythe_grand_call": {
+    "source": "Eclipse calls its allies",
+    "translation": "Eclipse 呼唤同伴"
+  },
+  "subtitles.singulo.android.scythe_grand": {
+    "source": "Four lights feed a black sun",
+    "translation": "四道光芒滋养黑日"
+  },
+  "subtitles.singulo.android.scythe_grand_cut": {
+    "source": "The Fourfold Totality is cut shut",
+    "translation": "四重全食被斩闭"
   }
 }

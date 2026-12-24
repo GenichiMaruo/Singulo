@@ -3,13 +3,22 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.cable.CableBlock;
 import io.github.genichimaruo.singulo.cable.CableProfile;
+import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.pipe.PipeProfile;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -32,6 +41,24 @@ public final class CableShapeGameTests {
                 && box.minZ == 0 && box.maxZ == 1, "当たり判定が断面と合わない: " + box);
         BlockState end = helper.getBlockState(new BlockPos(3, 1, 1));
         helper.assertTrue(end.getValue(CableBlock.STRAIGHT) == CableProfile.Straight.NONE, "端がまっすぐ扱いになる");
+        checkShapes(helper, SinguloBlocks.HORIZON_BUS.get(), CableProfile.HORIZON::core, CableProfile.HORIZON::arm);
+        checkShapes(helper, SinguloBlocks.HORIZON_DUCT.get(), PipeProfile.HORIZON::core, PipeProfile.HORIZON::arm);
         helper.succeed();
+    }
+
+    /** どのつながり方でも形は中心と腕を合わせたもので、2回目からは作り直さない（ワールドを開くたびに全部の状態で尋ねられる）。 */
+    private static void checkShapes(GameTestHelper helper, Block block, Function<CableProfile.Straight, VoxelShape> core,
+                                    Function<Direction, VoxelShape> arm) {
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            if (state.getValue(BlockStateProperties.WATERLOGGED) || ConduitCover.of(state) != ConduitCover.State.NONE) continue;
+            VoxelShape expected = core.apply(state.getValue(CableBlock.STRAIGHT));
+            for (var e : CableBlock.CONNECTIONS.entrySet()) {
+                if (state.getValue(e.getValue())) expected = Shapes.or(expected, arm.apply(e.getKey()));
+            }
+            VoxelShape shape = state.getShape(helper.getLevel(), BlockPos.ZERO, CollisionContext.empty());
+            helper.assertTrue(!Shapes.joinIsNotEmpty(shape, expected, BooleanOp.NOT_SAME), "形が中心と腕に合わない: " + state);
+            helper.assertTrue(shape == state.getShape(helper.getLevel(), BlockPos.ZERO, CollisionContext.empty()),
+                    "形を毎回作り直している: " + state);
+        }
     }
 }

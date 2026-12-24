@@ -14,13 +14,15 @@ UI = {
     # 創世炉の銀河の性質（genesis/GalaxyTraits.java）
     'gui.singulo.genesis.trait': ('生まれる銀河: %s', 'The galaxy to be born: %s'),
     'gui.singulo.genesis.trait_same': ('もうそうなっている（%s）', 'Already set (%s)'),
+    'gui.singulo.genesis.fresh_core': ('特異点銀河には、新品のシンギュラリティ・コアが1個必要です。',
+                                      'A singularity galaxy requires one unused Singularity Core.'),
     'gui.singulo.genesis.reseeded': ('新しい原初の種が沈んでいった。次の銀河のために、もう一度種火をともせ',
                                      'A new seed sinks in. Kindle it again for the next galaxy'),
     'gui.singulo.genesis.screen.galaxy_next': ('生まれる銀河: %s', 'Galaxy to be born: %s'),
-    'gui.singulo.genesis.screen.galaxy_tip': ('生まれる前に素材を核に使うと変わる: 染料で腕の色、ブレイズロッドで棒渦巻、スライムボールで楕円、'
-                                              'エンダーアイで環、マグマクリームで不規則、ネザースターで大きく',
-                                              'Use materials on the core before birth: a dye sets the arm color; a blaze rod makes it barred, '
-                                              'a slime ball elliptical, an eye of ender a ring, magma cream irregular; a nether star makes it grand'),
+    'gui.singulo.genesis.screen.galaxy_tip': ('安定化が終わる前に核に使います。ブレイズロッドで棒渦巻、スライムボールで楕円、エンダーアイで環状、マグマクリームで不規則に。'
+                                              '染料で色、ネザースターで大きさを変え、新品のシンギュラリティ・コアで特異点を加えられます。',
+                                              'Use a blaze rod for a barred spiral, a slimeball for an ellipse, an Eye of Ender for a ring or magma cream for an irregular galaxy. '
+                                              'Add dye for color, a Nether Star for size or an unused Singularity Core for a singularity before stabilization ends.'),
     'gui.singulo.genesis.screen.galaxy': ('生まれた銀河: %s', 'Galaxy born: %s'),
     'gui.singulo.genesis.screen.galaxy_again': ('原初の種をもう一度核に使うと、次の銀河を生める', 'Use another Primordial Seed on the core to make the next galaxy'),
     'galaxy.singulo.form.spiral': ('渦巻銀河', 'Spiral'),
@@ -30,6 +32,7 @@ UI = {
     'galaxy.singulo.form.irregular': ('不規則銀河', 'Irregular'),
     'galaxy.singulo.color.random': ('色は種まかせ', 'color left to chance'),
     'galaxy.singulo.grand': ('大きな銀河', 'grand'),
+    'galaxy.singulo.singularity': ('特異点銀河', 'Singularity galaxy'),
     'galaxy.singulo.separator': ('・', ', '),
     # 工場モニター（monitor/FactoryMonitor.java・client/FactoryMonitorScreen.java）
     'gui.singulo.monitor.title': ('工場モニター', 'Factory Monitor'),

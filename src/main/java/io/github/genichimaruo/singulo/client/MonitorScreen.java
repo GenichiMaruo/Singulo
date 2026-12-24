@@ -228,7 +228,7 @@ public final class MonitorScreen extends Screen {
         AndroidStationScreen.fit(g, font, picking ? text("choose") : title, x + 8, y + 6,
                 !picking && canManage ? 120 : 170, SKIN.text());
         if (picking) {
-            if (cameras.isEmpty()) g.drawCenteredString(font, cameraText("empty"), x + W / 2, y + 84, SKIN.dim());
+            if (cameras.isEmpty()) CameraControlScreen.drawNoSignal(g, font, x + W / 2, y + 88, false);
             if (monitor != null) g.drawString(font, "#" + (slot + 1), x + W - 32, y + 6, SKIN.dim(), false);
         } else {
             Panel.inset(g, SKIN, x + 7, y + 23, 234, 132, 0xFF000000);
@@ -275,8 +275,12 @@ public final class MonitorScreen extends Screen {
             BlockPos target = slots[index], origin = receiver();
             var image = target == null || origin == null ? CameraFeeds.black() : CameraFeeds.remote(origin, target);
             if (image.equals(CameraFeeds.black())) {
-                Component missing = target == null ? (monitor == null ? cameraText("empty") : Component.literal("+")) : cameraText("offline");
-                AndroidStationScreen.fitCentered(g, font, missing, x + 2, y + (height - 8) / 2, width - 4, GuiSkin.IDLE);
+                if (monitor == null) {
+                    CameraControlScreen.drawNoSignal(g, font, x + width / 2, y + height / 2, target != null);
+                } else {
+                    Component missing = target == null ? Component.literal("+") : cameraText("offline");
+                    AndroidStationScreen.fitCentered(g, font, missing, x + 2, y + (height - 8) / 2, width - 4, GuiSkin.IDLE);
+                }
             } else {
                 int h = Math.min(height, Math.round(width / SplitMonitorRenderer.aspect(world, target)));
                 g.blit(image, x, y + (height - h) / 2, width, h, 0F, 0F, width, h, width, h);

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreMenu;
 import io.github.genichimaruo.singulo.genesis.MassSynthesis;
@@ -61,7 +62,8 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         return switch (stage()) {
             case GenesisCoreBlockEntity.UNFORMED -> Panel.Status.BROKEN;
             case GenesisCoreBlockEntity.CRADLE -> Panel.Status.IDLE;
-            case GenesisCoreBlockEntity.STABILIZING -> core != null && core.surgeTicks() > 0 ? Panel.Status.WARN : Panel.Status.RUN;
+            case GenesisCoreBlockEntity.STABILIZING -> core == null || core.surgeTicks() > 0 ? Panel.Status.WARN
+                    : !core.feeding() ? Panel.Status.IDLE : core.stabilizationOutage() ? Panel.Status.NO_POWER : Panel.Status.RUN;
             default -> Panel.Status.RUN;
         };
     }
@@ -69,7 +71,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
     @Override
     protected int statusColor() {
         return switch (status()) {
-            case BROKEN -> GuiSkin.BAD;
+            case BROKEN, NO_POWER -> GuiSkin.BAD;
             case WARN -> GuiSkin.WARN;
             case IDLE -> GuiSkin.IDLE;
             default -> GuiSkin.OK;
@@ -211,8 +213,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                 float k = core.instability() / 100F;
                 barRow(g, 52, Panel.Icon.FLAME, core.instability() > 60 ? RED : skin.dim(), k,
                         Mth.hsvToRgb(0.33F * (1 - k), 0.8F, 1) | 0xFF000000, List.of(Component.translatable("gui.singulo.genesis.screen.instability")));
-                boolean enough = core.intake() + 1 >= GenesisCoreBlockEntity.upkeep();
-                stat(g, OX + PX, 66, Panel.Icon.BOLT, enough ? Panel.GLOW : RED, intake + "/t", enough ? skin.text() : RED, List.of(intakeLine));
+                drawUpkeep(g, core);
             }
             case GenesisCoreBlockEntity.BIRTH -> barRow(g, 40, Panel.Icon.STAR, GOLD,
                     Math.min(1, core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_TICKS),
@@ -231,6 +232,34 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
             }
             default -> { }
         }
+    }
+
+    /** 種火の消費量の移動平均を引きずらず、直近の受電と維持費を同じ単位で比べる。 */
+    private void drawUpkeep(GuiGraphics g, GenesisCoreBlockEntity core) {
+        long input = core.stabilizationInput();
+        long need = GenesisCoreBlockEntity.upkeep();
+        Component issue = core.stabilizationIssue();
+        int color = !core.feeding() ? skin.dim() : core.stabilizationOutage() ? RED : issue != null ? GOLD : CYAN;
+        String actual = input < 0 ? "-" : GenesisCoreBlockEntity.formatFe(input);
+        Component received = Component.translatable("gui.singulo.genesis.screen.intake", actual);
+        Component required = Component.translatable("gui.singulo.genesis.screen.upkeep", GenesisCoreBlockEntity.formatFe(need));
+        List<Component> tip = new ArrayList<>();
+        if (input >= 0) tip.add(Component.translatable("gui.singulo.genesis.screen.intake", input + " FE"));
+        tip.add(Component.translatable("gui.singulo.genesis.screen.upkeep", need + " FE"));
+        long paid = core.stabilizationPaid();
+        if (paid >= 0) tip.add(Component.translatable("gui.singulo.curve.paid", paid + " FE"));
+        if (!core.feeding()) {
+            tip.addAll(powerTooltip());
+        } else if (paid >= 0) {
+            tip.add(Component.translatable("gui.singulo.curve.supply", PowerCurve.percent(core.stabilizationSupply())));
+            tip.add(core.stabilizationRate());
+            tip.add(Component.translatable("gui.singulo.curve.efficiency", PowerCurve.percent(core.stabilizationEfficiency())));
+            if (issue != null) tip.add(Component.translatable("gui.singulo.genesis.screen.shortfall"));
+        }
+        stat(g, OX + PX, 66, Panel.Icon.IN, color, received.getString(), color, tip);
+        stat(g, OX + PX, 78, Panel.Icon.BOLT, Panel.GLOW, required.getString(), skin.text(), tip);
+        if (issue != null) stat(g, OX + PX, 90, Panel.Icon.INFO, color, issue.getString(), color, tip);
+        else if (paid >= 0) stat(g, OX + PX, 90, Panel.Icon.SPEED, color, core.stabilizationRate().getString(), color, tip);
     }
 
     /** アイコン・横長のバー・% の1行（右の欄）。 */
@@ -269,16 +298,21 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
             }
             case GenesisCoreBlockEntity.STABILIZING -> {
                 boolean surge = core.surgeTicks() > 0 && core.feeding();
-                float jitter = surge ? 1.5F : 0;
-                float shake = jitter * Mth.sin(t * 2.3F);
-                swirl(g, cx + shake, cy - shake, 12 + 26 * core.progressFraction(), t, core.galaxySeed(),
-                        surge ? RED : CYAN, surge ? 0xFFFFA060 : MAGENTA, 3, 0.04F + 0.03F * core.instability() / 100F);
-                glow(g, cx + shake, cy - shake, 4, surge ? 0xFFFFD0C0 : 0xFFE8F8FF, 1);
+                float shake = surge ? 1.5F * FxSettings.shake() * Mth.sin(t * 2.3F) : 0;
+                float radius = 12 + 26 * core.progressFraction();
+                float brightness = surge ? 0.55F : core.feeding() ? 0.9F : 0.65F;
+                GalaxyDraw.preview(g, cx + shake, cy - shake, radius, t, core.getBlockPos().asLong() * 31 + 7,
+                        core.galaxyTraits(), brightness);
+                // 染料の色と警報を区別できるよう、装置の状態は銀河を囲む光の軌道で示す。
+                orbit(g, cx + shake, cy - shake, radius + 1, t, surge, core.instability());
             }
             case GenesisCoreBlockEntity.BIRTH -> {
                 float k = core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_TICKS;
                 if (core.birthTicks() < GenesisCoreBlockEntity.BIRTH_COLLAPSE) {
-                    glow(g, cx, cy, 14 * (1 - core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_COLLAPSE) + 1, 0xFFFFFFFF, 1);
+                    float collapse = 1 - core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_COLLAPSE;
+                    GalaxyDraw.preview(g, cx, cy, 38 * collapse * Mth.sqrt(collapse), t, core.getBlockPos().asLong() * 31 + 7,
+                            core.galaxyTraits(), collapse);
+                    glow(g, cx, cy, 14 * collapse + 1, 0xFFFFFFFF, 1);
                 } else if (core.birthTicks() < GenesisCoreBlockEntity.BIRTH_BANG) {
                     plot(g, cx, cy, 0xFFFFFFFF, 1);
                 } else {
@@ -286,12 +320,12 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                     if (flash > 0) {
                         g.fill(cx - VIEW / 2, cy - VIEW / 2, cx + VIEW / 2, cy + VIEW / 2, (FxSettings.flash((int) (flash * 230)) << 24) | 0xFFFFFF);
                     }
-                    galaxy(g, cx, cy, 6 + 30 * Math.min(1, k * 1.4F), t, core.galaxySeed(), core.galaxyTraits());
+                    GalaxyDraw.preview(g, cx, cy, 6 + 30 * Math.min(1, k * 1.4F), t, core.galaxySeed(), core.galaxyTraits(), 1);
                 }
             }
             case GenesisCoreBlockEntity.COMPLETE -> {
                 dust(g, cx, cy, t, 0x50, 30);
-                galaxy(g, cx, cy, 36, t, core.galaxySeed(), core.galaxyTraits());
+                GalaxyDraw.preview(g, cx, cy, 36, t, core.galaxySeed(), core.galaxyTraits(), 1);
             }
             default -> { }
         }
@@ -309,36 +343,15 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         }
     }
 
-    /** 渦を巻く原始の宇宙（腕 arms 本、内側 inner 色から外側 outer 色へ）。 */
-    private static void swirl(GuiGraphics g, float cx, float cy, float radius, float t, long seed, int inner, int outer, int arms,
-                              float speed) {
-        java.util.Random rng = new java.util.Random(seed ^ 0x51A7L);
-        for (int i = 0; i < 260; i++) {
-            int arm = i % arms;
-            float u = rng.nextFloat();
-            float r = radius * (0.12F + 0.88F * u);
-            float a = arm * Mth.TWO_PI / arms + u * 4.2F + t * speed * (1.6F - u) + (rng.nextFloat() - 0.5F) * 0.7F;
-            float px = cx + Mth.cos(a) * r;
-            float py = cy + Mth.sin(a) * r * 0.78F;
-            plot(g, px, py, lerp(inner, outer, u), 0.35F + 0.65F * (1 - u));
+    /** 安定化中の光の軌道。不安定になるほど軌道が揺れ、暴走の予告中は赤く光る。 */
+    private static void orbit(GuiGraphics g, float cx, float cy, float radius, float t, boolean surge, float instability) {
+        for (int i = 0; i < 96; i++) {
+            float a = Mth.TWO_PI * i / 96 + t * 0.04F;
+            float r = radius + instability * 0.015F * Mth.sin(a * 5 + t * 0.15F);
+            float phase = (i % 32) / 31F;
+            int rgb = GuiSkin.mix(surge ? RED : CYAN, surge ? 0xFFFFA060 : MAGENTA, phase);
+            plot(g, cx + Mth.cos(a) * r, cy + Mth.sin(a) * r * 0.78F, rgb, (surge ? 1F : 0.65F) * (1 - phase));
         }
-    }
-
-    /**
-     * 生まれた銀河（夜空・核の上と同じ形と色。0.21.0 で、素材で決めた形・腕の色も見えるように、夜空の星の並びから描く）。
-     * 星を半分に間引き、少し斜めから見た円盤として、ゆっくり回す。
-     */
-    private static void galaxy(GuiGraphics g, int cx, int cy, float radius, float t, long seed, int traits) {
-        GalaxyDraw.Shape shape = GalaxyDraw.shape(seed, traits);
-        GalaxyDraw.Star[] stars = shape.stars();
-        for (int i = 0; i < stars.length; i += 2) {
-            GalaxyDraw.Star s = stars[i];
-            float a = s.angle() + t * 0.008F * (1.6F - s.r());
-            float px = cx + Mth.cos(a) * s.r() * radius;
-            float py = cy + (Mth.sin(a) * s.r() * 0.62F + s.y()) * radius;
-            plot(g, px, py, s.rgb() | 0xFF000000, 0.35F + 0.65F * (1 - Math.min(1, s.r()) * 0.8F));
-        }
-        glow(g, cx, cy, 3.5F, shape.coreRgb() | 0xFF000000, 1);
     }
 
     /** 丸い光（中心ほど明るい）。 */
@@ -362,10 +375,6 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         int ix = Math.round(x);
         int iy = Math.round(y);
         g.fill(ix, iy, ix + 1, iy + 1, (a << 24) | (rgb & 0xFFFFFF));
-    }
-
-    private static int lerp(int a, int b, float k) {
-        return GuiSkin.mix(a, b, Mth.clamp(k, 0, 1));
     }
 
     // ------------------------------------------------------------------ 暴走の兆し（窓の上の帯）

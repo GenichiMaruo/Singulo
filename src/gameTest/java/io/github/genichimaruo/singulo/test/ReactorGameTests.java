@@ -227,6 +227,9 @@ public final class ReactorGameTests {
         helper.runAtTickTime(3, () -> r.forceCore(2000, 0));
         // 日の光で燃えないハスク（テストの時刻によって死なないように）
         net.minecraft.world.entity.monster.Husk zombie = helper.spawn(EntityType.HUSK, new BlockPos(0, 1, 0));
+        // 自分で歩くと炉心の真下まで来ることがある。引力だけで動かす
+        zombie.goalSelector.removeAllGoals(goal -> true);
+        zombie.targetSelector.removeAllGoals(goal -> true);
         Vec3 c = Vec3.atCenterOf(helper.absolutePos(CENTER));
         helper.runAtTickTime(80, () -> {
             helper.assertTrue(zombie.isAlive(), "リングの外で死んだ");
@@ -263,7 +266,28 @@ public final class ReactorGameTests {
     public static void freshlyIgnitedCoreRadiatesHawkingCondensate(GameTestHelper helper) {
         PenroseReactorBlockEntity r = build(helper);
         r.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_HAWKING, new ItemStack(item("hawking_collector")));
-        helper.runAtTickTime(3, () -> r.forceCore(PenroseReactorBlockEntity.START_MASS, 0));
+        var data = r.syncData();
+        int eta = PenroseReactorBlockEntity.D_HARVEST_FEED_SECS;
+        helper.runAtTickTime(3, () -> {
+            r.forceCore(PenroseReactorBlockEntity.START_MASS, 0);
+            r.toggleHarvestMode();
+            helper.assertTrue(data.getInt(eta) == 0, "燃料なしで投入時刻を表示している");
+            r.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL, new ItemStack(item("mass_pellet")));
+            helper.assertTrue(!r.report().details().isEmpty(), "回収運転の投入待ちの理由がない");
+            r.setFeedInterval(1200);
+            helper.assertTrue(data.getInt(eta) == 223, "手動投入間隔が予測に反映されない");
+            r.setFeedInterval(0);
+            helper.assertTrue(data.getInt(eta) == 165, "点火直後の投入予測が違う: " + data.getInt(eta));
+        });
+        // 既定値では質量476以下になるまで3245 tick、その後43 tickで最初の1個。表示と実際の消費を照合する。
+        helper.runAtTickTime(3 + 3287, () -> {
+            helper.assertTrue(!r.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL).isEmpty(), "予測より早く燃料を消費した");
+            helper.assertTrue(data.getInt(eta) == 1, "投入直前の端数を含めた予測が違う");
+        });
+        helper.runAtTickTime(3 + 3288, () -> {
+            helper.assertTrue(r.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL).isEmpty(), "予測時刻に投入されない");
+            helper.assertTrue(data.getInt(eta) == 0, "燃料切れで投入予測が残る");
+        });
         helper.succeedWhen(() -> helper.assertTrue(
                 r.items().getStackInSlot(PenroseReactorBlockEntity.SLOT_OUT).is(item("hawking_condensate")),
                 "点火直後の炉心でホーキング凝縮体ができない"));
@@ -310,6 +334,7 @@ public final class ReactorGameTests {
         r.items().setStackInSlot(PenroseReactorBlockEntity.SLOT_FUEL, new ItemStack(item("mass_pellet"), 64));
         helper.runAtTickTime(3, () -> {
             r.forceCore(470, 0);
+            helper.assertTrue(r.syncData().getInt(PenroseReactorBlockEntity.D_HARVEST_FEED_SECS) == 0, "発電運転で回収待ちを表示している");
             r.toggleHarvestMode();
         });
         helper.runAtTickTime(150, () -> {

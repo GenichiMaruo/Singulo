@@ -136,6 +136,11 @@ public class PenroseReactorScreen extends FramedScreen<PenroseReactorMenu> {
                 lines.add(Component.translatable("gui.singulo.reactor.ignition.reach",
                         String.format("%.1f", v(PenroseReactorBlockEntity.D_IGNITION_STORED_GFE10) / 10.0), String.format("%.1f", ignitionGfe())));
             }
+            case RUNNING -> {
+                int seconds = v(PenroseReactorBlockEntity.D_HARVEST_FEED_SECS);
+                if (seconds != 0) lines.add(PenroseReactorBlockEntity.harvestFeedHint());
+                if (seconds > 0) lines.add(Component.translatable("gui.singulo.reactor.harvest.next", seconds));
+            }
             default -> { }
         }
         return lines;
@@ -223,6 +228,11 @@ public class PenroseReactorScreen extends FramedScreen<PenroseReactorMenu> {
         String buffer = String.format("%.2f", v(PenroseReactorBlockEntity.D_BUFFER_MFE) / 1000.0);
         stat(g, x, y, Panel.Icon.BOLT, skin.dim(), EnergyText.of(v(PenroseReactorBlockEntity.D_BUFFER_MFE) * 1_000_000L) + " FE", skin.text(),
                 List.of(Component.translatable("gui.singulo.reactor.buffer", buffer)));
+        int seconds = v(PenroseReactorBlockEntity.D_HARVEST_FEED_SECS);
+        if (seconds != 0) {
+            String feed = "≤" + (int) PenroseReactorBlockEntity.HARVEST_FEED_MASS + (seconds > 0 ? "  ~" + seconds + "s" : "");
+            stat(g, x, y + STAT_PITCH, Panel.Icon.HOURGLASS, GuiSkin.OK, feed, skin.text(), statusTooltip());
+        }
     }
 
     /** 点火・スピン目標・回収運転（アイコンのボタン）。 */
@@ -242,9 +252,11 @@ public class PenroseReactorScreen extends FramedScreen<PenroseReactorMenu> {
         d = Panel.button(g, skin, bx + HARVEST_X, by, HARVEST_W, BUTTON_H, on ? Panel.Press.ON
                 : hover(mouseX, mouseY, HARVEST_X, HARVEST_W) ? Panel.Press.HOVER : Panel.Press.NORMAL);
         Panel.icon(g, bx + HARVEST_X + 8, by + 4 + d, Panel.Icon.BOX, on ? skin.onAccent() : skin.text());
-        area(OX + HARVEST_X, BUTTON_Y, HARVEST_W, BUTTON_H, List.of(
-                Component.translatable(on ? "gui.singulo.reactor.harvest.on" : "gui.singulo.reactor.harvest.off"),
-                Component.translatable("gui.singulo.reactor.harvest.hint").withStyle(st -> st.withColor(0xFF8A949E))));
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(on ? "gui.singulo.reactor.harvest.on" : "gui.singulo.reactor.harvest.off"));
+        if (on && state() == PenroseReactorBlockEntity.State.RUNNING) lines.addAll(statusTooltip());
+        lines.add(Component.translatable("gui.singulo.reactor.harvest.hint").withStyle(st -> st.withColor(0xFF8A949E)));
+        area(OX + HARVEST_X, BUTTON_Y, HARVEST_W, BUTTON_H, lines);
     }
 
     private boolean hover(int mouseX, int mouseY, int x, int w) {

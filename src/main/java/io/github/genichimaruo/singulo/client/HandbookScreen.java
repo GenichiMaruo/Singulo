@@ -5,10 +5,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.item.HandbookItem;
 import io.github.genichimaruo.singulo.supporter.SupporterCredits;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,12 +22,17 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientAdvancements;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.TooltipFlag;
 
 /**
  * Singulo ハンドブックの画面。左に章、右にページ。章とページは assets/singulo/guide/chapters.json と言語ファイルから読む。
@@ -60,7 +67,7 @@ public class HandbookScreen extends Screen {
     /** ページの行き先（"章のid/ページのid" から引く）。 */
     private record Target(Chapter chapter, int page) {}
 
-    private final Map<String, Target> targets = new HashMap<>();
+    private final Map<String, Target> targets = new LinkedHashMap<>();
     private final Map<String, ItemStack> namedItems = new HashMap<>();
     /** 描いた行き先つきの行の場所（x, y, 幅, 高さ）と行き先。描くたびに作り直す。 */
     private record LinkArea(int x, int y, int w, int h, Target target) {}
@@ -72,10 +79,18 @@ public class HandbookScreen extends Screen {
     @javax.annotation.Nullable private HandbookBlueprint blueprint;
     private int blueprintY;
     @javax.annotation.Nullable private Component hoveredNote;
-    /** 「進み具合」の章を開いたときに出す段階（次の目標のある、いちばん若い段階）。 */
+    /** 「進み具合」の章を開いたときに出す現在の段階。 */
     private int progressStart;
 
-    private record Chapter(Component title, ItemStack icon, List<Page> pages) {}
+    private record Chapter(Component title, ItemStack icon, List<Page> pages) {
+        /** 章の入口と立体図は概要から、材料・手順のページは全文から開く。 */
+        boolean opensInDetail(int index) {
+            HandbookVisual visual = pages.get(index).visual;
+            if (visual == null || visual.blueprint() != null) return false;
+            boolean chapterIndex = index == 0 && pages.size() > 1;
+            return !visual.rows().isEmpty() || (!chapterIndex && !visual.links().isEmpty());
+        }
+    }
 
     private final List<Chapter> chapters = new ArrayList<>();
     /** 検索欄（文字があれば、左の一覧は章の代わりに、合うページの一覧になる）。 */
@@ -100,53 +115,78 @@ public class HandbookScreen extends Screen {
         Minecraft.getInstance().setScreen(new HandbookScreen());
     }
 
-    /** 開いたときに探す物の名前（なければ null）。 */
-    @javax.annotation.Nullable
-    private String focus;
+    /** H で調べたアイテムだけの一時ページ。改名やスロットの入れ替えに左右されない。 */
+    private ItemStack lookupItem = ItemStack.EMPTY;
 
-    /**
-     * Singulo の物なら、その物のことが書いてあるページを開く（持ち物などの画面は閉じる）。Singulo の物でなければ何もしない（false）。
-     */
     public static boolean lookup(ItemStack stack) {
         if (stack.isEmpty() || !Singulo.MODID.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace())) {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
-            mc.player.closeContainer();
-        }
         HandbookScreen screen = new HandbookScreen();
-        screen.focus = stack.getHoverName().getString();
-        mc.setScreen(screen);
+        screen.lookupItem = stack.getItem().getDefaultInstance();
+        if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) {
+            // Esc は元の画面へ。サーバーがメニューを閉じた場合はレイヤーごと破棄される。
+            mc.pushGuiLayer(screen);
+        } else {
+            mc.setScreen(screen);
+        }
         return true;
     }
 
-    /**
-     * 探す物のことが一番書いてあるページへ移る: 題名に名前があれば大きく、本文に名前が出てくる回数を足して比べる。
-     * 見つからなければ、前に開いていたページのまま。
-     */
-    private void focusPage() {
-        if (focus == null || focus.isBlank()) {
-            return;
+    private Chapter itemChapter() {
+        Component title = lookupItem.getHoverName();
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(lookupItem.getItem());
+        List<Line> lines = new ArrayList<>();
+        String desc = "desc.singulo." + id.getPath();
+        if (I18n.exists(desc)) {
+            lines.add(new Line(SinguloClient.itemDescription(lookupItem.getItem(), desc), Panel.TEXT));
         }
-        int best = 0;
-        String query = focus.toLowerCase(java.util.Locale.ROOT);
-        for (int c = 0; c < chapters.size(); c++) {
-            List<Page> pages = chapters.get(c).pages;
-            for (int p = 0; p < pages.size(); p++) {
-                Page pg = pages.get(p);
-                int score = matchScore(pg, query);
-                if (score > best) {
-                    best = score;
-                    select(c, p);
+        String howto = "howto.singulo." + id.getPath();
+        if (I18n.exists(howto)) {
+            lines.add(new Line(Component.translatable(howto), 0xFF245B70));
+        } else if (lookupItem.getItem() instanceof SpawnEggItem) {
+            lines.add(new Line(Component.translatable("tooltip.singulo.creative_only"), Panel.TEXT));
+        } else {
+            // 手動登録のブロックにも対応するため、段階は実際のアイテムの表示に合わせる。
+            List<Component> tooltip = new ArrayList<>();
+            lookupItem.getItem().appendHoverText(lookupItem, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+            for (Component line : tooltip) {
+                if (line.getContents() instanceof TranslatableContents text
+                        && (text.getKey().equals("tooltip.singulo.stage") || text.getKey().equals("tooltip.singulo.creative_only"))) {
+                    lines.add(new Line(line.plainCopy(), 0xFF245B70));
+                    break;
                 }
             }
         }
-        if (best > 0) {
-            Page match = chapters.get(chapter).pages.get(page);
-            details = match.visual == null || !match.visual.icon().getHoverName().getString().equalsIgnoreCase(focus);
+        String uses = "uses.singulo." + id.getPath();
+        if (I18n.exists(uses)) lines.add(new Line(Component.translatable(uses), 0xFF245B70));
+
+        // 閲覧できる章だけから関連ページを選ぶ。未発見の章は検索にもリンクにも出さない。
+        String query = title.getString().toLowerCase(java.util.Locale.ROOT);
+        int best = 0;
+        String topic = "intro.howto";
+        if (!query.isBlank()) {
+            for (var entry : targets.entrySet()) {
+                Target target = entry.getValue();
+                int score = matchScore(target.chapter.pages.get(target.page), query);
+                if (score > best) {
+                    best = score;
+                    topic = entry.getKey();
+                }
+            }
         }
-        focus = null;
+        addTopicLink(lines, topic);
+        lines.add(new Line(Component.literal(id.toString()), Panel.WELL_EDGE));
+        return new Chapter(title, lookupItem, List.of(new Page(title, lines)));
+    }
+
+    private void addTopicLink(List<Line> lines, String topic) {
+        Target target = targets.get(topic);
+        if (target != null) {
+            Component title = target.chapter.pages.get(target.page).title;
+            lines.add(new Line(Component.literal("→ ").append(title), 0xFF2A8FB8, topic));
+        }
     }
 
     @Override
@@ -157,6 +197,7 @@ public class HandbookScreen extends Screen {
         listWidth = Math.min(120, bookWidth / 3);
         left = (width - bookWidth) / 2;
         top = (height - bookHeight) / 2;
+        boolean showItem = !lookupItem.isEmpty() && (searchBox == null || chapter == chapters.size() - 1);
         chapters.clear();
         targets.clear();
         namedItems.clear();
@@ -171,6 +212,7 @@ public class HandbookScreen extends Screen {
         chapters.add(Math.min(1, chapters.size()), progressChapter(stage));
         if (!ClientRecords.decoded().isEmpty()) chapters.add(recordsChapter());
         chapters.add(supportersChapter());
+        if (!lookupItem.isEmpty()) chapters.add(itemChapter());
         // Discovery can insert or remove chapters between visits, including on a world change.
         chapter = 0;
         page = 0;
@@ -178,6 +220,10 @@ public class HandbookScreen extends Screen {
             Chapter candidate = chapters.get(c);
             if (!candidate.title.equals(lastChapterTitle)) continue;
             chapter = c;
+            if (c == 1 && searchBox == null) {
+                page = progressStart;
+                break;
+            }
             int saved = Math.min(lastPage, candidate.pages.size() - 1);
             if (candidate.pages.get(saved).title.equals(lastPageTitle)) {
                 page = saved;
@@ -189,8 +235,9 @@ public class HandbookScreen extends Screen {
             break;
         }
         blueprint = null;
-        String query = searchBox != null ? searchBox.getValue() : focus != null ? focus : "";
-        focusPage();
+        String query = searchBox != null ? searchBox.getValue() : lookupItem.isEmpty() ? "" : lookupItem.getHoverName().getString();
+        if (showItem) select(chapters.size() - 1, 0);
+        else if (searchBox == null) details = chapters.get(chapter).opensInDetail(page);
         searchBox = new net.minecraft.client.gui.components.EditBox(font, left + 9, top + 22, listWidth - 6, SEARCH_H - 4,
                 Component.translatable("gui.singulo.handbook.search"));
         searchBox.setBordered(false);
@@ -203,7 +250,7 @@ public class HandbookScreen extends Screen {
             listScroll = 0;
         });
         addRenderableWidget(searchBox);
-        search(query);
+        search(searchBox.getValue());
     }
 
     /** 検索: 題名に文字があれば大きく、本文に出てくる回数を足して、合うページをよく合う順に並べる（大文字・小文字は区別しない）。 */
@@ -230,7 +277,8 @@ public class HandbookScreen extends Screen {
 
     private int matchScore(Page pg, String query) {
         int score = pg.title.getString().toLowerCase(java.util.Locale.ROOT).contains(query) ? 100 : 0;
-        if (pg.visual != null && pg.visual.icon().getHoverName().getString().equalsIgnoreCase(query)) score += 50;
+        if (pg.visual != null && (pg.visual.icon().getHoverName().getString().equalsIgnoreCase(query)
+                || BuiltInRegistries.ITEM.getKey(pg.visual.icon().getItem()).toString().equals(query))) score += 50;
         if (pg.visual != null && pg.visual.searchItems().stream().anyMatch(item ->
                 item.getHoverName().getString().equalsIgnoreCase(query)
                         || BuiltInRegistries.ITEM.getKey(item.getItem()).toString().equals(query))) score += 50;
@@ -254,7 +302,8 @@ public class HandbookScreen extends Screen {
     // ------------------------------------------------------------------ 中身
 
     private static int industrialStage() {
-        if (done("seed") || done("reactor") || done("ignite") || done("core") || knowsEquipment("reactor_core_controller")) return 5;
+        if (done("seed") || done("reactor") || done("ignite") || done("core")
+                || done("genesis_formed") || done("genesis_birth") || knowsEquipment("reactor_core_controller")) return 5;
         if (done("gravity") || done("crystal") || done("compactor") || knowsEquipment("time_crystal_incubator")) return 4;
         if (done("quantum") || done("bose") || knowsEquipment("laser_cooler")) return 3;
         if (done("tower") || done("coil") || done("assembler") || knowsEquipment("precision_assembler")) return 2;
@@ -299,7 +348,10 @@ public class HandbookScreen extends Screen {
                     JsonObject topic = visuals == null ? null : visuals.getAsJsonObject(p.getAsString());
                     if (topic != null && !canRead(topic, stage)) continue;
                     HandbookVisual visual = topic == null ? null : HandbookVisual.read(topic);
-                    pages.add(textPage(Component.translatable(key + ".title"), Component.translatable(key + ".body").getString(), visual));
+                    Component body = "intro.howto".equals(p.getAsString())
+                            ? Component.translatable(key + ".body", Component.keybind(HandbookItem.LOOKUP_KEY))
+                            : Component.translatable(key + ".body");
+                    pages.add(textPage(Component.translatable(key + ".title"), body.getString(), visual));
                     pageIds.add(p.getAsString());
                 }
                 if (pages.isEmpty()) continue;
@@ -339,74 +391,98 @@ public class HandbookScreen extends Screen {
         return new Page(title, lines, List.of(), visual);
     }
 
-    /** 進捗から「進み具合」の章を作る。段階ごとに1ページ。 */
-    // Only these early technical objectives may be suggested before completion.
-    private static final Set<String> STARTER_GOALS = Set.of("steel", "ceramic", "circuit", "thermo", "compressor", "projector", "archive");
+    /**
+     * 本筋の加工順で一つずつ案内する。進捗ツリーは分岐しており、例えば量子演算には先に量子もつれ素子が要る。
+     * 各段階の最後は次の段階に進むための目標。隠し実績・番人の名前は候補にしない。
+     */
+    @javax.annotation.Nullable
+    static String nextGoal(int stage, Set<String> completed) {
+        List<String> route = switch (stage) {
+            case 1 -> List.of("steel", "ceramic", "circuit", "thermo", "compressor", "projector", "archive",
+                    "compass", "ruin_observation", "tower");
+            case 2 -> List.of("ruin_observation", "coil", "assembler", "accelerator", "muon",
+                    "ruin_research", "entangled", "quantum");
+            case 3 -> List.of("ruin_research", "entangled", "bose", "compactor");
+            case 4 -> List.of("ruin_culture", "compactor", "crystal", "cavity", "exotic", "ruin_final", "seed");
+            case 5 -> {
+                if (completed.contains("genesis_birth")) yield List.of("synth_legendary");
+                if (completed.contains("genesis_formed")) yield List.of("genesis_birth");
+                if (completed.contains("core")) yield List.of("star_core", "ruin_sunken", "genesis_formed");
+                yield List.of("seed", "reactor", "ignite", "hawking", "core");
+            }
+            default -> List.of();
+        };
+        for (String id : route) {
+            if (!completed.contains(id)) return id;
+        }
+        return null;
+    }
 
+    private void addGoal(List<Line> lines, String id) {
+        lines.add(new Line(Component.translatable("gui.singulo.handbook.next"), 0xFF2A8FB8));
+        // 遺構や創世炉には、未発見の敵や物語を明かさない専用のヒントを使う。
+        String key = id.startsWith("ruin_") || id.startsWith("genesis_") || id.equals("seed")
+                ? "gui.singulo.handbook.goal." + id : "advancement.singulo." + id + ".description";
+        lines.add(new Line(Component.literal("▶ ").append(Component.translatable(key)), Panel.TEXT));
+        String topic = switch (id) {
+            case "steel", "ceramic" -> "stage1.materials";
+            case "circuit" -> "stage1.parts";
+            case "thermo" -> "stage1.power";
+            case "compressor" -> "stage1.devices";
+            case "projector" -> "multiblocks.projector";
+            case "archive", "compass" -> "stage1.expedition";
+            case "ruin_observation" -> "ruins.list";
+            case "tower", "coil" -> "stage2.tower";
+            case "assembler" -> "stage2.others";
+            case "accelerator" -> "stage2.accelerator";
+            case "muon" -> "stage2.muon";
+            case "ruin_research", "ruin_culture", "ruin_final", "ruin_sunken" -> "ruins.compass";
+            case "entangled", "quantum" -> "stage3.parts";
+            case "bose" -> "stage3.atoms";
+            case "compactor" -> targets.containsKey("stage4.compression") ? "stage4.compression" : "stage3.nihonium";
+            case "cavity", "exotic" -> "stage4.compression";
+            case "crystal" -> "stage4.growth";
+            case "seed" -> "stage5.seed";
+            case "reactor" -> "stage5.reactor";
+            case "ignite" -> "stage5.ignite";
+            case "hawking", "core", "star_core" -> "stage5.byproducts";
+            case "genesis_formed" -> "genesis.build";
+            case "genesis_birth" -> "genesis.birth";
+            case "synth_legendary" -> "genesis.synth";
+            default -> "";
+        };
+        addTopicLink(lines, topic);
+    }
+
+    /** 進捗から「進み具合」の章を作る。段階ごとに1ページ。 */
     private Chapter progressChapter(int currentStage) {
         List<Page> pages = new ArrayList<>();
-        Map<String, Integer> stageOf = new HashMap<>();
-        Map<String, String> parentOf = new HashMap<>();
-        List<String> order = new ArrayList<>();
+        Map<String, Integer> completed = new LinkedHashMap<>();
         try (Reader r = Minecraft.getInstance().getResourceManager().openAsReader(Singulo.id("guide/advancements.json"))) {
             JsonArray arr = JsonParser.parseReader(r).getAsJsonObject().getAsJsonArray("advancements");
             for (JsonElement e : arr) {
                 JsonObject a = e.getAsJsonObject();
                 String id = a.get("id").getAsString();
-                // 進捗画面で隠す実績を、親を達成しただけで本に先出ししない。件数にも含めない。
-                if (!done(id) && (!STARTER_GOALS.contains(id) || a.has("hidden") && a.get("hidden").getAsBoolean())) {
-                    continue;
-                }
-                order.add(id);
-                stageOf.put(id, a.get("stage").getAsInt());
-                if (a.has("parent") && !a.get("parent").isJsonNull()) {
-                    parentOf.put(id, a.get("parent").getAsString());
-                }
+                if (!id.equals("root") && done(id)) completed.put(id, a.get("stage").getAsInt());
             }
         } catch (Exception ex) {
             Singulo.LOGGER.error("進捗の一覧を読めなかった", ex);
         }
-        int doneAll = 0;
-        for (String id : order) {
-            if (!id.equals("root") && done(id)) {
-                doneAll++;
-            }
-        }
-        progressStart = -1;
+        progressStart = currentStage - 1;
+        String goal = nextGoal(currentStage, completed.keySet());
         for (int stage = 1; stage <= currentStage; stage++) {
             List<Line> lines = new ArrayList<>();
-            lines.add(new Line(Component.translatable("gui.singulo.handbook.done_count", doneAll), Panel.WELL_EDGE));
-            // この段階の流れ（やることの順番）のページへ
+            lines.add(new Line(Component.translatable("gui.singulo.handbook.done_count", completed.size()), Panel.WELL_EDGE));
+            if (stage == currentStage && goal != null) addGoal(lines, goal);
             lines.add(new Line(Component.translatable("gui.singulo.handbook.read_flow", stage), 0xFF2A8FB8, "stage" + stage + ".flow"));
-            List<Line> next = new ArrayList<>();
-            List<Line> rest = new ArrayList<>();
-            for (String id : order) {
-                if (stageOf.getOrDefault(id, 1) != stage || id.equals("root")) {
-                    continue;
-                }
-                String key = "advancement.singulo." + id;
-                String parent = parentOf.get(id);
-                boolean available = parent == null || done(parent);
-                if (done(id)) {
-                    rest.add(new Line(Component.literal("✔ ").append(Component.translatable(key + ".title")), 0xFF3C9A5A));
-                } else if (available) {
-                    next.add(new Line(Component.literal("▶ ").append(Component.translatable(key + ".title"))
-                            .withStyle(ChatFormatting.BOLD), Panel.TEXT));
-                    next.add(new Line(Component.literal("   ").append(Component.translatable(key + ".description")), 0xFF5A6670));
-                }
+            for (var entry : completed.entrySet()) {
+                if (entry.getValue() != stage) continue;
+                String key = "advancement.singulo." + entry.getKey() + ".title";
+                lines.add(new Line(Component.literal("✔ ").append(Component.translatable(key)), 0xFF3C9A5A));
             }
-            if (!next.isEmpty()) {
-                if (progressStart < 0) {
-                    progressStart = stage - 1;
-                }
-                lines.add(new Line(Component.translatable("gui.singulo.handbook.next"), 0xFF2A8FB8));
-                lines.addAll(next);
-            }
-            lines.addAll(rest);
             pages.add(new Page(Component.translatable("gui.singulo.handbook.stage", stage)
                     .append(" ").append(Component.translatable("stage.singulo." + stage)), lines));
         }
-        if (progressStart < 0) progressStart = currentStage - 1;
         return new Chapter(Component.translatable("gui.singulo.handbook.progress"), new ItemStack(Items.WRITABLE_BOOK), pages);
     }
 
@@ -539,24 +615,11 @@ public class HandbookScreen extends Screen {
         int y = bodyTop - scroll;
         linkAreas.clear();
         HandbookVisual visual = p.visual;
-        boolean route = visual != null && !visual.links().isEmpty();
+        boolean route = visual != null && visual.links().stream().anyMatch(targets::containsKey);
         hasFullText = visual != null && (details || route || !visual.rows().isEmpty() || visual.blueprint() != null);
         if (contents) {
             for (int i = 0; i < c.pages.size(); i++) {
                 y += drawCard(g, new Target(c, i), false, 0, px, y, pw - 4, mouseX, mouseY);
-            }
-        } else if (route && !details) {
-            if (chapter == 0) {
-                for (var seq : font.split(Component.translatable("guide.singulo.visual.start"), pw - 5)) {
-                    g.drawString(font, seq, px + 2, y, Panel.TEXT, false);
-                    y += 10;
-                }
-                y += 4;
-            }
-            int step = 1;
-            for (String id : visual.links()) {
-                Target t = targets.get(id);
-                if (t != null) y += drawCard(g, t, chapter == 0, step++, px, y, pw - 4, mouseX, mouseY);
             }
         } else if (visual != null && !details) {
             if (visual.caption() != null) {
@@ -587,6 +650,21 @@ public class HandbookScreen extends Screen {
         if (!contents && (details || visual == null || (!route && visual.caption() == null))) {
             for (Line line : p.lines) {
                 y += drawParagraph(g, line, px, y, pw, visual != null && !details);
+            }
+        }
+        // 本文を読んだまま関連項目へ進める。概要では本文を省き、図とリンクを先に見せる。
+        if (!contents && route) {
+            if (chapter == 0 && !details) {
+                for (var seq : font.split(Component.translatable("guide.singulo.visual.start"), pw - 5)) {
+                    g.drawString(font, seq, px + 2, y, Panel.TEXT, false);
+                    y += 10;
+                }
+                y += 4;
+            }
+            int step = 1;
+            for (String id : visual.links()) {
+                Target t = targets.get(id);
+                if (t != null) y += drawCard(g, t, chapter == 0, step++, px, y, pw - 4, mouseX, mouseY);
             }
         }
         float animation = (net.minecraft.Util.getMillis() % 800_000L) / 50F;
@@ -733,7 +811,10 @@ public class HandbookScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         int[] b = supportPos();
         if (Panel.inside(mx, my, b[0], b[1], b[2], b[3])) {
-            net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, SUPPORT_URL);
+            minecraft.pushGuiLayer(new net.minecraft.client.gui.screens.ConfirmLinkScreen(confirmed -> {
+                if (confirmed) net.minecraft.Util.getPlatform().openUri(SUPPORT_URL);
+                minecraft.popGuiLayer();
+            }, SUPPORT_URL, true));
             return true;
         }
         if (searchBox != null && Panel.inside(mx, my, left + 6, top + 20, listWidth, SEARCH_H - 2)) {
@@ -853,8 +934,10 @@ public class HandbookScreen extends Screen {
         page = p;
         resetScroll();
         blueprint = null;
-        details = false;
+        details = chapters.get(c).opensInDetail(p);
         contents = false;
+        // H の一時ページで本のしおりを上書きしない。
+        if (!lookupItem.isEmpty() && c == chapters.size() - 1) return;
         lastPage = p;
         lastChapterTitle = chapters.get(c).title;
         lastPageTitle = chapters.get(c).pages.get(p).title;
