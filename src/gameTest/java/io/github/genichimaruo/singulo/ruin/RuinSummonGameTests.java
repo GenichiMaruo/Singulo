@@ -2,11 +2,15 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -22,6 +26,150 @@ public final class RuinSummonGameTests {
         RuinRelayBlockEntity relay = h.getBlockEntity(AT);
         relay.configure(RuinRelayBlockEntity.GUARDED, "hull_repairer");
         return relay;
+    }
+
+    @GameTest(template = "empty", batch = "relay_summon")
+    public static void staleGuardDoesNotUnlockReplacementRelay(GameTestHelper h) {
+        var level = h.getLevel();
+        var relay = relay(h);
+        h.assertTrue(relay.summon(level, null), "中ボスの準備に失敗した");
+        var old = (HullRepairer) relay.guardAlive(level);
+        h.setBlock(AT, Blocks.AIR);
+        var replacement = relay(h);
+        h.assertTrue(replacement.summon(level, null), "置き直した台の準備に失敗した");
+        var current = replacement.guardId();
+        old.skipEmerging();
+        old.kill();
+        h.assertTrue(!replacement.guardDefeated() && current.equals(replacement.guardId()), "先代の撃破で別の中継器を解除した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "guardian_summon")
+    public static void staleBossCannotReleaseReplacementVault(GameTestHelper h) {
+        var level = h.getLevel();
+        var vault = vault(h, "research_building");
+        h.setBlock(AT, SinguloBlocks.GUARDIAN_CORE.get());
+        GuardianCoreBlockEntity core = h.getBlockEntity(AT);
+        var old = core.awaken(level);
+        h.setBlock(AT, Blocks.AIR);
+        h.setBlock(AT, SinguloBlocks.GUARDIAN_CORE.get());
+        GuardianCoreBlockEntity replacement = h.getBlockEntity(AT);
+        var current = replacement.awaken(level);
+        h.assertTrue(old != null && current != null, "封印核の準備に失敗した");
+        old.skipEmerging();
+        old.kill();
+        h.assertTrue(vault.isSealed() && replacement.activeBoss(level) == current, "先代の撃破で新しい封印核の保管庫を開けた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "warden_summon")
+    public static void staleWardenCannotReleaseReplacementVault(GameTestHelper h) {
+        var level = h.getLevel();
+        var vault = vault(h, "final_lab");
+        h.setBlock(AT, SinguloBlocks.SEAL_CONSOLE.get());
+        SealConsoleBlockEntity seal = h.getBlockEntity(AT);
+        var old = seal.activate(level, null);
+        h.setBlock(AT, Blocks.AIR);
+        h.setBlock(AT, SinguloBlocks.SEAL_CONSOLE.get());
+        SealConsoleBlockEntity replacement = h.getBlockEntity(AT);
+        var current = replacement.activate(level, null);
+        h.assertTrue(old != null && current != null, "封印コンソールの準備に失敗した");
+        old.skipEmerging();
+        old.kill();
+        h.assertTrue(vault.isSealed() && replacement.activeWarden(level) == current, "先代の撃破で新しい守護機の保管庫を開けた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "guardian_summon")
+    public static void guardianWaitsForUnloadedBoss(GameTestHelper h) {
+        var level = h.getLevel();
+        vault(h, "research_building");
+        h.setBlock(AT, SinguloBlocks.GUARDIAN_CORE.get());
+        GuardianCoreBlockEntity core = h.getBlockEntity(AT);
+        var boss = core.awaken(level);
+        h.assertTrue(boss != null, "封印核の準備に失敗した");
+        boss.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        core.loadWithComponents(core.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(core.awaken(level) == null, "読み込み待ちの番人がいるのにもう1体出た");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "warden_summon")
+    public static void consoleWaitsForUnloadedWarden(GameTestHelper h) {
+        var level = h.getLevel();
+        vault(h, "final_lab");
+        h.setBlock(AT, SinguloBlocks.SEAL_CONSOLE.get());
+        SealConsoleBlockEntity seal = h.getBlockEntity(AT);
+        var warden = seal.activate(level, null);
+        h.assertTrue(warden != null, "封印コンソールの準備に失敗した");
+        warden.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        seal.loadWithComponents(seal.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(seal.activateArchivist(level, null) == null, "読み込み待ちの守護機がいるのに最後の記録者が出た");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "guardian_notice")
+    public static void bossDeathDoesNotLoadDistantCore(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        var boss = h.spawn(io.github.genichimaruo.singulo.registry.SinguloEntities.ECHO_SENTINEL.get(), AT.above());
+        PendingChunks.check(h, 276_000, pos -> {
+            boss.awaken(pos);
+            boss.skipEmerging();
+            boss.kill();
+            h.assertTrue(level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null,
+                    "撃破通知が遠い封印核を読み込んだ");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "saved_guardian_notice")
+    public static void restoredBossNoticeUnlocksOnlyItsOwnVault(GameTestHelper h) {
+        var level = h.getLevel();
+        var vault = vault(h, "research_building");
+        h.setBlock(AT, SinguloBlocks.GUARDIAN_CORE.get());
+        GuardianCoreBlockEntity core = h.getBlockEntity(AT);
+        var boss = core.awaken(level);
+        h.assertTrue(boss != null, "番人を起こせない");
+        var result = new PendingRuinFights.Notice(core.getBlockPos(), boss.getUUID(), PendingRuinFights.End.DEFEATED, null);
+        var data = new PendingRuinFights();
+        data.keep(result);
+        data.keep(result);
+        var registry = level.registryAccess();
+        var saved = data.save(new CompoundTag(), registry);
+        var invalid = result.save(registry);
+        invalid.putString("end", "unknown");
+        saved.getList("pending", Tag.TAG_COMPOUND).add(invalid);
+        var restored = PendingRuinFights.load(saved, registry);
+        restored.deliverReady(level);
+        h.assertTrue(!vault.isSealed() && core.activeBoss(level) == null, "再読込後に正しい撃破が届かない");
+        vault.setSealed(true);
+        restored.keep(result);
+        restored.deliverReady(level);
+        h.assertTrue(vault.isSealed(), "同じ撃破で次の保管庫を開いた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "saved_console_notice")
+    public static void abandonedFightRefundSurvivesReloadExactlyOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        vault(h, "final_lab");
+        h.setBlock(AT, SinguloBlocks.SEAL_CONSOLE.get());
+        SealConsoleBlockEntity seal = h.getBlockEntity(AT);
+        var boss = seal.activateAwakened(level, null);
+        h.assertTrue(boss != null, "覚醒戦を始められない");
+        var item = SealConsoleBlockEntity.awakeningCore();
+        var result = new PendingRuinFights.Notice(seal.getBlockPos(), boss.getUUID(), PendingRuinFights.End.ABANDONED, item);
+        var data = new PendingRuinFights();
+        data.keep(result);
+        var registry = level.registryAccess();
+        var restored = PendingRuinFights.load(data.save(new CompoundTag(), registry), registry);
+        restored.deliverReady(level);
+        restored.keep(result);
+        restored.deliverReady(level);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, h.getBounds(), e -> e.getItem().is(item));
+        h.assertTrue(!seal.bossAwake() && drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
+                "離脱した覚醒戦の核が一度だけ返らない");
+        h.succeed();
     }
 
     private static RuinCacheBlockEntity vault(GameTestHelper h, String ruin) {

@@ -223,13 +223,17 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             if (!scanned) return;
         }
         RuinBoss active = activeBoss(level);
+        if (boss != null && level.getGameTime() % 20 == 0
+                && summon.lost(level, worldPosition, RuinBoss.ARENA_RADIUS, active == null)) {
+            forgetBoss();
+        }
         if (active != null) {
             if (active instanceof GravityRemnant && active.emergeTicks() > 0) {
                 shatterTank(level, active.emergeProgress(0));
             }
             return;
         }
-        if (level.getGameTime() % 10 != 0) {
+        if (boss != null || level.getGameTime() % 10 != 0) {
             return;
         }
         AABB room = new AABB(worldPosition).inflate(TRIGGER_RADIUS, 0, TRIGGER_RADIUS).expandTowards(0, TRIGGER_HEIGHT, 0);
@@ -308,7 +312,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     /** 番人を起こす（保管庫が封鎖されていて、まだ起きていないときだけ）。起こしたらそれを返す。 */
     @Nullable
     public RuinBoss awaken(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeBoss(level) != null) {
+        if (!RuinGuards.canSummon(level, null) || boss != null) {
             return null;
         }
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, null)) {
@@ -337,7 +341,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     public RuinBoss awakenAwakened(ServerLevel level, @Nullable ServerPlayer player, net.minecraft.world.item.ItemStack core) {
         if (!RuinGuards.canSummon(level, player)) return null;
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, player)) return null;
-        if (activeBoss(level) != null) {
+        if (boss != null) {
             tell(player, "gui.singulo.guardian.active");
             return null;
         }
@@ -459,7 +463,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     @Override
     @Nullable
     public RuinBoss spawnIntruderGuard(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeBoss(level) != null) {
+        if (!RuinGuards.canSummon(level, null) || boss != null) {
             return null;
         }
         RuinCacheBlockEntity vault = vault(level);
@@ -496,6 +500,15 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             vault.setSealed(false);
             level.playSound(null, vault.getBlockPos(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("vault.unseal"), SoundSource.BLOCKS, 1.5F, 1.0F);
         }
+    }
+
+    boolean manages(UUID id) {
+        return id.equals(boss);
+    }
+
+    void forgetBoss() {
+        boss = null;
+        setChanged();
     }
 
     void onBossDefeated(ServerLevel level) {

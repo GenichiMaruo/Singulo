@@ -52,6 +52,12 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
 
     void serverTick(ServerLevel level) {
         if (pendingUnseal && roomLoaded(level)) unsealVault(level);
+        if (bossAwake() && level.getGameTime() % 20 == 0 && summon.lost(level, worldPosition,
+                HorizonWarden.ARENA_RADIUS, activeWarden(level) == null && activeArchivist(level) == null)) {
+            warden = null;
+            archivist = null;
+            anomalyChanged();
+        }
         alarm.tick(level, worldPosition, this);
     }
 
@@ -63,7 +69,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     @Override
     @Nullable
     public HorizonWarden spawnIntruderGuard(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeWarden(level) != null || activeArchivist(level) != null) return null;
+        if (!RuinGuards.canSummon(level, null) || pendingUnseal || bossAwake()) return null;
         HorizonWarden w = SinguloEntities.HORIZON_WARDEN.get().create(level);
         if (w == null) {
             return null;
@@ -121,7 +127,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     private boolean canActivate(ServerLevel level, @Nullable ServerPlayer player) {
         if (!RuinGuards.canSummon(level, player) || pendingUnseal || !roomLoaded(level)) return false;
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, player)) return false;
-        if (activeWarden(level) != null || activeArchivist(level) != null) {
+        if (bossAwake()) {
             tell(player, "gui.singulo.console.active");
             return false;
         }
@@ -236,7 +242,21 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         return a;
     }
 
-    void bossRemoved(UUID id) {
+    boolean finish(ServerLevel level, UUID id, PendingRuinFights.End end) {
+        if (!id.equals(warden) && !id.equals(archivist)) return false;
+        if (end == PendingRuinFights.End.REMOVED) {
+            bossRemoved(id);
+        } else if (id.equals(warden)) {
+            if (end == PendingRuinFights.End.DEFEATED) onWardenDefeated(level);
+            else onWardenReset(level);
+        } else {
+            if (end == PendingRuinFights.End.DEFEATED) onArchivistDefeated(level);
+            else onArchivistReset(level);
+        }
+        return true;
+    }
+
+    private void bossRemoved(UUID id) {
         if (id.equals(warden)) {
             warden = null;
         } else if (id.equals(archivist)) {

@@ -441,7 +441,6 @@ public class HullRepairer extends RuinBoss {
         if (wasDead || !dead) return;
         if (level() instanceof ServerLevel level) {
             recallDrones(level);
-            RuinRelayBlockEntity.notifyGuard(level, home(), true);
         }
     }
 
@@ -449,7 +448,6 @@ public class HullRepairer extends RuinBoss {
     protected void onAbandoned(ServerLevel level) {
         super.onAbandoned(level);
         recallDrones(level);
-        RuinRelayBlockEntity.notifyGuard(level, home(), false);
     }
 
     @Override

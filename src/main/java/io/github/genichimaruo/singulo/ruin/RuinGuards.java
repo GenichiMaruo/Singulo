@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +19,16 @@ public final class RuinGuards {
     /** 出現イベント中も同じ設備から起こせるのは1体。拒否や設備の撤去時は召喚済みにしない。 */
     static final class Summon {
         private boolean adding;
+        private int missing;
+
+        /** 旧データに記録だけが残る場合の復旧。1秒おきに、部屋が読み込まれている間だけ調べる。 */
+        boolean lost(ServerLevel level, BlockPos pos, int radius, boolean absent) {
+            if (!absent || !LoadedChunks.around(level, pos, radius)) {
+                missing = 0;
+                return false;
+            }
+            return ++missing >= RuinRelayBlockEntity.LOST_CHECKS;
+        }
 
         boolean add(ServerLevel level, BlockEntity device, Mob guard) {
             if (adding || device.isRemoved()) return false;
@@ -27,6 +39,7 @@ public final class RuinGuards {
                     guard.discard();
                     return false;
                 }
+                missing = 0;
                 return true;
             } finally {
                 adding = false;

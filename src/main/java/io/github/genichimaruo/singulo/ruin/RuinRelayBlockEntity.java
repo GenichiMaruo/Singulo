@@ -92,7 +92,6 @@ public class RuinRelayBlockEntity extends BlockEntity {
     private boolean guardDefeated;
     @Nullable
     private UUID guardId;
-    private int lostChecks;
     private final RuinGuards.Summon summon = new RuinGuards.Summon();
     private int charge;
     /** 隔壁を開け終えたか（起動済みの中継器が、開け直しをやめる）。 */
@@ -604,24 +603,14 @@ public class RuinRelayBlockEntity extends BlockEntity {
 
     /** 挑戦者が近づいたら中ボスを起こし、いなくなったら（倒されずに消えたら）また起こせるようにする。 */
     public void tickGuard(ServerLevel level) {
-        Entity guard = guardAlive(level);
-        if (guard == null && guardId != null) {
-            // チャンクの読み込みが遅れているだけのこともあるので、しばらく待ってから忘れる
-            if (!LoadedChunks.around(level, worldPosition, Math.max(HullRepairer.ARENA, ContainmentHauler.ARENA))) {
-                lostChecks = 0;
-                return;
-            }
-            if (++lostChecks >= LOST_CHECKS) {
-                guardId = null;
-                lostChecks = 0;
-                setChanged();
+        if (guardId != null) {
+            // チャンクの読み込みが遅れているだけのこともあるので、しばらく待ってから忘れる。
+            if (summon.lost(level, worldPosition, Math.max(HullRepairer.ARENA, ContainmentHauler.ARENA), guardAlive(level) == null)) {
+                onGuardReset(level);
             }
             return;
         }
-        lostChecks = 0;
-        if (guard != null || level.getDifficulty() == Difficulty.PEACEFUL) {
-            return;
-        }
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return;
         Player player = level.getNearestPlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
                 WAKE_RADIUS, p -> !p.isSpectator() && !((Player) p).isCreative());
         if (player != null) {
@@ -658,7 +647,6 @@ public class RuinRelayBlockEntity extends BlockEntity {
         }
         if (!summon.add(level, this, guard)) return false;
         guardId = guard.getUUID();
-        lostChecks = 0;
         setChanged();
         tell(level, Component.translatable("gui.singulo.relay.awakened." + guardian));
         return true;
@@ -676,17 +664,6 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public void onGuardReset(ServerLevel level) {
         guardId = null;
         setChanged();
-    }
-
-    /** pos の中継器に中ボスの結果を知らせる。 */
-    public static void notifyGuard(ServerLevel level, @Nullable BlockPos pos, boolean defeated) {
-        if (pos != null && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity relay) {
-            if (defeated) {
-                relay.onGuardDefeated(level);
-            } else {
-                relay.onGuardReset(level);
-            }
-        }
     }
 
     // ------------------------------------------------------------------ 保存
@@ -722,7 +699,6 @@ public class RuinRelayBlockEntity extends BlockEntity {
         active = tag.getBoolean("active");
         guardDefeated = tag.getBoolean("guard_defeated");
         guardId = tag.hasUUID("guard") ? tag.getUUID("guard") : null;
-        lostChecks = 0;
         charge = Math.max(0, Math.min(EXTRACT_GOAL, tag.getInt("charge")));
         bulkheadsOpen = tag.getBoolean("bulkheads_open");
         draining = tag.getBoolean("draining");
