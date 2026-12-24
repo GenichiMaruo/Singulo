@@ -445,11 +445,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (entry==null || data.quarantined(escrowRequest) || !java.util.Objects.equals(escrowOwner,entry.owner) || !getUUID().equals(entry.worker)) {
             // Unknown owners remain forensic-only; never infer a new refund recipient.
             var cargo=new java.util.ArrayList<ItemStack>();
-            for (int slot:carrySlots()) if(!inventory.getItem(slot).isEmpty()) cargo.add(inventory.getItem(slot).copy());
+            for (int slot:workSlots()) if(!inventory.getItem(slot).isEmpty()) cargo.add(inventory.getItem(slot).copy());
             var fluidCargo=tankFluids();
             for (var fluid:fluidCargo) cargo.add(io.github.genichimaruo.singulo.android.work.FluidSamples.of(fluid));
             if (!data.quarantineCargo(escrowRequest,escrowOwner,getUUID(),cargo)) return false;
-            for (int slot:carrySlots()) inventory.setItem(slot,ItemStack.EMPTY);
+            for (int slot:workSlots()) inventory.setItem(slot,ItemStack.EMPTY);
             for (var fluid:fluidCargo) drainTanks(fluid,fluid.getAmount(),false);
             escrowRequest=null; escrowOwner=null; escrowDimension=null; return true;
         }
@@ -458,7 +458,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (custodyLevel!=null && custodyLevel.isLoaded(entry.console)
                 && custodyLevel.getBlockEntity(entry.console) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
                 && entry.consoleIdentity.equals(c.escrowConsoleIdentity())) c.cancel(entry.orderId,null);
-        for (int slot:carrySlots()) {
+        for (int slot:workSlots()) {
             var stack=inventory.getItem(slot);
             if (stack.isEmpty()) continue;
             var rest=data.returnCargo(entry,stack.copy());
@@ -1395,7 +1395,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public List<ItemStack> constructionCargo() {
         if (constructionStation() == null) return List.of();
         List<ItemStack> cargo = new ArrayList<>();
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             ItemStack stack = inventory.getItem(slot);
             if (!stack.isEmpty()) cargo.add(stack.copy());
         }
@@ -1409,25 +1409,25 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 空き枠と同じ建材の端数に追加できる個数。私物のスタックには重ねない。 */
     public int constructionCapacity(ItemStack stack) {
-        return canLoadConstruction() && !stack.isEmpty() ? inventory.room(carrySlots(), stack) : 0;
+        return canLoadConstruction() && !stack.isEmpty() ? inventory.room(workSlots(), stack) : 0;
     }
 
     /** 建材に使える未使用の枠。端数の余地は含めない。 */
     public int constructionFreeSlots() {
         if (!canLoadConstruction()) return 0;
         int free = 0;
-        for (int slot : carrySlots()) if (inventory.getItem(slot).isEmpty()) free++;
+        for (int slot : workSlots()) if (inventory.getItem(slot).isEmpty()) free++;
         return free;
     }
 
     public boolean fitsConstruction(List<ItemStack> stacks) {
-        return canLoadConstruction() && inventory.fits(carrySlots(), stacks);
+        return canLoadConstruction() && inventory.fits(workSlots(), stacks);
     }
 
     /** 一度に受け取る分をまとめて試してから積む。渡した側のスタックには触れない。 */
     public boolean loadConstruction(List<ItemStack> stacks) {
         if (!fitsConstruction(stacks)) return false;
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         for (ItemStack stack : stacks) inventory.insertCargo(slots, stack, false);
         return true;
     }
@@ -1448,7 +1448,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     && !builder.isRemoved()) builder.recoverCargo(this, true);
             // 回収先がなくても、倒れたり解体されたりする護衛の建材は地面に落とさない。
             if (losingInventory && owner != null && pos.equals(constructionStation())) {
-                for (int slot : carrySlots()) {
+                for (int slot : workSlots()) {
                     if (!inventory.getItem(slot).isEmpty()) {
                         PendingConstructionCargo.get(server.getServer()).keep(owner, inventory.removeItemNoUpdate(slot));
                     }
@@ -2018,33 +2018,41 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
     }
 
-    /** 持ち物の5つと、バックパックがあればそのティアの枠。 */
-    private int[] allCarrySlots() {
-        int n = RuinAndroid.CARRY_SLOTS + packSlots();
-        int[] out = new int[n];
-        for (int i = 0; i < n; i++) {
-            out[i] = i < CARRY_SLOTS ? CARRY_START + i : PACK_START + (i - CARRY_SLOTS);
+    /** 枠番号だけを共有する。中身は持ち物から毎回読む。 */
+    private static final int[][] CARRY_BY_PACK = java.util.stream.IntStream.rangeClosed(0, PACK_SLOTS)
+            .mapToObj(extra -> slotsForMask((1 << (CARRY_SLOTS + extra)) - 1)).toArray(int[][]::new);
+
+    private static int[] slotsForMask(int mask) {
+        int[] slots = new int[Integer.bitCount(mask)];
+        for (int i = 0; mask != 0; i++, mask &= mask - 1) {
+            int index = Integer.numberOfTrailingZeros(mask);
+            slots[i] = index < CARRY_SLOTS ? CARRY_START + index : PACK_START + index - CARRY_SLOTS;
         }
-        return out;
+        return slots;
     }
 
-    /** 作業で運ぶ物を入れるスロット: 持ち物とバックパックのうち、作業を始めたときに空いていた所。 */
-    public int[] carrySlots() {
+    private int[] allCarrySlots() {
+        return CARRY_BY_PACK[packSlots()];
+    }
+
+    private int lastWorkMask;
+    @Nullable private int[] lastWorkSlots;
+
+    /** 個人用の枠を除いた並びは個体ごとに直近の一組だけ保持する。装備と作業開始時の私物に追従。 */
+    private int[] workSlots() {
         int[] all = allCarrySlots();
-        int n = 0;
-        for (int i = 0; i < all.length; i++) {
-            if ((personal & (1 << i)) == 0) {
-                n++;
-            }
+        if (personal == 0) return all;
+        int mask = ((1 << all.length) - 1) & ~personal;
+        if (lastWorkSlots == null || lastWorkMask != mask) {
+            lastWorkMask = mask;
+            lastWorkSlots = slotsForMask(mask);
         }
-        int[] out = new int[n];
-        n = 0;
-        for (int i = 0; i < all.length; i++) {
-            if ((personal & (1 << i)) == 0) {
-                out[n++] = all[i];
-            }
-        }
-        return out;
+        return lastWorkSlots;
+    }
+
+    /** 呼び出し側が並べ替えても持ち物の順番は変わらない。 */
+    public int[] carrySlots() {
+        return workSlots().clone();
     }
 
     /** 持ち物とバックパックの空いているスロットの数（作業に使える場所。作業を始める前の見積もり）。 */
@@ -2059,11 +2067,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     public int carryCapacity() {
-        return carrySlots().length;
+        return workSlots().length;
     }
 
     public boolean carryEmpty() {
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             if (!inventory.getItem(slot).isEmpty()) {
                 return false;
             }
@@ -2073,25 +2081,25 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 持ち物に入れる（同じ物に重ねてから、空きへ）。入りきらなかった分を返す。 */
     public ItemStack addToCarry(ItemStack stack) {
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         compactCarry(slots);
         return inventory.insertCargo(slots, stack, false);
     }
 
     public boolean fitsInCarry(Iterable<ItemStack> items) {
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         compactCarry(slots);
         return inventory.fits(slots, items);
     }
 
     int carryRoom(ItemStack item) {
-        return inventory.room(carrySlots(), item);
+        return inventory.room(workSlots(), item);
     }
 
     /** 持ち物から、見本と同じ物を count 個取り出す（足りなければ取らずに false）。 */
     public boolean takeFromCarry(net.minecraft.world.item.ItemStack like, int count) {
         int have = 0;
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(inventory.getItem(slot), like)) {
                 have += inventory.getItem(slot).getCount();
             }
@@ -2099,7 +2107,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (have < count) {
             return false;
         }
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
             if (count > 0 && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, like)) {
                 int take = Math.min(count, s.getCount());
@@ -2117,7 +2125,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      * 作業の計画は、同じ物は同じスタックにまとまるとして枠を数えるので、まとめないと、できた物が入りきらなくなる。
      */
     public void compactCarry() {
-        compactCarry(carrySlots());
+        compactCarry(workSlots());
     }
 
     private void compactCarry(int[] slots) {
