@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -10,13 +13,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class CoolingTowerGameTests implements FabricGameTest {
@@ -113,6 +125,94 @@ public final class CoolingTowerGameTests implements FabricGameTest {
             System.out.println("SINGULO_TOWER_SWITCH_OK legacy=on reload=off spent=2500 milling=6/10mB/1000FE resume=2500");
             h.succeed();
         }));
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void towerQuenchesBothHandFedBuckets(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        CoolingTower.blueprint(pos, Direction.EAST, 10).forEach(level::setBlockAndUpdate);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        var power = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        // Generate one batch normally. Allow the power port a fresh tick before paying for both jobs.
+        processPaidTicks(h, pos, tower, power, 10, 2_500, () -> h.runAfterDelay(2, () -> {
+            h.assertTrue(tower.nitrogenAmount() == mb(100), "Expected one paid nitrogen batch");
+            var server = level.getServer();
+            var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "TowerBuckets"), false);
+            var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+            var connection = new Connection(PacketFlow.SERVERBOUND);
+            var channel = new EmbeddedChannel(connection);
+            server.getPlayerList().placeNewPlayer(connection, player, cookie);
+            try {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(pos.getX() - 1.5, pos.getY(), pos.getZ() + .5);
+                player.getInventory().selected = 8;
+                useBucket(h, pos, player, Items.WATER_BUCKET, true);
+                useBucket(h, pos, player, Items.LAVA_BUCKET, false);
+                // A blocked output must not select another automatic nitrogen job.
+                h.assertTrue(player.containerMenu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_MAKE_FREE),
+                        "Cannot pause nitrogen from the controller opened by the rejected bucket");
+                player.closeContainer();
+                tower.inventory().setItem(tower.outputSlot(), new ItemStack(Items.STICK, 64));
+                supply(h, tower, power, 4_000);
+                Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+                tick.run();
+                h.assertTrue(tower.state() == ProcessingMachine.OUTPUT_FULL && power.getAmount() == 4_000
+                        && tower.nitrogenAmount() == mb(100), "Blocked bucket job spent resources");
+                tower.inventory().setItem(tower.outputSlot(), ItemStack.EMPTY);
+                for (int i = 0; i < 5; i++) tick.run();
+                var saved = tower.saveWithoutMetadata(level.registryAccess());
+                h.assertTrue(saved.getLong("tower_feed_water_droplets") == FluidConstants.BUCKET
+                        && saved.getLong("tower_feed_lava_droplets") == 0 && power.getAmount() == 3_500
+                        && tower.progress() == 5, "Bucket contents or paid work changed before reload");
+                tower.loadWithComponents(saved, level.registryAccess());
+                for (int i = 0; i < 15; i++) tick.run();
+                var ice = tower.inventory().removeItem(tower.outputSlot(), 64);
+                h.assertTrue(ice.is(Items.PACKED_ICE) && ice.getCount() == 1 && power.getAmount() == 2_000
+                        && tower.nitrogenAmount() == mb(50), "Water bucket did not yield one correctly paid packed ice");
+
+                useBucket(h, pos, player, Items.LAVA_BUCKET, true);
+                for (int i = 0; i < 20; i++) tick.run();
+                var obsidian = tower.inventory().removeItem(tower.outputSlot(), 64);
+                h.assertTrue(obsidian.is(Items.OBSIDIAN) && obsidian.getCount() == 1 && power.getAmount() == 0
+                        && tower.nitrogenAmount() == 0, "Lava bucket did not yield one correctly paid obsidian");
+                var port = FluidStorage.SIDED.find(level, pos, Direction.DOWN);
+                long partial = 7 * FluidConstants.BUCKET + 1;
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(port.insert(FluidVariant.of(Fluids.WATER), partial, tx) == partial, "Residual quenching feed");
+                    tx.commit();
+                }
+                useBucket(h, pos, player, Items.WATER_BUCKET, false);
+                player.closeContainer();
+                h.assertTrue(tower.saveWithoutMetadata(level.registryAccess()).getLong("tower_feed_water_droplets") == partial,
+                        "A bucket was partly accepted with one droplet too little space");
+                try (var tx = Transaction.openOuter()) {
+                    h.assertTrue(port.insert(FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx) == FluidConstants.BUCKET - 1,
+                            "Wrong remaining space in shared feed");
+                    tx.commit();
+                }
+                useBucket(h, pos, player, Items.WATER_BUCKET, false);
+                h.assertTrue(tower.saveWithoutMetadata(level.registryAccess()).getLong("tower_feed_water_droplets") == 8 * FluidConstants.BUCKET,
+                        "Full feed tank changed on bucket use");
+                System.out.println("SINGULO_TOWER_BUCKETS_OK packed_ice=1 obsidian=1 nitrogen=100mB quench=4000FE reload=5 mixed=blocked partial=blocked full=blocked");
+            } finally {
+                player.closeContainer();
+                server.getPlayerList().remove(player);
+                channel.finishAndReleaseAll();
+            }
+            h.succeed();
+        }));
+    }
+
+    private static void useBucket(GameTestHelper h, BlockPos pos, ServerPlayer player, Item bucket, boolean accepted) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bucket));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-.5, 0, 0), Direction.WEST, pos, false);
+        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(player.getMainHandItem().is(accepted ? Items.BUCKET : bucket) && player.getMainHandItem().getCount() == 1
+                && player.getInventory().countItem(Items.BUCKET) == (accepted ? 1 : 0)
+                && h.getLevel().getFluidState(pos.west()).isEmpty(), "Incorrect held bucket exchange or spilled fluid");
+        if (accepted) h.assertTrue(player.containerMenu == player.inventoryMenu, "Successful feed opened the screen");
+        else h.assertTrue(player.containerMenu instanceof ProcessingMachineMenu, "Rejected bucket lost normal menu access");
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

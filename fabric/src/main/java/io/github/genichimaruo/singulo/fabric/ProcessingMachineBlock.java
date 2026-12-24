@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -72,9 +73,14 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                         Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!level.isClientSide && !stack.is(SinguloFabric.FLUID_CANISTER) && level.getBlockEntity(pos) instanceof ProcessingMachine machine
-                && machine.waterInput() != null && FluidStorageUtil.interactWithFluidStorage(machine.waterInput(), player, hand)) {
-            return ItemInteractionResult.CONSUME;
+        if (!level.isClientSide && !stack.is(SinguloFabric.FLUID_CANISTER) && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
+            // The tower shares its existing helium feed with quenching water and lava.
+            // Filled buckets transfer a whole bucket or roll back, including the hand exchange.
+            var input = station.coolingTower() && (stack.is(Items.WATER_BUCKET) || stack.is(Items.LAVA_BUCKET))
+                    ? machine.fluidPort() : machine.waterInput();
+            if (input != null && FluidStorageUtil.interactWithFluidStorage(input, player, hand)) {
+                return ItemInteractionResult.CONSUME;
+            }
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }

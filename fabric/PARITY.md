@@ -1999,9 +1999,12 @@ Milling passed [Actions 50712332160](https://github.com/GenichiMaruo/Singulo/act
 The original water and lava quenching recipes share the tower’s external
 feed tank with gaseous helium, without mixing feed types. Each recipe consumes
 one bucket of its feed and 50 mB of the tower’s nitrogen, producing one packed
-ice or obsidian. Both recipes use the normal registry. Focused GameTests cover
-blocked output, feed restoration and exact resource use; client tank display
-and Survival playthrough are not verified.
+ice or obsidian. Both recipes use the normal registry. Use a water or lava
+bucket on the controller to fill the shared feed and receive an empty bucket.
+A conflicting fluid or less than one bucket of free space leaves the held
+bucket intact. GameTests cover both server-side Survival interactions, fluid port
+input, blocked output, feed restoration and exact resource use. Client tank
+display and a full Survival playthrough remain unverified.
 
 ### Stage-two SMES Cell crafting
 
