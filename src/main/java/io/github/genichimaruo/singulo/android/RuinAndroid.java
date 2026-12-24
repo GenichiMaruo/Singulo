@@ -640,7 +640,12 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (stack.isEmpty()) {
             return 0;
         }
-        return switch (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()) {
+        return backpackSize(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+    }
+
+    static int backpackSize(ResourceLocation id) {
+        if (!io.github.genichimaruo.singulo.Singulo.MODID.equals(id.getNamespace())) return 0;
+        return switch (id.getPath()) {
             case "android_backpack_upgrade" -> BACKPACK_SLOTS_BASIC;
             case "android_reinforced_backpack_upgrade" -> BACKPACK_SLOTS_REINFORCED;
             case "android_large_backpack_upgrade" -> PACK_SLOTS;

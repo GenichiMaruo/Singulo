@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,6 +25,27 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PortablePrinterStorageGameTests {
     private static ItemStack item(String id, int count) {
         return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(id)), count);
+    }
+
+    @GameTest(template = "empty")
+    public static void memoryRequiresSinguloNamespace(GameTestHelper h) {
+        for (var kind : AndroidKind.values()) {
+            var id = kind.memoryId();
+            h.assertTrue(AndroidStationBlockEntity.memoryKind(item(id, 1)) == kind, "メモリの型が一致しない " + id);
+            h.assertTrue(AndroidStationBlockEntity.memoryType(ResourceLocation.fromNamespaceAndPath("example_pack", id)) == null,
+                    "別のMODの同名アイテムを設計メモリとして受け付けた " + id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void backpackRequiresSinguloNamespace(GameTestHelper h) {
+        for (var id : List.of("android_backpack_upgrade", "android_reinforced_backpack_upgrade", "android_large_backpack_upgrade")) {
+            h.assertTrue(RuinAndroid.backpackSlots(item(id, 1)) > 0, "バックパックを認識しない " + id);
+            h.assertTrue(RuinAndroid.backpackSize(ResourceLocation.fromNamespaceAndPath("example_pack", id)) == 0,
+                    "別のMODの同名アイテムで積載枠が増えた " + id);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

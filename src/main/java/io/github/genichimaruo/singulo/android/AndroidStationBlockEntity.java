@@ -1,11 +1,13 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -14,6 +16,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -223,13 +226,15 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         if (stack.isEmpty()) {
             return null;
         }
-        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        for (AndroidKind k : AndroidKind.values()) {
-            if (path.equals(k.memoryId())) {
-                return k;
-            }
-        }
-        return null;
+        return memoryType(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+    }
+
+    private static final Map<ResourceLocation, AndroidKind> MEMORY_TYPES = java.util.Arrays.stream(AndroidKind.values())
+            .collect(java.util.stream.Collectors.toUnmodifiableMap(k -> Singulo.id(k.memoryId()), k -> k));
+
+    @Nullable
+    static AndroidKind memoryType(ResourceLocation id) {
+        return MEMORY_TYPES.get(id);
     }
 
     public static boolean isTransferUpgrade(ItemStack stack) {
