@@ -206,6 +206,12 @@ the 5×5 structure in four rotations and heights 7–15, including the air
 cells, narrow waist and exhaust grate. The check refreshes every 20 ticks
 without loading chunks. An incomplete tower cannot process.
 
+The cooling tower and catalytic reactor use the v0.30.1 stage-two defaults
+of 100,000 FE storage and 10,000 FE/t shared across faces. A ten-level tower
+can make 100 mB of nitrogen every 10 ticks with a steady 2,500 FE/t supply.
+The kiln retains its stage-one limits (20,000 FE and 2,000 FE/t). The precision
+assembler still accepts up to 4,000,000 FE/t, subject to available buffer space.
+
 The tower makes 100 mB of nitrogen at the original fixed FE-per-batch rate
 (25,004 FE at height 7 after tick rounding). Its extract-only tank can supply
 a canister or a compatible pipe. The original coil recipe pays 40 mB from

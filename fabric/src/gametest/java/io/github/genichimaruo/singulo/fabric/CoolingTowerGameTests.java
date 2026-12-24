@@ -17,6 +17,88 @@ import net.minecraft.world.level.block.Blocks;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class CoolingTowerGameTests implements FabricGameTest {
+    @GameTest(template = "singulo:cold_chain")
+    public void tenLevelTowerRunsConsecutiveNitrogenBatches(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        CoolingTower.blueprint(pos, Direction.EAST, 10).forEach(level::setBlockAndUpdate);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        var power = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        int[] supplied = {0};
+        h.onEachTick(() -> {
+            if (tower.towerHeight() != 10) return;
+            int ticks = supplied[0];
+            h.assertTrue(tower.progress() == ticks % 10 && tower.nitrogenAmount() == mb(100 * (ticks / 10))
+                    && power.getAmount() == 0, "Interrupted 2,500 FE/t nitrogen run after " + ticks + " ticks");
+            if (ticks == 20) {
+                h.succeed();
+                return;
+            }
+            supply(h, tower, power, 2_500);
+            supplied[0]++;
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void stageTwoBuffersShareReceiptAcrossFacesAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        for (var block : java.util.List.of(SinguloFabric.CATALYTIC_REACTOR, SinguloFabric.COOLING_TOWER_CONTROLLER)) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            var machine = (ProcessingMachine) level.getBlockEntity(pos);
+            var top = EnergyStorage.SIDED.find(level, pos, Direction.UP);
+            var side = EnergyStorage.SIDED.find(level, pos, Direction.WEST);
+            h.assertTrue(top.getCapacity() == 100_000, "Wrong stage-two buffer for " + block);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(top.insert(10_001, tx) == 10_000, "Wrong simulated receipt for " + block);
+            }
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(top.insert(6_000, tx) == 6_000 && side.insert(5_000, tx) == 4_000
+                        && top.insert(1, tx) == 0, "Faces must share one 10,000 FE tick budget for " + block);
+                tx.commit();
+            }
+            var saved = machine.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getInt("energy") == 10_000, "Aborted transfer changed stored energy");
+            saved.putInt("energy", 99_999);
+            machine.loadWithComponents(saved, level.registryAccess());
+            h.assertTrue(top.getAmount() == 99_999, "Reload truncated stage-two energy for " + block);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(side.insert(2, tx) == 1, "Stage-two buffer overfilled");
+                tx.commit();
+            }
+            machine.loadWithComponents(machine.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            h.assertTrue(top.getAmount() == 100_000, "Full stage-two buffer did not survive save and load");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnAndAssemblerKeepOriginalPowerLimits(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
+        var kiln = EnergyStorage.SIDED.find(level, pos, Direction.UP);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(kiln.getCapacity() == 20_000 && kiln.insert(2_001, tx) == 2_000,
+                    "A higher-stage recipe must not change the kiln's stage-one limits");
+        }
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var assembler = (ProcessingMachine) level.getBlockEntity(pos);
+        var port = EnergyStorage.SIDED.find(level, pos, Direction.UP);
+        var station = ProcessingStation.PRECISION_ASSEMBLER;
+        h.assertTrue(port.getCapacity() == 100_000 && station.receiveRate() == 4_000_000,
+                "Assembler lost its independent reception limit");
+        assembler.inventory().setItem(station.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
+        supply(h, assembler, port, 1_000_000);
+        var saved = assembler.saveWithoutMetadata(level.registryAccess());
+        assembler.inventory().setItem(station.capacitySlot(), ItemStack.EMPTY);
+        assembler.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(port.getCapacity() == 1_000_000 && port.getAmount() == 1_000_000
+                && station.acceptsCapacity(assembler.inventory().getItem(station.capacitySlot())),
+                "Reload lost the Mk1 capacity override or its stored FE");
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 800)
     public void towerTurnsPowerAndNitrogenIntoCoils(GameTestHelper h) {
         var level = h.getLevel();
@@ -163,7 +245,7 @@ public final class CoolingTowerGameTests implements FabricGameTest {
     // the real energy port and drive the same production ticker; the empty buffer prevents extra native progress.
     private static void processPaidTicks(GameTestHelper h, BlockPos pos, ProcessingMachine machine,
                                          EnergyStorage storage, int remaining, int fe, Runnable done) {
-        int batch = Math.min(remaining, ProcessingMachine.RECEIVE_RATE / fe);
+        int batch = Math.min(remaining, ProcessingStation.COOLING_TOWER.receiveRate() / fe);
         supply(h, machine, storage, (long) batch * fe);
         for (int tick = 0; tick < batch; tick++)
             ProcessingMachine.tick(h.getLevel(), pos, h.getLevel().getBlockState(pos), machine);

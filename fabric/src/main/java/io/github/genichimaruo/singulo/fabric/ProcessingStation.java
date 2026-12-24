@@ -38,8 +38,16 @@ enum ProcessingStation implements StringRepresentable {
     boolean entanglement() { return this == ENTANGLEMENT; }
     boolean laserCooler() { return this == LASER_COOLER; }
     boolean isolatedMenu() { return laserCooler() || this == ENCAPSULATOR; }
-    int capacity() { return this == ENCAPSULATOR ? 40_000_000 : stage == 3 ? 400_000 : assembly() ? 100_000 : ProcessingMachine.CAPACITY; }
-    int receiveRate() { return this == ENCAPSULATOR ? 4_000_000 : stage == 3 ? 40_000 : assembly() ? 4_000_000 : ProcessingMachine.RECEIVE_RATE; }
+    // Machine stage sets the base buffer, even when higher-stage recipes are enabled.
+    int capacity() {
+        return switch (stage) {
+            case 2 -> 100_000;
+            case 3 -> 400_000;
+            case 5 -> 40_000_000;
+            default -> ProcessingMachine.CAPACITY;
+        };
+    }
+    int receiveRate() { return assembly() ? 4_000_000 : capacity() / 10; }
     static int assemblySquare(int cell) { return cell + (cell < 3 ? 1 : cell < 18 ? 2 : 3); }
     // Upstream stage describes recipe balance, not an upgrade or a station ownership gate.
     // Keep an audited ceiling for this incomplete port; its existing kiln can run the ported stage-two recipes.
