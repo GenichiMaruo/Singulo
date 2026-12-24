@@ -31,8 +31,11 @@ public final class SideConfig {
         if (stack.isEmpty()) return;
         int offered = Math.min(stack.getCount(), stack.getMaxStackSize());
         var offer = stack.copyWithCount(offered);
-        var rest = items instanceof ItemOutlet.Inventory inventory ? inventory.deliver(slot, offer, dest)
-                : net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(dest, offer, false);
+        if (items instanceof ItemOutlet.Inventory inventory) {
+            inventory.deliver(slot, offer, dest);
+            return;
+        }
+        var rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(dest, offer, false);
         int moved = offered - rest.getCount();
         if (moved > 0) {
             items.setStackInSlot(slot, stack.copyWithCount(stack.getCount() - moved));

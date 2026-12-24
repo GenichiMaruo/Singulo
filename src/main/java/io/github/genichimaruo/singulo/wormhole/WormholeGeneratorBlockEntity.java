@@ -43,7 +43,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     public static final int GENERATE_TICKS = 200;
     static final int CHECK_INTERVAL = 40;
 
-    private final ItemOutlet.Inventory output = new ItemOutlet.Inventory(2) {
+    private final ItemOutlet.Inventory output = new ItemOutlet.Inventory(this, 2) {
         @Override
         protected void onContentsChanged(int s) {
             setChanged();
@@ -57,8 +57,8 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
         }
 
         @Override
-        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
-            return output.deliver(slot, offer, dest);
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            output.deliver(slot, offer, dest);
         }
 
         @Override

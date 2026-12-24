@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.work.DeliveryPortBlockEntity;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
+import io.github.genichimaruo.singulo.forge.JetForgeBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.SideConfig;
@@ -144,9 +145,7 @@ public final class ItemExportGameTests {
             else DeliveryPortBlockEntity.serverTick(level, pos, block.getBlockState(), (DeliveryPortBlockEntity) block);
             int received = sink.getStackInSlot(0).getCount();
             int left = source.extractItem(0, 64, false).getCount();
-            int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                    new net.minecraft.world.phys.AABB(pos).inflate(1)).stream()
-                    .filter(e -> e.getItem().is(Items.IRON_INGOT)).mapToInt(e -> e.getItem().getCount()).sum();
+            int dropped = dropped(h);
             h.assertTrue(received == 4 && sink.pulled == 0 && left == (remove ? 0 : 6) && dropped == (remove ? 6 : 0),
                     "搬出中の納品箱で過不足 受入=" + received + " 引出=" + sink.pulled + " 残=" + left + " 撤去=" + dropped);
             if (remove) {
@@ -174,5 +173,87 @@ public final class ItemExportGameTests {
     @GameTest(template = "empty")
     public static void breakingAnExportingDeliveryPortDropsOnlyTheRemainder(GameTestHelper h) {
         workshop(h, false, true);
+    }
+
+    private static int dropped(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(AT)).inflate(1)).stream()
+                .filter(e -> e.getItem().is(Items.IRON_INGOT)).mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static void breakSource(GameTestHelper h, ItemStackHandler items, int slot, IItemHandler automation) {
+        var sink = new Sink(automation, slot);
+        items.setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 10));
+        sink.action = () -> h.setBlock(AT, Blocks.AIR);
+        SideConfig.pushOut(items, slot, sink);
+        int left = automation.extractItem(slot, 64, false).getCount();
+        h.assertTrue(sink.getStackInSlot(0).getCount() == 4 && dropped(h) == 6 && left == 0,
+                "搬出中に排出元を撤去 受入=" + sink.getStackInSlot(0).getCount() + " 残=" + left + " 撤去=" + dropped(h));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void machineBrokenDuringExportDropsOnlyTheRemainder(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
+        MachineBlockEntity be = h.getBlockEntity(AT);
+        breakSource(h, be.items(), be.type().outputSlot(), be.automationItems());
+    }
+
+    @GameTest(template = "empty")
+    public static void dronePortBrokenDuringExportDropsOnlyTheRemainder(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.DRONE_PORT.get());
+        DronePortBlockEntity be = h.getBlockEntity(AT);
+        breakSource(h, be.items(), DronePortBlockEntity.SLOT_RECEIVE, be.automationItems());
+    }
+
+    @GameTest(template = "empty")
+    public static void forgeBrokenDuringPortExportDropsOnlyTheRemainder(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = AT.east();
+        var target = pos.east();
+        h.setBlock(AT, SinguloBlocks.JET_FORGE_CORE.get());
+        h.setBlock(pos, SinguloBlocks.MULTIBLOCK_PORT.get());
+        JetForgeBlockEntity be = h.getBlockEntity(AT);
+        MultiblockPortBlockEntity port = h.getBlockEntity(pos);
+        int slot = JetForgeBlockEntity.SLOT_OUT;
+        h.startSequence().thenWaitUntil(() -> h.assertTrue((level.getGameTime() + port.getBlockPos().asLong()) % 8 == 0,
+                "ポートの排出 tick を待つ")).thenExecute(() -> {
+            h.setBlock(target.below(), Blocks.STONE);
+            h.setBlock(target, Blocks.OAK_SIGN);
+            var sink = new Sink(be.automationItems(), slot);
+            sink.action = () -> h.setBlock(AT, Blocks.AIR);
+            level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
+            level.invalidateCapabilities(h.absolutePos(target));
+            port.link(be.getBlockPos());
+            be.items().setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 10));
+            MultiblockPortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port);
+            int left = be.items().getStackInSlot(slot).getCount();
+            h.assertTrue(sink.getStackInSlot(0).getCount() == 4 && dropped(h) == 6 && left == 0,
+                    "鍛造炉から搬出中に撤去 受入=" + sink.getStackInSlot(0).getCount() + " 残=" + left + " 撤去=" + dropped(h));
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void packedMachineKeepsItsUnsentStockOnRemoval(GameTestHelper h) {
+        var kiln = SinguloBlocks.MACHINES.get(MachineType.KILN).get();
+        h.setBlock(AT, kiln);
+        MachineBlockEntity machine = h.getBlockEntity(AT);
+        int slot = machine.type().outputSlot();
+        machine.items().setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 65));
+        var level = h.getLevel();
+        var pos = machine.getBlockPos();
+        var sink = new Sink(machine.automationItems(), slot);
+        sink.action = () -> level.destroyBlock(pos, true);
+        SideConfig.pushOut(machine.items(), slot, sink);
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1));
+        var key = net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA;
+        h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().has(key), "搬出中の大容量機械が一つにまとまらない");
+        h.setBlock(AT, kiln);
+        MachineBlockEntity restored = h.getBlockEntity(AT);
+        restored.loadWithComponents(drops.getFirst().getItem().get(key).copyTag(), level.registryAccess());
+        h.assertTrue(sink.getStackInSlot(0).getCount() == 4 && restored.items().getStackInSlot(slot).getCount() == 61,
+                "搬出済みの品が機械に残った、または残りを失った");
+        h.succeed();
     }
 }

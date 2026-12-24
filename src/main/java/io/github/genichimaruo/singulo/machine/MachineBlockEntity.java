@@ -119,7 +119,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     protected MachineBlockEntity(BlockEntityType<?> beType, BlockPos pos, BlockState state) {
         super(beType, pos, state);
         this.type = ((MachineBlock) state.getBlock()).type();
-        this.items = new ItemOutlet.Inventory(type.itemSlots()) {
+        this.items = new ItemOutlet.Inventory(this, type.itemSlots()) {
             @Override
             protected void onContentsChanged(int slot) {
                 pendingReturns.clear(slot);
@@ -1597,8 +1597,13 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        // One movable machine instead of potentially millions of loose item entities.
-        if (packStockOnBreak()) {
+        // 排出前に本体ごと回収すると決まっていれば、排出後に通常の上限に収まっても本体は一つだけ返す。
+        boolean pack = packStockOnBreak();
+        if (!items.deferRemoval(() -> dropContents(level, pos, pack))) dropContents(level, pos, pack);
+    }
+
+    private void dropContents(Level level, BlockPos pos, boolean pack) {
+        if (pack) {
             if (!level.isClientSide) {
                 ItemStack packed = new ItemStack(getBlockState().getBlock());
                 net.minecraft.world.item.BlockItem.setBlockEntityData(packed, getType(), saveCustomOnly(level.registryAccess()));
@@ -1897,8 +1902,8 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     /** 面の設定で入れるだけ・出すだけに絞ったアイテムの入れ物。 */
     private final class SidedItems implements ItemOutlet {
         @Override
-        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
-            return out ? items.deliver(slot, offer, dest) : offer;
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            if (out) items.deliver(slot, offer, dest);
         }
 
         private final boolean in;

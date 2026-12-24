@@ -125,7 +125,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     // ------------------------------------------------------------------ 状態
 
-    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(this, SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             if (slot == SLOT_CORE) {
@@ -1369,8 +1369,8 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     /** 押し出す口（完成品の枠と、空の容器の枠）。 */
     private final IItemHandler output = new ItemOutlet() {
         @Override
-        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
-            return items.deliver(SLOT_OUT + slot, offer, dest);
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            items.deliver(SLOT_OUT + slot, offer, dest);
         }
 
         @Override
@@ -1512,6 +1512,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     @Override
     public void onBroken(Level level) {
+        if (items.deferRemoval(() -> onBroken(level))) return;
         if (parallelUpgrade && !level.isClientSide) {
             parallelUpgrade = false;
             Block.popResource(level, worldPosition, new ItemStack(item("collapsar_parallel_cassette")));

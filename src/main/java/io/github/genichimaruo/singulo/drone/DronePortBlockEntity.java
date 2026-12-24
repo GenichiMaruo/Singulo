@@ -103,7 +103,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
             return super.receiveEnergy(Math.min(amount, refundableRoom), simulate);
         }
     };
-    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(this, SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             problemStale = true;
@@ -1255,6 +1255,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
     /** 壊されたら: 中身を落とす。積み込み待ちは梱包済みの箱のまま落とし、ここへ向かう便は発送元へ戻す。 */
     @Override
     public void onBroken(Level level) {
+        if (items.deferRemoval(() -> onBroken(level))) return;
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
             items.setStackInSlot(i, ItemStack.EMPTY);

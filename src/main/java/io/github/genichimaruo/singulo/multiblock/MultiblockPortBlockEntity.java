@@ -126,8 +126,11 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
             if (offer.isEmpty()) {
                 continue;
             }
-            ItemStack rest = source instanceof ItemOutlet outlet ? outlet.deliver(slot, offer, dest)
-                    : ItemHandlerHelper.insertItem(dest, offer, false);
+            if (source instanceof ItemOutlet outlet) {
+                outlet.deliver(slot, offer, dest);
+                continue;
+            }
+            ItemStack rest = ItemHandlerHelper.insertItem(dest, offer, false);
             int moved = offer.getCount() - rest.getCount();
             if (moved > 0) {
                 source.extractItem(slot, moved, false);
