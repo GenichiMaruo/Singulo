@@ -323,7 +323,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
             int on = 0;
             BlockPos door = wiredPosition(doorOffset);
             for (BlockPos offset : stationOffsets) {
-                if (level.isLoaded(wiredPosition(offset)) && level.getBlockEntity(wiredPosition(offset)) instanceof RuinRelayBlockEntity peer && peer.active
+                BlockPos pos = wiredPosition(offset);
+                if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity peer && peer.active
                         && peer.doorOffset != null && peer.wiredPosition(peer.doorOffset).equals(door)) on++;
             }
             return new int[]{on, Math.max(1, stationOffsets.size())};
@@ -347,6 +348,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
             if (progress[0] < progress[1]) return 0;
             Direction across = getBlockState().getValue(RuinRelayBlock.FORWARD).getClockWise();
             BlockPos base = wiredPosition(doorOffset);
+            // 端だけ後から読み込まれる場合も含め、幅3マスがそろってからまとめて開く。
+            if (!level.isLoaded(base) || !level.isLoaded(base.relative(across)) || !level.isLoaded(base.relative(across.getOpposite()))) return 0;
             int opened = 0;
             for (int x = -1; x <= 1; x++) {
                 for (int y = 0; y < 4; y++) {
@@ -487,13 +490,17 @@ public class RuinRelayBlockEntity extends BlockEntity {
         }
         if (be.active) {
             // 最後の中継器を起動したとき、隔壁のチャンクが読み込まれていなかったときのために、ときどき開け直す
-            if (be.doorOffset == null && !be.bulkheadsOpen && level.getGameTime() % 100 == Math.floorMod(pos.asLong(), 100)) {
+            if (!be.bulkheadsOpen && level.getGameTime() % 100 == Math.floorMod(pos.asLong(), 100)) {
                 ServerLevel server = (ServerLevel) level;
-                int[] count = be.count(server);
-                if (count[0] >= count[1]) {
-                    be.openBulkheads(server);
-                    be.bulkheadsOpen = true;
-                    be.setChanged();
+                if (be.doorOffset != null) {
+                    be.openBulkheads(server); // 配線先と全中継器を確認できたときだけ開放済みにする
+                } else {
+                    int[] count = be.count(server);
+                    if (count[0] >= count[1]) {
+                        be.openBulkheads(server);
+                        be.bulkheadsOpen = true;
+                        be.setChanged();
+                    }
                 }
             }
             return;
