@@ -77,6 +77,7 @@ expected = {
     "singularitysealconsumescorrectkeyandpreservesstoreditems",
     "singularitysealusesoriginalitemdefaultsandlampplacement",
     "singularitysealcheckslootavailabilityacrossrestart",
+    "sunkendesksdecodeassleepingfactorymonitors", "factorydeskkeepshistoryandsignalsacrossrestart",
     "leviathanopeningrequiresauthoredgateandvault",
     "sunkenabandonmentkeepsbothvaultssealedandallowsretry",
     "paidpenrosefeedsandexportsacrossreload", "penrosespinandfuelpausewithbrokenring",

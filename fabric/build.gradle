@@ -111,6 +111,8 @@ sourceSets {
 // profile reads just the authored table and uses a different disposable world.
 def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
 tasks.named('processGametestResources') {
+    // Raw classpath fixture only. Never hand the incomplete antechamber to the structure manager.
+    from(portResourceRoot.file('data/singulo/structure/ruins/sunken_reactor_antechamber.nbt')) { into 'fixtures' }
     inputs.property('tierFourLoot', tierFourLoot)
     if (tierFourLoot) {
         def table = 'data/singulo/loot_table/sealed/tier_4.json'
