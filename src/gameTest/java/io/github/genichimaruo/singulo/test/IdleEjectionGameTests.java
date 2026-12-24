@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
@@ -73,6 +74,33 @@ public final class IdleEjectionGameTests {
                     tick.run();
                     h.assertTrue(counter.queries == 1 && counter.items.getStackInSlot(0).getCount() == 2,
                             "完成品があってもすぐに搬出されない");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void emptyDronePortSkipsEjectionQueries(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.DRONE_PORT.get());
+        DronePortBlockEntity port = h.getBlockEntity(AT);
+        var level = h.getLevel();
+        var target = AT.east();
+        h.setBlock(target.below(), Blocks.STONE);
+        h.setBlock(target, Blocks.OAK_SIGN);
+        var counter = new Counter(h.absolutePos(target));
+        level.setBlockEntity(counter);
+        level.invalidateCapabilities(counter.getBlockPos());
+        port.setEjectEnabled(DronePortBlockEntity.CHANNEL_ITEMS, true);
+        port.setEjectEnabled(DronePortBlockEntity.CHANNEL_CRATES, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "搬出 tick を待つ"))
+                .thenExecute(() -> {
+                    Runnable tick = () -> DronePortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port);
+                    counter.queries = 0;
+                    for (int i = 0; i < 20; i++) tick.run();
+                    h.assertTrue(counter.queries == 0, "空のポートが搬入先を調べた " + counter.queries);
+                    port.items().setStackInSlot(DronePortBlockEntity.SLOT_RECEIVE, new ItemStack(Items.IRON_INGOT, 3));
+                    tick.run();
+                    tick.run();
+                    h.assertTrue(counter.queries == 1 && counter.items.getStackInSlot(0).getCount() == 3,
+                            "荷物が届いた時だけ搬出先を調べるはず");
                 }).thenSucceed();
     }
 

@@ -928,37 +928,52 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
         };
     }
 
-    /** 自動排出: 「出力」を含み自動排出がオンの面の隣へ、受け取りの欄と、着荷箱の欄に残った空の箱を押し出す。 */
+    private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
+
+    private boolean hasUnpackedCargo() {
+        for (int i = 0; i < RECEIVE; i++) {
+            if (!items.getStackInSlot(SLOT_RECEIVE + i).isEmpty()) return true;
+        }
+        for (int i = 0; i < ARRIVED; i++) {
+            var crate = items.getStackInSlot(SLOT_ARRIVED + i);
+            if (!crate.isEmpty() && !DroneCrateItem.packed(crate)) return true;
+        }
+        return false;
+    }
+
+    /** 中身の残る箱は開梱を待つ。液体だけを送る tick にアイテムの搬入先は調べない。 */
     private void autoEject(ServerLevel level, boolean itemTick) {
+        boolean cargo = itemTick && sides.ejectEnabled() && hasUnpackedCargo();
+        boolean crates = itemTick && crateSides.ejectEnabled() && !items.getStackInSlot(SLOT_CRATES).isEmpty();
+        boolean fluid = sides.ejectEnabled() && hasFluidToEject();
         Direction facing = facing();
-        for (SideConfig.Face f : SideConfig.Face.values()) {
-            boolean cargo = sides.ejectEnabled() && sides.eject(f) && sides.canExtract(f);
-            boolean crates = itemTick && crateSides.ejectEnabled() && crateSides.eject(f) && crateSides.canExtract(f);
-            if (!cargo && !crates) {
-                continue;
-            }
+        for (SideConfig.Face f : EJECT_FACES) {
+            if ((!cargo && !crates && !fluid) || isRemoved()) return;
+            boolean output = (cargo || fluid) && sides.eject(f) && sides.canExtract(f);
+            boolean sendCrates = crates && crateSides.eject(f) && crateSides.canExtract(f);
+            if (!output && !sendCrates) continue;
             Direction dir = SideConfig.directionOf(facing, f);
             BlockPos target = worldPosition.relative(dir);
             if (!LoadedChunks.at(level, target)) continue;
-            if (cargo) {
+            if (output && fluid) {
                 ejectExtra(level, dir);
+                if (isRemoved()) return;
+                fluid = hasFluidToEject();
             }
-            if (!itemTick) continue;
+            if (!(output && cargo) && !sendCrates) continue;
             IItemHandler dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                     target, dir.getOpposite());
-            if (dest == null) {
-                continue;
+            if (dest == null) continue;
+            if (sendCrates) {
+                eject(dest, SLOT_CRATES);
+                crates = !items.getStackInSlot(SLOT_CRATES).isEmpty();
             }
-            if (crates) eject(dest, SLOT_CRATES);
-            if (!cargo) continue;
-            for (int i = 0; i < RECEIVE; i++) {
-                eject(dest, SLOT_RECEIVE + i);
-            }
+            if (!output || !cargo) continue;
+            for (int i = 0; i < RECEIVE; i++) eject(dest, SLOT_RECEIVE + i);
             for (int i = 0; i < ARRIVED; i++) {
-                if (!DroneCrateItem.packed(items.getStackInSlot(SLOT_ARRIVED + i))) {
-                    eject(dest, SLOT_ARRIVED + i);
-                }
+                if (!DroneCrateItem.packed(items.getStackInSlot(SLOT_ARRIVED + i))) eject(dest, SLOT_ARRIVED + i);
             }
+            cargo = hasUnpackedCargo();
         }
     }
 
