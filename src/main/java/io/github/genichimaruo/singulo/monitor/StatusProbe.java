@@ -4,10 +4,10 @@ import io.github.genichimaruo.singulo.api.machine.MachineReports;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.Level;
@@ -67,13 +67,13 @@ public final class StatusProbe {
     /** target の装置の報告。装置でない・読み込まれていない・確かめられないなら null。 */
     @Nullable
     public static MachineReport read(Level level, BlockPos target) {
-        if (!level.isLoaded(target)) return null;
+        if (!LoadedChunks.at(level, target)) return null;
         BlockPos at = target;
         BlockState state = level.getBlockState(at);
         Blueprints.Kind kind = Blueprints.kindOf(state.getBlock());
         if (kind == null && level.getBlockEntity(at) instanceof PortBlockEntity port && port.controllerPos() != null) {
             at = port.controllerPos();
-            if (!level.isLoaded(at)) return null;
+            if (!LoadedChunks.at(level, at)) return null;
             state = level.getBlockState(at);
             kind = Blueprints.kindOf(state.getBlock());
             if (kind == null) return null;
@@ -90,13 +90,6 @@ public final class StatusProbe {
 
     /** at のまわり r ブロックのチャンクがすべて読み込まれているか。 */
     static boolean areaLoaded(Level level, BlockPos at, int r) {
-        int minX = SectionPos.blockToSectionCoord(at.getX() - r), maxX = SectionPos.blockToSectionCoord(at.getX() + r);
-        int minZ = SectionPos.blockToSectionCoord(at.getZ() - r), maxZ = SectionPos.blockToSectionCoord(at.getZ() + r);
-        for (int cx = minX; cx <= maxX; cx++) {
-            for (int cz = minZ; cz <= maxZ; cz++) {
-                if (!level.hasChunk(cx, cz)) return false;
-            }
-        }
-        return true;
+        return LoadedChunks.around(level, at, r);
     }
 }

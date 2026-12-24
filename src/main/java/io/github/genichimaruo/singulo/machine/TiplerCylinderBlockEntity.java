@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -194,10 +195,9 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
             ChunkPos max = new ChunkPos(c.offset(r, 0, r));
             for (int cx = min.x; cx <= max.x; cx++) {
                 for (int cz = min.z; cz <= max.z; cz++) {
-                    if (!level.hasChunk(cx, cz)) {
-                        continue;
-                    }
-                    for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    var chunk = LoadedChunks.get(level, cx, cz);
+                    if (chunk == null) continue;
+                    for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if ((be instanceof AbstractFurnaceBlockEntity || be instanceof BrewingStandBlockEntity)
                                 && TimeFields.state(level, be.getBlockPos()) == 1) {
                             targets.add(be);

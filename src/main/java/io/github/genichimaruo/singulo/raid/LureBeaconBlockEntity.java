@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.data.SavedUuids;
@@ -642,8 +643,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         int r = zoneRadius;
         for (int cx = (worldPosition.getX() - r) >> 4; cx <= (worldPosition.getX() + r) >> 4; cx++) {
             for (int cz = (worldPosition.getZ() - r) >> 4; cz <= (worldPosition.getZ() + r) >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                for (BlockPos p : level.getChunk(cx, cz).getBlockEntitiesPos()) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                for (BlockPos p : chunk.getBlockEntitiesPos()) {
                     if (!p.equals(worldPosition) && inZone(p)) n++;
                 }
             }

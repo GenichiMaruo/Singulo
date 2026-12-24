@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -284,8 +286,7 @@ public final class Structures {
     public record Reactor(BlockPos center, List<BlockPos> ports, List<BlockPos> alarms) {}
 
     public static boolean reactorAreaLoaded(Level level, BlockPos controller) {
-        int x = controller.getX(), z = controller.getZ();
-        return level.hasChunksAt(x - REACTOR_RADIUS, z - REACTOR_RADIUS, x + REACTOR_RADIUS, z + REACTOR_RADIUS);
+        return LoadedChunks.around(level, controller, REACTOR_RADIUS);
     }
 
     /**

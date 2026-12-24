@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -414,10 +415,9 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
         int c = (range >> 4) + 1;
         for (int cx = (from.getX() >> 4) - c; cx <= (from.getX() >> 4) + c; cx++) {
             for (int cz = (from.getZ() >> 4) - c; cz <= (from.getZ() >> 4) + c; cz++) {
-                if (!level.hasChunk(cx, cz)) {
-                    continue;
-                }
-                for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                for (var be : chunk.getBlockEntities().values()) {
                     if (be instanceof AndroidStationBlockEntity s && s.getBlockPos().distSqr(from) <= (double) range * range && s.mayOperate(player)) {
                         out.add(s);
                     }

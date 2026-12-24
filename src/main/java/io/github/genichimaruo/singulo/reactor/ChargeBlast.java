@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.construction.LostSupport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -202,8 +203,8 @@ public final class ChargeBlast {
         int top = Math.min(SectionPos.blockToSectionCoord(hi.getY()), level.getMaxSection() - 1);
         for (int cx = lo.getX() >> 4; cx <= hi.getX() >> 4; cx++) {
             for (int cz = lo.getZ() >> 4; cz <= hi.getZ() >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                LevelChunk chunk = level.getChunk(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
                 for (int sy = bottom; sy <= top; sy++) {
                     LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
                     if (!section.hasOnlyAir()) scan(level, section, new BlockPos(cx << 4, sy << 4, cz << 4), lo, hi, c, radius, shells);
