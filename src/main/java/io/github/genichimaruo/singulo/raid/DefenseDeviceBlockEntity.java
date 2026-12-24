@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Comparator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -449,9 +450,12 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
             return false;
         }
         BlockPos feet = m.blockPosition();
+        var chunk = LoadedChunks.get(level, feet.getX() >> 4, feet.getZ() >> 4);
+        if (chunk == null) return false;
+        var below = feet.mutable();
         for (int dy = 1; dy <= AA_CLEARANCE; dy++) {
-            BlockPos below = feet.below(dy);
-            if (!level.isLoaded(below) || !level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+            below.setY(feet.getY() - dy);
+            if (level.isOutsideBuildHeight(below) || !chunk.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
         }
         return true;
     }

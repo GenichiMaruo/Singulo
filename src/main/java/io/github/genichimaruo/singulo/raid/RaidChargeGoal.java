@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -59,7 +60,7 @@ public final class RaidChargeGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return wall != null && android.active() && android.raider() && ticks < 32
-                && android.level().isLoaded(wall) && android.level().getBlockState(wall) == original;
+                && LoadedChunks.state(android.level(), wall) == original;
     }
 
     @Override
@@ -70,7 +71,7 @@ public final class RaidChargeGoal extends Goal {
         // 壁を壊した（wall = null）あと、canContinueToUse が見直されるまでの間（2 tick に1回）にも tick は来る
         if (wall == null || original == null || !(android.level() instanceof ServerLevel level)) return;
         var beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null || !level.isLoaded(wall)) { wall = null; return; }
+        if (beacon == null || !LoadedChunks.at(level, wall)) { wall = null; return; }
         android.getLookControl().setLookAt(Vec3.atCenterOf(wall));
         if (++ticks <= 12) {
             if (ticks % 4 == 0) level.sendParticles(ParticleTypes.CRIT, android.getX(), android.getEyeY(),

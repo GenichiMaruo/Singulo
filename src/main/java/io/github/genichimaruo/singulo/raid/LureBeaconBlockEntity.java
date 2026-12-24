@@ -377,7 +377,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     /** 元のブロックが戻った印を消す。 */
     private void pruneMarks(ServerLevel level) {
-        if (marks.removeIf(m -> level.isLoaded(m.pos) && level.getBlockState(m.pos).is(m.state.getBlock()))) {
+        if (marks.removeIf(m -> {
+            var current = LoadedChunks.state(level, m.pos);
+            return current != null && current.is(m.state.getBlock());
+        })) {
             marksDirty = true;
             setChanged();
         }
@@ -392,8 +395,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * ブロック以内、{@link #HOLOGRAM_LIMIT} 個まで。起動した人として置く（土地保護などで起動した人が置けない所には置かない）。
      */
     public boolean placeHologram(ServerLevel level, Raider r, BlockPos pos) {
-        if (state == IDLE || r.raidSession() != session || holograms.size() >= HOLOGRAM_LIMIT || !level.isLoaded(pos)
-                || !level.getBlockState(pos).isAir() || level.isOutsideBuildHeight(pos)) {
+        long expected = session;
+        if (!commands(r, expected) || holograms.size() >= HOLOGRAM_LIMIT) return false;
+        var original = LoadedChunks.state(level, pos);
+        if (original == null || !original.isAir()) {
             return false;
         }
         double dx = pos.getX() + 0.5 - (worldPosition.getX() + 0.5), dz = pos.getZ() + 0.5 - (worldPosition.getZ() + 0.5);
@@ -405,11 +410,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             return false;
         }
         var player = actor(level);
-        if (!level.mayInteract(player, pos)) return false;
+        if (!level.mayInteract(player, pos) || !commands(r, expected) || LoadedChunks.state(level, pos) != original) return false;
         var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         if (!level.setBlock(pos, holo, Block.UPDATE_ALL)) return false;
-        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
-                snapshot, level.getBlockState(pos.below()), player)).isCanceled()) {
+        // 設置の通知で別のブロックが置かれたり、防衛戦が終わったりする。自分の足場だけを取り消す。
+        if (LoadedChunks.state(level, pos) != holo) return false;
+        boolean denied = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                snapshot, level.getBlockState(pos.below()), player)).isCanceled();
+        if (LoadedChunks.state(level, pos) != holo) return false;
+        if (denied || !commands(r, expected) || holograms.size() >= HOLOGRAM_LIMIT) {
             snapshot.restore(Block.UPDATE_ALL);
             return false;
         }
@@ -427,7 +436,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         var placed = List.copyOf(holograms);
         holograms.clear();
         for (BlockPos p : placed) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.RAID_HOLOGRAM.get())) {
+            var current = LoadedChunks.state(level, p);
+            if (current != null && current.is(SinguloBlocks.RAID_HOLOGRAM.get())) {
                 RaidHologramBlock.vanish(level, p);
             }
         }
@@ -537,7 +547,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         List<LureBeaconBlockEntity> out = new ArrayList<>();
         for (LureBeaconBlockEntity be : set) {
             double dx = be.worldPosition.getX() - pos.getX(), dz = be.worldPosition.getZ() - pos.getZ();
-            if (!be.isRemoved() && dx * dx + dz * dz <= radius * radius && level.getBlockEntity(be.worldPosition) == be) out.add(be);
+            if (!be.isRemoved() && dx * dx + dz * dz <= radius * radius && LoadedChunks.blockEntity(level, be.worldPosition) == be) out.add(be);
         }
         out.sort(java.util.Comparator.comparingDouble(be -> be.worldPosition.distSqr(pos)));
         return out;
@@ -880,10 +890,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private void tickDrops(ServerLevel level, long now) {
         List<PendingDrop> due = null;
         for (PendingDrop d : pending) {
-            if (!level.hasChunkAt(BlockPos.containing(d.at))) {
-                continue;                               // 読み込まれていない所: 読み込まれるまで待つ
-            }
             if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
+                if (!LoadedChunks.at(level, BlockPos.containing(d.at))) continue;
                 if (due == null) due = new ArrayList<>();
                 due.add(d);
             }
@@ -910,6 +918,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     private boolean inSession(long expected) {
         return active() && !isRemoved() && session == expected;
+    }
+
+    /** 破壊・設置イベントをまたいでも、同じビーコンの同じ防衛戦に所属しているか。 */
+    boolean commands(Raider r, long expected) {
+        var home = r.raidBeacon();
+        return inSession(expected) && !removing && r.raidSession() == expected && r.raidSelf().isAlive()
+                && home != null && home.pos().equals(worldPosition) && level != null && home.dimension().equals(level.dimension());
     }
 
     private static boolean drone(int role) {
@@ -1348,7 +1363,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         GlobalPos at = a.raidBeacon();
         if (at == null) return false;
         if (!level.dimension().equals(at.dimension())) return false;
-        if (!level.isLoaded(at.pos())) return true;
+        if (!LoadedChunks.at(level, at.pos())) return true;
         if (!(level.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be) || !be.active() || be.session != a.raidSession()) return false;
         // Rejoin the count if the raider's chunk was unloaded during the last census.
         if (a.raidSelf().isAlive() && be.raiders.add(a.raidSelf().getUUID())) be.setChanged();
@@ -1368,8 +1383,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         GlobalPos at = r.raidBeacon();
         if (at == null || session && !level.dimension().equals(at.dimension())) return null;
         ServerLevel beaconLevel = level.getServer().getLevel(at.dimension());
-        if (beaconLevel == null || !beaconLevel.isLoaded(at.pos())) return null;
-        if (beaconLevel.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be && (!session || be.state != IDLE && be.session == r.raidSession())) {
+        if (beaconLevel == null) return null;
+        if (LoadedChunks.blockEntity(beaconLevel, at.pos()) instanceof LureBeaconBlockEntity be && (!session || be.state != IDLE && be.session == r.raidSession())) {
             return be;
         }
         return null;
