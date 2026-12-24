@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,6 +30,55 @@ public final class RaidRecoveryGameTests {
     private static int drops(GameTestHelper h, Item item) {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).stream()
                 .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static void returnToOriginal(GameTestHelper h, boolean replace) {
+        var level = h.getLevel();
+        var original = place(h);
+        var raider = SinguloEntities.BLADE_ANDROID.get().create(level);
+        raider.setPos(h.absolutePos(AT.north()).getCenter());
+        original.adoptForTest(level, raider);
+        var site = AT.east(2);
+        h.setBlock(site, Blocks.DIAMOND_BLOCK);
+        h.assertTrue(RaidBreach.breakAndCarry(level, raider, original, h.absolutePos(site)) && raider.raidLoot().size() == 1,
+                "部隊が建材を持ち去らない");
+        // 未読込になった個体は撤収時に見つからず、ビーコンの再起動後に戻ることがある。
+        var saved = raider.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var returning = SinguloEntities.BLADE_ANDROID.get().create(level);
+        returning.load(saved);
+        original.finish(level, true);
+        var home = original;
+        if (replace) {
+            h.setBlock(AT, Blocks.AIR);
+            home = place(h);
+        }
+        var registry = level.registryAccess();
+        home.loadWithComponents(home.saveWithoutMetadata(registry), registry);
+        home.start(level, 1);
+        try {
+            LureBeaconBlockEntity.forget(level, returning, false);
+            var reward = home.rewards().getStackInSlot(0);
+            h.assertTrue(returning.raidLoot().isEmpty(), "個体に建材が残った");
+            if (replace) {
+                h.assertTrue(reward.isEmpty() && drops(h, Items.DIAMOND_BLOCK) == 1, "別のビーコンに前の防衛戦の建材を渡した");
+            } else {
+                h.assertTrue(reward.is(Items.DIAMOND_BLOCK) && reward.getCount() == 1 && drops(h, Items.DIAMOND_BLOCK) == 0,
+                        "同じビーコンで新しい防衛戦を始めると元の建材が戻らない");
+            }
+        } finally {
+            home.finish(level, true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void replacedBeaconCannotClaimStolenBlocks(GameTestHelper h) {
+        returnToOriginal(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void restartedBeaconCanStillTakeBackStolenBlocks(GameTestHelper h) {
+        returnToOriginal(h, false);
     }
 
     @GameTest(template = "empty")

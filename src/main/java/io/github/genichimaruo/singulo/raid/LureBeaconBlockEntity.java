@@ -138,6 +138,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private int clientCoreStage;
     private int wave;
     private long session;
+    /** 防衛戦が変わっても残る返却先。初めて建材を持ち出すときに割り当てる。 */
+    @Nullable private UUID recoveryId;
+    private static final String LOOT_SOURCE = "singulo:raid_loot_source";
     private int integrity = MAX_INTEGRITY;
     /** 次の波が来る時刻。 */
     private long nextWaveAt;
@@ -1358,6 +1361,25 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     // ------------------------------------------------------------------ 部隊の個体から
 
+    void rememberSource(Raider raider) {
+        if (recoveryId == null) {
+            recoveryId = UUID.randomUUID();
+            setChanged();
+        }
+        raider.raidSelf().getPersistentData().putUUID(LOOT_SOURCE, recoveryId);
+    }
+
+    @Nullable
+    static UUID lootSource(Raider raider) {
+        var data = raider.raidSelf().getPersistentData();
+        return data.hasUUID(LOOT_SOURCE) ? data.getUUID(LOOT_SOURCE) : null;
+    }
+
+    /** 記録のない旧データでは防衛戦の番号で照合する。 */
+    boolean acceptsReturn(@Nullable UUID source, long raid) {
+        return source != null ? source.equals(recoveryId) : session == raid;
+    }
+
     /** 部隊の個体が、まだ今の防衛戦にいるか（ビーコンが読み込まれていなければ、確かめられないので true）。 */
     public static boolean stillRaiding(ServerLevel level, Raider a) {
         GlobalPos at = a.raidBeacon();
@@ -1399,6 +1421,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (loot.isEmpty()) return;
         var self = r.raidSelf();
         LureBeaconBlockEntity be = beaconOf(level, r, false);
+        if (be != null && !be.acceptsReturn(lootSource(r), r.raidSession())) be = null;
         boolean claim = killer != null && !killer.hasInfiniteMaterials() && be != null
                 && be.session == r.raidSession() && be.mayClaim(level, killer);
         for (ItemStack s : List.copyOf(loot)) {
@@ -1582,6 +1605,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.put("raid_log", log.save(registries));
         tag.putInt("wave", wave);
         tag.putLong("session", session);
+        if (recoveryId != null) tag.putUUID("recovery_id", recoveryId);
         tag.putInt("integrity", integrity);
         tag.putLong("next_wave_at", nextWaveAt);
         ListTag dirs = new ListTag();
@@ -1698,6 +1722,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         stellar = tag.getBoolean("stellar");
         wave = Math.max(0, tag.getInt("wave"));
         session = tag.getLong("session");
+        recoveryId = tag.hasUUID("recovery_id") ? tag.getUUID("recovery_id") : null;
         integrity = tag.contains("integrity") ? Mth.clamp(tag.getInt("integrity"), 0, MAX_INTEGRITY) : MAX_INTEGRITY;
         nextWaveAt = tag.getLong("next_wave_at");
         directions = new ArrayList<>();
