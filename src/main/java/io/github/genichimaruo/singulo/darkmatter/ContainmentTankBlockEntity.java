@@ -40,7 +40,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
             setChanged();
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(100_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 100_000, 20_000, 0);
     private boolean contained = true;
     private boolean autoEject;
 

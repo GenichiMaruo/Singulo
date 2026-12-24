@@ -100,7 +100,7 @@ public class ConstructionStationBlockEntity extends BlockEntity implements MenuP
     public record Instruction(Action action, BlockPos stand, BlockPos target) {}
     private enum ReturnRoute { PENDING, RAISING, ROOF, DIRECT }
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, 32_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, 32_000, 0);
     private final ConstructionClearance clearance = new ConstructionClearance();
     private final ClearanceDeck clearanceDeck = new ClearanceDeck();
     private boolean demolishing, previewClearance, previewExcavation, previewApproach;

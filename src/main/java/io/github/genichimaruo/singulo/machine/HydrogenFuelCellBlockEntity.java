@@ -39,7 +39,7 @@ public class HydrogenFuelCellBlockEntity extends BlockEntity implements Abstract
     public static final int OXYGEN_TANK = 8_000;
     static final int PUSH_PER_TICK = 2_000;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(50_000, 0, PUSH_PER_TICK, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 50_000, 0, PUSH_PER_TICK);
     private final FluidTank hydrogen = tank(HYDROGEN_TANK, "hydrogen");
     private final FluidTank oxygen = tank(OXYGEN_TANK, "oxygen");
     /** 外からの出し入れ: 水素と酸素を、それぞれのタンクへ入れる（取り出しはしない）。 */

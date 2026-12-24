@@ -113,7 +113,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     public record Target(BlockPos stand, BlockPos block) {}
 
     // 最大の鉱石抽出費（速度強化4個で2倍）と無線給電用の余裕。設定変更後も同じ受電口を使う。
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, RECEIVE, 0, this::setChanged) {
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, RECEIVE, 0) {
         @Override public int getMaxEnergyStored() {
             return Math.max(CAPACITY, mineFe() * StationModules.ORE_FE * 2 + RECEIVE);
         }

@@ -59,7 +59,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
         @Override
         public boolean canExtract() {
-            return true;
+            return !isRemoved();
         }
 
         @Override
@@ -105,6 +105,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
     /** この tick にまだ外へ出せる量（パネルのために残す分と、1 tick の上限の小さいほう）。 */
     public long outputLeft() {
+        if (isRemoved()) return 0;
         long now = level == null ? 0 : level.getGameTime();
         if (now != outputTick) {
             outputTick = now;

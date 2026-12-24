@@ -91,7 +91,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
     public static final int[] AUTO_THRESHOLDS = {0, 1, 64, 256, AUTO_FULL};
     static final int AUTO_SETTLE = 40;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged) {
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0) {
         @Override public int getMaxEnergyStored() {
             return Math.max(CAPACITY, Math.max(DroneCrateItem.capacity(1),
                     Math.max(DroneCrateItem.capacity(2), DroneCrateItem.capacity(3))));

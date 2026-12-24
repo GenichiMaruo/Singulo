@@ -31,7 +31,7 @@ public final class ConstructionScannerBlockEntity extends BlockEntity implements
     public static final int FE_PER_CELL = 10, CAPACITY = 500_000;
     private static final int MAX_LAYER_TICKS = 200, BASE_RECEIVE = 32_000;
     // ケーブルが受電口を保持していても、設定変更後は同じ受電口で新しい上限を使う。
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, BASE_RECEIVE, 0, this::setChanged) {
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, BASE_RECEIVE, 0) {
         private void updateLimits() {
             int rate = costPerCell();
             resizeCapacity(Math.max(CAPACITY, rate * RecordedStructure.MAX_CELLS));

@@ -125,7 +125,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Kind kind) {
         super(type, pos, state);
         this.kind = kind;
-        this.energy = new SinguloEnergyStorage(kind.capacity, MAX_RECEIVE, 0, this::setChanged);
+        this.energy = new SinguloEnergyStorage(this, kind.capacity, MAX_RECEIVE, 0);
     }
 
     public static DefenseDeviceBlockEntity turret(BlockPos pos, BlockState state) {

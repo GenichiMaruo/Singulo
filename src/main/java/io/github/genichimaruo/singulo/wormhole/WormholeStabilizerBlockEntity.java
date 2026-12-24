@@ -96,7 +96,7 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
             return items.isItemValid(slot, stack);
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(500_000, 50_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 500_000, 50_000, 0);
     private final int[] progress = new int[2];
     private final ItemStackHandler reserved = new ItemStackHandler(4);
 

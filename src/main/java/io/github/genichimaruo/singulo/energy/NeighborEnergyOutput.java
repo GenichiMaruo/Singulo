@@ -38,7 +38,8 @@ public final class NeighborEnergyOutput {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
             } else if (target != null && target.canReceive()) {
-                send(target, offer);
+                // 窓口の取得や canReceive 中に送り手が撤去されることがある。
+                send(target, Math.min(offer, available.getAsLong()));
             }
         }
     }
@@ -53,6 +54,7 @@ public final class NeighborEnergyOutput {
     }
 
     private void send(IEnergyStorage target, long offer) {
+        if (offer <= 0) return;
         long sent = Math.min(offer, LongEnergyStorage.receive(target, offer, false));
         if (sent > 0) spend.accept(sent);
     }

@@ -1209,6 +1209,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private long remainingOutput() {
+        if (isRemoved()) return 0;
         resetOutputIfNewTick();
         return Math.max(0, Math.min(buffer, maxOutput() - lastOutput));
     }
@@ -1396,12 +1397,12 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
         @Override
         public boolean canExtract() {
-            return state == State.RUNNING && !pushingEnergy;
+            return !isRemoved() && state == State.RUNNING && !pushingEnergy;
         }
 
         @Override
         public boolean canReceive() {
-            return state == State.IGNITING;
+            return !isRemoved() && state == State.IGNITING;
         }
     }
 

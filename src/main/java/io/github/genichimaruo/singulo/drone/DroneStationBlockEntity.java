@@ -56,7 +56,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
     /** ボタン: 枠のドローンを解体して止める（BUTTON_DISMANTLE + 枠）、止めた枠をまた印刷する（BUTTON_RESUME + 枠）。 */
     public static final int BUTTON_DISMANTLE = 0, BUTTON_RESUME = 10;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0);
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {

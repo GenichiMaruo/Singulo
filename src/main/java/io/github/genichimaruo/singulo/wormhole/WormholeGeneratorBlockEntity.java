@@ -69,7 +69,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
-            if (!formed || !outputEmpty()) {
+            if (!canReceive()) {
                 return 0;
             }
             int take = Math.max(0, Math.min(amount, requiredPerTick() - received));
@@ -101,7 +101,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
 
         @Override
         public boolean canReceive() {
-            return formed && outputEmpty();
+            return !isRemoved() && formed && outputEmpty();
         }
     };
     /** 前の tick の処理のあとに受け取った電力。 */

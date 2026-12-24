@@ -50,7 +50,7 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
     /** 放電球の中心（ブロックの底からの高さ）。 */
     public static final double ORB_HEIGHT = 1.35;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(4_000_000, 200_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 4_000_000, 200_000, 0);
     /** ため始めた時刻（-1 はためていない）と、雷を撃った時刻。 */
     private long chargeStart = -1;
     private long boltAt = -1000;

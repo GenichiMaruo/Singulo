@@ -101,6 +101,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
     private final LongEnergyStorage energy = new LongEnergyStorage() {
         @Override
         public long receiveLong(long amount, boolean simulate) {
+            if (!canReceive()) return 0;
             long room = buffered() ? capacity() - stored : groupDemand - groupInbox();     // ためない受電器は、足りない分だけ
             long take = Math.max(0, Math.min(amount, room));
             if (!simulate && take > 0) {
@@ -137,7 +138,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
 
         @Override
         public boolean canReceive() {
-            return true;
+            return !isRemoved();
         }
     };
 

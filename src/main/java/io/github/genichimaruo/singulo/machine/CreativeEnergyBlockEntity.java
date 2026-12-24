@@ -21,19 +21,19 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
     private final AdjacentEnergy neighbors = new AdjacentEnergy();
     private final io.github.genichimaruo.singulo.energy.LongEnergyStorage infinite = new io.github.genichimaruo.singulo.energy.LongEnergyStorage() {
         @Override
-        public long receiveLong(long amount, boolean simulate) { return amount; }
+        public long receiveLong(long amount, boolean simulate) { return isRemoved() ? 0 : Math.max(0, amount); }
 
         @Override
-        public long extractLong(long amount, boolean simulate) { return amount; }
+        public long extractLong(long amount, boolean simulate) { return isRemoved() ? 0 : Math.max(0, amount); }
 
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
-            return amount;            // 何でも飲み込む（捨てる）
+            return (int) receiveLong(amount, simulate);     // 何でも飲み込む（捨てる）
         }
 
         @Override
         public int extractEnergy(int amount, boolean simulate) {
-            return amount;
+            return (int) extractLong(amount, simulate);
         }
 
         @Override
@@ -48,7 +48,7 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
 
         @Override
         public boolean canExtract() {
-            return true;
+            return !isRemoved();
         }
 
         @Override
@@ -69,7 +69,7 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
         if (be.isRemoved()) return;
         for (Direction dir : FACES) {
             IEnergyStorage target = be.neighbors.get(level, pos, dir);
-            if (target != null && target.canReceive()) {
+            if (target != null && target.canReceive() && !be.isRemoved()) {
                 io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target, Long.MAX_VALUE / 4, false);
             }
         }

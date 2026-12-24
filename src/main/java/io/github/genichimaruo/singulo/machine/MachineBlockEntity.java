@@ -198,7 +198,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             };
         }
         int capacity = type.energyCapacity();
-        this.energy = new SinguloEnergyStorage(capacity, type.energyReceiveLimit(), 0, this::setChanged);
+        this.energy = new SinguloEnergyStorage(this, capacity, type.energyReceiveLimit(), 0);
         this.automationItems = new AutomationItems();
         this.itemOutput = type.hasOutput() ? new SidedItems(false, true) : null;
         this.automationFluids = new AutomationFluids();

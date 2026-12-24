@@ -80,7 +80,7 @@ public class HaloCollectorBlockEntity extends BlockEntity implements AbstractMac
             return tank.drain(maxDrain, action);
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(200_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 200_000, 20_000, 0);
     private double carry;
     private int rate;
 

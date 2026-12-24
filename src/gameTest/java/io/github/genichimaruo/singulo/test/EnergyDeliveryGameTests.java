@@ -43,6 +43,7 @@ public final class EnergyDeliveryGameTests {
     private static final class Load extends EnergyStorage {
         private final IEnergyStorage source;
         int nested, queries;
+        Runnable action, onQuery;
 
         Load(IEnergyStorage source) {
             super(40);
@@ -51,6 +52,7 @@ public final class EnergyDeliveryGameTests {
 
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
+            if (!simulate && action != null) action.run();
             if (!simulate) nested += source.extractEnergy(amount, false);
             return super.receiveEnergy(amount, simulate);
         }
@@ -80,6 +82,7 @@ public final class EnergyDeliveryGameTests {
                 (chest, face) -> {
                     if (!(chest instanceof LoadChest test)) return null;
                     test.load.queries++;
+                    if (test.load.onQuery != null) test.load.onQuery.run();
                     return test.load;
                 });
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> {
@@ -105,6 +108,41 @@ public final class EnergyDeliveryGameTests {
         TestScope.of(h).defer(() -> batteries.remove(stack));
         slots.setStackInSlot(0, stack);
         return load;
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorChecksItsSourceAgainAfterLookingUpTheReceiver(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());
+        ThermoelectricGeneratorBlockEntity generator = h.getBlockEntity(AT);
+        var energy = generator.energy();
+        energy.setEnergy(100);
+        var load = neighbor(h, energy);
+        load.onQuery = () -> h.setBlock(AT, Blocks.STONE);
+        energy.pushToNeighbors(h.getLevel(), generator.getBlockPos(), energy.exportLimit());
+        h.assertTrue(generator.isRemoved() && load.getEnergyStored() == 0 && energy.getEnergyStored() == 100,
+                "受電先の確認中に撤去した発電機から電力を取り出した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorStopsAtTheFirstReceiverThatRemovesIt(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());
+        ThermoelectricGeneratorBlockEntity generator = h.getBlockEntity(AT);
+        var energy = generator.energy();
+        energy.setEnergy(100);
+        var last = neighbor(h, energy);
+        var first = new Load(energy);
+        var target = h.absolutePos(AT.above());
+        h.setBlock(AT.above(), Blocks.CHEST);
+        h.getLevel().setBlockEntity(new LoadChest(target, first));
+        h.getLevel().invalidateCapabilities(target);
+        first.action = () -> h.setBlock(AT, Blocks.STONE);
+        energy.pushToNeighbors(h.getLevel(), generator.getBlockPos(), energy.exportLimit());
+        h.assertTrue(generator.isRemoved() && first.getEnergyStored() == 40 && last.getEnergyStored() == 0
+                        && energy.getEnergyStored() == 60 && !energy.canExtract() && energy.extractEnergy(60, false) == 0,
+                "発電機を撤去した後も送電した 先=" + first.getEnergyStored() + " 次=" + last.getEnergyStored()
+                        + " 残=" + energy.getEnergyStored());
+        h.succeed();
     }
 
     @GameTest(template = "empty")

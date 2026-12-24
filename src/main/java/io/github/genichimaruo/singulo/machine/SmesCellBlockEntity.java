@@ -98,17 +98,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
                                   BlockState state, int capacity, int rate) {
         super(type, pos, state);
         this.rate = rate;
-        this.energy = new SinguloEnergyStorage(capacity, rate, rate, this::setChanged) {
-            @Override
-            public boolean canReceive() {
-                return !isRemoved() && super.canReceive();
-            }
-
-            @Override
-            public boolean canExtract() {
-                return !isRemoved() && super.canExtract();
-            }
-
+        this.energy = new SinguloEnergyStorage(this, capacity, rate, rate) {
             @Override
             public int receiveEnergy(int amount, boolean simulate) {
                 if (isRemoved()) return 0;

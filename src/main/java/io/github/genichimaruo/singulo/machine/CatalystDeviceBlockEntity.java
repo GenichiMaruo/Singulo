@@ -99,7 +99,7 @@ public abstract class CatalystDeviceBlockEntity extends BlockEntity implements M
     protected CatalystDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state,
                                         int capacity, int maxReceive, int maxExtract) {
         super(type, pos, state);
-        this.energy = new SinguloEnergyStorage(capacity, maxReceive, maxExtract, this::setChanged);
+        this.energy = new SinguloEnergyStorage(this, capacity, maxReceive, maxExtract);
     }
 
     public SinguloEnergyStorage energy() {

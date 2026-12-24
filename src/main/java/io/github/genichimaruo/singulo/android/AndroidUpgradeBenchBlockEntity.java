@@ -48,7 +48,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     /** ボタン: 項目を選ぶ（SELECT + 項目の番号）・始める・やめる。 */
     public static final int BUTTON_SELECT = 0, BUTTON_START = 10, BUTTON_STOP = 11;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0);
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {

@@ -50,7 +50,7 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
     static final int PUSH_PER_TICK = 20_000;
     static final int TANK = 32_000;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(200_000, 0, PUSH_PER_TICK, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 200_000, 0, PUSH_PER_TICK);
     private final FluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(TANK), f -> f.getFluid().isSame(SinguloFluids.get("liquid_nitrogen"))) {
         @Override
         protected void onContentsChanged() {

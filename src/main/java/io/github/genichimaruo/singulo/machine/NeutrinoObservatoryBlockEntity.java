@@ -35,7 +35,7 @@ public class NeutrinoObservatoryBlockEntity extends BlockEntity implements Abstr
     public static final int FE_PER_TICK = 1_000;
     public static final int MAX_MARKS = 1_500;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(400_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 400_000, 20_000, 0);
     private boolean display = true;
     /** 感度の段階（1〜3）。 */
     private int tier = 1;

@@ -105,7 +105,7 @@ public class AndroidStationBlockEntity extends BlockEntity implements AbstractMa
     private boolean settingsPending, restartPending;
     private long nextSettingsSync;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0);
     /** 転送アップグレードで預かった持ち物（アンドロイドごと。次にその枠で印刷するアンドロイドに持たせる）。 */
     private final net.minecraft.world.SimpleContainer[] kept = {new net.minecraft.world.SimpleContainer(RuinAndroid.INVENTORY_SIZE),
             new net.minecraft.world.SimpleContainer(RuinAndroid.INVENTORY_SIZE)};

@@ -1460,7 +1460,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         }
 
         private boolean accepting() {
-            return formed && bh != BH_NONE;
+            return !isRemoved() && formed && bh != BH_NONE;
         }
 
         @Override

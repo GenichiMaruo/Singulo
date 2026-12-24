@@ -43,7 +43,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
             D_MELTING = 6, D_FLUID = 7, D_RATE_WHOLE = 8, D_RATE = 9, D_REGULATED = 11, D_MELT_SECONDS = 12,
             D_KILN_RISK = 13, COUNT = 14;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(20_000, 0, PUSH_PER_TICK, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 20_000, 0, PUSH_PER_TICK);
     private int hot;
     private int cold;
     private int tolerance;
