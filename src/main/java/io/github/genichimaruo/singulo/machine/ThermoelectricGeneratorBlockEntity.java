@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -98,6 +99,8 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         }
     }
 
+    private static final Direction[] SIDES = Direction.values();
+
     private void scan(Level level, BlockPos pos) {
         int bestHot = 0;
         int bestCold = Integer.MAX_VALUE;
@@ -106,10 +109,10 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
         boolean water = false;
         int kilnHeat = 0;
         BlockPos bestColdPos = null;
-        for (Direction dir : Direction.values()) {
+        for (Direction dir : SIDES) {
             BlockPos p = pos.relative(dir);
-            if (!level.isLoaded(p)) continue;
-            BlockState s = level.getBlockState(p);
+            BlockState s = LoadedChunks.state(level, p);
+            if (s == null) continue;
             // 稼働前にも危険を知らせる。仮の温度は発電・蒸発の計算に使わない。
             if (s.is(SinguloBlocks.MACHINES.get(MachineType.KILN).get())) {
                 ThermalData.Hot lit = ThermalData.INSTANCE.hot(s.setValue(AbstractMachineBlock.LIT, true));
@@ -161,7 +164,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
     }
 
     private void melt(Level level) {
-        if (coldPos == null || meltPerTick <= 0 || !level.isLoaded(coldPos)) {
+        if (coldPos == null || meltPerTick <= 0 || !LoadedChunks.at(level, coldPos)) {
             return;
         }
         meltProgress += meltPerTick;

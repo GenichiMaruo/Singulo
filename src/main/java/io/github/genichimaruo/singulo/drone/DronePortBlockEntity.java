@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import io.github.genichimaruo.singulo.machine.SideConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -937,13 +938,14 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
                 continue;
             }
             Direction dir = SideConfig.directionOf(facing, f);
-            if (!level.isLoaded(worldPosition.relative(dir))) continue;
+            BlockPos target = worldPosition.relative(dir);
+            if (!LoadedChunks.at(level, target)) continue;
             if (cargo) {
                 ejectExtra(level, dir);
             }
             if (!itemTick) continue;
             IItemHandler dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                    worldPosition.relative(dir), dir.getOpposite());
+                    target, dir.getOpposite());
             if (dest == null) {
                 continue;
             }

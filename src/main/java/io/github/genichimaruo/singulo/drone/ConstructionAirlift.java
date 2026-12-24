@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,7 @@ public final class ConstructionAirlift {
         long now = level.getGameTime();
         // 空輸を無効にしても、既に確保した便は受け渡しまで進める。
         if (flight == null && (now < nextCall || !PackBalance.value(ServerConfig.CONSTRUCTION_AIRLIFT))) return false;
-        if (owner == null || source.equals(landing) || !level.isLoaded(source) || !level.isLoaded(landing)) {
+        if (owner == null || source.equals(landing) || !LoadedChunks.at(level, source) || !LoadedChunks.at(level, landing)) {
             cancel(level);
             return false;
         }

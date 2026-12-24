@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -506,8 +507,11 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             if (!sendItems && first == tanks.length) continue;
             var dir = SideConfig.directionOf(facing, face);
             BlockPos target = worldPosition.relative(dir);
-            if (!level.isLoaded(target)) continue;
-            if (!configured && level.getBlockEntity(target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+            var chunk = LoadedChunks.get(level, target);
+            if (chunk == null) continue;
+            if (!configured && chunk.getBlockState(target).hasBlockEntity()
+                    && chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE)
+                            instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && worldPosition.equals(port.controllerPos())) continue;
             if (sendItems) {
                 var dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
