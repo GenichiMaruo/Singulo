@@ -10,11 +10,17 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import java.util.function.Consumer;
 
 public final class CosmicMuonGameTests implements FabricGameTest {
-    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1420)
+    // Lighting updates can lag the roof change on a freshly generated test grid.
+    private static final int SKY_SETUP_BUDGET = 3_000;
+    private static final int BUNDLE_BUDGET = CosmicMuonCollector.MAX_TICKS + CosmicMuonCollector.CHECK_INTERVAL;
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = SKY_SETUP_BUDGET + BUNDLE_BUDGET + 5)
     public void originalMuonCollectorRespondsToAltitudeAndSkyAndRestoresOutput(GameTestHelper h) {
         var world = h.getLevel();
         var origin = h.absolutePos(new BlockPos(1, 0, 1));
@@ -22,9 +28,22 @@ public final class CosmicMuonGameTests implements FabricGameTest {
         var half = origin.offset(2,0,0).atY(150);
         var low = origin.offset(4,0,0).atY(100);
         var block = CosmicMuonCollector.BLOCK.defaultBlockState();
-        world.setBlockAndUpdate(p, block);
-        world.setBlockAndUpdate(p.above(2), Blocks.STONE.defaultBlockState());
-        h.startSequence().thenIdle(40).thenExecute(() -> {
+        var roof = p.above(2);
+        long[] exposedAt = {-1};
+        world.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+        h.runAtTickTime(SKY_SETUP_BUDGET, () -> {
+            if (exposedAt[0] < 0) h.fail("Muon sky setup timed out after " + h.getTick() + " ticks at " + p
+                    + ", roof=" + world.getBlockState(roof) + ", skyLight=" + world.getBrightness(LightLayer.SKY, p.above())
+                    + ", midAltitudeSky=" + world.canSeeSky(half.above())
+                    + ", entitiesLoaded=" + world.areEntitiesLoaded(ChunkPos.asLong(p))
+                    + ", ticking=" + world.isPositionEntityTicking(p));
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                world.areEntitiesLoaded(ChunkPos.asLong(p)) && world.isPositionEntityTicking(p)
+                        && !world.canSeeSky(p.above()) && world.canSeeSky(half.above()),
+                "Waiting for the covered collector site and exposed mid-altitude control"))
+          .thenExecute(() -> world.setBlockAndUpdate(p, block))
+          .thenIdle(40).thenExecute(() -> {
             double roofRate = CosmicMuonCollector.rateAt(world, p), halfRate = CosmicMuonCollector.rateAt(world, half);
             h.assertTrue(roofRate == 0 && halfRate == 0.5 && CosmicMuonCollector.rateAt(world, low) == 0,
                     "Original roof and altitude rate rules; covered=" + roofRate + ", mid-altitude=" + halfRate);
@@ -41,9 +60,17 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
             h.assertTrue(!world.getBlockState(p).getValue(CosmicMuonCollector.LIT)
                 && collector.saveWithoutMetadata(world.registryAccess()).getDouble("progress") == 0, "Covered collector must not tick");
-            world.setBlockAndUpdate(p.above(2), Blocks.AIR.defaultBlockState());
-        }).thenWaitUntil(() -> h.assertTrue(CosmicMuonCollector.rateAt(world, p) == 1.0,
-                "Removing the roof must restore full sky exposure before timing collection"))
+            world.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+        }).thenWaitUntil(() -> h.assertTrue(world.canSeeSky(p.above()), "Waiting for full sky light after roof removal"))
+          .thenExecute(() -> {
+            h.assertTrue(CosmicMuonCollector.rateAt(world, p) == 1.0, "Exposed collector must run at full rate");
+            exposedAt[0] = h.getTick();
+            com.mojang.logging.LogUtils.getLogger().info("Fabric muon fixture ready at tick {}", exposedAt[0]);
+            // Keep the production deadline relative to exposure, even when setup finishes early.
+            h.runAfterDelay(BUNDLE_BUDGET + 1, () -> h.fail("First bundle missing after "
+                    + (h.getTick() - exposedAt[0]) + " exposed ticks at " + p
+                    + ", skyLight=" + world.getBrightness(LightLayer.SKY, p.above())));
+        })
           .thenIdle(600).thenExecute(() -> {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
             var state = collector.saveWithoutMetadata(world.registryAccess());
@@ -55,9 +82,12 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             world.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
             world.setBlockAndUpdate(p, block);
             world.getBlockEntity(p).loadWithComponents(state, world.registryAccess());
+            h.assertTrue(world.getBlockEntity(p).saveWithoutMetadata(world.registryAccess()).getDouble("progress")
+                    == state.getDouble("progress"), "Collector must restore the exact saved progress");
         }).thenWaitUntil(() -> {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
-            h.assertTrue(collector.getItem(0).is(CosmicMuonCollector.BUNDLE), "First bundle should use restored progress");
+            h.assertTrue(collector.getItem(0).is(CosmicMuonCollector.BUNDLE) && collector.getItem(0).getCount() == 1,
+                    "First bundle should use restored progress");
         }).thenExecute(() -> {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
             var variant = ItemVariant.of(CosmicMuonCollector.BUNDLE);
