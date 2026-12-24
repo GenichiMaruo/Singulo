@@ -131,11 +131,20 @@ public final class RaidBreach {
             }
         }
         level.levelEvent(2001, pos, Block.getId(state));
-        beacon.mark(pos, state);
-        beacon.noteBreach(pos);
-        if (!carried.isEmpty()) beacon.rememberSource(r);
-        r.raidLoot().addAll(carried);
-        r.noteRaidProgress();
+        // 撤去に伴う隣接更新で担当者が消えたり、防衛戦が終わったりすることがある。
+        if (LoadedChunks.blockEntity(level, beacon.getBlockPos()) != beacon || beacon.isRemoved()) {
+            for (var stack : carried) Block.popResource(level, pos, stack);
+        } else {
+            beacon.mark(pos, state);
+            if (beacon.commands(r, expected)) {
+                beacon.noteBreach(pos);
+                if (!carried.isEmpty()) beacon.rememberSource(r);
+                r.raidLoot().addAll(carried);
+                r.noteRaidProgress();
+            } else {
+                for (var stack : carried) beacon.deposit(stack);
+            }
+        }
         return true;
     }
 

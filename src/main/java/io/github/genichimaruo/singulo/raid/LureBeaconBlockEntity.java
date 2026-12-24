@@ -1424,7 +1424,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (be != null && !be.acceptsReturn(lootSource(r), r.raidSession())) be = null;
         boolean claim = killer != null && !killer.hasInfiniteMaterials() && be != null
                 && be.session == r.raidSession() && be.mayClaim(level, killer);
-        for (ItemStack s : List.copyOf(loot)) {
+        // ドロップ通知でこの個体が消えると forget が再度呼ばれる。先に持ち物から外す。
+        var carried = List.copyOf(loot);
+        loot.clear();
+        for (ItemStack s : carried) {
             ItemStack rest = s.copy();
             if (claim) {
                 killer.getInventory().add(rest);
@@ -1434,7 +1437,6 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 else net.minecraft.world.level.block.Block.popResource(level, self.blockPosition(), rest);
             }
         }
-        loot.clear();
         if (claim) {
             killer.displayClientMessage(Component.translatable("gui.singulo.lure_beacon.recovered"), true);
         }

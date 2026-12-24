@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -30,6 +32,57 @@ public final class RaidRecoveryGameTests {
     private static int drops(GameTestHelper h, Item item) {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).stream()
                 .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    @GameTest(template = "empty")
+    public static void breachReturnsBlocksIfTheCarrierDisappearsDuringRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        var beacon = place(h);
+        var raider = SinguloEntities.BLADE_ANDROID.get().create(level);
+        raider.setPos(h.absolutePos(AT.north()).getCenter());
+        beacon.adoptForTest(level, raider);
+        var site = AT.east(2);
+        h.setBlock(site, Blocks.DIAMOND_BLOCK);
+        var pos = h.absolutePos(site);
+        Consumer<BlockEvent.NeighborNotifyEvent> listener = event -> {
+            if (event.getLevel() == level && event.getPos().equals(pos) && event.getState().isAir()) raider.discard();
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            h.assertTrue(RaidBreach.breakAndCarry(level, raider, beacon, pos) && raider.isRemoved() && h.getBlockState(site).isAir(),
+                    "建材の撤去と退場が重ならなかった");
+            var reward = beacon.rewards().getStackInSlot(0);
+            h.assertTrue(raider.raidLoot().isEmpty() && reward.is(Items.DIAMOND_BLOCK) && reward.getCount() == 1,
+                    "消えた個体が撤去した建材を持ち去った");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+            beacon.finish(level, true);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void missingBeaconReturnsCarriedLootOnlyOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        var raider = SinguloEntities.BLADE_ANDROID.get().create(level);
+        raider.setPos(h.absolutePos(AT.north()).getCenter());
+        raider.joinRaid(GlobalPos.of(level.dimension(), h.absolutePos(AT)), 7L, 1, false);
+        raider.raidLoot().add(new ItemStack(Items.DIAMOND, 7));
+        Consumer<EntityJoinLevelEvent> listener = event -> {
+            if (event.getLevel() == level && event.getEntity() instanceof ItemEntity drop
+                    && h.getBounds().contains(drop.position()) && drop.getItem().is(Items.DIAMOND) && !raider.isRemoved()) {
+                raider.discard();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            LureBeaconBlockEntity.recover(level, raider, null);
+            h.assertTrue(raider.isRemoved() && raider.raidLoot().isEmpty() && drops(h, Items.DIAMOND) == 7,
+                    "返却中に個体が消えると同じ建材を二度返した");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        h.succeed();
     }
 
     private static void returnToOriginal(GameTestHelper h, boolean replace) {
