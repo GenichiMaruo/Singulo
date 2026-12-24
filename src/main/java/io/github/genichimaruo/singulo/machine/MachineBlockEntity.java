@@ -73,6 +73,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     private final IItemHandler automationItems;
     private final IFluidHandler automationFluids;
     @Nullable private final IFluidHandler fluidOutput;
+    @Nullable private final IItemHandler itemOutput;
 
     private int progress;
     private int maxProgress;
@@ -197,6 +198,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         int capacity = type.energyCapacity();
         this.energy = new SinguloEnergyStorage(capacity, type.energyReceiveLimit(), 0, this::setChanged);
         this.automationItems = new AutomationItems();
+        this.itemOutput = type.hasOutput() ? new SidedItems(false, true) : null;
         this.automationFluids = new AutomationFluids();
         this.fluidOutput = type.fluidOutputs() > 0 ? new SidedFluids(0, -1) : null;
         this.tankSides = createTankSides(type);
@@ -404,7 +406,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     /** 搬入出ポートが押し出してよい出力（完成品・使用済み部品・出力タンク）。 */
     @Override
     public IItemHandler ejectItems() {
-        return type.hasOutput() ? new SidedItems(false, true) : null;
+        return itemOutput;
+    }
+
+    @Override
+    @Nullable public IItemHandler ejectItems(BlockPos port) {
+        return itemOutput != null && hasItemsToEject() ? itemOutput : null;
+    }
+
+    @Override
+    @Nullable public IFluidHandler ejectFluids(BlockPos port) {
+        return firstOutputTank(false, null) < tanks.length ? fluidOutput : null;
     }
 
     @Override
@@ -451,52 +463,71 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         return inTanks == 0 && outTanks == 0 ? null : new SidedFluids(inTanks, outTanks);
     }
 
-    /** 自動排出: 「出力」を含み自動排出がオンの面へ、出力スロットと出力タンクの中身を押し出す。 */
-    private void autoEject(Level level) {
-        BlockState s = getBlockState();
-        if (!s.hasProperty(AbstractMachineBlock.FACING)) {
-            return;
+    private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
+
+    private boolean hasItemsToEject() {
+        if (!pendingReturns.isEmpty()) return true;
+        int spent = type.spentCatalystSlot();
+        if (spent >= 0 && !items.getStackInSlot(spent).isEmpty()) return true;
+        for (int i = 0; i < type.outputSlots(); i++) {
+            if (!items.getStackInSlot(type.outputSlot() + i).isEmpty()) return true;
         }
+        return false;
+    }
+
+    private boolean canEjectTank(int i, boolean configured, @Nullable SideConfig.Face face) {
+        if (tanks[i].isEmpty()) return false;
+        if (!configured) return true;
+        SideConfig c = tankSides[i];
+        return c.ejectEnabled() && (face == null || c.eject(face) && c.canExtract(face));
+    }
+
+    private int firstOutputTank(boolean configured, @Nullable SideConfig.Face face) {
+        int i = type.fluidInputs();
+        while (i < tanks.length && !canEjectTank(i, configured, face)) i++;
+        return i;
+    }
+
+    /** 品物か液体を実際に排出できる面だけ、隣のブロックを調べる。 */
+    private void autoEject(Level level) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractMachineBlock.FACING)) return;
         boolean configured = usesSideConfig();
         if (!configured && (type.fluidOutputs() == 0 || structureSize() <= 0)) return;
-        boolean ejectItems = configured && level.getGameTime() % 10 == 0 && itemSides.ejectEnabled() && type.hasOutput();
-        boolean ejectFluid = false;
-        for (int i = type.fluidInputs(); i < tanks.length; i++) {
-            if (!tanks[i].isEmpty() && (!configured || tankSides[i].ejectEnabled())) {
-                ejectFluid = true;
-                break;
-            }
-        }
+        boolean ejectItems = configured && level.getGameTime() % 10 == 0 && itemSides.ejectEnabled()
+                && itemOutput != null && hasItemsToEject();
+        boolean ejectFluid = firstOutputTank(configured, null) < tanks.length;
         if (!ejectItems && !ejectFluid) return;
-        net.minecraft.core.Direction facing = s.getValue(AbstractMachineBlock.FACING);
-        for (SideConfig.Face f : SideConfig.Face.values()) {
-            net.minecraft.core.Direction dir = SideConfig.directionOf(facing, f);
+
+        var facing = state.getValue(AbstractMachineBlock.FACING);
+        for (SideConfig.Face face : EJECT_FACES) {
+            boolean sendItems = ejectItems && itemSides.eject(face) && itemSides.canExtract(face);
+            int first = ejectFluid ? firstOutputTank(configured, face) : tanks.length;
+            if (!sendItems && first == tanks.length) continue;
+            var dir = SideConfig.directionOf(facing, face);
             BlockPos target = worldPosition.relative(dir);
             if (!level.isLoaded(target)) continue;
             if (!configured && level.getBlockEntity(target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && worldPosition.equals(port.controllerPos())) continue;
-            if (ejectItems && itemSides.eject(f) && itemSides.canExtract(f)) {
-                IItemHandler dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+            if (sendItems) {
+                var dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                         target, dir.getOpposite());
                 if (dest != null) {
-                    // Finished products first, then exhausted tools still waiting in their input slots.
-                    for (int i = 0; i < type.outputSlots(); i++) {
-                        ejectItem(dest, type.outputSlot() + i);
-                    }
+                    for (int i = 0; i < type.outputSlots(); i++) ejectItem(dest, type.outputSlot() + i);
                     if (type.spentCatalystSlot() >= 0) ejectItem(dest, type.spentCatalystSlot());
                     for (int slot = pendingReturns.nextSetBit(0); slot >= 0; slot = pendingReturns.nextSetBit(slot + 1)) {
                         ejectItem(dest, slot);
                     }
+                    ejectItems = hasItemsToEject();
+                    if (!ejectItems && !ejectFluid) return;
                 }
             }
-            IFluidHandler dest = null;
-            for (int i = type.fluidInputs(); i < tanks.length; i++) {
-                SideConfig c = tankSides[i];
-                if (tanks[i].isEmpty() || configured && (!c.ejectEnabled() || !c.eject(f) || !c.canExtract(f))) continue;
-                if (dest == null) dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                        target, dir.getOpposite());
-                if (dest == null) break;
-                tanks[i].pushTo(dest);
+            if (first == tanks.length) continue;
+            var dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                    target, dir.getOpposite());
+            if (dest == null) continue;
+            for (int i = first; i < tanks.length; i++) {
+                if (canEjectTank(i, configured, face)) tanks[i].pushTo(dest);
             }
         }
     }
