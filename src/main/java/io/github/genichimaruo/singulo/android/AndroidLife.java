@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -345,7 +346,7 @@ final class AndroidLife extends Goal {
             }
         }
         return findBlock(level, (p, s) -> {
-            if (taken.contains(p)) {
+            if (s.isAir() || taken.contains(p)) {
                 return false;
             }
             if (s.getBlock() instanceof StairBlock) {
@@ -377,13 +378,21 @@ final class AndroidLife extends Goal {
     private BlockPos findBlock(ServerLevel level, java.util.function.BiPredicate<BlockPos, BlockState> ok) {
         BlockPos center = anchor(), best = null;
         double bestD = Double.MAX_VALUE;
+        var source = level.getChunkSource();
+        LevelChunk chunk = null;
+        int lastX = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE;
+        BlockPos from = android.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-RANGE, -3, -RANGE), center.offset(RANGE, 3, RANGE))) {
-            BlockState s = level.getBlockState(p);
-            if (!ok.test(p, s)) {
-                continue;
+            double d = p.distSqr(from);
+            if (d >= bestD) continue;
+            // 候補の順番を保ち、同じチャンクの連続部分だけ読み込み状態を使い回す。
+            int x = p.getX() >> 4, z = p.getZ() >> 4;
+            if (x != lastX || z != lastZ) {
+                chunk = source.hasChunk(x, z) ? source.getChunkNow(x, z) : null;
+                lastX = x;
+                lastZ = z;
             }
-            double d = p.distSqr(android.blockPosition());
-            if (d < bestD) {
+            if (chunk != null && ok.test(p, chunk.getBlockState(p))) {
                 bestD = d;
                 best = p.immutable();
             }
@@ -398,7 +407,9 @@ final class AndroidLife extends Goal {
         BlockPos center = anchor();
         for (int i = 0; i < 24; i++) {
             BlockPos p = center.offset(rnd.nextInt(RANGE * 2 + 1) - RANGE, rnd.nextInt(5) - 2, rnd.nextInt(RANGE * 2 + 1) - RANGE);
-            if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && level.getBlockState(p).isAir()
+            if (!level.isLoaded(p)) continue;
+            BlockPos floor = p.below();
+            if (level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && level.getBlockState(p).isAir()
                     && level.getBlockState(p.above()).isAir() && ok.test(p) && !p.equals(center.above())) {
                 return p;
             }
@@ -465,10 +476,13 @@ final class AndroidLife extends Goal {
     /** 座る（座る物の上に。なければ地面に座る）。昼寝なら目を閉じて、ときどき Z。 */
     private void sit(ServerLevel level) {
         if (seat == null) {
+            if (spot == null || !level.isLoaded(spot)) {
+                left = 0;
+                return;
+            }
             BlockState s = level.getBlockState(spot);
             boolean chair = !s.isAir() && !s.canBeReplaced();
-            BlockPos stand = chair ? spot : spot;
-            if (!near(stand, chair ? 2.0 : 1.6)) {
+            if (!near(spot, chair ? 2.0 : 1.6)) {
                 return;
             }
             if (chair) {
