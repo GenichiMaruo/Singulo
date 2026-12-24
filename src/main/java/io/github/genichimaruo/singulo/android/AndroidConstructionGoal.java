@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntit
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
 import io.github.genichimaruo.singulo.gravity.ZeroGravity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -705,16 +706,31 @@ final class AndroidConstructionGoal extends Goal {
     }
 
     /** 体が通る幅・頭上・進入禁止ゾーンと、歩く場合は足元も途中のマスごとに調べる。 */
-    private boolean clearRoute(Vec3 delta, boolean walking) {
+    boolean clearRoute(Vec3 delta, boolean walking) {
         var level = android.level();
         int count = Math.max(1, Mth.ceil(delta.length() * 3));
+        var start = android.position();
+        var box = android.getBoundingBox();
+        // 平地の短い歩行なら、経路全体を包む箱が空のときだけ各歩の衝突判定を省ける。
+        // 斜め移動の角など、箱に何かあっても実際の経路が空いている場合は各歩で確かめる。
+        boolean clear = false;
+        if (walking && count >= 3) {
+            var swept = box.expandTowards(delta);
+            clear = LoadedChunks.area(level, Mth.floor(swept.minX) - 1, Mth.floor(swept.minZ) - 1,
+                    Mth.floor(swept.maxX) + 1, Mth.floor(swept.maxZ) + 1)
+                    && level.noCollision(android, swept.deflate(0.001));
+        }
+        var feet = new BlockPos.MutableBlockPos();
         for (int i = 1; i <= count; i++) {
-            Vec3 offset = delta.scale((double) i / count);
-            BlockPos feet = BlockPos.containing(android.position().add(offset).add(0, 0.01, 0));
-            if (!level.isLoaded(feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
-                    || clearing && !clearanceAir(feet.getX(), feet.getY(), feet.getZ())
-                    || walking && !supported(feet)
-                    || !level.noCollision(android, android.getBoundingBox().move(offset).deflate(0.001))) return false;
+            double scale = (double) i / count;
+            double dx = delta.x * scale, dy = delta.y * scale, dz = delta.z * scale;
+            int x = Mth.floor(start.x + dx), y = Mth.floor(start.y + dy + 0.01), z = Mth.floor(start.z + dz);
+            if (i == 1 || feet.getX() != x || feet.getY() != y || feet.getZ() != z) {
+                feet.set(x, y, z);
+                if (!LoadedChunks.at(level, feet) || android.forbidden(x, y, z)
+                        || clearing && !clearanceAir(x, y, z) || walking && !supported(feet)) return false;
+            }
+            if (!clear && !level.noCollision(android, box.move(dx, dy, dz).deflate(0.001))) return false;
         }
         return true;
     }

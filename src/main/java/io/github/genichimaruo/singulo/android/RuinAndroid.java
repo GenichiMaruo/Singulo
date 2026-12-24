@@ -2489,8 +2489,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (zones == null) {
             return false;
         }
-        for (var box : zones) {
-            if (io.github.genichimaruo.singulo.android.work.PathRule.inside(box, x + 0.5, y, z + 0.5)) {
+        for (int i = 0; i < zones.size(); i++) {
+            if (io.github.genichimaruo.singulo.android.work.PathRule.inside(zones.get(i), x + 0.5, y, z + 0.5)) {
                 return true;
             }
         }
