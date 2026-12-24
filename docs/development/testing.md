@@ -9,7 +9,7 @@
 
 Minecraft 1.21.1 / Java 21 / NeoForge。開発用PR（宛先 `feature/0.27.0`）とDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
 
-CIの実クライアントの確認は、`pr-validation.yml` の `client-review` で組に分けて同時に走らせる。組ごとに `singulo_rayleigh` のGameTestで小さなワールドを作り、それを使って起動する。確認を追加するときは、`if: contains(matrix.reviews, '…')` を付けた手順を足し、いちばん短い組の `reviews` に入れる。組を増やすときは [`verified_release_1211.py`](../../tools/verified_release_1211.py) のジョブ一覧にも加える（食い違いは `test_actions_safety.py` が見つける）。PRの題名や本文を直しても、CIは走らない。
+CIの実クライアントの確認は、`pr-validation.yml` の `client-review` で組に分けて同時に走らせる。組ごとに `singulo_rayleigh` のGameTestで小さなワールドを作り、それを使って起動する。確認を追加するときは、`if: contains(matrix.reviews, '…')` を付けた手順を足し、いちばん短い組の `reviews` に入れる。組を増やすときは [`verified_release_1211.py`](../../tools/verified_release_1211.py) のジョブ一覧にも加える（食い違いは `test_actions_safety.py` が見つける）。PRの題名や本文を直しただけでは `pr-validation.yml` は実行されない。`pr-quick-checks.yml` は編集時も対象ブランチとDraftの条件に従って実行する。
 
 テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
@@ -86,7 +86,7 @@ xvfb-run -a -s '-screen 0 1280x800x24' timeout 300s bash ./gradlew --no-configur
 python3 tools/review/check_gui_png.py
 ```
 
-GUIの自動操作は`tools/review/`に置く。機械の固定データによる画面は、画面切替後に実際の描画が2フレーム完了してから撮影する。単にtickが一定回数過ぎるのを待たない。全250枚について、画像の存在・寸法・黒画面でないことを検査し、文字と状態表示、インベントリ、資材口のツールチップは追加の画素検査を行う。
+GUIの自動操作は`tools/review/`に置く。機械の固定データによる画面は、画面切替後に実際の描画が2フレーム完了してから撮影する。単にtickが一定回数過ぎるのを待たない。撮影用クライアントでは、装置の状態アイコンに重なる進捗の達成通知だけを `ToastAddEvent` で除外する。撮影を始める前に、試験用の進捗通知が表示待ちの列に入らないことも確かめる。全250枚について、画像の存在・寸法・黒画面でないことを検査し、文字と状態表示、インベントリ、資材口のツールチップは追加の画素検査を行う。
 
 PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確認している。撮影数や検査範囲を変更するときは、CI、画素検証、公開用の証跡確認、その単体テストを一緒に更新する。
 
@@ -209,7 +209,7 @@ bash ./gradlew --no-configuration-cache -I tools/review/jei.gradle runClient
 
 詳細な結果と所要時間は`build/reports/gametest/results.json`に出力する。チャンク待ちでは標準のテスト時間切れが始まらないことがあるため、120秒間どのテストも完了しない場合は検査サーバーを異常終了させる。これは成功条件の緩和ではなく、無期限の停止を検出するための監視である。
 
-CIは通常・GUIジョブのほかに、描画連携とMekanismのジョブを並列に実行する。ネイティブライブラリのビルドは0.26.0で廃止した。描画連携ジョブの9件は、専用ワールドの作成と独立した実行環境の検証も兼ねるため、通常ジョブとの重複を意図して残している。
+CIは通常・GUIジョブのほかに、描画連携とMekanismのジョブを並列に実行する。ネイティブライブラリのビルドは0.26.0で廃止した。描画連携の各ジョブは、専用ワールドの作成と実行環境の検証を兼ねて、通常ジョブに含まれる `singulo_rayleigh` のGameTestを再実行する。対象は [テスト名の一覧](../../tools/gametest-inventory.txt) で確認できる。
 
 ## Create/Ponderの照明互換性
 
