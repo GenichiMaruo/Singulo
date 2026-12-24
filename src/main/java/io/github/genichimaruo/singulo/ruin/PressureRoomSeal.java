@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,7 +121,7 @@ public final class PressureRoomSeal {
         BlockPos base = core.atY(floor(core, room) + 1);
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos gate = base.relative(dir, reach(room));
-            if (level.isLoaded(gate) && level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get())) return gate;
+            if (LoadedChunks.at(level, gate) && level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get())) return gate;
         }
         return null;
     }
@@ -149,7 +150,7 @@ public final class PressureRoomSeal {
         BlockPos gate = gate(level, core, room);
         if (gate != null) return closed(level, gate);
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            if (!level.isLoaded(core.relative(dir, reach(room)))) return true;
+            if (!LoadedChunks.at(level, core.relative(dir, reach(room)))) return true;
         }
         return false;
     }

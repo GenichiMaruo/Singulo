@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -66,7 +67,7 @@ public final class IntrusionAlarm {
         PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
         if (!PressureRoomSeal.pressureRoom(level, core, room)) return;
         BlockPos gate = PressureRoomSeal.gate(level, core, room);
-        if (gate == null || !level.hasChunksAt(gate.offset(-1, 0, -1), gate.offset(1, 0, 1))
+        if (gate == null || !LoadedChunks.around(level, gate, 1)
                 || !lightsLoaded(level, core, room)) return;
         List<ServerPlayer> inside = intruders(level, core);
         if (!active) {
@@ -191,8 +192,7 @@ public final class IntrusionAlarm {
     }
 
     private static boolean lightsLoaded(ServerLevel level, BlockPos core, PressureRoomSeal.Room room) {
-        int x = core.getX(), z = core.getZ(), r = room.lightRadius;
-        return level.hasChunksAt(x - r, z - r, x + r, z + r);
+        return LoadedChunks.around(level, core, room.lightRadius);
     }
 
     /** 部屋の灯（遺構のランプ）を赤い警告灯に替える・戻す。 */

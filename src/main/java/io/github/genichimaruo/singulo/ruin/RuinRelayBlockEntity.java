@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -303,7 +304,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         List<RuinRelayBlockEntity> out = new ArrayList<>();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -324,7 +325,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
             BlockPos door = wiredPosition(doorOffset);
             for (BlockPos offset : stationOffsets) {
                 BlockPos pos = wiredPosition(offset);
-                if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity peer && peer.active
+                if (LoadedChunks.at(level, pos) && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity peer && peer.active
                         && peer.doorOffset != null && peer.wiredPosition(peer.doorOffset).equals(door)) on++;
             }
             return new int[]{on, Math.max(1, stationOffsets.size())};
@@ -337,7 +338,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
                 on++;
             }
         }
-        boolean complete = structureAt(level, worldPosition) == null || level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ());
+        boolean complete = structureAt(level, worldPosition) == null || LoadedChunks.area(level, box.minX(), box.minZ(), box.maxX(), box.maxZ());
         return new int[] {on, Math.max(1, all.size() + (complete ? 0 : 1))};
     }
 
@@ -349,7 +350,8 @@ public class RuinRelayBlockEntity extends BlockEntity {
             Direction across = getBlockState().getValue(RuinRelayBlock.FORWARD).getClockWise();
             BlockPos base = wiredPosition(doorOffset);
             // 端だけ後から読み込まれる場合も含め、幅3マスがそろってからまとめて開く。
-            if (!level.isLoaded(base) || !level.isLoaded(base.relative(across)) || !level.isLoaded(base.relative(across.getOpposite()))) return 0;
+            if (!LoadedChunks.at(level, base) || !LoadedChunks.at(level, base.relative(across))
+                    || !LoadedChunks.at(level, base.relative(across.getOpposite()))) return 0;
             int opened = 0;
             for (int x = -1; x <= 1; x++) {
                 for (int y = 0; y < 4; y++) {
@@ -372,7 +374,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }

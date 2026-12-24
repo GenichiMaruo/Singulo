@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +17,24 @@ public final class GuardianSearchGameTests {
         RuinCacheBlockEntity cache = h.getBlockEntity(p);
         cache.setRuin(ruin);
         return cache;
+    }
+
+    @GameTest(template = "empty", batch = "guardian_vault_deferred")
+    public static void guardianKeepsRewardsWhileRoomIsBeingLoaded(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 68_000, pos -> {
+            var core = new GuardianCoreBlockEntity(pos, SinguloBlocks.GUARDIAN_CORE.get().defaultBlockState());
+            core.setLevel(level);
+            core.onBossDefeated(level);
+            var saved = core.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getBoolean("pending_unseal")
+                    && level.getChunkSource().getChunkNow((pos.getX() >> 4) + 1, pos.getZ() >> 4) == null,
+                    "チャンクの準備が終わる前に保管庫を開けた扱いになった");
+            core.onBossReset(level, false);
+            h.assertTrue(core.saveWithoutMetadata(level.registryAccess()).getBoolean("pending_restore"),
+                    "チャンクの準備が終わる前に仕掛けを復元した扱いになった");
+        });
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "guardian_vault_deferred")

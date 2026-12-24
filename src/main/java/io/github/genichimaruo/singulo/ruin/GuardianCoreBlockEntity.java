@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -201,9 +202,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     }
 
     private boolean roomLoaded(ServerLevel level) {
-        int x = worldPosition.getX(), z = worldPosition.getZ();
-        int r = Math.max(PROP_RADIUS, VAULT_SEARCH_RADIUS);
-        return level.hasChunksAt(x - r, z - r, x + r, z + r);
+        return LoadedChunks.around(level, worldPosition, Math.max(PROP_RADIUS, VAULT_SEARCH_RADIUS));
     }
 
     private void tick(ServerLevel level) {
@@ -466,8 +465,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private void shatterTank(ServerLevel level, float progress) {
         if (tankStage == 2 || progress < 0.35F) return;
         int r = (int) Math.ceil(TANK_RADIUS);
-        int x = worldPosition.getX(), z = worldPosition.getZ();
-        if (!level.hasChunksAt(x - r, z - r, x + r, z + r)) return;
+        if (!LoadedChunks.around(level, worldPosition, r)) return;
         if (tankStage == 0 && progress >= 0.35F) {
             tankStage = 1;
             BlockState cracked = SinguloBlocks.RUIN_GLASS.get().defaultBlockState();
