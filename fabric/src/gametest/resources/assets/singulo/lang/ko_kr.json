@@ -15,5 +15,7 @@
   "subtitles.singulo.dimensional_pocket.close": "차원 주머니가 닫힘",
   "subtitles.singulo.dimensional_pocket.open": "차원 주머니가 열림",
   "summary.singulo.dimensional_pocket": "어디서든 열 수 있는 나만의 수납공간.",
+  "tooltip.singulo.mixed_source": "혼합: 8개로 Lv2가 됨",
+  "tooltip.singulo.packed_device": "내용물, 에너지 및 설정 보존",
   "uses.singulo.jet_condensate": "사용처: 인공 항성 코어, 각성의 소용돌이핵, 창세로 기둥, 콜랍사 빌릿, 출력 증폭기 Mk3"
 }

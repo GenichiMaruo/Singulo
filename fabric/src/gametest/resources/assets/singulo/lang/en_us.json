@@ -15,5 +15,7 @@
   "subtitles.singulo.dimensional_pocket.close": "Pocket closes",
   "subtitles.singulo.dimensional_pocket.open": "Pocket opens",
   "summary.singulo.dimensional_pocket": "Your own storage you can open anywhere.",
+  "tooltip.singulo.mixed_source": "Mixed: 8 make a Lv2",
+  "tooltip.singulo.packed_device": "Contents, energy and settings preserved",
   "uses.singulo.jet_condensate": "Used in: Artificial Star Core, Awakened Ergosphere Core, Genesis Pylon, Collapsar Billet, Output Amplifier Mk3"
 }

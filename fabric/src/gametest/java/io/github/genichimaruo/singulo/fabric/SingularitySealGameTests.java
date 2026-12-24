@@ -4,28 +4,82 @@ import io.github.genichimaruo.singulo.item.SinguloItem;
 import io.github.genichimaruo.singulo.ruin.SealedContainerBlock;
 import io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity.Phase;
+import java.util.ArrayList;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class SingularitySealGameTests implements FabricGameTest, ModInitializer {
     private static SealedContainerBlock block;
     @Override public void onInitialize() {
         block = SealedContainers.registerTierFourIsolated();
-        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("singularity_key"), new SinguloItem(new Item.Properties(), 5, false));
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("singularity_key"), new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
+        // Hawking condensate is owned by the isolated Penrose initializer. Set its default
+        // after registration without changing the shared factory or individual loot stacks.
+        DefaultItemComponentEvents.MODIFY.register(context -> context.modify(item("hawking_condensate"),
+                components -> components.set(DataComponents.RARITY, Rarity.EPIC)));
+    }
+
+    private static Item item(String name) {
+        return BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(name)).orElseThrow();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void singularitySealUsesOriginalItemDefaultsAndLampPlacement(GameTestHelper h) {
+        for (String name : new String[]{"sealed_record", "jet_condensate", "hawking_condensate", "exotic_matter",
+                "crystal_memory", "dimensional_pocket", "singularity_key"}) {
+            int stage = switch (name) {
+                case "crystal_memory" -> 1;
+                case "exotic_matter" -> 4;
+                default -> 5;
+            };
+            var stack = new ItemStack(item(name));
+            var rarity = stage == 5 ? Rarity.EPIC : stage == 4 ? Rarity.RARE : Rarity.COMMON;
+            h.assertTrue(stack.getItem() instanceof SinguloItem ingredient && ingredient.stage() == stage
+                    && stack.getRarity() == rarity && stack.getMaxStackSize() == (name.equals("dimensional_pocket") ? 1 : 64),
+                    "Incorrect default components or stage for " + name);
+        }
+        var lamp = BuiltInRegistries.BLOCK.getOptional(SinguloFabric.id("ruin_lamp_crimson")).orElseThrow();
+        var stack = new ItemStack(item("ruin_lamp_crimson"), 2);
+        var actual = new ArrayList<Component>();
+        stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, actual, TooltipFlag.NORMAL);
+        var expected = new ArrayList<Component>();
+        SinguloItem.addStageLine(expected, 1);
+        h.assertTrue(lamp.asItem() == stack.getItem() && stack.getRarity() == Rarity.COMMON
+                && stack.getMaxStackSize() == 64 && actual.equals(expected), "Crimson lamp stage or identity mismatch");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var floor = h.absolutePos(new BlockPos(2, 1, 2));
+        h.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        player.setPos(floor.getX() + 0.5, floor.getY() + 1, floor.getZ() + 2.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+        var result = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        h.assertTrue(result.consumesAction() && h.getLevel().getBlockState(floor.above()).is(lamp)
+                && stack.getCount() == 1, "Stage one must allow ordinary survival placement of one lamp");
+        h.succeed();
     }
 
     @GameTest(template=EMPTY_STRUCTURE, timeoutTicks=180)
@@ -71,14 +125,6 @@ public final class SingularitySealGameTests implements FabricGameTest, ModInitia
         var registries = level.getServer().reloadableRegistries();
         h.assertTrue(registries.get().registryOrThrow(Registries.LOOT_TABLE).getOptional(key).isEmpty()
                 && registries.getLootTable(key) == LootTable.EMPTY, "Expected missing tier four and vanilla empty fallback");
-        // A real item lookup is independent of table availability. Never silently fall back to AIR.
-        for (String name : new String[]{"sealed_record", "jet_condensate", "hawking_condensate", "exotic_matter",
-                "crystal_memory", "dimensional_pocket", "ruin_lamp_crimson", "singularity_key"}) {
-            var item = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(name)).orElseThrow();
-            var stack = new ItemStack(item);
-            h.assertTrue(!stack.isEmpty(), "Unresolved tier-four dependency " + name);
-            SinguloFabric.LOGGER.info("Tier-four dependency {}: {} rarity {}", name, item.getClass().getSimpleName(), stack.getRarity());
-        }
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX(), pos.getY(), pos.getZ() + 1.5);
         var held = new ItemStack(SealedContainerBlockEntity.keyItem(4), 2);
