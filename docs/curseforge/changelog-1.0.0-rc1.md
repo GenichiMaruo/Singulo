@@ -2,10 +2,10 @@
 
 This is a release candidate for 1.0.0, for Minecraft 26.1.2 (NeoForge). **Back up your world before updating.** Reports about anything that breaks or feels off are very welcome.
 
-**Add-on compatibility:** Singulo Arsenal 0.4.2 and Applied Singulo 0.2.8 do not load with Singulo 1.0.0-rc1. If you use either add-on, stay on Singulo 0.30.1 until a compatible add-on build is available.
+**Add-on compatibility:** Use only versions of Singulo Arsenal and Applied Singulo that explicitly support Singulo 1.0.0-rc1. Arsenal 0.4.2 and Applied Singulo 0.2.8 are incompatible. Update the core and any installed add-ons together.
 
 ### New android
-- The Scythe Android "Eclipse" gathers enemies into one place and cuts them down together. With three of your androids of different kinds nearby, she can lead a joint finisher. Look for her design near the very end of the story.
+- A new android joins the team. Discover it in game.
 
 ### Android decorations
 - Nine new decorations: Headphones, Glowing Visor, Mechanical Wings and Tool Pouch, plus a cute set with a Bunny Ear Headband, Heart Glasses, Bell Choker, Teddy Bear and Bunny Tail. They are made on a crafting table, can be dyed, and are for looks only.
