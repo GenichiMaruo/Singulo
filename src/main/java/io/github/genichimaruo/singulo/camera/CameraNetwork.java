@@ -2,7 +2,9 @@ package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
-import java.util.ArrayDeque;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,8 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -50,12 +54,12 @@ public final class CameraNetwork {
         if (!LoadedChunks.at(level, receiver)) return List.of();
         Routes routes = routes(level, receiver);
         Set<CameraBlockEntity> candidates = new HashSet<>();
-        Set<Long> chunks = new HashSet<>();
+        var chunks = routes.stations.size() == 1 ? null : new LongOpenHashSet();
         int limit = limit();
         for (BlockPos from : routes.stations) {
             for (int cx = (from.getX() - limit) >> 4; cx <= (from.getX() + limit) >> 4; cx++) {
                 for (int cz = (from.getZ() - limit) >> 4; cz <= (from.getZ() + limit) >> 4; cz++) {
-                    if (!chunks.add(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) continue;
+                    if (chunks != null && !chunks.add(ChunkPos.asLong(cx, cz))) continue;
                     var chunk = LoadedChunks.get(level, cx, cz);
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
@@ -104,20 +108,27 @@ public final class CameraNetwork {
 
         Routes(Level level, BlockPos receiver) {
             deadline = level.getGameTime() + 4;
-            Set<BlockPos> cables = new HashSet<>();
-            Set<BlockPos> visited = new HashSet<>();
+            var cables = new LongOpenHashSet(4);
+            var visited = new LongOpenHashSet(4);
+            Long2ObjectOpenHashMap<List<BlockPos>> repeaters = null;
+            var queue = new LongArrayFIFOQueue(4);
             stations.add(receiver.immutable());
-            visited.add(receiver.immutable());
+            visited.add(receiver.asLong());
             int index = 0;
             // 各段をまとめてたどる。同じ中継器へ複数の経路があるときは最少の段数を採用する。
             for (int hop = 0; hop <= MAX_HOPS && index < stations.size(); hop++) {
+                // 中継器があるときだけ、2段目以降の探索で位置を共有する。クライアントの経路には残さない。
+                if (hop == 1 && stations.size() <= MAX_REPEATERS) {
+                    int span = 1 + 2 * REPEATER_RANGE / 16; // 半径の両側と中心を含むチャンク数
+                    repeaters = new Long2ObjectOpenHashMap<>(span * span);
+                }
                 int end = stations.size();
                 while (index < end) {
                     BlockPos pos = stations.get(index++);
                     if (VideoCableBlock.terminal(level.getBlockState(pos))) {
-                        wired(level, pos, cables, visited, hop);
+                        wired(level, pos, cables, visited, queue, hop);
                     }
-                    if (hop < MAX_HOPS && stations.size() <= MAX_REPEATERS) wireless(level, pos, visited);
+                    if (hop < MAX_HOPS && stations.size() <= MAX_REPEATERS) wireless(level, pos, visited, repeaters);
                 }
             }
         }
@@ -132,16 +143,34 @@ public final class CameraNetwork {
             return false;
         }
 
-        private void wireless(Level level, BlockPos pos, Set<BlockPos> visited) {
+        private static List<BlockPos> repeatersIn(Level level, int cx, int cz) {
+            var chunk = LoadedChunks.get(level, cx, cz);
+            if (chunk == null || chunk.getBlockEntities().isEmpty()) return List.of();
+            List<BlockPos> positions = null;
+            for (BlockEntity be : chunk.getBlockEntities().values()) {
+                if (be instanceof CameraRepeaterBlockEntity && !be.isRemoved()) {
+                    if (positions == null) positions = new ArrayList<>();
+                    positions.add(be.getBlockPos());
+                }
+            }
+            return positions == null ? List.of() : positions;
+        }
+
+        private void wireless(Level level, BlockPos pos, LongOpenHashSet visited,
+                              @Nullable Long2ObjectOpenHashMap<List<BlockPos>> repeaters) {
             int r = Math.min(limit, REPEATER_RANGE);
             for (int cx = (pos.getX() - r) >> 4; cx <= (pos.getX() + r) >> 4; cx++) {
                 for (int cz = (pos.getZ() - r) >> 4; cz <= (pos.getZ() + r) >> 4; cz++) {
-                    var chunk = LoadedChunks.get(level, cx, cz);
-                    if (chunk == null) continue;
-                    for (BlockEntity be : chunk.getBlockEntities().values()) {
-                        if (be instanceof CameraRepeaterBlockEntity && !be.isRemoved()
-                                && pos.distSqr(be.getBlockPos()) <= r * r && visited.add(be.getBlockPos())) {
-                            stations.add(be.getBlockPos());
+                    long key = ChunkPos.asLong(cx, cz);
+                    List<BlockPos> candidates = repeaters == null ? null : repeaters.get(key);
+                    if (candidates == null) {
+                        candidates = repeatersIn(level, cx, cz);
+                        if (repeaters != null) repeaters.put(key, candidates);
+                    }
+                    for (int i = 0; i < candidates.size(); i++) {
+                        BlockPos station = candidates.get(i);
+                        if (pos.distSqr(station) <= r * r && visited.add(station.asLong())) {
+                            stations.add(station);
                             if (stations.size() > MAX_REPEATERS) return;
                         }
                     }
@@ -149,23 +178,27 @@ public final class CameraNetwork {
             }
         }
 
-        private void wired(Level level, BlockPos port, Set<BlockPos> cables, Set<BlockPos> visited, int hop) {
-            var queue = new ArrayDeque<BlockPos>();
-            queue.add(port);
+        private void wired(Level level, BlockPos port, LongOpenHashSet cables, LongOpenHashSet visited,
+                           LongArrayFIFOQueue queue, int hop) {
+            var from = new BlockPos.MutableBlockPos();
+            var next = new BlockPos.MutableBlockPos();
+            queue.enqueue(port.asLong());
             while (!queue.isEmpty()) {
-                BlockPos from = queue.removeFirst();
+                from.set(queue.dequeueLong());
                 for (Direction side : SIDES) {
-                    BlockPos next = from.relative(side);
+                    next.setWithOffset(from, side);
+                    long key = next.asLong();
+                    if (cables.contains(key)) continue;
                     var chunk = LoadedChunks.get(level, next);
                     if (chunk == null) continue;
                     var block = chunk.getBlockState(next).getBlock();
                     if (block instanceof VideoCableBlock) {
-                        if (cables.size() < MAX_CABLES && cables.add(next)) queue.addLast(next);
+                        if (cables.size() < MAX_CABLES && cables.add(key)) queue.enqueue(key);
                     } else if (!from.equals(port)) {
                         // 端子どうしの隣接だけでは有線にならない。中継器以外の端子は終点。
-                        if (block instanceof CameraBlock) wired.add(next);
+                        if (block instanceof CameraBlock) wired.add(next.immutable());
                         if (block instanceof CameraRepeaterBlock && hop < MAX_HOPS && stations.size() <= MAX_REPEATERS
-                                && visited.add(next)) stations.add(next);
+                                && visited.add(key)) stations.add(next.immutable());
                     }
                 }
             }

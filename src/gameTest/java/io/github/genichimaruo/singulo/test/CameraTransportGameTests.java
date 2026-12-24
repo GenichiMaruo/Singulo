@@ -75,6 +75,37 @@ public final class CameraTransportGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "accelerator", batch = "camera_hops")
+    public static void repeaterSearchRespectsHopLimitAndRemovedBridges(GameTestHelper h) {
+        var level = h.getLevel();
+        var base = new BlockPos(1, 2, 2);
+        var origin = h.absolutePos(base);
+        h.setBlock(base, SinguloBlocks.CAMERA_CONTROLLER.get());
+        for (int i = 1; i <= 4; i++) h.setBlock(base.east(8 * i), SinguloBlocks.CAMERA_REPEATER.get());
+        var turn = base.east(32);
+        h.setBlock(turn.south(8), SinguloBlocks.CAMERA_REPEATER.get());
+        for (var pos : java.util.List.of(turn.south(4), turn.south(16))) {
+            h.setBlock(pos.east(), Blocks.STONE);
+            h.setBlock(pos, SinguloBlocks.SECURITY_CAMERA.get().defaultBlockState()
+                    .setValue(BlockStateProperties.FACING, Direction.WEST));
+        }
+        CameraBlockEntity four = h.getBlockEntity(turn.south(4));
+        CameraBlockEntity five = h.getBlockEntity(turn.south(16));
+        int previous = ServerConfig.MAX_CAMERA_RANGE.get();
+        try {
+            ServerConfig.MAX_CAMERA_RANGE.set(8);
+            var connected = CameraNetwork.discover(level, origin);
+            h.assertTrue(connected.contains(four) && !connected.contains(five)
+                    && CameraNetwork.inRange(level, origin, four) && !CameraNetwork.inRange(level, origin, five),
+                    "中継器の4段と5段の境界を越えて到達範囲が変化した");
+            h.setBlock(base.east(16), Blocks.AIR);
+            h.assertFalse(CameraNetwork.discover(level, origin).contains(four), "外した中継器を次の探索で再利用した");
+        } finally {
+            ServerConfig.MAX_CAMERA_RANGE.set(previous);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "large", batch = "motion_camera")
     public static void motionCameraTracksItsLensAndPulsesWhenUnobstructed(GameTestHelper h) {
         var level = h.getLevel();
