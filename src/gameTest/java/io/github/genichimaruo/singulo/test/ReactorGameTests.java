@@ -427,6 +427,23 @@ public final class ReactorGameTests {
         });
     }
 
+    @GameTest(template = HUGE, batch = "reactor_recapture")
+    public static void removedReactorCannotRecaptureAnotherControllersCore(GameTestHelper h) throws ReflectiveOperationException {
+        var old = build(h);
+        h.setBlock(CONTROLLER, net.minecraft.world.level.block.Blocks.AIR);
+        var current = build(h);
+        h.setBlock(CENTER, SinguloBlocks.ROGUE_BLACK_HOLE.get());
+        io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity hole = h.getBlockEntity(CENTER);
+        hole.setCore(1200, 0.5);
+        var check = PenroseReactorBlockEntity.class.getDeclaredMethod("checkStructure", net.minecraft.server.level.ServerLevel.class);
+        check.setAccessible(true);
+        check.invoke(old, h.getLevel());
+        h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(CENTER)) == hole, "取り外した制御核が炉心を奪った");
+        check.invoke(current, h.getLevel());
+        h.assertTrue(current.mass() == 1200 && current.spin() == 0.5 && h.getBlockState(CENTER).isAir(), "現在の制御核に炉心が移らない");
+        h.succeed();
+    }
+
     /**
      * 物を投げ込んで質量が上限を大きく超えると、炉が崩壊して中心に野良ブラックホールが残り、コントローラも消える。
      * 同じ場所にリアクターを組み直すと、野良ブラックホールを炉心として取り込む。

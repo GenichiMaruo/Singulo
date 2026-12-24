@@ -305,6 +305,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + CHECK_INTERVAL;
             checkStructure(level);
+            if (isRemoved()) return;
         }
         if (!formed) {
             if (state == State.IGNITING) {
@@ -359,6 +360,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private void checkStructure(ServerLevel level) {
+        if (isRemoved() || LoadedChunks.blockEntity(level, worldPosition) != this) return;
         Structures.Reactor r = Structures.findReactor(level, worldPosition);
         List<BlockPos> newPorts = r == null ? List.of() : r.ports();
         alarms = r == null ? List.of() : r.alarms();
@@ -378,13 +380,15 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         firstCheck = false;
         formed = r != null;
         center = r == null ? worldPosition.above(Structures.CONTROLLER_BELOW_CENTER) : r.center();
-        if (formed && level.getBlockEntity(center) instanceof RogueBlackHoleBlockEntity rogue) {
-            // 野良ブラックホールを炉心として取り込む（崩壊したリアクターを組み直したとき）
-            mass = Math.min(MAX_MASS, rogue.mass());
-            spin = rogue.spin();
+        if (formed && !isRemoved() && LoadedChunks.blockEntity(level, center) instanceof RogueBlackHoleBlockEntity rogue) {
+            // ポート更新の通知中に制御核が交換されることがある。取り込めた質量だけを現役の炉心に反映する。
+            double capturedMass = rogue.mass(), capturedSpin = rogue.spin();
+            if (LoadedChunks.blockEntity(level, worldPosition) != this || LoadedChunks.blockEntity(level, center) != rogue
+                    || !level.removeBlock(center, false) || isRemoved()) return;
+            mass = Math.min(MAX_MASS, capturedMass);
+            spin = capturedSpin;
             state = State.RUNNING;
             ignitedBefore = true;
-            level.removeBlock(center, false);
             broadcast(level, "gui.singulo.reactor.recaptured");
             setChanged();
         }
