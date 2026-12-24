@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/scythe_android_spawn_egg"
+    "model": "singulo:item/colored_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 15921398
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 2235946
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@
    厚さのない面を外へ EDGE_OFFSET までずらしてよい）
 2. 同じ向きの面が同じ平面で重なっていないか（重なるとちらつく）。回転のある要素どうしは、回転が同じものだけ比べる
 3. ケーブル・液体パイプ・誘引ビーコンの UV の長さが、面の寸法と一致するか
+4. 染色可能な装飾とスポーンエッグのアイテム定義に色が指定されているか
 
 使い方: uv run --no-project --python 3.12 tools/check_models.py
 """
@@ -73,8 +74,34 @@ def check_lure_beacon_textures(model_root):
             if not (root / 'textures' / f'{path}.png').is_file()]
 
 
+def check_item_colors(model_root):
+    """染色できる装飾とスポーンエッグには、26.1 のアイテム定義にも色が要る。"""
+    items = model_root.parent / 'items'
+    tag = Path(__file__).resolve().parents[1] / 'src/main/resources/data/minecraft/tags/item/dyeable.json'
+    problems = []
+    for key in json.loads(tag.read_text(encoding='utf-8'))['values']:
+        if not key.startswith('singulo:android_'):
+            continue
+        path = items / (key.removeprefix('singulo:') + '.json')
+        model = json.loads(path.read_text(encoding='utf-8'))['model']
+        # 傘などは表示場所ごとにモデルが変わる。
+        variants = [model]
+        if model.get('type') == 'minecraft:select':
+            variants = [model['fallback'], *(case['model'] for case in model['cases'])]
+        if any(v.get('tints') != [{'type': 'singulo:dynamic', 'kind': 'accessory'}] for v in variants):
+            problems.append(f'{key}: アイテムに装飾の染色が反映されない')
+    for path in sorted((model_root / 'item').glob('*_spawn_egg.json')):
+        if path.stem == 'colored_spawn_egg':
+            continue
+        model = json.loads((items / path.name).read_text(encoding='utf-8'))['model']
+        if model.get('model') != 'singulo:item/colored_spawn_egg' or len(model.get('tints', [])) != 2:
+            problems.append(f'{path.stem}: スポーンエッグのモデルまたは2色の指定がない')
+    return problems
+
+
 def main():
     problems = check_lure_beacon_textures(ROOT)
+    problems.extend(check_item_colors(ROOT))
     for path in sorted(ROOT.rglob('*.json')):
         model = json.loads(path.read_text(encoding='utf-8'))
         els = model.get('elements')
