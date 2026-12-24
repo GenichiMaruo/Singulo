@@ -830,9 +830,12 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                     : Math.clamp(Math.round(found.value().time() / speed), 1, Integer.MAX_VALUE);
             // 加工途中で速度が変わっても、支払い済みの割合を保つ。電解槽などの総消費も変えない。
             if (maxProgress > 0 && duration != maxProgress && completedDuration == 0 && (progress > 0 || workFraction > 0)) {
-                double done = Math.min(duration, (progress + workFraction) * duration / maxProgress);
-                progress = (int) done;
-                workFraction = done - progress;
+                // 大きな進捗に端数を足すと、チップを着脱しただけでも支払い済みの1 FEを失う。
+                // 整数tickはlongで換算し、割り切れなかった分だけを端数と合わせる。
+                long scaled = (long) progress * duration;
+                double carry = (scaled % maxProgress + workFraction * duration) / maxProgress;
+                progress = (int) Math.min(duration, scaled / maxProgress + (long) carry);
+                workFraction = progress == duration ? 0 : carry - (long) carry;
                 estimatedSpeed = 0;
             }
             maxProgress = duration;
