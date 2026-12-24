@@ -19,7 +19,7 @@ public final class MachineRecipeIndex {
                             Map<String, List<RecipeHolder<MachineRecipe>>> inManagerOrder) {}
     private static final Comparator<RecipeHolder<MachineRecipe>> ID_ORDER = Comparator.comparing(h -> h.id().toString());
     private static final Comparator<RecipeHolder<MachineRecipe>> STATION_ORDER = Comparator
-            .comparingInt((RecipeHolder<MachineRecipe> h) -> -h.value().priority())
+            .comparingInt((RecipeHolder<MachineRecipe> h) -> h.value().priority()).reversed()
             .thenComparingInt(h -> -(h.value().ingredients().size() + h.value().fluidIngredients().size()
                     + (h.value().restore().isPresent() ? 1 : 0))).thenComparing(ID_ORDER);
 
