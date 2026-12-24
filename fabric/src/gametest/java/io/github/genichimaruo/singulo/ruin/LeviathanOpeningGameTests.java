@@ -51,7 +51,11 @@ public final class LeviathanOpeningGameTests implements FabricGameTest, ModIniti
     private static final String PHASE = System.getProperty("singulo.fabric.persistencePhase", "standard");
 
     @Override public void onInitialize() {
-        LeviathanEncounter.registerIsolated();
+        if (Boolean.getBoolean("singulo.fabric.sunkenAntechamber")) {
+            LeviathanEncounter.registerIsolated(SunkenAntechamberGameTests.stationOffsets());
+        } else {
+            LeviathanEncounter.registerIsolated();
+        }
         // v0.30.1 GeneratedContent and SinguloItems.create, isolated from the ordinary registry.
         Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("jet_condensate"),
                 new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));

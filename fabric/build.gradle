@@ -153,7 +153,12 @@ if (sunkenAntechamber && (!tierFourLoot || persistencePhase == 'seed')) {
     throw new GradleException('Sunken requires -PtierFourLoot=true and standard (fresh) or reopen (saved)')
 }
 def reopenSunken = sunkenAntechamber && persistencePhase == 'reopen'
+def sunkenEncounter = providers.gradleProperty('sunkenEncounter').map { it.toBoolean() }.getOrElse(false)
+if (sunkenEncounter && !reopenSunken) {
+    throw new GradleException('Sunken encounter requires the opt-in antechamber reopen profile')
+}
 def gameTestReport = layout.buildDirectory.file(
+        sunkenEncounter ? 'reports/gametest-sunken-encounter.xml' :
         reopenSunken ? 'reports/gametest-sunken-antechamber-reopen.xml' :
         sunkenAntechamber ? 'reports/gametest-sunken-antechamber.xml' :
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
@@ -208,7 +213,8 @@ loom {
             source sourceSets.gametest
             def profile = persistencePhase == 'standard' ? 'gametest' : 'persistence'
             if (sunkenAntechamber) {
-                runDir 'run-sunken-antechamber'
+                runDir(sunkenEncounter ? 'run-sunken-encounter' : 'run-sunken-antechamber')
+                if (sunkenEncounter) vmArg '-Dsingulo.fabric.sunkenEncounter=true'
                 vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
             } else {
                 runDir(tierFourLoot ? "run-tier-four-${profile}" : "run-${profile}")
@@ -279,6 +285,19 @@ tasks.named('runGameTest') {
                 dir.file('server.properties').asFile.withInputStream { config.load(it) }
                 if (config.getProperty('level-name') != 'world') {
                     throw new GradleException('Unexpected Sunken world path')
+                }
+                if (sunkenEncounter) {
+                    // Solve the puzzle once in a disposable copy. Preserve the unopened restart fixture.
+                    def target = layout.projectDirectory.dir('run-sunken-encounter')
+                    if (target.dir('world').asFile.exists() || target.file('server.properties').asFile.exists()) {
+                        throw new GradleException('Expected an unused run-sunken-encounter directory')
+                    }
+                    project.copy {
+                        from dir
+                        include 'world/**', 'server.properties'
+                        exclude 'world/session.lock'
+                        into target
+                    }
                 }
             } else if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
                 throw new GradleException('Sunken placement requires a fresh run-sunken-antechamber directory')

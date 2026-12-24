@@ -176,7 +176,7 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         if (LeviathanEncounter.TYPE == null || !activeCore(level) || boss != null || pendingVictory
                 || !RuinGuards.canSummon(level, null) || vaultPos != null && !sunken) return;
         var gate = PressureRoomSeal.openWiredGate(level, worldPosition);
-        if (gate == null || !RuinRelayBlockEntity.completedForGate(level, gate)) return;
+        if (gate == null || !RuinRelayBlockEntity.completedForGate(level, worldPosition, gate)) return;
         // Authored Sunken cache is fourteen cells opposite the gate and two above the core.
         var at = worldPosition.offset(-14 * Integer.signum(gate.getX() - worldPosition.getX()), 2,
                 -14 * Integer.signum(gate.getZ() - worldPosition.getZ()));

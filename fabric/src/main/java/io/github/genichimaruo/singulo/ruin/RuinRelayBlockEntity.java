@@ -315,7 +315,24 @@ public class RuinRelayBlockEntity extends BlockEntity {
         return new int[] {on, Math.max(1, all.size() + (complete ? 0 : 1))};
     }
 
-    static boolean completedForGate(ServerLevel level, BlockPos gate) {
+    // v0.30.1 relaysComplete uses the core's StructureStart or, without one, the
+    // loaded area within 80 horizontal / 32 vertical blocks of the core. In a placed
+    // Sunken template inspect only its four authored positions inside those bounds.
+    static boolean completedForGate(ServerLevel level, BlockPos core, BlockPos gate) {
+        var layout = LeviathanEncounter.stations();
+        if (!layout.isEmpty()) {
+            var bounds = structureAt(level, core);
+            if (bounds == null) bounds = BoundingBox.fromCorners(core.offset(-80, -32, -80), core.offset(80, 32, 80));
+            if (!bounds.isInside(gate)) return false;
+            for (Direction forward : Direction.Plane.HORIZONTAL) {
+                if (core.above().relative(forward, PressureRoomSeal.Room.SPHERE.reach).equals(gate)) {
+                    return completedNetwork(level, gate, bounds, forward, false)
+                            || completedNetwork(level, gate, bounds, forward, true);
+                }
+            }
+            return false;
+        }
+        // Keep the pre-existing small isolated chambers separate from full templates.
         var structure = structureAt(level, gate);
         if (structure == null) structure = new BoundingBox(gate.getX()-8, gate.getY()-8, gate.getZ()-8,
                 gate.getX()+8, gate.getY()+1, gate.getZ()+8);
@@ -326,6 +343,42 @@ public class RuinRelayBlockEntity extends BlockEntity {
             if (progress[0] == progress[1]) return true;
         }
         return false;
+    }
+
+    private static boolean completedNetwork(ServerLevel level, BlockPos gate, BoundingBox bounds,
+                                            Direction forward, boolean mirrored) {
+        Direction right = mirrored ? forward.getClockWise() : forward.getCounterClockWise();
+        var peers = new ArrayList<RuinRelayBlockEntity>();
+        Set<BlockPos> positions = new HashSet<>();
+        for (var station : LeviathanEncounter.stations().entrySet()) {
+            var offset = station.getValue();
+            var pos = gate.relative(right, offset.getX()).above(offset.getY()).relative(forward, offset.getZ());
+            if (!bounds.isInside(pos) || !positions.add(pos) || !level.isLoaded(pos)
+                    || !(level.getBlockEntity(pos) instanceof RuinRelayBlockEntity relay)
+                    || relay.isRemoved() || !station.getKey().equals(relay.mode) || !relay.active
+                    || !relay.getBlockState().getValue(RuinRelayBlock.ACTIVE)
+                    || relay.getBlockState().getValue(RuinRelayBlock.FORWARD) != forward
+                    || relay.getBlockState().getValue(RuinRelayBlock.MIRRORED) != mirrored) return false;
+            if (GUARDED.equals(relay.mode) && (!relay.hasRepairer() || !relay.guardDefeated)) return false;
+            if (EXTRACT.equals(relay.mode) && relay.charge != EXTRACT_GOAL) return false;
+            peers.add(relay);
+        }
+        boolean opened = false;
+        for (var relay : peers) {
+            if (!relay.wiredTo(gate, positions)) return false;
+            int[] progress = relay.count(level);
+            if (progress[0] != positions.size() || progress[1] != positions.size()) return false;
+            opened |= relay.bulkheadsOpen;
+        }
+        return opened;
+    }
+
+    boolean wiredTo(BlockPos gate, Set<BlockPos> stations) {
+        if (doorOffset == null || !gate.equals(wiredPosition(doorOffset))
+                || stationOffsets.size() != stations.size() || !stations.contains(worldPosition)) return false;
+        Set<BlockPos> wired = new HashSet<>();
+        for (BlockPos offset : stationOffsets) wired.add(wiredPosition(offset));
+        return wired.equals(stations);
     }
 
     /** 施設の隔壁をすべて開く。開いた数を返す。 */

@@ -72,7 +72,7 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
     private static final BoundingBox BOUNDS = new BoundingBox(256, -54, 256, 367, -19, 323);
     private static final Set<BlockPos> STATIONS = Set.of(at(7, 1, 106), at(31, 9, 98), at(40, 9, 52), at(57, 2, 70));
 
-    private static BlockPos at(int x, int y, int z) {
+    static BlockPos at(int x, int y, int z) {
         return ORIGIN.offset(-z, y, x);
     }
 
@@ -90,6 +90,30 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
             return bytes;
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
+        }
+    }
+
+    static Map<String, BlockPos> stationOffsets() {
+        try {
+            byte[] bytes = original(SunkenAntechamberGameTests.class.getResourceAsStream(
+                    "/fixtures/sunken_reactor_antechamber.nbt"), TEMPLATE);
+            var root = NbtIo.readCompressed(new ByteArrayInputStream(bytes), NbtAccounter.create(64L << 20));
+            var blocks = root.getList("blocks", Tag.TAG_COMPOUND);
+            var palette = root.getList("palette", Tag.TAG_COMPOUND);
+            var offsets = new HashMap<String, BlockPos>();
+            for (int i = 0; i < blocks.size(); i++) {
+                var entry = blocks.getCompound(i);
+                if (!"singulo:ruin_relay".equals(palette.getCompound(entry.getInt("state")).getString("Name"))) continue;
+                var data = entry.getCompound("nbt");
+                var door = data.getList("door", Tag.TAG_INT);
+                var offset = new BlockPos(-door.getInt(0), -door.getInt(1), -door.getInt(2));
+                if (door.size() != 3 || offsets.put(data.getString("mode"), offset) != null) {
+                    throw new IOException("Invalid Sunken relay layout");
+                }
+            }
+            return offsets;
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 
@@ -232,7 +256,12 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
         h.assertTrue(forced.equals(level.getForcedChunks()), "Forced chunks changed during " + phase);
         System.out.println("SINGULO_SUNKEN_ANTECHAMBER phase=" + phase + " positions=" + blocks.size()
                 + " blockEntities=" + entities + " gameTime=" + level.getGameTime());
-        h.succeed();
+        if (Boolean.getBoolean("singulo.fabric.sunkenEncounter")) {
+            h.assertTrue(phase.equals("reopen"), "Encounter requires the saved template");
+            SunkenRelayEncounter.start(h, STATIONS);
+        } else {
+            h.succeed();
+        }
     }
 
     private static void loadSaved(GameTestHelper h, ListTag blocks, BlockState[] states) {
