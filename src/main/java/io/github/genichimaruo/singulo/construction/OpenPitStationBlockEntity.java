@@ -600,7 +600,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     static boolean passable(ServerLevel server, BlockPos pos) {
-        return server.isLoaded(pos) && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty();
+        return LoadedChunks.at(server, pos) && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty();
     }
 
     /**
@@ -1121,7 +1121,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             if (!forward(storage, inventory.extractItem(slot, stack.getCount(), false))) return;
         }
         // 待っている間にプレイヤーが松明などを外したときも、残った物だけで調べ直す。
-        if (active() && waitingForSpace != null && server.isLoaded(waitingForSpace.pos())
+        if (active() && waitingForSpace != null && LoadedChunks.at(server, waitingForSpace.pos())
                 && (!unchanged(server, waitingForSpace.pos(), waitingForSpace.state(), null, waitingForSpace.falling()) || fits(server, waitingForSpace.drops()))) {
             waitingForSpace = null;
         }

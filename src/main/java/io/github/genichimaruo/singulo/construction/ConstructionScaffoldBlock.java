@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,7 +55,8 @@ public class ConstructionScaffoldBlock extends TransparentBlock implements Entit
         var state = defaultBlockState();
         for (var side : SIDES.entrySet()) {
             BlockPos next = pos.relative(side.getKey());
-            state = state.setValue(side.getValue(), level.isLoaded(next) && level.getBlockState(next).is(this));
+            var neighbor = LoadedChunks.state(level, next);
+            state = state.setValue(side.getValue(), neighbor != null && neighbor.is(this));
         }
         return state;
     }
@@ -124,7 +126,7 @@ public class ConstructionScaffoldBlock extends TransparentBlock implements Entit
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         // ステーションを壊した時に未読込だった床。読み込みを強制せず、持ち主のチャンクを待つ。
         if (occupied(level, pos) || level.getBlockEntity(pos) instanceof Anchor anchor && anchor.station != null &&
-                (!level.isLoaded(anchor.station) || level.getBlockEntity(anchor.station) instanceof ScaffoldOwner owner
+                (!LoadedChunks.at(level, anchor.station) || level.getBlockEntity(anchor.station) instanceof ScaffoldOwner owner
                         && owner.ownsFloor(pos))) {
             level.scheduleTick(pos, this, 200 + random.nextInt(100));
         } else {

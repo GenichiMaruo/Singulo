@@ -63,8 +63,9 @@ public final class LostSupport implements LevelReader {
             var from = queue.get(i);
             for (var side : Direction.values()) {
                 var pos = from.relative(side);
-                if (!level.isLoaded(pos)) return null;
-                var state = view.getBlockState(pos);
+                if (view.gone.contains(pos.asLong())) continue;
+                var state = LoadedChunks.state(level, pos);
+                if (state == null) return null;
                 if (state.isAir() || stays.test(pos, state) || !view.falls(state, pos, side.getOpposite(), from)) continue;
                 if (falling.size() == LIMIT || !allowed.test(pos, state)) return null;
                 view.gone.add(pos.asLong());

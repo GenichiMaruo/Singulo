@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,6 +22,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /** ステーションの隣の収納。窓口を持ち越さず、集計・出庫・返却のたびに権限と接続先を確認する。 */
 record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
+    private static final Direction[] SIDES = Direction.values();
+
     /** key は共有倉庫の印も含むため、保存するときは座標の3整数をそのまま残す。 */
     record Withdrawal(Direction side, BlockPos key, ItemStack stack) {}
 
@@ -28,18 +31,18 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
     @Nullable
     private SupplyPortBlockEntity.ItemStore connected(Direction side) {
         var pos = station.relative(side);
-        if (!level.isLoaded(pos) || level.isEmptyBlock(pos)) return null;
-        var state = level.getBlockState(pos);
+        var state = LoadedChunks.state(level, pos);
+        if (state == null || state.isAir()) return null;
         var blockEntity = level.getBlockEntity(pos);
         // 他の現場の搬入口は建材専用。回収品を入れるとこの現場から取り戻せない。
         if (blockEntity instanceof ConstructionStationBlockEntity) return null;
         var other = state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
-        if (other != null && !level.isLoaded(other)) return null;
+        if (other != null && !LoadedChunks.at(level, other)) return null;
         var pair = other == null ? null : level.getBlockEntity(other);
         var store = SupplyPortBlockEntity.adjacentStore(level, station, side, owner);
-        if (store == null || !level.isLoaded(pos) || level.getBlockEntity(pos) != blockEntity || level.getBlockState(pos) != state
-                || other != null && (!level.isLoaded(other) || level.getBlockEntity(other) != pair)) return null;
+        if (store == null || LoadedChunks.state(level, pos) != state || level.getBlockEntity(pos) != blockEntity
+                || other != null && (!LoadedChunks.at(level, other) || level.getBlockEntity(other) != pair)) return null;
         return store;
     }
 
@@ -52,7 +55,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         var result = new HashMap<Block, Integer>();
         if (filter != null && filter.isEmpty()) return result;
         var seen = new HashSet<BlockPos>();
-        for (var side : Direction.values()) {
+        for (var side : SIDES) {
             var store = connected(side);
             if (store == null || !seen.add(store.key())) continue;
             var handler = store.handler();
@@ -83,7 +86,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         var sample = RecordedPlacement.stack(block);
         if (count <= 0 || RecordedPlacement.block(sample) != block) return null;
         var seen = new HashSet<BlockPos>();
-        for (var side : Direction.values()) {
+        for (var side : SIDES) {
             var store = connected(side);
             if (!requested.getAsBoolean()) return null;
             if (store == null || !seen.add(store.key())) continue;
@@ -122,7 +125,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         }
         var remaining = new ArrayList<>(overflow);
         var seen = new HashSet<BlockPos>();
-        for (var side : Direction.values()) {
+        for (var side : SIDES) {
             var store = connected(side);
             if (!valid.getAsBoolean()) return false;
             if (store == null || !seen.add(store.key())) continue;
@@ -149,7 +152,7 @@ record ConstructionStorage(ServerLevel level, BlockPos station, UUID owner) {
         if (stack.isEmpty() || !valid.getAsBoolean()) return stack;
         var remaining = stack;
         var seen = new HashSet<BlockPos>();
-        for (var side : Direction.values()) {
+        for (var side : SIDES) {
             var store = connected(side);
             if (store == null || !seen.add(store.key())) continue;
             if (!valid.getAsBoolean()) break;
