@@ -111,7 +111,12 @@ with zipfile.ZipFile(path) as jar:
     require(not any(name.rsplit("/", 1)[-1] in {"ruin_relay.json", "bulkhead.json",
                                                        "artificial_sky_panel.json", "sky_panel_cable.json"}
                     for name in recipes), "Facility blocks or isolated sky panels gained premature recipes")
-    expected_base_recipes = 151 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
+    vessel_recipes = {f"data/singulo/recipe/{name}.json" for name in (
+        "cryogenic_cooling_tower/topological_wire", "cryogenic_cooling_tower/topological_wire_from_superconducting_cable",
+        "precision_assembler/confinement_ring", "precision_assembler/empty_black_hole_vessel",
+    )}
+    require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
+    expected_base_recipes = 151 + len(ANDROID_PARTS) + len(vessel_recipes)
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -139,6 +144,10 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for part in ("confinement_ring", "empty_black_hole_vessel"):
+        for asset in (f"assets/singulo/models/item/{part}.json", f"assets/singulo/textures/item/{part}.png"):
+            require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
+                    f"Missing or changed empty vessel asset: {asset}")
     for machine in ("cooling_tower_controller", "cosmic_muon_collector"):
         asset = f"assets/singulo/blockstates/{machine}.json"
         original = json.loads((upstream / asset).read_bytes())
@@ -584,6 +593,10 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        vessel_labels = ("block.singulo.topological_wire", "item.singulo.confinement_ring",
+                         "item.singulo.empty_black_hole_vessel", "stage.singulo.5")
+        require(all(k in original and translated.get(k) == original[k] for k in vessel_labels),
+                f"Missing or changed empty vessel label: {locale}")
         collector_labels = ("block.singulo.void_collector", "desc.singulo.void_collector", "item.singulo.void_dust",
                             "stage.singulo.4", "subtitles.singulo.void_collector.collect",
                             "message.singulo.void_collector.idle", "message.singulo.void_collector.rate")

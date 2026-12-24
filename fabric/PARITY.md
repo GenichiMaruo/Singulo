@@ -1263,13 +1263,23 @@ running the machine; remaining ingredients are authentic fixture inputs. This
 does not unlock normal fabricator progression, the vessel, Hawking Condensate
 or Singularity Key assembly.
 
-### Isolated empty Black Hole Vessel assembly
-The original formed cooling tower makes Topological Wire, four of which enter
-the original Confinement Ring recipe. The actual assembled ring then enters
-the original Empty Vessel recipe. Remaining materials use their genuine IDs in
-the isolated fixture. Hawking Condensate still requires the original running
-Penrose reactor and its Hawking collector; no alternate drop, filled vessel,
-key recipe or ordinary progression registration is enabled.
+### Empty BH Containment Vessel assembly (normal profile)
+
+The two v0.30.1 Cooling Tower recipes each turn one Entangled Element and
+either four Superconducting Wires or sixteen Superconducting Cables into
+eight Topological Wires. The base cost is 400 ticks at 4,000 FE/t. An
+unmodified seven-level tower needs 286 work ticks (1,144,000 FE).
+The Precision Assembler uses four of those wires, two Meteoric Iron Ingots
+and two Superconducting Coils for one Magnetic Confinement Ring. The next
+board uses that ring, four steel plates, one Optical Lattice Substrate and
+three clear glass blocks for one empty vessel. Each board costs 20,000 FE.
+
+The GameTests use the normal items, recipes and machines with supplied
+materials, structures and power. The cable test fills the nitrogen tank to
+isolate the batch, checks insufficient input and output space, then reloads
+the tower from its own in-progress NBT. Natural Quantum Data Fragment
+acquisition and Laser Cooler assembly still gate fresh Survival progression.
+Filling the vessel with Hawking Condensate and Exotic Matter remains isolated.
 
 ### Isolated original Hawking Collector attachment
 The original kiln smelts Nihonium, the compressor makes Nihonium plates, and

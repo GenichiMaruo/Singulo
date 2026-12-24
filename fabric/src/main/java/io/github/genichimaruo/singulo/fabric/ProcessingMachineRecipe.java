@@ -159,9 +159,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.ingredients.getFirst().uses() == 0 && recipe.ingredients.getFirst().count() == 1
                     && recipe.ingredients.getFirst().ingredient().test(new ItemStack(
                             BuiltInRegistries.ITEM.get(SinguloFabric.id("empty_coolant_cartridge"))));
-            boolean vesselWire = VesselAssembly.CONFINEMENT_RING != null && recipe.stage == 4
+            boolean vesselWire = recipe.stage == 4 && recipe.time == 400 && recipe.energy == 4_000
                     && EntanglementSynthesizer.matches(recipe.result, "topological_wire", 8)
-                    && recipe.ingredients.size() == 2 && recipe.ingredients.stream().allMatch(part->part.uses() == 0)
+                    && recipe.ingredients.size() == 2 && recipe.ingredients.getFirst().consumes("entangled_element", 1)
+                    && (recipe.ingredients.getLast().consumes("superconducting_wire", 4)
+                        || recipe.ingredients.getLast().consumes("superconducting_cable", 16))
                     && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty();
             return recipe.mass.isEmpty() && recipe.restore.isEmpty()
                     && (recipe.stage == 2 && (nitrogen || processing || quench || wire) || liquefaction || heliumCartridge || vesselWire)
@@ -228,9 +230,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     || time == 280 && EntanglementSynthesizer.matches(result, "open_pit_station", 1));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
                 && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);
-        boolean vesselParts = stage == 5 && VesselAssembly.CONFINEMENT_RING != null
-                && (result.is(VesselAssembly.CONFINEMENT_RING) || result.is(VesselAssembly.EMPTY_VESSEL))
-                && result.getCount() == 1;
+        boolean vesselParts = stage == 5 && time == 200 && energy == 100
+                && (EntanglementSynthesizer.matches(result, "confinement_ring", 1)
+                    || EntanglementSynthesizer.matches(result, "empty_black_hole_vessel", 1));
         boolean hawkingAttachment = stage==5 && HawkingAssembly.COLLECTOR!=null
                 && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
         boolean singularityKey = stage == 5 && VesselAssembly.FILLED_VESSEL != null
@@ -328,6 +330,11 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
 
     record Part(Ingredient ingredient, int count, int uses, int tier) {
         Part(Ingredient ingredient, int count, int uses) { this(ingredient, count, uses, 0); }
+        private boolean consumes(String id, int amount) {
+            return uses == 0 && count == amount
+                    && ingredient.test(new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id))));
+        }
+
         private static final MapCodec<Part> CODEC = onlyFields(RecordCodecBuilder.<Part>mapCodec(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Part::ingredient),
                 PortRecipeNumbers.POSITIVE.optionalFieldOf("count", 1).forGetter(Part::count),

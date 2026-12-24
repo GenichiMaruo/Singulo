@@ -65,6 +65,7 @@ expected = {
     "formedandpaidpenroseproducesoriginalhawkingcondensate",
     "realnihoniumplatebecomeshawkingcollector",
     "vacantvesselassemblesfromactualtopologicalwire",
+    "topologicalwirefromcablesresumespaidtowerwork",
     "gravitystabilizerusesdustfromactualendcollectors",
     "originalendvoidcollectorproducesandrestoresdust",
     "originaldeepseaassemblymakespressurecrystal",

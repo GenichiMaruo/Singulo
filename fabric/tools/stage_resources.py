@@ -140,7 +140,7 @@ guardian_state = assets / "blockstates/guardian_core.json"
 model_refs(read(guardian_state))
 copy(guardian_state)
 
-# Presentation only: registries and loot remain gated to the isolated test profile.
+# Asset selection is independent of registration. Some late items still require the isolated profile.
 for name in ("gravity_boots", "muon_bundle", "exotic_matter", "fulgurite", "optical_lattice_substrate", "singularity_key", "gravity_field_stabilizer", "confinement_ring", "empty_black_hole_vessel", "nihonium", "nihonium_ingot", "nihonium_plate", "hawking_collector", "singularity_seed", "singularity_core", "hawking_condensate"):
     model_ref("singulo:item/" + name)
 for part in ("lab_reactor_console", "ruin_relay", "bulkhead", "frame_drag_floor", "drag_brake", "reactor_core_controller", "reactor_shell", "reactor_gyro_drive", "reactor_stabilizer"):
@@ -387,7 +387,7 @@ for name in (*tower_parts, "cooling_tower_controller", "cooling_tower_coolant_ba
     copy(data / "recipe/crafting" / f"{name}.json")
 for name in ("liquid_nitrogen", "superconducting_coil", "superconducting_wire", "coolant_cartridge",
              "blaze_powder_cryo_milled", "bone_meal_cryo_milled", "string_cryo_milled", "liquid_helium", "helium_cartridge",
-             "packed_ice_from_water", "obsidian_from_lava"):
+             "packed_ice_from_water", "obsidian_from_lava", "topological_wire", "topological_wire_from_superconducting_cable"):
     copy(data / "recipe/cryogenic_cooling_tower" / f"{name}.json")
 copy(data / "recipe/compressor/helium.json")
 copy(data / "tags/item/helium_bearing_stone.json")
@@ -396,7 +396,7 @@ for station, name in (
     ("kiln", "meteoric_iron_ingot_from_kiln"), ("kiln", "bismuth_crystal_block"), ("crafting", "glowing_bismuth_crystal"),
 ):
     copy(data / "recipe" / station / f"{name}.json")
-for name in ("magnetic_key", "sealed_container_1", "deep_sea_collector"):
+for name in ("magnetic_key", "sealed_container_1", "deep_sea_collector", "confinement_ring", "empty_black_hole_vessel"):
     copy(data / "recipe/precision_assembler" / f"{name}.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")

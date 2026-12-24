@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.fabric;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,6 +11,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.IntFunction;
 
 public final class VesselAssemblyGameTests implements FabricGameTest, ModInitializer {
@@ -32,18 +34,80 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         }
     }
 
+    private static ProcessingMachine formTower(GameTestHelper h, BlockPos at) {
+        var level = h.getLevel();
+        CoolingTower.blueprint(at, Direction.EAST, 7).forEach(level::setBlockAndUpdate);
+        return (ProcessingMachine) level.getBlockEntity(at);
+    }
+
+    // The machines, items and recipes for the empty vessel are ordinary registrations.
+    // The test supplies the ingredients, structure and FE. Filling the vessel is still isolated.
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 640)
+    public void topologicalWireFromCablesResumesPaidTowerWork(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(4, 2, 5));
+        var tower = formTower(h, at);
+        var recipe = recipe(h, "cryogenic_cooling_tower/topological_wire_from_superconducting_cable");
+        h.assertTrue(recipe.stage() == 4 && recipe.time() == 400 && recipe.energy() == 4_000,
+                "Original cable conversion cost changed");
+
+        // A full nitrogen tank prevents the tower from spending FE on its idle recipe.
+        var initial = tower.saveWithoutMetadata(level.registryAccess());
+        initial.putLong("nitrogen_droplets", 8 * FluidConstants.BUCKET);
+        tower.loadWithComponents(initial, level.registryAccess());
+        tower.inventory().setItem(0, item("entangled_element", 1));
+        tower.inventory().setItem(1, item("superconducting_cable", 15));
+        var current = new AtomicReference<>(tower);
+        long[] paid = {0};
+        h.onEachTick(() -> {
+            var machine = current.get();
+            if (machine.towerHeight() != 7 || machine.energy().getAmount() >= 4_000
+                    || !machine.inventory().getItem(machine.outputSlot()).isEmpty()) return;
+            try (var tx = Transaction.openOuter()) {
+                long accepted = machine.energy().insert(2_000, tx);
+                h.assertTrue(accepted == 2_000, "Tower did not accept its original input rate");
+                tx.commit();
+                paid[0] += accepted;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(paid[0] == 4_000, "Tower did not charge"))
+        .thenIdle(4).thenExecute(() -> {
+            h.assertTrue(tower.progress() == 0 && tower.energy().getAmount() == 4_000
+                    && tower.inventory().getItem(1).getCount() == 15, "Fifteen cables must not start a batch");
+            tower.inventory().setItem(1, item("superconducting_cable", 16));
+            tower.inventory().setItem(tower.outputSlot(), item("topological_wire", 57));
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(tower.state() == ProcessingMachine.OUTPUT_FULL && tower.progress() == 0
+                    && tower.energy().getAmount() == 4_000 && tower.inventory().getItem(1).getCount() == 16
+                    && tower.inventory().getItem(0).getCount() == 1, "Seven free spaces cannot accept eight wires");
+            tower.inventory().removeItem(tower.outputSlot(), 57);
+        }).thenWaitUntil(() -> h.assertTrue(tower.progress() >= 100, "Cable batch never started"))
+        .thenExecute(() -> {
+            var saved = tower.saveWithoutMetadata(level.registryAccess());
+            int ticks = tower.progress();
+            level.removeBlockEntity(at);
+            var controller = (ProcessingMachineBlock) SinguloFabric.COOLING_TOWER_CONTROLLER;
+            var restored = (ProcessingMachine) controller.newBlockEntity(at, level.getBlockState(at));
+            level.setBlockEntity(restored);
+            restored.loadWithComponents(saved, level.registryAccess());
+            current.set(restored);
+            h.assertTrue(restored.progress() == ticks && restored.energy().getAmount() == paid[0] - 4_000L * ticks
+                    && restored.inventory().getItem(1).getCount() == 16, "Saved work or cable count changed");
+        }).thenWaitUntil(() -> h.assertTrue(EntanglementSynthesizer.matches(
+                current.get().inventory().getItem(current.get().outputSlot()), "topological_wire", 8),
+                "Cable batch did not finish after reload")).thenExecute(() -> {
+            var restored = current.get();
+            h.assertTrue(paid[0] == 286L * 4_000 && restored.energy().getAmount() == 0
+                    && restored.inventory().getItem(0).isEmpty() && restored.inventory().getItem(1).isEmpty(),
+                    "A height-seven tower must consume exactly one element, sixteen cables and 286 paid ticks");
+        }).thenSucceed();
+    }
+
     @GameTest(template="singulo:cold_chain", timeoutTicks=1090)
     public void vacantVesselAssemblesFromActualTopologicalWire(GameTestHelper h) {
         var level=h.getLevel();
         var at=h.absolutePos(new BlockPos(4,2,5));
-        var back=Direction.EAST;
-        var ctrl=SinguloFabric.COOLING_TOWER_CONTROLLER;
-        level.setBlockAndUpdate(at,ctrl.defaultBlockState().setValue(ProcessingMachineBlock.FACING,back.getOpposite()));
-        for(int y=0;y<7;y++) for(int x=0;x<5;x++) for(int z=0;z<5;z++){
-            var part=CoolingTower.expected(x,y,z,7,ctrl);
-            if(part!=null && part!=ctrl)level.setBlockAndUpdate(CoolingTower.position(at,back,x,y,z),part.defaultBlockState());
-        }
-        var tower=(ProcessingMachine)level.getBlockEntity(at);
+        var tower=formTower(h, at);
         var pos=new BlockPos(2,2,1);
         h.setBlock(pos,SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine assembler=h.getBlockEntity(pos);
@@ -82,7 +146,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             });
             h.assertTrue(wires.getCount()==4,"Confinement ring did not take exactly four tower-produced cables");
             phase[0]=1;
-        }).thenWaitUntil(()->h.assertTrue(assembler.inventory().getItem(assembler.outputSlot()).is(VesselAssembly.CONFINEMENT_RING),
+        }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(assembler.inventory().getItem(assembler.outputSlot()),"confinement_ring",1),
                 "Original Stage-5 confinement ring did not assemble")).thenExecute(()->{
             var authenticRing=assembler.inventory().removeItem(assembler.outputSlot(),1);
             h.assertTrue(paid[1]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Confinement ring did not consume exact placed components");
@@ -94,7 +158,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
                 default->throw new IllegalStateException();
             });
             phase[0]=2;
-        }).thenWaitUntil(()->h.assertTrue(assembler.inventory().getItem(assembler.outputSlot()).is(VesselAssembly.EMPTY_VESSEL),
+        }).thenWaitUntil(()->h.assertTrue(EntanglementSynthesizer.matches(assembler.inventory().getItem(assembler.outputSlot()),"empty_black_hole_vessel",1),
                 "Original shaped empty vessel did not assemble")).thenExecute(()->{
             phase[0]=3;
             h.assertTrue(paid[2]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Vessel's genuine ring, glass, substrate, steel, or FE not consumed");
@@ -107,7 +171,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         h.setBlock(pos,VesselAssembly.ENCAPSULATOR);
         ProcessingMachine machine=h.getBlockEntity(pos);
         var inv=machine.inventory();
-        inv.setItem(0,new ItemStack(VesselAssembly.EMPTY_VESSEL));
+        inv.setItem(0,item("empty_black_hole_vessel",1));
         inv.setItem(1,new ItemStack(PenroseIgnition.CONDENSATE));
         inv.setItem(2,item("exotic_matter",2));
         int[] paid={0};

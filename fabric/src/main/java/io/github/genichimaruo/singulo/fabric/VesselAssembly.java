@@ -5,14 +5,12 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 
-/** Original Stage-5 vessel parts, only available in the isolated recipe profile. */
+/** Only filling the vessel and the Encapsulator still need the isolated profile. */
 final class VesselAssembly {
-    static Item CONFINEMENT_RING, EMPTY_VESSEL, FILLED_VESSEL;
+    static Item FILLED_VESSEL;
     static net.minecraft.world.level.block.entity.BlockEntityType<ProcessingMachine> ENCAPSULATOR_TYPE;
     static ProcessingMachineBlock ENCAPSULATOR;
     static void registerIsolated() {
-        CONFINEMENT_RING = register("confinement_ring");
-        EMPTY_VESSEL = register("empty_black_hole_vessel");
         FILLED_VESSEL = register("micro_black_hole_vessel");
 
         var id = SinguloFabric.id("singularity_encapsulator");
