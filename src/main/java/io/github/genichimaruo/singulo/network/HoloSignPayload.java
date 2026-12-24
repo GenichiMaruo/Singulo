@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.network;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -43,8 +44,8 @@ public record HoloSignPayload(BlockPos pos, String text, int mode) implements Cu
     /** 確かめてから書く。書けば true。 */
     public static boolean apply(ServerPlayer player, BlockPos pos, String text, int mode) {
         if (!(player.level() instanceof ServerLevel level)) return false;
-        if (!level.isLoaded(pos) || !player.canInteractWithBlock(pos, 1.0)) return false;
-        if (!(level.getBlockEntity(pos) instanceof HoloSignBlockEntity sign) || !HoloSignBlock.allowed(level, pos, player)) return false;
+        if (!player.canInteractWithBlock(pos, 1.0) || !(LoadedChunks.blockEntity(level, pos) instanceof HoloSignBlockEntity sign)
+                || !HoloSignBlock.allowed(level, pos, player)) return false;
         sign.setText(text);
         sign.setMode(mode);
         level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.3F, 1.8F);
