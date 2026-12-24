@@ -2,28 +2,60 @@ package io.github.genichimaruo.singulo.fabric;
 import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitializer {
     @Override public void onInitialize(){ PenroseIgnition.registerIsolated(); }
-    @GameTest(template="singulo:cold_chain",timeoutTicks=6800)
+    // The original 15-cube keeps all three diameter-13 rings inside the test bounds.
+    private static BlockPos build(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = h.absolutePos(new BlockPos(7, 2, 7));
+        var layout = PenroseIgnition.reactorLayout(home);
+        h.assertTrue(layout.size() == 138 && layout.values().stream().filter(r -> r == PenroseIgnition.Role.GYRO).count() == 6
+                && layout.values().stream().filter(r -> r == PenroseIgnition.Role.STABILIZER).count() == 12, "Original ring roles changed");
+        level.setBlockAndUpdate(home, PenroseIgnition.CONTROLLER.defaultBlockState());
+        layout.forEach((p, role) -> level.setBlockAndUpdate(p, PenroseIgnition.PARTS.get(role).defaultBlockState()));
+        return home;
+    }
+
+    private static PenroseIgnition reload(GameTestHelper h, BlockPos home, CompoundTag saved) {
+        var level = h.getLevel();
+        level.removeBlockEntity(home);
+        var restored = (PenroseIgnition) PenroseIgnition.CONTROLLER.newBlockEntity(home, level.getBlockState(home));
+        level.setBlockEntity(restored);
+        restored.loadWithComponents(saved, level.registryAccess());
+        return restored;
+    }
+
+    private static void supplyPellets(GameTestHelper h, BlockPos home, int count) {
+        var fuel = ItemStorage.SIDED.find(h.getLevel(), home, Direction.UP);
+        var pellets = ItemVariant.of(PelletPress.pellet());
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(fuel.insert(ItemVariant.of(Items.COAL), 1, tx) == 0
+                    && fuel.insert(pellets, count, tx) == count && fuel.extract(pellets, 1, tx) == 0,
+                    "Fuel must accept only genuine mass pellets and prevent automation extracting them");
+        }
+        h.assertTrue(((PenroseIgnition) h.getLevel().getBlockEntity(home)).slot(1).isEmpty(), "Simulated fuel was retained");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(fuel.insert(pellets, count, tx) == count, "Pellet insertion failed");
+            tx.commit();
+        }
+    }
+
+    @GameTest(template="singulo:huge",timeoutTicks=6800)
     public void formedAndPaidPenroseProducesOriginalHawkingCondensate(GameTestHelper h){
         var level=h.getLevel();
-        var home=h.absolutePos(new BlockPos(4,2,4));
-        var layout=PenroseIgnition.reactorLayout(home);
-        h.assertTrue(layout.size()==138 && layout.values().stream().filter(r->r==PenroseIgnition.Role.GYRO).count()==6
-                && layout.values().stream().filter(r->r==PenroseIgnition.Role.STABILIZER).count()==12,"Original ring roles changed");
-        for(int x=(home.getX()-7)>>4;x<=(home.getX()+7)>>4;x++)for(int z=(home.getZ()-7)>>4;z<=(home.getZ()+7)>>4;z++){
-            level.setChunkForced(x,z,true);level.getChunk(x,z);
-        }
-        level.setBlockAndUpdate(home,PenroseIgnition.CONTROLLER.defaultBlockState());
+        var home=build(h);
         var ref=new AtomicReference<>((PenroseIgnition)level.getBlockEntity(home));
-        layout.forEach((p,role)->level.setBlockAndUpdate(p,PenroseIgnition.PARTS.get(role).defaultBlockState()));
         var obstruction=home.above(5).east();
         level.setBlockAndUpdate(obstruction,Blocks.GLASS.defaultBlockState());
         h.assertTrue(ref.get().insert(0,new ItemStack(PenroseIgnition.SEED))
@@ -58,13 +90,160 @@ public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitial
             int ticks=before.hawking();
             double mass=before.mass();
             var tag=before.saveWithoutMetadata(level.registryAccess());
-            level.removeBlockEntity(home);
-            var after=(PenroseIgnition)PenroseIgnition.CONTROLLER.newBlockEntity(home,level.getBlockState(home));
-            level.setBlockEntity(after);after.loadWithComponents(tag,level.registryAccess());ref.set(after);
+            var after=reload(h, home, tag);
+            ref.set(after);
             h.assertTrue(ticks>0 && ticks<6000 && after.hawking()==ticks && after.mass()==mass
                     && after.slot(3).is(HawkingAssembly.COLLECTOR) && after.slot(5).isEmpty(),"Original timer or collector failed persistence");
         }).thenWaitUntil(()->h.assertTrue(ref.get().slot(5).is(PenroseIgnition.CONDENSATE),"No authentic condensate after full in-band cycle"))
         .thenExecute(()->h.assertTrue(ref.get().slot(5).getCount()==1 && ref.get().mass()>=150 && ref.get().mass()<=500
                 && ref.get().hawking()==0,"One eligible full cycle must make exactly one condensate")).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:huge", timeoutTicks = 690)
+    public void paidPenroseFeedsAndExportsAcrossReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var ref = new AtomicReference<>((PenroseIgnition) level.getBlockEntity(home));
+        h.assertTrue(ref.get().insert(0, new ItemStack(PenroseIgnition.SEED)), "Seed rejected");
+        supplyPellets(h, home, 3);
+        long perPellet = 1_143_819_168L; // 20 GFE × (1 − sqrt(8/9)), rounded once per pellet.
+        long remainder = 2 * perPellet - 2_100_000_000L;
+
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ref.get().state() == PenroseIgnition.State.DORMANT, "Not formed"))
+        .thenExecute(() -> {
+            h.assertTrue(ref.get().ignite(), "Cannot start ignition");
+            var port = EnergyStorage.SIDED.find(level, home, Direction.NORTH);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(5_000_000_000L, tx) == 5_000_000_000L && port.extract(Long.MAX_VALUE, tx) == 0,
+                        "Ignition FE must not be retrievable as production");
+                tx.commit();
+            }
+            ref.set(reload(h, home, ref.get().saveWithoutMetadata(level.registryAccess())));
+            h.assertTrue(ref.get().state() == PenroseIgnition.State.DORMANT && ref.get().slot(0).is(PenroseIgnition.SEED)
+                    && ref.get().slot(1).getCount() == 3, "Interrupted ignition must stop with seed and fuel intact");
+        }).thenIdle(3).thenExecute(() -> {
+            h.assertTrue(ref.get().ignite(), "Cannot retry ignition");
+            var port = EnergyStorage.SIDED.find(level, home, Direction.NORTH);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(Long.MAX_VALUE, tx) == 50_000_000_000L, "Retry credited obsolete ignition charge");
+                tx.commit();
+            }
+        }).thenWaitUntil(() -> h.assertTrue(ref.get().state() == PenroseIgnition.State.RUNNING, "No live core"))
+        .thenIdle(80).thenExecute(() -> {
+            var core = ref.get();
+            h.assertTrue(core.mass() > 480 && core.mass() < 500 && core.slot(1).getCount() == 3 && core.slot(0).isEmpty(),
+                    "New core failed to protect the harvest ceiling");
+            core.toggleHarvestMode();
+            core.setFeedInterval(60);
+        }).thenIdle(55).thenExecute(() -> h.assertTrue(ref.get().slot(1).getCount() == 3, "Ignored 60-tick feed interval"))
+        .thenWaitUntil(() -> h.assertTrue(ref.get().slot(1).getCount() == 1, "Two paid pellets never fed"))
+        .thenExecute(() -> {
+            var north = EnergyStorage.SIDED.find(level, home, Direction.NORTH);
+            var west = EnergyStorage.SIDED.find(level, home, Direction.WEST);
+            h.assertTrue(north.getAmount() == 2 * perPellet && north.getCapacity() == 40_000_000_000L
+                    && ref.get().mass() > 499 && ref.get().mass() < 500, "Incorrect mass growth or zero-spin yield");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(north.extract(Long.MAX_VALUE, tx) == 2_100_000_000L, "Output probe exceeded the tick limit");
+            }
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(north.insert(100, tx) == 0 && north.extract(1_000_000_000L, tx) == 1_000_000_000L
+                        && west.extract(Long.MAX_VALUE, tx) == 1_100_000_000L && north.extract(1, tx) == 0,
+                        "Push/pull budget was not shared or rollback consumed it");
+                tx.commit();
+            }
+            h.assertTrue(north.getAmount() == remainder, "Output debited twice");
+        }).thenIdle(2).thenExecute(() -> {
+            var saved = ref.get().saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getLong("buffer") == remainder && !saved.getBoolean("harvest_mode")
+                    && saved.getInt("feed_interval") == 60, "Missing paid buffer or mode");
+            ref.set(reload(h, home, saved));
+            level.setBlockAndUpdate(home.east(), SinguloFabric.SMES_MODULE.defaultBlockState().setValue(SmesBlock.FACING, Direction.EAST));
+        }).thenIdle(10).thenExecute(() -> {
+            var sink = EnergyStorage.SIDED.find(level, home.east(), Direction.WEST);
+            h.assertTrue(sink.getAmount() == remainder && ref.get().slot(1).getCount() == 1, "SMES did not receive the exact residual FE");
+        }).thenIdle(70).thenExecute(() -> {
+            var sink = EnergyStorage.SIDED.find(level, home.east(), Direction.WEST);
+            var source = EnergyStorage.SIDED.find(level, home, Direction.EAST);
+            h.assertTrue(ref.get().slot(1).isEmpty() && sink.getAmount() == remainder + perPellet && source.getAmount() == 0,
+                    "Resumed controller failed to send exactly one more pellet to real SMES");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:huge", timeoutTicks = 220)
+    public void penroseSpinAndFuelPauseWithBrokenRing(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var core = (PenroseIgnition) level.getBlockEntity(home);
+        supplyPellets(h, home, 2);
+        // Explicit running-state fixture. The paid ignition test covers entry into this state.
+        var saved = core.saveWithoutMetadata(level.registryAccess());
+        saved.putString("state", "RUNNING");
+        // One pellet fits below the 480 ceiling. A second would raise the mass above it.
+        saved.putDouble("mass", 474);
+        saved.putLong("buffer", 450_000_000L);
+        var missing = home.above(11);
+        level.setBlockAndUpdate(missing, Blocks.AIR.defaultBlockState());
+        var paused = reload(h, home, saved);
+        paused.setSpinTargetIndex(1);
+        var ref = new AtomicReference<>(paused);
+        h.startSequence().thenIdle(55).thenExecute(() -> {
+            var tag = paused.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(paused.slot(1).getCount() == 2 && paused.mass() < 474 && tag.getLong("buffer") == 450_000_000L
+                    && tag.getDouble("spin") == 0, "Broken rings must only evaporate the core");
+            level.setBlockAndUpdate(missing, PenroseIgnition.PARTS.get(PenroseIgnition.Role.GYRO).defaultBlockState());
+        }).thenWaitUntil(() -> h.assertTrue(paused.saveWithoutMetadata(level.registryAccess()).getLong("buffer") == 250_000_000L,
+                "First spin increment did not debit 200 MFE"))
+        .thenExecute(() -> {
+            var tag = paused.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(tag.getDouble("spin") == 200_000_000L / (paused.mass() * 1.2e8)
+                    && tag.getInt("spin_target") == 1, "Incorrect spin work or target");
+            ref.set(reload(h, home, tag));
+        }).thenIdle(4).thenExecute(() -> {
+            var tag = ref.get().saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(tag.getLong("buffer") == 0 && tag.getDouble("spin") > 0.0079 && tag.getDouble("spin") < 0.0081,
+                    "Resumed spin lost or repeated work");
+        }).thenIdle(105).thenExecute(() -> {
+            var tag = ref.get().saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(ref.get().slot(1).getCount() == 1 && ref.get().mass() > 477 && ref.get().mass() <= 480
+                    && tag.getDouble("spin") > 0.0278 && tag.getDouble("spin") < 0.0281 && tag.getLong("buffer") == 0,
+                    "Automatic harvest must feed once below 476, then stop and spend only its yield on spin");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:huge", timeoutTicks = 150)
+    public void penroseAutomaticFeedCapsMassAndStoredEnergy(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var core = (PenroseIgnition) level.getBlockEntity(home);
+        supplyPellets(h, home, 3);
+        // Fixture at the mass cap. Automatic injection slows to 3% only after the buffer fills.
+        var saved = core.saveWithoutMetadata(level.registryAccess());
+        saved.putString("state", "RUNNING");
+        saved.putDouble("mass", 5_000);
+        saved.putBoolean("harvest_mode", false);
+        saved.putLong("buffer", 39_000_000_000L);
+        var live = reload(h, home, saved);
+        var port = EnergyStorage.SIDED.find(level, home, Direction.NORTH);
+        h.startSequence().thenIdle(8).thenExecute(() -> {
+            h.assertTrue(live.slot(1).getCount() == 2 && live.mass() <= 5_000 && port.getAmount() == 40_000_000_000L,
+                    "First pellet exceeded mass or storage ceiling");
+        // Evaporation puts the fourth accrual just below one pellet. The fifth leaves
+        // about 0.25 in the accumulator, so minimum feed reaches one again near tick 106.
+        }).thenIdle(92).thenExecute(() -> {
+            h.assertTrue(live.slot(1).getCount() == 2, "Full storage failed to throttle automatic feed");
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertTrue(live.slot(1).getCount() == 1 && live.mass() <= 5_000 && port.getAmount() == 40_000_000_000L,
+                    "Minimum feed or saturation changed");
+            var ending = live.saveWithoutMetadata(level.registryAccess());
+            ending.putDouble("mass", 100);
+            ending.putDouble("spin", 0.5);
+            reload(h, home, ending);
+        }).thenIdle(2).thenExecute(() -> {
+            var stopped = (PenroseIgnition) level.getBlockEntity(home);
+            var tag = stopped.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(stopped.state() == PenroseIgnition.State.DORMANT && stopped.mass() == 0
+                    && tag.getDouble("spin") == 0 && tag.getLong("buffer") == 0 && stopped.slot(1).getCount() == 1
+                    && !port.supportsExtraction(), "Evaporated core retained energy or a stale output port");
+        }).thenSucceed();
     }
 }

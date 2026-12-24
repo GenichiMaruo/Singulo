@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.fabric;
 import io.github.genichimaruo.singulo.item.SinguloItem;
 import java.util.*;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.*;
@@ -17,7 +20,7 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Original default all-shell formation, paid ignition, and un-fuelled Hawking collection in isolation. */
+/** Original default all-shell formation, paid ignition, pellet generation and Hawking collection in isolation. */
 final class PenroseIgnition extends BlockEntity {
     enum State { UNFORMED, DORMANT, IGNITING, RUNNING }
     enum Role { SHELL, GYRO, STABILIZER }
@@ -25,7 +28,11 @@ final class PenroseIgnition extends BlockEntity {
     static final long IGNITION_FE = 50_000_000_000L;
     static final int WINDOW = 200, SEQUENCE = 320, HAWKING_TICKS = 6000;
     private static final int RADIUS = 6, CENTER_HEIGHT = 5;
-    private static final int SEED_SLOT = 0, HAWKING_SLOT = 3, FIRST_OUTPUT = 5, SLOTS = 9;
+    private static final long BUFFER_CAPACITY = 40_000_000_000L, MAX_OUTPUT = 2_100_000_000L;
+    private static final long ENERGY_PER_PELLET = 20_000_000_000L, SPIN_POWER = 200_000_000L;
+    private static final double SPIN_ENERGY = 1.2e8, GROWTH = 16 * 0.25, HARVEST_CEILING = 480;
+    private static final double[] SPIN_TARGETS = {0, 0.5, 0.9, 0.99, 1};
+    private static final int SEED_SLOT = 0, FUEL_SLOT = 1, HAWKING_SLOT = 3, FIRST_OUTPUT = 5, SLOTS = 9;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static Controller CONTROLLER;
@@ -36,8 +43,20 @@ final class PenroseIgnition extends BlockEntity {
     private boolean formed, charged, ignitedBefore, harvest = true;
     private int elapsed, remaining, hawking;
     private State state = State.UNFORMED;
-    private long charge;
-    private double mass;
+    private long charge, buffer;
+    private double mass, spin, pelletCarry;
+    private int feedInterval, spinTarget;
+
+    private final SingleStackStorage fuel = new SingleStackStorage() {
+        @Override protected ItemStack getStack() { return items.get(FUEL_SLOT); }
+        @Override protected void setStack(ItemStack stack) { items.set(FUEL_SLOT, stack); }
+        @Override protected boolean canInsert(ItemVariant resource) {
+            return !isRemoved() && resource.isOf(PelletPress.pellet());
+        }
+        @Override protected boolean canExtract(ItemVariant resource) { return false; }
+        @Override public boolean supportsExtraction() { return false; }
+        @Override protected void onFinalCommit() { setChanged(); }
+    };
 
     PenroseIgnition(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
 
@@ -53,6 +72,7 @@ final class PenroseIgnition extends BlockEntity {
         CORE = PortCatalystItem.registerIsolated("singularity_core",5,72_000);
         CONDENSATE = item("hawking_condensate");
         EnergyStorage.SIDED.registerForBlockEntity((be,side) -> be.energy, TYPE);
+        ItemStorage.SIDED.registerForBlockEntity((be,side) -> be.fuel, TYPE);
     }
 
     private static Item item(String name) {
@@ -136,6 +156,48 @@ final class PenroseIgnition extends BlockEntity {
         state=State.DORMANT; charge=0; elapsed=remaining=0; charged=false; setChanged();
     }
 
+    void toggleHarvestMode() { harvest = !harvest; setChanged(); }
+    void setFeedInterval(int ticks) { feedInterval = Math.clamp(ticks, 0, 1200); setChanged(); }
+    void setSpinTargetIndex(int index) { spinTarget = Math.clamp(index, 0, SPIN_TARGETS.length - 1); setChanged(); }
+
+    // v0.30.1 prograde ISCO accretion efficiency. Spin paid for this tick affects the next pellet.
+    static double efficiency(double spin) {
+        double a = Math.clamp(spin, 0, 1);
+        double z1 = 1 + Math.cbrt(1 - a * a) * (Math.cbrt(1 + a) + Math.cbrt(1 - a));
+        double z2 = Math.sqrt(3 * a * a + z1 * z1);
+        double rIsco = 3 + z2 - Math.sqrt((3 - z1) * (3 + z1 + 2 * z2));
+        return 1 - Math.sqrt(1 - 2 / (3 * rIsco));
+    }
+
+    private void feed() {
+        long perPellet = Math.round(ENERGY_PER_PELLET * efficiency(spin));
+        double limit = mass / 1000.0 / 20.0;
+        double wanted = (double) (BUFFER_CAPACITY - buffer) / perPellet;
+        // The original automatic mode maintains a 3% minimum even at full charge.
+        double rate = feedInterval > 0 ? Math.min(limit, 1.0 / feedInterval)
+                : Math.max(0.03 * limit, Math.min(limit, wanted));
+        if (harvest && mass + GROWTH > HARVEST_CEILING) rate = 0;
+        pelletCarry += rate;
+        int whole = (int) pelletCarry;
+        if (whole == 0) return;
+        ItemStack stack = items.get(FUEL_SLOT);
+        int taken = stack.is(PelletPress.pellet()) ? Math.min(whole, stack.getCount()) : 0;
+        pelletCarry = taken < whole ? 0 : pelletCarry - whole;
+        if (taken == 0) return;
+        stack.shrink(taken);
+        // At default settings even the maximum mass feeds at most one pellet per tick.
+        buffer = Math.min(BUFFER_CAPACITY, buffer + perPellet * taken);
+        mass = Math.min(5000, mass + taken * GROWTH);
+    }
+
+    private void spinUp() {
+        double target = SPIN_TARGETS[spinTarget];
+        if (spin >= target || buffer == 0) return;
+        long paid = Math.min(buffer, SPIN_POWER);
+        buffer -= paid;
+        spin = Math.min(target, spin + paid / (mass * SPIN_ENERGY));
+    }
+
     private void tick(Level world,BlockPos pos,BlockState block) {
         if (!areaLoaded(world)) { formed=false; return; }
         if (!formed || world.getGameTime()%40==0) formed=validShape(world);
@@ -147,14 +209,16 @@ final class PenroseIgnition extends BlockEntity {
             if (charge>=IGNITION_FE) charged=true;
             if (charged && elapsed>=SEQUENCE) {
                 if (!validShape(world) || !isSeed(items.get(SEED_SLOT))) abort();
-                else { items.get(SEED_SLOT).shrink(1); state=State.RUNNING; mass=500; charge=0; ignitedBefore=true; }
+                else { items.get(SEED_SLOT).shrink(1); state=State.RUNNING; mass=500; spin=0; charge=0; ignitedBefore=true; }
             } else if (!charged && --remaining<=0) abort();
         } else if (state==State.RUNNING) {
+            if (formed) feed();
             double m=mass/1000;
             mass-=0.006/(m*m)/20;
-            if (mass<100) { state=formed?State.DORMANT:State.UNFORMED;mass=0; }
+            if (mass<100) { state=formed?State.DORMANT:State.UNFORMED;mass=spin=0;buffer=0; }
             else if (formed) {
-                if (harvest && mass>480) mass=Math.max(480,mass-2.0/20);
+                if (harvest && mass > HARVEST_CEILING) mass = Math.max(HARVEST_CEILING, mass - 2.0 / 20);
+                spinUp();
                 if (mass>=150 && mass<=500 && items.get(HAWKING_SLOT).is(HawkingAssembly.COLLECTOR) && ++hawking>=HAWKING_TICKS) {
                     hawking=0;
                     for(int i=FIRST_OUTPUT;i<SLOTS;i++) {
@@ -165,33 +229,67 @@ final class PenroseIgnition extends BlockEntity {
                 }
             }
         }
+        // An incomplete ring still lets a live core discharge already generated FE.
+        if (state == State.RUNNING && buffer > 0) EnergyTransfer.pushToNeighbors(world, pos, energy, MAX_OUTPUT);
         boolean lit=state==State.RUNNING;
         if(block.getValue(LIT)!=lit)world.setBlockAndUpdate(pos,block.setValue(LIT,lit));
         setChanged();
     }
 
-    private final class Power extends SnapshotParticipant<Long> implements EnergyStorage {
-        @Override public long insert(long maximum,TransactionContext tx) {
-            if(maximum<=0 || !supportsInsertion())return 0;
-            long taken=Math.min(maximum,IGNITION_FE-charge);
-            if(taken>0) { updateSnapshots(tx);charge+=taken; }
+    private record PowerSnapshot(long charge, long buffer, long outputTick, long sent) {}
+
+    private final class Power extends SnapshotParticipant<PowerSnapshot> implements EnergyStorage {
+        private long outputTick = Long.MIN_VALUE, sent;
+
+        @Override public long insert(long maximum, TransactionContext tx) {
+            if (maximum <= 0 || !supportsInsertion()) return 0;
+            long taken = Math.min(maximum, IGNITION_FE - charge);
+            if (taken > 0) { updateSnapshots(tx); charge += taken; }
             return taken;
         }
-        @Override public boolean supportsInsertion(){return formed && state==State.IGNITING && !charged;}
-        @Override public boolean supportsExtraction(){return false;}
-        @Override public long extract(long maximum,TransactionContext tx){return 0;}
-        @Override public long getCapacity(){return IGNITION_FE;}
-        @Override public long getAmount(){return charge;}
-        @Override protected Long createSnapshot(){return charge;}
-        @Override protected void readSnapshot(Long before){charge=before;}
-        @Override protected void onFinalCommit(){setChanged();}
+
+        @Override public boolean supportsInsertion() {
+            return !isRemoved() && formed && state == State.IGNITING && !charged;
+        }
+
+        @Override public boolean supportsExtraction() {
+            return !isRemoved() && state == State.RUNNING && level != null && areaLoaded(level);
+        }
+
+        @Override public long extract(long maximum, TransactionContext tx) {
+            if (maximum <= 0 || !supportsExtraction()) return 0;
+            long now = level.getGameTime();
+            long used = outputTick == now ? sent : 0;
+            long taken = Math.min(maximum, Math.min(buffer, MAX_OUTPUT - used));
+            if (taken > 0) {
+                updateSnapshots(tx);
+                outputTick = now;
+                sent = used + taken;
+                buffer -= taken;
+            }
+            return taken;
+        }
+
+        @Override public long getCapacity() { return state == State.RUNNING ? BUFFER_CAPACITY : IGNITION_FE; }
+        @Override public long getAmount() { return state == State.RUNNING ? buffer : charge; }
+        @Override protected PowerSnapshot createSnapshot() { return new PowerSnapshot(charge, buffer, outputTick, sent); }
+        @Override protected void readSnapshot(PowerSnapshot before) {
+            charge = before.charge();
+            buffer = before.buffer();
+            outputTick = before.outputTick();
+            sent = before.sent();
+        }
+        @Override protected void onFinalCommit() { setChanged(); }
     }
 
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r) {
         super.saveAdditional(tag,r);
         var inventory=ContainerHelper.saveAllItems(new CompoundTag(),items,r);
         inventory.putInt("Size",SLOTS);tag.put("items",inventory);
-        tag.putString("state",state.name());tag.putDouble("mass",mass);tag.putDouble("spin",0);
+        tag.putString("state",state.name());tag.putDouble("mass",mass);tag.putDouble("spin",spin);
+        tag.putLong("buffer", buffer);
+        tag.putInt("spin_target", spinTarget);
+        tag.putInt("feed_interval", feedInterval);
         tag.putInt("hawking",hawking);tag.putBoolean("harvest_mode",harvest);tag.putBoolean("ignited_before",ignitedBefore);
     }
 
@@ -199,11 +297,21 @@ final class PenroseIgnition extends BlockEntity {
         super.loadAdditional(tag,r);
         items.clear();ContainerHelper.loadAllItems(tag.getCompound("items"),items,r);
         try{state=State.valueOf(tag.getString("state"));}catch(IllegalArgumentException ignored){state=State.UNFORMED;}
-        if(state==State.IGNITING)abort();
-        mass=tag.getDouble("mass");
-        // Native fuel-powered and spinning cores cannot run prematurely in this isolated profile.
-        if(state==State.RUNNING && (!Double.isFinite(mass)||mass<100||mass>5000||tag.getDouble("spin")!=0||tag.getLong("buffer")!=0
-                || !items.get(1).isEmpty() || !items.get(2).isEmpty() || !items.get(4).isEmpty()))state=State.UNFORMED;
+        // As upstream, neither an unfinished ignition nor fractional feed credit survives disk load.
+        formed = charged = false;
+        charge = elapsed = remaining = 0;
+        pelletCarry = 0;
+        if (state == State.IGNITING) state = State.DORMANT;
+        mass = tag.getDouble("mass");
+        spin = tag.getDouble("spin");
+        buffer = Math.clamp(tag.getLong("buffer"), 0L, BUFFER_CAPACITY);
+        spinTarget = Math.clamp(tag.getInt("spin_target"), 0, SPIN_TARGETS.length - 1);
+        feedInterval = Math.clamp(tag.getInt("feed_interval"), 0, 1200);
+        var stack = items.get(FUEL_SLOT);
+        if (state == State.RUNNING && (!Double.isFinite(mass) || mass < 100 || mass > 5000
+                || !Double.isFinite(spin) || spin < 0 || spin > 1 || !stack.isEmpty() && !stack.is(PelletPress.pellet())
+                || !items.get(2).isEmpty() || !items.get(4).isEmpty())) state = State.UNFORMED;
+        if (state != State.RUNNING) { mass = spin = 0; buffer = 0; }
         hawking=Math.clamp(tag.getInt("hawking"),0,HAWKING_TICKS-1);
         ignitedBefore=tag.getBoolean("ignited_before");harvest=tag.contains("harvest_mode")?tag.getBoolean("harvest_mode"):!ignitedBefore;
     }

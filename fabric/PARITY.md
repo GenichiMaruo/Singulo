@@ -1314,14 +1314,29 @@ a size-16 particle accelerator with zinc and bismuth, is still unavailable.
 This does not register the Penrose reactor or produce Hawking Condensate;
 no normal acquisition, filled vessel or Singularity Key recipe is unlocked.
 
-### Isolated Penrose formation and Hawking operation
-The original all-shell layout and vacuum gate permit original default-profile
-ignition with a genuine seed, 50 GFE within 200 ticks, and the 320-tick sequence.
-The mounted original collector yields condensate after 6,000 eligible ticks in
-the un-fuelled running profile. Experimental server proof supplies authentic
-seed and collector items and recreates block NBT midway, not a normal unlock.
-Extraction and alarms, rogue-core capture, fuel, generation, hazards, GUIs,
-Expert tuning, ordinary registration and the Encapsulator remain pending.
+### Isolated Penrose ignition, pellet generation and Hawking collection
+
+The original all-shell layout and vacuum gate permit default-profile ignition
+with a genuine seed, 50 GFE within 200 ticks, and the 320-tick sequence.
+An interrupted ignition returns to dormancy on disk load, losing its charge
+and keeping the seed. A running controller accepts mass pellets through its
+Fabric fuel port. Automatic and timed feeds follow the mass-dependent limit.
+Harvest mode prevents a pellet from raising the core above 480 mass. The
+mounted collector still yields one condensate after 6,000 eligible ticks.
+
+At zero spin a pellet adds four mass before evaporation and produces
+1,143,819,168 FE. The original spin-dependent yield fills a 40 GFE buffer.
+Spin-up spends up to 200 MFE/t before the controller exports up to 2.1 GFE/t
+across all faces together. Broken rings pause feed and spin while the core
+evaporates and can discharge stored FE. Running saves retain fuel, mass, spin,
+target, buffer, feed interval and mode. Fractional pellet credit is transient.
+
+Server tests supply the structure, authentic seed, pellets and ignition FE.
+One pays for ignition and transfers output to a real SMES Module across block
+entity recreation. Separate running-state fixtures cover a broken ring, spin
+cost, saturation and evaporation shutdown. The controller remains isolated.
+No normal acquisition, extraction-port blocks, alarms, rogue-core capture,
+world hazards, GUI, Expert tuning or normal Encapsulator is enabled here.
 
 ### Isolated Stage-5 micro black hole vessel encapsulation
 The original encapsulator processing station uses its six inputs and original
