@@ -21,19 +21,19 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Original default all-shell formation, paid ignition, pellet generation and Hawking collection in isolation. */
+/** Original default all-shell formation, paid ignition, pellet generation and jet/Hawking collection in isolation. */
 final class PenroseIgnition extends BlockEntity {
     enum State { UNFORMED, DORMANT, IGNITING, RUNNING }
     enum Role { SHELL, GYRO, STABILIZER }
     static final Map<Role,Block> PARTS = new EnumMap<>(Role.class);
     static final long IGNITION_FE = 50_000_000_000L;
-    static final int WINDOW = 200, SEQUENCE = 320, HAWKING_TICKS = 6000;
+    static final int WINDOW = 200, SEQUENCE = 320, JET_TICKS = 1200, HAWKING_TICKS = 6000;
     private static final int RADIUS = 6, CENTER_HEIGHT = 5;
     private static final long BUFFER_CAPACITY = 40_000_000_000L, MAX_OUTPUT = 2_100_000_000L;
     private static final long ENERGY_PER_PELLET = 20_000_000_000L, SPIN_POWER = 200_000_000L;
     private static final double SPIN_ENERGY = 1.2e8, GROWTH = 16 * 0.25, HARVEST_CEILING = 480;
     private static final double[] SPIN_TARGETS = {0, 0.5, 0.9, 0.99, 1};
-    private static final int SEED_SLOT = 0, FUEL_SLOT = 1, HAWKING_SLOT = 3, FIRST_OUTPUT = 5, SLOTS = 9;
+    private static final int SEED_SLOT = 0, FUEL_SLOT = 1, JET_SLOT = 2, HAWKING_SLOT = 3, FIRST_OUTPUT = 5, SLOTS = 9;
     static final BooleanProperty LIT = BlockStateProperties.LIT;
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static Controller CONTROLLER;
@@ -42,13 +42,13 @@ final class PenroseIgnition extends BlockEntity {
     private final Power energy = new Power();
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private boolean formed, charged, ignitedBefore, harvest = true;
-    private int elapsed, remaining, hawking;
+    private int elapsed, remaining, jet, hawking;
     private State state = State.UNFORMED;
     private long charge, buffer;
     private double mass, spin, pelletCarry;
     private int feedInterval, spinTarget;
 
-    // Preserve the nine upstream slot indices. Jet and ergosphere attachments remain unavailable.
+    // Preserve the nine upstream slot indices. The ergosphere attachment remains unavailable.
     private final CombinedSlottedStorage<ItemVariant, ReactorSlot> automation = new CombinedSlottedStorage<>(
             java.util.stream.IntStream.range(0, SLOTS).mapToObj(ReactorSlot::new).toList());
 
@@ -59,18 +59,19 @@ final class PenroseIgnition extends BlockEntity {
         @Override protected ItemStack getStack() { return items.get(slot); }
         @Override protected void setStack(ItemStack stack) { items.set(slot, stack); }
         @Override public boolean supportsInsertion() {
-            return !isRemoved() && (slot == SEED_SLOT || slot == FUEL_SLOT || slot == HAWKING_SLOT);
+            return !isRemoved() && (slot == SEED_SLOT || slot == FUEL_SLOT || slot == JET_SLOT || slot == HAWKING_SLOT);
         }
         @Override protected boolean canInsert(ItemVariant resource) {
             return supportsInsertion() && switch (slot) {
                 case SEED_SLOT -> resource.isOf(SEED) || resource.isOf(CORE);
                 case FUEL_SLOT -> resource.isOf(PelletPress.pellet());
+                case JET_SLOT -> resource.isOf(HawkingAssembly.JET);
                 case HAWKING_SLOT -> resource.isOf(HawkingAssembly.COLLECTOR);
                 default -> false;
             };
         }
         @Override protected int getCapacity(ItemVariant resource) {
-            int limit = slot == SEED_SLOT ? 1 : slot == HAWKING_SLOT ? 8 : 64;
+            int limit = slot == SEED_SLOT ? 1 : slot == JET_SLOT || slot == HAWKING_SLOT ? 8 : 64;
             return Math.min(limit, super.getCapacity(resource));
         }
         @Override public boolean supportsExtraction() { return !isRemoved() && slot >= FIRST_OUTPUT; }
@@ -155,7 +156,8 @@ final class PenroseIgnition extends BlockEntity {
     }
 
     boolean insert(int slot, ItemStack stack) {
-        if (!(slot==SEED_SLOT && isSeed(stack) || slot==HAWKING_SLOT && stack.is(HawkingAssembly.COLLECTOR))
+        if (!(slot==SEED_SLOT && isSeed(stack) || slot==JET_SLOT && stack.is(HawkingAssembly.JET)
+                || slot==HAWKING_SLOT && stack.is(HawkingAssembly.COLLECTOR))
                 || stack.isEmpty() || !items.get(slot).isEmpty()) return false;
         items.set(slot,stack.split(1)); setChanged(); return true;
     }
@@ -189,7 +191,7 @@ final class PenroseIgnition extends BlockEntity {
         return 1 - Math.sqrt(1 - 2 / (3 * rIsco));
     }
 
-    private void feed() {
+    private boolean feed() {
         long perPellet = Math.round(ENERGY_PER_PELLET * efficiency(spin));
         double limit = mass / 1000.0 / 20.0;
         double wanted = (double) (BUFFER_CAPACITY - buffer) / perPellet;
@@ -199,15 +201,16 @@ final class PenroseIgnition extends BlockEntity {
         if (harvest && mass + GROWTH > HARVEST_CEILING) rate = 0;
         pelletCarry += rate;
         int whole = (int) pelletCarry;
-        if (whole == 0) return;
+        if (whole == 0) return false;
         ItemStack stack = items.get(FUEL_SLOT);
         int taken = stack.is(PelletPress.pellet()) ? Math.min(whole, stack.getCount()) : 0;
         pelletCarry = taken < whole ? 0 : pelletCarry - whole;
-        if (taken == 0) return;
+        if (taken == 0) return false;
         stack.shrink(taken);
         // At default settings even the maximum mass feeds at most one pellet per tick.
         buffer = Math.min(BUFFER_CAPACITY, buffer + perPellet * taken);
         mass = Math.min(5000, mass + taken * GROWTH);
+        return true;
     }
 
     private void spinUp() {
@@ -232,20 +235,24 @@ final class PenroseIgnition extends BlockEntity {
                 else { items.get(SEED_SLOT).shrink(1); state=State.RUNNING; mass=500; spin=0; charge=0; ignitedBefore=true; }
             } else if (!charged && --remaining<=0) abort();
         } else if (state==State.RUNNING) {
-            if (formed) feed();
+            boolean fed = formed && feed();
             double m=mass/1000;
             mass-=0.006/(m*m)/20;
             if (mass<100) { state=formed?State.DORMANT:State.UNFORMED;mass=spin=0;buffer=0; }
             else if (formed) {
                 if (harvest && mass > HARVEST_CEILING) mass = Math.max(HARVEST_CEILING, mass - 2.0 / 20);
                 spinUp();
-                if (mass>=150 && mass<=500 && items.get(HAWKING_SLOT).is(HawkingAssembly.COLLECTOR) && ++hawking>=HAWKING_TICKS) {
-                    hawking=0;
-                    for(int i=FIRST_OUTPUT;i<SLOTS;i++) {
-                        var stack=items.get(i);
-                        if(stack.isEmpty()) { items.set(i,new ItemStack(CONDENSATE));break; }
-                        if(stack.is(CONDENSATE)&&stack.getCount()<stack.getMaxStackSize()) { stack.grow(1);break; }
-                    }
+                // RC1 checks the buffer after spin-up, before export. Feeding also counts on its own.
+                ItemStack jets = items.get(JET_SLOT);
+                if ((fed || buffer > 0) && jets.is(HawkingAssembly.JET) && (jet += jets.getCount()) >= JET_TICKS) {
+                    jet -= JET_TICKS;
+                    // The existing isolated loot fixture owns this ID. Resolve only after registration.
+                    output(BuiltInRegistries.ITEM.getOptional(SinguloFabric.id("jet_condensate")).orElseThrow());
+                }
+                if (mass >= 150 && mass <= 500 && items.get(HAWKING_SLOT).is(HawkingAssembly.COLLECTOR)
+                        && ++hawking >= HAWKING_TICKS) {
+                    hawking = 0;
+                    output(CONDENSATE);
                 }
             }
         }
@@ -254,6 +261,22 @@ final class PenroseIgnition extends BlockEntity {
         boolean lit=state==State.RUNNING;
         if(block.getValue(LIT)!=lit)world.setBlockAndUpdate(pos,block.setValue(LIT,lit));
         setChanged();
+    }
+
+    // RC1 consumes this collection cycle even if every output is full. No deferred drops.
+    private void output(Item product) {
+        var result = new ItemStack(product);
+        for (int i = FIRST_OUTPUT; i < SLOTS; i++) {
+            var stack = items.get(i);
+            if (stack.isEmpty()) {
+                items.set(i, result);
+                return;
+            }
+            if (ItemStack.isSameItemSameComponents(stack, result) && stack.getCount() < stack.getMaxStackSize()) {
+                items.set(i, stack.copyWithCount(stack.getCount() + 1));
+                return;
+            }
+        }
     }
 
     private record PowerSnapshot(long charge, long buffer, long outputTick, long sent) {}
@@ -310,6 +333,7 @@ final class PenroseIgnition extends BlockEntity {
         tag.putLong("buffer", buffer);
         tag.putInt("spin_target", spinTarget);
         tag.putInt("feed_interval", feedInterval);
+        tag.putInt("jet", jet);
         tag.putInt("hawking",hawking);tag.putBoolean("harvest_mode",harvest);tag.putBoolean("ignited_before",ignitedBefore);
     }
 
@@ -328,10 +352,13 @@ final class PenroseIgnition extends BlockEntity {
         spinTarget = Math.clamp(tag.getInt("spin_target"), 0, SPIN_TARGETS.length - 1);
         feedInterval = Math.clamp(tag.getInt("feed_interval"), 0, 1200);
         var stack = items.get(FUEL_SLOT);
+        var jets = items.get(JET_SLOT);
         if (state == State.RUNNING && (!Double.isFinite(mass) || mass < 100 || mass > 5000
                 || !Double.isFinite(spin) || spin < 0 || spin > 1 || !stack.isEmpty() && !stack.is(PelletPress.pellet())
-                || !items.get(2).isEmpty() || !items.get(4).isEmpty())) state = State.UNFORMED;
+                || !jets.isEmpty() && (!jets.is(HawkingAssembly.JET) || jets.getCount() > 8)
+                || !items.get(4).isEmpty())) state = State.UNFORMED;
         if (state != State.RUNNING) { mass = spin = 0; buffer = 0; }
+        jet = Math.clamp(tag.getInt("jet"), 0, JET_TICKS - 1);
         hawking=Math.clamp(tag.getInt("hawking"),0,HAWKING_TICKS-1);
         ignitedBefore=tag.getBoolean("ignited_before");harvest=tag.contains("harvest_mode")?tag.getBoolean("harvest_mode"):!ignitedBefore;
     }

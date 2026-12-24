@@ -115,6 +115,12 @@ sourceSets {
 def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
 def sunkenAntechamber = providers.gradleProperty('sunkenAntechamber').map { it.toBoolean() }.getOrElse(false)
 tasks.named('processGametestResources') {
+    // RC1 attachment assets and board belong exclusively to the isolated reactor.
+    from(portResourceRoot) {
+        include 'data/singulo/recipe/precision_assembler/jet_collector.json'
+        include 'assets/singulo/models/item/jet_collector.json'
+        include 'assets/singulo/textures/item/jet_collector.png'
+    }
     inputs.property('sunkenAntechamber', sunkenAntechamber)
     if (sunkenAntechamber) {
         // Keep every ModInitializer and mixin. Select just the disposable placement test.

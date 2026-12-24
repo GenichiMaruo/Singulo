@@ -240,8 +240,16 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         boolean vesselParts = stage == 5 && time == 200 && energy == 100
                 && (EntanglementSynthesizer.matches(result, "confinement_ring", 1)
                     || EntanglementSynthesizer.matches(result, "empty_black_hole_vessel", 1));
-        boolean hawkingAttachment = stage==5 && HawkingAssembly.COLLECTOR!=null
-                && result.is(HawkingAssembly.COLLECTOR) && result.getCount()==1;
+        boolean reactorAttachment = stage == 5 && result.getCount() == 1
+                && (HawkingAssembly.COLLECTOR != null && result.is(HawkingAssembly.COLLECTOR)
+                    || HawkingAssembly.JET != null && result.is(HawkingAssembly.JET)
+                    && time == 180 && energy == 100 && byproduct.isEmpty() && ingredients.size() == 4
+                    && ingredients.stream().allMatch(part -> part.tier() == 0)
+                    && ingredients.get(0).consumes("optical_lattice_substrate", 2)
+                    && ingredients.get(1).consumes("superconducting_coil", 2)
+                    && ingredients.get(2).consumes("entangled_element", 1)
+                    && ingredients.get(3).consumes("nihonium_plate", 2)
+                    && shape.equals(List.of("     ", " A A ", " BCB ", " D D ", "     ")));
         boolean singularityKey = stage == 5 && VesselAssembly.FILLED_VESSEL != null
                 && EntanglementSynthesizer.matches(result,"singularity_key",1) && time == 300 && energy == 200_000;
         var charges = ingredients.stream().filter(part -> part.uses() > 0).toList();
@@ -249,7 +257,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && charges.getFirst().uses() == 24_000
                 && (rc1CatalystBoard() || time == 240 && energy == 100
                     && EntanglementSynthesizer.matches(result, "laser_cooler", 1));
-        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !reactorAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");
         }

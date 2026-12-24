@@ -30,6 +30,10 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require(not any(name.endswith(("/jet_collector.json", "/jet_collector.png")) for name in names)
+            and not any(b".singulo.jet_collector" in jar.read(name) for name in names
+                        if name.startswith("assets/singulo/lang/") and name.endswith(".json")),
+            "Isolated Penrose jet collector recipe, model, texture or translation leaked into the normal jar")
     require("data/singulo/loot_table/sealed/tier_4.json" not in names
             and "singulo.lamp.gametest.mixins.json" not in names
             and not any(name.endswith(("/RuinLampItemMixin.class", "/SinguloBlockItem.class",

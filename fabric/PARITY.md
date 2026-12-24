@@ -1504,6 +1504,21 @@ cost, saturation and evaporation shutdown. The controller remains isolated.
 No normal acquisition, extraction-port blocks, alarms, rogue-core capture,
 world hazards, GUI, Expert tuning or normal Encapsulator is enabled here.
 
+### Isolated Penrose jet collection (RC1)
+
+The GameTest profile uses the original stage-five Jet Collector board (180
+ticks at 100 FE/t) with supplied materials, including two Nihonium Plates.
+Slot 2 accepts up to eight collectors. A formed, running reactor advances
+once per collector on ticks with a pellet consumed or energy left after
+spin-up. Each 1,200 units produces one Jet Condensate before Hawking output;
+the remainder survives reload. A full output inventory forfeits that cycle
+as in RC1. Only the shared product slots allow automated extraction.
+
+The collector, recipe and its assets are test-only. The existing isolated
+condensate registration is reused. The normal profile gains no accelerator,
+seed, reactor, rewards or late crafting path. The test supplies ignition
+power and seed. No reactor GUI or Survival acquisition is claimed.
+
 ### Isolated Stage-5 micro black hole vessel encapsulation
 The original encapsulator processing station uses its six inputs and original
 40 MFE buffer and 4 MFE/t receive limit. Its original vessel recipe consumes

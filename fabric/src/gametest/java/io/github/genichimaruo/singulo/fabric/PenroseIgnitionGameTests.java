@@ -64,6 +64,151 @@ public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitial
         }
     }
 
+    // Use the real block ticker synchronously so exact pre/post boundaries do not depend on scheduled callbacks.
+    private static void runReactor(GameTestHelper h, BlockPos home, int ticks) {
+        var level = h.getLevel();
+        var core = (PenroseIgnition) level.getBlockEntity(home);
+        var ticker = PenroseIgnition.CONTROLLER.getTicker(level, level.getBlockState(home), PenroseIgnition.TYPE);
+        for (int i = 0; i < ticks; i++) ticker.tick(level, home, level.getBlockState(home), core);
+    }
+
+    @GameTest(template = "singulo:huge")
+    public void penroseAssemblesAndCollectsJets(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var core = (PenroseIgnition) level.getBlockEntity(home);
+        var pos = home.offset(-5, 0, -5);
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var assembler = (ProcessingMachine) level.getBlockEntity(pos);
+        var board = assembler.inventory();
+        // Supply the authentic materials, leaving the second plate out at first.
+        for (int cell : new int[]{4, 6, 9, 10, 11, 14}) {
+            String id = switch (cell) {
+                case 4, 6 -> "optical_lattice_substrate";
+                case 9, 11 -> "superconducting_coil";
+                case 10 -> "entangled_element";
+                default -> "nihonium_plate";
+            };
+            board.setItem(cell, new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id))));
+        }
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(assembler.energy().insert(18_000, tx) == 18_000, "Jet board funding failed");
+            tx.commit();
+        }
+        Runnable work = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), assembler);
+        work.run();
+        h.assertTrue(assembler.energy().getAmount() == 18_000 && assembler.progress() == 0, "Missing plate accepted");
+        board.setItem(16, new ItemStack(HawkingAssembly.PLATE));
+        for (int i = 0; i < 179; i++) work.run();
+        h.assertTrue(assembler.energy().getAmount() == 100 && board.getItem(assembler.outputSlot()).isEmpty(),
+                "Jet collector completed early or at the wrong price");
+        work.run();
+        var source = ItemStorage.SIDED.find(level, pos, Direction.DOWN);
+        var port = ItemStorage.SIDED.find(level, home, Direction.UP);
+        var collector = ItemVariant.of(HawkingAssembly.JET);
+        h.assertTrue(assembler.energy().getAmount() == 0 && StorageUtil.move(source, port, collector::equals, 2, null) == 1
+                && board.isEmpty() && core.slot(2).is(HawkingAssembly.JET), "Paid board did not install exactly one collector");
+
+        supplyPellets(h, home, 1);
+        runReactor(h, home, 1);
+        h.assertTrue(core.insert(0, new ItemStack(PenroseIgnition.SEED)) && core.ignite(), "Jet test ignition failed");
+        try (var tx = Transaction.openOuter()) {
+            var energy = EnergyStorage.SIDED.find(level, home, Direction.NORTH);
+            h.assertTrue(energy.insert(Long.MAX_VALUE, tx) == 50_000_000_000L, "Jet test ignition price changed");
+            tx.commit();
+        }
+        runReactor(h, home, 340);
+        h.assertTrue(core.state() == PenroseIgnition.State.RUNNING && core.slot(0).isEmpty()
+                && core.slot(1).getCount() == 1 && core.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 0,
+                "Ignition or idle harvest advanced the jet timer");
+        core.toggleHarvestMode();
+        core.setFeedInterval(60);
+        for (int i = 0; i < 65 && !core.slot(1).isEmpty(); i++) runReactor(h, home, 1);
+        h.assertTrue(core.slot(1).isEmpty() && core.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 1,
+                "First pellet did not start jet production");
+        runReactor(h, home, 616);
+        var saved = core.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(saved.getInt("jet") == 617 && saved.getLong("buffer") == 1_143_819_168L,
+                "Stored power did not maintain collection");
+        var resumed = reload(h, home, saved);
+        runReactor(h, home, 582);
+        h.assertTrue(resumed.slot(2).getCount() == 1 && resumed.slot(5).isEmpty()
+                && resumed.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 1199,
+                "Jet timer or attachment lost on reload");
+        runReactor(h, home, 1);
+        var product = ItemVariant.of(BuiltInRegistries.ITEM.get(SinguloFabric.id("jet_condensate")));
+        var output = ItemStorage.SIDED.find(level, home, Direction.DOWN);
+        var bag = new net.minecraft.world.SimpleContainer(1);
+        var target = InventoryStorage.of(bag, null);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.extract(product, 1, tx) == 0 && output.extract(collector, 1, tx) == 0
+                    && StorageUtil.move(output, target, product::equals, 1, tx) == 1, "Incorrect jet port roles");
+        }
+        h.assertTrue(bag.isEmpty() && StorageUtil.move(output, target, product::equals, 2, null) == 1
+                && bag.getItem(0).getCount() == 1 && resumed.slot(5).isEmpty()
+                && resumed.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 0, "Jet transfer rollback or debit failed");
+        var reopened = reload(h, home, resumed.saveWithoutMetadata(level.registryAccess()));
+        h.assertTrue(reopened.slot(5).isEmpty() && reopened.slot(2).is(HawkingAssembly.JET), "Duplicate jet on reopen");
+        System.out.println("SINGULO_JET_BOARD_OK assembly=18000FE ignition=50GFE pellets=1 reload=617 cycle=1200 extracted=1");
+        h.succeed();
+    }
+
+    @GameTest(template = "singulo:huge")
+    public void penroseJetLimitsAndSharedOutputs(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = build(h);
+        var core = (PenroseIgnition) level.getBlockEntity(home);
+        var port = ItemStorage.SIDED.find(level, home, Direction.UP);
+        var collector = ItemVariant.of(HawkingAssembly.JET);
+        var jet = BuiltInRegistries.ITEM.get(SinguloFabric.id("jet_condensate"));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.insert(ItemVariant.of(jet), 1, tx) == 0 && port.insert(collector, 9, tx) == 8
+                    && port.insert(collector, 1, tx) == 0 && port.extract(collector, 8, tx) == 0, "Jet attachment limit");
+            tx.commit();
+        }
+        h.assertTrue(core.insert(3, new ItemStack(HawkingAssembly.COLLECTOR)), "Hawking slot unavailable");
+        // Independent running-state fixture with an old save lacking the jet counter.
+        var saved = core.saveWithoutMetadata(level.registryAccess());
+        saved.remove("jet");
+        saved.putString("state", "RUNNING");
+        saved.putDouble("mass", 450);
+        saved.putLong("buffer", 1);
+        var old = reload(h, home, saved);
+        old.setSpinTargetIndex(1);
+        runReactor(h, home, 1);
+        var stopped = old.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(stopped.getLong("buffer") == 0 && stopped.getInt("jet") == 0 && old.slot(2).getCount() == 8,
+                "Spin-up spent the last FE but advanced jets");
+        saved.putInt("jet", 1199);
+        saved.putInt("hawking", 5999);
+        var missing = home.above(11);
+        level.setBlockAndUpdate(missing, Blocks.AIR.defaultBlockState());
+        var broken = reload(h, home, saved);
+        runReactor(h, home, 1);
+        h.assertTrue(broken.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 1199 && broken.slot(5).isEmpty(),
+                "Broken ring continued collecting");
+        level.setBlockAndUpdate(missing, PenroseIgnition.PARTS.get(PenroseIgnition.Role.GYRO).defaultBlockState());
+        runReactor(h, home, 1);
+        var done = broken.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(done.getInt("jet") == 7 && broken.hawking() == 0 && broken.slot(5).is(jet)
+                && broken.slot(6).is(PenroseIgnition.CONDENSATE), "Jet remainder or simultaneous output order changed");
+
+        var slots = NonNullList.withSize(9, ItemStack.EMPTY);
+        slots.set(2, broken.slot(2));
+        for (int i = 5; i < 9; i++) slots.set(i, new ItemStack(jet, 64));
+        var inventory = net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), slots, level.registryAccess());
+        inventory.putInt("Size", 9);
+        done.put("items", inventory);
+        done.putInt("jet", 1192);
+        var full = reload(h, home, done);
+        runReactor(h, home, 1);
+        h.assertTrue(full.saveWithoutMetadata(level.registryAccess()).getInt("jet") == 0
+                && java.util.stream.IntStream.range(5, 9).allMatch(i -> full.slot(i).is(jet) && full.slot(i).getCount() == 64),
+                "Full outputs must forfeit one collection cycle without overflow");
+        System.out.println("SINGULO_JET_LIMITS_OK max=8 spin=paused broken=paused carry=7 order=jet,hawking full=forfeit");
+        h.succeed();
+    }
+
     @GameTest(template="singulo:huge",timeoutTicks=6800)
     public void formedAndPaidPenroseProducesOriginalHawkingCondensate(GameTestHelper h){
         var level=h.getLevel();
