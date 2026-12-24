@@ -1413,7 +1413,7 @@ cradle, then supply 1,500,000,000,000 FE at up to 1,000,000,000 FE/t across
 all faces. These are the original defaults. Each active tick drains the
 whole buffer and caps charge at the target, including on the last tick.
 Redstone, the server-side manual stop and an incomplete structure pause
-kindling. The isolated port closes at the handoff to stabilization.
+kindling. The isolated port remains open for stabilization.
 
 GameTests supply the structure, seed and power. Seed and reopen use the same
 disposable world to check the stopped core with both charge and buffered FE.
@@ -1421,7 +1421,28 @@ The original seed recipe requires an Ergosphere Chapter, four Hawking
 Condensate, an Artificial Star Core, eight Exotic Matter and one use of an
 Anomaly Sample. Its acquisition chain remains unavailable. A filled vessel
 cannot seed the core. There is no normal registration, recipe, menu, visual
-effect, stabilization upkeep, birth or galaxy registration in this slice.
+effect, birth sequence or galaxy registration in this slice.
+
+### Isolated Genesis stabilization
+
+The v0.30.1 baseline has no shield or accelerating field. Each formed tick
+spends up to 100,000,000 FE from the same 4 GFE buffer. A partial payment
+is spent without progress. Manual stop and redstone block new input and
+progress while stored maintenance and instability timers continue. A broken
+structure freezes maintenance, progress, instability and both countdowns
+after the next shape scan. Repair resumes the same phase.
+
+The first warning occurs after 600 ticks. The original 80 + 200 tick surge
+counter is decremented before the active check. At 100 instability the
+core loses up to 1,200 ticks of progress. The isolated tests exercise the
+collapse, the full 4,800 progress target and the handoff to birth with
+the original seed formula. A second dedicated process compares a broken
+core during a warning to a test-only snapshot before repairing the pylon.
+
+This covers server state and FE accounting only. Shield and time-field
+modifiers, event encounters, collapse damage, audio, rendering, birth
+ticks and galaxy registration are still absent. No normal registration
+or acquisition paths are enabled.
 
 ### Isolated Penrose ignition, pellet generation and Hawking collection
 

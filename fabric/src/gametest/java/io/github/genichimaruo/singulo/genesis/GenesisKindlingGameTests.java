@@ -5,6 +5,11 @@ import static io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity.*;
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -15,6 +20,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +31,7 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
@@ -31,6 +39,7 @@ import team.reborn.energy.api.EnergyStorage;
 public final class GenesisKindlingGameTests implements ModInitializer, FabricGameTest {
     private static final String PHASE = System.getProperty("singulo.fabric.persistencePhase", "standard");
     private static final BlockPos CENTER = new BlockPos(5, 2, 5);
+    private static final long MAINTENANCE = 100_000_000L;
     private static final long RATE = 1_000_000_000L, TARGET = 1_500_000_000_000L;
 
     @Override public void onInitialize() { registerIsolated(); }
@@ -163,12 +172,42 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
             h.assertTrue(tag.getInt("stage") == KINDLING && tag.getDouble("charge") == TARGET - 1
                     && tag.getLong("buffer") == 0 && tag.getInt("next_surge") == 700, "Ignited one FE early");
             h.assertTrue(pay(h, pos, 1) == 1, "Last FE refused");
-        }).thenIdle(2).thenExecute(() -> {
+        }).thenWaitUntil(() -> h.assertTrue(saved(h, pos).getInt("stage") == STABILIZING, "No handoff"))
+        .thenExecute(() -> {
             var tag = saved(h, pos);
             h.assertTrue(tag.getInt("stage") == STABILIZING && tag.getDouble("charge") == TARGET
                     && tag.getLong("buffer") == 0 && tag.getFloat("instability") == 0
                     && tag.getInt("next_surge") == 600 && tag.getInt("next_event") == 500,
                     "Incorrect stabilization handoff");
+            h.assertTrue(pay(h, pos, MAINTENANCE - 1) == MAINTENANCE - 1, "Partial upkeep rejected");
+        }).thenIdle(1).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(tag.getDouble("progress") == 0 && tag.getLong("buffer") == 0
+                    && tag.getInt("next_surge") == 599 && tag.getInt("next_event") == 499,
+                    "An underfunded tick must spend its partial deposit without progress");
+            h.assertTrue(pay(h, pos, RATE + 1) == RATE && pay(h, pos, 1) == 0, "Maintenance bypassed the input cap");
+        }).thenIdle(1).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(tag.getDouble("progress") == 1 && tag.getLong("buffer") == 9 * MAINTENANCE,
+                    "The next paid tick must advance exactly once");
+            at(h, pos).toggleFeed();
+        }).thenIdle(1).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(tag.getDouble("progress") == 1 && tag.getLong("buffer") == 8 * MAINTENANCE
+                    && tag.getFloat("instability") == 0 && pay(h, pos, RATE) == 0,
+                    "Manual stop must spend stored upkeep without crediting progress");
+            h.getLevel().setBlockAndUpdate(pos.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            at(h, pos).toggleFeed();
+        }).thenIdle(1).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(!tag.getBoolean("manual_stop") && !tag.getBoolean("feeding") && pay(h, pos, RATE) == 0
+                    && tag.getDouble("progress") == 1 && tag.getLong("buffer") == 7 * MAINTENANCE,
+                    "Redstone failed to hold the feed off");
+            h.getLevel().setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
+        }).thenIdle(1).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(tag.getDouble("progress") == 2 && tag.getLong("buffer") == 6 * MAINTENANCE
+                    && pay(h, pos, 1) == 1, "Clearing redstone failed to resume paid work");
         }).thenSucceed();
     }
 
@@ -224,6 +263,157 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
                 var tag = saved(h, pos);
                 h.assertTrue(tag.getDouble("charge") == RATE + pending && tag.getLong("buffer") == 0
                         && tag.getBoolean("feeding") && pay(h, pos, 1) == 1, "Repair failed to resume exactly once");
+            });
+        }
+        sequence.thenExecute(() -> {
+            if (persistent) world.setChunkForced(cx, cz, false);
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:huge", timeoutTicks = 10500)
+    public void genesisSurgeCollapseAndPaidStabilizationReachBirth(GameTestHelper h) {
+        var pos = h.absolutePos(CENTER);
+        build(h, pos);
+        // First ignore warnings to cause one real collapse, then stop feeding during each warning.
+        class Run {
+            int paid, warnings;
+            boolean started, collapsed;
+            float beforeSurge;
+            void tick() {
+                if (!started) return;
+                var tag = saved(h, pos);
+                int stage = tag.getInt("stage");
+                if (stage == KINDLING) {
+                    h.assertTrue(pay(h, pos, RATE) == RATE, "Kindling failed");
+                    return;
+                }
+                int surge = tag.getInt("surge");
+                double progress = tag.getDouble("progress");
+                if (stage == BIRTH) {
+                    h.assertTrue(collapsed && paid == 6001 && progress == 4800 && tag.getInt("birth") == 0
+                            && surge == 0 && tag.getLong("buffer") == 0 && pay(h, pos, RATE) == 0
+                            && tag.getLong("galaxy") == pos.asLong() * 31 + h.getLevel().getGameTime(),
+                            "Wrong birth handoff or maintenance total");
+                    System.out.println("SINGULO_STABILIZED paid=" + paid + " progress=" + progress + " warnings=" + warnings);
+                    h.succeed();
+                    return;
+                }
+                h.assertTrue(stage == STABILIZING && tag.getLong("buffer") == 0, "Unexpected phase or residual charge");
+                if (surge == 280) {
+                    warnings++;
+                    if (warnings == 1) {
+                        h.assertTrue(paid == 600, "First warning must follow 600 ticks");
+                        beforeSurge = tag.getFloat("instability");
+                    }
+                    h.assertTrue(tag.getInt("next_surge") >= 600 && tag.getInt("next_surge") < 900, "Bad surge interval");
+                }
+                if (warnings == 1 && surge == 201)
+                    h.assertTrue(paid == 679 && tag.getFloat("instability") == beforeSurge, "Warning raised instability");
+                if (warnings == 1 && surge == 200)
+                    h.assertTrue(paid == 680 && tag.getFloat("instability") == beforeSurge + 0.3F, "Wrong surge start");
+                if (!collapsed && progress < paid) {
+                    h.assertTrue(warnings == 2 && progress == paid - 1201 && tag.getFloat("instability") == 40
+                            && surge == 0 && tag.getInt("next_surge") == 500, "Incorrect collapse penalty");
+                    collapsed = true;
+                }
+                h.assertTrue(progress == paid - (collapsed ? 1201 : 0), "Unexpected progress per paid tick");
+                boolean stop = collapsed && surge > 0;
+                if (tag.getBoolean("manual_stop") != stop) at(h, pos).toggleFeed();
+                if (stop) {
+                    h.assertTrue(pay(h, pos, MAINTENANCE) == 0, "Surge stop accepted payment");
+                } else {
+                    h.assertTrue(pay(h, pos, MAINTENANCE) == MAINTENANCE, "Maintenance refused");
+                    paid++;
+                }
+            }
+        }
+        var run = new Run();
+        h.onEachTick(run::tick);
+        h.runAfterDelay(5, () -> {
+            start(h, pos);
+            run.started = true;
+        });
+    }
+
+    // Compare the live world on reopen. The side file is never loaded into the machine.
+    private static void checkPausedCore(GameTestHelper h, CompoundTag snapshot) {
+        var file = h.getLevel().getServer().getWorldPath(LevelResource.ROOT).resolve("singulo-stabilization.nbt");
+        snapshot.remove("intake"); // The moving average keeps decaying while the structure is broken.
+        try {
+            if (PHASE.equals("seed")) {
+                try (var out = new DataOutputStream(Files.newOutputStream(file))) {
+                    NbtIo.write(snapshot, out);
+                }
+            } else if (PHASE.equals("reopen")) {
+                try (var in = new DataInputStream(Files.newInputStream(file))) {
+                    h.assertTrue(snapshot.equals(NbtIo.read(in, NbtAccounter.create(1L << 20))),
+                            "Restart changed charge, buffer, stop or stabilization state");
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @GameTest(template = "singulo:huge", timeoutTicks = 2400)
+    public void genesisBrokenStabilizerRetainsWarningAcrossRestart(GameTestHelper h) {
+        var world = h.getLevel();
+        boolean persistent = PHASE.equals("seed") || PHASE.equals("reopen");
+        var pos = persistent ? new BlockPos(98_568, world.getMinBuildHeight() + 12, -98_312) : h.absolutePos(CENTER);
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        if (persistent) {
+            world.setChunkForced(cx, cz, true);
+            world.getChunk(cx, cz);
+        }
+        var top = pos.offset(2, 3, -2);
+        var sequence = h.startSequence();
+        if (!PHASE.equals("reopen")) {
+            build(h, pos);
+            sequence.thenWaitUntil(() -> h.assertTrue(saved(h, pos).getInt("stage") == CRADLE, "No cradle"))
+                    .thenExecute(() -> start(h, pos));
+            h.onEachTick(() -> {
+                var tag = saved(h, pos);
+                if (tag.getInt("stage") == KINDLING) pay(h, pos, RATE);
+                if (tag.getInt("stage") != STABILIZING || !tag.getBoolean("formed") || tag.getBoolean("manual_stop")) return;
+                if (tag.getInt("surge") == 0) {
+                    h.assertTrue(pay(h, pos, MAINTENANCE) == MAINTENANCE, "Maintenance failed before warning");
+                } else if (tag.getInt("surge") == 280 || world.isEmptyBlock(top)) {
+                    // Keep a reserve until the next 40-tick structure scan discovers the missing pylon.
+                    pay(h, pos, RATE);
+                }
+            });
+            sequence.thenWaitUntil(() -> h.assertTrue(saved(h, pos).getInt("surge") == 280, "No first warning"))
+                    .thenExecute(() -> world.setBlockAndUpdate(top, Blocks.AIR.defaultBlockState()));
+            sequence.thenWaitUntil(() -> h.assertTrue(!saved(h, pos).getBoolean("formed"), "Missing pylon undetected"))
+                    .thenExecute(() -> at(h, pos).toggleFeed());
+        }
+        CompoundTag[] stopped = {null};
+        sequence.thenIdle(5).thenExecute(() -> {
+            var tag = saved(h, pos);
+            h.assertTrue(tag.getInt("stage") == STABILIZING && !tag.getBoolean("formed") && tag.getBoolean("manual_stop")
+                    && !tag.getBoolean("feeding") && tag.getLong("buffer") >= MAINTENANCE && tag.getLong("buffer") <= 4 * RATE
+                    && tag.getDouble("charge") == TARGET && tag.getDouble("progress") >= 600
+                    && tag.getInt("surge") >= 240 && tag.getInt("surge") <= 280 && pay(h, pos, 1) == 0,
+                    "Missing paused stabilization state");
+            checkPausedCore(h, tag);
+            stopped[0] = tag;
+            System.out.println("SINGULO_STABILIZATION " + PHASE + " progress=" + tag.getDouble("progress")
+                    + " buffer=" + tag.getLong("buffer") + " surge=" + tag.getInt("surge"));
+        });
+        if (!PHASE.equals("seed")) {
+            sequence.thenExecute(() -> at(h, pos).toggleFeed()).thenIdle(4).thenExecute(() -> {
+                var tag = saved(h, pos);
+                h.assertTrue(pay(h, pos, RATE) == 0 && tag.getLong("buffer") == stopped[0].getLong("buffer")
+                        && tag.getDouble("progress") == stopped[0].getDouble("progress")
+                        && tag.getInt("surge") == stopped[0].getInt("surge"), "Unformed core advanced");
+                world.setBlockAndUpdate(top, pylon.defaultBlockState());
+            }).thenWaitUntil(() -> h.assertTrue(saved(h, pos).getBoolean("formed"), "Repair undetected"))
+            .thenExecute(() -> {
+                var tag = saved(h, pos);
+                h.assertTrue(tag.getDouble("progress") == stopped[0].getDouble("progress") + 1
+                        && tag.getInt("surge") == stopped[0].getInt("surge") - 1
+                        && tag.getLong("buffer") == stopped[0].getLong("buffer") - MAINTENANCE
+                        && pay(h, pos, MAINTENANCE) == MAINTENANCE, "Repair did not resume exactly once");
             });
         }
         sequence.thenExecute(() -> {

@@ -33,9 +33,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
-/** v0.30.1 server-side first seed. Only the GameTest initializer registers these IDs. */
+/** v0.30.1 server-side first seed and unshielded stabilization. Only the GameTest initializer registers these IDs. */
 public final class GenesisCoreBlockEntity extends BlockEntity {
-    static final int UNFORMED = 0, CRADLE = 1, KINDLING = 2, STABILIZING = 3, COMPLETE = 5;
+    static final int UNFORMED = 0, CRADLE = 1, KINDLING = 2, STABILIZING = 3, BIRTH = 4, COMPLETE = 5;
+    private static final int STABILIZE_TICKS = 4800, SURGE_WARN = 80, SURGE_ACTIVE = 200;
+    private static final long UPKEEP = 100_000_000L;
     static final long SEED_ENERGY = 1_500_000_000_000L, MAX_INPUT = 1_000_000_000L;
     private static final List<BlockPos> FRAMES = List.of(
             new BlockPos(3, 0, 0), new BlockPos(-3, 0, 0), new BlockPos(0, 0, 3), new BlockPos(0, 0, -3),
@@ -46,9 +48,10 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
     private static BlockEntityType<GenesisCoreBlockEntity> type;
 
     private final Input input = new Input();
-    private int stage, nextSurge = 700;
+    private int stage, surgeTicks, nextSurge = 700, nextEvent = 500;
     private long nextCheck, buffer;
-    private double charge, intake;
+    private double charge, intake, progress;
+    private float instability;
     private boolean formed, manualStop, feeding = true;
     // Preserve the other original phase fields without driving those phases.
     private CompoundTag later = initialState();
@@ -59,10 +62,6 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
 
     private static CompoundTag initialState() {
         var later = new CompoundTag();
-        later.putDouble("progress", 0);
-        later.putFloat("instability", 0);
-        later.putInt("surge", 0);
-        later.putInt("next_event", 500);
         later.putInt("birth", 0);
         later.putLong("galaxy", 0);
         later.putInt("galaxy_traits", 0);
@@ -130,19 +129,62 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
             if (charge >= SEED_ENERGY) {
                 charge = SEED_ENERGY;
                 stage = STABILIZING;
-                later.putFloat("instability", 0);
+                instability = 0;
                 nextSurge = 600;
                 setChanged();
             }
+        } else if (stage == STABILIZING && formed) {
+            moved = stabilize(world);
+            setChanged();
         }
         double previous = intake;
         intake = intake * 0.9 + moved * 0.1;
         if (moved != 0 || previous != intake && world.getGameTime() % 10 == 0) setChanged();
     }
 
+    // v0.30.1 baseline without a shield tower or a time field. An incomplete shape freezes
+    // the entire phase. Stopping the feed only closes the inlet and suspends progress.
+    private long stabilize(Level world) {
+        long used = Math.min(buffer, UPKEEP);
+        buffer -= used;
+        if (surgeTicks > 0) {
+            // Upstream checks after decrement, including the tick that reaches zero.
+            if (--surgeTicks <= SURGE_ACTIVE) instability += feeding ? 0.3F : -0.25F;
+        } else {
+            instability += feeding ? 0.008F : -0.05F;
+            if (--nextSurge <= 0) {
+                surgeTicks = SURGE_WARN + SURGE_ACTIVE;
+                nextSurge = 600 + world.random.nextInt(300);
+            }
+        }
+        instability = Math.clamp(instability, 0F, 100F);
+        if (instability >= 100) {
+            progress = Math.max(0, progress - STABILIZE_TICKS * 0.25);
+            instability = 40;
+            surgeTicks = 0;
+            nextSurge = 500;
+            return used;
+        }
+        if (feeding && used >= UPKEEP) progress++;
+        // Keep the original countdown even though encounter effects are outside this slice.
+        if (--nextEvent <= 0) nextEvent = 600 + world.random.nextInt(300);
+        if (progress >= STABILIZE_TICKS) {
+            progress = STABILIZE_TICKS;
+            stage = BIRTH;
+            surgeTicks = 0;
+            later.putInt("birth", 0);
+            later.putLong("galaxy", worldPosition.asLong() * 31 + world.getGameTime());
+        }
+        return used;
+    }
+
+    private boolean acceptsFeed() {
+        return stage == KINDLING || stage == STABILIZING;
+    }
+
     // Server half of the original switch. No menu in this slice.
     void toggleFeed() {
-        if (level == null || level.isClientSide || stage != KINDLING) return;
+        if (level == null || level.isClientSide || !acceptsFeed()) return;
         manualStop = !manualStop;
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
         setChanged();
@@ -154,8 +196,7 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         private long receivedTick = -1, received;
 
         @Override public boolean supportsInsertion() {
-            // Stop at the stabilization boundary until there is an upkeep consumer.
-            return !isRemoved() && stage == KINDLING && formed && feeding;
+            return !isRemoved() && acceptsFeed() && formed && feeding;
         }
         @Override public long insert(long amount, TransactionContext tx) {
             if (amount <= 0 || level == null || !supportsInsertion()) return 0;
@@ -190,7 +231,11 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         tag.putLong("buffer", buffer);
         tag.putDouble("intake", intake);
         tag.putDouble("charge", charge);
+        tag.putDouble("progress", progress);
+        tag.putFloat("instability", instability);
+        tag.putInt("surge", surgeTicks);
         tag.putInt("next_surge", nextSurge);
+        tag.putInt("next_event", nextEvent);
         tag.putBoolean("manual_stop", manualStop);
         tag.putBoolean("feeding", feeding);
     }
@@ -202,12 +247,16 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         buffer = tag.getLong("buffer");
         intake = tag.getDouble("intake");
         charge = tag.getDouble("charge");
+        progress = tag.getDouble("progress");
+        instability = tag.getFloat("instability");
+        surgeTicks = tag.getInt("surge");
+        nextEvent = tag.contains("next_event") ? tag.getInt("next_event") : 500;
         nextSurge = tag.contains("next_surge") ? tag.getInt("next_surge") : 700;
         manualStop = tag.getBoolean("manual_stop");
         feeding = !tag.contains("feeding") || tag.getBoolean("feeding");
         later = initialState();
         nextCheck = 0;
-        for (String key : List.of("progress", "instability", "surge", "next_event", "birth", "galaxy",
+        for (String key : List.of("birth", "galaxy",
                 "galaxy_traits", "reborn", "synth", "template", "output")) {
             if (tag.contains(key)) later.put(key, tag.get(key).copy());
         }
