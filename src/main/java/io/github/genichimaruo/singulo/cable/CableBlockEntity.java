@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
@@ -138,7 +139,8 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
 
     static void retryPower(net.minecraft.server.MinecraftServer server) {
         for (var cable : java.util.List.copyOf(RETRY)) {
-            if (cable.level == null || cable.level.getServer() != server || cable.isRemoved()) continue;
+            if (cable.level == null || cable.level.getServer() != server || cable.isRemoved()
+                    || LoadedChunks.blockEntity(cable.level, cable.worldPosition) != cable) continue;
             long used = cable.network().distribute(cable.worldPosition, null, cable.pendingPower, false);
             if (used > 0) {
                 cable.pendingPower -= used;
@@ -167,7 +169,7 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
         }
         while (!queue.isEmpty()) {
             BlockPos p = queue.remove();
-            if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof CableBlockEntity cable)) continue;
+            if (!LoadedChunks.at(level, p) || !(level.getBlockEntity(p) instanceof CableBlockEntity cable)) continue;
             if (level.isClientSide) {
                 if (cable.shownFlow > 0) {
                     cable.predictedCut = removed;
@@ -187,7 +189,7 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
         // A cable placed or broken beside this one may cut the flow, so its light goes out at once. A pipe or machine
         // placed beside the cable only adds a possible endpoint: keep the light until the rebuilt network samples again
         // (a machine that was an endpoint and is now gone may have been the source, so that also cuts the light at once)
-        if (level != null && level.isLoaded(pos) && !(level.getBlockEntity(pos) instanceof CableBlockEntity)
+        if (level != null && LoadedChunks.at(level, pos) && !(level.getBlockEntity(pos) instanceof CableBlockEntity)
                 && !(level.getBlockState(pos).getBlock() instanceof CableBlock) && owner.isNewDevice(pos)) owner.invalidateKeepingLight();
         else {
             owner.invalidate();
@@ -212,7 +214,7 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
             invalidateNetwork();
             for (Direction direction : Direction.values()) {
                 BlockPos next = worldPosition.relative(direction);
-                if (level.isLoaded(next) && level.getBlockEntity(next) instanceof CableBlockEntity cable) {
+                if (LoadedChunks.at(level, next) && level.getBlockEntity(next) instanceof CableBlockEntity cable) {
                     cable.invalidateNetwork();
                 }
             }
@@ -231,7 +233,7 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
         RETRY.remove(this);
         // Client chunk replacement does not invoke Block.onRemove; BE removal is the local hook.
         // Unloading an unchanged cable chunk must not flood-fill the component once per cable.
-        if (level != null && level.isClientSide && level.isLoaded(worldPosition)
+        if (level != null && level.isClientSide && LoadedChunks.at(level, worldPosition)
                 && level.getBlockState(worldPosition).getBlock() != getBlockState().getBlock()) {
             clearConnectedDisplay(level,worldPosition);
         }
@@ -258,8 +260,8 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
 
         @Override
         public long receiveLong(long amount, boolean simulate) {
-            if (level == null || isRemoved() || !level.isLoaded(worldPosition)
-                    || level.getBlockEntity(worldPosition) != CableBlockEntity.this) return 0;
+            if (amount <= 0 || level == null || isRemoved()
+                    || LoadedChunks.blockEntity(level, worldPosition) != CableBlockEntity.this) return 0;
             BlockPos source = side == null ? null : worldPosition.relative(side);
             return network().distribute(worldPosition, source, amount, simulate);
         }

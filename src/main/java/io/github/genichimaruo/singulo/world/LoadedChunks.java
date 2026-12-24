@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.world;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /** チャンクを新たに要求せず、今すぐブロックを読める範囲か調べる。 */
@@ -16,12 +17,23 @@ public final class LoadedChunks {
         return source.hasChunk(chunkX, chunkZ) ? source.getChunkNow(chunkX, chunkZ) : null;
     }
 
+    @Nullable
+    public static LevelChunk get(Level level, BlockPos pos) {
+        return level.isOutsideBuildHeight(pos) ? null : get(level, pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    @Nullable
+    public static BlockEntity blockEntity(Level level, BlockPos pos) {
+        var chunk = get(level, pos);
+        return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+    }
+
     public static boolean ready(Level level, int chunkX, int chunkZ) {
         return get(level, chunkX, chunkZ) != null;
     }
 
     public static boolean at(Level level, BlockPos pos) {
-        return !level.isOutsideBuildHeight(pos) && ready(level, pos.getX() >> 4, pos.getZ() >> 4);
+        return get(level, pos) != null;
     }
 
     public static boolean around(Level level, BlockPos center, int radius) {

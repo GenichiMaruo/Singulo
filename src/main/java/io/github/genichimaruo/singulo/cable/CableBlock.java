@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
@@ -189,7 +190,7 @@ public class CableBlock extends CoveredConduitBlock {
 
     static boolean connects(Level level, BlockPos pos, Direction dir) {
         BlockPos other = pos.relative(dir);
-        if (!level.isLoaded(other)) return false;
+        if (!LoadedChunks.at(level, other)) return false;
         if (level.getBlockState(other).getBlock() instanceof CableBlock) {
             return true;
         }

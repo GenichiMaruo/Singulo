@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
@@ -159,6 +160,7 @@ public final class EnergyNetwork {
     }
 
     static void build(Level level, BlockPos start) {
+        if (!LoadedChunks.at(level, start)) return;
         Map<BlockPos, CableBlockEntity> cables = new HashMap<>();
         Map<BlockPos, CableBlock> blocks = new HashMap<>();
         Map<BlockPos, List<BlockPos>> adjacent = new HashMap<>();
@@ -175,12 +177,14 @@ public final class EnergyNetwork {
             adjacent.put(pos,neighbors);
             for (Direction dir : Direction.values()) {
                 BlockPos next = pos.relative(dir);
-                if (!level.isLoaded(next)) continue;
-                if (level.getBlockEntity(next) instanceof CableBlockEntity) {
+                var chunk = LoadedChunks.get(level, next);
+                if (chunk == null) continue;
+                var neighbor = chunk.getBlockEntity(next);
+                if (neighbor instanceof CableBlockEntity) {
                     neighbors.add(next);
                     if (seen.add(next)) queue.add(next);
-                } else if (level.getBlockEntity(next) != null
-                        || level.getCapability(Capabilities.EnergyStorage.BLOCK,next,dir.getOpposite()) != null) {
+                } else if (neighbor != null || level.getCapability(Capabilities.EnergyStorage.BLOCK,
+                        next, chunk.getBlockState(next), null, dir.getOpposite()) != null) {
                     // Keep potential endpoints: a port can acquire its capability after forming.
                     devices.computeIfAbsent(pos,p -> new ArrayList<>()).add(Map.entry(next,dir.getOpposite()));
                 }
@@ -253,7 +257,7 @@ public final class EnergyNetwork {
         handed.entrySet().removeIf(entry -> {
             // Never erase a cable already adopted by another network or by a newer handover.
             if (entry.getValue().owner() != this) return false;
-            if (entry.getValue().lit() && level.isLoaded(entry.getKey())
+            if (entry.getValue().lit() && LoadedChunks.at(level, entry.getKey())
                     && level.getBlockEntity(entry.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
             return true;
         });
@@ -264,12 +268,13 @@ public final class EnergyNetwork {
         return !devicePositions.contains(pos);
     }
     boolean topologyChanged(BlockPos pos) {
-        if (!level.isLoaded(pos)) return true;
+        if (!LoadedChunks.at(level, pos)) return true;
         if (cables.containsKey(pos)) {
             return level.getBlockEntity(pos) != cables.get(pos) || level.getBlockState(pos).getBlock() != cableTypes.get(pos);
         }
-        if (level.getBlockEntity(pos) instanceof CableBlockEntity) return true;
-        boolean endpoint = level.getBlockEntity(pos) != null;
+        var neighbor = level.getBlockEntity(pos);
+        if (neighbor instanceof CableBlockEntity) return true;
+        boolean endpoint = neighbor != null;
         if (!endpoint) for (Direction d : Direction.values()) {
             if (level.getCapability(Capabilities.EnergyStorage.BLOCK,pos,d) != null) { endpoint = true; break; }
         }
@@ -314,8 +319,8 @@ public final class EnergyNetwork {
         if (now != tick) { state = new State(); tick = now; }
     }
     private IEnergyStorage capability(Endpoint e) {
-        if (e.cache != null) return e.cache.getCapability();
-        return level.isLoaded(e.pos) ? level.getCapability(Capabilities.EnergyStorage.BLOCK,e.pos,e.side) : null;
+        if (!LoadedChunks.at(level, e.pos)) return null;
+        return e.cache != null ? e.cache.getCapability() : level.getCapability(Capabilities.EnergyStorage.BLOCK,e.pos,e.side);
     }
     private static long extract(IEnergyStorage source, long amount, boolean simulate) {
         return source instanceof LongEnergyStorage big ? big.extractLong(amount,simulate)
@@ -536,7 +541,7 @@ public final class EnergyNetwork {
             e.getValue().entrySet().removeIf(h -> {
                 if (h.getValue().until() > now) return false;
                 // No network adopted this cable in time (nothing flows any more): put its light out
-                if (h.getValue().lit() && level.isLoaded(h.getKey()) && level.getBlockEntity(h.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
+                if (h.getValue().lit() && LoadedChunks.at(level, h.getKey()) && level.getBlockEntity(h.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
                 return true;
             });
             if (e.getValue().isEmpty()) levels.remove();
@@ -559,7 +564,7 @@ public final class EnergyNetwork {
     private void clearVisuals() {
         for (BlockPos pos : lit) {
             CableBlockEntity be = cables.get(pos);
-            if (!be.isRemoved() && level.isLoaded(pos)) be.showFlow(null);
+            if (!be.isRemoved() && LoadedChunks.at(level, pos)) be.showFlow(null);
         }
         lit.clear(); samples.clear();
     }
@@ -605,7 +610,7 @@ public final class EnergyNetwork {
         });
         for (BlockPos old : lit) if (!current.contains(old)) {
             CableBlockEntity be = cables.get(old);
-            if (!be.isRemoved() && level.isLoaded(old)) be.showFlow(null);
+            if (!be.isRemoved() && LoadedChunks.at(level, old)) be.showFlow(null);
         }
         lit.clear(); lit.addAll(current); samples.clear(); windowStart = now+1;
     }
@@ -615,7 +620,7 @@ public final class EnergyNetwork {
     private void show(BlockPos pos, Flow flow, Set<BlockPos> current) {
         flow.generation = generation;
         CableBlockEntity be = cables.get(pos);
-        if (be != null && !be.isRemoved() && level.isLoaded(pos)) { be.showFlow(flow); current.add(pos); }
+        if (be != null && !be.isRemoved() && LoadedChunks.at(level, pos)) { be.showFlow(flow); current.add(pos); }
     }
     private static long saturatedAdd(long a, long b) { return Long.MAX_VALUE-a < b ? Long.MAX_VALUE : a+b; }
     private static int bit(@Nullable Direction d) { return d == null ? 0 : 1 << d.get3DDataValue(); }

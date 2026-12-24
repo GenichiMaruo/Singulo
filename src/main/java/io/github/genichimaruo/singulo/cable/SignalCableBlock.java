@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
 
 import net.minecraft.core.BlockPos;
@@ -45,7 +46,7 @@ public abstract class SignalCableBlock extends CoveredConduitBlock {
         BlockState state = defaultBlockState().setValue(WATERLOGGED, level.getFluidState(pos).is(Fluids.WATER));
         for (var entry : CableBlock.CONNECTIONS.entrySet()) {
             BlockPos next = pos.relative(entry.getKey());
-            state = state.setValue(entry.getValue(), level.isLoaded(next) && connects(level.getBlockState(next)));
+            state = state.setValue(entry.getValue(), LoadedChunks.at(level, next) && connects(level.getBlockState(next)));
         }
         return CableBlock.withStraight(state);
     }

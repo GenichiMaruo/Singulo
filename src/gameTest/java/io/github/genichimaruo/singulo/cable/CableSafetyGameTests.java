@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.cable;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -72,4 +73,15 @@ public final class CableSafetyGameTests {
 
     @GameTest(template = "empty")
     public static void cableSimulationRejectsRecursiveQueries(GameTestHelper h) { cycle(h, true); }
+
+    @GameTest(template = "empty")
+    public static void cableTopologySkipsPendingChunks(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 96_000, p -> {
+            EnergyNetwork.build(level, p);
+            h.assertTrue(level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null,
+                    "導線の探索がチャンクの生成を待った");
+        });
+        h.succeed();
+    }
 }
