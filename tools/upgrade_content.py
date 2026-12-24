@@ -15,7 +15,7 @@ IDS = {
 def recipes(R, shaped):
     # 配置は精密組立台（assembly_shapes.DIAGRAMS）
     R('アンドロイドメモリ改良台', 4, '精密組立台', {'ニホニウム筐体': 1, '融合回路': 2, '量子演算モジュール': 1, '超伝導コイル': 2,
-                                            '光格子基板': 2}, t=12, fe=100, cat='machine',
+                                            '光格子基板': 2}, t=12, fe=20000, cat='machine',
       note='小型クリスタルメモリを1段ずつ改良する（体力・基礎攻撃力・走りの速さ・武器の改造。6段まで）')
     R('改良型アンドロイドキット', 4, '精密組立台', {'アンドロイドキット': 1, '精密アクチュエーター': 2, '光格子基板': 2, '量子もつれ素子': 1},
       t=8, fe=100, cat='part', note='改良が1〜3段のメモリで1体印刷するたびに1つ使う')
@@ -58,6 +58,7 @@ UI = {
     'gui.singulo.android_upgrade_bench.weapon.katana': ('紅一閃の追い斬り +1回', 'Crimson flash: +1 follow-up cut'),
     'gui.singulo.android_upgrade_bench.weapon.spark': ('アークの連鎖 +1体', 'Arc chain: +1 target'),
     'gui.singulo.android_upgrade_bench.weapon.shift': ('1回目と3回目: 砲の弾 +1発。2回目: 道具を変える時間が短くなる', '1st and 3rd: +1 cannon shot. 2nd: faster tool changes'),
+    'gui.singulo.android_upgrade_bench.weapon.scythe': ('引き寄せと皆既の届く半径 +1ブロック・黒い太陽が開いている時間 +0.5秒', 'Pull and totality radius +1 block, black sun lasts +0.5 s'),
     'gui.singulo.android_upgrade_bench.start': ('改良', 'Upgrade'),
     'gui.singulo.android_upgrade_bench.stop': ('やめる', 'Stop'),
     'gui.singulo.android_upgrade_bench.tier': ('改良 %s / %s 段', 'Upgraded %s / %s'),

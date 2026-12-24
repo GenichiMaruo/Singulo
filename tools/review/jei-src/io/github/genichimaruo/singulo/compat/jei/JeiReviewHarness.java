@@ -28,6 +28,7 @@ import net.minecraftforge.client.event.RenderTooltipEvent;
 public final class JeiReviewHarness {
     private static final String[] LANGUAGES = {"ja_jp", "en_us", "zh_cn", "zh_tw", "ko_kr"};
     private static int ticks, language, frames;
+    private static boolean secretChecked;
     private static ReviewScreen screen;
     private static Screen modelScreen;
     private static int transferPhase, transferTicks;
@@ -65,6 +66,7 @@ public final class JeiReviewHarness {
             }
         }
         if (mc.level == null || mc.player == null || mc.getOverlay() != null || JeiSearch.runtime == null) return;
+        if (!secretChecked) { secretChecked = SecretRecipeReview.tick(mc); return; }
         if (transferPhase > 0) { checkTransfer(mc); return; }
         if (screen == null) {
             mc.getLanguageManager().setSelected(LANGUAGES[language]);

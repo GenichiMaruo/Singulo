@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.test;
 
+import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraAccess;
 import io.github.genichimaruo.singulo.camera.CameraAccess.Permit;
@@ -11,12 +12,15 @@ import io.github.genichimaruo.singulo.camera.CameraSettingsBlockEntity.Access;
 import io.github.genichimaruo.singulo.camera.CameraSettingsPayload;
 import io.github.genichimaruo.singulo.camera.SurveillanceServerBlockEntity;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
 import io.github.genichimaruo.singulo.item.ShieldPermitEdit;
 import io.github.genichimaruo.singulo.item.ShieldPermitItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -24,14 +28,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -61,6 +68,46 @@ public final class CameraAccessGameTests {
         h.setBlock(pos, block.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
         placed(h, pos, owner);
         return (CameraBlockEntity) h.getBlockEntity(pos);
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void cameraSetupExplainsPublicViewingAndSkyPanelPower(GameTestHelper h) {
+        var chat = new ArrayList<Component>();
+        var bar = new ArrayList<Component>();
+        var owner = TestScope.ownPlayer(h, new ServerPlayer(h.getLevel().getServer(), h.getLevel(),
+                new GameProfile(UUID.randomUUID(), "camera_setup")) {
+            @Override public void displayClientMessage(Component message, boolean overlay) {
+                (overlay ? bar : chat).add(message);
+            }
+        });
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, owner);
+        owner.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(DESK)));
+        // 初回ログイン時のハンドブックを持ったままだと素手での切り替えにならない。
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        chat.clear();
+        bar.clear();
+        var first = camera(h, SOURCE, owner, false);
+        h.assertTrue(first.viewing() == Access.PUBLIC && first.operating() == Access.PRIVATE, "初期の公開範囲が違う");
+        var notice = Component.translatable("message.singulo.camera.public_notice");
+        h.assertTrue(chat.equals(List.of(notice)), "初設置時に公開を案内していない");
+        camera(h, SOURCE.south(), owner, true);
+        h.assertTrue(chat.equals(List.of(notice)), "別の種類のカメラで公開の案内を繰り返した");
+
+        var panel = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get().defaultBlockState();
+        h.setBlock(DESK, panel);
+        h.setBlock(DESK.south(), SinguloBlocks.SKY_PANEL_CABLE.get());
+        h.setBlock(DESK.south(2), panel.setValue(ArtificialSkyPanelBlock.LIT, true));
+        var pos = h.absolutePos(DESK);
+        var result = h.getBlockState(DESK).use(h.getLevel(), owner, InteractionHand.MAIN_HAND,
+                new BlockHitResult(pos.getCenter(), Direction.DOWN, pos, false));
+        h.assertTrue(result.consumesAction(), "空の手で人工空を切り替えられなかった");
+        var expected = Component.translatable("message.singulo.artificial_sky_panel.power",
+                Component.translatable("message.singulo.artificial_sky_panel.sunset"), 1, 2, 40L)
+                .append(" · ").append(Component.translatable("message.singulo.artificial_sky_panel.receiver_hint"));
+        h.assertTrue(bar.equals(List.of(expected)), "配線を除く人工空2枚の必要電力と受電器の案内が違う: " + bar);
+        h.succeed();
     }
 
     private static CameraAccess access(CameraSettingsBlockEntity device, Access view, Access operate, Permit permit,

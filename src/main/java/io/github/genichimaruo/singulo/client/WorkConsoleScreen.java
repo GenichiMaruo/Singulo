@@ -16,7 +16,6 @@ import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 
 import net.minecraft.nbt.CompoundTag;
@@ -72,8 +71,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
      * 窓（注文の確認・注文の詳しい様子・レシピ登録）の幅と高さ。中身は前の画面の座標のまま、窓の中へずらして描く
      * （{@link #pickX()} など。注文の確認は y 27 から、詳しい様子は y 24 から、レシピ登録は y 29 から）。
      */
-    private static final int POP_W = 246, PICK_H = Popup.BAR + 1 + BUTTON_Y + BUTTON_H + 4 - 25, RECORD_H = Popup.BAR + 1 + WorkConsoleMenu.RECORD_BODY_H,
-            DETAIL_H_POP = Popup.BAR + 1 + 85;
+    private static final int POP_W = 246, PICK_H = Popup.BAR + 1 + BUTTON_Y + BUTTON_H + 4 - 25,
+            RECORD_MAX_H = Popup.BAR + 1 + WorkConsoleMenu.BOARD_BODY_H, DETAIL_H_POP = Popup.BAR + 1 + 85;
     /** 作っている最中の物の枠の色。 */
     private static final int MAKING = 0xFFF0B040;
     private static final int RED = 0xFFD04848, GREEN = 0xFF3A9A60, MUTED = 0xFF8A949E;
@@ -111,8 +110,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private final Popup detailPop = new Popup("console.detail");
     private final Popup recordPop = new Popup("console.record");
     private final List<Popup> stack = new ArrayList<>(List.of(detailPop, orderPop, recordPop));
-    /** レシピ登録の窓のスロット（1〜18）の、窓の中の位置（メニューが決めた座標）。 */
-    private final int[][] recordSlotBase = new int[WorkConsoleMenu.SLOT_OUTBOX][];
+    /** レシピ登録の窓のスロット（1〜18 と、精密組立台モードの盤）の、窓の中の位置（メニューが決めた座標。ほかのスロットは null）。 */
+    private final int[][] recordSlotBase = new int[WorkConsoleMenu.BOARD_END][];
     /** 注文の確認で選んだきっかけ（-1: 今すぐ注文）。 */
     private int trigger = -1;
     /** 登録を送ったところ（返事で登録のページへ移る）。 */
@@ -130,8 +129,10 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     public WorkConsoleScreen(WorkConsoleMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WorkConsoleMenu.WIDTH, WorkConsoleMenu.HEIGHT);
-        for (int i = WorkConsoleMenu.SLOT_GRID; i < WorkConsoleMenu.SLOT_OUTBOX; i++) {
-            recordSlotBase[i] = new int[]{menu.getSlot(i).x, menu.getSlot(i).y};
+        for (int i = 0; i < recordSlotBase.length; i++) {
+            if (WorkConsoleMenu.isRecordSlot(i)) {
+                recordSlotBase[i] = new int[]{menu.getSlot(i).x, menu.getSlot(i).y};
+            }
         }
     }
 
@@ -246,17 +247,39 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         int bottom = io.github.genichimaruo.singulo.machine.GuiFrame.contentBottom(imageHeight);
         orderPop.layout(leftPos, topPos, POP_W, PICK_H, dx, (imageHeight - PICK_H) / 2, width, height);
         detailPop.layout(leftPos, topPos, POP_W, DETAIL_H_POP, dx, TOP - 4, width, height);
-        recordPop.layout(leftPos, topPos, POP_W, RECORD_H, dx, bottom - RECORD_H, width, height);
-        for (int i = WorkConsoleMenu.SLOT_GRID; i < WorkConsoleMenu.SLOT_OUTBOX; i++) {
-            net.minecraft.world.inventory.Slot s = menu.getSlot(i);
-            boolean moved = i == WorkConsoleMenu.SLOT_RESULT && procedure();      // 手順モードの作る物は、手順のボタンの下へ
-            s.x = recordX() - leftPos + (moved ? WorkConsoleMenu.RESULT_PROC_X : recordSlotBase[i][0]);
-            s.y = recordY() - topPos + (moved ? WorkConsoleMenu.RESULT_PROC_Y : recordSlotBase[i][1]);
+        // 右上（モードの切り替えボタンのある列）は動かさず、モードの中身に合わせて左と下を伸び縮みさせる
+        recordPop.layoutTopRight(leftPos, topPos, WorkConsoleMenu.recordWidth(menu.mode()),
+                Popup.BAR + 1 + WorkConsoleMenu.recordBodyHeight(menu.mode()), POP_W, RECORD_MAX_H, dx + POP_W, bottom - RECORD_MAX_H, width, height);
+        for (int i = 0; i < recordSlotBase.length; i++) {
+            if (recordSlotBase[i] != null) {
+                net.minecraft.world.inventory.Slot s = menu.getSlot(i);
+                int[] at = recordSlotAt(i);
+                s.x = recordX() - leftPos + at[0];
+                s.y = recordY() - topPos + at[1];
+            }
         }
         if (countBox != null) {
             countBox.setX(pickX() + 28);
             countBox.setY(pickY() + 30);
         }
+    }
+
+    /** レシピ登録の欄 i の、今のモードでの窓の中の位置。 */
+    private int[] recordSlotAt(int i) {
+        int[] base = recordSlotBase[i];
+        boolean result = i == WorkConsoleMenu.SLOT_RESULT;
+        boolean extra = i >= WorkConsoleMenu.SLOT_EXTRA && i < WorkConsoleMenu.SLOT_LOC_A;
+        if (procedure() && result) {
+            return new int[]{WorkConsoleMenu.RESULT_PROC_X, WorkConsoleMenu.RESULT_PROC_Y};      // 手順のボタンの下へ
+        }
+        if (menu.assembly() && result) {
+            return new int[]{WorkConsoleMenu.BOARD_RESULT_X, WorkConsoleMenu.BOARD_RESULT_Y};
+        }
+        if (menu.assembly() && extra) {
+            return new int[]{WorkConsoleMenu.BOARD_RESULT_X, WorkConsoleMenu.BOARD_LOW_Y};       // 副産物は1つだけ
+        }
+        boolean shifted = menu.mode() == WorkConsoleBlockEntity.MODE_CRAFTING && i <= WorkConsoleMenu.SLOT_RESULT;
+        return shifted ? new int[]{base[0] + WorkConsoleMenu.CRAFT_SHIFT, base[1]} : base;
     }
 
     /** 窓の中身の原点（前の画面の座標をそのまま使えるように、窓の中へずらした位置）。 */
@@ -276,9 +299,9 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         return detailPop.bodyY() - 22;
     }
 
-    /** レシピ登録の窓の中身の原点（窓の中身の左上。メニューの座標はここから）。 */
+    /** レシピ登録の窓の中身の原点（いちばん広いモードの窓の左上。メニューの座標はここから。窓の右端から決めるので、モードで動かない）。 */
     private int recordX() {
-        return recordPop.x;
+        return recordPop.x + recordPop.w - POP_W;
     }
 
     private int recordY() {
@@ -314,16 +337,15 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     }
 
     private static boolean isRecordSlot(int index) {
-        return index >= WorkConsoleMenu.SLOT_GRID && index < WorkConsoleMenu.SLOT_OUTBOX;
+        return WorkConsoleMenu.isRecordSlot(index);
     }
 
     /** 窓の上では、レシピ登録の窓が手前にあるときだけ、その窓のスロットが反応する。 */
     @Override
     protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
         if (popupAt(mouseX, mouseY) == recordPop) {
-            for (int i = WorkConsoleMenu.SLOT_GRID; i < WorkConsoleMenu.SLOT_OUTBOX; i++) {
-                net.minecraft.world.inventory.Slot s = menu.getSlot(i);
-                if (s.isActive() && s.x == x && s.y == y) {
+            for (net.minecraft.world.inventory.Slot s : menu.slots) {
+                if (isRecordSlot(s.index) && s.isActive() && s.x == x && s.y == y) {
                     return Panel.inside(mouseX, mouseY, leftPos + x - 1, topPos + y - 1, w + 2, h + 2);
                 }
             }
@@ -1240,21 +1262,22 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private void renderRecordPopup(GuiGraphics g, int mouseX, int mouseY) {
         int x = recordX(), y = recordY();
         popupTitle(g, recordPop, Component.translatable("gui.singulo.work_console.tab.record"), null);
-        for (int i = WorkConsoleMenu.SLOT_GRID; i < WorkConsoleMenu.SLOT_OUTBOX; i++) {
-            net.minecraft.world.inventory.Slot s = menu.getSlot(i);
-            if (!s.isActive()) {
+        for (net.minecraft.world.inventory.Slot s : menu.slots) {
+            int i = s.index;
+            if (!isRecordSlot(i) || !s.isActive()) {
                 continue;
             }
             // カードのストック・記録したカード・燃料の欄は、入れる物のグレーの見本（文字の見出しの代わり）
             ItemStack ghost = i == WorkConsoleMenu.SLOT_STOCK || i == WorkConsoleMenu.SLOT_CARD
                     ? new ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.RECIPE_CARD.get())
-                    : i == WorkConsoleMenu.SLOT_FUEL ? new ItemStack(Items.COAL) : ItemStack.EMPTY;
+                    : i == WorkConsoleMenu.SLOT_FUEL ? new ItemStack(Items.COAL)
+                    : i == WorkConsoleMenu.SLOT_BOARD_CATALYST ? new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                            io.github.genichimaruo.singulo.Singulo.id("time_crystal_catalyst"))) : ItemStack.EMPTY;
             ghostSlot(g, leftPos + s.x, topPos + s.y, s, ghost);
         }
         renderRecord(g, x, y, mouseX, mouseY);
-        for (int i = WorkConsoleMenu.SLOT_GRID; i < WorkConsoleMenu.SLOT_OUTBOX; i++) {
-            net.minecraft.world.inventory.Slot s = menu.getSlot(i);
-            if (s.isActive() && s.hasItem()) {
+        for (net.minecraft.world.inventory.Slot s : menu.slots) {
+            if (isRecordSlot(s.index) && s.isActive() && s.hasItem()) {
                 g.renderItem(s.getItem(), leftPos + s.x, topPos + s.y);
                 g.renderItemDecorations(font, s.getItem(), leftPos + s.x, topPos + s.y);
             }
@@ -1448,6 +1471,10 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         } else if (hoveredSlot != null && hoveredSlot.index >= WorkConsoleMenu.SLOT_EXTRA && hoveredSlot.index < WorkConsoleMenu.SLOT_LOC_A
                 && !hoveredSlot.hasItem()) {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.extra.hint"), 160), mouseX, mouseY);
+        } else if (hoveredSlot != null && hoveredSlot.index == WorkConsoleMenu.SLOT_RESULT && !hoveredSlot.hasItem() && menu.assembly()) {
+            g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.assembly.result.hint"), 180), mouseX, mouseY);
+        } else if (hoveredSlot != null && hoveredSlot.index == WorkConsoleMenu.SLOT_BOARD_CATALYST && !hoveredSlot.hasItem()) {
+            g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.assembly.catalyst.hint"), 180), mouseX, mouseY);
         } else if (hoveredSlot != null && hoveredSlot.index == WorkConsoleMenu.SLOT_RESULT && !hoveredSlot.hasItem() && menu.processing()) {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.output.hint"), 160), mouseX, mouseY);
         } else if (variantMarkAt(mouseX, mouseY) >= 0) {
@@ -1475,8 +1502,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.fuel.hint"), 180), mouseX, mouseY);
         } else if (hoveredSlot != null && hoveredSlot.index == WorkConsoleMenu.SLOT_STOCK && !hoveredSlot.hasItem()) {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.stock.hint"), 160), mouseX, mouseY);
-        } else if (hoveredSlot != null && hoveredSlot.index >= WorkConsoleMenu.SLOT_GRID && hoveredSlot.index < WorkConsoleMenu.SLOT_RESULT
-                && !hoveredSlot.hasItem()) {
+        } else if (hoveredSlot != null && (hoveredSlot.index >= WorkConsoleMenu.SLOT_GRID && hoveredSlot.index < WorkConsoleMenu.SLOT_RESULT
+                || WorkConsoleMenu.isBoard(hoveredSlot.index)) && !hoveredSlot.hasItem()) {
             g.renderTooltip(font, font.split(Component.translatable("gui.singulo.recipe_encoder.grid.hint"), 160), mouseX, mouseY);
         }
     }
@@ -1525,7 +1552,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     /** 加工モードで、指している見本の数を変える。変えられる所なら true。 */
     private boolean adjustHovered(boolean up, boolean ten) {
-        if (menu.mode() == io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity.MODE_CRAFTING || hoveredSlot == null
+        if (menu.mode() == io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity.MODE_CRAFTING || menu.assembly() || hoveredSlot == null
                 || !menu.isGhost(hoveredSlot.index) || !hoveredSlot.hasItem()
                 || minecraft.gameMode == null) {
             return false;
@@ -1672,9 +1699,15 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
         boolean procedure = menu.mode() == io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity.MODE_PROCEDURE;
         if (procedure) {
             renderSteps(g, x, y, mouseX, mouseY);
+        } else if (menu.assembly()) {
+            g.renderOutline(x + WorkConsoleMenu.BOARD_X - 3, y + WorkConsoleMenu.BOARD_Y - 3, 5 * 18 + 4, 5 * 18 + 4, Panel.GLOW);
+            g.renderOutline(x + WorkConsoleMenu.BOARD_CATALYST_X - 3, y + WorkConsoleMenu.BOARD_LOW_Y - 3, 22, 22, Panel.AMBER);
+            Panel.arrow(g, x + WorkConsoleMenu.BOARD_ARROW_X, y + WorkConsoleMenu.BOARD_RESULT_Y + 1,
+                    menu.getSlot(WorkConsoleMenu.SLOT_RESULT).hasItem() ? 1 : 0);
         } else {
-            g.renderOutline(x + WorkConsoleMenu.GRID_X - 3, y + WorkConsoleMenu.GRID_Y - 3, 3 * 18 + 4, 3 * 18 + 4, Panel.GLOW);
-            Panel.arrow(g, x + WorkConsoleMenu.GRID_X + 62, y + WorkConsoleMenu.RESULT_Y + 1,
+            int gx = x + WorkConsoleMenu.GRID_X + (menu.processing() ? 0 : WorkConsoleMenu.CRAFT_SHIFT);
+            g.renderOutline(gx - 3, y + WorkConsoleMenu.GRID_Y - 3, 3 * 18 + 4, 3 * 18 + 4, Panel.GLOW);
+            Panel.arrow(g, gx + 62, y + WorkConsoleMenu.RESULT_Y + 1,
                     menu.getSlot(WorkConsoleMenu.SLOT_RESULT).hasItem() ? 1 : 0);
         }
         if (menu.processing()) {
@@ -1892,8 +1925,9 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     // ------------------------------------------------------------------ 見本の欄ごとの「同じ種類も使う」
 
+    /** 作業台モードの見本の欄 i の左端（窓の中の位置）。 */
     private static int gridSlotX(int i) {
-        return WorkConsoleMenu.GRID_X + (i % 3) * 18;
+        return WorkConsoleMenu.GRID_X + WorkConsoleMenu.CRAFT_SHIFT + (i % 3) * 18;
     }
 
     private static int gridSlotY(int i) {
@@ -2308,8 +2342,8 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
     private void renderRecordLabels(GuiGraphics g, int mouseX, int mouseY) {
         AndroidStationScreen.fitCentered(g, font, Component.translatable("gui.singulo.recipe_encoder.encode"), WorkConsoleMenu.ENCODE_X + 2,
                 WorkConsoleMenu.ENCODE_Y + 3, WorkConsoleMenu.BUTTON_W - 4, 0xFFFFFFFF);
-        String[] modes = {"crafting", "processing", "procedure"};
-        AndroidStationScreen.fitCentered(g, font, Component.translatable("gui.singulo.recipe_encoder.mode." + modes[Math.floorMod(menu.mode(), 3)]),
+        String[] modes = {"crafting", "processing", "procedure", "assembly"};
+        AndroidStationScreen.fitCentered(g, font, Component.translatable("gui.singulo.recipe_encoder.mode." + modes[Math.floorMod(menu.mode(), modes.length)]),
                 WorkConsoleMenu.MODE_X + 2, WorkConsoleMenu.MODE_Y + 3, WorkConsoleMenu.BUTTON_W - 4, Panel.TEXT);
         if (menu.mode() == WorkConsoleBlockEntity.MODE_PROCEDURE) {
             AndroidStationScreen.fitCentered(g, font, Component.translatable("gui.singulo.recipe_encoder.kind."
@@ -2333,7 +2367,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
                             : Component.translatable("gui.singulo.recipe_encoder.fuel_mode.count", fuelCount),
                     WorkConsoleMenu.FUEL_MODE_X + WorkConsoleMenu.FUEL_MODE_W / 2, WorkConsoleMenu.FUEL_MODE_Y + 3, WorkConsoleMenu.FUEL_MODE_W - 2,
                     fuelFill() ? 0xFFFFFFFF : Panel.TEXT);
-        } else {
+        } else if (menu.mode() == WorkConsoleBlockEntity.MODE_CRAFTING) {
             drawVariantMarks(g, mouseX, mouseY);
         }
     }

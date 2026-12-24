@@ -92,6 +92,23 @@ public final class AssemblerPowerGameTests {
         return lastFilled;
     }
 
+    @GameTest(setupTicks = 20, template = "empty", batch = "assembler_power")
+    public static void stageFiveControllerRunsAtFullSpeedWithoutCapacityUpgrade(GameTestHelper h) {
+        var machine = assembler(h);
+        var recipe = recipe(h, "reactor_core_controller");
+        fillBoard(machine, recipe);
+        h.assertTrue(recipe.energy() == 100_000 && machine.energy().getMaxEnergyStored() == recipe.energy(),
+                "Stage 5 assembly power no longer matches the unupgraded buffer");
+        for (int i = 0; i < recipe.time(); i++) {
+            h.assertTrue(machine.items().getStackInSlot(machine.type().outputSlot()).isEmpty(), "Controller finished early at tick " + i);
+            machine.energy().setEnergy(machine.energy().getMaxEnergyStored());
+            tick(h, machine, 1);
+        }
+        h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(machine.type().outputSlot()), recipe.result()),
+                "Unupgraded assembler could not build a stage 5 controller at its rated speed");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", batch = "assembler_power")
     public static void assemblerExternalFacesRejectAllInputsAndExposeProducts(GameTestHelper h) {
         var machine = assembler(h);

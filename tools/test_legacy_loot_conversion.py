@@ -5,6 +5,13 @@ from legacy_data import convert
 
 
 class LegacyLootConversionTest(unittest.TestCase):
+    def test_sand_and_sandstone_tags_keep_their_own_names(self):
+        path = Path('data/singulo/mass_values/default.json')
+        for modern, legacy in {'c:sands': 'forge:sand', 'c:sands/red': 'forge:sand/red', 'c:sandstone/blocks': 'forge:sandstone',
+                               '#c:sandstone/blocks': '#forge:sandstone', 'forge:sandstone': 'forge:sandstone'}.items():
+            with self.subTest(tag=modern):
+                self.assertEqual(convert(path, {'tag': modern})[1], {'tag': legacy})
+
     def test_stellar_raid_keeps_one_chance_with_a_variable_size_stack(self):
         count = {'type': 'minecraft:uniform', 'min': 1, 'max': 3}
         loot = {'pools': [{'rolls': 1, 'conditions': [

@@ -3,12 +3,16 @@ package io.github.genichimaruo.singulo.test.harness;
 import com.google.gson.GsonBuilder;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -37,7 +41,44 @@ public final class TestReports implements TestReporter {
         if (event.getServer() instanceof GameTestServer && output != null) {
             active = new TestReports(Path.of(output));
             GlobalTestReporter.replaceWith(active);
+            // Forge 1.20.1 はバニラの GameTest 用のゲームルールを使わずに起動する。湧いた敵がテストに割り込むので、同じ値にする
+            var rules = event.getServer().getGameRules();
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, event.getServer());
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, event.getServer());
+            wrapBatches((GameTestServer) event.getServer());
         }
+    }
+
+    /**
+     * 1.20.1 のバニラは、テストごとに強制読み込みした5×5チャンクを最後まで放さない。終わったテストの分まで tick し続け、
+     * 後のテストほど遅くなる。新しい版のバニラと同じく、1つのバッチが終わるたびに放す。
+     * また、チャンクが動き出すのを待たずにテストを始めるので、遅いPCでは最初の数tickに何も動かない。これも待ってから始める。
+     */
+    private static void wrapBatches(GameTestServer server) {
+        try {
+            for (var field : GameTestServer.class.getDeclaredFields()) {
+                if (!Collection.class.isAssignableFrom(field.getType()) || Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                var batches = (Collection<?>) field.get(server);
+                if (batches.isEmpty() || !batches.stream().allMatch(GameTestBatch.class::isInstance)) continue;
+                field.set(server, batches.stream().map(GameTestBatch.class::cast).map(batch -> new GameTestBatch(batch.getName(),
+                        batch.getTestFunctions(), level -> {
+                            var chunks = level.getForcedChunks().longStream()
+                                    .mapToObj(chunk -> new ChunkPos(chunk).getWorldPosition()).toList();
+                            if (!TestFixtures.awaitEntityTicking(level, chunks)) {
+                                throw new IllegalStateException("GameTest chunks did not start ticking: " + batch.getName());
+                            }
+                            batch.runBeforeBatchFunction(level);
+                        }, level -> {
+                            batch.runAfterBatchFunction(level);
+                            for (long chunk : level.getForcedChunks().toLongArray()) {
+                                level.setChunkForced(ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false);
+                            }
+                        })).toList());
+                return;
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot wrap GameTest batches", e); }
+        throw new IllegalStateException("GameTestServer has no batches");
     }
 
     @SubscribeEvent

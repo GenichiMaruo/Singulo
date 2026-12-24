@@ -34,6 +34,12 @@ public final class AndroidAssembly {
         return level.getBlockEntity(at) instanceof MachineBlockEntity m && m.type() == MachineType.PRECISION_ASSEMBLER ? m : null;
     }
 
+    /** 作業位置カードに記録したブロックが精密組立台か（遠くのチャンクは見ない）。 */
+    static boolean isTable(net.minecraft.world.level.block.Block block) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block)
+                .equals(io.github.genichimaruo.singulo.Singulo.id(MachineType.PRECISION_ASSEMBLER.id()));
+    }
+
     // Orders keep the same card for repeated visits. A datapack/config reload replaces the station list.
     private record Cached(List<MachineRecipe> recipes, @Nullable AndroidAssembly assembly) {}
     private static final Map<RecipeData, Cached> CACHE = new WeakHashMap<>();
@@ -55,7 +61,7 @@ public final class AndroidAssembly {
     }
 
     @Nullable
-    private static AndroidAssembly match(MachineRecipe recipe, RecipeData card) {
+    static AndroidAssembly match(MachineRecipe recipe, RecipeData card) {
         if (!recipe.fitsAssemblyBoard()) return null;
         List<Integer> units = new ArrayList<>();
         for (int slot = 0; slot < card.grid().size(); slot++) {
@@ -128,6 +134,13 @@ public final class AndroidAssembly {
     }
 
     List<RecipeData.Tool> tools() { return tools; }
+
+    /** カードの見本を盤に並べたもの（21マスと触媒、各1個。カードにない触媒は空）。 */
+    List<ItemStack> board(RecipeData card) {
+        List<ItemStack> board = new ArrayList<>();
+        for (int slot : cardSlots) board.add(slot < 0 ? ItemStack.EMPTY : card.grid().get(slot).copyWithCount(1));
+        return board;
+    }
 
     public boolean returnedCatalyst(RecipeData card, ItemStack stack) {
         return CatalystHelper.tierOf(stack) > 0 && tools.stream().anyMatch(t -> t.tier() > 0)

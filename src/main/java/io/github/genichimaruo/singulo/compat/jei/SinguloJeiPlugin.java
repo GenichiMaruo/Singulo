@@ -144,6 +144,7 @@ public class SinguloJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         RECIPE_IDS.clear();
+        SECRET.clear();
         // マルチブロック装置の組み立てと動かし方
         List<MultiblockInfoCategory.Info> infos = new ArrayList<>();
         for (io.github.genichimaruo.singulo.multiblock.Blueprints.Kind k : io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.values()) {
@@ -163,6 +164,11 @@ public class SinguloJeiPlugin implements IModPlugin {
             for (MachineType t : MachineType.values()) {
                 if (t.id().equals(h.station())) {
                     byType.computeIfAbsent(t, k -> new ArrayList<>()).add(h);
+                    ResourceLocation result = BuiltInRegistries.ITEM.getKey(h.result().getItem());
+                    if (Singulo.MODID.equals(result.getNamespace())
+                            && io.github.genichimaruo.singulo.recipe.SecretRecipes.RESULTS.contains(result.getPath())) {
+                        SECRET.add(new Secret(TYPES.get(t), h, result.getPath()));
+                    }
                 }
             }
             if (io.github.genichimaruo.singulo.forge.JetForgeBlockEntity.STATION.equals(h.station())) {
@@ -213,6 +219,28 @@ public class SinguloJeiPlugin implements IModPlugin {
             hidden.add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Singulo.id(id))));
         }
         runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, hidden);
+        io.github.genichimaruo.singulo.client.ClientSecretRecipes.onChange = SinguloJeiPlugin::refreshSecrets;
+        refreshSecrets();
+    }
+
+    /** 鍵の素材を手に入れるまで出さないレシピ。 */
+    record Secret(RecipeType<MachineRecipe> type, MachineRecipe recipe, String result) {}
+
+    static final List<Secret> SECRET = new ArrayList<>();
+
+    /** 鍵の素材を手に入れたものは見せ、まだのものは隠す（どちらも繰り返してよい）。 */
+    private static void refreshSecrets() {
+        if (JeiSearch.runtime == null) {
+            return;
+        }
+        var recipes = JeiSearch.runtime.getRecipeManager();
+        for (Secret s : SECRET) {
+            if (io.github.genichimaruo.singulo.client.ClientSecretRecipes.revealed(s.result())) {
+                recipes.unhideRecipes(s.type(), List.of(s.recipe()));
+            } else {
+                recipes.hideRecipes(s.type(), List.of(s.recipe()));
+            }
+        }
     }
 
     @Override

@@ -78,6 +78,7 @@ public class UsesItem extends SinguloItem {
 
     /** 触媒の寿命（tick）を「45分」「12分30秒」「40秒」の形にする。触媒の使用回数はどこでもこの形で見せる。 */
     public static Component lifetime(int ticks) {
+        if (ticks > 0 && ticks < 20) return Component.translatable("tooltip.singulo.ticks", ticks);
         int seconds = Math.max(0, ticks) / 20;
         int minutes = seconds / 60;
         if (minutes == 0) {

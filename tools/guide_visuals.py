@@ -1,10 +1,17 @@
 """Navigation and illustrations for the in-game handbook. Page IDs also serve as link targets."""
 
+import camera_handbook
+import process_handbook
+import ruin_handbook
+import workshop_handbook
+
 # Each topic has a representative item in the chapter contents and search results.
 TOPIC_ICONS = {
     'intro.welcome': 'handbook',
     'intro.howto': 'minecraft:book',
     'intro.basics': 'copper_wire',
+    'intro.units': 'minecraft:water_bucket',
+    'stage1.supplies': 'unfired_ceramic',
 
     'stage1.flow': 'thermoelectric_generator',
     'stage1.materials': 'steel_ingot',
@@ -128,11 +135,22 @@ ROUTES = {
     'androids.open_pit': ['androids.construction'],
     'intro.welcome': ['stage1.flow', 'stage2.flow', 'stage3.flow', 'stage4.flow', 'stage5.flow',
                       'ruins.list', 'power.sides', 'multiblocks.projector'],
-    'stage1.flow': ['stage1.materials', 'stage1.power', 'stage1.machines', 'ruins.list', 'stage1.steel', 'stage2.tower'],
-    'stage2.flow': ['stage2.others', 'stage2.accelerator', 'stage2.tower', 'ruins.compass'],
-    'stage3.flow': ['stage3.quantum', 'catalysts.slots', 'ruins.compass'],
-    'stage4.flow': ['stage4.time', 'stage4.power', 'stage4.compression', 'ruins.compass'],
-    'stage5.flow': ['stage5.reactor', 'stage5.ignite', 'stage5.byproducts', 'genesis.build'],
+    'stage1.supplies': ['stage1.materials', 'stage1.parts', 'stage1.devices', 'stage1.power', 'intro.units'],
+    'stage1.materials': ['stage1.parts', 'stage1.devices'],
+    'stage1.parts': ['stage1.supplies', 'stage1.devices', 'stage1.expedition'],
+    'stage1.devices': ['stage1.parts', 'stage1.power', 'stage1.machines'],
+    'stage1.expedition': ['ruins.list', 'ruins.compass', 'ruins.recovery', 'multiblocks.projector'],
+    'stage1.power': ['stage1.thermal_pairs', 'intro.units', 'stage1.machines'],
+    'stage1.flow': ['stage1.supplies', 'stage1.materials', 'stage1.power', 'stage1.machines', 'ruins.list', 'stage1.steel', 'stage2.tower'],
+    'ruins.list': ['ruins.compass', 'ruins.bearings', 'ruins.recovery', 'ruins.overwrite'],
+    'ruins.overwrite': ['ruins.reconstruct', 'ruins.facility_imprinter'],
+    'cameras.start': ['cameras.aim', 'cameras.signal', 'cameras.privacy', 'cameras.power'],
+    'cameras.signal': ['cameras.wiring', 'cameras.permit', 'cameras.watch'],
+    'cameras.power': ['cameras.join', 'cameras.light', 'cameras.panorama', 'cameras.quality'],
+    'stage2.flow': ['stage2.muon', 'stage2.fusion', 'stage2.others', 'stage2.accelerator', 'stage2.tower', 'ruins.compass'],
+    'stage3.flow': ['stage3.parts', 'stage3.helium', 'stage3.atoms', 'stage3.nihonium', 'stage3.quantum', 'catalysts.slots', 'ruins.compass'],
+    'stage4.flow': ['stage4.growth', 'power.smes', 'stage4.time', 'stage4.power', 'stage4.compression', 'ruins.compass'],
+    'stage5.flow': ['stage5.seed', 'stage5.reactor', 'stage5.ignite', 'stage5.byproducts', 'genesis.build'],
 }
 
 ACTION_TITLES = {
@@ -192,11 +210,12 @@ DIAGRAMS = {
         row('block.minecraft.blast_furnace', [item('steel_blend', 1)], [item('steel_ingot', 1)]),
     ],
     'stage1.power': [row('block.singulo.thermoelectric_generator',
-                         [item('minecraft:magma_block'), item('thermoelectric_generator'), item('minecraft:blue_ice')],
-                         reading='≈76 FE/t')],
+                         [item('minecraft:campfire'), item('thermoelectric_generator'), item('minecraft:water_bucket')],
+                         reading='20 FE/t')],
     'stage1.thermal_pairs': [
         row(title, [item(hot), item(cold)], reading=power)
         for title, hot, cold, power in [
+            ('block.minecraft.campfire', 'minecraft:campfire', 'minecraft:water_bucket', '20 FE/t'),
             ('block.minecraft.magma_block', 'minecraft:magma_block', 'minecraft:blue_ice', '≈76 FE/t'),
             ('guide.singulo.visual.active_kiln', 'kiln', 'minecraft:blue_ice', '≈66 FE/t'),
             ('block.minecraft.campfire', 'minecraft:campfire', 'minecraft:blue_ice', '≈56 FE/t'),
@@ -269,12 +288,26 @@ PAGE_DISCOVERIES = {
 }
 
 
+SEARCH_ITEMS = {
+    'androids.work': ['android_backpack_upgrade', 'android_reinforced_backpack_upgrade', 'android_large_backpack_upgrade'],
+    'stage1.materials': ['steel_blend', 'basic_frame', 'basic_circuit', 'white_ceramic_composite'],
+    'stage1.power': ['thermocouple_module'],
+    'stage1.machines': ['peltier_cooler', 'kiln', 'electrolyzer'],
+}
+for _module in (camera_handbook, process_handbook, ruin_handbook, workshop_handbook):
+    TOPIC_ICONS.update(_module.TOPIC_ICONS)
+    SEARCH_ITEMS.update(_module.SEARCH_ITEMS)
+PAGE_STAGES.update(process_handbook.PAGE_STAGES)
+PAGE_DISCOVERIES.update(process_handbook.PAGE_DISCOVERIES)
+PAGE_DISCOVERIES.update(ruin_handbook.PAGE_DISCOVERIES)
+
+
 def visuals_for(chapters):
     pages = {f'{cid}.{p[0]}' for cid, _, _, _, entries in chapters for p in entries}
     if pages != TOPIC_ICONS.keys():
         raise ValueError(f'Handbook topics and icons differ: {pages ^ TOPIC_ICONS.keys()}')
     targets = (set(ROUTES) | set(DIAGRAMS) | set(BLUEPRINTS) | set(ACTION_TITLES) | set(CAPTIONS)
-               | set(PAGE_DISCOVERIES) | set(PAGE_STAGES)
+               | set(PAGE_DISCOVERIES) | set(PAGE_STAGES) | set(SEARCH_ITEMS)
                | {pid for route in ROUTES.values() for pid in route})
     if not targets <= pages:
         raise ValueError(f'Unknown handbook page: {targets - pages}')
@@ -299,8 +332,7 @@ def visuals_for(chapters):
             info['caption'] = f'guide.singulo.caption.{page}'
         if page in BLUEPRINTS:
             info['blueprint'] = BLUEPRINTS[page]
-        if page == 'androids.work':
-            info['search_items'] = [item(id)['item'] for id in (
-                'android_backpack_upgrade', 'android_reinforced_backpack_upgrade', 'android_large_backpack_upgrade')]
+        if page in SEARCH_ITEMS:
+            info['search_items'] = [item(identifier)['item'] for identifier in SEARCH_ITEMS[page]]
         visuals[page] = info
     return visuals

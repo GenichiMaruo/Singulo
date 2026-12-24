@@ -96,6 +96,8 @@ public final class GravitationalLensing {
 
     static void clear() {
         SOURCES.clear();
+        drawn.clear();
+        previous.clear();
         pending = null;
         deferLensUntilTranslucent = translucentTerrainCaptured = false;
         if (copy != null) copy.destroyBuffers();
@@ -111,8 +113,32 @@ public final class GravitationalLensing {
         return hasSources() && shader != null && !shaderPackInUse() && enabled();
     }
 
+    /**
+     * 前のフレームに掛けたレンズ（previous）と、このフレームに掛けたレンズ（drawn）。ブロックの描画の順は決まっていないので、
+     * 像を描く時点では、奥のレンズがまだ足されていないことがある。
+     */
+    private static List<Source> drawn = new ArrayList<>(), previous = new ArrayList<>();
+
+    /** フレームの初め。 */
+    static void nextFrame() {
+        List<Source> old = previous;
+        previous = drawn;
+        drawn = old;
+        drawn.clear();
+    }
+
+    /** 像（中心 image・半径 radius）の奥に、画面で重なるレンズがあるか。 */
+    static boolean lensBehind(Vec3 eye, Vec3 image, double radius) {
+        for (Source s : previous) {
+            if (LensOrder.behind(eye, s.pos, s.region, image, radius)) return true;
+        }
+        return false;
+    }
+
     static boolean needsJetClouds() {
         if (!needsWorldDepth()) return false;
+        // レンズと一緒に雲より先に描かれる光（展示の銀河など）に、奥の雲が上塗りしないように
+        if (GlowDepth.lateGlowPending()) return true;
         for (var jet : GlowDepth.jetGroups()) {
             for (var source : SOURCES) if (jet.lensGroup.owns(source.group())) return true;
         }
@@ -368,6 +394,7 @@ public final class GravitationalLensing {
             // 鍛造炉の炉心のレンズは、遠い炉から順に「その炉の奥側の光 → 炉心のレンズ → 手前側の光」とはさむ
             // （カメラと炉心のあいだのジェットの上に、炉心のブラックホールが出ないように）
             Vec3 cam = event.getCamera().getPosition();
+            drawn.addAll(SOURCES);
             var groups = new ArrayList<>(GlowDepth.jetGroups());
             groups.sort(Comparator.comparingDouble((GlowDepth.JetGroup g) -> -g.core.distanceToSqr(cam)));
             java.util.Map<GlowDepth.JetGroup, List<Source>> own = new java.util.IdentityHashMap<>();

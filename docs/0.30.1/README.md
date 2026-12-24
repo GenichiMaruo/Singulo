@@ -1,4 +1,4 @@
-# 0.30.1（開発中）
+# 0.30.1
 
 Minecraft 1.20.1（Forge・NeoForge）向けの修正版。
 

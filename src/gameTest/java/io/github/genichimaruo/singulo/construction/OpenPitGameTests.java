@@ -21,6 +21,7 @@ import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -444,7 +445,40 @@ public final class OpenPitGameTests {
 
     @GameTest(template = "huge", batch = "open_pit_cancel_flight", timeoutTicks = 3000)
     public static void cancelOrRemovalBringsFlyingGuardsOut(GameTestHelper h) {
-        evacuates(h, site(h, 2, 5, 0, Kind.ANTIGRAVITY));
+        var site = site(h, 2, 5, 0, Kind.ANTIGRAVITY);
+        for (int i = 0; i < 2; i++) takeOffFrom(h, site.crew.get(i), new Vec3(3 * i - 5.5, 0, -0.5));
+        nothingSkipped(h, site);
+        evacuates(h, site);
+    }
+
+    /** ステーションの裏から、その角をかすめて最初の区画へ向かう。角に気づいたら別の道へ回り、その場で止まってブロックを諦めない。 */
+    @GameTest(setupTicks = 20, template = "huge", batch = "open_pit_flight_corner", timeoutTicks = 1000)
+    public static void flyingGuardGoesAroundTheStationCorner(GameTestHelper h) {
+        var site = site(h, 1, 1, 0, Kind.ANTIGRAVITY);
+        takeOffFrom(h, site.crew.get(0), new Vec3(-0.22, 0, -1.25));
+        nothingSkipped(h, site);
+        h.assertTrue(site.be.start(), "Could not start");
+        h.succeedWhen(() -> h.assertTrue(site.finished() && site.be.mined() == 64, site.state()));
+    }
+
+    /** 待機中の動きで飛び立つ位置が変わらないよう、浮くまでステーションから offset の所に留める。 */
+    private static void takeOffFrom(GameTestHelper h, RuinAndroid worker, Vec3 offset) {
+        var spot = Vec3.atLowerCornerOf(h.absolutePos(STATION)).add(offset);
+        var flown = new AtomicBoolean();
+        h.onEachTick(() -> {
+            if (flown.get() || worker.floating()) {
+                flown.set(true);
+                return;
+            }
+            worker.getNavigation().stop();
+            worker.setDeltaMovement(Vec3.ZERO);
+            worker.moveTo(spot);
+        });
+    }
+
+    /** 飛んで届くブロックを諦めたら、掘り終わるのを待たずに失敗させる。 */
+    private static void nothingSkipped(GameTestHelper h, Site site) {
+        h.onEachTick(() -> h.assertTrue(site.be.isRemoved() || left(site.be) == 0, "Skipped a reachable block: " + site.state()));
     }
 
     private static void evacuates(GameTestHelper h, Site site) {

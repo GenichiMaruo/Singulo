@@ -1,0 +1,75 @@
+// ./gradlew -Ploader=forge --no-configuration-cache -I tools/review/camera-load.gradle runClient [-PloadScenes=monitor,sky] [-PloadMs=4000] [-PwithEmbeddium -PwithOculus [-PshaderPack=<zip>]]
+// 監視カメラ・人工空・レイリー散乱パネルの枚数と画質を変え、描画時間を build/<loader>/camera-load/result.tsv に書き出す。
+// build/<loader>/gametest/world/level.dat が必要（GameTest を1回実行すると作られる）。
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev.legacyforge')) return
+        def root = layout.buildDirectory.dir('camera-load').get().asFile
+        def clientDir = new File(root, 'client')
+        def worldName = 'CameraLoad-' + UUID.randomUUID().toString().substring(0, 8)
+        def load = sourceSets.create('cameraLoad') {
+            java.srcDir(file('tools/review/camera-load-src'))
+            java.srcDir(file('tools/review/camera-src'))
+            java.include '**/CameraLoad*.java', '**/CameraSmokeLink.java', '**/CameraSmokeFacing.java'
+            compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+            runtimeClasspath += sourceSets.main.runtimeClasspath
+        }
+        if (project.hasProperty('withEmbeddium')) {
+            dependencies.add('modRuntimeOnly', 'maven.modrinth:embeddium:UTbfe5d1') { transitive = false }
+        }
+        // 実物のシェーダーパックの経路。何も指定しなければ色を反転するだけの最小のパックを使う。
+        // 最小のパックでは Oculus が地形を黒く描くので、画面の見た目は -PshaderPack=<zip> で配布されているパックを使って確かめる。
+        if (project.hasProperty('withOculus')) {
+            dependencies.add('modRuntimeOnly', 'maven.modrinth:oculus:iQ1SwGc3') { transitive = false }
+        }
+        legacyForge.mods.getByName(project.mod_id).modSourceSets.set([sourceSets.main, load])
+        def seed = tasks.register('seedCameraLoad') {
+            doLast {
+                def source = layout.buildDirectory.file('gametest/world/level.dat').get().asFile
+                if (!source.isFile()) throw new GradleException('Run GameTests before measuring: ' + source)
+                def world = new File(clientDir, 'saves/' + worldName)
+                world.mkdirs()
+                new File(world, 'level.dat').bytes = source.bytes
+                def shaders = new File(clientDir, 'shaderpacks/CameraLoad/shaders')
+                shaders.mkdirs()
+                new File(shaders, 'final.vsh').text = '''#version 120
+varying vec2 uv;
+void main() { gl_Position = ftransform(); uv = gl_MultiTexCoord0.xy; }
+'''
+                new File(shaders, 'final.fsh').text = '''#version 120
+uniform sampler2D colortex0;
+varying vec2 uv;
+void main() { gl_FragColor = vec4(1.0 - texture2D(colortex0, uv).rgb, 1.0); }
+'''
+                def pack = project.hasProperty('shaderPack') ? file(project.property('shaderPack')) : null
+                if (pack != null) new File(clientDir, 'shaderpacks/' + pack.name).bytes = pack.bytes
+                new File(clientDir, 'config').mkdirs()
+                new File(clientDir, 'config/oculus.properties').text = 'enableShaders=true\nshaderPack=' + (pack != null ? pack.name : 'CameraLoad') + '\n'
+                new File(clientDir, 'options.txt').text = '''version:3465
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+guiScale:1
+renderDistance:8
+simulationDistance:5
+enableVsync:false
+maxFps:260
+'''
+            }
+        }
+        legacyForge.runs.client {
+            gameDirectory = clientDir
+            systemProperty 'singulo.camera.load.world', worldName
+            systemProperty 'singulo.camera.load.out', new File(root, 'result.tsv').absolutePath
+            systemProperty 'singulo.camera.load.scenes', providers.gradleProperty('loadScenes').getOrElse('')
+            systemProperty 'singulo.camera.load.ms', providers.gradleProperty('loadMs').getOrElse('4000')
+            programArgument '--quickPlaySingleplayer'
+            programArgument worldName
+            programArgument '--width'
+            programArgument '1280'
+            programArgument '--height'
+            programArgument '720'
+        }
+        tasks.named('runClient').configure { dependsOn(seed) }
+    }
+}

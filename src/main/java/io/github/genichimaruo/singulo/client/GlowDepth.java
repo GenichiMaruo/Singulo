@@ -85,6 +85,15 @@ final class GlowDepth extends RenderType {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false));
 
+    /** 夜空専用。エンティティの発光シェーダーも法線で光量が変わるため、星の色は位置と色だけで描く。 */
+    static final RenderType SKY_COLOR = create("singulo_galaxy_sky", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
+            4096, false, true, CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+
     /** 管の中の液体の深度（色のあとに、同じ形を深度だけ書く。あとから描く窓のガラスや水が、液体の手前に割り込まないように）。 */
     private static final RenderType FLUID_DEPTH = create("singulo_pipe_fluid_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
             1536, false, false, CompositeState.builder()
@@ -331,16 +340,17 @@ final class GlowDepth extends RenderType {
         };
     }
 
-    private static boolean anyPending() {
-        if (jetsPending || latePending) {
-            return true;
-        }
+    /** このフレームに、レンズの前後に合わせて描く「あとで描く光」があるか。 */
+    static boolean lateGlowPending() {
+        if (jetsPending) return true;
         for (JetGroup g : GROUPS) {
-            if (g.farPending || g.nearPending) {
-                return true;
-            }
+            if (g.farPending || g.nearPending) return true;
         }
         return false;
+    }
+
+    private static boolean anyPending() {
+        return latePending || lateGlowPending();
     }
 
     /** ジェットの通り道: 出している炉心と両端。 */
@@ -509,6 +519,7 @@ final class GlowDepth extends RenderType {
     static void onRenderStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             active = true;
+            GravitationalLensing.nextFrame();
             opaqueBlockLayers.clear();
             solidDepthFresh = false;
             beforeCloudsFresh = cloudsDrawn = false;

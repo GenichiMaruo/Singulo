@@ -109,6 +109,8 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.nature.Fulgurite::onEntityJoin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.HandbookItem::onLogin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.AncientRecords::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onAdvancement);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);

@@ -61,6 +61,22 @@ class WorkflowSafetyTests(unittest.TestCase):
                     with self.subTest(workflow=name):
                         self.assertNotRegex(step, r'(?m)^\s*(?:run:\s*)?python(?:3)?\s')
 
+    def test_release_tool_knows_every_validation_job(self):
+        # 名前が食い違うと、公開の段階になって初めて止まる。
+        from verified_release import VALIDATION_JOBS
+        text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
+        jobs = set()
+        for name, body in re.findall(r'^  ([\w-]+):\n((?:(?!  \S).*\n)*)', text.split('\njobs:\n', 1)[1], re.M):
+            loaders = re.search(r'^        loader: \[(.+)]$', body, re.M)
+            legs = re.findall(r'^          - { name: ([\w-]+),', body, re.M) or (loaders[1].split(', ') if loaders else [])
+            jobs |= {f'{name} ({leg})' for leg in legs} or {name}
+        self.assertEqual(jobs, VALIDATION_JOBS)
+
+    def test_every_client_review_is_assigned_to_a_job(self):
+        text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
+        assigned = {r for row in re.findall(r'reviews: \[(.+)] }$', text, re.M) for r in row.split(', ')}
+        self.assertEqual(assigned, set(re.findall(r"contains\(matrix\.reviews, '([\w-]+)'\)", text)))
+
     def test_validation_jobs_have_bounded_runtime_and_cancel_obsolete_runs(self):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()
         limits = [int(x) for x in re.findall(r'^    timeout-minutes: (\d+)\s*$', text, re.M)]

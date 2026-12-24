@@ -11,23 +11,32 @@ import zipfile
 from collections import Counter
 from release_artifact import select_artifact
 from check_release_1201 import (NATIVE_RELEASE_MIN, STANDARD_DISTRIBUTION_MIN, check_distribution,
-                                properties, release_flavor)
+                                properties, release_flavor, version_tuple)
 
 GROUPS = json.loads((Path(__file__).resolve().parent / "gametest_groups.json").read_text())
 ROOT = Path(__file__).resolve().parent.parent
+
+
+# Release candidates (1.0.0-rc1) are published through the same checks.
+TAG = r'v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?-1\.20\.1([FN])(?:-r[1-9][0-9]*)?'
+# Every job of pr-validation.yml. test_actions_safety.py keeps this list and the workflow in step.
+VALIDATION_JOBS = {'build-and-gametest (forge)', 'build-and-gametest (neoforge)', 'optional-mekanism',
+                   'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)',
+                   'client-review (screens-forge)', 'client-review (effects-forge)', 'client-review (models-forge)',
+                   'client-review (lighting-forge)', 'client-review (screens-neoforge)'}
 
 
 def source_identity(source, tag, loader):
     props = properties(source)
     if loader not in {'forge', 'neoforge'} or props['minecraft_version'] != '1.20.1' or props['mod_name'] != 'Singulo':
         raise RuntimeError('Expected Minecraft 1.20.1 and a supported loader')
-    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', props['mod_version']):
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?', props['mod_version']):
         raise RuntimeError('Expected semantic release version')
     suffix = 'F' if loader == 'forge' else 'N'
     expected = f"v{props['mod_version']}-1.20.1{suffix}"
     if not re.fullmatch(re.escape(expected) + r'(?:-r[1-9][0-9]*)?', tag):
         raise RuntimeError('Tag does not match the checked-out version and loader')
-    release_flavor(source, tuple(map(int, props['mod_version'].split('.'))))
+    release_flavor(source, version_tuple(props['mod_version']))
     return props
 
 
@@ -64,13 +73,11 @@ def inspect(repo, run_id, tag, source, loader):
             and run["head_repository"]["full_name"] == repo):
         raise RuntimeError("Source must be a successful PR or 1.20.1 branch validation in this repository")
     jobs = api(repo, f"actions/runs/{run_id}/jobs?per_page=100")["jobs"]
-    expected_jobs = {'build-and-gametest (forge)', 'build-and-gametest (neoforge)',
-                     'optional-mekanism', 'renderer-lighting',
-                     'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)'}
+    expected_jobs = set(VALIDATION_JOBS)
     # 0.24.0 introduced three separate native producers. Require their exact
     # successful jobs. In the Java-only release the native jobs still protect
     # the optional Rust sources independently of the production artifacts.
-    if NATIVE_RELEASE_MIN <= tuple(map(int, props['mod_version'].split('.'))) < STANDARD_DISTRIBUTION_MIN:
+    if NATIVE_RELEASE_MIN <= version_tuple(props['mod_version']) < STANDARD_DISTRIBUTION_MIN:
         expected_jobs |= {'native-linux-aarch64', 'native-macos-aarch64', 'native-windows-x86_64'}
     if len(jobs) != len(expected_jobs) or {j["name"] for j in jobs} != expected_jobs or any(j["conclusion"] != "success" for j in jobs):
         raise RuntimeError("All required validation jobs must have succeeded")
@@ -127,7 +134,7 @@ def promote(metadata, artifact_dir, output, jar_name, source):
         raise RuntimeError('Output filename differs from verified tagged version/loader')
     root = artifact_dir / metadata["artifacts"]["full"]["name"]
     jar = one(root.rglob(jar_name), "production JAR")
-    version = tuple(map(int, props['mod_version'].split('.')))
+    version = version_tuple(props['mod_version'])
     with zipfile.ZipFile(jar) as archive:
         check_distribution(archive, jar.name, source, version)
     log = one((p for p in root.rglob("latest.log") if "gametest" in p.parts), "GameTest log")
@@ -139,8 +146,8 @@ def promote(metadata, artifact_dir, output, jar_name, source):
     report = one(root.rglob("reports/gametest/results.json"), "per-test report")
     validate_report(json.loads(report.read_text()), expected)
     gui_log = one((p for p in root.rglob("latest.log") if "gui-review" in p.parts), "GUI completion log")
-    if "SINGULO_GUI_COMPLETE 22" not in gui_log.read_text() or len(list((gui_log.parents[1] / "screenshots").glob("*.png"))) != 272:
-        raise RuntimeError("Missing complete 272-screen GUI validation")
+    if "SINGULO_GUI_COMPLETE 22" not in gui_log.read_text() or len(list((gui_log.parents[1] / "screenshots").glob("*.png"))) != 273:
+        raise RuntimeError("Missing complete 273-screen GUI validation")
     gui = gui_log.read_text()
     for marker in ("SINGULO_SEARCH_COMPLETE", "SINGULO_JEI_SYNC_COMPLETE", "SINGULO_HANDBOOK_SEARCH_COMPLETE"):
         if marker not in gui:
@@ -177,10 +184,10 @@ def main():
     parser.add_argument("--artifacts", type=Path, default=Path("verified-artifacts"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-1\.20\.1[FN](?:-r[1-9][0-9]*)?", args.tag) or args.run <= 0:
+    if not re.fullmatch(TAG, args.tag) or args.run <= 0:
         raise RuntimeError("Invalid 1.20.1 release tag or validation run")
     properties = dict(line.split("=", 1) for line in (args.source / "gradle.properties").read_text().splitlines() if "=" in line and not line.startswith("#"))
-    suffix = re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-1\.20\.1([FN])(?:-r[1-9][0-9]*)?", args.tag)[1]
+    suffix = re.fullmatch(TAG, args.tag)[1]
     loader = "forge" if suffix == "F" else "neoforge"
     expected_tag = f"v{properties['mod_version']}-{properties['minecraft_version']}{suffix}"
     if args.tag != expected_tag and not re.fullmatch(re.escape(expected_tag) + r"-r[1-9][0-9]*", args.tag):

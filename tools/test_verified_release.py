@@ -16,9 +16,8 @@ class UnifiedReleaseTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.source = Path(self.tmp.name)
         (self.source / 'gradle.properties').write_text('mod_version=0.8.1\nminecraft_version=1.20.1\nmod_name=Singulo\n')
-        jobs = ['build-and-gametest (forge)', 'build-and-gametest (neoforge)',
-                'optional-mekanism', 'renderer-lighting',
-                'android-weapon-rendering (forge)', 'android-weapon-rendering (neoforge)']
+        builds = ['build-and-gametest (forge)', 'build-and-gametest (neoforge)']
+        jobs = [*builds, *sorted(release.VALIDATION_JOBS - set(builds))]
         self.responses = {
             'actions/runs/1': {'conclusion': 'success', 'status': 'completed',
                               'event': 'pull_request', 'path': '.github/workflows/pr-validation.yml',
@@ -68,6 +67,12 @@ class UnifiedReleaseTests(unittest.TestCase):
                     self.inspect(loader, tag)
                 native[-1]['name'] = 'native-windows-x86_64'
                 del jobs[-3:]
+
+    def test_tag_format_accepts_release_candidates(self):
+        for tag, suffix in (('v0.30.1-1.20.1F', 'F'), ('v1.0.0-rc1-1.20.1N', 'N'), ('v1.0.0-rc1-1.20.1F-r2', 'F')):
+            self.assertEqual(release.re.fullmatch(release.TAG, tag)[1], suffix)
+        for tag in ('v1.0.0-1.20.1', 'v1.0.0-rc0-1.20.1F', 'v1.0.0-rc1-26.1.2N'):
+            self.assertIsNone(release.re.fullmatch(release.TAG, tag))
 
     def test_wrong_loader_tag_is_rejected_before_api_requests(self):
         with self.assertRaisesRegex(RuntimeError, 'version and loader'):
@@ -175,7 +180,7 @@ class ArtifactPromotionTests(unittest.TestCase):
                 (root / 'full/reports/gametest/results.json').write_text(json.dumps(report))
                 gui = root / 'full/gui-review'
                 (gui / 'screenshots').mkdir(parents=True)
-                for index in range(272):
+                for index in range(273):
                     (gui / 'screenshots' / f'{index}.png').touch()
                 (gui / 'logs').mkdir()
                 markers = ['SINGULO_GUI_COMPLETE 22', 'SINGULO_SEARCH_COMPLETE', 'SINGULO_JEI_SYNC_COMPLETE']

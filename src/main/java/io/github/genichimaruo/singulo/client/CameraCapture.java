@@ -41,13 +41,17 @@ import org.joml.Vector3f;
 /** メインカメラ・プレイヤー・チャンクの可視判定を動かさず、小さな専用描画先に撮影する。 */
 final class CameraCapture implements AutoCloseable {
     private static boolean capturing;
+    /**
+     * 頂点の置き場所。1.20.1 の BufferBuilder が確保したネイティブメモリは解放できないので、カメラごとには持たない。
+     * 撮影は描画スレッドで1台ずつなので、全部のカメラで1組を使い回せる。
+     */
+    private static BufferBuilder memory;
+    private static final LinkedHashMap<RenderType, BufferBuilder> GLINTS = new LinkedHashMap<>();
+    private static MultiBufferSource.BufferSource buffers;
     private final Minecraft mc = Minecraft.getInstance();
     private final int width, height;
     // resize の途中で失敗しても、確保済みのテクスチャと描画先を close で解放できるようにする。
     private final RenderTarget target = new RenderTarget(true) {};
-    private final BufferBuilder memory = new BufferBuilder(256 * 1024);
-    private final LinkedHashMap<RenderType, BufferBuilder> glints = new LinkedHashMap<>();
-    private final MultiBufferSource.BufferSource buffers;
     private final NativeImage[] faces;
     private final Matrix4f projection;
     private CameraAtlas atlas;
@@ -68,12 +72,34 @@ final class CameraCapture implements AutoCloseable {
         projection = new Matrix4f().perspective((panoramic ? 90 : 60) * Mth.DEG_TO_RAD, (float) width / height,
                 0.04F, CameraTerrain.RADIUS + 2);
         faces = new NativeImage[panoramic ? CameraProjection.FACES.length : 0];
-        // バニラは本体と光沢の両方に同じ頂点を送る。共有バッファだけだと本体の取得時に光沢が閉じてしまう。
-        for (var type : List.of(RenderType.armorEntityGlint(), RenderType.glint(), RenderType.glintTranslucent(),
-                RenderType.entityGlint(), RenderType.entityGlintDirect())) {
-            glints.put(type, new BufferBuilder(type.bufferSize()));
+    }
+
+    private static MultiBufferSource.BufferSource buffers() {
+        if (buffers != null) return buffers;
+        if (memory == null) {
+            memory = new BufferBuilder(256 * 1024);
+            // バニラは本体と光沢の両方に同じ頂点を送る。共有バッファだけだと本体の取得時に光沢が閉じてしまう。
+            for (var type : List.of(RenderType.armorEntityGlint(), RenderType.glint(), RenderType.glintTranslucent(),
+                    RenderType.entityGlint(), RenderType.entityGlintDirect())) {
+                GLINTS.put(type, new BufferBuilder(type.bufferSize()));
+            }
         }
-        buffers = MultiBufferSource.immediateWithBuffers(glints, memory);
+        return buffers = MultiBufferSource.immediateWithBuffers(GLINTS, memory);
+    }
+
+    /** 途中で失敗した撮影の頂点を捨てる。メモリは次の撮影で使い回す。 */
+    private static void discardVertices() {
+        buffers = null;
+        discard(memory);
+        GLINTS.values().forEach(CameraCapture::discard);
+    }
+
+    private static void discard(BufferBuilder builder) {
+        if (builder.building()) {
+            var left = builder.endOrDiscardIfEmpty();
+            if (left != null) left.release();
+        }
+        builder.discard();
     }
 
     Set<BlockPos> capture(CameraBlockEntity camera, CameraTerrain terrain, int yaw, int pitch,
@@ -249,6 +275,8 @@ final class CameraCapture implements AutoCloseable {
     private void renderObjects(Vec3 eye, Matrix4f rotation, float partial) {
         if (objects.isEmpty() && entities.isEmpty()) return;
         capturing = true;
+        var buffers = buffers();
+        boolean finished = false;
         try {
             var dispatcher = mc.getEntityRenderDispatcher();
             PoseStack pose = new PoseStack();
@@ -284,8 +312,10 @@ final class CameraCapture implements AutoCloseable {
                 }
             }
             buffers.endBatch();
+            finished = true;
         } finally {
             capturing = false;
+            if (!finished) discardVertices();
         }
     }
 
@@ -294,7 +324,5 @@ final class CameraCapture implements AutoCloseable {
         target.destroyBuffers();
         if (atlas != null) atlas.close();
         for (var face : faces) if (face != null) face.close();
-        glints.clear();
-
     }
 }

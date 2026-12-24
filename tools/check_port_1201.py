@@ -1,6 +1,7 @@
 """Check Minecraft 1.20.1 data layout, loader metadata and Java 17 artifacts."""
 import argparse
 import json
+import re
 import struct
 import tomllib
 import zipfile
@@ -26,6 +27,13 @@ def check_model(name, model):
         assert not loader.startswith("neoforge:"), f"Unsupported 1.21 model loader: {name}: {loader}"
 
 
+def unfinished_vertices(text):
+    """1.21 finishes a vertex by itself; 1.20.1 needs endVertex(), or the buffer overflows and the client crashes."""
+    chains = re.finditer(r'\w\.vertex\((?:[^;{}])*?;', text)
+    return [text.count('\n', 0, m.start()) + 1 for m in chains
+            if re.search(r'\)\s*\.(?:color|uv)\(', m[0]) and 'endVertex()' not in m[0]]
+
+
 def validate_source(source=ROOT):
     for root in (source / 'src/main/resources', source / 'src/generated/resources'):
         check_layout([p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()])
@@ -37,6 +45,8 @@ def validate_source(source=ROOT):
         for unsupported in ('net.neoforged.', 'RegistryFriendlyByteBuf', 'net.minecraft.core.component.',
                             'SynchedEntityData.Builder', 'ResourceLocation.withDefaultNamespace'):
             assert unsupported not in text, f'1.21 API {unsupported}: {path.relative_to(source)}'
+        unfinished = unfinished_vertices(text)
+        assert not unfinished, f'Vertex without endVertex(): {path.relative_to(source)} lines {unfinished}'
 
 
 def validate_jar(path, source=ROOT):

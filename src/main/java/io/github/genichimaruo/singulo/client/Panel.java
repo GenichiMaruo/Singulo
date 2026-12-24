@@ -551,17 +551,8 @@ final class Panel {
         well(g, GuiSkin.STANDARD, x, y, w, h);
     }
 
-    static void verticalBar(GuiGraphics g, int x, int y, int w, int h, double fraction, int color) {
-        gauge(g, GuiSkin.STANDARD, x, y, w, h, fraction, color);
-    }
-
     static void arrow(GuiGraphics g, int x, int y, double fraction) {
         arrow(g, GuiSkin.STANDARD, x, y, fraction);
-    }
-
-    /** 電源スイッチ（10×10）。 */
-    static void powerButton(GuiGraphics g, int x, int y, boolean on, boolean hover) {
-        power(g, GuiSkin.STANDARD, x, y, 10, on, hover);
     }
 
     /** 蓄電のツールチップ（K・M・G で縮め、縮めたときは「Shift: 正確な値」を添える）。 */

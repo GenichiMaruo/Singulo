@@ -4,6 +4,8 @@
 
 Minecraft 1.20.1 / Java 17 / Forge・NeoForge。各ローダーで全 GameTest と配布 JAR の確認を行う。共有の互換テストは Forge で行う。
 
+CIの実クライアントの確認は、`pr-validation.yml` の `client-review` で組に分けて同時に走らせる。組ごとに `singulo_rayleigh` のGameTestで小さなワールドを作り、それを使って起動する。確認を追加するときは、`if: contains(matrix.reviews, '…')` を付けた手順を足し、いちばん短い組の `reviews` に入れる。組を増やすときは [`verified_release.py`](../../tools/verified_release.py) のジョブ一覧にも加える（食い違いは `test_actions_safety.py` が見つける）。PRの題名や本文を直しても、CIは走らない。
+
 テスト名と名前空間の一覧は `tools/gametest-inventory.txt` に固定する。テストを追加・統合・削除したときだけ `python3 tools/check_gametests.py --write-manifest` を実行し、一覧の差分をレビューする。件数は一覧と照合した宣言から求める。同じ件数でも名前の入れ替え・欠落は検出する。
 
 ```sh
@@ -88,7 +90,9 @@ PNGはPillowで読み取る。旧デコーダーとの全RGB値の一致を確�
 
 Fabulous で検査するには、下記のコマンドに `-PcameraFabulous` を付ける。青色の色付きガラスのドロップがある場合とない場合で監視カメラの映像を比較し、半透明アイテムが映ることと、撮影後に描画モードが元に戻ることを確認する。
 
-GameTest で `build/gametest/world/level.dat` を用意してから、`bash ./gradlew --no-configuration-cache -I tools/review/camera.gradle runClient` を実行する。`build/camera-smoke/client` に毎回新しい平坦なワールドを作り、映像テクスチャの画素から壁の色の変化、監視カメラの90°旋回、全天球カメラの視野220°と黒い背面、投影の180°回転を検査する。モニターとケーブルの接続、両制御盤の1°刻みの操作とキャンセル、カメラ撤去後の黒画面も確認して自動終了する。`build/camera-smoke/client/logs/latest.log` に今回の `CAMERA_SMOKE PASS` が残らない場合や検査中に描画スレッドで警告・エラーが出た場合は失敗になる。
+1.20.1 では `camera.gradle` はまだ動かない（1.21.1 でだけ使える）。撮影できることは下の負荷測定で確かめる。GameTest で `build/gametest/world/level.dat` を用意してから、`bash ./gradlew --no-configuration-cache -I tools/review/camera.gradle runClient` を実行する。`build/camera-smoke/client` に毎回新しい平坦なワールドを作り、映像テクスチャの画素から壁の色の変化、監視カメラの90°旋回、全天球カメラの視野220°と黒い背面、投影の180°回転を検査する。モニターとケーブルの接続、両制御盤の1°刻みの操作とキャンセル、カメラ撤去後の黒画面も確認して自動終了する。`build/camera-smoke/client/logs/latest.log` に今回の `CAMERA_SMOKE PASS` が残らない場合や検査中に描画スレッドで警告・エラーが出た場合は失敗になる。
+
+カメラとパネルの描画負荷は `bash ./gradlew -Ploader=forge --no-configuration-cache -I tools/review/camera-load.gradle runClient` で測る。枚数と画質ごとの描画時間を `build/<loader>/camera-load/result.tsv` に、画面と映像を同じ場所のPNGに書き出す。`-PloadScenes=facing` では大鎌型とすべての生き物を1体ずつ撮り、描画が失敗しないことと、プレイヤーが向きを変えても映像の光が変わらないことを確かめる。`-PloadScenes=monitor,dome` で名前の先頭が合う場面だけに絞り、`-PwithEmbeddium -PwithOculus` で実物の Oculus と最小のシェーダーパックを使う（`-PshaderPack=<zip>` を足すと手元のパックに替わる）。平均fpsには一瞬の停止が表れないので、`max` と `>12ms/s`（12 msを超えたコマの毎秒の数）を見る。
 
 両方の制御盤でスライダーをドラッグし、マウスを離す前にサーバーとクライアントの角度が一致することを検査する。監視モニターでは正面の赤いブロックから側面の黄緑色のブロックへの切り替わり、人工空パネルでは赤いブロックと黒い視野外の位置の反転を画素で確認する。ドラッグ中とキャンセル後は保存値が変わらず、適用後だけ新しい角度が保存されることも確認する。
 
@@ -181,7 +185,7 @@ JEIの配置・素材転送だけを確認する場合は、`prepare_gui.py`と�
 bash ./gradlew -Ploader=forge --no-configuration-cache -I tools/review/jei.gradle runClient
 ```
 
-圧縮機（通常・質量）・ペルチェ冷却器・精密組立台を5言語で描画し、枠の重なりと範囲を検査する。`build/jei-review/screenshots/`に画像を保存する。登録済みJEIハンドラから素材転送パケットを送り、精密組立台の通常転送でワームホール生成器コアの材料が1回分、Shift転送でタンクアップグレードの材料が8回分、それぞれ正しいマスに入ることを確認する。組立盤拡張アップグレードの装着時には、作業コンソール256回分を一括配置し、各マスの合計数がサーバーと画面で一致することも確認する。極端な設定の焼成炉では21億個の材料・製品を枠内に描画し、実機の精密組立台でも21億個を同期して撮影する（`SINGULO_EXTREME_STOCK_COMPLETE`）。成功ログは`SINGULO_JEI_LAYOUT_COMPLETE`（5言語）と`SINGULO_JEI_TRANSFER_COMPLETE`。さらに、移動したレシピ選択・入出力設定ポップアップ越しにJEIの矢印を操作できないこと、閉じると操作が戻ること、面設定の初期表示で正面を選べて回転後は裏面も選べることを検査する（`SINGULO_POPUP_INPUT_COMPLETE`）。検証後は通常の`build`を実行し、検証コードを製品JARから除外する。
+最初に、隠しレシピ（`SecretRecipes`）がほかの素材を渡しても出ず、鍵の素材（記録者の光輪）を渡すと出ることを確かめる（`SINGULO_JEI_SECRET_RECIPE_COMPLETE`）。続いて、圧縮機（通常・質量）・ペルチェ冷却器・精密組立台を5言語で描画し、枠の重なりと範囲を検査する。`build/jei-review/screenshots/`に画像を保存する。登録済みJEIハンドラから素材転送パケットを送り、精密組立台の通常転送でワームホール生成器コアの材料が1回分、Shift転送でタンクアップグレードの材料が8回分、それぞれ正しいマスに入ることを確認する。組立盤拡張アップグレードの装着時には、作業コンソール256回分を一括配置し、各マスの合計数がサーバーと画面で一致することも確認する。極端な設定の焼成炉では21億個の材料・製品を枠内に描画し、実機の精密組立台でも21億個を同期して撮影する（`SINGULO_EXTREME_STOCK_COMPLETE`）。成功ログは`SINGULO_JEI_LAYOUT_COMPLETE`（5言語）と`SINGULO_JEI_TRANSFER_COMPLETE`。さらに、移動したレシピ選択・入出力設定ポップアップ越しにJEIの矢印を操作できないこと、閉じると操作が戻ること、面設定の初期表示で正面を選べて回転後は裏面も選べることを検査する（`SINGULO_POPUP_INPUT_COMPLETE`）。検証後は通常の`build`を実行し、検証コードを製品JARから除外する。
 
 精密組立台のクライアント検査では、無給電で完成見本が出ることと、組立台のレシピ一覧で製品にカーソルを合わせると配置図が出ることも確認する。`screenshots/assembly-selector-ja_jp-*.png`に日本語の配置図を保存し、材料アイコンが表示された位置を全21マスで照合する。残り寿命750のBE凝縮触媒を使うケースでは、給電後の完成品4個と失活触媒1個がそれぞれ専用枠に入った画面を`screenshots/assembly-spent-catalyst.png`に保存する。
 

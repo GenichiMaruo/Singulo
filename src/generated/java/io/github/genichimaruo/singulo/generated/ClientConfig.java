@@ -11,6 +11,10 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue LENSING_WITH_SHADER_PACKS;
     public static final ForgeConfigSpec.BooleanValue DOPPLER_BEAMING;
     public static final ForgeConfigSpec.ConfigValue<String> LENSING_QUALITY;
+    public static final ForgeConfigSpec.DoubleValue GALAXY_BRIGHTNESS;
+    public static final ForgeConfigSpec.DoubleValue GALAXY_SATURATION;
+    public static final ForgeConfigSpec.DoubleValue GALAXY_STAR_DENSITY;
+    public static final ForgeConfigSpec.BooleanValue GALAXY_LIGHTWEIGHT;
     public static final ForgeConfigSpec.BooleanValue FORMATION_EFFECTS;
     public static final ForgeConfigSpec.DoubleValue FLASH_INTENSITY;
     public static final ForgeConfigSpec.DoubleValue SCREEN_SHAKE;
@@ -24,7 +28,6 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue PROGRAM_COMPLETION;
     public static final ForgeConfigSpec.BooleanValue PROGRAM_HINTS;
     public static final ForgeConfigSpec.IntValue SELECTOR_ROWS;
-    public static final ForgeConfigSpec.BooleanValue ARSENAL_NOTICE;
     public static final ForgeConfigSpec SPEC;
 
     static {
@@ -32,6 +35,10 @@ public final class ClientConfig {
         ForgeConfigSpec.BooleanValue LENSING_WITH_SHADER_PACKS_;
         ForgeConfigSpec.BooleanValue DOPPLER_BEAMING_;
         ForgeConfigSpec.ConfigValue<String> LENSING_QUALITY_;
+        ForgeConfigSpec.DoubleValue GALAXY_BRIGHTNESS_;
+        ForgeConfigSpec.DoubleValue GALAXY_SATURATION_;
+        ForgeConfigSpec.DoubleValue GALAXY_STAR_DENSITY_;
+        ForgeConfigSpec.BooleanValue GALAXY_LIGHTWEIGHT_;
         ForgeConfigSpec.BooleanValue FORMATION_EFFECTS_;
         ForgeConfigSpec.DoubleValue FLASH_INTENSITY_;
         ForgeConfigSpec.DoubleValue SCREEN_SHAKE_;
@@ -45,7 +52,6 @@ public final class ClientConfig {
         ForgeConfigSpec.BooleanValue PROGRAM_COMPLETION_;
         ForgeConfigSpec.BooleanValue PROGRAM_HINTS_;
         ForgeConfigSpec.IntValue SELECTOR_ROWS_;
-        ForgeConfigSpec.BooleanValue ARSENAL_NOTICE_;
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("render");
         b.comment("重力レンズの歪み表示", "範囲: true / false");
@@ -56,6 +62,14 @@ public final class ClientConfig {
         DOPPLER_BEAMING_ = b.define("dopplerBeaming", true);
         b.comment("歪み処理の解像度", "範囲: \"low\" / \"medium\" / \"high\"");
         LENSING_QUALITY_ = b.defineInList("lensingQuality", "high", java.util.Arrays.asList("low", "medium", "high"));
+        b.comment("創世炉が生む銀河の明るさ（1.0が標準）", "範囲: 0.25〜2.0");
+        GALAXY_BRIGHTNESS_ = b.defineInRange("galaxyBrightness", 1.0, 0.25, 2.0);
+        b.comment("銀河の彩度（0で白黒、1.0が標準）", "範囲: 0.0〜2.0");
+        GALAXY_SATURATION_ = b.defineInRange("galaxySaturation", 1.0, 0.0, 2.0);
+        b.comment("銀河に描く星の密度（1.0が標準。下げると描画が軽くなる）", "範囲: 0.25〜1.0");
+        GALAXY_STAR_DENSITY_ = b.defineInRange("galaxyStarDensity", 1.0, 0.25, 1.0);
+        b.comment("銀河を軽量な「星のモザイク」で描く（falseで標準の星雲表示）", "範囲: true / false");
+        GALAXY_LIGHTWEIGHT_ = b.define("galaxyLightweight", false);
         b.comment("マルチブロック形成時の光の演出", "範囲: true / false");
         FORMATION_EFFECTS_ = b.define("formationEffects", true);
         b.comment("ボスの出現と最期・創世炉の誕生・降着ジェット鍛造炉・Pリアクターなどの、視界を白く染める閃光の強さ（すべてに掛かる。0で閃光を描かない。攻撃の予告の光はそのまま）", "範囲: 0.0〜1.0");
@@ -85,14 +99,14 @@ public final class ClientConfig {
         b.comment("装置の「作るもの」を選ぶ板の行数。板はインベントリの見出しの上から上へ伸び、画面に収まる行数までになる（板の右上のボタンでも変えられる）", "範囲: 2〜8（整数）");
         SELECTOR_ROWS_ = b.defineInRange("selectorRows", 3, 2, 8);
         b.pop();
-        b.push("notice");
-        b.comment("初めてワールドに入ったとき、公式アドオン Singulo Arsenal の公開をチャットで1回だけ知らせる（知らせると false になる。true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）", "範囲: true / false");
-        ARSENAL_NOTICE_ = b.define("arsenalNotice", true);
-        b.pop();
         GRAVITATIONAL_LENSING = GRAVITATIONAL_LENSING_;
         LENSING_WITH_SHADER_PACKS = LENSING_WITH_SHADER_PACKS_;
         DOPPLER_BEAMING = DOPPLER_BEAMING_;
         LENSING_QUALITY = LENSING_QUALITY_;
+        GALAXY_BRIGHTNESS = GALAXY_BRIGHTNESS_;
+        GALAXY_SATURATION = GALAXY_SATURATION_;
+        GALAXY_STAR_DENSITY = GALAXY_STAR_DENSITY_;
+        GALAXY_LIGHTWEIGHT = GALAXY_LIGHTWEIGHT_;
         FORMATION_EFFECTS = FORMATION_EFFECTS_;
         FLASH_INTENSITY = FLASH_INTENSITY_;
         SCREEN_SHAKE = SCREEN_SHAKE_;
@@ -106,7 +120,6 @@ public final class ClientConfig {
         PROGRAM_COMPLETION = PROGRAM_COMPLETION_;
         PROGRAM_HINTS = PROGRAM_HINTS_;
         SELECTOR_ROWS = SELECTOR_ROWS_;
-        ARSENAL_NOTICE = ARSENAL_NOTICE_;
         SPEC = b.build();
     }
 }

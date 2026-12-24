@@ -38,11 +38,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /**
  * 最後の記録者（隠しボス）。炉の暴走のとき時間の場で眠らされた旧文明の職員が、記録の結晶と、場を支えていた特異点と
@@ -675,7 +673,8 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
             playSound(SinguloSounds.get("last_archivist.judgment_aim"), 4.0F, 0.5F + elapsed / WINGS_CHARGE);
         }
         if (elapsed == WINGS_CHARGE - 30) {
-            playSound(SinguloSounds.get("last_archivist.nova_charge"), 5.0F, 0.8F);
+            // 通常の新星の50 tick 分を、翼の発射までの30 tick に合わせる。
+            playSound(SinguloSounds.get("last_archivist.nova_charge"), 5.0F, NOVA_CHARGE / 30.0F);
         }
         if (elapsed == WINGS_CHARGE) {
             playSound(SinguloSounds.get("last_archivist.nova"), 6.0F, 0.7F);

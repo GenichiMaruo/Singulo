@@ -122,7 +122,7 @@ SERVER = [
     ('machines', 'machineSlotStacks', '1', '1〜2,147,483,647（スタック）', '汎用加工装置の通常の材料・製品枠の容量。組立盤と道具は専用の上限を使う'),
     ('machines', 'machineTankCapacity', '8000', '1〜2,147,483,647（mB）', '汎用加工装置の各レシピ用タンク容量'),
     ('machines', 'machineBatchLimit', '1', '1〜2,147,483,647（回）', '汎用加工装置の1工程で仕上げる最大回数。追加分には材料・出力の空き・回数分の蓄電が必要。個別の効果がある加工は1 tickあたり256回に分けて続行'),
-    ('forge', 'parallelBatchLimit', '4', '1〜2,147,483,647（回）', '並列カセット装着時の鍛造炉の最大同時加工数。材料・電力・出力枠に収まる量を加工'),
+    ('forge', 'parallelBatchLimit', '4', '1〜2,147,483,647（回）', '並列カセット装着時の鍛造炉の最大同時加工数。材料・冷媒・出力の空きで決まり、電力不足では加工が遅くなる'),
 
     # 触媒
     ('catalyst', 'lifetimeMultiplier', '1.0', '0.1〜100.0', 'すべての触媒の寿命倍率'),
@@ -132,10 +132,10 @@ SERVER = [
     ('catalyst', 'singularityLifetimeMinutes', '60', '1〜1440（分）', 'シンギュラリティ・コアの寿命（埋め込み時は無期限）'),
     ('catalyst', 'lowerTierSpeed', '0.5', '0.0〜1.0', '1段下の触媒を入れたときの速度倍率'),
     ('catalyst', 'lowerTierConsumption', '2.0', '1.0〜10.0', '1段下の触媒を入れたときの消費倍率'),
-    ('catalyst', 'underpowerThreshold', '0.8', '0.0〜1.0', '要求電力のこの割合を下回ると不完全反応になる'),
-    ('catalyst', 'underpowerConsumption', '1.5', '1.0〜10.0', '不完全反応時の触媒消費倍率'),
+    ('catalyst', 'underpowerThreshold', '0.8', '0.0〜1.0', '運転中の触媒装置で供給率がこの値を下回ると触媒の消耗が徐々に増える。0で無効。時間結晶の育成には影響しない'),
+    ('catalyst', 'underpowerConsumption', '1.5', '1.0〜10.0', '運転中の触媒装置の最大消費倍率。供給率が underpowerThreshold の半分まで下がると最大になる'),
     ('catalyst', 'spentRecycleRatio', '0.25', '0.0〜1.0', '失活触媒から1ティア下の原料を回収できる割合（既定0.25で失活触媒4個から1個。0でリサイクルなし）'),
-    ('catalyst', 'timeCrystalGrowthTicks', '9600', '20〜1,000,000（tick）', '時間結晶の育成に要る稼働tick（既定8分）'),
+    ('catalyst', 'timeCrystalGrowthTicks', '9600', '20〜1,000,000（tick）', '定格電力を供給したときの時間結晶の育成tick数（既定で8分）。供給率が下がると育成に時間がかかる'),
 
     # 圧縮・質量
     ('compression', 'shellRockLv3', '4', '0〜9（整数）', '縮退物質殻1個に要る岩石の圧縮ブロックLv3'),
@@ -204,10 +204,10 @@ SERVER = [
     ('hazards', 'shieldRadius', '32', '4〜64（ブロック）', 'イベントホライズン・シールドの半径（電力は半径の二乗に比例）'),
 
     # 創世炉
-    ('genesis', 'genesisSeedEnergy', '1500000000000', '1〜（FE）', '創世炉の種火に注ぐ電力'),
-    ('genesis', 'genesisMaxInput', '1000000000', '1〜（FE/t）', '創世炉が1 tick に受け取る電力の上限'),
-    ('genesis', 'genesisUpkeep', '100000000', '0〜（FE/t）', '安定化のあいだ、進むのに要る維持の電力'),
-    ('genesis', 'genesisBaseCost', '1000000000', '1〜（FE）', '質量生成で、質量1あたりの電力（これに 10^希少度 を掛ける）'),
+    ('genesis', 'genesisSeedEnergy', '2250000000000', '1〜（FE）', '創世炉の種火に注ぐ電力'),
+    ('genesis', 'genesisMaxInput', '1500000000', '1〜（FE/t）', '創世炉が1 tick に受け取る電力の上限'),
+    ('genesis', 'genesisUpkeep', '150000000', '0〜（FE/t）', '創世炉が定速で安定化するための電力。供給が少ないと進行が遅くなり不安定度が増す'),
+    ('genesis', 'genesisBaseCost', '1500000000', '1〜（FE）', '質量生成で、質量1あたりの電力（これに 10^希少度 を掛ける）'),
     ('genesis', 'genesisEndingScreen', 'true', 'true / false', '宇宙が生まれたとき、エピローグの画面を出すか'),
 
     # 降着ジェット鍛造炉
@@ -235,6 +235,10 @@ CLIENT = [
     ('render', 'lensingWithShaderPacks', 'true', 'true / false', 'Iris系シェーダーパック使用時に専用の歪み処理を使うか（falseならフォールバック表示）'),
     ('render', 'dopplerBeaming', 'true', 'true / false', '降着円盤のドップラー・ビーミング'),
     ('render', 'lensingQuality', '"high"', '"low" / "medium" / "high"', '歪み処理の解像度'),
+    ('render', 'galaxyBrightness', '1.0', '0.25〜2.0', '創世炉が生む銀河の明るさ（1.0が標準）'),
+    ('render', 'galaxySaturation', '1.0', '0.0〜2.0', '銀河の彩度（0で白黒、1.0が標準）'),
+    ('render', 'galaxyStarDensity', '1.0', '0.25〜1.0', '銀河に描く星の密度（1.0が標準。下げると描画が軽くなる）'),
+    ('render', 'galaxyLightweight', 'false', 'true / false', '銀河を軽量な「星のモザイク」で描く（falseで標準の星雲表示）'),
     ('render', 'formationEffects', 'true', 'true / false', 'マルチブロック形成時の光の演出'),
     ('render', 'flashIntensity', '1.0', '0.0〜1.0', 'ボスの出現と最期・創世炉の誕生・降着ジェット鍛造炉・Pリアクターなどの、視界を白く染める閃光の強さ（すべてに掛かる。0で閃光を描かない。攻撃の予告の光はそのまま）'),
     ('render', 'screenShake', '1.0', '0.0〜1.0', '画面の揺れの強さ（すべての揺れに掛かる。0で揺れなし）'),
@@ -249,9 +253,6 @@ CLIENT = [
     ('gui', 'programCompletion', 'true', 'true / false', 'プログラムカードを書く画面で、打っている語の候補（関数・変数・場所の名前・物の ID）を出す（画面の「候補」のボタンでも変えられる）'),
     ('gui', 'programHints', 'true', 'true / false', 'プログラムカードを書く画面で、呼んでいる関数の引数と説明を出す（画面の「ヒント」のボタンでも変えられる）'),
     ('gui', 'selectorRows', '3', '2〜8（整数）', '装置の「作るもの」を選ぶ板の行数。板はインベントリの見出しの上から上へ伸び、画面に収まる行数までになる（板の右上のボタンでも変えられる）'),
-    ('notice', 'arsenalNotice', 'true', 'true / false',
-     '初めてワールドに入ったとき、公式アドオン Singulo Arsenal の公開をチャットで1回だけ知らせる（知らせると false になる。'
-     'true に戻すともう一度知らせる。Singulo Arsenal を入れていれば知らせない）'),
 ]
 
 DATAPACK = [

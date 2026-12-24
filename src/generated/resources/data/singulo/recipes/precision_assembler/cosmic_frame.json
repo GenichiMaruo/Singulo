@@ -1,0 +1,44 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 100,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:nihonium_plate"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "tag": "forge:glass/colorless"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "singulo:superconducting_coil"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_frame"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ABA ",
+    " BCB ",
+    " ADA ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:cosmic_frame",
+    "count": 4
+  }
+}

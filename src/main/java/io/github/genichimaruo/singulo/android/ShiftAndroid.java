@@ -293,10 +293,6 @@ public class ShiftAndroid extends RuinAndroid {
         return position().add(0, 0.99, 0).add(right.scale(0.45)).add(fwd.scale(0.39));
     }
 
-    private boolean blocked(Level level, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS;
-    }
-
     private void sound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         playSound(sound, volume, pitch);
     }

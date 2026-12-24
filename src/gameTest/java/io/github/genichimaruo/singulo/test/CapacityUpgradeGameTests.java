@@ -1,7 +1,9 @@
 package io.github.genichimaruo.singulo.test;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.machine.*;
+import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
@@ -128,6 +130,67 @@ public final class CapacityUpgradeGameTests {
             h.assertTrue(input == null ? placed.isEmpty() : placed.getCount() == 1 && input.ingredient().test(placed),
                     "Insufficient capacity consumed or displaced a material at " + i);
         }
+        h.succeed();
+    }
+
+    private static void prepareSeed(MachineBlockEntity machine, MachineRecipe recipe) {
+        var type = machine.type();
+        for (int i = 0; i < recipe.ingredients().size(); i++) {
+            var in = recipe.ingredients().get(i);
+            machine.items().setStackInSlot(type.recipeSlot(i), in.ingredient().getItems()[0].copyWithCount(in.count()));
+        }
+        machine.items().setStackInSlot(type.outputSlot(), ItemStack.EMPTY);
+    }
+
+    private static void pay(GameTestHelper h, MachineBlockEntity machine, int amount) {
+        machine.energy().setEnergy(amount);
+        MachineBlockEntity.serverTick(h.getLevel(), machine.getBlockPos(), machine.getBlockState(), machine);
+        h.assertTrue(machine.energy().getEnergyStored() == 0, "Expected the entire payment to be used");
+    }
+
+    /** 1回分の電力をちょうど払えば、どう分けて払っても（途中で読み込み直しても）完成し、1 FE でも足りなければ完成しない。 */
+    @GameTest(template = "empty", batch = "capacity_upgrade")
+    public static void exactRecipeEnergyFinishesHoweverItIsSplit(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.SINGULARITY_ENCAPSULATOR).get());
+        MachineBlockEntity machine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pos);
+        var type = machine.type();
+        var recipe = RecipeSelection.byIndex(h.getLevel(), type,
+                RecipeSelection.indexOf(h.getLevel(), type, Singulo.id("singularity_encapsulator/singularity_seed"))).value();
+        long total = (long) recipe.energy() * recipe.time();
+        var registries = h.getLevel().registryAccess();
+        for (int share : new int[]{recipe.energy() - 1, recipe.energy() * 7 / 9}) {
+            prepareSeed(machine, recipe);
+            long left = total - 1;
+            for (int tick = 0; left > 0; tick++) {
+                int amount = (int) Math.min(left, share);
+                pay(h, machine, amount);
+                left -= amount;
+                if (tick % 1000 == 999) machine.load(machine.saveWithoutMetadata());
+            }
+            h.assertTrue(machine.items().getStackInSlot(type.outputSlot()).isEmpty(), "Finished 1 FE early when paying " + share);
+            pay(h, machine, 1);
+            h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(type.outputSlot()), recipe.result()),
+                    "Paid the whole recipe but did not finish when paying " + share);
+        }
+
+        // 最後の1 tickのうち800 FEを支払って停電。チップ装着中に保存しても、外した後は残りの999,200 FEで完成する。
+        prepareSeed(machine, recipe);
+        for (int tick = 1; tick < recipe.time(); tick++) pay(h, machine, recipe.energy());
+        pay(h, machine, 800);
+        machine.items().setStackInSlot(type.upgradeSlot(), new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("overclock_chip"))));
+        pay(h, machine, 0);
+        h.assertTrue(machine.syncData().getInt(MachineBlockEntity.D_MAX_PROGRESS) == recipe.time() / 3,
+                "The unpowered chip did not change the recipe duration");
+        machine.load(machine.saveWithoutMetadata());
+        machine.items().setStackInSlot(type.upgradeSlot(), ItemStack.EMPTY);
+        pay(h, machine, recipe.energy() - 800);
+        h.assertTrue(ItemStack.matches(machine.items().getStackInSlot(type.outputSlot()), recipe.result()),
+                "Changing speed without power lost paid energy across reload");
+
+        // 1 tick に何回分も払ったときも、供給率の表示は 100% まで
+        h.assertTrue(PowerCurve.supply(recipe.energy() * 8, recipe.energy()) == 1 && PowerCurve.supply(recipe.energy() / 2, recipe.energy()) == 0.5,
+                "Supply rate is not a share of the rated power");
         h.succeed();
     }
 

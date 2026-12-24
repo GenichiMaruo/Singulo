@@ -51,7 +51,7 @@ public class GravityRemnantRenderer extends EntityRenderer<GravityRemnant> {
         float flipPulse = e.flipTicks() > 0 ? 0.15F * Mth.sin(t * 1.2F) : 0;
         float r = (0.72F + flipPulse + 0.03F * Mth.sin(t * 0.2F)) * grow * collapse(death, t);
         float cy = e.getBbHeight() / 2;
-        Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
 
         pose.pushPose();

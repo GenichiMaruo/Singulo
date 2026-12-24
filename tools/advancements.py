@@ -14,6 +14,9 @@ from ids import MOD
 
 # 隠し進捗（達成するまで一覧に出ない）
 HIDDEN_ADVANCEMENTS = {'archivist', 'android_memory_collection'}
+# 鍵の素材を手に入れるまで JEI に出さないレシピ: 完成品（SecretRecipes.RESULTS と同じ）→ 鍵の素材。
+# 表示のない進捗 secret_recipe/<完成品> が、鍵の素材の入手を記録する
+SECRET_RECIPES = {'android_memory_scythe': 'archivist_halo'}
 ANDROID_MEMORIES = sorted(item for item, _, _ in MOD.values() if item.startswith('android_memory_'))
 
 ADVANCEMENTS = [
@@ -170,7 +173,7 @@ ADVANCEMENTS = [
     for aid, parent, icon, frame, cond, stage, jt, jd, et, ed in ADVANCEMENTS
 ]
 ADVANCEMENTS += [
-    ('compass', 'archive', 'meteor_compass', 'task', ('item', 'meteor_compass'), 1,
+    ('compass', 'archive', 'explorer_compass', 'task', ('item', 'explorer_compass'), 1,
      '次の痕跡へ', '探索コンパスを手に入れ、探索先を選ぶ', 'The Next Trace', 'Obtain an exploration compass to choose your next expedition'),
     ('echo', 'ruin_research', 'echo_resonator', 'challenge', ('milestone', 'defeat/echo_sentinel'), 3,
      '残響を越えて', '残響の番人討伐時、挑戦者として部屋にいる', 'Beyond the Echo', 'Be a surviving challenger in the arena when the Echo Sentinel falls'),

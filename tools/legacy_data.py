@@ -1,5 +1,6 @@
 """Minecraft 1.20.1 resource layout and JSON encoding."""
 from pathlib import Path
+import re
 
 def convert(path: Path, obj):
     parts = list(path.parts)
@@ -21,7 +22,9 @@ def convert(path: Path, obj):
             value = value.replace('forge:glass_blocks/colorless', 'forge:glass/colorless').replace('forge:glass_blocks', 'forge:glass')
             value = value.replace('forge:leathers', 'forge:leather')
             value = value.replace('forge:gravels', 'forge:gravel').replace('forge:netherracks', 'forge:netherrack').replace('forge:obsidians', 'forge:obsidian').replace('forge:sandstone/blocks', 'forge:sandstone')
-            value = value.replace('forge:cobblestones', 'forge:cobblestone').replace('forge:stones', 'forge:stone').replace('forge:sands', 'forge:sand')
+            value = value.replace('forge:cobblestones', 'forge:cobblestone').replace('forge:stones', 'forge:stone')
+            # sandstone の頭にも当たるので、語の終わりまで見る
+            value = re.sub(r'forge:sands(?![a-z_])', 'forge:sand', value)
             value = value.replace('forge:strings', 'forge:string').replace('forge:slime_balls', 'forge:slimeballs')
             return value
         if not isinstance(value, dict): return value

@@ -91,14 +91,14 @@ final class CameraSmokeObjects {
         }
     }
 
-    private static int[] capture(ClientLevel level, BlockPos pos) {
+    static int[] capture(ClientLevel level, BlockPos pos) {
         var camera = (CameraBlockEntity) level.getBlockEntity(pos);
         boolean sky = camera.panoramic();
         int size = CameraProjection.SIZE;
-        try (var terrain = new CameraTerrain();
+        try (var terrain = new CameraTerrain(level, pos);
              var capture = new CameraCapture(sky, size);
              var output = new DynamicTexture(sky ? size * 2 : CameraFeeds.WIDTH, sky ? size : CameraFeeds.HEIGHT, false)) {
-            terrain.update(level, pos, 1);
+            terrain.update(1, Long.MAX_VALUE);
             var projection = sky ? new CameraProjection(camera.facing(), 0, 0, 0, false) : null;
             var renderer = Minecraft.getInstance().gameRenderer;
             boolean before = renderer.isPanoramicMode();

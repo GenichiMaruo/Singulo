@@ -38,6 +38,14 @@ MIXIN_TARGETS = {
 }
 
 
+def version_tuple(version):
+    """'1.0.0-rc1' や '1.0.0' を (1, 0, 0) にする。リリース候補も同じ配布条件で調べる。"""
+    match = re.fullmatch(r'([0-9]+)\.([0-9]+)\.([0-9]+)(?:-rc[1-9][0-9]*)?', version)
+    if not match:
+        raise RuntimeError(f'Unsupported release version: {version}')
+    return tuple(map(int, match.groups()))
+
+
 def check_required_mixin_mappings(jar):
     try:
         refmap = json.loads(jar.read('singulo.refmap.json'))
@@ -138,7 +146,7 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
     if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     props = properties(source)
-    version = tuple(map(int, props['mod_version'].split('.')))
+    version = version_tuple(props['mod_version'])
     if name is None:
         name = f"{props['mod_name']}-{props['mod_version']}-1.20.1{suffix}.jar"
     path = root / 'libs' / name
