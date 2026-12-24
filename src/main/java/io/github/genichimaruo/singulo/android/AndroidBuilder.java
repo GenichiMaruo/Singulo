@@ -239,11 +239,11 @@ final class AndroidBuilder {
             occupied.add(job.target());
             stands.add(job.stand());
         }
+        var ground = ConstructionPlan.standHeights(level, CollisionContext.of(worker));
         var height = floor.heights(spot -> {
             if (occupied.contains(spot)) return Double.NaN;
-            double y = ConstructionPlan.standHeight(level, spot);
-            if (!Double.isFinite(y) || worker.forbidden(spot.getX(), (int) Math.floor(y), spot.getZ())) return Double.NaN;
-            return AndroidPathing.blocks(level, level.isEmptyBlock(spot) ? spot.below() : spot, worker) ? y : Double.NaN;
+            double y = ground.applyAsDouble(spot);
+            return Double.isFinite(y) && !worker.forbidden(spot.getX(), (int) Math.floor(y), spot.getZ()) ? y : Double.NaN;
         });
         if (held.containsKey(Blocks.WATER)) {
             var fill = fillFromShore(worker, station, here, landing, height, occupied, stands);
