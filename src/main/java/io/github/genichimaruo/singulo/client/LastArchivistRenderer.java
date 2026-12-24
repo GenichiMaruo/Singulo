@@ -93,12 +93,15 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
         }
         pose.pushPose();
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        Quaternionf body = Axis.YP.rotationDegrees(-bodyYaw);
+        // 光の位置は体と一緒に回し、光の面だけは体の回転を打ち消してカメラに向ける。
+        Quaternionf bodyCamera = body.conjugate(new Quaternionf()).mul(camera);
+        pose.mulPose(body);
         pose.translate(0, 0.08F * Mth.sin(t * 0.06F), 0);
 
         renderVeil(e, phase, em, d, t, origin, camera, pose, buffers);
         if (revealFrom < 3.0F) {
-            renderRobe(e, phase, revealFrom, t, pose, buffers, light);
+            renderRobe(e, phase, revealFrom, t, bodyCamera, pose, buffers, light);
             if (em >= 0.4F && em < 0.75F || d > 0.2F && d < 0.6F) {
                 renderScanRing(revealFrom, em, d, pose, buffers);
             }
@@ -107,7 +110,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
             renderWings(phase, unfold, d, t, pose, buffers);
         }
         if (d < 0.6F && em >= 0.55F) {
-            renderChest(e, t, d, camera, pose, buffers);
+            renderChest(e, t, d, bodyCamera, pose, buffers);
         }
         if (d < 0.05F) {
             if (haloOn > 0) {
@@ -120,7 +123,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
 
         renderArena(e, phase, em, d, t, partialTick, origin, camera, pose, buffers);
         if (e.absorbTicks() > 0 && d <= 0) {
-            renderAbsorb(e, t, partialTick, camera, pose, buffers);
+            renderAbsorb(e, t, partialTick, body, bodyCamera, pose, buffers);
         }
         renderHead(e, phase, em, d, t, origin, camera, pose, buffers);
         if (d <= 0 && em >= 1) {
@@ -177,7 +180,8 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
     // ------------------------------------------------------------------ 衣
 
     /** 衣: 裾から肩へすぼまる筒（裾がゆらぐ）、胴、金の縁取り。from より下は描かない（編まれていない／塵になった）。 */
-    private static void renderRobe(LastArchivist e, int phase, float from, float t, PoseStack pose, MultiBufferSource buffers, int light) {
+    private static void renderRobe(LastArchivist e, int phase, float from, float t, Quaternionf camera, PoseStack pose,
+                                   MultiBufferSource buffers, int light) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE));
         int seg = 18;
         // 衣の下半分（裾は闇へ溶ける）
@@ -215,7 +219,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
                 float hy = 2.25F + Mth.cos(a) * 1.05F;
                 pose.pushPose();
                 pose.translate(hx, hy, 0.05F);
-                FxDraw.billboard(pose, glow, Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation(), 0.45F + 0.1F * Mth.sin(t * 0.3F),
+                FxDraw.billboard(pose, glow, camera, 0.45F + 0.1F * Mth.sin(t * 0.3F),
                         phase == 3 ? VIOLET : GOLD, 220);
                 pose.popPose();
             }
@@ -926,13 +930,13 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
      * ブラックホール爆弾を飲み込んで回復する: 頭の特異点がいったんふくらんでから飲み込み、光輪がまぶしく燃え上がる。
      * 胸から金の波紋が何重にも広がり、命の光（緑がかった金）が足元から体を昇っていく。
      */
-    private static void renderAbsorb(LastArchivist e, float t, float partialTick, Quaternionf camera, PoseStack pose, MultiBufferSource buffers) {
+    private static void renderAbsorb(LastArchivist e, float t, float partialTick, Quaternionf body, Quaternionf camera,
+                                     PoseStack pose, MultiBufferSource buffers) {
         float k = Mth.clamp((e.absorbTicks() - partialTick) / LastArchivist.ABSORB_TICKS, 0, 1);    // 1 → 0
         float p = 1 - k;
         int life = 0xB8FF9A;
         pose.pushPose();
-        float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        pose.mulPose(body);
         // 頭: 飲み込む瞬間にふくらんで、すっと戻る
         pose.pushPose();
         pose.translate(0, LastArchivist.HEAD_Y, 0);
