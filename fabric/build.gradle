@@ -149,10 +149,12 @@ if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
     throw new GradleException('persistencePhase must be standard, seed, or reopen')
 }
 
-if (sunkenAntechamber && (!tierFourLoot || persistencePhase != 'standard')) {
-    throw new GradleException('Sunken placement requires -PtierFourLoot=true and the standard phase')
+if (sunkenAntechamber && (!tierFourLoot || persistencePhase == 'seed')) {
+    throw new GradleException('Sunken requires -PtierFourLoot=true and standard (fresh) or reopen (saved)')
 }
+def reopenSunken = sunkenAntechamber && persistencePhase == 'reopen'
 def gameTestReport = layout.buildDirectory.file(
+        reopenSunken ? 'reports/gametest-sunken-antechamber-reopen.xml' :
         sunkenAntechamber ? 'reports/gametest-sunken-antechamber.xml' :
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 loom {
@@ -267,7 +269,18 @@ tasks.named('runGameTest') {
     doFirst {
         if (sunkenAntechamber) {
             def dir = layout.projectDirectory.dir('run-sunken-antechamber')
-            if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
+            if (reopenSunken) {
+                if (!dir.file('world/level.dat').asFile.isFile() ||
+                        !dir.file('world/region/r.0.0.mca').asFile.isFile() ||
+                        !dir.file('server.properties').asFile.isFile()) {
+                    throw new GradleException('Sunken reopen requires the saved placement world')
+                }
+                def config = new Properties()
+                dir.file('server.properties').asFile.withInputStream { config.load(it) }
+                if (config.getProperty('level-name') != 'world') {
+                    throw new GradleException('Unexpected Sunken world path')
+                }
+            } else if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
                 throw new GradleException('Sunken placement requires a fresh run-sunken-antechamber directory')
             }
         }

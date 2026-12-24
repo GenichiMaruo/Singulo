@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -31,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -45,6 +47,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * runGameTest -PtierFourLoot=true -PsunkenAntechamber=true in a fresh disposable profile.
+ * Repeat with -PpersistencePhase=reopen in a second server JVM to read the saved chunks only.
  * One rigid v0.30.1 pool element, with no processors or entities. This does not test site selection.
  */
 public final class SunkenAntechamberGameTests implements FabricGameTest {
@@ -165,7 +168,7 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
                     && saved.getBoolean("Loot") && box.isEmpty(), "Premature loot or opening at " + pos);
             case "singulo:ruin_cache" -> h.assertTrue(be instanceof RuinCacheBlockEntity cache
                     && cache.isSealed() && cache.guarded() && !cache.placedByPlayer() && cache.isEmpty()
-                    && cache.ruin().equals("sunken_reactor") && cache.reconstructionRevision() == 1, "Vault at " + pos);
+                    && !saved.getBoolean("filled") && cache.ruin().equals("sunken_reactor") && cache.reconstructionRevision() == 1, "Vault at " + pos);
             case "singulo:factory_monitor" -> h.assertTrue(be instanceof FactoryMonitorBlockEntity desk
                     && !desk.active() && desk.history().isEmpty()
                     && state.getValue(HorizontalDirectionalBlock.FACING) == Direction.WEST, "Desk at " + pos);
@@ -201,6 +204,84 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
         var states = new BlockState[palette.size()];
         for (int i = 0; i < states.length; i++) states[i] = decode(h, palette.getCompound(i));
 
+        var forced = Set.copyOf(level.getForcedChunks());
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        switch (phase) {
+            case "standard" -> placeFresh(h, root, blocks, states);
+            case "reopen" -> loadSaved(h, blocks, states);
+            default -> throw new IllegalStateException("Unexpected Sunken phase " + phase);
+        }
+        int entities = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            var block = blocks.getCompound(i);
+            var pos = position(block);
+            var state = states[block.getInt("state")];
+            var actual = level.getBlockState(pos);
+            if (actual != state) h.fail("Expected " + state + " at " + pos + ", found " + actual);
+            if (state.hasBlockEntity()) {
+                entity(h, state, pos, block, level.getBlockEntity(pos));
+                entities++;
+            }
+        }
+        for (int x = 30; x <= 32; x++) for (int y = 9; y <= 12; y++) {
+            var state = level.getBlockState(at(x, y, 53));
+            h.assertTrue(state.is(RuinRelayBlockEntity.BULKHEAD) && state.getValue(BulkheadBlock.WIRED)
+                    && !state.getValue(BulkheadBlock.OPEN), "Unsealed bulkhead at " + at(x, y, 53));
+        }
+        h.assertTrue(entities == 34, "Incomplete live antechamber");
+        h.assertTrue(forced.equals(level.getForcedChunks()), "Forced chunks changed during " + phase);
+        System.out.println("SINGULO_SUNKEN_ANTECHAMBER phase=" + phase + " positions=" + blocks.size()
+                + " blockEntities=" + entities + " gameTime=" + level.getGameTime());
+        h.succeed();
+    }
+
+    private static void loadSaved(GameTestHelper h, ListTag blocks, BlockState[] states) {
+        var level = h.getLevel();
+        // Read the saved region through the server's chunk IO before requesting any live chunks.
+        // A missing chunk or missing BE must never be replaced with a newly generated default.
+        var disk = new HashMap<BlockPos, String>();
+        for (int x = 16; x < 23; x++) for (int z = 16; z < 21; z++) {
+            var chunk = new ChunkPos(x, z);
+            h.assertTrue(!level.getForcedChunks().contains(chunk.toLong()), "Forced Sunken chunk " + chunk);
+            var tag = level.getChunkSource().chunkMap.read(chunk).join()
+                    .orElseThrow(() -> new IllegalStateException("Missing saved chunk " + chunk));
+            h.assertTrue(tag.getInt("xPos") == x && tag.getInt("zPos") == z
+                    && "minecraft:full".equals(tag.getString("Status")), "Incomplete saved chunk " + chunk);
+            var entries = tag.getList("block_entities", Tag.TAG_COMPOUND);
+            for (int i = 0; i < entries.size(); i++) {
+                var be = entries.getCompound(i);
+                var pos = new BlockPos(be.getInt("x"), be.getInt("y"), be.getInt("z"));
+                if (!BOUNDS.isInside(pos)) continue;
+                String id = be.getString("id");
+                h.assertTrue(new ChunkPos(pos).equals(chunk) && disk.put(pos, id) == null, "Invalid saved BE at " + pos);
+                if (id.equals("singulo:sealed_container")) {
+                    h.assertTrue("SEALED".equals(be.getString("Phase")) && be.getBoolean("Loot")
+                            && be.getList("Items", Tag.TAG_COMPOUND).isEmpty(), "Saved seal at " + pos);
+                } else if (id.equals("singulo:ruin_cache")) {
+                    h.assertTrue(be.contains("filled", Tag.TAG_BYTE) && !be.getBoolean("filled")
+                            && be.getList("Items", Tag.TAG_COMPOUND).isEmpty(), "Vault already rolled at " + pos);
+                }
+            }
+        }
+        h.assertTrue(disk.size() == 34, "Incomplete saved block entities");
+        for (int i = 0; i < blocks.size(); i++) {
+            var block = blocks.getCompound(i);
+            var state = states[block.getInt("state")];
+            if (!state.hasBlockEntity()) continue;
+            var pos = position(block);
+            var id = TYPES.get(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+            h.assertTrue(id.equals(disk.remove(pos)), "Missing saved " + id + " at " + pos);
+        }
+        h.assertTrue(disk.isEmpty(), "Unexpected saved BE");
+        for (int x = 16; x < 23; x++) for (int z = 16; z < 21; z++) level.getChunk(x, z);
+        var core = at(31, 8, 30);
+        h.assertTrue(PressureRoomSeal.wiredRoute(level, core) == PressureRoomSeal.Route.CLOSED
+                && at(31, 9, 53).equals(PressureRoomSeal.gate(level, core, PressureRoomSeal.Room.SPHERE)),
+                "Restored pressure room lost its closed gate");
+    }
+
+    private static void placeFresh(GameTestHelper h, CompoundTag root, ListTag blocks, BlockState[] states) {
+        var level = h.getLevel();
         // No target chunk access or placement until every original BE has passed a detached load.
         int entities = 0, payloads = 0;
         for (int i = 0; i < blocks.size(); i++) {
@@ -234,19 +315,5 @@ public final class SunkenAntechamberGameTests implements FabricGameTest {
         }
         h.assertTrue(template.placeInWorld(level, ORIGIN, ORIGIN, settings, RandomSource.create(301L),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE), "Original template placement failed");
-        for (int i = 0; i < blocks.size(); i++) {
-            var block = blocks.getCompound(i);
-            var pos = position(block);
-            var state = states[block.getInt("state")];
-            var actual = level.getBlockState(pos);
-            if (actual != state) h.fail("Expected " + state + " at " + pos + ", found " + actual);
-            if (state.hasBlockEntity()) entity(h, state, pos, block, level.getBlockEntity(pos));
-        }
-        for (int x = 30; x <= 32; x++) for (int y = 9; y <= 12; y++) {
-            var state = level.getBlockState(at(x, y, 53));
-            h.assertTrue(state.is(RuinRelayBlockEntity.BULKHEAD) && state.getValue(BulkheadBlock.WIRED)
-                    && !state.getValue(BulkheadBlock.OPEN), "Unsealed bulkhead at " + at(x, y, 53));
-        }
-        h.succeed();
     }
 }
