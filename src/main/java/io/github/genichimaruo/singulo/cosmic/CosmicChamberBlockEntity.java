@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.cosmic;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
@@ -65,7 +66,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
      * 物の枠。潮汐紡糸機は 0 素材・1 エキゾチック物質・2 種・3 できた物。核パスタ積層蓄電庫は 0 を「充電する物を入れる枠」、
      * 3 を「充電済みの物が出てくる枠」に使う（{@link io.github.genichimaruo.singulo.energy.ItemCharging}）。
      */
-    private final ItemStackHandler items = new ItemStackHandler(4) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(4) {
         @Override public int getSlotLimit(int slot) { return slot==2||kind()==ACCUMULATOR&&slot==0?1:64; }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
         @Override public boolean isItemValid(int slot, ItemStack stack) {
@@ -92,7 +93,11 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
 
     private final IItemHandler itemInput=new ItemsOneWay(true), itemOutput=new ItemsOneWay(false);
     /** ポート用: 入れるだけ、または完成品を出すだけ。 */
-    private final class ItemsOneWay implements IItemHandler {
+    private final class ItemsOneWay implements ItemOutlet {
+        @Override public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
+            return in ? offer : items.deliver(slot, offer, dest);
+        }
+
         private final boolean in;
         ItemsOneWay(boolean in){this.in=in;}
         public int getSlots(){return automation.getSlots();}

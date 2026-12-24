@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.wormhole;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
@@ -42,18 +43,29 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     public static final int GENERATE_TICKS = 200;
     static final int CHECK_INTERVAL = 40;
 
-    private final ItemStackHandler output = new ItemStackHandler(2) {
+    private final ItemOutlet.Inventory output = new ItemOutlet.Inventory(2) {
         @Override
         protected void onContentsChanged(int s) {
             setChanged();
         }
     };
-    private final IItemHandler automation = new net.neoforged.neoforge.items.wrapper.RangedWrapper(output, 0, 2) {
+    private final IItemHandler automation = new MouthOutput();
+
+    private final class MouthOutput extends net.neoforged.neoforge.items.wrapper.RangedWrapper implements ItemOutlet {
+        MouthOutput() {
+            super(output, 0, 2);
+        }
+
+        @Override
+        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
+            return output.deliver(slot, offer, dest);
+        }
+
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return stack;
         }
-    };
+    }
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override
         public int receiveEnergy(int amount, boolean simulate) {

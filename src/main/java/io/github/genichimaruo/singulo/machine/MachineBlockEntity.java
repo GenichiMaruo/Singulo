@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.MassValues;
 import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
@@ -57,7 +58,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     public static final int FLAG_ENABLED = 1, FLAG_MAKE_FREE = 2, FLAG_HAS_FREE = 4;
 
     private final MachineType type;
-    private final ItemStackHandler items;
+    private final ItemOutlet.Inventory items;
     @Nullable private final AssemblyGrid assemblyGrid;
     private final java.util.BitSet assemblyReturns = new java.util.BitSet(0);
     /** Bulk inputs from older assemblers, returned to a player on opening the machine. */
@@ -117,7 +118,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     protected MachineBlockEntity(BlockEntityType<?> beType, BlockPos pos, BlockState state) {
         super(beType, pos, state);
         this.type = ((MachineBlock) state.getBlock()).type();
-        this.items = new ItemStackHandler(type.itemSlots()) {
+        this.items = new ItemOutlet.Inventory(type.itemSlots()) {
             @Override
             protected void onContentsChanged(int slot) {
                 pendingReturns.clear(slot);
@@ -1857,7 +1858,12 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     /** 面の設定で入れるだけ・出すだけに絞ったアイテムの入れ物。 */
-    private final class SidedItems implements IItemHandler {
+    private final class SidedItems implements ItemOutlet {
+        @Override
+        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
+            return out ? items.deliver(slot, offer, dest) : offer;
+        }
+
         private final boolean in;
         private final boolean out;
 

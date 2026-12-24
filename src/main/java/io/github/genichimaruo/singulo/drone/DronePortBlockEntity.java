@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.data.PackBalance;
 
@@ -102,7 +103,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
             return super.receiveEnergy(Math.min(amount, refundableRoom), simulate);
         }
     };
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             problemStale = true;

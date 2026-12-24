@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
@@ -116,7 +117,8 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
             if (offer.isEmpty()) {
                 continue;
             }
-            ItemStack rest = ItemHandlerHelper.insertItem(dest, offer, false);
+            ItemStack rest = source instanceof ItemOutlet outlet ? outlet.deliver(slot, offer, dest)
+                    : ItemHandlerHelper.insertItem(dest, offer, false);
             int moved = offer.getCount() - rest.getCount();
             if (moved > 0) {
                 source.extractItem(slot, moved, false);

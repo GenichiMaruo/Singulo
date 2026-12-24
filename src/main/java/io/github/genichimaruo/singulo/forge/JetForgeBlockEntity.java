@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.forge;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -124,7 +125,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     // ------------------------------------------------------------------ 状態
 
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             if (slot == SLOT_CORE) {
@@ -1366,7 +1367,12 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     };
 
     /** 押し出す口（完成品の枠と、空の容器の枠）。 */
-    private final IItemHandler output = new IItemHandler() {
+    private final IItemHandler output = new ItemOutlet() {
+        @Override
+        public ItemStack deliver(int slot, ItemStack offer, IItemHandler dest) {
+            return items.deliver(SLOT_OUT + slot, offer, dest);
+        }
+
         @Override
         public int getSlots() {
             return 2;

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import net.minecraft.core.Direction;
 
 /**
@@ -29,7 +30,9 @@ public final class SideConfig {
         net.minecraft.world.item.ItemStack stack = items.getStackInSlot(slot);
         if (stack.isEmpty()) return;
         int offered = Math.min(stack.getCount(), stack.getMaxStackSize());
-        var rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(dest, stack.copyWithCount(offered), false);
+        var offer = stack.copyWithCount(offered);
+        var rest = items instanceof ItemOutlet.Inventory inventory ? inventory.deliver(slot, offer, dest)
+                : net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(dest, offer, false);
         int moved = offered - rest.getCount();
         if (moved > 0) {
             items.setStackInSlot(slot, stack.copyWithCount(stack.getCount() - moved));
