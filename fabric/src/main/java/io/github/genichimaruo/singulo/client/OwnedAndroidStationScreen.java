@@ -7,10 +7,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
+import java.util.List;
+
 /** Framed original station layout for the implemented inputs and progress. Never registered on its own. */
 public final class OwnedAndroidStationScreen extends FramedScreen<OwnedAndroidStationMenu> {
     public OwnedAndroidStationScreen(OwnedAndroidStationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, OwnedAndroidStationMenu.WIDTH, OwnedAndroidStationMenu.HEIGHT);
+    }
+
+    @Override protected List<int[]> outsideAreas() {
+        // The permit is menu slot 2 (station inventory slot 4), drawn beyond the frame.
+        var permit = menu.getSlot(2);
+        return List.of(new int[]{leftPos + permit.x - 1, topPos + permit.y - 1, 18, 18});
     }
 
     @Override protected void init() {
