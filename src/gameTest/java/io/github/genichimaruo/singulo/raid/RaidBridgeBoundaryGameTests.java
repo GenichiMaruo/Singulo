@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.raid;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -14,6 +15,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class RaidBridgeBoundaryGameTests {
+    @GameTest(template = "empty")
+    public static void raidBreachWaitsForReadableChunks(GameTestHelper h) throws ReflectiveOperationException {
+        PendingChunks.check(h, 76_000, p -> {
+            var start = Vec3.atCenterOf(p);
+            h.assertFalse(RaidBreach.rayLoaded(h.getLevel(), start, start.add(5, 0, 0)),
+                    "襲撃者が準備中のチャンクを透視した");
+        });
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void breachSightStaysInLoadedChunks(GameTestHelper h) throws ReflectiveOperationException {
         var level = h.getLevel();

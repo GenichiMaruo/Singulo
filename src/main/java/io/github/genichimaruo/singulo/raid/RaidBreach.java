@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -40,7 +41,7 @@ public final class RaidBreach {
 
     /** 壁を探す短い視線（最長7ブロック）。clip が端点の外側へ少し伸ばす分も含む。 */
     static boolean rayLoaded(ServerLevel level, Vec3 from, Vec3 to) {
-        return level.hasChunksAt(Mth.floor(Math.min(from.x, to.x) - 1.0E-6), Mth.floor(Math.min(from.z, to.z) - 1.0E-6),
+        return LoadedChunks.area(level, Mth.floor(Math.min(from.x, to.x) - 1.0E-6), Mth.floor(Math.min(from.z, to.z) - 1.0E-6),
                 Mth.floor(Math.max(from.x, to.x) + 1.0E-6), Mth.floor(Math.max(from.z, to.z) + 1.0E-6));
     }
 
@@ -54,7 +55,7 @@ public final class RaidBreach {
 
     /** 衝突は候補選びで、採掘の可否は起動者の権限で判定する。 */
     public static boolean mayBreak(ServerLevel level, Raider r, LureBeaconBlockEntity beacon, BlockPos pos) {
-        if (!enabled() || pos.equals(beacon.getBlockPos()) || !beacon.inZone(pos) || !level.isLoaded(pos)) {
+        if (!enabled() || pos.equals(beacon.getBlockPos()) || !beacon.inZone(pos) || !LoadedChunks.at(level, pos)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);

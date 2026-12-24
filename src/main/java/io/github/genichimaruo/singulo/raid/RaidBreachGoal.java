@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
@@ -197,7 +198,7 @@ public class RaidBreachGoal extends Goal {
 
     private boolean ok(ServerLevel level, LureBeaconBlockEntity beacon, BlockPos p) {
         if (skip.contains(p)) return false;
-        if (!level.isLoaded(p) || !RaidBreach.obstructs(level, p, android)) return false;
+        if (!LoadedChunks.at(level, p) || !RaidBreach.obstructs(level, p, android)) return false;
         if (RaidBreach.mayBreak(level, android, beacon, p)) return true;
         skip.add(p.immutable());
         return false;
@@ -212,7 +213,7 @@ public class RaidBreachGoal extends Goal {
         shrugging = false;
         if (android.level() instanceof ServerLevel level && target != null) {
             owner = LureBeaconBlockEntity.beaconOf(level, android, true);
-            if (owner == null || !level.isLoaded(target)) return;
+            if (owner == null || !LoadedChunks.at(level, target)) return;
             work = owner.beginWall(target, level.getBlockState(target));
             need = RaidBreach.breakTicks(level, target);
             needHits = RaidBreach.breakerHits(level, target);
@@ -223,7 +224,7 @@ public class RaidBreachGoal extends Goal {
     public boolean canContinueToUse() {
         return target != null && android.raider() && android.active()
                 && android.distanceToSqr(Vec3.atCenterOf(target)) < 16
-                && android.level().isLoaded(target) && !android.level().getBlockState(target).isAir();
+                && LoadedChunks.at(android.level(), target) && !android.level().getBlockState(target).isAir();
     }
 
     @Override
@@ -272,7 +273,7 @@ public class RaidBreachGoal extends Goal {
             return;
         }
         LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null || work == null || !level.isLoaded(target) || work.state != level.getBlockState(target)) {
+        if (beacon == null || work == null || !LoadedChunks.at(level, target) || work.state != level.getBlockState(target)) {
             stop();
             return;
         }
