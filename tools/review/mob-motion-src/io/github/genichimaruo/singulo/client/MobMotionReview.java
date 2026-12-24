@@ -131,6 +131,7 @@ public final class MobMotionReview {
             if (SUBJECTS.stream().anyMatch(name -> name.startsWith("security_drone"))) checkDroneMotion(mc);
             if (SUBJECTS.stream().anyMatch(name -> name.startsWith("cargo_drone"))) checkCargoMotion(mc);
             if (SUBJECTS.contains("hull_repairer")) checkRepairerMotion(mc);
+            if (SUBJECTS.contains("medic_android")) MedicRallyCheck.check();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

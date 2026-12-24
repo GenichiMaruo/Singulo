@@ -1748,7 +1748,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         int pose = io.github.genichimaruo.singulo.android.MedicAndroid.RALLY_POSE;
         float k = ease(t / 5) * (1 - ease((t - (pose - 5)) / 5));
         armR.xRot = Mth.lerp(k, armR.xRot, -2.75F);
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.15F);
+        // 振り上げた腕ではZ回転の向きが逆になる。立方体を額に埋めず、頭の右外側に掲げる。
+        armR.zRot = Mth.lerp(k, armR.zRot, -0.9F);
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.05F);
         armL.xRot = Mth.lerp(k, armL.xRot, -0.7F);
         armL.zRot = Mth.lerp(k, armL.zRot, -0.3F);
