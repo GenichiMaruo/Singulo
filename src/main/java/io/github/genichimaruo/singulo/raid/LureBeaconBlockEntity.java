@@ -1279,16 +1279,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 finish(server, false);
                 removing = false;
             }
-            for (int i = 0; i < REWARD_SLOTS; i++) {
-                net.minecraft.world.level.block.Block.popResource(level, worldPosition, rewards.getStackInSlot(i));
-                rewards.setStackInSlot(i, ItemStack.EMPTY);
-            }
-            for (ItemStack s : waiting) {
-                net.minecraft.world.level.block.Block.popResource(level, worldPosition, s);
-            }
+            // 枠を空けると待機列から補充される。全量を先に取り分け、ドロップの通知中にも取り出せないようにする。
+            var drops = new ArrayList<ItemStack>(REWARD_SLOTS + waiting.size() + 1);
+            for (int i = 0; i < REWARD_SLOTS; i++) drops.add(rewards.getStackInSlot(i));
+            drops.addAll(waiting);
+            drops.add(catalyst.getStackInSlot(0));
             waiting.clear();
-            net.minecraft.world.level.block.Block.popResource(level, worldPosition, catalyst.getStackInSlot(0));
+            for (int i = 0; i < REWARD_SLOTS; i++) rewards.setStackInSlot(i, ItemStack.EMPTY);
             catalyst.setStackInSlot(0, ItemStack.EMPTY);
+            for (var stack : drops) Block.popResource(level, worldPosition, stack);
         }
     }
 
