@@ -212,6 +212,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
     names.update({"desc.singulo.handbook", "howto.singulo.handbook", "item.singulo.handbook",
                   "key.singulo.handbook_lookup", "key.categories.singulo", "message.singulo.welcome"})
+    # Handbook row labels only. These names do not require registered blocks.
+    names.update({"block.singulo.accelerator_controller", "block.singulo.quantum_heat_engine",
+                  "block.singulo.blueprint_table", "block.singulo.construction_scanner",
+                  "block.singulo.construction_station", "block.singulo.jet_forge_core"})
     names.update(key for key in read(filename) if key.startswith(("guide.singulo.", "gui.singulo.handbook.",
                                                                  "gui.singulo.supporters.", "advancement.singulo.")))
     names.update(orbital_keys - {"program.singulo.error.cannot_attack"})
