@@ -269,22 +269,59 @@ public final class CameraSessionGameTests implements FabricGameTest {
         var view = transport.openView(actor, monitor);
         h.assertTrue(view != null && view.equals(roundTrip(h, CameraTransportWire.ViewReply.CODEC, view))
                 && view.frame() == null, "The authorized open reply did not identify the monitor without leaking frame data");
+        var client = new MonitorCaptureSession();
+        var tile = monitor.getBlockPos();
+        client.receive(world, roundTrip(h, CameraTransportWire.ViewReply.CODEC, view));
+        h.assertTrue(tile.equals(client.position(world)) && client.poll(world, tile) == null
+                && client.refresh(world, true) == null, "OPEN granted a capture or bypassed the initial cooldown");
         var fetch = roundTrip(h, CameraTransportWire.ViewRequest.CODEC,
                 new CameraTransportWire.ViewRequest(view.token(), CameraTransportWire.ViewAction.REFRESH));
         h.assertTrue(transport.view(actor, fetch) == null && transport.view(guest, fetch) == null,
                 "A monitor sent data before its refresh interval or to a different player");
         h.runAfterDelay(6, () -> {
-            var reply = transport.view(actor, fetch);
+            var automatic = client.refresh(world, false);
+            h.assertTrue(fetch.equals(automatic) && client.refresh(world, true) == null,
+                    "Client tick and explicit demand did not share one refresh budget");
+            var reply = transport.view(actor, roundTrip(h, CameraTransportWire.ViewRequest.CODEC, automatic));
             h.assertTrue(reply != null && reply.status() == CameraTransportWire.ViewStatus.FRAME
                     && new CameraViewSession.Frame(source, 20, -8).equals(reply.frame())
                     && reply.equals(roundTrip(h, CameraTransportWire.ViewReply.CODEC, reply)),
                     "The routed monitor metadata did not survive the actual wire codec");
+            client.receive(world, roundTrip(h, CameraTransportWire.ViewReply.CODEC, reply));
+            h.assertTrue(client.poll(world, tile.east()) == null, "Another monitor consumed the request");
+            var capture = client.poll(world, tile);
+            h.assertTrue(capture != null && capture.camera() == camera && capture.monitor().equals(tile)
+                    && capture.yaw() == 20 && capture.pitch() == -8 && client.isCurrent(world, capture)
+                    && client.poll(world, tile) == null, "Expected one local capture with the authorized pose");
+            // Same coordinates and token in another world cannot revive a previously issued request.
+            var other = world.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+            h.assertTrue(other != null && !client.isCurrent(other, capture) && client.position(world) == null,
+                    "Changing levels retained the previous world's request");
             transport.disconnect(actor);
             h.assertTrue(transport.view(actor, fetch) == null, "Disconnected session still held a monitor");
             var fresh = transport.openView(actor, monitor);
             h.assertTrue(fresh != null && fresh.token() != view.token() && transport.view(actor, fetch) == null,
                     "A newly opened monitor accepted stale session packets");
-            h.runAfterDelay(62, () -> {
+            client.receive(world, fresh);
+            client.receive(world, reply);
+            h.assertTrue(client.metadata(world) == null, "Old session supplied metadata to a reopened monitor");
+            h.runAfterDelay(6, () -> {
+                var next = transport.view(actor, client.refresh(world, false));
+                h.assertTrue(next != null && next.frame() != null, "The new session failed to renew");
+                client.receive(world, next);
+                var second = client.poll(world, tile);
+                h.assertTrue(second != null && client.isCurrent(world, second) && !client.isCurrent(world, capture),
+                        "The same camera and pose reused the previous session's capture");
+                h.runAfterDelay(2 * CameraViewSession.MIN_REFRESH_TICKS, () -> {
+                    h.assertTrue(client.metadata(world) == null && !client.isCurrent(world, second)
+                            && client.poll(world, tile) == null, "A stale frame remained available for display or capture");
+                    client.clear();
+                    client.receive(world, next);
+                    h.assertTrue(client.position(world) == null && client.refresh(world, true) == null,
+                            "Disconnect left enough state for a late frame to restart polling");
+                });
+            });
+            h.runAfterDelay(68, () -> {
                 var notices = new java.util.ArrayList<net.minecraft.network.protocol.common.custom.CustomPacketPayload>();
                 transport.tick(world.getServer(), (recipient, packet) -> {
                     h.assertTrue(recipient == actor, "Session close was delivered to a different player");
@@ -297,6 +334,143 @@ public final class CameraSessionGameTests implements FabricGameTest {
                         "The server tick did not expire and remove the idle monitor session");
                 actor.discard();
                 guest.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void monitorCaptureFollowsPoseAndViewRevocation(GameTestHelper h) {
+        var world = h.getLevel();
+        var controlPos = new BlockPos(1, 15, 4);
+        var sourcePos = controlPos.east(3);
+        h.setBlock(controlPos, CameraControllerRegistration.CONTROLLER);
+        h.setBlock(controlPos.south(), CameraControllerRegistration.MONITOR);
+        h.setBlock(sourcePos.below(), Blocks.STONE);
+        h.setBlock(sourcePos, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        CameraMonitorBlockEntity display = h.getBlockEntity(controlPos.south());
+        CameraControllerBlockEntity controller = h.getBlockEntity(controlPos);
+        CameraBlockEntity source = h.getBlockEntity(sourcePos);
+        var owner = h.makeMockServerPlayerInLevel();
+        var viewer = h.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        viewer.setGameMode(GameType.SURVIVAL);
+        owner.setPos(h.absoluteVec(controlPos.east().above().getCenter()));
+        viewer.setPos(h.absoluteVec(controlPos.south().above().getCenter()));
+        var locked = CameraBlockEntity.Access.PRIVATE;
+        h.assertTrue(source.configure(owner, "Lens", 64, CameraBlockEntity.Access.PUBLIC, locked, Set.of())
+                && controller.select(owner, source.getBlockPos(), 5, -8), "Could not link a publicly viewable camera");
+        var server = new CameraTransportServer();
+        var open = server.openView(viewer, display);
+        h.assertTrue(open != null, "View-only user could not open the monitor");
+        var client = new MonitorCaptureSession();
+        var tile = display.getBlockPos();
+        client.receive(world, open);
+        h.runAfterDelay(6, () -> {
+            var first = server.view(viewer, client.refresh(world, false));
+            client.receive(world, first);
+            var before = client.poll(world, tile);
+            h.assertTrue(before != null && before.yaw() == 5 && source.steerLocally(owner, 40, 12),
+                    "Missing initial capture or failed steering");
+            h.runAfterDelay(6, () -> {
+                var update = server.view(viewer, client.refresh(world, false));
+                client.receive(world, update);
+                var after = client.poll(world, tile);
+                h.assertTrue(!client.isCurrent(world, before) && client.isCurrent(world, after)
+                        && after.yaw() == 40 && after.pitch() == 12, "Old pose survived a live update");
+                h.assertTrue(source.configure(owner, "Lens", 64, locked, locked, Set.of()), "Could not revoke viewing");
+                h.runAfterDelay(6, () -> {
+                    var closed = server.view(viewer, client.refresh(world, false));
+                    h.assertTrue(closed.status() == CameraTransportWire.ViewStatus.CLOSED, "Server did not revoke viewing");
+                    client.receive(world, closed);
+                    client.receive(world, update);
+                    h.assertTrue(!client.isCurrent(world, after) && client.position(world) == null
+                            && client.poll(world, tile) == null, "A late frame revived a revoked monitor");
+                    owner.discard();
+                    viewer.discard();
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 80)
+    public void monitorKeepsMetadataForPanoramicAndUnloadedSources(GameTestHelper h) {
+        var world = h.getLevel();
+        var display = new BlockPos(1, 15, 4);
+        var lens = display.east(2);
+        h.setBlock(display, CameraControllerRegistration.MONITOR);
+        h.setBlock(lens.below(), Blocks.STONE);
+        h.setBlock(lens, SinguloFabric.PANORAMIC_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        var tile = h.absolutePos(display);
+        var panorama = h.absolutePos(lens);
+        var remote = panorama.offset(50_000, 0, 50_000);
+        h.assertTrue(!world.isLoaded(remote) && h.getBlockEntity(lens) instanceof CameraBlockEntity camera
+                && camera.panoramic(), "Invalid local source fixtures");
+
+        // Exercise the client codec boundary without enabling panoramic routes on the server.
+        var clients = List.of(new MonitorCaptureSession(), new MonitorCaptureSession());
+        var sources = List.of(panorama, remote);
+        var open = new CameraTransportWire.ViewReply(71, CameraTransportWire.ViewStatus.OPEN, tile, null);
+        for (var client : clients) client.receive(world, open);
+        h.runAfterDelay(6, () -> {
+            for (int i = 0; i < clients.size(); i++) {
+                var client = clients.get(i);
+                var frame = new CameraViewSession.Frame(sources.get(i), 23, -6);
+                var packet = new CameraTransportWire.ViewReply(open.token(), CameraTransportWire.ViewStatus.FRAME, null, frame);
+                client.receive(world, roundTrip(h, CameraTransportWire.ViewReply.CODEC, packet));
+                h.assertTrue(tile.equals(client.position(world)) && frame.equals(client.metadata(world))
+                        && client.poll(world, tile) == null && !world.isLoaded(remote)
+                        && new CameraTransportWire.ViewRequest(open.token(), CameraTransportWire.ViewAction.REFRESH)
+                        .equals(client.refresh(world, true)), "Local capture eligibility changed monitor data for " + sources.get(i));
+            }
+            h.runAfterDelay(2 * CameraViewSession.MIN_REFRESH_TICKS, () -> {
+                for (var client : clients) {
+                    h.assertTrue(tile.equals(client.position(world)) && client.metadata(world) == null
+                            && client.poll(world, tile) == null, "Expired metadata survived or ended an active session");
+                }
+            });
+            h.runAfterDelay(CameraViewSession.MAX_IDLE_TICKS, () -> {
+                for (var client : clients) {
+                    h.assertTrue(client.position(world) == null && client.refresh(world, true) == null,
+                            "Idle metadata-only session still active");
+                }
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void replacingLocalCameraInvalidatesOnlyCapture(GameTestHelper h) {
+        var world = h.getLevel();
+        var display = new BlockPos(1, 15, 4);
+        var lens = display.east(2);
+        var state = SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP);
+        h.setBlock(display, CameraControllerRegistration.MONITOR);
+        h.setBlock(lens.below(), Blocks.STONE);
+        h.setBlock(lens, state);
+        var tile = h.absolutePos(display);
+        var client = new MonitorCaptureSession();
+        var open = new CameraTransportWire.ViewReply(72, CameraTransportWire.ViewStatus.OPEN, tile, null);
+        var frame = new CameraViewSession.Frame(h.absolutePos(lens), 12, -4);
+        var packet = new CameraTransportWire.ViewReply(open.token(), CameraTransportWire.ViewStatus.FRAME, null, frame);
+        client.receive(world, open);
+        h.runAfterDelay(6, () -> {
+            client.receive(world, packet);
+            var issued = client.poll(world, tile);
+            h.assertTrue(client.isCurrent(world, issued), "Initial directional capture was missing");
+            h.setBlock(lens, Blocks.AIR);
+            h.setBlock(lens, state);
+            h.assertTrue(!client.isCurrent(world, issued) && frame.equals(client.metadata(world))
+                    && tile.equals(client.position(world)), "Camera replacement invalidated the wrong state");
+            h.runAfterDelay(6, () -> {
+                // A delayed reply cannot authorize the new device at the old coordinates.
+                client.receive(world, packet);
+                h.assertTrue(frame.equals(client.metadata(world)) && client.poll(world, tile) == null
+                        && client.refresh(world, true) != null, "Replacement camera inherited an old capture");
+                h.setBlock(display, Blocks.AIR);
+                h.assertTrue(client.position(world) == null && client.metadata(world) == null
+                        && client.refresh(world, true) == null, "Removing the monitor retained its subscription");
                 h.succeed();
             });
         });

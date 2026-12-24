@@ -18,6 +18,8 @@ expected = {
     "placedchargewaveresumesandrecheckspermission",
     "placedchargeseparatesphasesandrechecksterrainbeforeerasing",
     "cablerepeaterandcameraendpointpermissions", "monitorsessionauthorizesrevokesandexpires",
+    "monitorcapturefollowsposeandviewrevocation", "monitorkeepsmetadataforpanoramicandunloadedsources",
+    "replacinglocalcamerainvalidatesonlycapture",
     "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
     "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",
     "fabriccamerapacketsrespectownercodecandlifecycle",

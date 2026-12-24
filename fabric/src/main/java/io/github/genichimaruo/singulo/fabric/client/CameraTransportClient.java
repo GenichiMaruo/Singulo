@@ -4,21 +4,23 @@ import static io.github.genichimaruo.singulo.camera.CameraTransportWire.*;
 
 import io.github.genichimaruo.singulo.camera.CameraControlSession;
 import io.github.genichimaruo.singulo.camera.CameraViewSession;
+import io.github.genichimaruo.singulo.camera.MonitorCaptureSession;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 
-/** Client metadata adapter for a future stock screen/renderer. Never captures or sends frames. */
+/** Client metadata adapter and local capture scheduler. No rendering or image traffic. */
 public final class CameraTransportClient {
     public record Controller(BlockPos position, CameraControlSession.Snapshot snapshot, boolean rejected) {}
     public record Monitor(BlockPos position, CameraViewSession.Frame liveMetadata) {}
 
     private static ClientLevel world;
-    private static long controlToken, viewToken, lastSnapshot, lastFrame;
+    private static final MonitorCaptureSession VIEW = new MonitorCaptureSession();
+    private static long controlToken, lastSnapshot;
     private static Controller controller;
-    private static Monitor monitor;
 
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(ControlReply.TYPE, (reply, context) -> {
@@ -44,22 +46,14 @@ public final class CameraTransportClient {
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(ViewReply.TYPE, (reply, context) -> {
-            if (!inWorld(context.client())) return;
-            if (reply.status() == ViewStatus.OPEN) {
-                viewToken = reply.token();
-                monitor = new Monitor(reply.monitor(), null);
-            } else if (viewToken == reply.token() && monitor != null) {
-                if (reply.status() == ViewStatus.FRAME) {
-                    lastFrame = world.getGameTime();
-                    monitor = new Monitor(monitor.position(), reply.frame());
-                } else if (reply.status() == ViewStatus.CLOSED) {
-                    clearView();
-                }
-            }
+            if (inWorld(context.client())) VIEW.receive(world, reply);
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (inWorld(client)) sendView(VIEW.refresh(world, false));
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             clearControl();
-            clearView();
+            VIEW.clear();
             world = null;
         });
     }
@@ -72,10 +66,18 @@ public final class CameraTransportClient {
     }
 
     public static Monitor monitor() {
-        if (!inWorld(Minecraft.getInstance()) || monitor == null) return null;
-        long age = world.getGameTime() - lastFrame;
-        return age < 0 || age >= CameraViewSession.MIN_REFRESH_TICKS * 2L
-                ? new Monitor(monitor.position(), null) : monitor;
+        if (!inWorld(Minecraft.getInstance())) return null;
+        var position = VIEW.position(world);
+        return position == null ? null : new Monitor(position, VIEW.metadata(world));
+    }
+
+    /** Call for a visible monitor only. Multiple render passes cannot consume the same reply. */
+    public static MonitorCaptureSession.Capture pollCapture(BlockPos monitor) {
+        return inWorld(Minecraft.getInstance()) ? VIEW.poll(world, monitor) : null;
+    }
+
+    public static boolean isCurrent(MonitorCaptureSession.Capture capture) {
+        return inWorld(Minecraft.getInstance()) && VIEW.isCurrent(world, capture);
     }
 
     public static boolean query() { return control(ControlAction.QUERY, null); }
@@ -92,11 +94,12 @@ public final class CameraTransportClient {
         clearControl();
     }
 
-    public static boolean refreshMonitor() { return view(ViewAction.REFRESH); }
+    public static boolean refreshMonitor() {
+        return inWorld(Minecraft.getInstance()) && sendView(VIEW.refresh(world, true));
+    }
 
     public static void closeMonitor() {
-        view(ViewAction.CLOSE);
-        clearView();
+        if (inWorld(Minecraft.getInstance())) sendView(VIEW.close(world));
     }
 
     private static boolean control(ControlAction action, CameraControlSession.Selection selection) {
@@ -105,23 +108,22 @@ public final class CameraTransportClient {
         return true;
     }
 
-    private static boolean view(ViewAction action) {
-        if (monitor() == null || !ClientPlayNetworking.canSend(ViewRequest.TYPE)) return false;
-        ClientPlayNetworking.send(new ViewRequest(viewToken, action));
+    private static boolean sendView(ViewRequest request) {
+        if (request == null || !ClientPlayNetworking.canSend(ViewRequest.TYPE)) return false;
+        ClientPlayNetworking.send(request);
         return true;
     }
 
     private static boolean inWorld(Minecraft client) {
         if (world != client.level) {
             clearControl();
-            clearView();
+            VIEW.clear();
             world = client.level;
         }
         return world != null;
     }
 
     private static void clearControl() { controller = null; controlToken = 0; lastSnapshot = 0; }
-    private static void clearView() { monitor = null; viewToken = 0; lastFrame = 0; }
 
     private CameraTransportClient() {}
 }

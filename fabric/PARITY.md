@@ -1589,6 +1589,23 @@ split and portable displays remain gated. The game test covers the original
 monitor-to-controller recipe. Real controller UI interaction and live feed
 rendering are separate verification gates.
 
+The ordinary client now requests metadata for the clicked directional monitor
+after the server opens a session. Refreshes and captures each have a five-tick
+minimum interval. Automatic refreshes stop after ten ticks without demand.
+Each valid FRAME keeps the server-provided metadata visible for ten ticks,
+even for an unloaded or panoramic source. Only a loaded directional camera
+can supply a local capture request. Replacing that camera invalidates the
+capture and requires a new session for the replacement to supply images.
+Idle sessions expire after sixty ticks without a reply. Camera GameTests
+exercise server routes, packet codecs and real blocks in disposable worlds.
+The panoramic and unloaded cases use client-side reply fixtures and do not
+enable additional server routes.
+
+The normal profile still lacks a renderer consuming these requests. Continuous
+display requires visible tile selection, off-screen capture with render-state
+restoration, texture reuse and cleanup, and in-game checks of the original
+monitor layout. The separate pixel probe uses its own test-only capture path.
+
 ##### Isolated artificial-sky power
 
 The artificial-sky test registration uses the original panel, dedicated cable
