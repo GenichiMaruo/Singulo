@@ -122,6 +122,21 @@ public class HullRepairer extends RuinBoss {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
+    public final DroneRotation clientRotation = new DroneRotation(0.08, 1.4);
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level().isClientSide && STATE.equals(key)) {
+            clientRotation.changeSpeed(tickCount, switch (state()) {
+                case STATE_WINDUP -> 0.7;
+                case STATE_GROUNDED -> 0;
+                case STATE_REPAIR -> 0.02;
+                default -> 0.08;
+            });
+        }
+    }
+
     public int state() {
         return entityData.get(STATE);
     }

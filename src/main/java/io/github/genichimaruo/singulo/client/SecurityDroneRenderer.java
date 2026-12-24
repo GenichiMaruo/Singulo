@@ -51,8 +51,8 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
         int state = drone.state();
         if (!drone.jammed() && (state == SecurityDrone.STATE_RAM_WINDUP || state == SecurityDrone.STATE_PULSE)) {
             // 前触れ: レンズ（または胴）がまぶしく光る
-            float t = drone.tickCount + partialTick;
-            float pulse = 0.8F + 0.3F * Mth.sin(t * 1.5F);
+            double t = drone.tickCount + (double) partialTick;
+            float pulse = 0.8F + 0.3F * (float) Math.sin(t * 1.5);
             int rgb = SecurityDrone.COLORS[Mth.clamp(drone.tier(), 1, 3) - 1];
             pose.pushPose();
             pose.translate(0, drone.getBbHeight() * 0.45, 0);
@@ -144,31 +144,40 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
             return root;
         }
 
+        private float partialTick;
+
+        @Override
+        public void prepareMobModel(SecurityDrone entity, float limbSwing, float limbSwingAmount, float partialTick) {
+            this.partialTick = partialTick;
+        }
+
         @Override
         public void setupAnim(SecurityDrone drone, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
             int state = drone.state();
             boolean alert = state == SecurityDrone.STATE_RAM_WINDUP || state == SecurityDrone.STATE_PULSE;
-            body.y = 18 + Mth.sin(ageInTicks * 0.15F) * 1.0F;
+            ring.yRot = drone.clientRotation.ring(drone.tickCount, partialTick);
+            float spin = drone.clientRotation.rotor(drone.tickCount, partialTick);
+            for (int i = 0; i < 4; i++) {
+                rotors[i].yRot = i % 2 == 0 ? spin : -spin;
+            }
+            double t = drone.tickCount + (double) partialTick;
+            body.y = 18 + (float) Math.sin(t * 0.15);
             body.yRot = netHeadYaw * Mth.DEG_TO_RAD;
             body.xRot = headPitch * Mth.DEG_TO_RAD + (state == SecurityDrone.STATE_RAM ? 0.5F : 0.15F * limbSwingAmount);
             if (alert) {
-                body.zRot = 0.06F * Mth.sin(ageInTicks * 3.0F);
+                body.zRot = 0.06F * (float) Math.sin(t * 3.0);
             }
             if (drone.jammed()) {
                 // 止まっている: 浮き沈みも回転もやめ、少し傾いて床に転がる
                 body.y = 19;
                 body.xRot = 0.35F;
-                body.zRot = 0.2F + 0.03F * Mth.sin(ageInTicks * 2.1F);
+                body.zRot = 0.2F + 0.03F * (float) Math.sin(t * 2.1);
                 ring.xRot = 0.12F;
                 return;
             }
-            ring.yRot = ageInTicks * (alert ? 0.6F : 0.05F);
-            ring.xRot = 0.1F * Mth.sin(ageInTicks * 0.07F);
-            for (int i = 0; i < 4; i++) {
-                rotors[i].yRot = ageInTicks * (i % 2 == 0 ? 1.8F : -1.8F);
-            }
+            ring.xRot = 0.1F * (float) Math.sin(t * 0.07);
         }
     }
 }

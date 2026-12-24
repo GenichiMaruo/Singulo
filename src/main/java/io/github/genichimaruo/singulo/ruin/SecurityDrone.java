@@ -126,6 +126,17 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
         return entityData.get(TIER);
     }
 
+    public final DroneRotation clientRotation = new DroneRotation(0.05, 1.8);
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level().isClientSide && (STATE.equals(key) || JAMMED.equals(key))) {
+            boolean alert = state() == STATE_RAM_WINDUP || state() == STATE_PULSE;
+            clientRotation.changeSpeed(tickCount, jammed() ? 0 : alert ? 0.6 : 0.05);
+        }
+    }
+
     public int state() {
         return entityData.get(STATE);
     }
