@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -167,8 +168,10 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 int tanks = output.getTanks();
                 for (int tank = 0; tank < tanks && work.remaining() > 0; tank++) {
                     FluidStack fluid = output.getFluidInTank(tank);
-                    if (!fluid.isEmpty() && output.sendTo(owner, target, fluid, work.remaining()) > 0 && action.execute())
-                        nextFace = (index + 1) % FACES.length;
+                    if (!fluid.isEmpty()) {
+                        int sent = output.sendTo(owner, target, fluid, work.remaining(), () -> neighbour(face) == target);
+                        if (sent > 0 && action.execute()) nextFace = (index + 1) % FACES.length;
+                    }
                     if (!pending.isEmpty()) break;
                 }
             }
@@ -200,7 +203,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
         BlockPos sourceOwner() {
             BlockPos source = worldPosition.relative(intake());
-            return LoadedChunks.at(level, source) ? FluidPipeNetwork.ownerOf(level, source) : source;
+            return FluidPipeNetwork.ownerOf(level, source);
         }
 
         @Override public int getTanks() {
@@ -288,7 +291,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
         Map<Object, Long> pipeReservations() { return transfer.pipeUsage; }
 
-        int sendTo(BlockPos owner, IFluidHandler target, FluidStack fluid, int max) {
+        int sendTo(BlockPos owner, IFluidHandler target, FluidStack fluid, int max, BooleanSupplier connected) {
             if (!available() || transfer == null || !PipeFluidFilter.accepts(target, fluid)) return 0;
             if (target instanceof FluidPipeBlockEntity.Inlet inlet) {
                 return inlet.route(fluid.copyWithAmount(Math.min(max, transfer.remaining())), transfer.action, this);
@@ -296,15 +299,17 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             busy = true;
             try {
                 int limit = Math.min(max, transfer.remaining());
-                if (transfer.action.simulate()) return simulateDelivery(owner, target, fluid, limit);
+                if (transfer.action.simulate()) return simulateDelivery(owner, target, fluid, limit, connected);
                 FluidStack offer = draw(fluid, limit, FluidAction.SIMULATE);
                 if (offer.isEmpty()) return 0;
                 int want = Math.min(offer.getAmount(), target.fill(offer, FluidAction.SIMULATE));
-                if (want <= 0) return 0;
+                if (want <= 0 || !connected.getAsBoolean()) return 0;
                 if (pending.isEmpty()) {
                     pending = draw(fluid, want, FluidAction.EXECUTE).copy();
                     if (pending.isEmpty()) return 0;
                     setChanged();
+                    // 取水による隣接更新で配管や受け側が替わったら、液体を保持し、届くまで課金しない。
+                    if (!connected.getAsBoolean()) return 0;
                 }
                 FluidStack batch = pending.copyWithAmount(Math.min(want, pending.getAmount()));
                 int sent = Math.clamp(target.fill(batch, FluidAction.EXECUTE), 0, batch.getAmount());
@@ -314,7 +319,8 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             } finally { busy = false; }
         }
 
-        private int simulateDelivery(BlockPos owner, IFluidHandler target, FluidStack fluid, int limit) {
+        private int simulateDelivery(BlockPos owner, IFluidHandler target, FluidStack fluid, int limit,
+                                     BooleanSupplier connected) {
             FluidStack filled = transfer.filled.get(owner);
             if (filled != null && !FluidStack.isSameFluidSameComponents(filled, fluid)) return 0;
             int filledAmount = filled == null ? 0 : filled.getAmount();
@@ -326,6 +332,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             int total = draw(fluid, request, FluidAction.SIMULATE).getAmount();
             int sent = Math.clamp(total - alreadyDrawn, 0, Math.min(limit, room));
             if (sent > 0) {
+                if (!connected.getAsBoolean()) return 0;
                 transfer.drawn.put(key, alreadyDrawn + sent);
                 transfer.filled.put(owner, fluid.copyWithAmount(filledAmount + sent));
                 transfer.moved += sent;

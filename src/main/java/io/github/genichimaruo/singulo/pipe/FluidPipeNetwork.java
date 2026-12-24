@@ -1,10 +1,10 @@
 package io.github.genichimaruo.singulo.pipe;
 
-import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
-import io.github.genichimaruo.singulo.world.LoadedChunks;
-import io.github.genichimaruo.singulo.data.ConfigMigration;
-
 import io.github.genichimaruo.singulo.android.work.SurveyGlassesItem;
+import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
+import io.github.genichimaruo.singulo.data.ConfigMigration;
+import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -21,7 +21,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -394,7 +396,7 @@ public final class FluidPipeNetwork {
         long limit = Math.min(requested, inletRoom);
         if (limit <= 0) return 0;
         BlockPos source = face == null ? null : inlet.relative(face);
-        BlockPos owner = source == null || !LoadedChunks.at(level, source) ? source : ownerOf(level, source);
+        BlockPos owner = source == null ? null : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
         int transferred = 0;
         // 一つの出口だけで済む見積もりは、出口の重複や経路の予約を記録する表を作らない。
@@ -406,42 +408,47 @@ public final class FluidPipeNetwork {
             for (int n = 0; n < endpoints.size() && valid && transferred < limit; n++) {
                 Endpoint e = endpoints.get(index);
                 if (++index == endpoints.size()) index = 0;
-                if (!LoadedChunks.at(level, e.pos) || !canReach(origin, e.node) || e.pos.equals(source)) continue;
-                BlockPos receiver = ownerOf(level, e.pos);
+                if (e.pos.equals(source) || !canReach(origin, e.node)) continue;
+                var chunk = LoadedChunks.get(level, e.pos);
+                if (chunk == null) continue;
+                // 所有者・搬入口・ワームホールの判定で同じ受け手を使う。次の送液には持ち越さない。
+                var state = chunk.getBlockState(e.pos);
+                var entity = state.hasBlockEntity() ? chunk.getBlockEntity(e.pos, LevelChunk.EntityCreationType.IMMEDIATE) : null;
+                BlockPos receiver = ownerOf(e.pos, entity);
                 if (receiver.equals(owner) || receiver.equals(intake) || counted.contains(receiver)) continue;
-                IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, e.pos, e.side);
-                if (target == null) continue;
-                if (level.getBlockEntity(e.pos) instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
+                IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, e.pos, state, entity, e.side);
+                if (target == null || !valid) continue;
+                if (entity instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
                 if (!PipeFluidFilter.accepts(target, fluid)) continue;
                 int remaining = requested - transferred;
                 int want = Math.min(remaining, target.fill(fluid.copyWithAmount(remaining), FluidAction.SIMULATE));
-                if (want <= 0 || !valid) continue;
+                if (want <= 0 || !connected(e, state, entity, receiver)) continue;
                 Path path = path(origin, e.node);
                 int room = (int) Math.min(want, available(path, reserved));
                 if (room <= 0) continue;
-                if (action.simulate()) {
-                    // Multiple faces of a tank (including its multiblock ports) share storage.
-                    if (pump != null) room = pump.sendTo(receiver, target, fluid, room);
-                    if (room <= 0) continue;
-                    transferred += room;
-                    // ポンプの予約は、次の入口からも参照するので最後の出口まで記録する。
-                    if (pump != null) reserve(reserved, path, room);
-                    if (transferred >= limit || n + 1 == endpoints.size()) break;
-                    if (counted.isEmpty()) {
-                        counted = new HashSet<>();
-                        if (pump == null) reserved = new IdentityHashMap<>(4);
-                    }
-                    if (pump == null) reserve(reserved, path, room);
-                    counted.add(receiver);
-                    continue;
+                int sent = room;
+                if (pump != null) {
+                    sent = pump.sendTo(receiver, target, fluid, room, () -> connected(e, state, entity, receiver));
+                } else if (action.execute()) {
+                    sent = target.fill(fluid.copyWithAmount(room), action);
                 }
-                int sent = pump == null ? target.fill(fluid.copyWithAmount(room), FluidAction.EXECUTE)
-                        : pump.sendTo(receiver, target, fluid, room);
-                if (sent > 0) {
+                if (sent <= 0) continue;
+                transferred += sent;
+                if (action.execute()) {
                     account(path, sent);
                     if (valid) sample(path, source, e.pos, fluid, sent);
-                    transferred += sent;
+                    continue;
                 }
+                // ポンプの予約は、次の入口からも参照するので最後の出口まで記録する。
+                if (pump != null) reserve(reserved, path, sent);
+                if (transferred >= limit || n + 1 == endpoints.size()) break;
+                // 同じタンクに通じる複数の面やポートを重ねて数えない。
+                if (counted.isEmpty()) {
+                    counted = new HashSet<>();
+                    if (pump == null) reserved = new IdentityHashMap<>(4);
+                }
+                if (pump == null) reserve(reserved, path, sent);
+                counted.add(receiver);
             }
             return action.simulate() && !valid ? 0 : transferred;
         } finally {
@@ -450,9 +457,19 @@ public final class FluidPipeNetwork {
         }
     }
 
+    // 経路が残っていても、見積もりやポンプの取水が隣接更新を起こし、タンクだけが替わることがある。
+    private boolean connected(Endpoint e, BlockState state, @Nullable BlockEntity entity, BlockPos receiver) {
+        if (!valid) return false;
+        if (entity == null) return LoadedChunks.state(level, e.pos) == state;
+        return !entity.isRemoved() && entity.getBlockState() == state && ownerOf(e.pos, entity).equals(receiver);
+    }
+
     static BlockPos ownerOf(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof PortBlockEntity port && port.controllerPos() != null
-                ? port.controllerPos() : pos;
+        return ownerOf(pos, LoadedChunks.blockEntity(level, pos));
+    }
+
+    private static BlockPos ownerOf(BlockPos pos, @Nullable BlockEntity entity) {
+        return entity instanceof PortBlockEntity port && port.controllerPos() != null ? port.controllerPos() : pos;
     }
 
     private void beginCycle(long cycle) {
