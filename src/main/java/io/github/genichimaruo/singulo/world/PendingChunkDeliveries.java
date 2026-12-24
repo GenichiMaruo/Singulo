@@ -8,12 +8,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.ChunkTicketLevelUpdatedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /** 未読込の設備に届ける記録。保存は次元ごと、再確認は読み込み要求のあるチャンクだけ。 */
@@ -33,14 +35,13 @@ public abstract class PendingChunkDeliveries<T extends PendingChunkDeliveries.De
         check.add(key);
     }
 
-    /** 読み込みイベントではブロックの準備がまだ終わっていないため、座標だけ控える。 */
+    /** メモリに残ったチャンクは範囲に戻っても Load が発生しない。要求が届いたときに座標だけ控え、次の tick で調べる。 */
     protected static void register(String key, Factory<? extends PendingChunkDeliveries<?>> factory) {
-        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
-            if (!(event.getLevel() instanceof ServerLevel level)) return;
-            PendingChunkDeliveries<?> data = level.getDataStorage().get(factory, key);
-            if (data == null || data.waiting.isEmpty()) return;
-            long at = event.getChunk().getPos().toLong();
-            if (data.waiting.containsKey(at)) data.check.add(at);
+        int full = ChunkLevel.byStatus(FullChunkStatus.FULL);
+        NeoForge.EVENT_BUS.addListener((ChunkTicketLevelUpdatedEvent event) -> {
+            if (event.getOldTicketLevel() <= full || event.getNewTicketLevel() > full) return;
+            var data = event.getLevel().getDataStorage().get(factory, key);
+            if (data != null && data.waiting.containsKey(event.getChunkPos())) data.check.add(event.getChunkPos());
         });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre event) -> {
             if (!(event.getLevel() instanceof ServerLevel level)) return;
