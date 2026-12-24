@@ -17,6 +17,7 @@ import io.github.genichimaruo.singulo.registry.SinguloTriggers;
 import io.github.genichimaruo.singulo.ruin.AncientRecords;
 import io.github.genichimaruo.singulo.ruin.EchoSentinel;
 import io.github.genichimaruo.singulo.ruin.WardenSingularity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -316,15 +317,20 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
     public static boolean checkShape(Level level, BlockPos core) {
         Block frame = SinguloBlocks.SIMPLE.get("genesis_frame").get();
         Block pylon = SinguloBlocks.SIMPLE.get("genesis_pylon").get();
-        for (BlockPos p : FRAMES) {
-            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(frame)) {
-                return false;
+        var cursor = new BlockPos.MutableBlockPos();
+        return matches(level, core, cursor, FRAMES, frame) && matches(level, core, cursor, PYLONS, pylon);
+    }
+
+    private static boolean matches(Level level, BlockPos core, BlockPos.MutableBlockPos cursor, BlockPos[] parts, Block block) {
+        net.minecraft.world.level.chunk.LevelChunk chunk = null;
+        for (BlockPos part : parts) {
+            cursor.setWithOffset(core, part);
+            int x = cursor.getX() >> 4, z = cursor.getZ() >> 4;
+            if (chunk == null || chunk.getPos().x != x || chunk.getPos().z != z) {
+                chunk = LoadedChunks.get(level, x, z);
+                if (chunk == null) return false;
             }
-        }
-        for (BlockPos p : PYLONS) {
-            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(pylon)) {
-                return false;
-            }
+            if (!chunk.getBlockState(cursor).is(block)) return false;
         }
         return true;
     }
@@ -950,6 +956,9 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
 
     /** 近くの人の画面下に、今の様子を出す（種火・安定化の間）。 */
     private void showStatus(ServerLevel level) {
+        if (level.players().isEmpty()) return;
+        List<ServerPlayer> nearby = serverPlayers(level, 14);
+        if (nearby.isEmpty()) return;
         Component msg = stage == KINDLING
                 ? Component.translatable("gui.singulo.genesis.bar.kindling", percent(chargeFraction()), formatFe(intake))
                 : surgeTicks > 0
@@ -959,7 +968,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         if (!feeding && !(stage == STABILIZING && surgeTicks > 0)) {
             msg = Component.translatable("gui.singulo.genesis.bar.paused", msg);
         }
-        for (ServerPlayer p : serverPlayers(level, 14)) {
+        for (ServerPlayer p : nearby) {
             p.displayClientMessage(msg, true);
         }
     }

@@ -229,6 +229,17 @@ public final class GenesisGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void genesisFramesSkipPendingChunks(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        io.github.genichimaruo.singulo.test.harness.PendingChunks.check(h, 88_000, p -> {
+            h.assertFalse(GenesisCoreBlockEntity.checkShape(level, p), "生成中に創世炉が形成された");
+            h.assertTrue(level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null,
+                    "創世炉の判定で生成中のチャンクを読み込んだ");
+        });
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {
