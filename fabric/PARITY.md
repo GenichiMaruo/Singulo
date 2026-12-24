@@ -1465,12 +1465,27 @@ The existing Handbook illustration stays available separately. Mk2/Mk3,
 track visuals and other multiblocks' port roles remain outside this slice.
 No normal registration or Survival unlock.
 
+### Nihonium Frame (server GameTests only, RC1)
+
+The stage-three precision board uses one Basic Frame in the centre, two
+Nihonium Plates horizontally and two Superconducting Wires vertically.
+It makes one frame in 200 ticks at 400 FE/t without a catalyst. The chain
+test supplies zinc and bismuth ingots, the frame base, wires, machines
+and power. Four side-16 collisions produce four Nihonium for two kiln
+ingots and two compressor plates. Total default cost including assembly
+is 646,400 FE. The test reloads actual work in progress and checks blocked
+output, the last FE, aborted extraction and committed withdrawal.
+The shared Fabric assembler holds a partial tick's FE in its buffer.
+RC1 records that amount as fractional work. Both require full payment.
+Only server GameTests stage the frame board, artwork and registered item.
+The accelerator and downstream Nihonium recipes remain gated.
+
 ### Accelerator containment (server GameTests only, RC1)
 
 A server-fixture mixin accepts the original six-ingredient stage-four
-precision board for the outer collector (240 × 20,000 FE). The tests supply
-the authentic materials, including the precursor and frame. The legacy
-crafting grid is excluded. No recipes grant the missing inputs.
+precision board for the outer collector (240 × 20,000 FE). Its separate
+board test supplies the precursor and frame. Frame production is tested
+above. The legacy crafting grid is excluded. No recipe grants the missing precursor.
 A finished collision advances one available outer collector. Eight yield
 one block. A full collector still contains the ring, and the next available
 collector may advance. The saved output and partial count survive a reload.

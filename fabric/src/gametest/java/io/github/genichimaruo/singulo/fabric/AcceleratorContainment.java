@@ -16,9 +16,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-/** Server GameTests only. No normal recipes for the two supplied late-game materials. */
+/** Server GameTests only. The precursor remains a supplied late-game material. */
 public final class AcceleratorContainment implements Accelerator.Exterior {
     static Block matter;
+    private static final List<String> FRAME = List.of("     ", "  C  ", " BAB ", "  C  ", "     ");
+    private static final List<String> FRAME_PARTS = List.of("singulo:basic_frame",
+            "singulo:nihonium_plate", "singulo:superconducting_wire");
+    private static final int[] FRAME_COUNTS = {1, 2, 2};
     private static final List<String> BOARD = List.of("     ", " CBC ", " AFA ", " EDE ", "     ");
     private static final List<String> PARTS = List.of("singulo:superconducting_coil",
             "singulo:accelerator_focusing_magnet", "c:glass_blocks/colorless", "singulo:degenerate_precursor",
@@ -36,25 +40,36 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
         Accelerator.exteriorFactory = AcceleratorContainment::new;
     }
 
+    public static boolean frameOutput(Object candidate) {
+        return candidate instanceof ProcessingMachineRecipe r
+                && r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id("nihonium_frame")));
+    }
+
     public static boolean matchesBoard(Object candidate) {
-        if (!(candidate instanceof ProcessingMachineRecipe r) || r.stage() != 4
-                || !r.station().equals("precision_assembler") || r.time() != 240 || r.energy() != 20_000
-                || r.priority() != 0 || r.minSize() != 0 || !r.shape().equals(BOARD)
-                || r.ingredients().size() != PARTS.size() || r.mass().isPresent() || r.restore().isPresent()
+        if (!(candidate instanceof ProcessingMachineRecipe r) || !r.station().equals("precision_assembler")
+                || r.priority() != 0 || r.minSize() != 0 || r.mass().isPresent() || r.restore().isPresent()
                 || !r.fluidIngredients().isEmpty() || !r.fluidResults().isEmpty() || !r.byproduct().isEmpty()
-                || r.result().getCount() != 1 || !r.result().is(AcceleratorCollector.block.asItem())
-                || !r.result().getComponentsPatch().isEmpty()) return false;
+                || r.result().getCount() != 1 || !r.result().getComponentsPatch().isEmpty()) return false;
+        if (frameOutput(r)) return r.stage() == 3 && r.time() == 200 && r.energy() == 400
+                && r.shape().equals(FRAME) && matchesParts(r, FRAME_PARTS, FRAME_COUNTS);
+        return r.stage() == 4 && r.time() == 240 && r.energy() == 20_000
+                && r.result().is(AcceleratorCollector.block.asItem()) && r.shape().equals(BOARD)
+                && matchesParts(r, PARTS, COUNTS);
+    }
+
+    private static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts) {
+        if (r.ingredients().size() != parts.size()) return false;
         // Compare the declared item/tag itself. Tags may still be pending during datapack reload.
-        for (int i = 0; i < PARTS.size(); i++) {
+        for (int i = 0; i < parts.size(); i++) {
             var part = r.ingredients().get(i);
-            if (part.uses() != 0 || part.tier() != 0 || part.count() != COUNTS[i]) return false;
+            if (part.uses() != 0 || part.tier() != 0 || part.count() != counts[i]) return false;
             var json = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, part.ingredient()).result().orElse(null);
             if (json != null && json.isJsonArray() && json.getAsJsonArray().size() == 1)
                 json = json.getAsJsonArray().get(0);
-            String key = i == 2 ? "tag" : "item";
+            String key = parts.get(i).startsWith("c:") ? "tag" : "item";
             if (json == null || !json.isJsonObject() || json.getAsJsonObject().size() != 1
                     || !json.getAsJsonObject().has(key)
-                    || !PARTS.get(i).equals(json.getAsJsonObject().get(key).getAsString())) return false;
+                    || !parts.get(i).equals(json.getAsJsonObject().get(key).getAsString())) return false;
         }
         return true;
     }

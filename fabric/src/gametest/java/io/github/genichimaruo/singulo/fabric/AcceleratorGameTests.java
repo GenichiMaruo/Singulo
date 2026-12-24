@@ -696,6 +696,150 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         h.succeed();
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void acceleratorNihoniumFrameBoard(GameTestHelper h) {
+        var level = h.getLevel();
+        var id = SinguloFabric.id("precision_assembler/nihonium_frame");
+        var recipe = (ProcessingMachineRecipe) level.getRecipeManager().byKey(id).orElseThrow().value();
+        var codec = SinguloFabric.MACHINE_SERIALIZER.codec().codec();
+        var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var board = codec.encodeStart(ops, recipe).getOrThrow().getAsJsonObject();
+        h.assertTrue(recipe.stage() == 3 && recipe.energy() == 400 && recipe.time() == 200
+                && recipe.result().is(item("nihonium_frame")) && recipe.result().getCount() == 1
+                && codec.parse(ops, board).result().isPresent(), "Original frame board failed to load");
+        for (var key : List.of("stage", "time", "energy", "shape", "ingredients", "result")) {
+            var changed = board.deepCopy();
+            switch (key) {
+                case "stage" -> changed.addProperty(key, 2);
+                case "time" -> changed.addProperty(key, 199);
+                case "energy" -> changed.addProperty(key, 399);
+                case "shape" -> changed.getAsJsonArray(key).set(1, new com.google.gson.JsonPrimitive(" C   "));
+                case "ingredients" -> changed.getAsJsonArray(key).get(1).getAsJsonObject()
+                        .add("ingredient", com.google.gson.JsonParser.parseString("{\"item\":\"singulo:steel_plate\"}"));
+                case "result" -> changed.getAsJsonObject(key).addProperty("count", 2);
+            }
+            h.assertTrue(codec.parse(ops, changed).error().isPresent(), "Incorrect frame " + key + " accepted");
+        }
+        System.out.println("SINGULO_NH_FRAME_BOARD_OK stage=3 time=200 rate=400 rejected=6");
+        h.succeed();
+    }
+
+    private static ProcessingMachine reloadAssembler(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        var saved = level.getBlockEntity(pos).saveWithoutMetadata(level.registryAccess());
+        level.removeBlockEntity(pos);
+        var machine = new ProcessingMachine(pos, level.getBlockState(pos));
+        level.setBlockEntity(machine);
+        machine.loadWithComponents(saved, level.registryAccess());
+        return machine;
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 1650)
+    public void acceleratorNihoniumFrameChain(GameTestHelper h) {
+        var level = h.getLevel();
+        var control = build(h, 2, 16);
+        var ring = machine(h, control);
+        var kilnPos = h.absolutePos(new BlockPos(22, 2, 2));
+        var pressPos = kilnPos.east(2);
+        var boardPos = pressPos.east(2);
+        level.setBlockAndUpdate(kilnPos, SinguloFabric.KILN.defaultBlockState());
+        level.setBlockAndUpdate(pressPos, SinguloFabric.COMPRESSOR.defaultBlockState());
+        level.setBlockAndUpdate(boardPos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var kiln = (ProcessingMachine) level.getBlockEntity(kilnPos);
+        var press = (ProcessingMachine) level.getBlockEntity(pressPos);
+        for (int i = 0; i < 4; i++) pair(h, control, "zinc_ingot");
+
+        // Supply only the three upstream FE budgets through the actual ports. All products
+        // must travel through the live machines before the player can arrange the board.
+        long[] remaining = {480_000, 80_000, 6_400};
+        var sources = new BlockPos[]{control, kilnPos, pressPos};
+        var power = new EnergyStorage[]{ring.powerPort(), kiln.energy(), press.energy()};
+        h.onEachTick(() -> {
+            for (int i = 0; i < sources.length; i++) {
+                if (remaining[i] == 0 || power[i].getAmount() != 0) continue;
+                long amount = Math.min(remaining[i], i == 0 ? 10_000 : 2_000);
+                supply(h, sources[i], amount);
+                remaining[i] -= amount;
+            }
+        });
+
+        var raw = ItemVariant.of(HawkingAssembly.RAW);
+        var ingot = ItemVariant.of(HawkingAssembly.INGOT);
+        var plate = ItemVariant.of(HawkingAssembly.PLATE);
+        var frame = item("nihonium_frame");
+        var bag = new SimpleContainer(1);
+        var board = new ProcessingMachine[]{(ProcessingMachine) level.getBlockEntity(boardPos)};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ring.slots.countItem(HawkingAssembly.RAW) == 4,
+                "Expected four actual zinc/bismuth collisions")).thenExecute(() -> {
+            h.assertTrue(ring.side() == 16 && remaining[0] == 0 && power[0].getAmount() == 0
+                    && ring.slots.getItem(0).isEmpty() && ring.slots.getItem(1).isEmpty() && savedCredit(ring) == 0,
+                    "Unexpected collision cost or unconsumed ingot");
+            h.assertTrue(StorageUtil.move(ItemStorage.SIDED.find(level, control, Direction.SOUTH),
+                    ItemStorage.SIDED.find(level, kilnPos, Direction.UP), raw::equals, 4, null) == 4,
+                    "Failed to transfer accelerator output to kiln");
+        }).thenWaitUntil(() -> h.assertTrue(kiln.inventory().getItem(kiln.outputSlot()).getCount() == 2,
+                "Kiln did not produce both ingots")).thenExecute(() -> {
+            h.assertTrue(remaining[1] == 0 && power[1].getAmount() == 0
+                    && StorageUtil.move(ItemStorage.SIDED.find(level, kilnPos, Direction.DOWN),
+                    ItemStorage.SIDED.find(level, pressPos, Direction.UP), ingot::equals, 2, null) == 2
+                    && kiln.inventory().isEmpty(), "Wrong kiln charge, ingredients or transfer");
+        }).thenWaitUntil(() -> h.assertTrue(press.inventory().getItem(press.outputSlot()).getCount() == 2,
+                "Compressor did not produce both plates")).thenExecute(() -> {
+            h.assertTrue(remaining[2] == 0 && power[2].getAmount() == 0
+                    && StorageUtil.move(ItemStorage.SIDED.find(level, pressPos, Direction.DOWN),
+                    InventoryStorage.of(bag, null), plate::equals, 2, null) == 2 && press.inventory().isEmpty(),
+                    "Wrong compressor charge, ingredients or transfer");
+            var cells = board[0].inventory();
+            cells.setItem(10, new ItemStack(item("basic_frame")));
+            cells.setItem(9, bag.removeItem(0, 1));
+            cells.setItem(11, bag.removeItem(0, 1));
+            cells.setItem(15, new ItemStack(item("superconducting_wire")));
+            cells.setItem(4, new ItemStack(item("superconducting_wire")));
+            supply(h, boardPos, 79_999);
+        }).thenIdle(3).thenExecute(() -> {
+            var cells = board[0].inventory();
+            h.assertTrue(bag.isEmpty() && board[0].progress() == 0 && board[0].energy().getAmount() == 79_999
+                    && cells.getItem(board[0].outputSlot()).isEmpty(), "Misplaced wire accepted");
+            cells.setItem(5, cells.removeItem(4, 1));
+        }).thenWaitUntil(() -> h.assertTrue(board[0].progress() == 97, "Missing paid frame work")).thenExecute(() -> {
+            var tag = board[0].saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(tag.getString("recipe").equals("singulo:precision_assembler/nihonium_frame")
+                    && tag.getInt("paid_duration") == 200 && tag.getLong("paid_usage") == 400
+                    && tag.getInt("energy") == 41_199, "Wrong saved assembly terms");
+            board[0] = reloadAssembler(h, boardPos);
+            h.assertTrue(board[0].progress() == 97 && board[0].energy().getAmount() == 41_199
+                    && board[0].inventory().countItem(HawkingAssembly.PLATE) == 2, "Partial work lost");
+        }).thenWaitUntil(() -> h.assertTrue(board[0].state() == ProcessingMachine.NO_POWER,
+                "Expected a one-FE shortfall")).thenExecute(() -> {
+            var m = board[0];
+            h.assertTrue(m.progress() == 199 && m.energy().getAmount() == 399
+                    && m.inventory().getItem(m.outputSlot()).isEmpty()
+                    && m.inventory().countItem(HawkingAssembly.PLATE) == 2, "Underpaid frame or lost plates");
+            m.inventory().setItem(m.outputSlot(), new ItemStack(Items.STICK, 64));
+            supply(h, boardPos, 1);
+        }).thenIdle(3).thenExecute(() -> {
+            var m = board[0];
+            h.assertTrue(m.state() == ProcessingMachine.OUTPUT_FULL && m.progress() == 199
+                    && m.energy().getAmount() == 400 && m.inventory().countItem(HawkingAssembly.PLATE) == 2
+                    && m.inventory().removeItem(m.outputSlot(), 64).getCount() == 64, "Blocked frame consumed inputs or FE");
+        }).thenWaitUntil(() -> h.assertTrue(board[0].inventory().getItem(board[0].outputSlot()).is(frame),
+                "Frame did not finish after payment")).thenExecute(() -> {
+            var m = board[0];
+            h.assertTrue(m.progress() == 0 && m.energy().getAmount() == 0 && m.inventory().countItem(frame) == 1
+                    && java.util.stream.IntStream.range(0, 21).allMatch(i -> m.inventory().getItem(i).isEmpty()),
+                    "Wrong finished board or remaining payment");
+            take(h, boardPos, frame); // aborted transfer, committed transfer, empty second pull
+            board[0] = reloadAssembler(h, boardPos);
+        }).thenIdle(3).thenExecute(() -> {
+            var port = ItemStorage.SIDED.find(level, boardPos, Direction.WEST);
+            h.assertTrue(board[0].inventory().isEmpty() && board[0].progress() == 0 && board[0].energy().getAmount() == 0
+                    && StorageUtil.move(port, InventoryStorage.of(bag, null), ItemVariant.of(frame)::equals, 1, null) == 0,
+                    "Reload replayed the finished frame");
+            System.out.println("SINGULO_NH_FRAME_CHAIN_OK side=16 raw=4 ingots=2 plates=2 frames=1 upstreamFE=566400"
+                    + " boardFE=80000 saved=97 stalled=199 held=399 blocked=1 repeat=0");
+        }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 280)
     public void acceleratorCollectorBoard(GameTestHelper h) {
         var pos = new BlockPos(2, 2, 1);
