@@ -101,6 +101,14 @@ final class SunkenEncounterProbe {
             check(player.blockPosition().equals(gate), "Saved challenger was not restored in the doorway");
         } else {
             player.setGameMode(GameType.SURVIVAL);
+            // Keep the normal first-join book and use an empty hand for the relay.
+            if (player.getMainHandItem().getItem() instanceof io.github.genichimaruo.singulo.item.HandbookItem book) {
+                var inventory = player.getInventory();
+                int empty = inventory.getFreeSlot();
+                check(inventory.countItem(book) == 1 && net.minecraft.world.entity.player.Inventory.isHotbarSlot(empty),
+                        "Expected one Handbook and a free relay hand");
+                inventory.selected = empty;
+            }
             stand(neighbor);
         }
         ServerTickEvents.END_SERVER_TICK.register(ticking -> {

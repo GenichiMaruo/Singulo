@@ -1,18 +1,15 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.github.genichimaruo.singulo.ruin.OrbitalDropPodPiece;
 import io.github.genichimaruo.singulo.ruin.OrbitalDropPodStructure;
 import io.github.genichimaruo.singulo.ruin.RuinCacheBlockEntity;
 import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -20,19 +17,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +58,8 @@ final class OrbitalWorldgenProbe {
                 "Wrong pod/satellite geometry");
         var station = new BlockPos(chunk.getMinBlockX() + 8, level.getMaxBuildHeight() - 20, chunk.getMinBlockZ() + 8);
         String site = "variant=" + piece.variant() + " center=" + pos.toShortString();
+        if (!reopen) check(cache.isEmpty(), "Natural cache was filled ahead of opening");
+        var memory = collect(server, cache, piece.variant(), reopen);
         if (reopen) {
             try {
                 check(Files.readString(marker).equals(site + "\n" + cache.saveWithoutMetadata(level.registryAccess())),
@@ -82,8 +76,6 @@ final class OrbitalWorldgenProbe {
             return;
         }
 
-        check(cache.isEmpty(), "Natural cache was filled ahead of opening");
-        var memory = collect(server, cache, piece.variant());
         check(level.getBlockState(station).isAir(), "Archive fixture position occupied");
         level.setChunkForced(chunk.x, chunk.z, true);
         level.setBlockAndUpdate(station, SinguloFabric.ARCHIVE_TERMINAL.defaultBlockState());
@@ -116,22 +108,15 @@ final class OrbitalWorldgenProbe {
         });
     }
 
-    private static ItemStack collect(MinecraftServer server, RuinCacheBlockEntity cache, int variant) {
+    private static ItemStack collect(MinecraftServer server, RuinCacheBlockEntity cache, int variant, boolean reopen) {
         var level = server.overworld();
         var pos = cache.getBlockPos();
-        var profile = new GameProfile(UUID.randomUUID(), "orbitaltest");
-        var cookie = CommonListenerCookie.createInitial(profile, false);
-        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        var channel = new EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        try {
-            player.setGameMode(GameType.SURVIVAL);
+        return ObservationWorldgenProbe.visitCache(server, cache, "orbitaltest", reopen, player -> {
             var face = variant == 0 ? Direction.NORTH
                     : level.getBlockState(pos.south()).is(OrbitalRuins.block("lab_frame")) ? Direction.EAST : Direction.SOUTH;
             var entry = Vec3.atBottomCenterOf(pos.relative(face));
             player.teleportTo(entry.x, entry.y, entry.z);
-            check(player.getInventory().isEmpty() && !player.isCreative(), "Expected empty Survival inventory");
+            check(player.getMainHandItem().isEmpty() && !player.isCreative(), "Expected empty Survival hand");
             player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false));
             var menu = player.containerMenu;
@@ -148,6 +133,8 @@ final class OrbitalWorldgenProbe {
             int slot = 0;
             while (!cache.getItem(slot).is(memory)) slot++;
             int destination = cache.getContainerSize();
+            check(menu.getSlot(destination).container == player.getInventory() && !menu.getSlot(destination).hasItem(),
+                    "Expected empty crystal destination in player inventory");
             menu.clicked(slot, 0, ClickType.PICKUP, player);
             menu.clicked(destination, 1, ClickType.PICKUP, player);
             if (!menu.getCarried().isEmpty()) menu.clicked(slot, 0, ClickType.PICKUP, player);
@@ -156,11 +143,7 @@ final class OrbitalWorldgenProbe {
             var claimed = player.getInventory().removeItem(menu.getSlot(destination).getContainerSlot(), 1);
             check(claimed.is(memory) && claimed.getCount() == 1, "Missing recovered crystal");
             return claimed;
-        } finally {
-            player.closeContainer();
-            server.getPlayerList().remove(player);
-            channel.finishAndReleaseAll();
-        }
+        });
     }
 
     private static void verifyProgram(MinecraftServer server, RuinCacheBlockEntity cache) {

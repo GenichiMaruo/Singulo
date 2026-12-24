@@ -9,7 +9,10 @@ import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.function.Function;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,7 +101,7 @@ public final class ObservationWorldgenProbe implements ModInitializer {
         check(site.entrySet().stream().filter(e -> e.getKey().startsWith("dock@") || e.getKey().startsWith("container@"))
                 .allMatch(e -> e.getValue().equals("1")), "Original dock and sealed-container tiers changed: " + site);
         var cache = java.util.Objects.requireNonNull(source, "Natural cache not found");
-        var unit = PHASE.equals("seed") ? collectInSurvival(server, cache) : ItemStack.EMPTY;
+        var unit = collectInSurvival(server, cache);
         int remaining = 0;
         for (int slot = 0; slot < cache.getContainerSize(); slot++) {
             var stack = cache.getItem(slot);
@@ -274,14 +277,7 @@ public final class ObservationWorldgenProbe implements ModInitializer {
     private static ItemStack collectInSurvival(MinecraftServer server, RuinCacheBlockEntity cache) {
         var level = server.overworld();
         var pos = cache.getBlockPos();
-        var profile = new GameProfile(UUID.randomUUID(), "observationtest");
-        var cookie = CommonListenerCookie.createInitial(profile, false);
-        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        var channel = new EmbeddedChannel(connection);
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        try {
-            player.setGameMode(GameType.SURVIVAL);
+        return visitCache(server, cache, "observationtest", PHASE.equals("reopen"), player -> {
             player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
             check(!player.isCreative() && player.getMainHandItem().isEmpty()
                     && player.getInventory().countItem(SinguloFabric.DEGRADED_CONTROL_UNIT) == 0,
@@ -316,10 +312,60 @@ public final class ObservationWorldgenProbe implements ModInitializer {
             var unit = player.getInventory().removeItem(slot, 1);
             check(unit.is(SinguloFabric.DEGRADED_CONTROL_UNIT), "Original looted unit did not reach the paid workflow");
             return unit;
+        });
+    }
+
+    // Join through the normal first-login event. On reopen the saved discovery distinguishes
+    // the returning player from a fresh profile that would also receive one Handbook.
+    static ItemStack visitCache(MinecraftServer server, RuinCacheBlockEntity cache, String name,
+                                boolean reopen, Function<ServerPlayer, ItemStack> collect) {
+        var profile = new GameProfile(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name);
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var player = new ServerPlayer(server, server.overworld(), profile, cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            if (!reopen) player.setGameMode(GameType.SURVIVAL);
+            check(player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "Expected Survival player");
+            var inventory = player.getInventory();
+            checkOnlyHandbook(inventory);
+            boolean heldBook = !player.getMainHandItem().isEmpty();
+            if (heldBook) {
+                int empty = inventory.getFreeSlot();
+                check(Inventory.isHotbarSlot(empty), "No empty hotbar slot");
+                inventory.selected = empty;
+            }
+            check(player.getMainHandItem().isEmpty(), "Cache interaction must be empty-handed");
+            var discoveries = RuinDiscovery.discovered(player);
+            if (reopen) {
+                check(discoveries.equals(java.util.List.of(new RuinDiscovery.Discovered(cache.ruin(), cache.getBlockPos()))),
+                        "Saved player did not retain the original discovery");
+            } else {
+                check(discoveries.isEmpty(), "Fresh probe already has discoveries");
+            }
+            System.out.println("SINGULO_PROBE_HANDBOOK_OK " + (reopen ? "reopen" : "seed")
+                    + " books=1 heldOnJoin=" + heldBook + " discoveries=" + discoveries.size());
+            if (reopen) return ItemStack.EMPTY;
+            var reward = collect.apply(player);
+            checkOnlyHandbook(inventory);
+            return reward;
         } finally {
             player.closeContainer();
             server.getPlayerList().remove(player);
             channel.finishAndReleaseAll();
+        }
+    }
+
+    private static void checkOnlyHandbook(Inventory inventory) {
+        var book = BuiltInRegistries.ITEM.get(SinguloFabric.id("handbook"));
+        check(book instanceof io.github.genichimaruo.singulo.item.HandbookItem && inventory.countItem(book) == 1,
+                "Expected exactly one registered Handbook");
+        // Include offhand and armor. A second item, even in an unselected slot, invalidates the probe.
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            var stack = inventory.getItem(slot);
+            check(stack.isEmpty() || ItemStack.matches(stack, book.getDefaultInstance()),
+                    "Unexpected reward or tool in Survival slot " + slot);
         }
     }
 
