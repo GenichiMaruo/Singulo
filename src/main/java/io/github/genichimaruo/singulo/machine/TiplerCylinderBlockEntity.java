@@ -18,7 +18,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BambooSaplingBlock;
@@ -190,22 +189,23 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         int ticks = (int) extraTickCarry;
         extraTickCarry -= ticks;
         if (ticks > 0) {
-            List<BlockEntity> targets = new ArrayList<>();
-            ChunkPos min = new ChunkPos(c.offset(-r, 0, -r));
-            ChunkPos max = new ChunkPos(c.offset(r, 0, r));
-            for (int cx = min.x; cx <= max.x; cx++) {
-                for (int cz = min.z; cz <= max.z; cz++) {
+            List<BlockEntity> targets = null;
+            int minX = (c.getX() - r) >> 4, maxX = (c.getX() + r) >> 4;
+            int minZ = (c.getZ() - r) >> 4, maxZ = (c.getZ() + r) >> 4;
+            for (int cx = minX; cx <= maxX; cx++) {
+                for (int cz = minZ; cz <= maxZ; cz++) {
                     var chunk = LoadedChunks.get(level, cx, cz);
                     if (chunk == null) continue;
                     for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if ((be instanceof AbstractFurnaceBlockEntity || be instanceof BrewingStandBlockEntity)
-                                && TimeFields.state(level, be.getBlockPos()) == 1) {
+                                && TimeFields.drivesVanilla(level, worldPosition, be.getBlockPos())) {
+                            if (targets == null) targets = new ArrayList<>();
                             targets.add(be);
                         }
                     }
                 }
             }
-            for (int i = 0; i < ticks; i++) {
+            for (int i = 0; targets != null && i < ticks; i++) {
                 for (BlockEntity be : targets) {
                     if (be.isRemoved()) {
                         continue;
@@ -225,11 +225,9 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         randomTickCarry -= count;
         for (int i = 0; i < count; i++) {
             BlockPos p = c.offset(level.random.nextInt(side) - r, level.random.nextInt(side) - r, level.random.nextInt(side) - r);
-            if (!level.isLoaded(p) || c.distSqr(p) > (double) r * r) {
-                continue;
-            }
-            BlockState s = level.getBlockState(p);
-            if (s.isRandomlyTicking() && isGrowing(s) && TimeFields.state(level, p) == 1) {
+            if (c.distSqr(p) > (double) r * r) continue;
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && s.isRandomlyTicking() && isGrowing(s) && TimeFields.drivesVanilla(level, worldPosition, p)) {
                 s.randomTick(level, p, level.random);
             }
         }
