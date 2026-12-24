@@ -263,6 +263,7 @@ for group, name in (
     ("crafting", "basic_circuit"), ("crafting", "smes_cell"), ("crafting", "capacity_upgrade_1"), ("crafting", "steel_blend"), ("crafting", "unfired_ceramic"),
     ("blasting", "steel_ingot"), ("blasting", "meteoric_iron_ingot"), ("smelting", "white_ceramic_composite"),
     ("crafting", "copper_wire"), ("crafting", "cover_frame"), ("crafting", "superconducting_cable"),
+    ("crafting", "superconducting_cable_from_copper_wire"),
     ("crafting", "meteor_compass"), ("crafting", "limestone_powder"), ("crafting", "unfired_ceramic_from_flint"), ("crafting", "steel_plate_by_hand"),
     ("crafting", "fluid_pipe"), ("crafting", "vacuum_jacketed_pipe"), ("crafting", "fluid_pump"), ("crafting", "peltier_cooler"), ("peltier_cooler", "ice_from_peltier"),
     ("crafting", "archive_terminal"), ("archive_terminal", "restore_degraded_control_unit"),

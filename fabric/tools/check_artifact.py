@@ -128,7 +128,7 @@ with zipfile.ZipFile(path) as jar:
     require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
     handbook_recipe = "data/singulo/recipe/crafting/handbook.json"
     require(handbook_recipe in recipes, "Missing ordinary Handbook recipe")
-    expected_base_recipes = 152 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
+    expected_base_recipes = 153 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -350,6 +350,7 @@ with zipfile.ZipFile(path) as jar:
                 f"Missing or modified original cryogenic milling recipe: {asset}")
     for asset in ("data/singulo/recipe/cryogenic_cooling_tower/superconducting_wire.json",
                   "data/singulo/recipe/crafting/superconducting_cable.json",
+                  "data/singulo/recipe/crafting/superconducting_cable_from_copper_wire.json",
                   "assets/singulo/models/item/superconducting_wire.json",
                   "assets/singulo/textures/item/superconducting_wire.png"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
