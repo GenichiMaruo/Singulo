@@ -1199,9 +1199,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         } else if (src instanceof RuinAndroid g && g.isGuard()) {
             log.kill(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
         } else {
-            BlockPos device = DefenseDeviceBlockEntity.lastHitBy(a.raidSelf(), level.getGameTime());
-            if (device == null) return;
-            log.kill(RaidLog.K_DEVICE, Long.toString(device.asLong()), level.getBlockState(device).getBlock().getName()
+            var hit = DefenseDeviceBlockEntity.recentHit(a.raidSelf(), level.getGameTime());
+            if (hit == null) return;
+            BlockPos device = hit.device();
+            log.kill(RaidLog.K_DEVICE, Long.toString(device.asLong()), hit.block().getName()
                     .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
         }
         logChanged();

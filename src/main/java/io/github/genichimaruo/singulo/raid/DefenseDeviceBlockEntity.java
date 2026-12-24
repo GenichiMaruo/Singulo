@@ -427,7 +427,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 8, 0.15, 0.15, 0.15, 0.25);
         announceShot(level, target);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
-        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime(), getBlockState().getBlock()));
         target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
     }
 
@@ -487,12 +487,12 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         announceShot(level, target);
         io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "anti_air.fire", 1.0F,
                 0.95F + level.random.nextFloat() * 0.1F);
-        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime(), getBlockState().getBlock()));
         target.hurt(level.damageSources().magic(), AA_DAMAGE);
     }
 
     /** 守りの設備が最後に撃った相手と時刻（防衛記録の撃破を、撃った設備に数えるため。0.26.0）。 */
-    private record Hit(BlockPos device, long time) {}
+    record Hit(BlockPos device, long time, net.minecraft.world.level.block.Block block) {}
     private static final java.util.Map<net.minecraft.world.entity.Entity, Hit> RECENT_HITS = new java.util.WeakHashMap<>();
     /** 撃ってからこの tick 以内に倒れたら、その設備の撃破に数える。 */
     static final int HIT_CREDIT_TICKS = 60;
@@ -500,8 +500,15 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
     /** 少し前に e を撃った守りの設備の位置（なければ null）。 */
     @Nullable
     public static BlockPos lastHitBy(net.minecraft.world.entity.Entity e, long now) {
+        Hit hit = recentHit(e, now);
+        return hit == null ? null : hit.device;
+    }
+
+    /** 着弾後に設備が外されたりチャンクを離れたりしても、撃った設備として記録する。 */
+    @Nullable
+    static Hit recentHit(net.minecraft.world.entity.Entity e, long now) {
         Hit hit = RECENT_HITS.get(e);
-        return hit != null && now - hit.time <= HIT_CREDIT_TICKS ? hit.device : null;
+        return hit != null && now >= hit.time && now - hit.time <= HIT_CREDIT_TICKS ? hit : null;
     }
 
     public static void clearHits() {
