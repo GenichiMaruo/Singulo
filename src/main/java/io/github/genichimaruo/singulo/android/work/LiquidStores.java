@@ -81,6 +81,13 @@ public final class LiquidStores {
             Chemicals.Store chemicals = Chemicals.present() ? anySide(level, pos) : null;
             boolean hasFluid = fluids != null && fluids.getTanks() > 0;
             if (!hasFluid && chemicals == null || !StorageAccess.adjacent(level, point, pos)) continue;
+            // 同じ機械でも権限確認中に窓口が変わることがある。
+            if (hasFluid) {
+                fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
+                hasFluid = fluids != null && fluids.getTanks() > 0;
+            }
+            if (chemicals != null) chemicals = anySide(level, pos);
+            if (!hasFluid && chemicals == null) continue;
             LiquidStores store = new LiquidStores();
             store.storage = true;
             if (hasFluid) store.fluids.add(fluids);

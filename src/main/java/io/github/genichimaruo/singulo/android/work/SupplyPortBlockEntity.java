@@ -255,7 +255,10 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
                 : owner instanceof WorkLinkedBlockEntity linked ? linked.adjacentItems : null;
         for (Direction d : Direction.values()) {
             var store = itemStore(level, from, d, cache);
-            if (store != null && StorageAccess.adjacent(level, from, from.relative(d))) visit.accept(store.key, store.handler);
+            if (store == null || !StorageAccess.adjacent(level, from, from.relative(d))) continue;
+            // 権限イベントで面設定や共有先を変えた場合、古い窓口には触らない。
+            var current = itemStore(level, from, d, cache);
+            if (current != null && current.key.equals(store.key)) visit.accept(current.key, current.handler);
         }
     }
 

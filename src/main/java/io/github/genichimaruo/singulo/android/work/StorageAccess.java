@@ -25,9 +25,13 @@ public final class StorageAccess {
         var source = level.getBlockEntity(point);
         var console = source instanceof WorkConsoleBlockEntity c ? c
                 : source instanceof WorkLinkedBlockEntity linked ? linked.consoleEntity() : null;
-        var actor = WorkConsoleBlockEntity.storageActor(server, console == null ? null : console.owner());
+        if (source instanceof WorkLinkedBlockEntity linked && linked.console() != null && console == null) return false;
+        var owner = console == null ? null : console.owner();
+        var actor = WorkConsoleBlockEntity.storageActor(server, owner);
         actor.moveTo(point.getX() + 0.5, point.getY(), point.getZ() + 0.5);
-        return allowed(server, target, actor);
+        if (!allowed(server, target, actor) || !LoadedChunks.at(level, point) || level.getBlockEntity(point) != source) return false;
+        if (source instanceof WorkLinkedBlockEntity linked && linked.consoleEntity() != console) return false;
+        return console == null || !console.isRemoved() && java.util.Objects.equals(owner, console.owner());
     }
 
     public static boolean allowed(ServerLevel level, BlockPos pos, Player actor) {
@@ -41,10 +45,16 @@ public final class StorageAccess {
     }
 
     private static boolean part(ServerLevel level, BlockPos pos, Player actor) {
-        if (!LoadedChunks.at(level, pos) || !level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
-                || level.getBlockEntity(pos) instanceof BaseContainerBlockEntity box && !box.canOpen(actor)) return false;
+        if (!LoadedChunks.at(level, pos)) return false;
+        var state = level.getBlockState(pos);
+        var block = level.getBlockEntity(pos);
+        if (!level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
+                || block instanceof BaseContainerBlockEntity box && !box.canOpen(actor)) return false;
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         var event = new PlayerInteractEvent.RightClickBlock(actor, InteractionHand.MAIN_HAND, pos, hit);
-        return !NeoForge.EVENT_BUS.post(event).isCanceled() && event.getUseBlock() != TriState.FALSE;
+        // 権限の問い合わせ中にブロックを外す、または同じ種類に交換する連携がある。
+        return !NeoForge.EVENT_BUS.post(event).isCanceled() && event.getUseBlock() != TriState.FALSE
+                && LoadedChunks.at(level, pos) && level.getBlockState(pos) == state && level.getBlockEntity(pos) == block
+                && (block == null || !block.isRemoved());
     }
 }
