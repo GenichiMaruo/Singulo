@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -17,6 +17,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * ケーブルや装置から取り出すこともできる。検証用。
  */
 public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMachineBlock.MenuOpener {
+    private static final Direction[] FACES = Direction.values();
+    private final AdjacentEnergy neighbors = new AdjacentEnergy();
     private final io.github.genichimaruo.singulo.energy.LongEnergyStorage infinite = new io.github.genichimaruo.singulo.energy.LongEnergyStorage() {
         @Override
         public long receiveLong(long amount, boolean simulate) { return amount; }
@@ -64,11 +66,10 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, CreativeEnergyBlockEntity be) {
-        for (Direction dir : Direction.values()) {
-            BlockPos neighbor = pos.relative(dir);
-            if (!level.isLoaded(neighbor)) continue;
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, dir.getOpposite());
-            if (target != null && target.canReceive() && !(level.getBlockEntity(neighbor) instanceof CreativeEnergyBlockEntity)) {
+        if (be.isRemoved()) return;
+        for (Direction dir : FACES) {
+            IEnergyStorage target = be.neighbors.get(level, pos, dir);
+            if (target != null && target.canReceive()) {
                 io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target, Long.MAX_VALUE / 4, false);
             }
         }

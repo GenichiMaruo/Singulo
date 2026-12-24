@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.energy;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ public final class NeighborEnergyOutput {
             long offer = available.getAsLong();
             if (offer <= 0) return;
             BlockPos targetPos = pos.relative(face);
-            if (!level.isLoaded(targetPos) || !acceptsPosition.test(targetPos)) continue;
+            if (!LoadedChunks.at(level, targetPos) || !acceptsPosition.test(targetPos)) continue;
             var target = level.getCapability(Capabilities.EnergyStorage.BLOCK, targetPos, face.getOpposite());
             if (target instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
