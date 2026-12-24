@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.item.ItemStack;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.android.work.StorageAccess;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import io.github.genichimaruo.singulo.ruin.RuinGuards;
@@ -1824,7 +1825,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (!hasPickups()) {
             return;
         }
-        BlockPos depot = findDepot(store == STORE_WORK);
+        BlockPos depot = findDepot(true);
         if (depot != null) {
             stashTarget = depot;
             stashPickupsOnly = true;
@@ -1841,7 +1842,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 預け先の種類: 0 預けられない、1 チェスト類、2 作業指令台・資材口。 */
     private int depotKind(BlockPos p) {
-        var be = level().getBlockEntity(p);
+        var be = LoadedChunks.blockEntity(level(), p);
         if (be == null) {
             return 0;
         }
@@ -1852,6 +1853,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         // まだ開けていない戦利品の箱（遺構・村など）には入れない
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null) {
             return 0;
+        }
+        // 片側からの試し入れでも両方の中身が開かれる。反対側の未開封の戦利品も守る。
+        var state = be.getBlockState();
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+                && state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+            var adjacent = p.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+            if (!(LoadedChunks.blockEntity(level(), adjacent) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity other)
+                    || other.getLootTable() != null) return 0;
         }
         boolean box = be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
                 || be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity
@@ -1864,19 +1873,56 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return box ? 1 : 0;
     }
 
-    /** 預け先（work なら作業指令台と資材口を優先、でなければチェスト類を優先。なければもう一方）。なければ null。 */
+    /** 自動なら設定した種類を優先し、手動なら種類に関係なく最寄りに預ける。 */
     @Nullable
-    private BlockPos findDepot(boolean work) {
-        BlockPos[] best = new BlockPos[3];
-        for (BlockPos p : BlockPos.betweenClosed(blockPosition().offset(-STASH_RANGE, -STASH_HEIGHT, -STASH_RANGE),
-                blockPosition().offset(STASH_RANGE, STASH_HEIGHT, STASH_RANGE))) {
-            int kind = depotKind(p);
-            if (kind > 0 && (best[kind] == null || p.distSqr(blockPosition()) < best[kind].distSqr(blockPosition())) && accepts(p, true)) {
-                best[kind] = p.immutable();
+    private BlockPos findDepot(boolean pickupsOnly) {
+        var center = blockPosition();
+        int preferred = pickupsOnly ? (store == STORE_WORK ? 2 : 1) : 0;
+        BlockPos best = null;
+        boolean preferredFound = false;
+        int minX = center.getX() - STASH_RANGE, maxX = center.getX() + STASH_RANGE;
+        int minZ = center.getZ() - STASH_RANGE, maxZ = center.getZ() + STASH_RANGE;
+        int low = Math.max(level().getMinBuildHeight(), center.getY() - STASH_HEIGHT);
+        int high = Math.min(level().getMaxBuildHeight() - 1, center.getY() + STASH_HEIGHT);
+        if (low > high) return null;
+        for (int x = minX >> 4; x <= maxX >> 4; x++) {
+            for (int z = minZ >> 4; z <= maxZ >> 4; z++) {
+                var chunk = LoadedChunks.get(level(), x, z);
+                if (chunk == null || !hasContainers(chunk, low, high)) continue;
+                // 生成待ちの保存データも含む座標の写し。権限の確認中に箱を交換しても反復を壊さない。
+                for (var p : chunk.getBlockEntitiesPos()) {
+                    if (p.getX() < minX || p.getX() > maxX || p.getZ() < minZ || p.getZ() > maxZ
+                            || p.getY() < low || p.getY() > high) continue;
+                    int kind = depotKind(p);
+                    if (kind == 0) continue;
+                    boolean priority = kind == preferred;
+                    if (best != null && (priority != preferredFound ? !priority : !closer(p, best, center))) continue;
+                    if (pickupsOnly ? accepts(p, true) : stashable(p)) {
+                        best = p.immutable();
+                        preferredFound = priority;
+                    }
+                }
             }
         }
-        int first = work ? 2 : 1, second = work ? 1 : 2;
-        return best[first] != null ? best[first] : best[second];
+        return best;
+    }
+
+    /** 候補がない高さでは、チャンク全体のブロックエンティティ一覧を作らない。 */
+    private static boolean hasContainers(net.minecraft.world.level.chunk.LevelChunk chunk, int low, int high) {
+        for (int i = chunk.getSectionIndex(low); i <= chunk.getSectionIndex(high); i++) {
+            var section = chunk.getSection(i);
+            if (!section.hasOnlyAir() && section.maybeHas(net.minecraft.world.level.block.state.BlockState::hasBlockEntity)) return true;
+        }
+        return false;
+    }
+
+    /** 同距離なら従来の betweenClosed（x、y、z の順に進む）で先に出会う方。 */
+    private static boolean closer(BlockPos pos, BlockPos best, BlockPos center) {
+        double d = pos.distSqr(center), previous = best.distSqr(center);
+        if (d != previous) return d < previous;
+        if (pos.getZ() != best.getZ()) return pos.getZ() < best.getZ();
+        if (pos.getY() != best.getY()) return pos.getY() < best.getY();
+        return pos.getX() < best.getX();
     }
 
     /** 預けに行く箱を探す範囲（横・上下、ブロック）と、たどり着くまで待つ時間（tick）。 */
@@ -1903,13 +1949,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (!any) {
             return net.minecraft.network.chat.Component.translatable("gui.singulo.android.stash.empty");
         }
-        BlockPos best = null;
-        for (BlockPos p : BlockPos.betweenClosed(blockPosition().offset(-STASH_RANGE, -STASH_HEIGHT, -STASH_RANGE),
-                blockPosition().offset(STASH_RANGE, STASH_HEIGHT, STASH_RANGE))) {
-            if (stashable(p) && (best == null || p.distSqr(blockPosition()) < best.distSqr(blockPosition()))) {
-                best = p.immutable();
-            }
-        }
+        BlockPos best = findDepot(false);
         if (best == null) {
             return net.minecraft.network.chat.Component.translatable("gui.singulo.android.stash.none");
         }
@@ -1921,7 +1961,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 預ける箱にしてよい所か（入れ物のブロック・作業指令台・資材口で、物を入れられる）。かまどなどの装置には入れない。 */
     private boolean stashable(BlockPos p) {
-        return depotKind(p) > 0 && accepts(p, false);
+        return accepts(p, false);
     }
 
     /** 持ち物の何かを、そこへ入れられるか。 */
@@ -1942,18 +1982,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return pickupsOnly ? stack.copyWithCount(inventory.pickups(slot)) : stack.copy();
     }
 
-    private java.util.List<net.neoforged.neoforge.items.IItemHandler> stashStorages(BlockPos pos) {
-        java.util.List<net.neoforged.neoforge.items.IItemHandler> out = new java.util.ArrayList<>();
-        if (!LoadedChunks.at(level(), pos)) return out;
-        if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port) {
-            port.storages(level(), new java.util.HashSet<>(), out);
-        } else if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity console) {
-            out.addAll(console.storages());               // 指令台の隣と、リンクした資材口の倉庫
-        } else {
-            var handler = level().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, null);
-            if (handler != null) out.add(handler);
+    private List<net.neoforged.neoforge.items.IItemHandler> stashStorages(BlockPos pos) {
+        // 探したときから到着までに、種類や許可が変わることがある。試し入れでも両側を確認する。
+        if (!(level() instanceof ServerLevel server) || depotKind(pos) == 0
+                || !StorageAccess.allowed(server, pos, program.actor(server))) return List.of();
+        var box = server.getBlockEntity(pos);
+        if (box instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port) {
+            var out = new ArrayList<net.neoforged.neoforge.items.IItemHandler>();
+            port.storages(server, new java.util.HashSet<>(), out);
+            return out;
         }
-        return out;
+        if (box instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity console) {
+            return console.storages();                    // 指令台の隣とリンクした資材口の倉庫
+        }
+        var handler = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, null);
+        return handler == null ? List.of() : List.of(handler);
     }
 
     /** 箱へ預けに行く（ほかの動きより先。戦い・作業・充電が始まったらやめる）。 */

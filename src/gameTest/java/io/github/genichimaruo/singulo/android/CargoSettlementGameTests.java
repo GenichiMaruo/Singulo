@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -32,7 +32,7 @@ public final class CargoSettlementGameTests {
     private static final BlockPos BOX = new BlockPos(4, 2, 3);
     private static final UUID OWNER = new UUID(82, 499);
 
-    private static final class Sink extends SignBlockEntity {
+    private static final class Sink extends BarrelBlockEntity {
         Runnable onReceipt;
         final ItemStackHandler storage = new ItemStackHandler(1) {
             @Override public int getSlotLimit(int slot) { return 4; }
@@ -57,13 +57,13 @@ public final class CargoSettlementGameTests {
             }
         };
 
-        Sink(BlockPos pos) { super(pos, Blocks.OAK_SIGN.defaultBlockState()); }
+        Sink(BlockPos pos) { super(pos, Blocks.BARREL.defaultBlockState()); }
     }
 
     @SubscribeEvent
     public static void register(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.SIGN, (sign, face) ->
-                sign instanceof Sink sink ? sink.storage : null);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.BARREL, (barrel, face) ->
+                barrel instanceof Sink sink ? sink.storage : null);
     }
 
     private record Fixture(RuinAndroid worker, Sink sink) {}
@@ -71,7 +71,7 @@ public final class CargoSettlementGameTests {
     private static Fixture setup(GameTestHelper h) {
         var level = h.getLevel();
         h.setBlock(BOX.below(), Blocks.STONE);
-        h.setBlock(BOX, Blocks.OAK_SIGN);
+        h.setBlock(BOX, Blocks.BARREL);
         var sink = new Sink(h.absolutePos(BOX));
         level.setBlockEntity(sink);
         level.invalidateCapabilities(sink.getBlockPos());
