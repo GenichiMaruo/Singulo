@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -368,7 +369,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         } else {
             // 同じ位置でも、ポートを壊して置き直すと新しいポートはつながっていない
             for (BlockPos p : ports) {
-                if (level.isLoaded(p) && level.getBlockEntity(p) instanceof PortBlockEntity port && !worldPosition.equals(port.controllerPos())) {
+                if (LoadedChunks.blockEntity(level, p) instanceof PortBlockEntity port && !worldPosition.equals(port.controllerPos())) {
                     port.link(worldPosition);
                 }
             }
@@ -392,7 +393,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private static void link(Level level, List<BlockPos> ports, @Nullable BlockPos controller) {
         for (BlockPos p : ports) {
             // 読み込まれていないチャンクには触れない（読み込み直しが起きる）
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof PortBlockEntity port) {
+            if (LoadedChunks.blockEntity(level, p) instanceof PortBlockEntity port) {
                 port.link(controller);
             }
         }
@@ -762,9 +763,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (BlockPos o : DEVOUR_OFFSETS) {
             q.setWithOffset(at, o);
-            if (!level.isLoaded(q)) continue;
-            BlockState s = level.getBlockState(q);
-            if (!EventHorizonTargets.edibleBlock(level, q, s, true) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(q), 4)) {
+            BlockState s = LoadedChunks.state(level, q);
+            if (s == null || !EventHorizonTargets.edibleBlock(level, q, s, true) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(q), 4)) {
                 continue;
             }
             picked.add(q.immutable());
@@ -777,11 +777,13 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         for (int k = 0; k < picked.size(); k++) {
             BlockPos p = picked.get(k);
             BlockState s = states.get(k);
+            // 一つ前の隣接更新で入れ替わったブロックを巻き込まない。
+            if (!EventHorizonTargets.edibleBlock(level, p, s, true) || ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) continue;
             boolean liquid = s.getBlock() instanceof LiquidBlock;
             if (s.hasProperty(BlockStateProperties.WATERLOGGED)) {
                 s = s.setValue(BlockStateProperties.WATERLOGGED, false);
             }
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (!level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)) continue;
             Vec3 from = Vec3.atCenterOf(p);
             if (liquid) {
                 level.sendParticles(ParticleTypes.SPLASH, from.x, from.y, from.z, 6, 0.3, 0.3, 0.3, 0.1);
@@ -939,8 +941,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         int signal = alarmSignal();
         boolean blink = signal > 0 && (signal == 1 || level.getGameTime() % 20 < 10);
         for (BlockPos p : alarms) {
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof io.github.genichimaruo.singulo.multiblock.SignalPartBlock
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && s.getBlock() instanceof io.github.genichimaruo.singulo.multiblock.SignalPartBlock
                     && (s.getValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.POWER) != signal
                     || s.getValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.LIT) != blink)) {
                 level.setBlock(p, s.setValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.POWER, signal)
@@ -990,18 +992,17 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos c = center != null ? center : worldPosition.above(Structures.CONTROLLER_BELOW_CENTER);
         java.util.Set<BlockPos> picked = new java.util.LinkedHashSet<>();
         for (BlockPos p : Structures.reactorLayout(c).keySet()) {
-            if (!p.equals(worldPosition) && level.isLoaded(p) && !level.getBlockState(p).isAir()) {
+            BlockState s = LoadedChunks.state(level, p);
+            if (!p.equals(worldPosition) && s != null && !s.isAir()) {
                 picked.add(p.immutable());
             }
         }
         // まわりの物も巻き込む（壊せない物と、入れ物などのブロックエンティティは残す）
         int r = COLLAPSE_RADIUS;
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) {
-            if (p.distSqr(c) > r * r || picked.contains(p) || p.equals(worldPosition) || !level.isLoaded(p)
-                    || !EventHorizonTargets.edibleBlock(level, p, level.getBlockState(p), false)) {
-                continue;
-            }
-            picked.add(p.immutable());
+            if (p.distSqr(c) > r * r || picked.contains(p) || p.equals(worldPosition)) continue;
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && EventHorizonTargets.edibleBlock(level, p, s, false)) picked.add(p.immutable());
         }
         List<BlockPos> list = new ArrayList<>(picked);
         list.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(c)));
@@ -1031,8 +1032,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         applyHazards(level);
         while (collapseDone < n - 1 && collapseDelay(collapseDone, n) <= t) {
             BlockPos p = collapseBlocks.get(collapseDone);
-            if (!level.isLoaded(p)) return;
-            BlockState live = level.getBlockState(p);
+            BlockState live = LoadedChunks.state(level, p);
+            if (live == null) return;
             if (live == collapseState(collapseDone) && EventHorizonTargets.edibleBlock(level, p, live, false)
                     && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) {
                 level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1186,7 +1187,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             Predicate<BlockPos> external = pos -> !pos.equals(worldPosition) && !Structures.isReactorPart(level.getBlockState(pos));
             for (BlockPos port : ports) {
                 if (remainingOutput() <= 0) break;
-                if (level.isLoaded(port)) output.pushFrom(port, external);
+                if (LoadedChunks.at(level, port)) output.pushFrom(port, external);
             }
             output.pushFrom(worldPosition, external);
             output.sendSurplusToPumps();

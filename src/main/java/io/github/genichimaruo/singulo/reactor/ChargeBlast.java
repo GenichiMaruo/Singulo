@@ -111,6 +111,7 @@ public final class ChargeBlast {
 
     /** 内側から順に取り除くブロックの列。 */
     static final class Wave {
+        private static final Direction[] SIDES = Direction.values();
         private final ServerLevel level;
         private final LongArrayList blocks;
         private final LongOpenHashSet all;
@@ -129,9 +130,12 @@ public final class ChargeBlast {
 
         /** 残るブロックに接していて、まわりへ知らせる必要があるか。 */
         private boolean edge(BlockPos pos) {
-            for (Direction side : Direction.values()) {
-                BlockPos next = pos.relative(side);
-                if (!all.contains(next.asLong()) && level.isLoaded(next) && !level.getBlockState(next).isAir()) return true;
+            var next = new BlockPos.MutableBlockPos();
+            for (Direction side : SIDES) {
+                next.setWithOffset(pos, side);
+                if (all.contains(next.asLong())) continue;
+                var neighbor = LoadedChunks.state(level, next);
+                if (neighbor != null && !neighbor.isAir()) return true;
             }
             return false;
         }
@@ -148,8 +152,8 @@ public final class ChargeBlast {
             while (done < until) {
                 if (done % 64 == 0 && System.nanoTime() > deadline) return;
                 BlockPos pos = BlockPos.of(blocks.getLong(done++));
-                if (!level.isLoaded(pos)) continue;
-                BlockState state = level.getBlockState(pos);
+                BlockState state = LoadedChunks.state(level, pos);
+                if (state == null) continue;
                 // 調査後に変わったブロックや稼働中の設備も、取り除く直前の状態で採掘できるか確かめる。
                 if (!canRemove(player, pos, state)) continue;
                 int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -167,7 +171,7 @@ public final class ChargeBlast {
                 for (var entry : falling.entrySet()) {
                     var at = entry.getKey();
                     var other = entry.getValue();
-                    if (level.isLoaded(at) && level.getBlockState(at) == other && !other.canSurvive(level, at)
+                    if (LoadedChunks.state(level, at) == other && !other.canSurvive(level, at)
                             && canRemove(player, at, other)
                             && erase(level, at, other, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) {
                         taken.accept(at, other);
