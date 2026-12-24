@@ -168,6 +168,9 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }
         supply(h, pos, 599);
         first.tick();
+        h.assertTrue(first.menuValue(20) == 599 && Float.intBitsToFloat(first.menuValue(21)) == 599f / 600
+                && Float.intBitsToFloat(first.menuValue(22)) == 599f / 600 && first.menuValue(23) == 10,
+                "Fractional payment, speed, progress or ETA lost");
         h.assertTrue(first.side() == 16 && power.getAmount() == 0
                 && first.saveWithoutMetadata(level.registryAccess()).getInt("paid_fe") == 599, "Fractional FE lost");
         var current = reload(h, pos);
@@ -412,6 +415,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         be.tick();
         menu.broadcastChanges();
         h.assertTrue(mirror.getInt(5) == ProcessingMachine.RUNNING && mirror.getInt(0) == 1
+                && mirror.getInt(20) == 300 && Float.intBitsToFloat(mirror.getInt(21)) == 1
+                && mirror.getInt(22) == 0 && mirror.getInt(23) == 4
                 && mirror.getInt(4) == 300 && mirror.getInt(2) == 900, "Active collision sync");
         player.setPos(pos.getX() + 44, pos.getY(), pos.getZ());
         h.assertTrue(!menu.clickMenuButton(player, 1), "Remote power edit");
@@ -420,6 +425,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         be.tick();
         menu.broadcastChanges();
         h.assertTrue(mirror.getInt(5) == ProcessingMachine.OFF && mirror.getInt(0) == 1
+                && mirror.getInt(20) == 0 && mirror.getInt(21) == 0 && mirror.getInt(23) == 0
                 && mirror.getInt(2) == 900 && mirror.getInt(4) == 0 && mirror.getInt(10) == 2, "Paused sync");
         var restored = reload(h, pos);
         restored.tick();

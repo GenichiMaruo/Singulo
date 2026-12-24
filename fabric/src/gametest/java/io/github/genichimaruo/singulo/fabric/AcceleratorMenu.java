@@ -2,37 +2,78 @@ package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.machine.GuiFrame;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
-/** Server half only. Never send this fixture as the normal machine menu's opening payload. */
-final class AcceleratorMenu extends AbstractContainerMenu {
-    static final int WORDS = 18;
+/** Isolated wire type: the ordinary machine payload requires a registered ProcessingStation. */
+public final class AcceleratorMenu extends AbstractContainerMenu {
+    public static MenuType<AcceleratorMenu> type;
+    static final int WORDS = 24;
+    private final SyncedInts data;
+    private final BlockPos pos;
+
+    static void register() {
+        type = Registry.register(BuiltInRegistries.MENU,
+                ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "accelerator"),
+                new ExtendedScreenHandlerType<>(AcceleratorMenu::client, BlockPos.STREAM_CODEC));
+    }
+
+    static InteractionResult open(Level world, BlockPos part, Player player) {
+        if (player instanceof ServerPlayer server) {
+            var a = controller(world, part);
+            if (a == null) return InteractionResult.PASS;
+            server.openMenu(a);
+        }
+        return InteractionResult.sidedSuccess(world.isClientSide);
+    }
+
+    public int value(int word) { return data.getInt(word); }
+
+    private static AcceleratorMenu client(int id, Inventory inventory, BlockPos pos) {
+        return new AcceleratorMenu(id, inventory.player, null, pos);
+    }
+
     private static final int REACH = 8 + Accelerator.MAX + 2;
     private final Accelerator machine;
     private final Player viewer;
 
-    static AcceleratorMenu at(int id, Player player, BlockPos part) {
-        var level = player.level();
+    private static Accelerator controller(Level level, BlockPos part) {
         if (!level.hasChunkAt(part)) return null;
         var be = level.getBlockEntity(part);
-        Accelerator a = be instanceof AcceleratorPort port ? port.owner() : be instanceof Accelerator c ? c : null;
+        return be instanceof AcceleratorPort port ? port.owner() : be instanceof Accelerator c ? c : null;
+    }
+
+    static AcceleratorMenu at(int id, Player player, BlockPos part) {
+        var a = controller(player.level(), part);
         if (a == null) return null;
-        var menu = new AcceleratorMenu(id, player, a);
+        var menu = new AcceleratorMenu(id, player, a, a.getBlockPos());
         return menu.stillValid(player) ? menu : null;
     }
 
-    private AcceleratorMenu(int id, Player player, Accelerator a) {
-        super(null, id);
+    private AcceleratorMenu(int id, Player player, Accelerator a, BlockPos pos) {
+        super(type, id);
         machine = a;
         viewer = player;
-        addDataSlots(SyncedInts.server(WORDS, a::menuValue));
+        this.pos = pos;
+        data = a == null ? SyncedInts.client(WORDS) : SyncedInts.server(WORDS, a::menuValue);
+        addDataSlots(data);
+        var process = a == null ? new SimpleContainer(4) : a.slots;
         // MachineLayout: one tank, two inputs and two vertically stacked products (176 x 184).
-        for (int i = 0; i < 2; i++) addSlot(new Slot(a.slots, i, 60 + 18 * i, 44));
-        for (int i = 0; i < 2; i++) addSlot(new Slot(a.slots, 2 + i, 128, 35 + 18 * i) {
+        for (int i = 0; i < 2; i++) addSlot(new Slot(process, i, 60 + 18 * i, 44));
+        for (int i = 0; i < 2; i++) addSlot(new Slot(process, 2 + i, 128, 35 + 18 * i) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         var inventory = player.getInventory();
@@ -44,7 +85,7 @@ final class AcceleratorMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean stillValid(Player player) {
-        var pos = machine.getBlockPos();
+        if (machine == null) return player == viewer && player.level().isClientSide;
         var level = player.level();
         return player == viewer && level == machine.getLevel() && !machine.isRemoved()
                 && level.hasChunkAt(pos) && level.getBlockEntity(pos) == machine
@@ -52,7 +93,7 @@ final class AcceleratorMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean clickMenuButton(Player player, int id) {
-        if (id != ProcessingMachineMenu.TOGGLE_POWER || player.containerMenu != this || !stillValid(player)) return false;
+        if (machine == null || id != ProcessingMachineMenu.TOGGLE_POWER || player.containerMenu != this || !stillValid(player)) return false;
         machine.togglePower();
         return true;
     }

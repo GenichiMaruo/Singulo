@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -22,11 +23,16 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,13 +44,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
-/** RC1 default-profile collision path. No registrations outside the disposable GameTest mod. */
-final class Accelerator extends BlockEntity {
+/** RC1 default-profile collision path. Only the disposable server and UI probes register this machine. */
+final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
     static final int MIN = 8, MAX = 32;
     private static final int CAPACITY = 100_000, RECEIVE = CAPACITY / 10;
     private static final List<ResourceLocation> COLLISIONS = List.of("gold_ingot_from_bismuth", "nihonium", "muon_bundle")
@@ -62,6 +69,7 @@ final class Accelerator extends BlockEntity {
         type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("accelerator_controller"),
                 FabricBlockEntityTypeBuilder.create(Accelerator::new, controller).build());
         AcceleratorPort.register();
+        AcceleratorMenu.register();
         ProcessingMachineRecipe.acceptsCollision = Accelerator::supported;
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
         FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
@@ -102,6 +110,10 @@ final class Accelerator extends BlockEntity {
     }
 
     private static final class Controller extends Part implements EntityBlock {
+        @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos,
+                                                               Player player, BlockHitResult hit) {
+            return AcceleratorMenu.open(world, pos, player);
+        }
         Controller() { registerDefaultState(defaultBlockState().setValue(BlockStateProperties.LIT, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(BlockStateProperties.LIT);
@@ -205,6 +217,9 @@ final class Accelerator extends BlockEntity {
     private Ring ring;
     private boolean enabled = true;
     private int status, usage, shownDuration;
+    // Transient RC1 display samples. They never contribute to payment or saved work.
+    private int lastPayment;
+    private double estimatedSpeed;
     private long nextCheck;
     private ResourceLocation recipe;
     private int paid, duration, stored, received;
@@ -233,6 +248,12 @@ final class Accelerator extends BlockEntity {
     Storage<FluidVariant> fluidPort() { return tank; }
     Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
 
+    @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
+    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+    @Override public AcceleratorMenu createMenu(int id, Inventory inventory, Player player) {
+        return AcceleratorMenu.at(id, player, worldPosition);
+    }
+
     void togglePower() {
         enabled = !enabled;
         setChanged();
@@ -251,6 +272,12 @@ final class Accelerator extends BlockEntity {
             case 10 -> (enabled ? 1 : 0) | 2; // make_free default, no material-free collision
             case 16 -> tank.getAmount() == 0 ? 0 : BuiltInRegistries.FLUID.getId(SinguloFabric.HYDROGEN) + 1;
             case 17 -> (int) (tank.getAmount() / (FluidConstants.BUCKET / 1000));
+            // RC1 reserves 18 and 19 for side data even on multiblocks without side controls.
+            case 20 -> lastPayment;
+            case 21 -> Float.floatToRawIntBits(usage == 0 ? 0 : (float) lastPayment / usage);
+            case 22 -> Float.floatToRawIntBits(recipe == null ? 0 : (float) (paid % recipeRate()) / recipeRate());
+            case 23 -> estimatedSpeed <= 0 || recipe == null ? 0
+                    : (int) Math.ceil((duration - (double) paid / recipeRate()) / (20 * estimatedSpeed));
             default -> 0;
         };
     }
@@ -265,6 +292,7 @@ final class Accelerator extends BlockEntity {
         if (paid > 0) setChanged();
         recipe = null;
         paid = duration = 0;
+        estimatedSpeed = 0;
     }
 
     void tick() {
@@ -277,13 +305,18 @@ final class Accelerator extends BlockEntity {
                 connect(toRing.getCounterClockWise());
             }
         }
-        usage = shownDuration = 0;
+        lastPayment = usage = shownDuration = 0;
         if (!enabled) status = ProcessingMachine.OFF;
         else if (ring == null) {
             resetWork();
             status = ProcessingMachine.UNFORMED;
         } else status = process();
         boolean active = status == ProcessingMachine.RUNNING;
+        if (!active || recipe == null) estimatedSpeed = 0;
+        else {
+            double speed = (double) lastPayment / usage;
+            estimatedSpeed = estimatedSpeed == 0 ? speed : estimatedSpeed + (speed - estimatedSpeed) * 0.1;
+        }
         var state = getBlockState();
         if (state.getValue(BlockStateProperties.LIT) != active)
             level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, active), Block.UPDATE_ALL);
@@ -331,6 +364,7 @@ final class Accelerator extends BlockEntity {
             int due = duration * r.energy() - paid;
             int debit = Math.min(stored, Math.min(due, r.energy()));
             if (debit <= 0) return ProcessingMachine.NO_POWER;
+            lastPayment = debit;
             stored -= debit;
             paid += debit;
             setChanged();
@@ -427,7 +461,7 @@ final class Accelerator extends BlockEntity {
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < 6; i++) slots.setItem(i, stacks.get(i));
         enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
-        status = usage = shownDuration = 0;
+        status = usage = shownDuration = lastPayment = 0;
         stored = Math.clamp(tag.getInt("energy"), 0, CAPACITY);
         tank.restore(tag.getLong("hydrogen_droplets"));
         receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;

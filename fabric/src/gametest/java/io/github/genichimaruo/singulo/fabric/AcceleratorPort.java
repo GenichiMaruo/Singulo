@@ -17,15 +17,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
 /** Disposable accelerator binding of RC1's multiblock_port. No local inventory or saved link. */
@@ -44,6 +47,10 @@ final class AcceleratorPort extends BlockEntity {
     }
 
     private static final class PortBlock extends Block implements EntityBlock {
+        @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos,
+                                                               Player player, BlockHitResult hit) {
+            return AcceleratorMenu.open(world, pos, player);
+        }
         PortBlock() {
             super(Properties.of().mapColor(MapColor.SNOW).strength(3.0F, 6.0F)
                     .requiresCorrectToolForDrops().sound(SoundType.METAL));

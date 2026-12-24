@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric.probe;
 
+import io.github.genichimaruo.singulo.fabric.ClientAcceleratorProbe;
 import io.github.genichimaruo.singulo.fabric.ClientAndroidStationProbe;
 import io.github.genichimaruo.singulo.fabric.ClientCameraControllerProbe;
 import io.github.genichimaruo.singulo.fabric.ClientFoodPrinterProbe;
@@ -18,12 +19,13 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Test-only: prove that the real client can render a title screen, not that a world or menu works. */
+/** Isolated launch and title proof, followed by the accelerator smoke in the default probe only. */
 public final class ClientLaunchProbe implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger(ClientLaunchProbe.class);
     private static final String SCREENSHOT = "singulo-title.png";
     private int stableTicks;
     private boolean requested;
+    private boolean titleVerified;
 
     @Override public void onInitializeClient() {
         if (Boolean.getBoolean("singulo.fabric.probeHandbook")) {
@@ -61,7 +63,12 @@ public final class ClientLaunchProbe implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
             return;
         }
+        var accelerator = Boolean.getBoolean("singulo.fabric.probeAccelerator") ? new ClientAcceleratorProbe() : null;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (titleVerified) {
+                if (accelerator != null) accelerator.tick(client);
+                return;
+            }
             if (!(client.screen instanceof TitleScreen) || client.getOverlay() != null) {
                 stableTicks = 0;
                 return;
@@ -99,7 +106,9 @@ public final class ClientLaunchProbe implements ClientModInitializer {
                 var frame = ImageIO.read(image.toFile());
                 if (frame == null || frame.getWidth() < 640 || frame.getHeight() < 360) return;
                 LOG.info("SINGULO_FABRIC_CLIENT_TITLE_OK {}x{}", frame.getWidth(), frame.getHeight());
-                client.stop();
+                titleVerified = true;
+                if (accelerator == null) client.stop();
+                else accelerator.begin(client);
             } catch (IOException incomplete) {
                 // A permanently invalid file fails the bounded CI run.
             }

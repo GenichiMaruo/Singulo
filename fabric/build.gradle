@@ -110,6 +110,31 @@ sourceSets {
         runtimeClasspath += main.output + main.runtimeClasspath
     }
 }
+// Compile just the controller, port and shared menu into the disposable client mod.
+// Do not put the server GameTest mod or its data on the client classpath.
+tasks.named('compileClientprobeJava') {
+    source(fileTree('src/gametest/java') {
+        include 'io/github/genichimaruo/singulo/fabric/Accelerator.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorMenu.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorPort.java'
+    })
+}
+def launchAccelerator = providers.gradlePropertiesPrefixedBy('probe').get().isEmpty()
+if (launchAccelerator) {
+    def uiAssets = layout.buildDirectory.dir('generated/acceleratorProbe')
+    tasks.register('stageAcceleratorProbe', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_accelerator_probe.py')
+        inputs.file(script)
+        inputs.dir(portResourceRoot)
+        outputs.dir(uiAssets)
+        doFirst { delete(uiAssets) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+                script.asFile, portResourceRoot.asFile, uiAssets.get().asFile
+    }
+    tasks.named('processClientprobeResources') {
+        from(tasks.named('stageAcceleratorProbe'))
+    }
+}
 // Keep the missing-definition regression in the default suite. The opt-in server
 // profile reads just the authored table and uses a different disposable world.
 def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
@@ -327,6 +352,7 @@ loom {
                 if (providers.gradleProperty('naturalRuin').isPresent()) vmArg '-Dsingulo.fabric.naturalRuin=true'
             } else {
                 runDir 'run-client-probe'
+                if (launchAccelerator) vmArg '-Dsingulo.fabric.probeAccelerator=true'
             }
         }
         gameTest {
@@ -499,7 +525,8 @@ tasks.named('runClientProbe') {
         def options = new File(dir, 'options.txt')
         if (!options.exists()) {
             def extra = providers.gradleProperty('probeHandbook').isPresent()
-                    ? 'lang:ja_jp\nguiScale:2\noverrideWidth:1200\noverrideHeight:760\nsoundCategory_master:0.0\n' : ''
+                    ? 'lang:ja_jp\nguiScale:2\noverrideWidth:1200\noverrideHeight:760\nsoundCategory_master:0.0\n'
+                    : launchAccelerator ? 'lang:ja_jp\nguiScale:2\noverrideWidth:854\noverrideHeight:480\nsoundCategory_master:0.0\n' : ''
             options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n' + extra, 'UTF-8')
         }
     }

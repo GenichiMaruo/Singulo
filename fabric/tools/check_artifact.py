@@ -38,7 +38,9 @@ with zipfile.ZipFile(path) as jar:
     require("data/c/tags/item/ingots/zinc.json" not in names and not any(
         name.startswith(("data/singulo/recipe/particle_accelerator/", "data/singulo/recipe/crafting/accelerator_",
                          "data/singulo/loot_table/blocks/accelerator_"))
-        or name.endswith("/accelerator_bay.nbt") or "/fabric/Accelerator" in name for name in names),
+        or name.startswith("assets/singulo/blockstates/accelerator_")
+        or name.endswith("/accelerator_bay.nbt") or "/fabric/Accelerator" in name
+        or "/fabric/ClientAcceleratorProbe" in name or "/client/AcceleratorScreen" in name for name in names),
         "The isolated accelerator or its test assets escaped into the normal jar")
     require(not any(name.endswith(("/jet_collector.json", "/jet_collector.png")) for name in names)
             and not any(b".singulo.jet_collector" in jar.read(name) for name in names

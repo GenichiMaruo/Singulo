@@ -1419,7 +1419,7 @@ Filling the vessel with Hawking Condensate and Exotic Matter remains isolated.
 
 ### Particle Accelerator collisions (isolated, RC1)
 
-Only the server GameTest mod registers the accelerator controller, tubes,
+Only GameTests and the disposable launch probe register the accelerator controller, tubes,
 focusing magnets and magnetic monopole. It stages the original three crafting
 grids, three collision recipes and zinc tag. The controller accepts energy,
 two material inputs and hydrogen, and exposes only slots 2 and 3 for extraction.
@@ -1434,9 +1434,19 @@ connect. All six faces relay the same inventory, hydrogen tank and receive
 budget. Only products eject, every eight ticks, including while paused.
 Links are transient and rechecked after replacement or reconstruction.
 
-The server menu fixture resolves a controller or linked port. It exercises
-the four process slots, power switch, retained payment and split-word
-status, tank and ring size data. It has no client opening payload or screen.
+The controller and linked port open the same fixture menu. Its separate
+test wire ID carries the controller position without changing the normal
+machine payload. The 24 split words include RC1's last FE payment, speed,
+fraction and ETA. The four process slots and power switch are functional.
+
+The default disposable runClientProbe continues after the title check in
+a fresh flat world. It opens the port, clicks the power switch, reads the
+running and paused PNGs, checks both glyphs and compares paused NBT with
+the client's work and energy before resuming. The launch log records the
+pixel checks. The existing artifact list retains only the title PNG from
+this profile. Other client probes do not register the accelerator.
+Only the hydrogen collision is staged for this UI check. Full idle recipe
+diagnostics and a matched live NeoForge comparison remain outstanding.
 The existing Handbook illustration stays available separately. Upgrades,
 track visuals, other multiblocks' port roles, strange-matter collectors
 and large-ring leakage remain outside this slice. No normal registration
