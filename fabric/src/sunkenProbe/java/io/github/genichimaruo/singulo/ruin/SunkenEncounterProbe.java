@@ -39,6 +39,7 @@ final class SunkenEncounterProbe {
     private Step step = Step.LOAD;
     private final ServerLevel level;
     private final StructureStart start;
+    private final PoolElementStructurePiece piece;
     private final BlockPos core, gate, vault, plain, drain, guard, pit, neighbor, outside, entry;
     private final List<BlockPos> seals;
     private final Direction forward;
@@ -55,6 +56,7 @@ final class SunkenEncounterProbe {
     SunkenEncounterProbe(ServerLevel level, StructureStart start, PoolElementStructurePiece piece, boolean checkAlarm) {
         this.level = level;
         this.start = start;
+        this.piece = piece;
         core = at(piece, new BlockPos(31, 8, 30));
         gate = at(piece, new BlockPos(31, 9, 53));
         vault = at(piece, new BlockPos(31, 10, 16));
@@ -69,7 +71,7 @@ final class SunkenEncounterProbe {
         entry = core.above().relative(forward, GuardianCoreBlockEntity.TRIGGER_RADIUS);
         alarm = checkAlarm ? new SunkenAlarmChecks(level, piece) : null;
         var server = level.getServer();
-        var profile = new GameProfile(UUID.randomUUID(), "sunken-probe");
+        var profile = new GameProfile(alarm == null ? UUID.randomUUID() : alarm.playerId(), "sunken-probe");
         var cookie = CommonListenerCookie.createInitial(profile, false);
         player = new ServerPlayer(server, level, profile, cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
@@ -95,8 +97,12 @@ final class SunkenEncounterProbe {
         }
         for (var cp : tickets) level.setChunkForced(cp.x, cp.z, true);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        player.setGameMode(GameType.SURVIVAL);
-        stand(neighbor);
+        if (SunkenWorldgenProbe.RESUME_ALARM) {
+            check(player.blockPosition().equals(gate), "Saved challenger was not restored in the doorway");
+        } else {
+            player.setGameMode(GameType.SURVIVAL);
+            stand(neighbor);
+        }
         ServerTickEvents.END_SERVER_TICK.register(ticking -> {
             if (ticking == server && !closed) tick();
         });
@@ -192,13 +198,21 @@ final class SunkenEncounterProbe {
                 && start.getBoundingBox().equals(RuinRelayBlockEntity.structureAt(level, core)), "Lost registered core");
         if (alarm != null && step != Step.ENTRY) alarm.noRoll(anchor(), cache());
         if (step != Step.ENTRY && step != Step.TRESPASS && step != Step.DOORWAY && step != Step.RETREAT
-                && step != Step.SOLVE && step != Step.DISMISS) unopened();
+                && step != Step.SOLVE && step != Step.DISMISS
+                && !(SunkenWorldgenProbe.RESUME_ALARM && step == Step.LOAD)) unopened();
         if (step == Step.NEIGHBOR || step == Step.OUTSIDE || step == Step.ENTRY) {
             check(level.getEntitiesOfClass(ServerPlayer.class, new AABB(player.blockPosition())).contains(player),
                     "Challenger not tracked at " + step);
         }
         switch (step) {
             case LOAD -> {
+                if (SunkenWorldgenProbe.RESUME_ALARM) {
+                    for (var cp : tickets) if (!level.areEntitiesLoaded(cp.toLong())) return;
+                    check(player.blockPosition().equals(gate), "Doorway lost during loading");
+                    alarm.resumed(anchor(), bosses());
+                    step = Step.DOORWAY;
+                    return;
+                }
                 progress(0);
                 if (alarm == null) {
                     beginRelays();
@@ -238,6 +252,12 @@ final class SunkenEncounterProbe {
                 check(player.blockPosition().equals(gate), "Challenger left doorway");
                 alarm.raised(anchor(), bosses());
                 if (++held < 40) return;
+                if (SunkenWorldgenProbe.SAVE_ALARM) {
+                    SunkenWorldgenProbe.panels(level, piece, true);
+                    alarm.checkpoint(anchor(), player.getUUID());
+                    stopAlarmProbe("SAVE");
+                    return;
+                }
                 held = 0;
                 step = Step.RETREAT;
                 stand(neighbor);
@@ -252,6 +272,16 @@ final class SunkenEncounterProbe {
                 boolean solved = step == Step.DISMISS;
                 alarm.cleared(anchor(), solved);
                 progress(solved ? 4 : 0);
+                if (SunkenWorldgenProbe.RESUME_ALARM) {
+                    check(!solved && player.blockPosition().equals(neighbor), "Wrong exit after restart");
+                    SunkenWorldgenProbe.panels(level, piece, false);
+                    var room = new AABB(core).inflate(ErgosphereLeviathan.ARENA);
+                    check(level.getEntitiesOfClass(ItemEntity.class, room).isEmpty()
+                            && level.getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, room).isEmpty(),
+                            "Unexpected item or XP on dismissal");
+                    stopAlarmProbe("RESEALED");
+                    return;
+                }
                 if (solved) step = Step.NEIGHBOR;
                 else beginRelays();
             }
@@ -300,6 +330,20 @@ final class SunkenEncounterProbe {
             }
             case ENTRY -> verifyBoss();
         }
+    }
+
+    private void stopAlarmProbe(String phase) {
+        alarm.noRoll(anchor(), cache());
+        for (var pos : seals) {
+            var seal = (SealedContainerBlockEntity) level.getBlockEntity(pos);
+            check(seal.phase() == SealedContainerBlockEntity.Phase.SEALED && seal.isEmpty()
+                    && seal.saveWithoutMetadata(level.registryAccess()).getBoolean("Loot"), "Spent seal " + pos);
+        }
+        close();
+        check(level.getForcedChunks().isEmpty(), "Leaked alarm tickets");
+        System.out.println("SINGULO_SUNKEN_ALARM_" + phase + "_OK start=" + start.getChunkPos()
+                + " tick=" + level.getGameTime() + " tickets=0 pending=2 filled=false vault=sealed");
+        level.getServer().halt(false);
     }
 
     private void beginRelays() {

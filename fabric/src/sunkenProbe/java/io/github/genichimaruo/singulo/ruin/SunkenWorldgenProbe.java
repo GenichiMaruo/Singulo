@@ -45,13 +45,16 @@ import net.minecraft.world.level.storage.LevelResource;
 /** Verify a vanilla-generated start before any optional interactions on a disposable copy. */
 public final class SunkenWorldgenProbe implements ModInitializer {
     private static final String PHASE = System.getProperty("singulo.fabric.sunkenProbePhase", "");
+    static final boolean SAVE_ALARM = PHASE.equals("alarm-save");
+    static final boolean RESUME_ALARM = PHASE.equals("alarm-resume");
     private static final ResourceLocation ID = SinguloFabric.id("sunken_reactor");
     private static final String TEMPLATE = "ruins/sunken_reactor_antechamber";
     private static final int RINGS = 2;
 
     @Override
     public void onInitialize() {
-        check(List.of("seed", "reopen", "encounter", "alarm").contains(PHASE) && System.getProperty("fabric-api.gametest") == null
+        check((SAVE_ALARM || RESUME_ALARM || List.of("seed", "reopen", "encounter", "alarm").contains(PHASE))
+                && System.getProperty("fabric-api.gametest") == null
                 && Boolean.getBoolean("singulo.fabric.sunkenAntechamber")
                 && Boolean.getBoolean("singulo.fabric.tierFourLoot"), "Dedicated Sunken probe required");
         GuardianCoreBlockEntity.alarmFactory = SunkenIntrusionAlarm::new;
@@ -124,11 +127,13 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         String evidence = coordinates + "\n" + piece.getPosition().toShortString() + " " + piece.getRotation() + "\n";
         if (reopen) check(evidence.equals(Files.readString(marker)), "Different Sunken start after restart");
         else Files.writeString(marker, evidence, StandardOpenOption.CREATE_NEW);
-        System.out.println("SINGULO_SUNKEN_WORLDGEN_OK " + PHASE + " " + cp + " BE=34 relays=0/4 closed=true pending=2 vault=sealed");
-        if (PHASE.equals("encounter") || PHASE.equals("alarm")) {
-            check(root.toAbsolutePath().getParent().getFileName().toString().equals("run-sunken-registered-" + PHASE),
+        System.out.println("SINGULO_SUNKEN_WORLDGEN_OK " + PHASE + " " + cp + " BE=34 relays=0/4 closed=" + !RESUME_ALARM + " pending=2 vault=sealed");
+        boolean alarm = SAVE_ALARM || RESUME_ALARM || PHASE.equals("alarm");
+        if (PHASE.equals("encounter") || alarm) {
+            String profile = RESUME_ALARM ? "alarm-save" : PHASE;
+            check(root.toAbsolutePath().getParent().getFileName().toString().equals("run-sunken-registered-" + profile),
                     "Run the encounter on a separate copy only");
-            new SunkenEncounterProbe(level, start, piece, PHASE.equals("alarm"));
+            new SunkenEncounterProbe(level, start, piece, alarm);
         } else {
             server.halt(false);
         }
@@ -194,13 +199,23 @@ public final class SunkenWorldgenProbe implements ModInitializer {
         check(level.getBlockEntity(core) instanceof GuardianCoreBlockEntity
                 && start.getBoundingBox().equals(RuinRelayBlockEntity.structureAt(level, core))
                 && gate.equals(PressureRoomSeal.gate(level, core, PressureRoomSeal.Room.SPHERE))
-                && PressureRoomSeal.wiredRoute(level, core) == PressureRoomSeal.Route.CLOSED, "Wrong core or gate " + gate);
+                && PressureRoomSeal.wiredRoute(level, core) == (RESUME_ALARM
+                        ? PressureRoomSeal.Route.OPEN : PressureRoomSeal.Route.CLOSED), "Wrong core or gate " + gate);
+        panels(level, piece, RESUME_ALARM);
+        verifyUnsolved(level, relays, gate, pending, vault);
+    }
+
+    static void panels(ServerLevel level, PoolElementStructurePiece piece, boolean open) {
         for (var panel : BlockPos.betweenClosed(30, 9, 53, 32, 12, 53)) {
             var pos = at(piece, panel);
             var state = level.getBlockState(pos);
             check(state.is(RuinRelayBlockEntity.BULKHEAD) && state.getValue(BulkheadBlock.WIRED)
-                    && !state.getValue(BulkheadBlock.OPEN), "Incomplete bulkhead at " + pos);
+                    && state.getValue(BulkheadBlock.OPEN) == open, "Incomplete bulkhead at " + pos);
         }
+    }
+
+    private static void verifyUnsolved(ServerLevel level, Map<BlockPos, String> relays, BlockPos gate,
+                                       Set<BlockPos> pending, BlockPos vault) {
         for (var entry : relays.entrySet()) {
             var pos = entry.getKey();
             check(level.getBlockEntity(pos) instanceof RuinRelayBlockEntity relay && !relay.active()

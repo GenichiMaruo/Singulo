@@ -4,6 +4,11 @@ import static io.github.genichimaruo.singulo.ruin.SunkenWorldgenProbe.at;
 import static io.github.genichimaruo.singulo.ruin.SunkenWorldgenProbe.check;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -14,12 +19,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.storage.LevelResource;
 
 /** Assertions on the live registered start, never a second copy of its progression logic. */
 final class SunkenAlarmChecks {
     private final ServerLevel level;
     private final BlockPos core, gate, lamp, hull, glass;
     private final BlockState shellState, glassState;
+    private final Path receipt;
+    private UUID challenger;
+    private int remaining;
     private UUID guard, previous;
     private long started;
 
@@ -30,10 +39,73 @@ final class SunkenAlarmChecks {
         hull = at(piece, new BlockPos(9, 17, 29));
         glass = at(piece, new BlockPos(9, 9, 24));
         lamp = at(piece, new BlockPos(11, 18, 25));
-        shellState = level.getBlockState(hull);
-        glassState = level.getBlockState(glass);
-        check(shellState.is(PressurePalette.HULL) && glassState.is(PressurePalette.GLASS)
-                && light("ruin_lamp"), "Missing authored shell or room lamp");
+        receipt = level.getServer().getWorldPath(LevelResource.ROOT).resolve("sunken-alarm.txt");
+        if (SunkenWorldgenProbe.RESUME_ALARM) {
+            // Test expectations only. Neither the core nor the actor is restored from this receipt.
+            List<String> lines;
+            try {
+                lines = Files.readAllLines(receipt);
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+            check(lines.size() == 9 && Long.parseLong(lines.get(8)) < jvmStarted(), "Expected a complete checkpoint from a previous JVM");
+            challenger = UUID.fromString(lines.get(0));
+            guard = UUID.fromString(lines.get(1));
+            started = Long.parseLong(lines.get(2));
+            remaining = Integer.parseInt(lines.get(3));
+            shellState = original(PressurePalette.HULL, lines.get(4));
+            glassState = original(PressurePalette.GLASS, lines.get(5));
+            var data = level.getBlockEntity(core).saveWithoutMetadata(level.registryAccess());
+            check(lines.get(6).equals(data.getUUID("fabric_core_identity").toString())
+                    && Long.parseLong(lines.get(7)) == level.getGameTime()
+                    && data.getBoolean("intrusion_alarm") && started == data.getLong("intrusion_started")
+                    && guard.equals(data.getUUID("boss")) && light("ruin_lamp_crimson")
+                    && !level.getBlockState(hull).is(PressurePalette.HULL)
+                    && !level.getBlockState(glass).is(PressurePalette.GLASS), "Lost saved alarm before first tick");
+            System.out.println("SINGULO_SUNKEN_ALARM_RESTORED jvm=" + jvmStarted() + " " + lines);
+        } else {
+            shellState = level.getBlockState(hull);
+            glassState = level.getBlockState(glass);
+            check(shellState.is(PressurePalette.HULL) && glassState.is(PressurePalette.GLASS)
+                    && light("ruin_lamp"), "Missing authored shell or room lamp");
+        }
+    }
+
+    private static long jvmStarted() {
+        return java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
+    }
+
+    private static BlockState original(Block block, String expected) {
+        return block.getStateDefinition().getPossibleStates().stream()
+                .filter(state -> state.toString().equals(expected)).findFirst().orElseThrow();
+    }
+
+    UUID playerId() {
+        return challenger == null ? UUID.randomUUID() : challenger;
+    }
+
+    void checkpoint(GuardianCoreBlockEntity host, UUID player) {
+        var data = host.saveWithoutMetadata(level.registryAccess());
+        int ticks = host.activeLeviathan(level).emergeTicks();
+        check(ticks > 0 && ticks < ErgosphereLeviathan.EMERGE_TICKS && started < level.getGameTime(),
+                "Expected a running alarm and emerging guardian");
+        var lines = List.of(player.toString(), guard.toString(), Long.toString(started), Integer.toString(ticks),
+                shellState.toString(), glassState.toString(), data.getUUID("fabric_core_identity").toString(),
+                Long.toString(level.getGameTime()), Long.toString(jvmStarted()));
+        try {
+            Files.write(receipt, lines, StandardOpenOption.CREATE_NEW);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+        System.out.println("SINGULO_SUNKEN_ALARM_CHECKPOINT " + lines);
+    }
+
+    void resumed(GuardianCoreBlockEntity host, List<ErgosphereLeviathan> actors) {
+        raised(host, actors);
+        int left = host.activeLeviathan(level).emergeTicks();
+        check(left > 0 && left <= remaining, "Lost guardian emergence on restart");
+        System.out.println("SINGULO_SUNKEN_ALARM_LIVE guard=" + guard + " started=" + started
+                + " savedEmerge=" + remaining + " liveEmerge=" + left);
     }
 
     private boolean light(String id) {

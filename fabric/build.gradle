@@ -164,12 +164,13 @@ def gameTestReport = layout.buildDirectory.file(
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 // A separate, opt-in dedicated server. Its resources never enter GameTest or main.
 def sunkenProbePhase = providers.gradleProperty('sunkenProbePhase').getOrNull()
-def registeredEncounter = sunkenProbePhase in ['encounter', 'alarm']
-def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-' + sunkenProbePhase : 'run-sunken-probe'
+def alarmResume = sunkenProbePhase == 'alarm-resume'
+def registeredEncounter = sunkenProbePhase in ['encounter', 'alarm', 'alarm-save', 'alarm-resume']
+def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-' + (alarmResume ? 'alarm-save' : sunkenProbePhase) : 'run-sunken-probe'
 if (sunkenProbePhase != null) {
-    if (!(sunkenProbePhase in ['seed', 'reopen', 'encounter', 'alarm']) || !sunkenAntechamber || !tierFourLoot ||
+    if ((!registeredEncounter && !(sunkenProbePhase in ['seed', 'reopen'])) || !sunkenAntechamber || !tierFourLoot ||
             persistencePhase != 'standard' || sunkenEncounter) {
-        throw new GradleException('Use -PsunkenProbePhase=seed, reopen, encounter or alarm with -PsunkenAntechamber=true -PtierFourLoot=true')
+        throw new GradleException('Use -PsunkenProbePhase=seed, reopen, encounter, alarm, alarm-save or alarm-resume with -PsunkenAntechamber=true -PtierFourLoot=true')
     }
     sourceSets {
         sunkenProbe {
@@ -292,7 +293,11 @@ if (sunkenProbePhase != null) {
             }
             def world = profile.dir('sunken-probe').asFile
             if (world.canonicalFile != world.absoluteFile) throw new GradleException('Unexpected Sunken path')
-            if (registeredEncounter) {
+            if (alarmResume) {
+                if (!new File(world, 'sunken-alarm.txt').isFile()) {
+                    throw new GradleException('Resume only the stopped alarm-save world')
+                }
+            } else if (registeredEncounter) {
                 // Only mutate a fresh copy of a proven, stopped probe world. Never overwrite or reseed it.
                 def saved = layout.projectDirectory.dir('run-sunken-probe/sunken-probe').asFile
                 if (world.exists() || saved.canonicalFile != saved.absoluteFile ||
