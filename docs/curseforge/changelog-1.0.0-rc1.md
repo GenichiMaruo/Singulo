@@ -44,6 +44,7 @@ This is a release candidate for 1.0.0, for Minecraft 26.1.2 (NeoForge). **Back u
 - Panoramic feeds at high quality are much lighter with shader packs, and large walls of artificial sky and Rayleigh panels take less time to draw.
 - Flying androids no longer get stuck at a corner and skip blocks while mining an open pit.
 - Camera monitors and dome cameras now show their picture on Minecraft 26.1.2. Before, the screens stayed black or the game closed.
+- Some spawn eggs, such as the Medic Android's, no longer appear as a missing model on Minecraft 26.1.2.
 
 ### For modpack makers
 - The recipes that moved to the Precision Assembler have new IDs (`precision_assembler/...` instead of `crafting/...`). Update any data pack or script that refers to the old ones.
