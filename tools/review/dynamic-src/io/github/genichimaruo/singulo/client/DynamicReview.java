@@ -553,6 +553,8 @@ public final class DynamicReview {
             Singulo.LOGGER.info("SINGULO_DYNAMIC edge {} body={} raised={} visible={}", name, body, above, visible);
             if (body || !above || !visible) failed.add(name+":edge-"+angle);
         }
+        if (angle == 0 && label.equals("active") && subject instanceof CosmicChamberBlockEntity chamber
+                && !ChargeMotion.checkChamberLight(chamber)) failed.add(name + ":light");
         var path = OUTPUT.resolve(name.toLowerCase(java.util.Locale.ROOT)+"-"+label+"-"+angle+".png");
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             if (forge) {

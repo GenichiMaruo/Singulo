@@ -24,6 +24,8 @@ bash ./gradlew -I tools/review/dynamic.gradle runClient --no-configuration-cache
     '-PdynamicFilter=(KERAUNOS_TOWER|SHIELD_TOWER):.*'
 bash ./gradlew -I tools/review/dynamic.gradle runClient --no-configuration-cache \
     -PdynamicTime=24000000 '-PdynamicFilter=(GRAVITY_LIFT|STANDBY_DOCK|HOLO_SIGN):active'
+bash ./gradlew -I tools/review/dynamic.gradle runClient --no-configuration-cache \
+    '-PdynamicFilter=(SUSPENSION_RESERVOIR|PASTA_ACCUMULATOR|TIDAL_SPINDLE):.*'
 ```
 
 正の整数を `-PdynamicTime` に指定すると、撮影前に専用ワールドの経過時間をその tick に変更する。
@@ -43,3 +45,6 @@ bash ./gradlew -I tools/review/dynamic.gradle runClient --no-configuration-cache
 - 砲台・ジャマー・重力井戸・ブラックホール爆弾は、描画時刻が1/8 tick 間隔を保てるか検査する。爆弾では二重の輪の4軸が回転の折り返しで跳ばないことも確認する。
 - 撮影開始時に `AnimationTimeCheck` で 24,000、1,850,000、24,000,000、1,000,000,000 tick の時計を検査する。
   Pリアクターの点火・加速・炉心形成について、同じ時間差で速度の変化が同じ角度に反映されることと、形成時の演出が重複しないことを確かめる。
+- 重力懸垂タンク、核パスタ積層蓄電庫、潮汐紡糸機の `active` では、液体・押し板・スプールの描画頂点から天空光を読み取る。
+  晴天の屋外で、槽内またはスプールの中心に届く天空光と頂点の最小値が一致することを確認する。
+  ログの `SINGULO_DYNAMIC light` に制御卓・中心・頂点の順で明るさが出る。

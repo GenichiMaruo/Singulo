@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.reactor.BlackHoleChargeBlockEntity;
 import java.util.ArrayList;
@@ -10,8 +11,10 @@ import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +25,26 @@ final class ChargeMotion implements VertexConsumer {
 
     private boolean checkNormals;
     private int outward;
+    private int minSky = Integer.MAX_VALUE;
+
+    /** 晴天の屋外でスプール・押し板・液体が制御卓内の暗さを引き継いでいないことを頂点から確かめる。 */
+    static boolean checkChamberLight(CosmicChamberBlockEntity be) {
+        var level = be.getLevel();
+        var pos = be.getBlockPos();
+        var center = be.kind() == CosmicChamberBlockEntity.SPINDLE
+                ? pos.relative(be.back(), 12).above(3) : pos.relative(be.back(), 3).above(4);
+        int controller = LevelRenderer.getLightColor(level, pos);
+        int expected = LightTexture.sky(LevelRenderer.getLightColor(level, center));
+        var body = new ChargeMotion();
+        var effects = new ChargeMotion();
+        var material = be.kind() == CosmicChamberBlockEntity.RESERVOIR
+                ? RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS) : RenderType.entitySolid(FxDraw.WHITE);
+        var renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(be);
+        renderer.render(be, 0.375F, new PoseStack(), type -> type == material ? body : effects, controller, 0);
+        Singulo.LOGGER.info("SINGULO_DYNAMIC light {} controller={} center={} minSky={}",
+                DynamicReview.name, LightTexture.sky(controller), expected, body.minSky);
+        return expected > 0 && body.minSky == expected;
+    }
 
     /** 側面16枚と上下の扇形32枚。頂点の順序から求めた向きと指定法線を実描画の座標で比較する。 */
     static boolean checkCylinder(BlockEntity be) {
@@ -126,7 +149,7 @@ final class ChargeMotion implements VertexConsumer {
     @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
     @Override public VertexConsumer setUv(float u, float v) { return this; }
     @Override public VertexConsumer setUv1(int u, int v) { return this; }
-    @Override public VertexConsumer setUv2(int u, int v) { return this; }
+    @Override public VertexConsumer setUv2(int u, int v) { minSky = Math.min(minSky, v >> 4); return this; }
     @Override public VertexConsumer setNormal(float x, float y, float z) {
         int n = points.size();
         if (checkNormals && n % 4 == 3) {
