@@ -6,15 +6,22 @@ import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
 import io.github.genichimaruo.singulo.reactor.ChargeBlackHole;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.entity.EntityInLevelCallback;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -24,6 +31,65 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class BombCompatGameTests {
     private BombCompatGameTests() {}
+
+    private static ServerPlayer thrower(GameTestHelper h, GameType gameType) {
+        var player = TestScope.player(h);
+        var pos = h.absolutePos(new BlockPos(3, 1, 3));
+        player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.setGameMode(gameType);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SinguloItems.BLACK_HOLE_BOMB.get(), 2));
+        TestScope.of(h).defer(() -> h.getLevel().getEntitiesOfClass(BlackHoleBomb.class, h.getBounds())
+                .forEach(b -> b.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK)));
+        return player;
+    }
+
+    @GameTest(template = "empty")
+    public static void refusedBombThrowKeepsItemAndCooldown(GameTestHelper h) {
+        var player = thrower(h, GameType.SURVIVAL);
+        var item = SinguloItems.BLACK_HOLE_BOMB.get();
+        TestScope.cancelSpawn(h, BlackHoleBomb.class, () -> {
+            var result = item.use(h.getLevel(), player, InteractionHand.OFF_HAND);
+            h.assertTrue(result.getResult() == InteractionResult.FAIL && player.getOffhandItem().getCount() == 2
+                    && !player.getCooldowns().isOnCooldown(item), "出現を拒否された爆弾を消費したか待ち時間が残った");
+        });
+        item.use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(player.getOffhandItem().getCount() == 1 && player.getCooldowns().isOnCooldown(item)
+                && h.getLevel().getEntitiesOfClass(BlackHoleBomb.class, h.getBounds()).size() == 1, "拒否解除後の投擲が1回にならない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bombJoinCannotThrowAgainDuringCooldown(GameTestHelper h) {
+        var player = thrower(h, GameType.SURVIVAL);
+        Runnable launch = () -> SinguloItems.BLACK_HOLE_BOMB.get().use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        TestScope.onFirstSpawn(h, BlackHoleBomb.class, event -> launch.run(), launch);
+        h.assertTrue(player.getOffhandItem().getCount() == 1 && h.getLevel().getEntitiesOfClass(BlackHoleBomb.class, h.getBounds()).size() == 1,
+                "出現中に同じ手から爆弾をもう一度投げた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bombThrowAbortsIfStackIsMoved(GameTestHelper h) {
+        var player = thrower(h, GameType.SURVIVAL);
+        var bombs = player.getOffhandItem();
+        var item = SinguloItems.BLACK_HOLE_BOMB.get();
+        TestScope.onFirstSpawn(h, BlackHoleBomb.class, event -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.STICK)),
+                () -> item.use(h.getLevel(), player, InteractionHand.OFF_HAND));
+        h.assertTrue(player.getOffhandItem().is(Items.STICK) && bombs.getCount() == 2 && !player.getCooldowns().isOnCooldown(item)
+                && h.getLevel().getEntitiesOfClass(BlackHoleBomb.class, h.getBounds()).isEmpty(), "持ち替えた爆弾を投げた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void creativeBombThrowStillHasCooldownOnly(GameTestHelper h) {
+        var player = thrower(h, GameType.CREATIVE);
+        var item = SinguloItems.BLACK_HOLE_BOMB.get();
+        item.use(h.getLevel(), player, InteractionHand.OFF_HAND);
+        h.assertTrue(player.getOffhandItem().getCount() == 2 && player.getCooldowns().isOnCooldown(item)
+                && h.getLevel().getEntitiesOfClass(BlackHoleBomb.class, h.getBounds()).size() == 1,
+                "クリエイティブでの投擲結果が変わった");
+        h.succeed();
+    }
 
     /** 位置を固定し、ダメージ・死亡・通常の削除を受け付けない敵。 */
     private static final class FixedMob extends Zombie {
