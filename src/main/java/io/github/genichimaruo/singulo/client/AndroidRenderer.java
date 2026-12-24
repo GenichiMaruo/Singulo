@@ -78,19 +78,19 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
     }
 
     private final Variant variant;
-    /** 今描いている個体の、体の原点の変形（銃口の位置を、体の原点からの位置に直すため）。 */
+    /** 今描いている個体の、体の原点の変形（光の発射点を、体の原点からの位置に直すため）。 */
     private final org.joml.Matrix4f base = new org.joml.Matrix4f();
-    /** 銃を描いたときの、銃口の位置（体の原点から。光弾・光線をここから出す）と、それを描いた個体の番号。 */
+    /** 銃口や癒しの立方体を描いたときの発射点と、それを描いた個体の番号。 */
     private Vec3 muzzle = Vec3.ZERO;
     private int muzzleOf = -1;
     private SparkGear.Anchors sparkAnchors;
 
-    /** 描いた銃の銃口の位置（体の原点から）。まだ描いていなければ fallback。 */
-    private Vec3 muzzle(RuinAndroid android, Vec3 fallback) {
+    /** 描いた装備の発射点（体の原点から）。まだ描いていなければ fallback。 */
+    Vec3 muzzle(RuinAndroid android, Vec3 fallback) {
         return muzzleOf == android.getId() ? muzzle : fallback;
     }
 
-    /** Store the visible muzzle in entity-relative coordinates for the light and tracer. */
+    /** 装備から光を出すため、発射点を個体からの相対位置で記録する。 */
     void rememberMuzzle(PoseStack pose, RuinAndroid android, float x, float y, float z) {
         org.joml.Matrix4f toBody = new org.joml.Matrix4f(base).invert().mul(pose.last().pose());
         org.joml.Vector3f v = toBody.transformPosition(new org.joml.Vector3f(x, y, z));
@@ -213,7 +213,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             renderBits(bit, partialTick, pose, buffers, light);
         }
         if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic) {
-            MedicGear.renderFx(medic, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), light);
+            MedicGear.renderFx(this, medic, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), light);
         }
         if (android instanceof GunnerAndroid gun && gun.shotFlash() > 0) {
             // 小型銃の光弾の跡（撃った直後だけ、だんだん細く薄く）と、銃口の光
@@ -3681,7 +3681,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
                            float partialTick, float age, float netHeadYaw, float headPitch) {
             if (android instanceof io.github.genichimaruo.singulo.android.MedicAndroid medic && android.printed()) {
-                MedicGear.renderGear(getParentModel(), pose, buffers, light, medic, partialTick, age);
+                MedicGear.renderGear(AndroidRenderer.this, getParentModel(), pose, buffers, light, medic, partialTick, age);
             }
         }
     }

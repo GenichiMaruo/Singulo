@@ -242,7 +242,7 @@ public class MedicAndroid extends RuinAndroid {
         entityData.set(BEAM_FLASH, FLASH);
     }
 
-    /** 右手の癒しの立方体のおおよその位置（障壁の光の筋はここから出る）。 */
+    /** 右手の癒しの立方体のおおよその位置。装備の描画位置を取得できないときだけ使う。 */
     public Vec3 emitter() {
         Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot);
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);

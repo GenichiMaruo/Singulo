@@ -37,7 +37,7 @@ final class MedicGear {
 
     private MedicGear() {}
 
-    static void renderGear(AndroidModel m, PoseStack pose, MultiBufferSource buffers, int light, MedicAndroid medic, float partialTick, float age) {
+    static void renderGear(AndroidRenderer renderer, AndroidModel m, PoseStack pose, MultiBufferSource buffers, int light, MedicAndroid medic, float partialTick, float age) {
         int s = medic.state();
         boolean busy = medic.beamFlash() > 0 || s == MedicAndroid.STATE_REPAIR || s == MedicAndroid.STATE_BARRIER || s == MedicAndroid.STATE_RALLY;
         float pulse = 0.7F + 0.3F * Mth.sin(age * (busy ? 0.6F : 0.15F));
@@ -72,6 +72,8 @@ final class MedicGear {
         FxDraw.box(pose, body, -1.85F, 2.4F, -1.85F, 1.85F, 4.3F, 1.85F, light, WHITE);               // 腕輪
         FxDraw.box(pose, body, -1.95F, 3.1F, -1.95F, 1.95F, 3.6F, 1.95F, light, DARK);                // 継ぎ目の帯
         FxDraw.box(pose, body, -0.6F, 2.9F, -2.3F, 0.6F, 3.9F, -1.8F, light, LIGHT);                  // 留め具（腕輪の中から）
+        // 障壁の光は、掲げた前腕と同じ変換を使って立方体の中心から照射する。
+        if (medic.beamFlash() > 0) renderer.rememberMuzzle(pose, medic, CX, CY, CZ);
         cube(pose, buffers, age, busy, pulse);
         pose.popPose();
     }
@@ -154,7 +156,7 @@ final class MedicGear {
     }
 
     /** 障壁の光の筋と光の殻、修理ドローン、鼓舞の輪（pose は描いている個体の位置が原点）。 */
-    static void renderFx(MedicAndroid medic, float partialTick, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, int light) {
+    static void renderFx(AndroidRenderer renderer, MedicAndroid medic, float partialTick, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, int light) {
         Vec3 origin = medic.getPosition(partialTick);
         long now = medic.level().getGameTime();
         double time = now + (double) partialTick;
@@ -162,7 +164,7 @@ final class MedicGear {
         int flash = medic.beamFlash();
         if (target != null && flash > 0 && medic.beamKind() == MedicAndroid.BEAM_BARRIER) {
             float k = Mth.clamp((flash - partialTick) / MedicAndroid.FLASH, 0, 1);
-            Vec3 from = medic.emitter().subtract(medic.position());
+            Vec3 from = renderer.muzzle(medic, medic.emitter().subtract(medic.position()));
             Vec3 to = target.getPosition(partialTick).add(0, target.getBbHeight() * 0.55, 0).subtract(origin);
             FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.CORE), from, to, 0.02F + 0.02F * k, 0xFFFFFF, (int) (200 * k));
             FxDraw.beam(pose.last(), AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW), from, to, 0.05F + 0.07F * k, SHIELD, (int) (160 * k));
