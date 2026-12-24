@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
@@ -31,6 +32,44 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class DronePathGameTests {
+    @GameTest(template = "forge")
+    public static void droneFlightKeepsGroundAndLeafClearance(GameTestHelper h) {
+        var level = h.getLevel();
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int x = 1; x <= 25; x++) {
+            h.setBlock(new BlockPos(x, 1 + x % 3, 3), Blocks.STONE);
+            if (x % 9 == 4) h.setBlock(new BlockPos(x, 7, 3), leaves);
+        }
+        var first = h.absolutePos(new BlockPos(1, 1, 3));
+        var from = Vec3.atBottomCenterOf(first);
+        var path = DroneRoute.terrain(level, from, from.add(24, 0, 0));
+        h.assertTrue(path.size() == 7, "巡航点の数が違う");
+        for (int i = 0; i < path.size(); i++) {
+            int y = level.getMinBuildHeight();
+            for (int k = Math.max(0, i * 4 - DroneRoute.RISE_AHEAD); k <= Math.min(24, i * 4 + DroneRoute.RISE_AHEAD); k++) {
+                int x = first.getX() + k, z = first.getZ();
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                y = Math.max(y, Math.max(top + DroneRoute.LEAF_GAP, ground + DroneRoute.CLEARANCE));
+                h.assertTrue(DroneRoute.sky(level, new BlockPos(x, top, z))
+                        && !DroneRoute.sky(level, new BlockPos(x, top - 1, z)), "空と地表の境界がずれた");
+            }
+            h.assertTrue(path.get(i).y == y, "巡航高度がずれた " + i);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void droneSkipsPendingHeightmaps(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 80_000, p -> {
+            boolean sky = DroneRoute.sky(level, p.atY(level.getMaxBuildHeight() - 1));
+            h.assertTrue(!sky && level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null,
+                    "ドローンが準備中の地形の生成を待った");
+        });
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void distantCruiseWaypointContinuesTheFlight(GameTestHelper h) throws ReflectiveOperationException {
         var level = h.getLevel();
