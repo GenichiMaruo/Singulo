@@ -113,6 +113,8 @@ public class ScytheAndroid extends RuinAndroid {
             SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.INT),
             SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.INT),
             SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.INT));
+    /** 月輪を投げた所（壁際で手を引いた分も含む、折り返し点と同じ基準点からの差）。 */
+    private static final EntityDataAccessor<Vector3f> RINGS_START = SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.VECTOR3);
     /** サーバーだけ: 合技に呼んだ仲間。 */
     private List<RuinAndroid> partners = List.of();
     /** サーバーだけ: 今の月輪で、行きと帰りにもう当てた相手。 */
@@ -140,6 +142,7 @@ public class ScytheAndroid extends RuinAndroid {
         builder.define(CORE_AT, new Vector3f());
         builder.define(RINGS_OPEN, 1F);
         for (var id : PARTNER_IDS) builder.define(id, -1);
+        builder.define(RINGS_START, new Vector3f());
     }
 
     @Override
@@ -209,7 +212,7 @@ public class ScytheAndroid extends RuinAndroid {
     @Override
     public AABB getBoundingBoxForCulling() {
         int s = state();
-        return s == STATE_RINGS || s >= STATE_GRAND_CALL && s <= STATE_GRAND_CUT ? super.getBoundingBoxForCulling().inflate(0, 10, 0)
+        return s == STATE_RINGS || leadingGrand(s) ? super.getBoundingBoxForCulling().inflate(0, 10, 0)
                 : super.getBoundingBoxForCulling();
     }
 
@@ -388,9 +391,13 @@ public class ScytheAndroid extends RuinAndroid {
         return feet.add(f.x * 0.5 + f.z * 0.15, 1.15, f.z * 0.5 - f.x * 0.15);
     }
 
-    /** 飛んでいる円刃の位置（t は技の時刻、side は -1 と 1）。サーバーの当たりと、手元の絵で同じ道を通る。 */
-    public Vec3 ringAt(Vec3 feet, float yaw, int side, float t) {
-        return ringAt(ringHand(feet, yaw), core(), side, t, entityData.get(RINGS_OPEN));
+    private Vec3 ringStart() {
+        return Vec3.atLowerCornerOf(entityData.get(FX_ORIGIN)).add(new Vec3(entityData.get(RINGS_START)));
+    }
+
+    /** 飛んでいる円刃の位置。投げたあとに体が動いても、当たり判定と描画は壁を調べたときと同じ軌道を使う。 */
+    public Vec3 ringAt(int side, float t) {
+        return ringAt(ringStart(), core(), side, t, entityData.get(RINGS_OPEN));
     }
 
     private static Vec3 ringAt(Vec3 hand, Vec3 turn, int side, float t, float open) {
@@ -417,9 +424,13 @@ public class ScytheAndroid extends RuinAndroid {
             double d = clip.getLocation().distanceTo(hand);
             at = d < 1e-3 ? hand : hand.add(at.subtract(hand).scale(Math.max(0, d - 0.4) / at.distanceTo(hand)));
         }
+        placeFx(at);
+        entityData.set(RINGS_START, hand.subtract(Vec3.atLowerCornerOf(entityData.get(FX_ORIGIN))).toVector3f());
+        // 同期時の丸めを含め、実際に通る座標で調べる。
+        hand = ringStart();
+        at = core();
         float open = 1;
         while (open > 0.1F && !ringsClear(hand, at, open)) open -= 0.25F;
-        placeFx(at);
         entityData.set(RINGS_OPEN, Math.max(0, open));
         cutOut.clear();
         cutBack.clear();
@@ -446,7 +457,7 @@ public class ScytheAndroid extends RuinAndroid {
         Vec3 front = position().add(forward().scale(GATHER_FRONT));
         int hits = 0;
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 a = ringAt(position(), yBodyRot, side, t - 1), b = ringAt(position(), yBodyRot, side, t);
+            Vec3 a = ringAt(side, t - 1), b = ringAt(side, t);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(RINGS_GRAZE), this::canHit)) {
                 AABB box = e.getBoundingBox().inflate(RINGS_GRAZE);
                 if (done.contains(e.getId()) || !box.contains(a) && box.clip(a, b).isEmpty() || blocked(b, e.getBoundingBox().getCenter())) continue;
@@ -513,6 +524,16 @@ public class ScytheAndroid extends RuinAndroid {
 
     // ---------- 合技「四重皆既」
 
+    private static boolean leadingGrand(int state) {
+        return state >= STATE_GRAND_CALL && state <= STATE_GRAND_CUT;
+    }
+
+    /** 最初に狙った相手が倒れても、合技を終えるまでは充電や修理に戻らない。 */
+    @Override
+    boolean busy() {
+        return leadingGrand(state()) || super.busy();
+    }
+
     /** 力を貸せる仲間: 同じ持ち主で、互いに型の違う護衛を、近い順に PARTNERS 体（足りなければ空）。大鎌型どうしは数えない。 */
     public List<RuinAndroid> findPartners(ServerLevel level) {
         if (!isGuard() || owner() == null) return List.of();
@@ -526,8 +547,7 @@ public class ScytheAndroid extends RuinAndroid {
 
     /** a の力を今も借りているか（仲間の側が、構えを続けるかを決めるのに聞く）。 */
     boolean gathersAssist(RuinAndroid a) {
-        int s = state();
-        return isAlive() && !isRemoved() && s >= STATE_GRAND_CALL && s <= STATE_GRAND_CUT && partners.contains(a) && distanceToSqr(a) < 28 * 28;
+        return isAlive() && !isRemoved() && leadingGrand(state()) && partners.contains(a) && distanceToSqr(a) < 28 * 28;
     }
 
     /** 仲間が手をかざす先（呼びかけの間は自分の頭上、開いたら黒い太陽）。 */

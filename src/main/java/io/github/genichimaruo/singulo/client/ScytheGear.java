@@ -149,15 +149,14 @@ final class ScytheGear {
         if (t < ScytheAndroid.RINGS_THROW || t > ScytheAndroid.RINGS_CATCH) return;
         Vec3 feet = a.getPosition(pt);
         if (a.core().distanceToSqr(feet) > 400) return;                 // 位置がまだ届いていない
-        float yaw = Mth.rotLerp(pt, a.yBodyRotO, a.yBodyRot);
         for (int side = -1; side <= 1; side += 2) {
             VertexConsumer vc = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
-            Vec3 at = a.ringAt(feet, yaw, side, t).subtract(feet), next = at;
+            Vec3 at = a.ringAt(side, t).subtract(feet), next = at;
             int n = 9;
             for (int i = 1; i <= n; i++) {
                 float past = t - i * 0.5F;
                 if (past < ScytheAndroid.RINGS_THROW) break;
-                Vec3 was = a.ringAt(feet, yaw, side, past).subtract(feet);
+                Vec3 was = a.ringAt(side, past).subtract(feet);
                 ribbon(pose.last(), vc, next, was, 0.1F * (1 - (i - 1F) / n), 0.1F * (1 - i / (float) n), RIM, (int) (120 * (1 - (i - 1F) / n)), (int) (120 * (1 - i / (float) n)));
                 next = was;
             }
