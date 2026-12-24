@@ -33,10 +33,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
-/** v0.30.1 server-side first seed and unshielded stabilization. Only the GameTest initializer registers these IDs. */
+/** v0.30.1 server-side first seed, unshielded stabilization and birth. Only the GameTest initializer registers these IDs. */
 public final class GenesisCoreBlockEntity extends BlockEntity {
     static final int UNFORMED = 0, CRADLE = 1, KINDLING = 2, STABILIZING = 3, BIRTH = 4, COMPLETE = 5;
     private static final int STABILIZE_TICKS = 4800, SURGE_WARN = 80, SURGE_ACTIVE = 200;
+    private static final int BIRTH_SKY = 420, BIRTH_TICKS = 600;
     private static final long UPKEEP = 100_000_000L;
     static final long SEED_ENERGY = 1_500_000_000_000L, MAX_INPUT = 1_000_000_000L;
     private static final List<BlockPos> FRAMES = List.of(
@@ -49,7 +50,8 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
 
     private final Input input = new Input();
     private int stage, surgeTicks, nextSurge = 700, nextEvent = 500;
-    private long nextCheck, buffer;
+    private int birthTicks, galaxyTraits;
+    private long nextCheck, buffer, galaxySeed;
     private double charge, intake, progress;
     private float instability;
     private boolean formed, manualStop, feeding = true;
@@ -62,9 +64,6 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
 
     private static CompoundTag initialState() {
         var later = new CompoundTag();
-        later.putInt("birth", 0);
-        later.putLong("galaxy", 0);
-        later.putInt("galaxy_traits", 0);
         later.putBoolean("reborn", false);
         later.putDouble("synth", 0);
         return later;
@@ -136,6 +135,11 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         } else if (stage == STABILIZING && formed) {
             moved = stabilize(world);
             setChanged();
+        } else if (stage == BIRTH) {
+            // Once birth starts, neither formation nor feed gates the clock.
+            if (++birthTicks == BIRTH_SKY) GenesisGalaxies.get(world.getServer()).add(galaxySeed, galaxyTraits);
+            if (birthTicks >= BIRTH_TICKS) stage = COMPLETE;
+            setChanged();
         }
         double previous = intake;
         intake = intake * 0.9 + moved * 0.1;
@@ -172,8 +176,8 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
             progress = STABILIZE_TICKS;
             stage = BIRTH;
             surgeTicks = 0;
-            later.putInt("birth", 0);
-            later.putLong("galaxy", worldPosition.asLong() * 31 + world.getGameTime());
+            birthTicks = 0;
+            galaxySeed = worldPosition.asLong() * 31 + world.getGameTime();
         }
         return used;
     }
@@ -238,6 +242,9 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         tag.putInt("next_event", nextEvent);
         tag.putBoolean("manual_stop", manualStop);
         tag.putBoolean("feeding", feeding);
+        tag.putInt("birth", birthTicks);
+        tag.putLong("galaxy", galaxySeed);
+        tag.putInt("galaxy_traits", galaxyTraits);
     }
 
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -254,10 +261,12 @@ public final class GenesisCoreBlockEntity extends BlockEntity {
         nextSurge = tag.contains("next_surge") ? tag.getInt("next_surge") : 700;
         manualStop = tag.getBoolean("manual_stop");
         feeding = !tag.contains("feeding") || tag.getBoolean("feeding");
+        birthTicks = tag.getInt("birth");
+        galaxySeed = tag.getLong("galaxy");
+        galaxyTraits = tag.getInt("galaxy_traits");
         later = initialState();
         nextCheck = 0;
-        for (String key : List.of("birth", "galaxy",
-                "galaxy_traits", "reborn", "synth", "template", "output")) {
+        for (String key : List.of("reborn", "synth", "template", "output")) {
             if (tag.contains(key)) later.put(key, tag.get(key).copy());
         }
     }

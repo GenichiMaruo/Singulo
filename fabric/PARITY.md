@@ -1421,7 +1421,7 @@ The original seed recipe requires an Ergosphere Chapter, four Hawking
 Condensate, an Artificial Star Core, eight Exotic Matter and one use of an
 Anomaly Sample. Its acquisition chain remains unavailable. A filled vessel
 cannot seed the core. There is no normal registration, recipe, menu, visual
-effect, birth sequence or galaxy registration in this slice.
+effect or natural seed acquisition in this slice.
 
 ### Isolated Genesis stabilization
 
@@ -1440,9 +1440,25 @@ the original seed formula. A second dedicated process compares a broken
 core during a warning to a test-only snapshot before repairing the pylon.
 
 This covers server state and FE accounting only. Shield and time-field
-modifiers, event encounters, collapse damage, audio, rendering, birth
-ticks and galaxy registration are still absent. No normal registration
-or acquisition paths are enabled.
+modifiers, event encounters, collapse damage, audio and visual effects
+remain absent. No normal registration or acquisition paths are enabled.
+
+### Isolated Genesis birth and overworld storage
+
+The v0.30.1 birth clock continues without power or a formed structure.
+At tick 420 the core appends its seed and traits to the overworld's
+`singulo_galaxies` data. The two arrays retain the newest eight pairs.
+Existing seeds keep their original traits, and missing legacy traits load
+as zero. At tick 600 the core enters COMPLETE. Synthesis, subsequent seeds,
+observatory hooks, milestones, record unlocks, packets and presentation
+are outside this slice.
+
+The paid stabilization test follows every birth tick through completion.
+In a fresh seed world it also saves copies of the real core at 419, 420
+and completion in an unticked chunk. Reopen checks the actual overworld
+record before ticking the copies. Two extra test fixtures cover a pending
+distinct seed and a post-registration seed no longer in the list. No GUI
+or item acquisition is involved in these recovery fixtures.
 
 ### Isolated Penrose ignition, pellet generation and Hawking collection
 

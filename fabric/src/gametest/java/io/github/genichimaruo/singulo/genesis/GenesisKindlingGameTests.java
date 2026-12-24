@@ -10,6 +10,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -274,11 +275,37 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
     public void genesisSurgeCollapseAndPaidStabilizationReachBirth(GameTestHelper h) {
         var pos = h.absolutePos(CENTER);
         build(h, pos);
+        boolean[] replayed = {!PHASE.equals("reopen")};
+        if (PHASE.equals("reopen")) checkSavedBirths(h, () -> replayed[0] = true);
         // First ignore warnings to cause one real collapse, then stop feeding during each warning.
         class Run {
             int paid, warnings;
             boolean started, collapsed;
             float beforeSurge;
+            int elapsed;
+            long galaxy;
+            CompoundTag beforeSky, afterSky;
+
+            void checkBirth(CompoundTag tag) {
+                var galaxies = GenesisGalaxies.get(h.getLevel().getServer());
+                int expected = Math.min(elapsed, 600);
+                h.assertTrue(tag.getInt("birth") == expected && tag.getInt("stage") == (elapsed < 600 ? BIRTH : COMPLETE)
+                        && tag.getLong("galaxy") == galaxy && tag.getDouble("progress") == 4800
+                        && tag.getLong("buffer") == 0 && pay(h, pos, RATE) == 0, "Incorrect birth tick " + elapsed);
+                int index = galaxies.seeds().indexOf(galaxy);
+                h.assertTrue(elapsed < 420 ? index == -1 : index >= 0 && index == galaxies.seeds().lastIndexOf(galaxy)
+                        && galaxies.traits().get(index) == tag.getInt("galaxy_traits"), "Wrong registration at " + elapsed);
+                if (elapsed == 419) beforeSky = tag;
+                if (elapsed == 420) afterSky = tag;
+                if (elapsed == 605) {
+                    h.assertTrue(replayed[0], "Saved birth replay never completed");
+                    if (PHASE.equals("seed")) saveBirthCopies(h, beforeSky, afterSky, tag);
+                    System.out.println("SINGULO_BIRTH " + PHASE + " galaxy=" + galaxy + " registered=420 complete=600");
+                    h.succeed();
+                }
+                elapsed++;
+            }
+
             void tick() {
                 if (!started) return;
                 var tag = saved(h, pos);
@@ -289,13 +316,18 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
                 }
                 int surge = tag.getInt("surge");
                 double progress = tag.getDouble("progress");
+                if (elapsed > 0) {
+                    checkBirth(tag);
+                    return;
+                }
                 if (stage == BIRTH) {
                     h.assertTrue(collapsed && paid == 6001 && progress == 4800 && tag.getInt("birth") == 0
                             && surge == 0 && tag.getLong("buffer") == 0 && pay(h, pos, RATE) == 0
                             && tag.getLong("galaxy") == pos.asLong() * 31 + h.getLevel().getGameTime(),
                             "Wrong birth handoff or maintenance total");
                     System.out.println("SINGULO_STABILIZED paid=" + paid + " progress=" + progress + " warnings=" + warnings);
-                    h.succeed();
+                    galaxy = tag.getLong("galaxy");
+                    checkBirth(tag);
                     return;
                 }
                 h.assertTrue(stage == STABILIZING && tag.getLong("buffer") == 0, "Unexpected phase or residual charge");
@@ -419,5 +451,91 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
         sequence.thenExecute(() -> {
             if (persistent) world.setChunkForced(cx, cz, false);
         }).thenSucceed();
+    }
+
+    // Keep snapshots in a distant, non-ticking world chunk. The paid run above is the source
+    // of the first three copies. The last two isolate a pending distinct seed and a retired one.
+    private static BlockPos copies(GameTestHelper h) {
+        var pos = new BlockPos(99_076, h.getLevel().getMinBuildHeight() + 12, -98_312);
+        h.getLevel().getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        return pos;
+    }
+
+    private static void saveBirthCopies(GameTestHelper h, CompoundTag before, CompoundTag after, CompoundTag done) {
+        var pos = copies(h);
+        long galaxy = done.getLong("galaxy");
+        var pending = before.copy();
+        pending.putLong("galaxy", ~galaxy);
+        pending.putInt("galaxy_traits", 17);
+        pending.putBoolean("manual_stop", true);
+        var retired = after.copy();
+        retired.putLong("galaxy", galaxy ^ 1L);
+        int i = 0;
+        for (var tag : List.of(before, after, done, pending, retired)) {
+            var target = pos.east(i++);
+            h.getLevel().setBlockAndUpdate(target, core.defaultBlockState());
+            var be = at(h, target);
+            be.loadCustomOnly(tag, h.getLevel().registryAccess());
+            be.setChanged();
+            h.assertTrue(saved(h, target).equals(tag), "Birth snapshot failed to round-trip");
+        }
+    }
+
+    private static void checkSavedBirths(GameTestHelper h, Runnable verified) {
+        var world = h.getLevel();
+        var pos = copies(h);
+        var data = GenesisGalaxies.get(world.getServer());
+        long galaxy = saved(h, pos).getLong("galaxy");
+        h.assertTrue(data.seeds().equals(List.of(galaxy)) && data.traits().equals(List.of(0))
+                && saved(h, pos).getInt("birth") == 419 && saved(h, pos.east()).getInt("birth") == 420
+                && saved(h, pos.east(2)).getInt("stage") == COMPLETE
+                && saved(h, pos.east(3)).getInt("birth") == 419 && saved(h, pos.east(4)).getInt("birth") == 420,
+                "Reopen lost the registered galaxy or the persisted birth checkpoints");
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        world.setChunkForced(cx, cz, true);
+        // Forcing the chunk requests ticking asynchronously. Count from its first actual
+        // block-entity tick, not from the time the server received the ticket.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(saved(h, pos).getInt("birth") != 419,
+                "Birth chunk did not begin ticking")).thenExecute(() -> {
+            h.assertTrue(saved(h, pos).getInt("birth") == 420 && saved(h, pos.east()).getInt("birth") == 421
+                    && data.seeds().equals(List.of(galaxy, ~galaxy)) && data.traits().equals(List.of(0, 17)),
+                    "First restored tick did not register the pending seed exactly once");
+        }).thenIdle(179).thenExecute(() -> {
+            h.assertTrue(saved(h, pos).getInt("birth") == 599 && saved(h, pos).getInt("stage") == BIRTH
+                    && saved(h, pos.east()).getInt("stage") == COMPLETE, "Restored birth completed early or late");
+        }).thenIdle(1).thenExecute(() -> {
+            try {
+                for (int i = 0; i < 5; ++i) {
+                    var tag = saved(h, pos.east(i));
+                    h.assertTrue(tag.getInt("stage") == COMPLETE && tag.getInt("birth") == 600
+                            && !tag.getBoolean("formed"), "Unassembled birth copy did not finish " + i);
+                }
+                h.assertTrue(data.seeds().equals(List.of(galaxy, ~galaxy)) && data.traits().equals(List.of(0, 17)),
+                        "Duplicated an existing seed, missed the pending one or restored a retired seed");
+                verified.run();
+                System.out.println("SINGULO_BIRTH_REOPEN galaxy=" + galaxy + " checkpoints=419,420,600 entries=2");
+            } finally {
+                world.setChunkForced(cx, cz, false);
+            }
+        });
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void genesisGalaxiesPreserveLegacyOrderAndEvictPairs(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var legacy = new CompoundTag();
+        legacy.putLongArray("seeds", new long[]{11L, 22L});
+        var data = GenesisGalaxies.load(legacy, registries);
+        h.assertTrue(data.traits().equals(List.of(0, 0)), "Missing legacy traits must default to zero");
+        data.add(11L, 99);
+        h.assertTrue(!data.isDirty() && data.seeds().equals(List.of(11L, 22L)) && data.traits().equals(List.of(0, 0)),
+                "A duplicate changed the galaxy list");
+        for (int i = 3; i <= 9; i++) data.add(11L * i, i);
+        var tag = data.save(new CompoundTag(), registries);
+        var copy = GenesisGalaxies.load(tag, registries);
+        h.assertTrue(data.isDirty() && tag.getLongArray("seeds").length == 8 && tag.getIntArray("traits").length == 8
+                && copy.seeds().equals(List.of(22L, 33L, 44L, 55L, 66L, 77L, 88L, 99L))
+                && copy.traits().equals(List.of(0, 3, 4, 5, 6, 7, 8, 9)), "Oldest seed and trait were not evicted together");
+        h.succeed();
     }
 }
