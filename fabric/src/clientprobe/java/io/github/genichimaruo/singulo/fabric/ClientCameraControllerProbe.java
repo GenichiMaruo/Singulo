@@ -129,6 +129,17 @@ public final class ClientCameraControllerProbe {
                         || client.player.distanceToSqr(Vec3.atCenterOf(CONTROL)) >= 9) return;
                 // Avoid opening the pixel session during initial world time and chunk synchronization.
                 if (monitorPixels != null && client.player.tickCount < 60) return;
+                // Wait for the real join grant and leave it in place. Both devices require an empty hand.
+                var inventory = client.player.getInventory();
+                var book = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(SinguloFabric.id("handbook"));
+                require(book instanceof io.github.genichimaruo.singulo.item.HandbookItem, "Missing registered Handbook");
+                if (inventory.countItem(book) == 0) return;
+                require(inventory.countItem(book) == 1, "Duplicate first-join Handbook");
+                if (client.player.getMainHandItem().is(book)) {
+                    int empty = inventory.getFreeSlot();
+                    require(net.minecraft.world.entity.player.Inventory.isHotbarSlot(empty), "Expected a free hotbar slot");
+                    inventory.selected = empty;
+                }
                 use(client, CONTROL);
                 advance(Stage.SCREEN);
             }
@@ -263,6 +274,7 @@ public final class ClientCameraControllerProbe {
     }
 
     private static void use(Minecraft client, BlockPos device) {
+        require(client.player.getMainHandItem().isEmpty(), "Use camera devices empty-handed");
         var position = Vec3.atCenterOf(device).add(0, 0, .49);
         client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(position, Direction.SOUTH, device, false));
