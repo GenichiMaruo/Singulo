@@ -280,16 +280,20 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             }
         }
         int[] uses = new int[input.size()];
+        double speed = 1;
         for (var part : ingredients) {
             if (part.uses() == 0) continue;
             if (input.size() != 22) return null;
             var stack = input.getItem(21);
-            if (!(stack.getItem() instanceof PortCatalystItem c) || !part.ingredient().test(stack)) return null;
-            int payment = c.payment(part.uses(), part.tier());
+            // A tiered charge accepts any catalyst meeting the minimum tier.
+            if (!(stack.getItem() instanceof PortCatalystItem c) || stack.getCount() != 1) return null;
+            if (part.tier() == 0 && !part.ingredient().test(stack)) return null;
+            int payment = part.tier() == 0 ? part.uses() : c.payment(part.uses(), part.tier());
             if (payment <= 0 || c.data(stack).remaining() < payment) return null;
             uses[21] = payment;
+            if (part.tier() > 0) speed = 1 + 0.25 * Math.min(c.stage - part.tier(), 2);
         }
-        return new Plan(consumed, uses);
+        return new Plan(consumed, uses, speed);
     }
 
     private boolean onlyFluid(String id) {
@@ -373,7 +377,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     /** Match quantities across input slots, in the same ingredient and slot order as upstream. */
-    record Plan(int[] consumed, int[] uses) {}
+    record Plan(int[] consumed, int[] uses, double catalystSpeed) {
+        Plan(int[] consumed, int[] uses) { this(consumed, uses, 1); }
+    }
 
     Plan plan(Input input) {
         if (station.equals("time_crystal_incubator")) return TimeCrystalIncubator.plan(this, input);

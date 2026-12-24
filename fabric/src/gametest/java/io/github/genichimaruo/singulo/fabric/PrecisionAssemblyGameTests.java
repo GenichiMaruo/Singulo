@@ -11,6 +11,120 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class PrecisionAssemblyGameTests implements FabricGameTest {
+    private static final ProcessingStation ASSEMBLER = ProcessingStation.PRECISION_ASSEMBLER;
+
+    private static ProcessingMachine chargedBoard(GameTestHelper h, BlockPos pos, String output, ItemStack catalyst) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var recipe = (ProcessingMachineRecipe) level.getRecipeManager().byKey(
+                SinguloFabric.id("precision_assembler/" + output)).orElseThrow().value();
+        boolean sea = output.equals("deep_sea_collector");
+        var cells = String.join("", recipe.shape());
+        for (int i = 0; i < 21; i++) {
+            machine.inventory().setItem(i, switch (cells.charAt(ProcessingStation.assemblySquare(i))) {
+                case 'A' -> item("basic_frame", 1);
+                case 'B' -> item(sea ? "steel_plate" : "superconducting_coil", 1);
+                case 'C' -> sea ? new ItemStack(Items.PISTON) : item("ceramic_substrate", 1);
+                case 'D' -> new ItemStack(Items.DIAMOND);
+                case 'E' -> new ItemStack(Items.GLASS);
+                case ' ' -> ItemStack.EMPTY;
+                default -> throw new IllegalArgumentException("Unexpected assembly part");
+            });
+        }
+        machine.inventory().setItem(ASSEMBLER.catalystSlot(), catalyst);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(machine.energy().insert(20_000, tx) == 20_000, "Missing assembly budget");
+            tx.commit();
+        }
+        return machine;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void tieredAssemblyResumesAtOriginalCost(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int i = 0; i < 2; i++) {
+            var pos = h.absolutePos(new BlockPos(2 + i, 2, 2));
+            String output = i == 0 ? "entanglement_synthesizer" : "deep_sea_collector";
+            var bose = item("bose_condensate_catalyst", 1);
+            var catalyst = (PortCatalystItem) bose.getItem();
+            var machine = chargedBoard(h, pos, output, bose);
+            for (int t = 0; t < 80; t++) tick(h, pos, machine);
+            var saved = machine.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(machine.progress() == 80 && machine.energy().getAmount() == 12_000
+                    && saved.getInt("paid_duration") == 160 && saved.getLong("paid_usage") == 100,
+                    "Tier-three catalyst must run " + output + " at 1.25x and 100 FE/t");
+            level.removeBlockEntity(pos);
+            machine = new ProcessingMachine(pos, level.getBlockState(pos));
+            level.setBlockEntity(machine);
+            machine.loadWithComponents(saved, level.registryAccess());
+            for (int t = 80; t < 159; t++) tick(h, pos, machine);
+            var slots = machine.inventory();
+            h.assertTrue(machine.progress() == 159 && slots.getItem(machine.outputSlot()).isEmpty()
+                    && slots.getItem(10).is(item("basic_frame", 1).getItem()), "Assembly finished early");
+            tick(h, pos, machine);
+            var magazine = machine.saveWithoutMetadata(level.registryAccess()).getCompound("magazine");
+            var left = ItemStack.parse(level.registryAccess(), magazine.getCompound("loaded")).orElseThrow();
+            h.assertTrue(EntanglementSynthesizer.matches(slots.getItem(machine.outputSlot()), output, 1)
+                    && machine.energy().getAmount() == 4_000 && left.is(catalyst) && catalyst.data(left).remaining() == 16_800
+                    && slots.getItem(ASSEMBLER.spentSlot()).isEmpty() && slots.getItem(ASSEMBLER.catalystSlot()).isEmpty()
+                    && java.util.stream.IntStream.range(0, 21).allMatch(n -> slots.getItem(n).isEmpty()),
+                    "Expected one assembly, 16,000 FE and exactly 19,200 catalyst uses across reload");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void tieredAssemblyRequiresFullDiscountedCharge(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var bose = item("bose_condensate_catalyst", 1);
+        var catalyst = (PortCatalystItem) bose.getItem();
+        var machine = chargedBoard(h, pos, "entanglement_synthesizer", catalyst.spend(bose, 16_801));
+        tick(h, pos, machine);
+        var slots = machine.inventory();
+        h.assertTrue(machine.progress() == 0 && machine.energy().getAmount() == 20_000 && !slots.getItem(10).isEmpty(),
+                "19,199 uses must not start a paid tick");
+        slots.setItem(ASSEMBLER.catalystSlot(), catalyst.spend(bose, 35_999));
+        for (int t = 0; t < 160; t++) tick(h, pos, machine);
+        h.assertTrue(EntanglementSynthesizer.matches(slots.getItem(machine.outputSlot()), "entanglement_synthesizer", 1)
+                && machine.energy().getAmount() == 4_000 && slots.getItem(ASSEMBLER.spentSlot()).is(catalyst.spent)
+                && slots.getItem(ASSEMBLER.spentSlot()).getCount() == 2, "Exact pooled charge must return both casings");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void assemblyRechecksTierWhenLoadedCatalystChanges(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var machine = chargedBoard(h, pos, "deep_sea_collector", item("muon_catalyst", 1));
+        for (int t = 0; t < 160; t++) tick(h, pos, machine);
+        var slots = machine.inventory();
+        h.assertTrue(machine.progress() == 160 && machine.energy().getAmount() == 4_000,
+                "Same-tier job should still need 40 ticks");
+        slots.setItem(ASSEMBLER.catalystSlot(), item("bose_condensate_catalyst", 1));
+        tick(h, pos, machine);
+        h.assertTrue(slots.removeItem(machine.outputSlot(), 1).is(item("muon_catalyst", 1).getItem()),
+                "Changing tiers lost the original catalyst");
+        tick(h, pos, machine);
+        h.assertTrue(EntanglementSynthesizer.matches(slots.getItem(machine.outputSlot()), "deep_sea_collector", 1)
+                && machine.energy().getAmount() == 4_000, "Already paid 160 ticks must cover the new duration");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void wholeMuonIngredientRejectsTierSubstitution(GameTestHelper h) {
+        var recipe = (ProcessingMachineRecipe) h.getLevel().getRecipeManager().byKey(
+                SinguloFabric.id("laser_cooler/bose_condensate_catalyst")).orElseThrow().value();
+        long mb = net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET / 1_000;
+        for (String id : java.util.List.of("muon_catalyst", "spent_muon_catalyst", "bose_condensate_catalyst")) {
+            var parts = java.util.List.of(item("cold_atoms", 4), item("superconducting_wire", 2), item(id, 1));
+            var plan = recipe.plan(new ProcessingMachineRecipe.Input(parts, 0, 20 * mb, 0, 25 * mb, 0, 0));
+            h.assertTrue(id.equals("bose_condensate_catalyst") ? plan == null
+                    : plan != null && plan.consumed()[2] == 1 && plan.uses()[2] == 0,
+                    "Whole-item muon tag must not use tiered catalyst rules for " + id);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void magneticKeyNeedsExactBoardAndPower(GameTestHelper h) {
         var level = h.getLevel();

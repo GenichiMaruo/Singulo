@@ -2008,8 +2008,14 @@ shaft-effect renderer remain unverified; Open Pit Station remains separately gat
 
 ### Ordinary Entanglement Synthesizer and optical-substrate processing
 
-The original Precision Assembler board recipe consumes the full collected
-24,000-use Muon Catalyst and 20,000 FE for the Entanglement Synthesizer.
+The original Entanglement Synthesizer and Deep Sea Collector boards require
+a tier-two or higher catalyst. Each consumes 24,000 Muon Catalyst uses in
+200 ticks or 19,200 Bose Condensate Catalyst uses in 160 ticks at 100 FE/t.
+The loaded catalyst can pool uses with matching reserves. The Laser Cooler
+recipe for Bose Condensate Catalyst still consumes a whole active or spent
+Muon Catalyst. Tests supply the higher-tier item directly. The original
+Laser Cooler assembly recipe remains outside the normal profile.
+
 The normal Fabric profile registers the original block, saved inventory,
 basic processing menu, and sided item, nitrogen and energy interfaces.
 The original Archive Terminal encoding, Entanglement Synthesizer pair,

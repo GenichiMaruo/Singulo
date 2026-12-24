@@ -217,9 +217,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     int progress() { return progress; }
     private boolean overclocked() { return slots.getItem(station.upgradeSlot()).is(SinguloFabric.OVERCLOCK_CHIP); }
     private int duration(ProcessingMachineRecipe recipe) {
-        if (paidDuration > 0) return paidDuration;
-        double speed = station.coolingTower() ? Math.max(1, towerHeight / 5.0) : 1;
-        if (overclocked()) speed *= OVERCLOCK_SPEED;
+        if (paidDuration > 0 && assemblyPayment(inputPlan) == 0) return paidDuration;
+        // A replacement catalyst changes the plan speed. Keep the chip rate locked to the paid job.
+        double speed = station.coolingTower() ? Math.max(1, towerHeight / 5.0) : inputPlan.catalystSpeed();
+        boolean chip = paidUsage < 0 ? overclocked() : paidUsage == (long) recipe.energy() * OVERCLOCK_POWER;
+        if (chip) speed *= OVERCLOCK_SPEED;
         return Math.max(1, (int) Math.round(recipe.time() / speed));
     }
     private long usage(ProcessingMachineRecipe recipe, int duration) {
@@ -300,7 +302,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         ProcessingMachineRecipe recipe = active.value();
         int duration = duration(recipe);
-        long usage = usage(recipe, duration);
+        // Switching to a higher tier may already cover the new duration with paid ticks.
+        long usage = progress >= duration && assemblyPayment(inputPlan) > 0 ? 0 : usage(recipe, duration);
         if (stored < usage) {
             state = NO_POWER;
             return;
@@ -404,7 +407,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (progress != 0) setChanged();
             resetProgress();
         } else {
-            progress = Math.clamp(progress, 0, duration(active.value()) - 1);
+            int limit = assemblyPayment(inputPlan) > 0 ? active.value().time() : duration(active.value());
+            progress = Math.clamp(progress, 0, limit - 1);
         }
         recipeId = next;
     }
