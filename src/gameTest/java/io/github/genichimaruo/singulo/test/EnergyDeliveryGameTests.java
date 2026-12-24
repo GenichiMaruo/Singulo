@@ -77,7 +77,11 @@ public final class EnergyDeliveryGameTests {
     @SubscribeEvent
     public static void registerLoads(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST,
-                (chest, face) -> chest instanceof LoadChest test ? test.load : null);
+                (chest, face) -> {
+                    if (!(chest instanceof LoadChest test)) return null;
+                    test.load.queries++;
+                    return test.load;
+                });
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> {
             Load load = batteries.get(stack);
             if (load != null) load.queries++;
@@ -133,6 +137,46 @@ public final class EnergyDeliveryGameTests {
         var load = neighbor(h, cell.energyFor(Direction.EAST));
         SmesCellBlockEntity.serverTick(h.getLevel(), cell.getBlockPos(), cell.getBlockState(), cell);
         load.check(h);
+    }
+
+    @GameTest(template = "empty")
+    public static void smesReusesItsFrontUntilTheTargetOrDirectionChanges(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_CELL.get().defaultBlockState().setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        cell.energy().setEnergy(200);
+        var level = h.getLevel();
+        var pos = cell.getBlockPos();
+        var first = neighbor(h, cell.energy());
+        first.queries = 0;
+        for (int i = 0; i < 32; i++) SmesCellBlockEntity.serverTick(level, pos, cell.getBlockState(), cell);
+        h.assertTrue(first.queries == 1 && first.getEnergyStored() == 40, "同じ送電先を繰り返し取得した " + first.queries);
+        var next = neighbor(h, cell.energy());
+        SmesCellBlockEntity.serverTick(level, pos, cell.getBlockState(), cell);
+        h.assertTrue(next.getEnergyStored() == 40 && first.getEnergyStored() == 40, "交換した送電先に届かない");
+        var turned = new Load(cell.energy());
+        h.setBlock(AT.south(), Blocks.CHEST);
+        level.setBlockEntity(new LoadChest(pos.south(), turned));
+        level.invalidateCapabilities(pos.south());
+        h.setBlock(AT, cell.getBlockState().setValue(AbstractMachineBlock.FACING, Direction.SOUTH));
+        SmesCellBlockEntity.serverTick(level, pos, cell.getBlockState(), cell);
+        h.assertTrue(turned.getEnergyStored() == 40 && cell.energy().getEnergyStored() == 80, "回転後も古い正面に送電した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void smesRetainedFacesTrackTheActualFront(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_MODULE.get().defaultBlockState().setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        var east = cell.energyFor(Direction.EAST);
+        var west = cell.energyFor(Direction.WEST);
+        cell.energy().setEnergy(50);
+        h.assertTrue(east.canExtract() && west.canReceive(), "回転前のポートが不正");
+        h.setBlock(AT, cell.getBlockState().setValue(AbstractMachineBlock.FACING, Direction.WEST));
+        h.assertTrue(!east.canExtract() && east.extractEnergy(30, false) == 0 && east.canReceive()
+                && !west.canReceive() && west.receiveEnergy(10, false) == 0 && west.canExtract()
+                && west.extractEnergy(15, false) == 15 && cell.energy().getEnergyStored() == 35,
+                "向きを変えたあとも元の正面から取り出せる");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

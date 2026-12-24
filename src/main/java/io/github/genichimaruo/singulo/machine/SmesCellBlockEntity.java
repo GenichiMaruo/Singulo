@@ -1,9 +1,10 @@
 package io.github.genichimaruo.singulo.machine;
 
-import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
+import java.util.EnumMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -34,8 +34,8 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
     private final SinguloEnergyStorage energy;
     private final int rate;
-    private final IEnergyStorage input = new Side(true);
-    private final IEnergyStorage output = new Side(false);
+    private final EnumMap<Direction, Side> sides = new EnumMap<>(Direction.class);
+    private final AdjacentEnergy neighbors = new AdjacentEnergy();
     /** 入出力の上限は、隣の装置の処理順によらずワールドの同じ tick 全体で共有する。 */
     private long transferTick = Long.MIN_VALUE;
     private int inThisTick, outThisTick;
@@ -176,7 +176,12 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         if (side == null) {
             return energy;
         }
-        return side == getBlockState().getValue(AbstractMachineBlock.FACING) ? output : input;
+        Side view = sides.get(side);
+        if (view == null) {
+            view = new Side(side);
+            sides.put(side, view);
+        }
+        return view;
     }
 
     @Override
@@ -206,12 +211,9 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
     private void export(Level level, BlockPos pos, Direction front) {
         int available = Math.min(energy.getEnergyStored(), rate - outThisTick);
         if (available > 0) {
-            BlockPos neighbor = pos.relative(front);
-            if (LoadedChunks.at(level, neighbor)) {
-                IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, front.getOpposite());
-                if (target != null && target.canReceive()) {
-                    debit(Math.min(available, target.receiveEnergy(available, false)));
-                }
+            var target = neighbors.get(level, pos, front);
+            if (target != null && target.canReceive()) {
+                debit(Math.min(available, target.receiveEnergy(available, false)));
             }
         }
         // 満充電の品は送電枠を使い切っていても出力枠に移す。
@@ -267,20 +269,24 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
     /** 受け取り専用・出力専用の口。 */
     private final class Side implements IEnergyStorage {
-        private final boolean receive;
+        private final Direction face;
 
-        Side(boolean receive) {
-            this.receive = receive;
+        Side(Direction face) {
+            this.face = face;
+        }
+
+        private boolean front() {
+            return face == getBlockState().getValue(AbstractMachineBlock.FACING);
         }
 
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
-            return receive ? energy.receiveEnergy(amount, simulate) : 0;
+            return front() ? 0 : energy.receiveEnergy(amount, simulate);
         }
 
         @Override
         public int extractEnergy(int amount, boolean simulate) {
-            return receive ? 0 : energy.extractEnergy(amount, simulate);
+            return front() ? energy.extractEnergy(amount, simulate) : 0;
         }
 
         @Override
@@ -295,12 +301,12 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
         @Override
         public boolean canExtract() {
-            return !receive && energy.canExtract();
+            return front() && energy.canExtract();
         }
 
         @Override
         public boolean canReceive() {
-            return receive && energy.canReceive();
+            return !front() && energy.canReceive();
         }
     }
 }
