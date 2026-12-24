@@ -431,6 +431,78 @@ public final class CompressorGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorPausedModeRoundTripKeepsPaidRecipe(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        press.inventory().setItem(0, new ItemStack(Items.GOLDEN_CHESTPLATE));
+        h.assertTrue(setEnergy(press.energy(), 800, true) == 800, "Exact normal job cost");
+        step(level, pos, press, 10);
+        h.assertTrue(press.progress() == 10 && menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER)
+                && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Pause and inspect Lv1");
+        step(level, pos, press, 3);
+        var saved = press.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(saved.getInt("progress") == 10 && saved.getInt("paid_duration") == 40
+                && saved.getLong("paid_usage") == 20 && saved.contains("mass_recipe"),
+                "Browsing modes while off erased paid normal work");
+        press.loadWithComponents(saved, level.registryAccess());
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Return to normal");
+            step(level, pos, press, 2);
+        }
+        press.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 64));
+        menu.upgradeSlot().set(new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        h.assertTrue(menu.value(ProcessingMachineMenu.MASS_TARGET) == 0
+                && menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Resume normal");
+        step(level, pos, press, 4);
+        h.assertTrue(press.state() == ProcessingMachine.OUTPUT_FULL && press.progress() == 10
+                && press.energy().getAmount() == 600 && press.inventory().getItem(0).is(Items.GOLDEN_CHESTPLATE),
+                "Full output changed the paid job");
+        press.inventory().removeItem(1, 64);
+        step(level, pos, press, 29);
+        h.assertTrue(press.progress() == 39 && press.energy().getAmount() == 20
+                && press.inventory().getItem(1).isEmpty(), "Chip repriced the old job");
+        step(level, pos, press, 2);
+        var out = press.inventory().getItem(1);
+        h.assertTrue(press.energy().getAmount() == 0 && press.inventory().getItem(0).isEmpty()
+                && out.is(Items.GOLD_NUGGET) && out.getCount() == 48, "Expected one 800 FE job");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorResumingAnotherModeCannotReusePayment(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        press.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 9));
+        h.assertTrue(setEnergy(press.energy(), 300, true) == 300
+                && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Start regular Lv1");
+        step(level, pos, press, 6);
+        h.assertTrue(press.progress() == 5 && press.energy().getAmount() == 200
+                && menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER)
+                && menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS), "Select metal while off");
+        press.inventory().setItem(0, new ItemStack(Items.IRON_BLOCK, 3));
+        press.loadWithComponents(press.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Resume on metal");
+        step(level, pos, press, 9);
+        h.assertTrue(press.progress() == 9 && press.energy().getAmount() == 20
+                && press.inventory().getItem(1).isEmpty(), "Old payment transferred to the metal job");
+        step(level, pos, press, 1);
+        var out = press.inventory().getItem(1);
+        var saved = press.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(out.is(item("compressed_metal_block_1")) && out.getCount() == 1
+                && saved.getDouble("mass") == 9 && saved.getDouble("metal_mass") == 0
+                && press.energy().getAmount() == 0, "Metal job must spend its own 200 FE and mass");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void compressorPowerStopsMassIntakeAndChecksMenu(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(COMPRESSOR);

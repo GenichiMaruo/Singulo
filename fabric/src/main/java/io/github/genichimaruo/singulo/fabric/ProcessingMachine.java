@@ -264,8 +264,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var next = modes.stream().map(RecipeHolder::id)
                 .filter(id -> massMode == null || id.compareTo(massMode) > 0).findFirst().orElse(null);
         massMode = next;
+        // Like NeoForge, let select() invalidate paid work on the next enabled tick.
+        // Cycling back while paused has not started a different recipe.
         dirty = true;
-        resetProgress();
         setChanged();
         return true;
     }
