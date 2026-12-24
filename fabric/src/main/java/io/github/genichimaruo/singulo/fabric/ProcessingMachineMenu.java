@@ -49,7 +49,16 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
-            addSlot(new Slot(items, i, (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor() || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1), 56));
+            int x = (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor()
+                    || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1);
+            addSlot(new Slot(items, i, x, 56) {
+                @Override public boolean mayPlace(ItemStack stack) {
+                    return !items.archiveOriginal(stack) || items.canPlaceItem(getContainerSlot(), stack);
+                }
+                @Override public int getMaxStackSize(ItemStack stack) {
+                    return items.archiveOriginal(stack) ? 1 : super.getMaxStackSize(stack);
+                }
+            });
         }
         for (int i = 0; i < station.outputCount(); i++) {
             addSlot(new Slot(items, outputSlot() + i, station.assembly() ? 139 : 121 + i * 21, station.assembly() ? 80 : 56) {

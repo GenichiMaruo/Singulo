@@ -314,7 +314,7 @@ public final class SinguloFabric implements ModInitializer {
                 SMES_MODULE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(CableBlockEntity::energyFor, CABLE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), MACHINE_ENTITY);
-        ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null || machine.inventory().getContainerSize() == 0 ? null : InventoryStorage.of(machine.inventory(), side),
+        ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null || machine.inventory().getContainerSize() == 0 ? null : machine.inventory().itemPort(side),
                 MACHINE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), MACHINE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), COOLING_TOWER_ENTITY);

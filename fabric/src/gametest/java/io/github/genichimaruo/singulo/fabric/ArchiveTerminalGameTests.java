@@ -1,21 +1,149 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.item.UsesData;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 
 public final class ArchiveTerminalGameTests implements FabricGameTest {
     private static final BlockPos CENTER = new BlockPos(2, 2, 2), RESTART = new BlockPos(129, -57, 129);
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "archive_reload")
+    public void archiveKeepsOnlyUnchangedPaidRecipe(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(CENTER);
+        var machine = place(level, pos);
+        machine.inventory().setItem(0, new ItemStack(RuinCaches.OBSERVATION_LOG));
+        machine.inventory().setItem(1, item("blank_data_card"));
+        power(h, machine, 400);
+        tick(level, pos, machine, 2);
+        h.assertTrue(machine.progress() == 2 && machine.energy().getAmount() == 320, "Expected two paid ticks");
+
+        var manager = level.getRecipeManager();
+        var recipes = List.copyOf(manager.getRecipes());
+        var original = manager.getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
+                .filter(r -> r.id().equals(SinguloFabric.id("archive_terminal/data_card_observation_log")))
+                .findFirst().orElseThrow();
+        var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        var codec = SinguloFabric.MACHINE_SERIALIZER.codec().codec();
+        var json = codec.encodeStart(ops, original.value()).getOrThrow().getAsJsonObject();
+        // Replace the server snapshot synchronously in an isolated batch. Never yield with it installed.
+        try {
+            manager.replaceRecipes(List.of(new RecipeHolder<>(original.id(), codec.parse(ops, json).getOrThrow())));
+            tick(level, pos, machine, 1);
+            h.assertTrue(machine.progress() == 3 && machine.energy().getAmount() == 280,
+                    "Reloading the same recipe discarded paid work");
+            json.addProperty("energy", 80);
+            manager.replaceRecipes(List.of(new RecipeHolder<>(original.id(), codec.parse(ops, json).getOrThrow())));
+            tick(level, pos, machine, 1);
+            h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 200,
+                    "A changed recipe inherited paid ticks or the old rate");
+            manager.replaceRecipes(List.of());
+            tick(level, pos, machine, 1);
+            h.assertTrue(machine.progress() == 0 && machine.state() == ProcessingMachine.IDLE
+                    && machine.energy().getAmount() == 200 && machine.inventory().getItem(1).getCount() == 1
+                    && RuinCaches.logUses(machine.inventory().getItem(0)).remaining() == 16,
+                    "A removed recipe continued processing or spent inputs");
+        } finally {
+            manager.replaceRecipes(recipes);
+        }
+        tick(level, pos, machine, 1);
+        h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 160, "Deleted work was revived");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveLimitsManualOriginals(GameTestHelper h) {
+        var machine = place(h.getLevel(), h.absolutePos(CENTER));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var menu = machine.createMenu(1, player.getInventory(), player);
+        for (var original : List.of(new ItemStack(RuinCaches.OBSERVATION_LOG), item("quantum_data_fragment"))) {
+            menu.setCarried(original.copyWithCount(3));
+            menu.clicked(0, 0, ClickType.PICKUP, player);
+            h.assertTrue(machine.inventory().getItem(0).getCount() == 1 && menu.getCarried().getCount() == 2,
+                    "Manual insertion must leave two originals on the cursor");
+            machine.inventory().setItem(0, ItemStack.EMPTY);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveLimitsShiftClickedOriginals(GameTestHelper h) {
+        var machine = place(h.getLevel(), h.absolutePos(CENTER));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var menu = machine.createMenu(1, player.getInventory(), player);
+        for (var original : List.of(new ItemStack(RuinCaches.OBSERVATION_LOG), item("quantum_data_fragment"))) {
+            player.getInventory().setItem(9, original.copyWithCount(3));
+            menu.clicked(menu.slots.size() - 36, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(machine.inventory().getItem(0).getCount() == 1 && player.getInventory().getItem(9).getCount() == 2,
+                    "Shift-click must leave two originals and room for the blank card");
+            machine.inventory().setItem(0, ItemStack.EMPTY);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveLimitsAutomatedOriginals(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(CENTER);
+        var machine = place(level, pos);
+        var port = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        power(h, machine, 80);
+        for (var original : List.of(new ItemStack(RuinCaches.OBSERVATION_LOG), item("quantum_data_fragment"))) {
+            var variant = ItemVariant.of(original);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(variant, 3, tx) == 1, "Automation accepted multiple originals");
+            }
+            h.assertTrue(machine.inventory().getItem(0).isEmpty(), "Aborted insertion retained the original");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(variant, 3, tx) == 1 && port.insert(variant, 1, tx) == 0
+                        && port.insert(ItemVariant.of(item("blank_data_card")), 3, tx) == 3,
+                        "Repeated inserts must not stack originals or limit blank cards");
+                tx.commit();
+            }
+            tick(level, pos, machine, 1);
+            h.assertTrue(machine.progress() == 1 && machine.inventory().getItem(0).getCount() == 1
+                    && machine.inventory().getItem(1).getCount() == 3, "Inserted items must start the real card recipe");
+            machine.inventory().setItem(0, ItemStack.EMPTY);
+            machine.inventory().setItem(1, ItemStack.EMPTY);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveRecoversStackedOriginals(GameTestHelper h) {
+        var level = h.getLevel();
+        var machine = place(level, h.absolutePos(CENTER));
+        var originals = new ItemStack(RuinCaches.OBSERVATION_LOG, 3);
+        originals.set(SinguloFabric.USES, new UsesData(2, 16, 0));
+        machine.inventory().setItem(0, originals.copy());
+        var saved = machine.saveWithoutMetadata(level.registryAccess());
+        machine.inventory().setItem(0, ItemStack.EMPTY);
+        machine.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(ItemStack.matches(machine.inventory().getItem(0), originals), "Loading truncated a legacy stack");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var menu = machine.createMenu(1, player.getInventory(), player);
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        h.assertTrue(machine.inventory().getItem(0).isEmpty() && ItemStack.matches(player.getInventory().getItem(8), originals),
+                "Legacy originals must all be recoverable with their uses intact");
+        h.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void archiveCraftsButRequiresRestorableUnit(GameTestHelper h) {

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -12,7 +13,10 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -281,10 +285,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             setChanged();
         }
         if (dirty || lastIndex != index) {
-            if (lastIndex != null && lastIndex != index) resetProgress();
+            var paid = lastIndex != null && lastIndex != index && progress > 0 && active != null ? active.value() : null;
             dirty = false;
             lastIndex = index;
-            select(index.recipes().get(station), selectedMass);
+            select(index.recipes().get(station), selectedMass, paid);
         }
         if (active == null) {
             state = IDLE;
@@ -361,7 +365,16 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         setChanged();
     }
 
-    private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes, RecipeHolder<ProcessingMachineRecipe> selectedMass) {
+    // Reload creates fresh ItemStacks, so record equality cannot identify the same recipe.
+    private boolean sameRecipe(ProcessingMachineRecipe before, ProcessingMachineRecipe after) {
+        var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        var codec = SinguloFabric.MACHINE_SERIALIZER.codec().codec();
+        var old = codec.encodeStart(ops, before).result();
+        return old.isPresent() && old.equals(codec.encodeStart(ops, after).result());
+    }
+
+    private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes, RecipeHolder<ProcessingMachineRecipe> selectedMass,
+                        ProcessingMachineRecipe paid) {
         var inputs = new ArrayList<ItemStack>(outputSlot());
         for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
@@ -387,7 +400,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (fits) break;
         }
         var next = active == null ? null : active.id();
-        if (next == null || !next.equals(recipeId)) {
+        if (next == null || !next.equals(recipeId) || paid != null && !sameRecipe(paid, active.value())) {
             if (progress != 0) setChanged();
             resetProgress();
         } else {
@@ -694,8 +707,28 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
         }
 
+        boolean archiveOriginal(ItemStack stack) {
+            return station == ProcessingStation.ARCHIVE_TERMINAL
+                    && (stack.is(RuinCaches.OBSERVATION_LOG) || EntanglementSynthesizer.isFragment(stack));
+        }
+
+        Storage<ItemVariant> itemPort(Direction side) {
+            var port = InventoryStorage.of(this, side);
+            if (station != ProcessingStation.ARCHIVE_TERMINAL) return port;
+            // Limit incoming transfers only. Old saves can still contain full stacks.
+            return new FilteringStorage<>(port) {
+                @Override public long insert(ItemVariant resource, long amount, TransactionContext tx) {
+                    return super.insert(resource, archiveOriginal(resource.toStack()) ? Math.min(amount, 1) : amount, tx);
+                }
+            };
+        }
+
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+            if (archiveOriginal(stack)) {
+                // Shift-click and automation retry across every empty input. Leave room for the card.
+                for (int i = 0; i < output; i++) if (getItem(i).is(stack.getItem())) return false;
+            }
             if (slot == upgrade) return stack.is(SinguloFabric.OVERCLOCK_CHIP);
             if (slot == station.capacitySlot()) return station.acceptsCapacity(stack);
             if (assembly && slot == station.catalystSlot()) return PortCatalystMagazine.accepts(stack);
