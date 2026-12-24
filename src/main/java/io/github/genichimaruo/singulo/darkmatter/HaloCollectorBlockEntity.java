@@ -7,6 +7,8 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -129,14 +131,17 @@ public class HaloCollectorBlockEntity extends BlockEntity implements AbstractMac
         }
     }
 
+    private static final Direction[] SIDES = Direction.values();
+    private AdjacentPositions ejectTargets;
+
     private void pushOut(Level level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
+        if (ejectTargets == null) ejectTargets = new AdjacentPositions(pos);
+        for (Direction dir : SIDES) {
             if (tank.isEmpty()) {
                 return;
             }
-            BlockPos next = pos.relative(dir);
-            if (!level.isLoaded(next)) continue;
-            IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, next, dir.getOpposite());
+            BlockPos next = ejectTargets.at(dir);
+            IFluidHandler target = LoadedChunks.capability(level, next, Capabilities.FluidHandler.BLOCK, dir.getOpposite());
             if (target != null) tank.pushTo(target);
         }
     }

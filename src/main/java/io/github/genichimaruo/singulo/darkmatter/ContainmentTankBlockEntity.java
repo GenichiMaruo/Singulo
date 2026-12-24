@@ -77,7 +77,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
         if (be.autoEject && !be.tank.isEmpty()) {
             var front = state.getValue(AbstractMachineBlock.FACING);
             BlockPos target = pos.relative(front);
-            if (level.isLoaded(target)) MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
+            MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
         }
         if (level.getGameTime() % INTERVAL != 0) {
             return;

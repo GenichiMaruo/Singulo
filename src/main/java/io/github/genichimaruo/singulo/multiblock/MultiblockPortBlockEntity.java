@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.multiblock;
 import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -26,6 +28,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 public class MultiblockPortBlockEntity extends PortBlockEntity {
     /** アイテムを押し出す間隔（tick）。液体と電力は毎 tick。 */
     static final int ITEM_INTERVAL = 8;
+    private static final Direction[] SIDES = Direction.values();
+    @Nullable private AdjacentPositions ejectTargets;
 
     public MultiblockPortBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.MULTIBLOCK_PORT.get(), pos, state);
@@ -65,41 +69,53 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         IItemHandler items = slow && outputs != null ? outputs.ejectItems(pos) : null;
         IFluidHandler fluids = outputs == null ? null : outputs.ejectFluids(pos);
         if (fluids != null && !hasStoredFluid(fluids)) fluids = null;
-        if ((energy == null || !energy.canExtract()) && items == null && fluids == null) {
+        if (!hasPower(energy) && items == null && fluids == null) {
             return;
         }
-        for (Direction dir : Direction.values()) {
-            BlockPos target = pos.relative(dir);
-            if (target.equals(controller) || !LoadedChunks.at(level, target)) {
-                continue;
-            }
-            // A port of another formed structure is a valid destination. Only our
-            // own ports/structure parts must be excluded to avoid feeding ourselves.
-            if (level.getBlockState(target).getBlock() instanceof MultiblockPart
-                    && !(level.getBlockEntity(target) instanceof PortBlockEntity other
-                    && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
-                continue;
-            }
+        if (port.ejectTargets == null) port.ejectTargets = new AdjacentPositions(pos);
+        for (Direction dir : SIDES) {
+            BlockPos target = port.ejectTargets.at(dir);
+            if (target.equals(controller)) continue;
             Direction from = dir.getOpposite();
-            if (energy != null && energy.canExtract()) {
-                pushEnergy(level, target, from, energy);
+            if (hasPower(energy)) {
+                pushEnergy(energy, destination(level, target, from, controller, Capabilities.EnergyStorage.BLOCK));
             }
             if (items != null) {
-                pushItems(level, target, from, items);
+                pushItems(items, destination(level, target, from, controller, Capabilities.ItemHandler.BLOCK));
             }
             if (fluids != null) {
-                pushFluids(level, target, from, fluids);
+                pushFluids(fluids, destination(level, target, from, controller, Capabilities.FluidHandler.BLOCK));
             }
         }
+    }
+
+    /** 自分の部品への逆流を防ぐ。別の構造物のポートには送れる。転送中の交換に備え、次の種類を送る前に取り直す。 */
+    @Nullable
+    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, BlockCapability<T, Direction> type) {
+        var chunk = LoadedChunks.get(level, target);
+        if (chunk == null) return null;
+        var state = chunk.getBlockState(target);
+        var entity = state.hasBlockEntity() ? chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) : null;
+        if (state.getBlock() instanceof MultiblockPart
+                && !(entity instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
+            return null;
+        }
+        return level.getCapability(type, target, state, entity, from);
     }
 
     /** 正面や充電枠と同じ上限・残量を使う蓄電器では、送り元に送電を任せる。 */
     public interface EnergyOutput extends IEnergyStorage {
+        /** 今の tick で送り出せる残量がなければ、受け手を探さない。 */
+        default boolean hasOutput() { return true; }
+
         void pushTo(IEnergyStorage target);
     }
 
-    private static void pushEnergy(Level level, BlockPos target, Direction from, IEnergyStorage source) {
-        IEnergyStorage dest = level.getCapability(Capabilities.EnergyStorage.BLOCK, target, from);
+    private static boolean hasPower(@Nullable IEnergyStorage energy) {
+        return energy != null && energy.canExtract() && (!(energy instanceof EnergyOutput output) || output.hasOutput());
+    }
+
+    private static void pushEnergy(IEnergyStorage source, @Nullable IEnergyStorage dest) {
         if (dest == null || !dest.canReceive()) {
             return;
         }
@@ -116,8 +132,7 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         }
     }
 
-    private static void pushItems(Level level, BlockPos target, Direction from, IItemHandler source) {
-        IItemHandler dest = level.getCapability(Capabilities.ItemHandler.BLOCK, target, from);
+    private static void pushItems(IItemHandler source, @Nullable IItemHandler dest) {
         if (dest == null) {
             return;
         }
@@ -146,7 +161,10 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     public static void pushFluids(Level level, BlockPos target, Direction from, IFluidHandler source) {
-        IFluidHandler dest = level.getCapability(Capabilities.FluidHandler.BLOCK, target, from);
+        pushFluids(source, LoadedChunks.capability(level, target, Capabilities.FluidHandler.BLOCK, from));
+    }
+
+    private static void pushFluids(IFluidHandler source, @Nullable IFluidHandler dest) {
         if (dest == null) {
             return;
         }

@@ -179,6 +179,11 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     }
 
     @Override
+    public IItemHandler ejectItems(BlockPos port) {
+        return outputEmpty() ? null : ejectItems();
+    }
+
+    @Override
     public void onChunkUnloaded() {
         ports.onChunkUnloaded();
         super.onChunkUnloaded();

@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
@@ -465,6 +466,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     }
 
     private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
+    @Nullable private AdjacentPositions ejectTargets;
 
     private boolean hasItemsToEject() {
         if (!pendingReturns.isEmpty()) return true;
@@ -499,6 +501,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 && itemOutput != null && hasItemsToEject();
         boolean ejectFluid = firstOutputTank(configured, null) < tanks.length;
         if (!ejectItems && !ejectFluid) return;
+        if (ejectTargets == null) ejectTargets = new AdjacentPositions(worldPosition);
 
         var facing = state.getValue(AbstractMachineBlock.FACING);
         for (SideConfig.Face face : EJECT_FACES) {
@@ -506,16 +509,12 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             int first = ejectFluid ? firstOutputTank(configured, face) : tanks.length;
             if (!sendItems && first == tanks.length) continue;
             var dir = SideConfig.directionOf(facing, face);
-            BlockPos target = worldPosition.relative(dir);
-            var chunk = LoadedChunks.get(level, target);
-            if (chunk == null) continue;
-            if (!configured && chunk.getBlockState(target).hasBlockEntity()
-                    && chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE)
-                            instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+            BlockPos target = ejectTargets.at(dir);
+            if (!configured && LoadedChunks.blockEntity(level, target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && worldPosition.equals(port.controllerPos())) continue;
             if (sendItems) {
-                var dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                        target, dir.getOpposite());
+                var dest = LoadedChunks.capability(level, target, net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                        dir.getOpposite());
                 if (dest != null) {
                     for (int i = 0; i < type.outputSlots(); i++) ejectItem(dest, type.outputSlot() + i);
                     if (type.spentCatalystSlot() >= 0) ejectItem(dest, type.spentCatalystSlot());
@@ -527,8 +526,8 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 }
             }
             if (first == tanks.length) continue;
-            var dest = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
-                    target, dir.getOpposite());
+            var dest = LoadedChunks.capability(level, target, net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                    dir.getOpposite());
             if (dest == null) continue;
             for (int i = first; i < tanks.length; i++) {
                 if (canEjectTank(i, configured, face)) tanks[i].pushTo(dest);

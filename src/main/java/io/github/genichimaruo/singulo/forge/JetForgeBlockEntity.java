@@ -498,6 +498,11 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         return output;
     }
 
+    @Override
+    public IItemHandler ejectItems(BlockPos port) {
+        return items.getStackInSlot(SLOT_OUT).isEmpty() && items.getStackInSlot(SLOT_EMPTY).isEmpty() ? null : ejectItems();
+    }
+
     // ------------------------------------------------------------------ 素材の判定
 
     /** 点火に使う種（Pリアクターと同じく、特異点の種かシンギュラリティ・コア）。 */

@@ -2,11 +2,13 @@ package io.github.genichimaruo.singulo.world;
 
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 
 /** チャンクを新たに要求せず、今すぐブロックを読める範囲か調べる。 */
 public final class LoadedChunks {
@@ -34,6 +36,16 @@ public final class LoadedChunks {
     public static BlockEntity blockEntity(Level level, BlockPos pos) {
         var chunk = get(level, pos);
         return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+    }
+
+    /** 接続先は呼び出すたびに調べ直す。読み取り済みの状態を渡し、能力の検索から同期読み込みに戻らないようにする。 */
+    @Nullable
+    public static <T> T capability(Level level, BlockPos pos, BlockCapability<T, Direction> type, Direction side) {
+        var chunk = get(level, pos);
+        if (chunk == null) return null;
+        var state = chunk.getBlockState(pos);
+        var entity = state.hasBlockEntity() ? chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE) : null;
+        return level.getCapability(type, pos, state, entity, side);
     }
 
     /** 中心から各軸に radius 以内を数える。対象がないセクションは中を調べない。 */
