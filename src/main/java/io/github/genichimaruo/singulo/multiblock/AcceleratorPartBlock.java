@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import com.mojang.serialization.MapCodec;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
@@ -75,9 +76,8 @@ public class AcceleratorPartBlock extends PartBlock {
         var at = new BlockPos.MutableBlockPos();
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             at.setWithOffset(pos, dir);
-            if (!level.isLoaded(at)) continue;
-            var other = level.getBlockState(at);
-            if (other.getBlock() instanceof AcceleratorPartBlock part
+            var other = LoadedChunks.state(level, at);
+            if (other != null && other.getBlock() instanceof AcceleratorPartBlock part
                     && (state.getValue(SEGMENT) == Segment.NONE || other.getValue(SEGMENT) != Segment.NONE)
                     && level.getBlockTicks().willTickThisTick(at, part)) return;
         }
@@ -95,7 +95,8 @@ public class AcceleratorPartBlock extends PartBlock {
         var ring = scan.sameRoles() ? scan : Structures.scanRing(level, start, Structures.ScanKind.RING);
         BoundingBox bounds = ring.bounds();
         for (BlockPos p : scan.parts()) {
-            BlockState previous = level.getBlockState(p);
+            BlockState previous = LoadedChunks.state(level, p);
+            if (previous == null || !(previous.getBlock() instanceof AcceleratorPartBlock)) continue;
             Segment segment = Segment.NONE;
             if (bounds != null) {
                 boolean west = p.getX() == bounds.minX(), east = p.getX() == bounds.maxX();
@@ -110,9 +111,8 @@ public class AcceleratorPartBlock extends PartBlock {
                 if (bounds == null) {
                     for (Direction direction : Direction.Plane.HORIZONTAL) {
                         BlockPos n = p.relative(direction);
-                        if (!level.hasChunkAt(n)) continue;
-                        var neighbor = level.getBlockState(n);
-                        if (neighbor.getBlock() instanceof AcceleratorPartBlock part && neighbor.getValue(SEGMENT) != Segment.NONE) {
+                        var neighbor = LoadedChunks.state(level, n);
+                        if (neighbor != null && neighbor.getBlock() instanceof AcceleratorPartBlock part && neighbor.getValue(SEGMENT) != Segment.NONE) {
                             level.scheduleTick(n, part, 1);
                         }
                     }

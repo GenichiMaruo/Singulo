@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -49,7 +50,8 @@ public final class FormationEffect {
             if (n >= MAX_SPARKS) {
                 break;
             }
-            if (p.equals(controller) || level.isLoaded(p) && Structures.role(level.getBlockState(p)) != null) {
+            var state = LoadedChunks.state(level, p);
+            if (state != null && (p.equals(controller) || Structures.role(state) != null)) {
                 int dist = Math.max(Math.abs(p.getX() - controller.getX()),
                         Math.max(Math.abs(p.getY() - controller.getY()), Math.abs(p.getZ() - controller.getZ())));
                 QUEUE.add(new Spark(level, p.immutable(), now + dist));

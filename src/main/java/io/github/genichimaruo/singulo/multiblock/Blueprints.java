@@ -225,7 +225,8 @@ public final class Blueprints {
     /** 形成済みなら大きさ（冷却塔は高さ、加速器は一辺、ほかは決まった大きさ）、未完成なら 0。ブロックの並びだけで判定する。 */
     public static int formedSize(net.minecraft.world.level.Level level, BlockPos c, Kind kind) {
         Block block = controllerBlock(kind);
-        if (level.getBlockState(c).getBlock() != block) {
+        var state = LoadedChunks.state(level, c);
+        if (state == null || !state.is(block)) {
             return 0;
         }
         return switch (kind) {
@@ -305,7 +306,8 @@ public final class Blueprints {
      * どの部品を右クリックしても画面が開くので、ふつうの 8 ブロックに構造物の大きさを足す。
      */
     public static double menuReach(net.minecraft.world.level.Level level, BlockPos controller) {
-        Kind kind = kindOf(level.getBlockState(controller).getBlock());
+        var state = LoadedChunks.state(level, controller);
+        Kind kind = state == null ? null : kindOf(state.getBlock());
         if (kind == null) {
             return 8;
         }
@@ -383,7 +385,8 @@ public final class Blueprints {
             Map<BlockPos, BlockState> layout = layout(kind, c, back, size);
             int score = 0;
             for (Map.Entry<BlockPos, BlockState> e : layout.entrySet()) {
-                if (level.isLoaded(e.getKey()) && matches(e.getValue(), level.getBlockState(e.getKey()))) {
+                var actual = LoadedChunks.state(level, e.getKey());
+                if (actual != null && matches(e.getValue(), actual)) {
                     score++;
                 }
             }

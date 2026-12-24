@@ -16,6 +16,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -242,7 +243,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             else if (be.kind() == RESERVOIR && !be.tank.isEmpty()) {
                 Direction front = be.back().getOpposite();
                 BlockPos target = pos.relative(front);
-                if (level.isLoaded(target)) MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
+                if (LoadedChunks.at(level, target)) MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
             }
             else if(be.kind()==SPINDLE)be.process((ServerLevel)level);
         }
@@ -256,7 +257,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     }
     private void pushPower() {
         Direction front=back().getOpposite();BlockPos next=worldPosition.relative(front);
-        if(stored<=0 || !level.isLoaded(next))return;
+        if(stored<=0 || !LoadedChunks.at(level, next))return;
         IEnergyStorage target=level.getCapability(Capabilities.EnergyStorage.BLOCK,next,front.getOpposite());
         if(target==null || !target.canReceive())return;
         sendPower(target);
@@ -383,7 +384,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private void linkPorts(boolean formed){
         for(int i=0;i<2;i++){
             BlockPos at=portPos(i);
-            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+            if(LoadedChunks.blockEntity(level, at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && (formed || worldPosition.equals(port.controllerPos())))
                 port.link(formed?worldPosition:null);
         }

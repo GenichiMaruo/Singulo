@@ -51,8 +51,8 @@ public final class Structures {
         Ring first = null;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos start = controller.relative(dir);
-            if (!level.isLoaded(start)) continue;
-            BlockState state = level.getBlockState(start);
+            BlockState state = LoadedChunks.state(level, start);
+            if (state == null) continue;
             RingScan scan;
             if (refreshTracks && level instanceof ServerLevel server && state.getBlock() instanceof AcceleratorPartBlock) {
                 // Also repair disconnected tracks and old saves, even after finding the working ring.
@@ -124,7 +124,8 @@ public final class Structures {
         List<BlockPos> out = new ArrayList<>();
         for (Direction side : new Direction[]{toRing.getClockWise(), toRing.getCounterClockWise()}) {
             BlockPos p = controller.relative(side);
-            if (level.isLoaded(p) && role(level.getBlockState(p)) == MultiblockPart.Role.MULTIBLOCK_PORT) {
+            BlockState state = LoadedChunks.state(level, p);
+            if (state != null && role(state) == MultiblockPart.Role.MULTIBLOCK_PORT) {
                 out.add(p.immutable());
             }
         }
@@ -154,8 +155,8 @@ public final class Structures {
      * 機能の判定では不明な境界があれば中止、軌道の更新では読み込めた部分を残す。
      */
     static RingScan scanRing(Level level, BlockPos start, ScanKind kind) {
-        if (!level.isLoaded(start)) return RingScan.EMPTY;
-        BlockState first = level.getBlockState(start);
+        BlockState first = LoadedChunks.state(level, start);
+        if (first == null) return RingScan.EMPTY;
         boolean tracks = kind == ScanKind.TRACK;
         if (tracks && !(first.getBlock() instanceof AcceleratorPartBlock)
                 || kind == ScanKind.RING && !isRingBlock(first)) return RingScan.EMPTY;
@@ -170,7 +171,6 @@ public final class Structures {
         parts.add(start.immutable());
         seen.add(parts.getFirst());
         var cursor = new BlockPos.MutableBlockPos();
-        var source = level.getChunkSource();
         // 一辺32の輪と前後1マスは各軸で最大4チャンク。探索中だけ参照を使い回す。
         LevelChunk[] chunks = new LevelChunk[16];
         for (int i = 0; i < parts.size(); i++) {
@@ -182,7 +182,7 @@ public final class Structures {
                 int index = (x & 3) | ((z & 3) << 2);
                 LevelChunk chunk = chunks[index];
                 if (chunk == null || chunk.getPos().x != x || chunk.getPos().z != z) {
-                    chunk = source.hasChunk(x, z) ? source.getChunkNow(x, z) : null;
+                    chunk = LoadedChunks.get(level, x, z);
                     if (chunk == null) {
                         if (!tracks) return RingScan.EMPTY;
                         complete = false;
