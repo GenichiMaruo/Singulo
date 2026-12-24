@@ -202,6 +202,38 @@ if (sunkenProbePhase != null) {
     }
 }
 
+// Dedicated opt-in server only. No GameTest overlay, structure data or extra tick handlers in main.
+def anomalyEmitter = providers.gradleProperty('anomalyEmitter').map { it.toBoolean() }.getOrElse(false)
+def anomalyReport = layout.buildDirectory.file('reports/anomaly-emitter.xml')
+if (anomalyEmitter) {
+    sourceSets {
+        anomalyProbe {
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
+    }
+    // Reuse just the existing stage tooltip item, without loading the other test mod.
+    tasks.named('compileAnomalyProbeJava') {
+        source(layout.projectDirectory.file('src/gametest/java/io/github/genichimaruo/singulo/item/SinguloBlockItem.java').asFile)
+    }
+    tasks.named('processAnomalyProbeResources') {
+        def tag = 'data/singulo/tags/entity_type/gravity_immune.json'
+        def canonical = portResourceRoot.file(tag).asFile
+        def fixture = layout.projectDirectory.dir('src/anomalyProbe/fixtures/vanilla-only')
+        inputs.file(canonical)
+        from(fixture) { include tag }
+        doFirst {
+            def json = new groovy.json.JsonSlurper()
+            def ids = json.parse(canonical)['values']
+            def available = json.parse(fixture.file(tag).asFile)['values']
+            if (available.size() != 6 || available != ids.findAll { it.startsWith('minecraft:') }
+                    || (ids - available) != ['singulo:horizon_warden', 'singulo:gravity_remnant']) {
+                throw new GradleException('Review the six-entity gravity immunity fixture against v0.30.1')
+            }
+        }
+    }
+}
+
 loom {
     mixin { useLegacyMixinAp = false }
     mods {
@@ -210,10 +242,25 @@ loom {
         if (sunkenProbePhase != null) {
             'singulo-fabric-sunken-probe' { sourceSet sourceSets.sunkenProbe }
         }
+        if (anomalyEmitter) {
+            'singulo-fabric-anomaly-probe' { sourceSet sourceSets.anomalyProbe }
+        }
         'singulo-fabric-observation-probe' { sourceSet sourceSets.observationProbe }
         'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
     }
     runs {
+        if (anomalyEmitter) {
+            anomalyProbe {
+                inherit server
+                source sourceSets.anomalyProbe
+                runDir 'run-anomaly-emitter'
+                vmArg '-Xmx2G'
+                vmArg '-XX:ActiveProcessorCount=2'
+                vmArg '-Dfabric-api.gametest'
+                vmArg '-Dsingulo.fabric.anomalyEmitter=true'
+                vmArg "-Dfabric-api.gametest.report-file=${anomalyReport.get().asFile}"
+            }
+        }
         if (sunkenProbePhase != null) {
             sunkenProbe {
                 inherit server
@@ -363,6 +410,18 @@ def logGameTestFailures = tasks.register('logGameTestFailures') {
             }
         } catch (Exception ignored) {
             logger.lifecycle('Fabric GameTest diagnostics could not read the XML report.')
+        }
+    }
+}
+
+if (anomalyEmitter) {
+    tasks.named('runAnomalyProbe') {
+        doFirst {
+            def dir = layout.projectDirectory.dir('run-anomaly-emitter')
+            if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
+                throw new GradleException('Expected a fresh disposable anomaly emitter world')
+            }
+            anomalyReport.get().asFile.parentFile.mkdirs()
         }
     }
 }
