@@ -286,6 +286,17 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     // ------------------------------------------------------------------ 見た目（クライアント）
 
     private int clientProgress;
+    private double lastRender = Double.NaN;
+    private float armAngle;
+
+    /** クライアント描画用。進捗や完成状態が変わっても、直前の角度から速度だけを変える。 */
+    public float armAngle(double now, float speed) {
+        if (!Double.isNaN(lastRender)) {
+            armAngle = (armAngle + (float) Math.clamp(now - lastRender, 0, 5) * speed) % 360;
+        }
+        lastRender = now;
+        return armAngle;
+    }
     /** 最後にクライアントへ送った「渦が見えているか」。 */
     private boolean sentShown;
     private boolean clientReady;

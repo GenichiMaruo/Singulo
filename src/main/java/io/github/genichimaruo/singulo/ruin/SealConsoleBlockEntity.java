@@ -288,7 +288,11 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
      * 倒される・封印に戻ると、ゆっくり元の大きさへ戻る。time はゲーム時刻（部分 tick を含む）。
      */
     public float anomalyScale(float time) {
-        float since = anomalyChangedAt <= 0 ? Float.MAX_VALUE : time - anomalyChangedAt;
+        return anomalyScale((double) time);
+    }
+
+    public float anomalyScale(double time) {
+        float since = anomalyChangedAt <= 0 ? Float.MAX_VALUE : (float) (time - anomalyChangedAt);
         if (bossAwake()) {
             float k = Math.min(1, Math.max(0, since / ANOMALY_SHRINK_TICKS));
             return (1 - k) * (1 - k);                          // 速く縮み始め、最後はすっと消える

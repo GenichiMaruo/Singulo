@@ -273,7 +273,7 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, TiplerCylinderBlockEntity be) {
         be.spin = be.running ? Math.min(1, be.spin + 0.01F) : Math.max(0, be.spin - 0.005F);
-        be.angle += be.spin * 24;
+        be.spinTicks += be.spin;
         if (be.spin > 0.2F && level.random.nextFloat() < be.spin * 0.6F) {
             double a = level.random.nextDouble() * Math.PI * 2;
             double d = 1.5 + level.random.nextDouble() * 4;
@@ -286,14 +286,19 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         }
     }
 
-    private float angle;
+    // 回転速度を積算し、加減速時にも円柱と周囲の光が連続して動くようにする。
+    private double spinTicks;
+
+    public double spinTicks(float partialTick) {
+        return spinTicks + spin * partialTick;
+    }
 
     public float spin() {
         return spin;
     }
 
     public float angle(float partialTick) {
-        return angle + spin * 24 * partialTick;
+        return (float) (spinTicks(partialTick) * 24 % 360);
     }
 
     @Override
