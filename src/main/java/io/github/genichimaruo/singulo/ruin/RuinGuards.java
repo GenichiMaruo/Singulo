@@ -7,10 +7,32 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** 遺構の守り手（ホライズン・ウォーデン・ボス部屋の番人・警備ドローン・遺構のアンドロイド。プレイヤーの護衛のアンドロイドは除く）。互いに狙わず、互いの攻撃で傷つかない。 */
 public final class RuinGuards {
     private RuinGuards() {}
+
+    /** 出現イベント中も同じ設備から起こせるのは1体。拒否や設備の撤去時は召喚済みにしない。 */
+    static final class Summon {
+        private boolean adding;
+
+        boolean add(ServerLevel level, BlockEntity device, Mob guard) {
+            if (adding || device.isRemoved()) return false;
+            adding = true;
+            try {
+                if (!level.addFreshEntity(guard) || !guard.isAlive()) return false;
+                if (device.isRemoved()) {
+                    guard.discard();
+                    return false;
+                }
+                return true;
+            } finally {
+                adding = false;
+            }
+        }
+    }
 
     static boolean canSummon(ServerLevel level, @Nullable ServerPlayer player) {
         if (level.getDifficulty() != Difficulty.PEACEFUL) return true;

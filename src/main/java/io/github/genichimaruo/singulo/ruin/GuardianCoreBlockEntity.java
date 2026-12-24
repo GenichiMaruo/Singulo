@@ -60,6 +60,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     private boolean pendingUnseal, pendingRestore;
     /** 中継器がそろう前に入り込まれたときの警報（前室のある沈んだ炉心区画の封印核だけ）。 */
     private final IntrusionAlarm alarm = new IntrusionAlarm();
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
     /** 前室のあるボス部屋の封印核か（部屋がそろった時に決める）。 */
     @Nullable
     private Boolean antechamber;
@@ -426,7 +427,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             f.setConveyors(conveyorPos);
         }
         b.startEmerging();
-        if (!level.addFreshEntity(b)) return null;
+        if (!summon.add(level, this, b)) return null;
         boss = b.getUUID();
         setChanged();
         level.playSound(null, worldPosition, io.github.genichimaruo.singulo.registry.SinguloSounds.get("guardian_core.awaken"), SoundSource.HOSTILE, 2.0F,

@@ -36,6 +36,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     private long anomalyChangedAt;
     /** 中継器がそろう前に入り込まれたときの警報。 */
     private final IntrusionAlarm alarm = new IntrusionAlarm();
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
 
     /** ボスが現れてから、重力異常点が縮んで消えるまでの tick。 */
     public static final int ANOMALY_SHRINK_TICKS = 40;
@@ -68,7 +69,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.awaken(worldPosition, worldPosition);
         w.makeIntruderGuard();
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         return w;
@@ -156,7 +157,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
         w.awaken(worldPosition, worldPosition);
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         broadcast(level, "gui.singulo.console.awakened");
@@ -191,7 +192,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
         w.awaken(worldPosition, worldPosition, true);
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         broadcast(level, "gui.singulo.console.awakened_rematch");
@@ -233,7 +234,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         a.moveTo(at.x, at.y, at.z, 180, 0);
         a.awaken(worldPosition);
         a.startEmerging();
-        if (!level.addFreshEntity(a)) return null;
+        if (!summon.add(level, this, a)) return null;
         archivist = a.getUUID();
         anomalyChanged();
         return a;

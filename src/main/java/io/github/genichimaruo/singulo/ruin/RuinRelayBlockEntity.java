@@ -93,6 +93,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     @Nullable
     private UUID guardId;
     private int lostChecks;
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
     private int charge;
     /** 隔壁を開け終えたか（起動済みの中継器が、開け直しをやめる）。 */
     private boolean bulkheadsOpen;
@@ -153,7 +154,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
             return;
         }
         if (GUARDED.equals(mode) && !guardDefeated) {
-            if (guardAlive(level) == null && !player.isCreative() && !player.isSpectator()) {
+            if (guardId == null && !player.isCreative() && !player.isSpectator()) {
                 summon(level, player instanceof ServerPlayer sp ? sp : null);
             }
             player.displayClientMessage(Component.translatable("gui.singulo.relay.boss"), true);
@@ -606,6 +607,10 @@ public class RuinRelayBlockEntity extends BlockEntity {
         Entity guard = guardAlive(level);
         if (guard == null && guardId != null) {
             // チャンクの読み込みが遅れているだけのこともあるので、しばらく待ってから忘れる
+            if (!LoadedChunks.around(level, worldPosition, Math.max(HullRepairer.ARENA, ContainmentHauler.ARENA))) {
+                lostChecks = 0;
+                return;
+            }
             if (++lostChecks >= LOST_CHECKS) {
                 guardId = null;
                 lostChecks = 0;
@@ -635,7 +640,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
 
     /** 中ボスを中継器の上に起こす。起こしたら true。 */
     public boolean summon(ServerLevel level, @Nullable ServerPlayer player) {
-        if (!RuinGuards.canSummon(level, player) || guardAlive(level) != null) {
+        if (!GUARDED.equals(mode) || guardDefeated || guardId != null || !RuinGuards.canSummon(level, player)) {
             return false;
         }
         Mob guard = switch (guardian) {
@@ -651,7 +656,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
             boss.awaken(worldPosition);
             boss.startEmerging();
         }
-        level.addFreshEntity(guard);
+        if (!summon.add(level, this, guard)) return false;
         guardId = guard.getUUID();
         lostChecks = 0;
         setChanged();
@@ -717,6 +722,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
         active = tag.getBoolean("active");
         guardDefeated = tag.getBoolean("guard_defeated");
         guardId = tag.hasUUID("guard") ? tag.getUUID("guard") : null;
+        lostChecks = 0;
         charge = Math.max(0, Math.min(EXTRACT_GOAL, tag.getInt("charge")));
         bulkheadsOpen = tag.getBoolean("bulkheads_open");
         draining = tag.getBoolean("draining");
