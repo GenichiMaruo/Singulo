@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import io.github.genichimaruo.singulo.registry.SinguloTriggers;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -1415,7 +1416,7 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
         if (level() instanceof ServerLevel level) {
             clearTide(level);
             if (reason.shouldDestroy()) {
-                if (home != null && level.isLoaded(home) && level.getBlockEntity(home) instanceof SealConsoleBlockEntity console) {
+                if (home != null && LoadedChunks.blockEntity(level, home) instanceof SealConsoleBlockEntity console) {
                     console.bossRemoved(getUUID());
                 }
                 clearFloor(level);                     // 倒されて演出が終わったとき・消されたとき（チャンクの読み込み直しでは残す）

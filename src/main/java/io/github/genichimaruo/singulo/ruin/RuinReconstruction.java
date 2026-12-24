@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
@@ -88,7 +89,7 @@ public final class RuinReconstruction extends SavedData {
 
     public static Plan plan(ServerLevel level, BlockPos anchor, boolean allowUncleared) {
         if (get(level).used.contains(anchor.asLong())) return null;
-        var be = level.getBlockEntity(anchor);
+        var be = LoadedChunks.blockEntity(level, anchor);
         boolean console = be instanceof SealConsoleBlockEntity;
         if (!console && !(be instanceof GuardianCoreBlockEntity)) return null;
         if (be instanceof SealConsoleBlockEntity s && (s.activeWarden(level) != null || s.activeArchivist(level) != null || s.alarm().active())) return null;
@@ -136,8 +137,8 @@ public final class RuinReconstruction extends SavedData {
                 bounds = template.getBoundingBox(settings, origin);
             }
             var startChunk = start.getChunkPos();
-            if (cachePos == null || !bounds.isInside(cachePos) || !level.isLoaded(cachePos) || !validArea(level, bounds)
-                    || level.getChunkSource().getChunkNow(startChunk.x, startChunk.z) == null) continue;
+            if (cachePos == null || !bounds.isInside(cachePos) || !validArea(level, bounds)
+                    || !LoadedChunks.ready(level, startChunk.x, startChunk.z)) continue;
             if (!(level.getBlockEntity(cachePos) instanceof RuinCacheBlockEntity cache)
                     || cache.placedByPlayer() || (cache.isSealed() && !allowUncleared) || !facility.equals(cache.ruin())
                     || cache.reconstructionRevision() >= REVISION) continue;
@@ -156,16 +157,14 @@ public final class RuinReconstruction extends SavedData {
                 || box.minY() < level.getMinBuildHeight() || box.maxY() >= level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(box.minX(), box.minY(), box.minZ()))
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(box.maxX(), box.maxY(), box.maxZ()))) return false;
-        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
-            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
-                if (level.getChunkSource().getChunkNow(x, z) == null) return false;
-            }
-        }
-        return true;
+        return LoadedChunks.area(level, box.minX(), box.minZ(), box.maxX(), box.maxZ());
     }
 
     public static boolean apply(ServerLevel level, Plan plan) {
-        if (!validArea(level, plan.bounds) || plan.oldCache.isRemoved() || plan.oldCache.isSealed() != plan.sealed
+        var origin = plan.start.getChunkPos();
+        if (!validArea(level, plan.bounds) || !LoadedChunks.ready(level, origin.x, origin.z)
+                || plan.oldCache.isRemoved() || LoadedChunks.blockEntity(level, plan.oldCache.getBlockPos()) != plan.oldCache
+                || plan.oldCache.isSealed() != plan.sealed
                 || plan.oldCache.reconstructionRevision() >= REVISION) return false;
         RuinReconstruction data = get(level);
         // Consume the per-world site before any block changes; a partial failure cannot be retried.
@@ -240,13 +239,13 @@ public final class RuinReconstruction extends SavedData {
                 plan.settings.getRotation(), plan.bounds, LiquidSettings.APPLY_WATERLOGGING);
         var replacement = new StructureStart(structure, startChunk, plan.start.getReferences(),
                 new PiecesContainer(List.of(piece)));
-        var start = level.getChunkSource().getChunkNow(startChunk.x, startChunk.z);
+        var start = LoadedChunks.get(level, startChunk.x, startChunk.z);
         if (start == null) throw new IllegalStateException("Facility start no longer loaded");
         start.setStartForStructure(structure, replacement);
         start.setUnsaved(true);
         for (int x = plan.bounds.minX() >> 4; x <= plan.bounds.maxX() >> 4; x++) {
             for (int z = plan.bounds.minZ() >> 4; z <= plan.bounds.maxZ() >> 4; z++) {
-                var chunk = level.getChunkSource().getChunkNow(x, z);
+                var chunk = LoadedChunks.get(level, x, z);
                 if (chunk == null) throw new IllegalStateException("Facility reference chunk no longer loaded");
                 chunk.addReferenceForStructure(structure, startChunk.toLong());
                 chunk.setUnsaved(true);

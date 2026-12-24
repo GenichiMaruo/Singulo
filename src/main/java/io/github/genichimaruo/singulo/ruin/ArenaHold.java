@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -182,7 +183,8 @@ public final class ArenaHold {
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 pos.set(Mth.floor(base.x) + dx, y, Mth.floor(base.z) + dz);
-                if (Vec3.atCenterOf(pos).subtract(base).horizontalDistance() > radius || !level.isLoaded(pos)) {
+                double x = pos.getX() + 0.5 - base.x, z = pos.getZ() + 0.5 - base.z;
+                if (x * x + z * z > radius * radius || !LoadedChunks.at(level, pos)) {
                     continue;
                 }
                 if (hologram.patch(level, pos)) {

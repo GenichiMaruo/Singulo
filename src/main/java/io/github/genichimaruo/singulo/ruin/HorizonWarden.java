@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -1353,7 +1354,7 @@ public class HorizonWarden extends Monster implements BombDeflector {
     @Override
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && console != null && level() instanceof ServerLevel server
-                && server.isLoaded(console) && server.getBlockEntity(console) instanceof SealConsoleBlockEntity seal) {
+                && LoadedChunks.blockEntity(server, console) instanceof SealConsoleBlockEntity seal) {
             seal.bossRemoved(getUUID());
         }
         super.remove(reason);

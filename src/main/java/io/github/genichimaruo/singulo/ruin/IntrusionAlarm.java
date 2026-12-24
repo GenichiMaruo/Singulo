@@ -141,7 +141,7 @@ public final class IntrusionAlarm {
         for (var entry : hull) {
             BlockPos at = core.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
                     entry.getKey(), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO));
-            if (!level.isLoaded(at)) return -1;
+            if (!LoadedChunks.at(level, at)) return -1;
         }
         int restored = 0;
         for (var entry : hull) {
