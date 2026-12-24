@@ -32,6 +32,7 @@ enum ProcessingStation implements StringRepresentable {
     }
 
     @Override public String getSerializedName() { return id; }
+    boolean supportsPowerSwitch() { return this == COMPRESSOR || this == KILN; }
     boolean catalyticReactor() { return this == CATALYTIC_REACTOR; }
     boolean coolingTower() { return this == COOLING_TOWER; }
     boolean assembly() { return this == PRECISION_ASSEMBLER; }

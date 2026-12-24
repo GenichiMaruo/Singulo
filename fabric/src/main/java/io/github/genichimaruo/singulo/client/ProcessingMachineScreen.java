@@ -57,16 +57,12 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override protected Boolean powered() {
-        return menu.supportsMassMode() ? menu.powered() : null;
+        return menu.supportsPowerSwitch() ? menu.powered() : null;
     }
 
     @Override protected void togglePower() {
         if (minecraft != null && minecraft.gameMode != null)
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.TOGGLE_POWER);
-    }
-
-    @Override protected int headerReserved() {
-        return menu.hasOxygenInput() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
     }
 
     @Override protected Panel.Status status() {

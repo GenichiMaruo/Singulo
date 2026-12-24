@@ -252,7 +252,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
 
     boolean togglePower() {
-        if (station != ProcessingStation.COMPRESSOR || level == null || level.isClientSide) return false;
+        if (!station.supportsPowerSwitch() || level == null || level.isClientSide) return false;
         // OFF is both the processing gate and the existing menu's synchronized status.
         state = state == OFF ? IDLE : OFF;
         setChanged();
@@ -521,7 +521,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
         tag.putIntArray("slot_layout", new int[]{outputSlot(), station.outputCount()});
         tag.putInt("energy", stored);
-        if (station == ProcessingStation.COMPRESSOR) tag.putBoolean("enabled", state != OFF);
+        if (station.supportsPowerSwitch()) tag.putBoolean("enabled", state != OFF);
         if (water != null) tag.putLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets", waterAmount());
         if (hydrogen != null) {
             tag.putLong("hydrogen_droplets", hydrogen.getAmount());
@@ -609,7 +609,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         paidUsage = paidDuration > 0 && tag.contains("paid_usage") ? Math.max(0, tag.getLong("paid_usage")) : -1;
         received = 0;
         receiptTick = Long.MIN_VALUE;
-        state = station == ProcessingStation.COMPRESSOR && tag.contains("enabled") && !tag.getBoolean("enabled")
+        state = station.supportsPowerSwitch() && tag.contains("enabled") && !tag.getBoolean("enabled")
                 ? OFF : IDLE;
         lastIndex = null;
         dirty = true;

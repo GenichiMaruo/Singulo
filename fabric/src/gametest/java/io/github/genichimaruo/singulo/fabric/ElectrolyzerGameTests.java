@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -11,10 +12,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public final class ElectrolyzerGameTests implements FabricGameTest {
     private static final long MB = FluidConstants.BUCKET / 1000;
@@ -62,6 +69,90 @@ public final class ElectrolyzerGameTests implements FabricGameTest {
                 "Expected two steel and 750 mB after 4800 FE");
         h.assertTrue(menu.quickMoveStack(player, 2).getCount() == 2 && menu.getSlot(2).getItem().isEmpty(),
                 "Shift-click did not collect both ingots");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnPowerPreservesPaidOxygenSteelAfterRestart(GameTestHelper h) {
+        var level = h.getLevel();
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var pos = phase.equals("standard") ? h.absolutePos(CENTER) : RESTART.above(4);
+        level.getChunkAt(pos);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
+            var kiln = machine(level, pos);
+            var legacy = kiln.saveWithoutMetadata(level.registryAccess());
+            legacy.remove("enabled");
+            legacy.putInt("energy", 3000);
+            legacy.putLong("oxygen_input_droplets", 750 * MB);
+            kiln.loadWithComponents(legacy, level.registryAccess());
+            kiln.inventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+            kiln.inventory().setItem(1, new ItemStack(Items.COAL));
+            step(level, pos, kiln, 40);
+            var menu = (ProcessingMachineMenu) kiln.createMenu(1, player.getInventory(), player);
+            h.assertTrue(menu.supportsPowerSwitch() && menu.powered() && kiln.progress() == 40 && kiln.energy().getAmount() == 600
+                    && level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT), "Legacy kiln must start enabled");
+            player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+            h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Remote kiln switch");
+            player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Cannot pause kiln");
+            step(level, pos, kiln, 80);
+            h.assertTrue(!menu.powered() && kiln.progress() == 40 && kiln.energy().getAmount() == 600
+                    && menu.gasAmountMb() == 750 && !level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT),
+                    "Stopped kiln kept processing or emitting heat");
+            try (Transaction tx = Transaction.openOuter()) {
+                h.assertTrue(kiln.energy().insert(1800, tx) == 1800, "Stopped kiln rejected FE");
+                tx.commit();
+            }
+            var canister = new ItemStack(SinguloFabric.FLUID_CANISTER);
+            canister.set(SinguloFabric.CANISTER_FLUID, new FluidCanister.Contents(OXYGEN, 250 * MB));
+            player.setItemInHand(InteractionHand.MAIN_HAND, canister);
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+            var use = UseBlockCallback.EVENT.invoker();
+            h.assertTrue(use.interact(player, level, InteractionHand.MAIN_HAND, hit).consumesAction()
+                    && FluidCanister.contents(player.getMainHandItem()).amount() == 0 && menu.gasAmountMb() == 1000,
+                    "Cannot top up oxygen while off");
+            h.assertTrue(use.interact(player, level, InteractionHand.MAIN_HAND, hit) == InteractionResult.PASS
+                    && menu.gasAmountMb() == 1000, "Input oxygen must not drain to the canister");
+            var saved = kiln.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.contains("enabled") && !saved.getBoolean("enabled"), "Missing saved OFF state");
+            if (phase.equals("standard")) kiln.loadWithComponents(saved, level.registryAccess());
+        }
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var kiln = machine(level, pos);
+        var menu = (ProcessingMachineMenu) kiln.createMenu(2, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(2, player.getInventory(), kiln.getScreenOpeningData(null));
+        menu.addSlotListener(new ContainerListener() {
+            @Override public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {}
+            @Override public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+                client.setData(index, (short) value);
+            }
+        });
+        step(level, pos, kiln, 80);
+        menu.broadcastChanges();
+        h.assertTrue(client.supportsPowerSwitch() && !client.powered() && client.statusKey().equals("gui.singulo.status.off")
+                && client.value(ProcessingMachineMenu.POWER_USAGE) == 0 && client.value(ProcessingMachineMenu.ENERGY) == 2400
+                && client.value(ProcessingMachineMenu.PROGRESS) == 40 && client.value(ProcessingMachineMenu.DURATION) == 80
+                && client.gasAmountMb() == 1000 && !level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT)
+                && menu.getSlot(0).getItem().is(Items.IRON_INGOT) && menu.getSlot(0).getItem().getCount() == 2
+                && menu.getSlot(1).getItem().is(Items.COAL) && menu.getSlot(1).getItem().getCount() == 1
+                && menu.getSlot(2).getItem().isEmpty(), "Stopped kiln lost work, FE, oxygen or inputs");
+        if (!phase.equals("seed")) {
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Cannot resume kiln");
+            step(level, pos, kiln, 39);
+            menu.broadcastChanges();
+            h.assertTrue(client.powered() && client.value(ProcessingMachineMenu.POWER_USAGE) == 60 && kiln.progress() == 79
+                    && kiln.energy().getAmount() == 60 && client.gasAmountMb() == 1000 && menu.getSlot(2).getItem().isEmpty(),
+                    "Resuming charged again or paid oxygen early");
+            step(level, pos, kiln, 2);
+            var result = menu.getSlot(2).getItem();
+            var saved = kiln.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getBoolean("enabled") && kiln.energy().getAmount() == 0 && kiln.progress() == 0
+                    && saved.getLong("oxygen_input_droplets") == 750 * MB && menu.getSlot(0).getItem().isEmpty()
+                    && menu.getSlot(1).getItem().isEmpty() && result.is(BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_ingot")))
+                    && result.getCount() == 2, "Expected one batch for 4800 FE and 250 mB");
+        }
         h.succeed();
     }
 

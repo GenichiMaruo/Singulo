@@ -191,6 +191,7 @@ expected = {
     "kilnacceptscablepowerandprovidesheatonlywhileactive",
     "kilnautomationandmenuprotectoutput",
     "kilnresumesinsavedworld",
+    "kilnpowerpreservespaidoxygensteelafterrestart",
     "electrolyzerfeedsoxygensteelthroughpipe",
     "electrolysisfeedsfuelcellandcable",
     "fuelcellpreservesfractionandstandbyacrossrestart",

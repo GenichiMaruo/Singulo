@@ -154,6 +154,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public int assemblySpentSlot() { return station.spentSlot(); }
     public int outputSlot() { return station.outputSlot(); }
     public int value(int i) { return data.getInt(i); }
+    public boolean supportsPowerSwitch() { return station.supportsPowerSwitch(); }
     public boolean powered() { return value(STATUS) != ProcessingMachine.OFF; }
     public String statusKey() {
         if (value(STATUS) == ProcessingMachine.UNFORMED) return "gui.singulo.reactor.state.unformed";
