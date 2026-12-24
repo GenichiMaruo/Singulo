@@ -173,4 +173,43 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
                     "Completion was not an exact 600×4000 FE + 10 mB + item transaction; paid ticks=" + paid[0]);
         }).thenSucceed();
     }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1050)
+    public void ordinaryDryRecipesUseOriginalCostsWithoutNitrogen(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        var synth = BuiltInRegistries.BLOCK.get(SinguloFabric.id("entanglement_synthesizer"));
+        h.assertTrue(synth instanceof ProcessingMachineBlock && EntanglementSynthesizer.TYPE != null,
+                "Ordinary Entanglement Synthesizer was not registered");
+        var machine = placeSynthesizer(h, pos, synth);
+        var inv = machine.inventory();
+        var energy = EnergyStorage.SIDED.find(h.getLevel(), h.absolutePos(pos), Direction.NORTH);
+        h.assertTrue(energy != null && machine.nitrogenAmount() == 0, "Missing production energy port or unexpected nitrogen");
+        inv.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 2));
+        inv.setItem(1, item("cold_atoms", 1));
+        inv.setItem(2, item("optical_lattice_substrate", 1));
+        int[] paid = {0};
+        int[] phase = {0};
+        h.onEachTick(() -> {
+            if (energy.getAmount() == 0 && inv.getItem(machine.outputSlot()).isEmpty()) {
+                feed(energy, phase[0] == 0 ? 4000 : 2000, h);
+                paid[0]++;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                EntanglementSynthesizer.matches(inv.getItem(machine.outputSlot()), "phase_sync_plate", 1),
+                "Ordinary dry Phase Sync Plate recipe did not finish")).thenExecute(() -> {
+            h.assertTrue(paid[0] == 800 && energy.getAmount() == 0 && machine.nitrogenAmount() == 0
+                    && inv.getItem(0).isEmpty() && inv.getItem(1).isEmpty() && inv.getItem(2).isEmpty(),
+                    "Wrong Phase Sync Plate payment");
+            inv.removeItem(machine.outputSlot(), 1);
+            inv.setItem(0, item("entangled_element", 1));
+            inv.setItem(1, new ItemStack(Items.SLIME_BALL));
+            paid[0] = 0;
+            phase[0] = 1;
+        }).thenWaitUntil(() -> h.assertTrue(inv.getItem(machine.outputSlot()).is(Items.ENDER_PEARL),
+                "Original pearl conversion did not finish")).thenExecute(() ->
+            h.assertTrue(paid[0] == 200 && energy.getAmount() == 0 && machine.nitrogenAmount() == 0
+                    && inv.getItem(0).isEmpty() && inv.getItem(1).isEmpty()
+                    && inv.getItem(machine.outputSlot()).getCount() == 1, "Wrong pearl conversion payment")).thenSucceed();
+    }
 }

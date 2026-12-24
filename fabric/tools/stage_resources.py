@@ -195,7 +195,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "subtitles.singulo.guardian_core.awaken", "subtitles.singulo.vault.unseal",
                   "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "desc.singulo.void_collector", "subtitles.singulo.void_collector.collect", "desc.singulo.deep_sea_collector", "subtitles.singulo.deep_sea_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
-                  "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
+                  "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.phase_sync_plate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
     write(filename, {"block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.", "message.singulo.deep_sea_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
@@ -320,6 +320,9 @@ for name in ("precision_assembler/entanglement_synthesizer", "archive_terminal/d
              "entanglement_synthesizer/entangled_element"):
     copy(data / "recipe" / f"{name}.json")
 copy(data / "loot_table/blocks/entanglement_synthesizer.json")
+for name in ("phase_sync_plate", "ender_pearl_from_entanglement"):
+    copy(data / "recipe/entanglement_synthesizer" / f"{name}.json")
+model_ref("singulo:item/phase_sync_plate")
 copy(data / "tags/item/muon_catalysts.json")
 copy(data / "loot_table/blocks/laser_cooler.json")
 copy(data / "loot_table/blocks/android_station.json")

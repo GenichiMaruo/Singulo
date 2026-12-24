@@ -111,7 +111,7 @@ with zipfile.ZipFile(path) as jar:
     require(not any(name.rsplit("/", 1)[-1] in {"ruin_relay.json", "bulkhead.json",
                                                        "artificial_sky_panel.json", "sky_panel_cable.json"}
                     for name in recipes), "Facility blocks or isolated sky panels gained premature recipes")
-    expected_base_recipes = 148 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
+    expected_base_recipes = 150 + len(ANDROID_PARTS)  # Includes the ordinary Gravity Lift.
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -273,6 +273,8 @@ with zipfile.ZipFile(path) as jar:
     for asset in ("recipe/precision_assembler/entanglement_synthesizer.json",
                   "recipe/archive_terminal/data_card_quantum_fragment.json",
                   "recipe/entanglement_synthesizer/entangled_element.json",
+                  "recipe/entanglement_synthesizer/phase_sync_plate.json",
+                  "recipe/entanglement_synthesizer/ender_pearl_from_entanglement.json",
                   "recipe/laser_cooler/optical_lattice_substrate.json",
                   "loot_table/blocks/entanglement_synthesizer.json"):
         asset = f"data/singulo/{asset}"

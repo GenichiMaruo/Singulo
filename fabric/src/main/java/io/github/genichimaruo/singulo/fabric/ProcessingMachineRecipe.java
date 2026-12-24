@@ -82,11 +82,19 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported laser cooler recipe");
         }
         if (recipe.station.equals("entanglement_synthesizer")) {
-            return recipe.stage == 3 && recipe.ingredients.size() == 5
-                    && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
+            boolean pair = recipe.stage == 3 && recipe.ingredients.size() == 5
                     && EntanglementSynthesizer.matches(recipe.result, "entangled_element", 2)
-                    && recipe.onlyFluid("singulo:liquid_nitrogen") && recipe.fluidResults.isEmpty()
-                    && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
+                    && recipe.onlyFluid("singulo:liquid_nitrogen");
+            boolean dry = recipe.fluidIngredients.isEmpty()
+                    && (recipe.stage == 3 && recipe.time == 200 && recipe.energy == 2000
+                        && recipe.ingredients.size() == 2
+                        && recipe.result.is(net.minecraft.world.item.Items.ENDER_PEARL) && recipe.result.getCount() == 1
+                    || recipe.stage == 4 && recipe.time == 800 && recipe.energy == 4000
+                        && recipe.ingredients.size() == 3
+                        && EntanglementSynthesizer.matches(recipe.result, "phase_sync_plate", 1));
+            return (pair || dry) && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
+                    && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty() && recipe.restore.isEmpty()
+                    && recipe.shape.isEmpty() && recipe.byproduct.isEmpty()
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported entanglement recipe");
         }
         if (recipe.station.equals("catalytic_reactor")) {
