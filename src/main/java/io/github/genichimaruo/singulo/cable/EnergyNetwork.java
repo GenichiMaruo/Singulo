@@ -111,11 +111,17 @@ public final class EnergyNetwork {
 
     /** 集計表は導線網ごとに実行用と見積もり用を最大1組ずつ。ノード・区間・接続先以外は記録しない。 */
     private static final class State {
+        // 見積もりの間は送電済みの表を読み取り専用で参照し、この問い合わせによる増分だけを記録する。
+        @Nullable final State settled;
         final Reference2LongOpenHashMap<Budget> used = new Reference2LongOpenHashMap<>(4);
         final Object2LongOpenHashMap<BlockPos> sourceLimits = new Object2LongOpenHashMap<>(2);
         final Object2LongOpenHashMap<BlockPos> paid = new Object2LongOpenHashMap<>(2);
         final Object2LongOpenHashMap<BlockPos> receiverLimits = new Object2LongOpenHashMap<>(2);
         final Object2LongOpenHashMap<BlockPos> received = new Object2LongOpenHashMap<>(2);
+
+        State(@Nullable State settled) {
+            this.settled = settled;
+        }
 
         void clear() {
             used.clear();
@@ -123,15 +129,6 @@ public final class EnergyNetwork {
             paid.clear();
             receiverLimits.clear();
             received.clear();
-        }
-
-        void copyFrom(State other) {
-            clear();
-            if (!other.used.isEmpty()) used.putAll(other.used);
-            if (!other.sourceLimits.isEmpty()) sourceLimits.putAll(other.sourceLimits);
-            if (!other.paid.isEmpty()) paid.putAll(other.paid);
-            if (!other.receiverLimits.isEmpty()) receiverLimits.putAll(other.receiverLimits);
-            if (!other.received.isEmpty()) received.putAll(other.received);
         }
     }
 
@@ -151,7 +148,7 @@ public final class EnergyNetwork {
     private boolean valid = true;
     private boolean routing;
     private long tick = -1, windowStart = -1, nextVisual;
-    private final State state = new State();
+    private final State state = new State(null);
     @Nullable private State simulation;
     /** Counts are exposed to GameTests to verify that a long run stays a single constraint. */
     private final Set<Segment> segments = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -375,6 +372,7 @@ public final class EnergyNetwork {
     }
     private long sourceLeft(State s, Endpoint e, IEnergyStorage cap, long offer) {
         long limit = s.sourceLimits.getOrDefault(e.pos, -1L);
+        if (limit < 0 && s.settled != null) limit = s.settled.sourceLimits.getOrDefault(e.pos, -1L);
         if (limit < 0) {
             long initial = cap != null && cap.canExtract() ? extract(cap, Long.MAX_VALUE, true) : Long.MAX_VALUE;
             limit = Math.max(initial, offer);
@@ -383,18 +381,28 @@ public final class EnergyNetwork {
             limit = offer;
             s.sourceLimits.put(e.pos, limit);
         }
-        long available = Math.max(0, limit - s.paid.getLong(e.pos));
+        long paid = s.paid.getLong(e.pos);
+        if (s.settled != null) paid += s.settled.paid.getLong(e.pos);
+        long available = Math.max(0, limit - paid);
         return offer == 0 && cap != null && cap.canExtract() ? Math.min(available,extract(cap,Long.MAX_VALUE,true)) : available;
     }
     private long receiverLeft(State s, Endpoint e, IEnergyStorage cap) {
         if (!valid) return 0;
         long limit = LongEnergyStorage.receive(cap,Long.MAX_VALUE,true);
         if (!valid) return 0;
-        limit = Math.max(limit,s.receiverLimits.getLong(e.pos));
-        s.receiverLimits.put(e.pos,limit);
-        return Math.max(0,limit-s.received.getLong(e.pos));
+        long received = s.received.getLong(e.pos);
+        if (s.settled != null) {
+            limit = Math.max(limit, s.settled.receiverLimits.getLong(e.pos));
+            received += s.settled.received.getLong(e.pos);
+        }
+        limit = Math.max(limit, s.receiverLimits.getLong(e.pos));
+        s.receiverLimits.put(e.pos, limit);
+        return Math.max(0, limit - received);
     }
-    private static long remaining(State s, Budget b) { return b.capacity-s.used.getLong(b); }
+    private static long remaining(State s, Budget b) {
+        long remaining = b.capacity - s.used.getLong(b);
+        return s.settled == null ? remaining : remaining - s.settled.used.getLong(b);
+    }
     private static long available(State s, Path path) {
         long available = Long.MAX_VALUE;
         for (Node n : path.nodes) available = Math.min(available,remaining(s,n.budget));
@@ -428,8 +436,8 @@ public final class EnergyNetwork {
         roll();
         State s = state;
         if (simulate) {
-            if (simulation == null) simulation = new State();
-            simulation.copyFrom(state);
+            if (simulation == null) simulation = new State(state);
+            else simulation.clear();
             s = simulation;
         }
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
@@ -437,15 +445,10 @@ public final class EnergyNetwork {
         Endpoint caller = new Endpoint(source == null ? entry : source,face,node,null);
         IEnergyStorage callerCap = source == null ? null : capability(caller);
         long callerLeft = Math.min(amount,sourceLeft(s,caller,callerCap,amount));
+        if (simulate && callerLeft <= 0) return 0;
         long callerPaid = 0;
-        List<Endpoint> targets = targetOrder.computeIfAbsent(node,n -> {
-            List<Endpoint> ordered = new ArrayList<>(endpoints);
-            ordered.sort(Comparator.comparingInt((Endpoint e) -> tree(n).distance.get(e.node))
-                    .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
-            return List.copyOf(ordered);
-        });
         List<Endpoint> pumps = null;
-        for (Endpoint target : targets) {
+        for (Endpoint target : orderedTargets(node)) {
             if (!valid) break;
             if (target.pos.equals(caller.pos)) continue;
             IEnergyStorage receiver = capability(target);
@@ -455,13 +458,7 @@ public final class EnergyNetwork {
                 continue;
             }
             if (receiver == null || !receiver.canReceive() || receiverLeft(s,target,receiver) <= 0) continue;
-            List<Candidate> candidates = preferences.computeIfAbsent(target,t -> {
-                List<Candidate> choices = new ArrayList<>();
-                for (Endpoint e : endpoints) if (!e.pos.equals(t.pos)) choices.add(new Candidate(e,tree(t.node).distance.get(e.node)));
-                choices.sort(Comparator.comparingInt(Candidate::distance)
-                        .thenComparingLong(c -> c.endpoint.pos.asLong()).thenComparingInt(c -> c.endpoint.side.ordinal()));
-                return List.copyOf(choices);
-            });
+            List<Candidate> candidates = orderedSources(target);
             Path callerPath = path(node,target.node);
             boolean offered = false;
             for (int i = 0; valid && i <= candidates.size(); i++) {
@@ -472,9 +469,11 @@ public final class EnergyNetwork {
                     offered = true;
                     long paid = transfer(s,caller,callerCap,target,receiver,callerPath,callerLeft,simulate,true);
                     callerLeft -= paid; callerPaid += paid;
+                    // 実送電では他の供給元も動かす。見積もりは呼び出し元の全量が決まれば十分。
+                    if (simulate && callerLeft == 0) return valid ? callerPaid : 0;
                 }
-                if (receiverLeft(s,target,receiver) <= 0) break;
                 if (candidate == null || candidate.endpoint.pos.equals(caller.pos)) continue;
+                if (receiverLeft(s,target,receiver) <= 0) break;
                 IEnergyStorage supplier = capability(candidate.endpoint);
                 if (supplier == null || !supplier.canExtract()) continue;
                 transfer(s,candidate.endpoint,supplier,target,receiver,path(candidate.endpoint.node,target.node),
@@ -490,6 +489,36 @@ public final class EnergyNetwork {
             callerPaid += paid;
         }
         return simulate && !valid ? 0 : callerPaid;
+    }
+
+    // 順序と距離は接続が変わるまで一定。照会のたびに並べ替え用の関数を作らない。
+    private List<Endpoint> orderedTargets(Node node) {
+        if (endpoints.size() < 2) return endpoints;
+        List<Endpoint> known = targetOrder.get(node);
+        if (known != null) return known;
+        List<Endpoint> ordered = new ArrayList<>(endpoints);
+        var distances = tree(node).distance;
+        ordered.sort(Comparator.comparingInt((Endpoint e) -> distances.get(e.node))
+                .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
+        known = List.copyOf(ordered);
+        targetOrder.put(node, known);
+        return known;
+    }
+
+    private List<Candidate> orderedSources(Endpoint target) {
+        if (endpoints.size() < 2) return List.of();
+        List<Candidate> known = preferences.get(target);
+        if (known != null) return known;
+        List<Candidate> choices = new ArrayList<>();
+        var distances = tree(target.node).distance;
+        for (Endpoint e : endpoints) {
+            if (!e.pos.equals(target.pos)) choices.add(new Candidate(e, distances.get(e.node)));
+        }
+        choices.sort(Comparator.comparingInt(Candidate::distance)
+                .thenComparingLong(c -> c.endpoint.pos.asLong()).thenComparingInt(c -> c.endpoint.side.ordinal()));
+        known = List.copyOf(choices);
+        preferences.put(target, known);
+        return known;
     }
 
     private static int compare(Endpoint caller, Path path, Candidate other) {
@@ -511,7 +540,7 @@ public final class EnergyNetwork {
         long budget = Math.min(offer, available(s, path));
         if (budget <= 0 || path.efficiency <= 0) return 0;
         // A simulated cable offer can reach the same pump by more than one path.
-        long reserved = simulate ? s.received.getLong(target.pos) - state.received.getLong(target.pos) : 0;
+        long reserved = simulate ? s.received.getLong(target.pos) : 0;
         long available = Math.min(Integer.MAX_VALUE, delivered(budget, path.efficiency));
         int request = (int) Math.min(Integer.MAX_VALUE, reserved + available);
         long received = Math.max(0, pump.receiveEnergy(request, simulate) - reserved);

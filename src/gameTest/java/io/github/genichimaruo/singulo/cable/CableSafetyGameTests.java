@@ -143,6 +143,36 @@ public final class CableSafetyGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void cableQuotesSkipOnlyReceiversBeyondTheRemainingOffer(GameTestHelper h) {
+        var level = h.getLevel();
+        var wire = SinguloBlocks.SUPERCONDUCTING_CABLE.get();
+        h.setBlock(AT, wire);
+        h.setBlock(AT.south(), wire);
+        h.setBlock(AT.east(), SinguloBlocks.SMES_MODULE.get().defaultBlockState()
+                .setValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING, Direction.EAST));
+        io.github.genichimaruo.singulo.machine.SmesCellBlockEntity first = h.getBlockEntity(AT.east());
+        var energy = first.energy();
+        energy.setEnergy(energy.getMaxEnergyStored() - 500);
+        var input = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(AT), Direction.WEST);
+        h.setBlock(AT.south(2), Blocks.CHEST);
+        var second = new Sink(h.absolutePos(AT.south(2)), input, true);
+        level.setBlockEntity(second);
+        level.invalidateCapabilities(second.getBlockPos());
+        h.assertTrue(input.receiveEnergy(100, false) == 100, "初回の送電に失敗した");
+        second.callbacks = 0;
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(input.receiveEnergy(400, true) == 400 && second.callbacks == 0,
+                    "手前の残り容量に収まる見積もりで次の受け手を呼び出した");
+        }
+        h.assertTrue(input.receiveEnergy(401, true) == 401 && second.callbacks > 0
+                && energy.getEnergyStored() == energy.getMaxEnergyStored() - 400
+                && second.energy.getEnergyStored() == 0, "端数の見積もりで別の受け手を見落とすか、実際に送電した");
+        h.assertTrue(input.receiveEnergy(401, false) == 401 && second.energy.getEnergyStored() == 1
+                && energy.getEnergyStored() == energy.getMaxEnergyStored(), "見積もりと実際の振り分けが異なる");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void repeatedQuotesStartWithOnlyActualPayments(GameTestHelper h) {
         var level = h.getLevel();
         h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
