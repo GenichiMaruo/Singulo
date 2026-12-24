@@ -24,7 +24,10 @@ public final class ItemCharging {
 
     /** 満タン（またはもう受け取れない）か。 */
     public static boolean full(ItemStack stack) {
-        IEnergyStorage e = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        return isFull(stack.getCapability(Capabilities.EnergyStorage.ITEM));
+    }
+
+    private static boolean isFull(IEnergyStorage e) {
         return e == null || !e.canReceive() || e.getEnergyStored() >= e.getMaxEnergyStored();
     }
 
@@ -43,7 +46,8 @@ public final class ItemCharging {
         if (stack.isEmpty()) {
             return 0;
         }
-        if (full(stack)) {
+        IEnergyStorage e = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (isFull(e)) {
             if (items.getStackInSlot(out).isEmpty()) {
                 items.setStackInSlot(out, stack);
                 items.setStackInSlot(in, ItemStack.EMPTY);
@@ -53,8 +57,8 @@ public final class ItemCharging {
         if (available <= 0) {
             return 0;
         }
-        IEnergyStorage e = stack.getCapability(Capabilities.EnergyStorage.ITEM);
-        int got = e.receiveEnergy((int) Math.min(Integer.MAX_VALUE, available), false);
+        int offer = (int) Math.min(Integer.MAX_VALUE, available);
+        int got = Math.clamp(e.receiveEnergy(offer, false), 0, offer);
         if (got > 0) {
             items.setStackInSlot(in, stack);                       // 中身（電力の記録）が変わったことを知らせる
         }

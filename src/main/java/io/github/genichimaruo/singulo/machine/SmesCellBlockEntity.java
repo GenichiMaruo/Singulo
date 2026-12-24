@@ -39,6 +39,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
     private long transferTick = Long.MIN_VALUE;
     private int inThisTick, outThisTick;
     private int lastIn, lastOut;
+    private boolean exporting;
     private final net.neoforged.neoforge.items.ItemStackHandler charge = new net.neoforged.neoforge.items.ItemStackHandler(2) {
         @Override
         public int getSlotLimit(int slot) {
@@ -107,6 +108,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
 
             @Override
             public int extractEnergy(int amount, boolean simulate) {
+                if (exporting) return 0;
                 updateTransferTick();
                 int sent = super.extractEnergy(Math.clamp(amount, 0, rate - outThisTick), simulate);
                 if (!simulate) outThisTick += sent;
@@ -173,30 +175,41 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmesCellBlockEntity be) {
-        Direction front = state.getValue(AbstractMachineBlock.FACING);
+        if (be.exporting) return;
         be.updateTransferTick();
-        int available = Math.min(be.energy.getEnergyStored(), be.rate - be.outThisTick);
-        BlockPos neighbor = pos.relative(front);
-        if (available > 0 && level.isLoaded(neighbor)) {
-            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, front.getOpposite());
-            if (target != null && target.canReceive()) {
-                int sent = target.receiveEnergy(available, false);
-                if (sent > 0) {
-                    be.energy.consume(sent);
-                    be.outThisTick += sent;
-                }
-            }
-        }
-        // 充電の枠の物を充電する（出し入れの速さのうち、正面から出した残りまで）
-        long used = io.github.genichimaruo.singulo.energy.ItemCharging.tick(be.charge, CHARGE_IN, CHARGE_OUT,
-                Math.min(be.energy.getEnergyStored(), be.rate - be.outThisTick));
-        if (used > 0) {
-            be.energy.consume((int) used);
-            be.outThisTick += (int) used;
+        // 送電先と充電中のアイテムのどちらも、受電処理の中から出力の口を呼び返せる。
+        be.exporting = true;
+        try {
+            be.export(level, pos, state.getValue(AbstractMachineBlock.FACING));
+        } finally {
+            be.exporting = false;
         }
         boolean active = be.lastOut > 0 || be.outThisTick > 0;
         if (state.getValue(AbstractMachineBlock.LIT) != active && level.getGameTime() % 10 == 0) {
             level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
+        }
+    }
+
+    private void export(Level level, BlockPos pos, Direction front) {
+        int available = Math.min(energy.getEnergyStored(), rate - outThisTick);
+        if (available > 0) {
+            BlockPos neighbor = pos.relative(front);
+            if (level.isLoaded(neighbor)) {
+                IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, neighbor, front.getOpposite());
+                if (target != null && target.canReceive()) {
+                    debit(Math.min(available, target.receiveEnergy(available, false)));
+                }
+            }
+        }
+        // 満充電の品は送電枠を使い切っていても出力枠に移す。
+        int remaining = Math.min(energy.getEnergyStored(), rate - outThisTick);
+        debit((int) io.github.genichimaruo.singulo.energy.ItemCharging.tick(charge, CHARGE_IN, CHARGE_OUT, remaining));
+    }
+
+    private void debit(int sent) {
+        if (sent > 0) {
+            energy.consume(sent);
+            outThisTick += sent;
         }
     }
 

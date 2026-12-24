@@ -9,6 +9,7 @@ public class SinguloEnergyStorage extends EnergyStorage {
     private final Runnable onChange;
     private final int baseCapacity, baseExtract;
     private double fraction;
+    private boolean pushing;
 
     public SinguloEnergyStorage(int capacity, int maxReceive, int maxExtract, Runnable onChange) {
         super(capacity, maxReceive, maxExtract);
@@ -29,7 +30,7 @@ public class SinguloEnergyStorage extends EnergyStorage {
 
     @Override
     public int extractEnergy(int toExtract, boolean simulate) {
-        if (toExtract <= 0) return 0;
+        if (pushing || toExtract <= 0) return 0;
         int r = super.extractEnergy(toExtract, simulate);
         if (r > 0 && !simulate) {
             onChange.run();
@@ -99,10 +100,16 @@ public class SinguloEnergyStorage extends EnergyStorage {
     public void setReceiveLimit(int limit) { maxReceive = limit; }
 
     public void pushToNeighbors(Level level, BlockPos pos, int maxPerFace) {
-        if (energy <= 0 || maxPerFace <= 0) return;
-        var output = new NeighborEnergyOutput(level, () -> Math.min(energy, maxPerFace), sent -> consume((int) sent));
-        output.pushFrom(pos, neighbor -> true);
-        output.sendSurplusToPumps();
+        if (pushing || energy <= 0 || maxPerFace <= 0) return;
+        // 受電先が別の面から引き出すことがある。受け取った量を差し引くまで同じ電力は渡さない。
+        pushing = true;
+        try {
+            var output = new NeighborEnergyOutput(level, () -> Math.min(energy, maxPerFace), sent -> consume((int) sent));
+            output.pushFrom(pos, neighbor -> true);
+            output.sendSurplusToPumps();
+        } finally {
+            pushing = false;
+        }
     }
 
     public int exportLimit() { return maxExtract; }

@@ -230,14 +230,21 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         if(target==null || !target.canReceive())return;
         sendPower(target);
     }
-    private void sendPower(IEnergyStorage target) {
+    /** 正面と充電枠（target が null）で送電量・空き容量の予約を共有する。 */
+    private void sendPower(@javax.annotation.Nullable IEnergyStorage target) {
         budgets();
         long offered=Math.min(stored,Math.max(0,rate()-tickOut));
-        if(offered<=0)return;
-        stored-=offered;tickOut+=offered;pendingOutput+=offered;
-        long paid=0;
-        try {paid=Math.max(0,Math.min(offered,LongEnergyStorage.receive(target,offered,false)));}
-        finally {
+        if (target != null && offered == 0) return;
+        stored -= offered;
+        tickOut += offered;
+        pendingOutput += offered;
+        long paid = 0;
+        try {
+            // 送電余力がなくても満充電の品は出力枠に移す。
+            long accepted = target == null ? io.github.genichimaruo.singulo.energy.ItemCharging.tick(items, 0, 3, offered)
+                    : LongEnergyStorage.receive(target, offered, false);
+            paid = Math.clamp(accepted, 0L, offered);
+        } finally {
             // Unaccepted power still owns its capacity while the foreign handler runs.
             // Re-entrant input cannot occupy that room and then overflow on refund.
             stored+=offered-paid;tickOut-=offered-paid;pendingOutput-=offered;
@@ -365,9 +372,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     @Override public IFluidHandler ejectFluids(BlockPos port){return kind()==RESERVOIR&&modeOf(port)!=PORT_INPUT?fluidOutput:null;}
     /** 充電の枠の物を充電する（出す電力の上限 rate の残りまで。充電に使った分は出した電力に数える）。 */
     private void chargeItems(){
-        long available=Math.min(stored,Math.max(0,rate()-tickOut));
-        long used=io.github.genichimaruo.singulo.energy.ItemCharging.tick(items,0,3,available);
-        if(used>0){stored-=used;tickOut+=used;setChanged();}
+        if (!items.getStackInSlot(0).isEmpty()) sendPower(null);
     }
     @Override public void openMenu(ServerPlayer player){player.openMenu(this,b->{b.writeBlockPos(worldPosition);b.writeVarInt(kind());});}
     @Override public Component getDisplayName(){return Component.translatable(getBlockState().getBlock().getDescriptionId());}
