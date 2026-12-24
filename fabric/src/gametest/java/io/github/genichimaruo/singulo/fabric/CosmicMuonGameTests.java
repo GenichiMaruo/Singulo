@@ -233,11 +233,12 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             char symbol = recipe.shape().get(square / 5).charAt(square % 5);
             if (symbol != ' ') inv.setItem(cell, parts.get(symbol).getDefaultInstance());
         }
-        h.assertTrue(muon.is(catalyst) && recipe.time() == 200 && recipe.energy() == 100,
+        h.assertTrue(muon.is(catalyst) && recipe.time() == 200 && recipe.energy() == 2_000,
                 "Assembly must use the specific reactor product and original costs");
         inv.setItem(station.catalystSlot(), muon);
+        inv.setItem(station.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(machine.energy().insert(20_000, tx) == 20_000, "Exact assembly budget did not fit");
+            h.assertTrue(machine.energy().insert(400_000, tx) == 400_000, "Exact assembly budget did not fit");
             tx.commit();
         }
         h.startSequence().thenWaitUntil(() -> h.assertTrue(

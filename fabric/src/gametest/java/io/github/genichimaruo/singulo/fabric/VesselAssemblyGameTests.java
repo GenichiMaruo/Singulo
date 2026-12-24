@@ -243,7 +243,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
 
     @GameTest(template="singulo:cold_chain", timeoutTicks=280)
     public void laserCoolerRequiresAndReturnsOriginalMuonCatalyst(GameTestHelper h) {
-        makeChargedMachine(h, "laser_cooler", 240, ch -> switch (ch) {
+        makeChargedMachine(h, "laser_cooler", 240, 100, ch -> switch (ch) {
             case 'A' -> item("basic_frame",1);
             case 'B' -> new ItemStack(Items.DIAMOND);
             case 'C' -> item("superconducting_coil",1);
@@ -256,7 +256,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
 
     @GameTest(template="singulo:cold_chain", timeoutTicks=240)
     public void synthesizerPaysAcrossMatchingCatalystReserve(GameTestHelper h) {
-        makeChargedMachine(h, "entanglement_synthesizer", 200, ch -> switch (ch) {
+        makeChargedMachine(h, "entanglement_synthesizer", 200, 2_000, ch -> switch (ch) {
             case 'A' -> item("basic_frame",1);
             case 'B' -> item("superconducting_coil",1);
             case 'C' -> item("ceramic_substrate",1);
@@ -266,12 +266,12 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         });
     }
 
-    private static void makeChargedMachine(GameTestHelper h, String id, int ticks, IntFunction<ItemStack> parts) {
+    private static void makeChargedMachine(GameTestHelper h, String id, int ticks, int rate, IntFunction<ItemStack> parts) {
         var pos = new BlockPos(2,2,1);
         h.setBlock(pos,SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine machine = h.getBlockEntity(pos);
         var recipe = recipe(h,"precision_assembler/" + id);
-        h.assertTrue(recipe.time() == ticks && recipe.energy()==100, "Original machine assembly costs changed");
+        h.assertTrue(recipe.time() == ticks && recipe.energy()==rate, "Original machine assembly costs changed");
         arrange(machine,recipe,parts);
         var inv = machine.inventory();
         var station = ProcessingStation.PRECISION_ASSEMBLER;
@@ -279,16 +279,18 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         var catalyst = (PortCatalystItem) muon.getItem();
         inv.setItem(station.catalystSlot(),catalyst.spend(muon,23_000));
         inv.setItem(station.spentSlot(),new ItemStack(Items.COBBLESTONE));
+        long budget = (long) ticks * rate;
+        if (budget > machine.capacity()) inv.setItem(station.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(machine.energy().insert(ticks*100L,tx) == ticks*100L,"Exact work budget did not fit");
+            h.assertTrue(machine.energy().insert(budget,tx) == budget,"Exact work budget did not fit");
             tx.commit();
         }
         h.startSequence().thenIdle(3).thenExecute(() -> {
-            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==ticks*100L,
+            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==budget,
                     "Assembly accepted an underfunded catalyst");
             inv.setItem(station.catalystSlot(),muon);
         }).thenIdle(3).thenExecute(() -> {
-            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==ticks*100L
+            h.assertTrue(machine.progress()==0 && machine.energy().getAmount()==budget
                     && inv.getItem(station.catalystSlot()).is(muon.getItem()),
                     "A blocked spent output must not start a job or debit its reserve");
             inv.setItem(station.spentSlot(),ItemStack.EMPTY);

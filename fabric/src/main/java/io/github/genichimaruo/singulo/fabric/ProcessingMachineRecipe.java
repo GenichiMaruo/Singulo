@@ -218,6 +218,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         return DataResult.success(recipe);
     });
 
+    boolean rc1CatalystBoard() {
+        return station.equals("precision_assembler") && stage == 3 && time == 200 && energy == 2_000
+                && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
+                    || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1);
+    }
+
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
         boolean lateAssembly = stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
@@ -240,10 +246,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && EntanglementSynthesizer.matches(result,"singularity_key",1) && time == 300 && energy == 200_000;
         var charges = ingredients.stream().filter(part -> part.uses() > 0).toList();
         boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
-                && charges.getFirst().uses() == 24_000 && energy == 100
-                && (time == 240 && EntanglementSynthesizer.matches(result, "laser_cooler", 1)
-                    || time == 200 && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
-                            || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1));
+                && charges.getFirst().uses() == 24_000
+                && (rc1CatalystBoard() || time == 240 && energy == 100
+                    && EntanglementSynthesizer.matches(result, "laser_cooler", 1));
         if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !hawkingAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");

@@ -35,7 +35,7 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
         h.assertTrue(BuiltInRegistries.BLOCK.get(id) == kind.block
                         && BuiltInRegistries.BLOCK_ENTITY_TYPE.get(id) == kind.type
                         && BuiltInRegistries.ITEM.get(SinguloFabric.id("pressure_crystal")) == kind.product
-                        && recipe.stage() == 3 && recipe.time() == 200 && recipe.energy() == 100,
+                        && recipe.stage() == 3 && recipe.time() == 200 && recipe.energy() == 2_000,
                 "Missing production machine, output or original board cost");
         var slots = board.inventory();
         var station = ProcessingStation.PRECISION_ASSEMBLER;
@@ -55,13 +55,14 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
         }
         ItemStack muon = item("muon_catalyst");
         var catalyst = (PortCatalystItem) muon.getItem();
+        slots.setItem(station.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(board.energy().insert(20_000, tx) == 20_000, "Original work budget did not fit");
+            h.assertTrue(board.energy().insert(400_000, tx) == 400_000, "Original work budget did not fit");
             tx.commit();
         }
 
         h.startSequence().thenIdle(4).thenExecute(() -> {
-            h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 20_000,
+            h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 400_000,
                     "Board started without the required Muon Catalyst");
             slots.setItem(station.catalystSlot(), muon);
         }).thenWaitUntil(() -> h.assertTrue(slots.getItem(station.outputSlot()).is(kind.block.asItem()),
@@ -70,7 +71,7 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
             h.assertTrue(board.energy().getAmount() == 0 && slots.getItem(station.catalystSlot()).isEmpty()
                             && slots.getItem(station.spentSlot()).is(catalyst.spent)
                             && slots.getItem(station.spentSlot()).getCount() == 1,
-                    "Original 20,000 FE and 24,000 catalyst uses were not charged exactly");
+                    "RC1 400,000 FE and 24,000 catalyst uses were not charged exactly");
             var player = h.makeMockServerPlayerInLevel();
             player.setGameMode(GameType.SURVIVAL);
             player.setPos(site.getX() + 0.5, site.getY(), site.getZ() - 1.5);

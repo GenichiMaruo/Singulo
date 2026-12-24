@@ -213,9 +213,11 @@ with zipfile.ZipFile(path) as jar:
     pickaxes = json.loads(jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))["values"]
     require({"singulo:void_collector", "singulo:deep_sea_collector"} <= set(pickaxes),
             "Missing original environmental collector harvest tag")
-    sea_recipe = "data/singulo/recipe/precision_assembler/deep_sea_collector.json"
-    require(sea_recipe in recipes and jar.read(sea_recipe) == (upstream / sea_recipe).read_bytes(),
-            "Missing or altered original deep-sea collector board")
+    rc1_boards = {f"data/singulo/recipe/precision_assembler/{name}.json"
+                  for name in ("deep_sea_collector", "entanglement_synthesizer")}
+    for board in rc1_boards:
+        expected = json.loads((upstream / board).read_bytes()) | {"energy": 2_000}
+        require(board in recipes and json.loads(jar.read(board)) == expected, f"Missing or altered RC1 board: {board}")
     sea_state = "assets/singulo/blockstates/deep_sea_collector.json"
     original_sea_state = json.loads((upstream / sea_state).read_bytes())
     original_sea_state["multipart"] = [part for part in original_sea_state["multipart"]
@@ -308,8 +310,7 @@ with zipfile.ZipFile(path) as jar:
                   "data/singulo/tags/item/muon_catalysts.json", "data/singulo/loot_table/blocks/laser_cooler.json"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or altered normal-profile laser cooling resource: {asset}")
-    for asset in ("recipe/precision_assembler/entanglement_synthesizer.json",
-                  "recipe/archive_terminal/data_card_quantum_fragment.json",
+    for asset in ("recipe/archive_terminal/data_card_quantum_fragment.json",
                   "recipe/precision_assembler/quantum_key.json",
                   "recipe/entanglement_synthesizer/entangled_element.json",
                   "recipe/entanglement_synthesizer/phase_sync_plate.json",
@@ -439,7 +440,7 @@ with zipfile.ZipFile(path) as jar:
     video_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in video_devices}
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
-    for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
+    for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes - rc1_boards) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
         original = (fabric_resources if name == flint_recipe else upstream) / name
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     for device in ("security_camera", "panoramic_camera", "motion_camera"):

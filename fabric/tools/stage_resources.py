@@ -357,8 +357,13 @@ copy(data / "recipe/crafting/food_printer.json")
 copy(data / "recipe/crafting/gravity_lift.json")
 for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst", "optical_lattice_substrate"):
     copy(data / "recipe/laser_cooler" / f"{name}.json")
-for name in ("precision_assembler/entanglement_synthesizer", "archive_terminal/data_card_quantum_fragment",
-             "entanglement_synthesizer/entangled_element"):
+# RC1 changes only the FE/t of these two 0.30.1 assembly boards.
+for name in ("deep_sea_collector", "entanglement_synthesizer"):
+    board = data / "recipe/precision_assembler" / f"{name}.json"
+    recipe = json.loads((source / board).read_bytes())
+    recipe["energy"] = 2_000
+    write(board, recipe)
+for name in ("archive_terminal/data_card_quantum_fragment", "entanglement_synthesizer/entangled_element"):
     copy(data / "recipe" / f"{name}.json")
 copy(data / "loot_table/blocks/entanglement_synthesizer.json")
 copy(data / "recipe/precision_assembler/quantum_key.json")
@@ -424,7 +429,7 @@ for station, name in (
     ("kiln", "meteoric_iron_ingot_from_kiln"), ("kiln", "bismuth_crystal_block"), ("crafting", "glowing_bismuth_crystal"),
 ):
     copy(data / "recipe" / station / f"{name}.json")
-for name in ("magnetic_key", "sealed_container_1", "deep_sea_collector", "confinement_ring", "empty_black_hole_vessel"):
+for name in ("magnetic_key", "sealed_container_1", "confinement_ring", "empty_black_hole_vessel"):
     copy(data / "recipe/precision_assembler" / f"{name}.json")
 for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure"):
     copy(data / folder / "meteor_crater.json")

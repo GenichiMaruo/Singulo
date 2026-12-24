@@ -60,6 +60,8 @@ expected = {
     "collectedmuonsproducefinitecatalystwithonlynitrogen",
     "originalmuoncollectorrespondstoaltitudeandskyandrestoresoutput",
     "lasercoolerrequiresandreturnsoriginalmuoncatalyst",
+    "rc1assemblycanrefillandpauseatlasttick",
+    "legacyassemblyrateexpiresafteronejob",
     "tieredassemblyresumesatoriginalcost",
     "tieredassemblyrequiresfulldiscountedcharge",
     "assemblyrecheckstierwhenloadedcatalystchanges",

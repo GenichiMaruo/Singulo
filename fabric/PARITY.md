@@ -2150,7 +2150,11 @@ shaft-effect renderer remain unverified; Open Pit Station remains separately gat
 
 The original Entanglement Synthesizer and Deep Sea Collector boards require
 a tier-two or higher catalyst. Each consumes 24,000 Muon Catalyst uses in
-200 ticks or 19,200 Bose Condensate Catalyst uses in 160 ticks at 100 FE/t.
+200 ticks or 19,200 Bose Condensate Catalyst uses in 160 ticks. Both boards
+use RC1's 2,000 FE/t without upgrades (400,000 or 320,000 FE respectively).
+The base 100,000 FE buffer can be refilled during assembly. A job saved with
+the old 100 FE/t rate or its 400 FE/t overclock keeps that rate and chip speed
+until it completes. The next job uses RC1 costs.
 The loaded catalyst can pool uses with matching reserves. The Laser Cooler
 recipe for Bose Condensate Catalyst still consumes a whole active or spent
 Muon Catalyst. Tests supply the higher-tier item directly. The original

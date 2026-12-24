@@ -220,7 +220,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (paidDuration > 0 && assemblyPayment(inputPlan) == 0) return paidDuration;
         // A replacement catalyst changes the plan speed. Keep the chip rate locked to the paid job.
         double speed = station.coolingTower() ? Math.max(1, towerHeight / 5.0) : inputPlan.catalystSpeed();
-        boolean chip = paidUsage < 0 ? overclocked() : paidUsage == (long) recipe.energy() * OVERCLOCK_POWER;
+        // A saved pre-RC1 assembly still pays 100 FE/t (400 with the chip) until completion.
+        boolean chip = paidUsage < 0 ? overclocked() : paidUsage == (long) recipe.energy() * OVERCLOCK_POWER
+                || paidUsage == 100L * OVERCLOCK_POWER && recipe.rc1CatalystBoard();
         if (chip) speed *= OVERCLOCK_SPEED;
         return Math.max(1, (int) Math.round(recipe.time() / speed));
     }
