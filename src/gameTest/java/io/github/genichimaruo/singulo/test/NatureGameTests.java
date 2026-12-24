@@ -45,10 +45,11 @@ public final class NatureGameTests {
     }
 
     /** ケラウノス放電塔: 電力をためて撃つと、砂の上の避雷針へ雷が飛び、砂が雷ガラス塊になる。 */
-    @GameTest(template = EMPTY, timeoutTicks = 120)
+    @GameTest(template = "accelerator", timeoutTicks = 120)
     public static void keraunosTowerTurnsSandIntoFulgurite(GameTestHelper helper) {
-        BlockPos tower = new BlockPos(1, 1, 1);
-        BlockPos sand = new BlockPos(5, 1, 5);
+        // 探索範囲（各方向16ブロック）に隣の試験の避雷針を入れない。
+        BlockPos tower = new BlockPos(20, 1, 20);
+        BlockPos sand = tower.offset(4, 0, 4);
         helper.setBlock(tower, SinguloBlocks.KERAUNOS_TOWER.get());
         helper.setBlock(sand.below(), Blocks.STONE);
         helper.setBlock(sand, Blocks.SAND);
@@ -66,9 +67,9 @@ public final class NatureGameTests {
     }
 
     /** 避雷針がないと撃たない（電力も使わない）。 */
-    @GameTest(template = EMPTY)
+    @GameTest(template = "accelerator")
     public static void keraunosTowerNeedsALightningRod(GameTestHelper helper) {
-        BlockPos tower = new BlockPos(1, 1, 1);
+        BlockPos tower = new BlockPos(20, 1, 20);
         helper.setBlock(tower, SinguloBlocks.KERAUNOS_TOWER.get());
         KeraunosTowerBlockEntity be = helper.getBlockEntity(tower);
         be.energy().setEnergy(be.energy().getMaxEnergyStored());
