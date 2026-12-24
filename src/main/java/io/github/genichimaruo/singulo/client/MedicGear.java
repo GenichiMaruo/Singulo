@@ -156,7 +156,8 @@ final class MedicGear {
     /** 障壁の光の筋と光の殻、修理ドローン、鼓舞の輪（pose は描いている個体の位置が原点）。 */
     static void renderFx(MedicAndroid medic, float partialTick, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, int light) {
         Vec3 origin = medic.getPosition(partialTick);
-        float time = medic.level().getGameTime() + partialTick;
+        long now = medic.level().getGameTime();
+        double time = now + (double) partialTick;
         Entity target = medic.beamTarget();
         int flash = medic.beamFlash();
         if (target != null && flash > 0 && medic.beamKind() == MedicAndroid.BEAM_BARRIER) {
@@ -178,7 +179,7 @@ final class MedicGear {
             pose.popPose();
         }
         // 鼓舞: 足もとから広がる光の壁
-        float since = time - medic.rallyAt();
+        float since = now - medic.rallyAt() + partialTick;
         if (medic.rallyAt() >= 0 && since >= 0 && since < SupportFx.RALLY_LIFE) {
             pose.pushPose();
             pose.translate(0, 0.06, 0);
@@ -194,7 +195,7 @@ final class MedicGear {
             Entity t = medic.droneTarget(i);
             Vec3 dock = medic.dock(i, partialTick);
             Vec3 hover = t == null ? dock : MedicAndroid.hover(t, i, time, partialTick);
-            float elapsed = time - medic.droneStart(i);
+            float elapsed = now - medic.droneStart(i) + partialTick;
             float flight = Math.max(1, medic.droneFlight(i));
             Vec3 p;
             if (phase == MedicAndroid.DRONE_WORKING) {
@@ -212,7 +213,8 @@ final class MedicGear {
                 float since2 = (elapsed - MedicAndroid.DRONE_FIRST_PULSE) % MedicAndroid.DRONE_PULSE;
                 if (since2 < SupportFx.HEAL_LIFE) {
                     Vec3 to = t.getPosition(partialTick).add(0, t.getBbHeight() * 0.55, 0).subtract(origin);
-                    SupportFx.heal(pose, buffers, at, to, since2, time,
+                    // 修理光の回転は毎 tick 6 度と 11 度。360 tick で両方とも元に戻る。
+                    SupportFx.heal(pose, buffers, at, to, since2, now % 360 + partialTick,
                             (long) ((elapsed - MedicAndroid.DRONE_FIRST_PULSE) / MedicAndroid.DRONE_PULSE) * 97 + i);
                     body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
                     glow = GlowDepth.of(buffers, FxDraw.WHITE);
@@ -222,10 +224,11 @@ final class MedicGear {
     }
 
     /** 小さな修理ドローン: 白い機体、ミントの芯、4つの回転翼の光。 */
-    private static void drone(PoseStack pose, VertexConsumer body, VertexConsumer glow, Quaternionf camera, Vec3 at, float time, int light) {
+    private static void drone(PoseStack pose, VertexConsumer body, VertexConsumer glow, Quaternionf camera, Vec3 at, double time, int light) {
+        double y = at.y + 0.05 * Math.sin(time * 0.4);
         pose.pushPose();
-        pose.translate(at.x, at.y + 0.05 * Mth.sin(time * 0.4F), at.z);
-        pose.mulPose(Axis.YP.rotationDegrees(time * 4));
+        pose.translate(at.x, y, at.z);
+        pose.mulPose(Axis.YP.rotationDegrees((float) (time * 4 % 360)));
         FxDraw.box(pose, body, -0.08F, -0.03F, -0.08F, 0.08F, 0.04F, 0.08F, light, WHITE);
         FxDraw.box(pose, body, -0.03F, -0.06F, -0.03F, 0.03F, -0.03F, 0.03F, light, DARK);
         for (int k = 0; k < 4; k++) {
@@ -240,7 +243,7 @@ final class MedicGear {
         }
         pose.popPose();
         pose.pushPose();
-        pose.translate(at.x, at.y + 0.05 * Mth.sin(time * 0.4F), at.z);
+        pose.translate(at.x, y, at.z);
         FxDraw.billboard(pose, glow, camera, 0.14F, MedicAndroid.ACCENT, 200);
         pose.popPose();
     }

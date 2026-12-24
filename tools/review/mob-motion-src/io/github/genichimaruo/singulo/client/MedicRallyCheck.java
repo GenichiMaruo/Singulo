@@ -2,12 +2,14 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.android.MedicAndroid;
+import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** 支援型の鼓舞を振り上げから下ろすまで調べる。頭を左右に向けても癒しの立方体が頭部に入らないこと。 */
 final class MedicRallyCheck {
     static void check() throws ReflectiveOperationException {
+        checkDroneOrbit();
         var model = new AndroidModel(AndroidModel.createLayer(AndroidRenderer.Variant.MEDIC).bakeRoot());
         var rally = AndroidModel.class.getDeclaredMethod("medicRally", float.class);
         rally.setAccessible(true);
@@ -34,6 +36,22 @@ final class MedicRallyCheck {
                 if (!(dx * dx + dy * dy + dz * dz > 3 * half * half)) {
                     throw new AssertionError("癒しの立方体の外接球が頭に重なる tick=" + t + " yaw=" + yaw + " center=" + p);
                 }
+            }
+        }
+    }
+
+    /** 1/8 tick の進みと半径を測る。描画の基準点は同じ時刻のプレイヤーに固定する。 */
+    private static void checkDroneOrbit() {
+        var target = Minecraft.getInstance().player;
+        double radius = Math.max(0.45, target.getBbWidth() * 0.8);
+        for (long tick : new long[]{24_000, 24_000_000}) {
+            var a = MedicAndroid.hover(target, 0, tick + 0.25, 0);
+            var b = MedicAndroid.hover(target, 0, tick + 0.375, 0);
+            var center = target.getPosition(0);
+            double r = Math.hypot(a.x - center.x, a.z - center.z);
+            double step = Math.hypot(a.x - b.x, a.z - b.z);
+            if (!(Math.abs(r - radius) < 1e-6 && Math.abs(step - 2 * radius * Math.sin(0.12 / 16)) < 1e-6)) {
+                throw new AssertionError("修理ドローンの公転 tick=" + tick + " radius=" + r + " step=" + step);
             }
         }
     }
