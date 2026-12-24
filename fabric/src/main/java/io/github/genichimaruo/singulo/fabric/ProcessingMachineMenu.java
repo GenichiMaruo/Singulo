@@ -13,16 +13,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
+    // The kiln has no product tank. Reuse its unused data channel without moving any wire IDs.
+    public static final int KILN_USAGE = HYDROGEN_MB;
     public static final int CYCLE_MASS = 0;
     public int capacity() {
         return station.capacitySlot() >= 0 && station.acceptsCapacity(getSlot(station.capacitySlot()).getItem())
                 ? 1_000_000 : station.capacity();
     }
-    public int screenHeight() { return station.assembly() ? 234 : HEIGHT; }
+    public int screenHeight() {
+        if (station.assembly()) return 234;
+        return supportsMassMode() || hasOxygenInput() || hasWaterTank() || isCoolingTower() ? 184 : HEIGHT;
+    }
     public boolean hasAssemblyBoard() { return station.assembly(); }
     private final BlockPos pos;
     private final ProcessingMachine source;
@@ -43,15 +49,17 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         this.station = station;
         this.data = data;
         addDataSlots(data);
+        // MachineLayout(COMPRESSOR) leaves room for the mode button below the arrow.
+        int rowY = supportsMassMode() || hasOxygenInput() ? 44 : 56;
         for (int i = 0; i < outputSlot(); i++) {
             if (station.assembly()) {
                 int square = ProcessingStation.assemblySquare(i);
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
-            int x = (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor()
+            int x = hasOxygenInput() ? 60 + i * 18 : supportsMassMode() ? 50 : (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor()
                     || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1);
-            addSlot(new Slot(items, i, x, 56) {
+            addSlot(new Slot(items, i, x, rowY) {
                 @Override public boolean mayPlace(ItemStack stack) {
                     return !items.archiveOriginal(stack) || items.canPlaceItem(getContainerSlot(), stack);
                 }
@@ -61,11 +69,14 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             });
         }
         for (int i = 0; i < station.outputCount(); i++) {
-            addSlot(new Slot(items, outputSlot() + i, station.assembly() ? 139 : 121 + i * 21, station.assembly() ? 80 : 56) {
+            int x = hasOxygenInput() ? 128 : station.assembly() ? 139 : supportsMassMode() ? 100 : 121 + i * 21;
+            addSlot(new Slot(items, outputSlot() + i, x, station.assembly() ? 80 : rowY) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
         }
-        addSlot(new Slot(items, station.upgradeSlot(), 151, 22) {
+        addSlot(new Slot(items, station.upgradeSlot(),
+                hasOxygenInput() ? GuiFrame.railSlotX(WIDTH) : 151,
+                hasOxygenInput() ? GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE) : 22) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.OVERCLOCK_CHIP); }
             @Override public int getMaxStackSize() { return 1; }
         });
@@ -106,6 +117,10 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
+    public ItemStack modeIcon() {
+        int output = value(MASS_OUTPUT);
+        return new ItemStack(output <= 0 ? Items.PISTON : BuiltInRegistries.ITEM.byId(output));
+    }
     public Component modeLabel() {
         int output = value(MASS_OUTPUT);
         if (output <= 0) return Component.translatable("gui.singulo.mode.normal");

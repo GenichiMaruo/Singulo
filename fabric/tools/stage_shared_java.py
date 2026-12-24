@@ -28,6 +28,14 @@ for name in ("client/Panel.java", "client/FramedScreen.java"):
           .replace("io.github.genichimaruo.singulo.Singulo.id",
                    "io.github.genichimaruo.singulo.fabric.SinguloFabric.id"))
 
+# The kiln uses the original animated gas gauge with the registered oxygen RGB.
+write("client/FluidGauge.java", upstream("client/FluidGauge.java")
+      .replace("import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;\n", "")
+      .replace("import net.minecraft.world.level.material.Fluid;\n", "")
+      .replace("double fraction, Fluid fluid", "double fraction, int rgb, boolean gaseous")
+      .replace("        int rgb = IClientFluidTypeExtensions.of(fluid).getTintColor() & 0xFFFFFF;\n", "")
+      .replace("fluid.getFluidType().getDensity() < 0", "gaseous"))
+
 # Upstream puts these two otherwise independent helpers inside an android screen.
 # Fail the build if their signatures or method boundaries move rather than dropping a helper.
 text = upstream("client/AndroidStationScreen.java")

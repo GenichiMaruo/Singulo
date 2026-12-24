@@ -199,6 +199,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         *(f"subtitles.singulo.android.{cue}" for cue in ("power_down", "charge_start", "charged", "blade_cast")), "subtitles.singulo.security_drone.sputter",
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
+    names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
     names.update(orbital_keys - {"program.singulo.error.cannot_attack"})
     names.update(f"desc.singulo.{name}" for name in (*orbital_items, "status_lamp"))
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |

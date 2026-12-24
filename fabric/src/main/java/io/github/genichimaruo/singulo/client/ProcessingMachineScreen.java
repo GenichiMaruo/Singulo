@@ -2,33 +2,139 @@ package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
 import io.github.genichimaruo.singulo.fabric.ProcessingMachineMenu;
-import java.util.Locale;
+import io.github.genichimaruo.singulo.machine.GuiFrame;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Uses the standard Singulo frame, slots and progress arrow for the enabled controls. */
 public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachineMenu> {
+    // Compressor layout in MachineLayout: arrow (72, 44), mode (+3, +22).
+    private static final int MODE_X = 75, MODE_Y = 66, MODE_SIZE = 16;
+
     public ProcessingMachineScreen(ProcessingMachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, ProcessingMachineMenu.WIDTH, menu.screenHeight());
+    }
+
+    // MachineLayout(KILN): fluid in (40,22), inputs (60,44) and (78,44), output (128,44).
+    private static final int BAR_Y = 22, BAR_HEIGHT = 60, ENERGY_X = 8, OXYGEN_X = 40, TANK_WIDTH = 12;
+
+    @Override protected boolean railUsed(int row) {
+        return menu.hasOxygenInput() && row == GuiFrame.RAIL_UPGRADE;
+    }
+
+    @Override protected boolean railConnected(int row) { return railUsed(row); }
+
+    @Override protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
+        var slot = menu.upgradeSlot();
+        int sx = leftPos + slot.x, sy = topPos + slot.y;
+        Panel.slot(g, skin, sx, sy);
+        if (!slot.hasItem()) {
+            g.pose().pushPose();
+            g.renderItem(io.github.genichimaruo.singulo.fabric.SinguloFabric.OVERCLOCK_CHIP.getDefaultInstance(), sx, sy);
+            g.pose().translate(0, 0, 225);
+            g.fill(sx, sy, sx + 16, sy + 16, 0xA0000000 | (skin.fill() & 0xFFFFFF));
+            g.pose().popPose();
+        }
+    }
+
+    @Override protected Component railTooltip(int row) {
+        return menu.upgradeSlot().hasItem() ? null : io.github.genichimaruo.singulo.fabric.SinguloFabric.OVERCLOCK_CHIP.getDescription();
+    }
+
+    @Override protected int headerReserved() {
+        return menu.hasOxygenInput() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
+    }
+
+    @Override protected Panel.Status status() {
+        if (!menu.hasOxygenInput()) return null;
+        return switch (menu.statusKey()) {
+            case "gui.singulo.status.running" -> Panel.Status.RUN;
+            case "gui.singulo.status.no_power" -> Panel.Status.NO_POWER;
+            case "gui.singulo.status.output_full" -> Panel.Status.FULL;
+            default -> Panel.Status.IDLE;
+        };
+    }
+
+    @Override protected Component statusText() { return Component.translatable(menu.statusKey()); }
+
+    @Override protected int statusColor() {
+        if (!menu.hasOxygenInput()) return super.statusColor();
+        return switch (status()) {
+            case RUN -> GuiSkin.OK;
+            case IDLE -> GuiSkin.IDLE;
+            default -> GuiSkin.WARN;
+        };
+    }
+
+    @Override protected List<Component> statusTooltip() {
+        if (!menu.hasOxygenInput()) return List.of();
+        return switch (status()) {
+            case NO_POWER -> List.of(Component.translatable("gui.singulo.reason.no_power",
+                    EnergyText.of(menu.value(ProcessingMachineMenu.KILN_USAGE)), EnergyText.of(menu.value(ProcessingMachineMenu.ENERGY))));
+            default -> List.of();
+        };
+    }
+
+    private void kilnGauges(GuiGraphics g, int energy) {
+        int y = topPos + BAR_Y, x = leftPos + OXYGEN_X;
+        Panel.gauge(g, skin, leftPos + ENERGY_X, y, 8, BAR_HEIGHT, (double) energy / menu.capacity(), Panel.GLOW);
+        g.renderOutline(x - 2, y - 2, TANK_WIDTH + 4, BAR_HEIGHT + 4, 0xFF3F8FE6);
+        int amount = menu.value(ProcessingMachineMenu.WATER_MB);
+        if (amount > 0) {
+            double fraction = (double) amount / menu.waterCapacityMb();
+            FluidGauge.draw(g, x, y, TANK_WIDTH, BAR_HEIGHT, fraction, 0xF5E1E1, true);
+            int filled = (int) Math.round(BAR_HEIGHT * Math.min(1, fraction));
+            Panel.glass(g, x, y + BAR_HEIGHT - filled, TANK_WIDTH, filled);
+        } else {
+            Panel.well(g, skin, x, y, TANK_WIDTH, BAR_HEIGHT);
+        }
+    }
+
+    private boolean kilnTooltip(GuiGraphics g, int mx, int my) {
+        if (Panel.inside(mx, my, leftPos + ENERGY_X, topPos + BAR_Y, 8, BAR_HEIGHT)) {
+            var lines = new ArrayList<>(Panel.energyLines(menu.value(ProcessingMachineMenu.ENERGY), menu.capacity()));
+            int usage = menu.value(ProcessingMachineMenu.KILN_USAGE);
+            if (usage > 0) lines.add(1, Component.translatable("gui.singulo.energy_rate", EnergyText.of(usage)));
+            g.renderComponentTooltip(font, lines, mx, my);
+            return true;
+        }
+        if (Panel.inside(mx, my, leftPos + OXYGEN_X, topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT)) {
+            int amount = menu.value(ProcessingMachineMenu.WATER_MB);
+            var name = Component.translatable(amount == 0 ? "gui.singulo.empty_tank" : "fluid_type.singulo.oxygen");
+            g.renderTooltip(font, Component.translatable("gui.singulo.fluid", name, amount, menu.waterCapacityMb()), mx, my);
+            return true;
+        }
+        return false;
     }
 
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
         super.render(graphics, x, y, tick);
         renderTooltip(graphics, x, y);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
+            if (menu.hasOxygenInput() && kilnTooltip(graphics, x, y)) return;
             if (modeUnder(x, y)) {
-                graphics.renderTooltip(font, Component.translatable("gui.singulo.mode.hint"), x, y);
+                var lines = new ArrayList<Component>();
+                lines.add(menu.modeLabel());
+                int target = menu.value(ProcessingMachineMenu.MASS_TARGET);
+                if (target > 0) {
+                    lines.add(Component.translatable("gui.singulo.mass_buffer",
+                            EnergyText.of(menu.value(ProcessingMachineMenu.MASS) / 100.0), EnergyText.of(target / 100.0)));
+                }
+                lines.add(Component.translatable("gui.singulo.mode.hint").withStyle(s -> s.withColor(0xFF8A949E)));
+                graphics.renderComponentTooltip(font, lines, x, y);
             } else if (!renderFrameTooltips(graphics, x, y)) renderStatTooltips(graphics, x, y);
         }
     }
 
     private boolean modeUnder(double x, double y) {
-        return menu.supportsMassMode() && Panel.inside(x, y, leftPos + 8, topPos + 75, 160, 15);
+        return menu.supportsMassMode() && Panel.inside(x, y, leftPos + MODE_X, topPos + MODE_Y, MODE_SIZE, MODE_SIZE);
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && modeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
+        if (modeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.CYCLE_MASS);
             return true;
         }
@@ -39,9 +145,20 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         clearStats();
         drawFrame(g, x, y);
         int energy = menu.value(ProcessingMachineMenu.ENERGY);
+        if (menu.hasOxygenInput()) {
+            kilnGauges(g, energy);
+            for (int i = 0; i <= menu.outputSlot(); i++) {
+                var slot = menu.getSlot(i);
+                Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+            }
+            Panel.arrow(g, skin, leftPos + 100, topPos + 44,
+                    (double) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION)));
+            return;
+        }
         var amount = EnergyText.of(energy) + " / " + EnergyText.of(menu.capacity()) + " FE";
         g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
-        g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
+        g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8,
+                topPos + (menu.supportsMassMode() ? 33 : 36), skin.text(), false);
         var upgrade = menu.upgradeSlot();
         Panel.slot(g, skin, leftPos + upgrade.x, topPos + upgrade.y);
         if (menu.hasAssemblyBoard()) {
@@ -50,19 +167,19 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
                 Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
             }
         }
+        int tankY = GuiFrame.contentBottom(imageHeight) - font.lineHeight;
         if (menu.isElectrolyzer()) {
             var water = Component.translatable("gui.singulo.generator_slots.water",
                     menu.value(ProcessingMachineMenu.WATER_MB), menu.waterCapacityMb());
             g.drawString(font, water, leftPos + 8, topPos + 49, skin.text(), false);
             tankLine(g, "hydrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 63);
-            tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.OXYGEN_MB), 77);
+            tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.OXYGEN_MB), tankY);
             float progress = (float) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION));
             Panel.arrow(g, skin, leftPos + 138, topPos + 47, progress);
             return;
         }
-        if (menu.isCoolingTower()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 79);
+        if (menu.isCoolingTower()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), tankY);
         if (menu.isCatalyticReactor()) tankLine(g, "liquid_nitrogen", menu.value(ProcessingMachineMenu.HYDROGEN_MB), 45);
-        if (menu.hasOxygenInput()) tankLine(g, "oxygen", menu.value(ProcessingMachineMenu.WATER_MB), 79);
         int output = menu.outputSlot();
         for (int i = 0; i < output + menu.outputCount(); i++) {
             var slot = menu.getSlot(i);
@@ -75,25 +192,29 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             int water = menu.value(ProcessingMachineMenu.WATER_MB);
             int capacity = menu.waterCapacityMb();
             if (!menu.isCatalyticReactor()) Panel.gauge(g, skin, leftPos + inputX, rowY, 16, 16, (double) water / capacity, 0xFF39A0EE);
-            g.drawString(font, Component.translatable("gui.singulo.generator_slots.water", water, capacity),
-                    leftPos + 8, topPos + 80, skin.text(), false);
-        }
-        if (menu.supportsMassMode()) {
-            int target = menu.value(ProcessingMachineMenu.MASS_TARGET);
-            if (target > 0) {
-                g.drawString(font, Component.translatable("gui.singulo.mass_buffer",
-                        String.format(Locale.ROOT, "%.2f", menu.value(ProcessingMachineMenu.MASS) / 100.0),
-                        String.format(Locale.ROOT, "%.2f", target / 100.0)), leftPos + 89, topPos + 36, skin.text(), false);
-            }
-            Panel.button(g, skin, leftPos + 8, topPos + 75, 160, 15,
-                    modeUnder(x, y) ? Panel.Press.HOVER : Panel.Press.NORMAL);
-            g.drawCenteredString(font, menu.modeLabel(), leftPos + 88, topPos + 79, skin.text());
+            SharedGuiText.fit(g, font, Component.translatable("gui.singulo.generator_slots.water", water, capacity),
+                    leftPos + 8, topPos + tankY, imageWidth - 16, skin.text());
         }
         Panel.arrow(g, skin, leftPos + Panel.arrowBetween(inputX, menu.getSlot(output).x), rowY, fraction);
+        if (menu.supportsMassMode()) {
+            int bx = leftPos + MODE_X, by = topPos + MODE_Y;
+            Panel.button(g, skin, bx - 1, by - 1, MODE_SIZE + 2, MODE_SIZE + 2,
+                    modeUnder(x, y) ? Panel.Press.HOVER : Panel.Press.NORMAL);
+            g.renderItem(menu.modeIcon(), bx, by);
+            int target = menu.value(ProcessingMachineMenu.MASS_TARGET);
+            if (target > 0) {
+                int barX = bx + 20, width = leftPos + menu.getSlot(output).x + 16 - barX;
+                int filled = (int) Math.round(width * Math.min(1, (double) menu.value(ProcessingMachineMenu.MASS) / target));
+                Panel.well(g, skin, barX, by + 5, width, 6);
+                g.fill(barX, by + 5, barX + filled, by + 11, Panel.GLOW);
+                Panel.glass(g, barX, by + 5, filled, 6);
+            }
+        }
     }
+
     private void tankLine(GuiGraphics g, String fluid, int amount, int y) {
         var label = Component.translatable("fluid_type.singulo." + fluid)
                 .append(Component.literal(": " + amount + " / " + menu.waterCapacityMb() + " mB"));
-        g.drawString(font, label, leftPos + 8, topPos + y, skin.text(), false);
+        SharedGuiText.fit(g, font, label, leftPos + 8, topPos + y, imageWidth - 16, skin.text());
     }
 }

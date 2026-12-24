@@ -25,6 +25,47 @@ public final class ElectrolyzerGameTests implements FabricGameTest {
     private static final FluidVariant HYDROGEN = FluidVariant.of(SinguloFabric.HYDROGEN);
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnMenuShowsActualOxygenAndPaidRate(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(CENTER);
+        h.setBlock(CENTER, SinguloFabric.KILN);
+        var kiln = (ProcessingMachine) level.getBlockEntity(pos);
+        var input = FluidStorage.SIDED.find(level, pos, Direction.UP);
+        try (Transaction tx = Transaction.openOuter()) {
+            h.assertTrue(input != null && input.insert(OXYGEN, 1000 * MB, tx) == 1000 * MB, "Cannot load oxygen");
+            tx.commit();
+        }
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) kiln.createMenu(1, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(1, player.getInventory(), kiln.getScreenOpeningData(null));
+        for (var view : java.util.List.of(menu, client)) {
+            h.assertTrue(view.getSlot(0).x == 60 && view.getSlot(1).x == 78 && view.getSlot(2).x == 128
+                    && view.getSlot(0).y == 44 && view.getSlot(1).y == 44 && view.getSlot(2).y == 44
+                    && view.upgradeSlot().x == 178 && view.upgradeSlot().y == 31
+                    && !view.getSlot(2).mayPlace(new ItemStack(Items.COAL)), "Incorrect kiln layout or output slot");
+        }
+        kiln.inventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+        kiln.inventory().setItem(1, new ItemStack(Items.COAL));
+        setEnergy(level, kiln, 2400);
+        step(level, pos, kiln, 41);
+        h.assertTrue(menu.value(ProcessingMachineMenu.PROGRESS) == 40 && menu.value(ProcessingMachineMenu.DURATION) == 80
+                && menu.value(ProcessingMachineMenu.ENERGY) == 0 && menu.value(ProcessingMachineMenu.KILN_USAGE) == 60
+                && menu.value(ProcessingMachineMenu.WATER_MB) == 1000 && menu.waterCapacityMb() == 8000
+                && kiln.state() == ProcessingMachine.NO_POWER, "Paused kiln diverged from oxygen/energy tooltip values");
+        setEnergy(level, kiln, 2400);
+        step(level, pos, kiln, 40);
+        var result = menu.getSlot(2).getItem();
+        h.assertTrue(result.is(BuiltInRegistries.ITEM.get(SinguloFabric.id("steel_ingot"))) && result.getCount() == 2
+                && menu.value(ProcessingMachineMenu.ENERGY) == 0 && menu.value(ProcessingMachineMenu.WATER_MB) == 750
+                && kiln.saveWithoutMetadata(level.registryAccess()).getLong("oxygen_input_droplets") == 750 * MB,
+                "Expected two steel and 750 mB after 4800 FE");
+        h.assertTrue(menu.quickMoveStack(player, 2).getCount() == 2 && menu.getSlot(2).getItem().isEmpty(),
+                "Shift-click did not collect both ingots");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void electrolyzerFeedsOxygenSteelThroughPipe(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(CENTER);

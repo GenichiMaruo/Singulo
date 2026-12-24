@@ -609,7 +609,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             case ProcessingMachineMenu.DURATION -> active == null ? 0 : duration(active.value());
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> mb(water);
-            case ProcessingMachineMenu.HYDROGEN_MB -> mb(nitrogen != null ? nitrogen : hydrogen);
+            case ProcessingMachineMenu.HYDROGEN_MB -> {
+                if (station != ProcessingStation.KILN) yield mb(nitrogen != null ? nitrogen : hydrogen);
+                yield active == null ? 0 : (int) Math.min(Integer.MAX_VALUE, usage(active.value(), duration(active.value())));
+            }
             case ProcessingMachineMenu.OXYGEN_MB -> mb(oxygenProduct);
             case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(mass * 100), 0, Integer.MAX_VALUE);
             case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
