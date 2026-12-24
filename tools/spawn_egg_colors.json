@@ -27,6 +27,26 @@
     13165302,
     7270610
   ],
+  "katana_android_spawn_egg": [
+    2630186,
+    16726612
+  ],
+  "spark_android_spawn_egg": [
+    4869720,
+    16052826
+  ],
+  "shift_android_spawn_egg": [
+    13035720,
+    9889535
+  ],
+  "scythe_android_spawn_egg": [
+    15921398,
+    2235946
+  ],
+  "medic_android_spawn_egg": [
+    16176862,
+    8191936
+  ],
   "horizon_warden_spawn_egg": [
     15527664,
     15229024
@@ -50,5 +70,9 @@
   "foundry_overseer_spawn_egg": [
     3027773,
     15764540
+  ],
+  "nine_tails_spawn_egg": [
+    15527142,
+    7918335
   ]
 }

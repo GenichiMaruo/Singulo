@@ -14,6 +14,7 @@ import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,7 +77,7 @@ public final class OpenPitGameTests {
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
-        OpenPitStationBlockEntity be = h.getBlockEntity(STATION, OpenPitStationBlockEntity.class);
+        OpenPitStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, STATION, OpenPitStationBlockEntity.class);
         TestScope.of(h).defer(() -> {
             if (h.getLevel().getBlockEntity(be.getBlockPos()) == be) be.dismantle(h.getLevel());
         });
@@ -85,7 +86,7 @@ public final class OpenPitGameTests {
         var crew = new ArrayList<RuinAndroid>();
         for (int i = 0; i < guards; i++) {
             var worker = guard(h, owner, new BlockPos(1 + 3 * i, 6, 0));
-            AndroidStationBlockEntity dock = h.getBlockEntity(new BlockPos(1 + 3 * i, 6, 0), AndroidStationBlockEntity.class);
+            AndroidStationBlockEntity dock = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, new BlockPos(1 + 3 * i, 6, 0), AndroidStationBlockEntity.class);
             dock.energy().receiveEnergy(Integer.MAX_VALUE, false);   // 手が空いたアンドロイドはドックで充電し直す
             worker.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1 + 3 * i, 6, 1))), 0, 0);
             crew.add(worker);
@@ -163,13 +164,13 @@ public final class OpenPitGameTests {
         var be = site.be;
         var level = h.getLevel();
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
+        BarrelBlockEntity barrel = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, STATION.west(), BarrelBlockEntity.class);
         h.setBlock(new BlockPos(3, 4, 7), Blocks.WATER);                       // 外周: 止める
         h.setBlock(new BlockPos(12, 3, 7), Blocks.LAVA);
         h.setBlock(new BlockPos(6, 5, 6), Blocks.WATER);                       // 内側: 抜く
         h.setBlock(new BlockPos(9, 2, 9), Blocks.LAVA);
         h.setBlock(new BlockPos(8, 3, 8), Blocks.CHEST);
-        ChestBlockEntity chest = h.getBlockEntity(new BlockPos(8, 3, 8), ChestBlockEntity.class);
+        ChestBlockEntity chest = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, new BlockPos(8, 3, 8), ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
         h.setBlock(new BlockPos(5, 6, 5), Blocks.TORCH);
         h.setBlock(new BlockPos(10, 5, 10), Blocks.GRASS_BLOCK);
@@ -187,7 +188,7 @@ public final class OpenPitGameTests {
                 boolean kept = p.equals(new BlockPos(8, 3, 8)) || p.equals(new BlockPos(11, 1, 11));
                 h.assertTrue(kept ? state.is(Blocks.CHEST) || state.is(Blocks.BEDROCK) : state.isAir(), "Unexpected " + state + " at " + p);
             }
-            h.assertTrue(h.getBlockEntity(new BlockPos(8, 3, 8), ChestBlockEntity.class) == chest && chest.countItem(Items.DIAMOND) == 5, "Touched a container");
+            h.assertTrue(io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, new BlockPos(8, 3, 8), ChestBlockEntity.class) == chest && chest.countItem(Items.DIAMOND) == 5, "Touched a container");
             // テスト場は y<0 なので、深層岩の丸石で止まる。
             h.assertTrue(h.getBlockState(new BlockPos(3, 4, 7)).is(Blocks.COBBLED_DEEPSLATE)
                     && h.getBlockState(new BlockPos(12, 3, 7)).is(Blocks.COBBLED_DEEPSLATE), "Did not seal fluids around the pit");
@@ -249,7 +250,7 @@ public final class OpenPitGameTests {
         h.setBlock(flag, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.EAST));
         var banner = new ItemStack(Items.RED_BANNER);
         banner.set(DataComponents.CUSTOM_NAME, Component.literal("Pit"));
-        h.getBlockEntity(flag, net.minecraft.world.level.block.entity.BannerBlockEntity.class).applyComponentsFromItemStack(banner);
+        io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, flag, net.minecraft.world.level.block.entity.BannerBlockEntity.class).applyComponentsFromItemStack(banner);
         h.assertTrue(be.start(), "Could not start");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
             noScaffolds(h, site);
@@ -358,7 +359,7 @@ public final class OpenPitGameTests {
         h.setBlock(support.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
+        BarrelBlockEntity barrel = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, STATION.west(), BarrelBlockEntity.class);
         for (int i = 0; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
         barrel.setItem(0, ItemStack.EMPTY);
         var storage = new ConstructionStorage(h.getLevel(), be.getBlockPos(), site.owner);
@@ -388,7 +389,7 @@ public final class OpenPitGameTests {
         var be = site.be;
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.setBlock(STATION.west(), Blocks.BARREL);
-        BarrelBlockEntity barrel = h.getBlockEntity(STATION.west(), BarrelBlockEntity.class);
+        BarrelBlockEntity barrel = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, STATION.west(), BarrelBlockEntity.class);
         for (int i = 1; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.DIRT, 64));
         barrel.setItem(0, new ItemStack(Items.COBBLESTONE, 63));
         h.assertTrue(be.start(), "Could not start");
@@ -414,7 +415,40 @@ public final class OpenPitGameTests {
 
     @GameTest(template = "huge", batch = "open_pit_cancel_flight", timeoutTicks = 3000, skyAccess = true)
     public static void cancelOrRemovalBringsFlyingGuardsOut(GameTestHelper h) {
-        evacuates(h, site(h, 2, 5, 0, Kind.ANTIGRAVITY));
+        var site = site(h, 2, 5, 0, Kind.ANTIGRAVITY);
+        for (int i = 0; i < 2; i++) takeOffFrom(h, site.crew.get(i), new Vec3(3 * i - 5.5, 0, -0.5));
+        nothingSkipped(h, site);
+        evacuates(h, site);
+    }
+
+    /** ステーションの裏から、その角をかすめて最初の区画へ向かう。角に気づいたら別の道へ回り、その場で止まってブロックを諦めない。 */
+    @GameTest(template = "huge", batch = "open_pit_flight_corner", timeoutTicks = 1000, skyAccess = true)
+    public static void flyingGuardGoesAroundTheStationCorner(GameTestHelper h) {
+        var site = site(h, 1, 1, 0, Kind.ANTIGRAVITY);
+        takeOffFrom(h, site.crew.getFirst(), new Vec3(-0.22, 0, -1.25));
+        nothingSkipped(h, site);
+        h.assertTrue(site.be.start(), "Could not start");
+        h.succeedWhen(() -> h.assertTrue(site.finished() && site.be.mined() == 64, site.state()));
+    }
+
+    /** 待機中の動きで飛び立つ位置が変わらないよう、浮くまでステーションから offset の所に留める。 */
+    private static void takeOffFrom(GameTestHelper h, RuinAndroid worker, Vec3 offset) {
+        var spot = Vec3.atLowerCornerOf(h.absolutePos(STATION)).add(offset);
+        var flown = new AtomicBoolean();
+        h.onEachTick(() -> {
+            if (flown.get() || worker.floating()) {
+                flown.set(true);
+                return;
+            }
+            worker.getNavigation().stop();
+            worker.setDeltaMovement(Vec3.ZERO);
+            worker.snapTo(spot);
+        });
+    }
+
+    /** 飛んで届くブロックを諦めたら、掘り終わるのを待たずに失敗させる。 */
+    private static void nothingSkipped(GameTestHelper h, Site site) {
+        h.onEachTick(() -> h.assertTrue(site.be.isRemoved() || left(site.be) == 0, "Skipped a reachable block: " + site.state()));
     }
 
     private static it.unimi.dsi.fastutil.longs.LongSet savedPitTickets(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
@@ -628,8 +662,8 @@ public final class OpenPitGameTests {
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.CONSTRUCTION_STATION.get());
         h.setBlock(pos.east(3), SinguloBlocks.OPEN_PIT_STATION.get());
-        ConstructionStationBlockEntity build = h.getBlockEntity(pos, ConstructionStationBlockEntity.class);
-        OpenPitStationBlockEntity pit = h.getBlockEntity(pos.east(3), OpenPitStationBlockEntity.class);
+        ConstructionStationBlockEntity build = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, ConstructionStationBlockEntity.class);
+        OpenPitStationBlockEntity pit = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos.east(3), OpenPitStationBlockEntity.class);
         build.setOwner(player.getUUID());
         pit.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north().east())));
@@ -1041,7 +1075,7 @@ public final class OpenPitGameTests {
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
+        OpenPitStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         for (var pair : List.of(List.of(Kind.DISCARD_FILTER, Kind.MASS_PELLET), List.of(Kind.MASS_PELLET, Kind.DISCARD_FILTER))) {
@@ -1117,7 +1151,7 @@ public final class OpenPitGameTests {
         var player = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
+        OpenPitStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         h.assertFalse(be.createMenu(1, player.getInventory(), player).clickMenuButton(player, OpenPitMenu.EDIT_FILTER), "Opened the settings without a module");
@@ -1205,7 +1239,7 @@ public final class OpenPitGameTests {
         var inventory = player.getInventory();
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
+        OpenPitStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, OpenPitStationBlockEntity.class);
         be.setOwner(player.getUUID());
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         be.modules().setStackInSlot(0, module(Kind.ANTIGRAVITY));
@@ -1239,7 +1273,7 @@ public final class OpenPitGameTests {
         var stranger = TestScope.player(h);
         var pos = new BlockPos(7, 1, 3);
         h.setBlock(pos, SinguloBlocks.OPEN_PIT_STATION.get());
-        OpenPitStationBlockEntity be = h.getBlockEntity(pos, OpenPitStationBlockEntity.class);
+        OpenPitStationBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, OpenPitStationBlockEntity.class);
         be.setOwner(owner.getUUID());
         for (var p : List.of(owner, stranger)) p.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos.north())));
         h.assertFalse(be.createMenu(1, stranger.getInventory(), stranger).clickMenuButton(stranger, OpenPitMenu.START), "A stranger started the pit");

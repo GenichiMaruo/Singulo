@@ -121,7 +121,7 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
         // 影: 光子球に捕まる光の範囲（地平線の約2.6倍）を、カメラに向いた黒い円板として中心の面に描く。
         // 円盤の手前側は影の上に、奥側は影の後ろになる
         pose.pushPose();
-        pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation());
+        pose.mulPose(CameraCapture.facing());
         drawShadow(pose, solid, shadow);
         pose.popPose();
         // 降着円盤: スピンに比例した速さで回す
@@ -155,7 +155,7 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
             return 0;
         }
         VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
-        var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        var camera = CameraCapture.facing();
         double c = Structures.REACTOR_RADIUS * Math.sqrt(0.5) - 0.6;
         float seen = VISIBLE_HORIZON_BASE + (horizon - 0.6F) * VISIBLE_HORIZON_GROWTH;
         float tilt = 12 * Mth.DEG_TO_RAD;
@@ -346,7 +346,7 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
         float power = 0.25F * wake + 0.75F * inject;
         Vec3 center = be.coreCenter();
         VertexConsumer glow = GlowDepth.of(buffers, WHITE);
-        var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        var camera = CameraCapture.facing();
         int beamRgb = lerpRgb(0x64DCFF, 0xFFFFFF, power + collapse);
         // 電力が満ちていないうちは、流れ込む光がちらつく
         float flicker = charge >= 1F ? 1F : 0.55F + 0.45F * Mth.sin(t * 2.3F) * Mth.sin(t * 0.7F);
@@ -471,7 +471,7 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
     private static void renderFormationFlash(PenroseReactorBlockEntity be, float age, PoseStack pose, MultiBufferSource buffers) {
         float k = Mth.clamp(age / FLASH_TICKS, 0, 1);
         VertexConsumer glow = GlowDepth.of(buffers, WHITE);
-        var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        var camera = CameraCapture.facing();
         pose.pushPose();
         pose.translate(0.5, 0.5 + Structures.CONTROLLER_BELOW_CENTER, 0.5);
         FxDraw.billboard(pose, glow, camera, 9 * (1 - k) + 0.5F, 0xFFFFFF, (int) (255 * (1 - k)));

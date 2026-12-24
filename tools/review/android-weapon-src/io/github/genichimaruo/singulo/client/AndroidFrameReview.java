@@ -26,7 +26,7 @@ public final class AndroidFrameReview {
                             !mc.level.tickRateManager().isEntityFrozen(subject)) : .375F;
                     var state = renderer.createRenderState();
                     renderer.extractRenderState(subject, state, portrait ? 1 : expected);
-                    if (state.geometry.stream().allMatch(batch -> batch.vertices().isEmpty())
+                    if (state.geometry.stream().allMatch(batch -> batch.mesh().isEmpty())
                             || subject.yBodyRotO != -17 || subject.xRotO != -9
                             || Math.abs(preparedFraction(model) - expected) > .0001F) {
                         throw new AssertionError(kind + " missing extracted draw, wrong fraction or leaked portrait orientation");

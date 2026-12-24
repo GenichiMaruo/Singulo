@@ -75,9 +75,21 @@ final class GlowDepth {
                 .withColorTargetState(depth ? new ColorTargetState(Optional.empty(),ColorTargetState.WRITE_NONE) : new ColorTargetState(BlendFunction.TRANSLUCENT))
                 .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL,depth)).withCull(true).build();
     }
+    /** 夜空専用。エンティティの発光シェーダーも法線で光量が変わるため、星の色は位置と色だけで描く。far はシェーダーパック用で、深度を最遠面にそろえる。 */
+    private static RenderPipeline skyPipeline(boolean far) {
+        var builder = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withCull(false)
+                .withLocation(Singulo.id(far ? "pipeline/galaxy_sky_far" : "pipeline/galaxy_sky"));
+        if (far) builder.withVertexShader(Singulo.id("core/sky_far"));
+        return builder.build();
+    }
+    private static final RenderPipeline SKY_PIPELINE = skyPipeline(false), SKY_FAR_PIPELINE = skyPipeline(true);
+    static final RenderType SKY_COLOR = RenderType.create("singulo_galaxy_sky",
+            RenderSetup.builder(SKY_PIPELINE).sortOnUpload().createRenderSetup());
+    static final RenderType SKY_COLOR_FAR = RenderType.create("singulo_galaxy_sky_far",
+            RenderSetup.builder(SKY_FAR_PIPELINE).sortOnUpload().createRenderSetup());
     private static final RenderPipeline FLUID_COLOR_PIPELINE=fluidPipeline(false), FLUID_DEPTH_PIPELINE=fluidPipeline(true);
     private static final RenderType TYPE=RenderType.create("singulo_glow_depth",RenderSetup.builder(DEPTH_PIPELINE).createRenderSetup());
-    private static final RenderType LATE_COLOR = RenderType.create("singulo_late_glow", RenderSetup.builder(COLOR_PIPELINE)
+    static final RenderType LATE_COLOR = RenderType.create("singulo_late_glow", RenderSetup.builder(COLOR_PIPELINE)
             .withTexture("Sampler0", FxDraw.WHITE).useOverlay().sortOnUpload().createRenderSetup());
     private static final RenderType COLOR=RenderType.create("singulo_glow_sorted",RenderSetup.builder(COLOR_PIPELINE)
             .withTexture("Sampler0",FxDraw.WHITE).useOverlay().sortOnUpload().createRenderSetup());
@@ -302,16 +314,17 @@ final class GlowDepth {
         };
     }
 
-    private static boolean anyPending() {
-        if (jetsPending || latePending) {
-            return true;
-        }
+    /** このフレームに、レンズの前後に合わせて描く「あとで描く光」があるか。 */
+    static boolean lateGlowPending() {
+        if (jetsPending) return true;
         for (JetGroup g : GROUPS) {
-            if (g.farPending || g.nearPending) {
-                return true;
-            }
+            if (g.farPending || g.nearPending) return true;
         }
         return false;
+    }
+
+    private static boolean anyPending() {
+        return latePending || lateGlowPending();
     }
 
     /** ジェットの通り道: 出している炉心と両端。 */
@@ -374,7 +387,8 @@ final class GlowDepth {
     private static int extractionDepth;
     static void beginExtract() { extractionDepth++; }
     static void endExtract() { extractionDepth--; }
-    private static boolean isActive() { return active || extractionDepth > 0; }
+    /** あとでまとめて描くか。監視カメラの撮影中はその場で描く（まとめると映像に映らず、プレイヤーの画面に出てしまう）。 */
+    private static boolean isActive() { return !CameraCapture.capturing() && (active || extractionDepth > 0); }
     private record Route(MultiBufferSource.BufferSource source, RenderType actual) {}
     private static final java.util.Map<RenderType,Route> ROUTES = new java.util.IdentityHashMap<>();
     static VertexConsumer route(MultiBufferSource buffers, MultiBufferSource.BufferSource source, RenderType actual) {
@@ -392,9 +406,7 @@ final class GlowDepth {
         if(route==null)return false;
         AndroidWeaponLight.noteDeferred(route.source, route.actual);
         VertexConsumer output=route.source.getBuffer(route.actual);
-        var transform=pose.last();
-        for(var v:batch.vertices()) output.addVertex(transform,v.x(),v.y(),v.z()).setColor(v.color()).setUv(v.u(),v.v())
-                .setOverlay(v.overlay()).setLight(v.light()).setNormal(transform,v.nx(),v.ny(),v.nz()).setLineWidth(v.width());
+        batch.mesh().emit(pose.last(),output);
         return true;
     }
 
@@ -424,7 +436,7 @@ final class GlowDepth {
     static void registerShaders(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(DEPTH_PIPELINE);event.registerPipeline(COLOR_PIPELINE);event.registerPipeline(GLAZED_PIPELINE);
         event.registerPipeline(FLUID_COLOR_PIPELINE);event.registerPipeline(FLUID_DEPTH_PIPELINE);
-        event.registerPipeline(CLOUD_DEPTH_PIPELINE);
+        event.registerPipeline(CLOUD_DEPTH_PIPELINE);event.registerPipeline(SKY_PIPELINE);event.registerPipeline(SKY_FAR_PIPELINE);
     }
 
     static void resetCloudDepth() {

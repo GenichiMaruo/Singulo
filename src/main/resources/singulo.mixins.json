@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "RecipePatchMixin",
+    "SoundRangeMixin",
     "MixedGlassExplosionMixin",
     "ProjectileAccessor",
     "PocketAttachmentMigrationMixin",
@@ -23,6 +24,8 @@
   },
   "client": [
     "GameRendererAccessor",
+    "CameraTerrainLevelMixin",
+    "CameraTerrainLightMixin",
     "SoundproofPanelMixin",
     "HologramChunkMixin",
     "AndroidWeaponTerrainMixin",

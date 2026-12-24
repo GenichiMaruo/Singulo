@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/medic_android_spawn_egg"
+    "model": "singulo:item/colored_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16176862
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 8191936
+      }
+    ]
   }
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "R R",
+    "W W"
+  ],
+  "key": {
+    "I": "#c:ingots/iron",
+    "R": "#c:dusts/redstone",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_headphones",
+    "count": 1
+  }
+}

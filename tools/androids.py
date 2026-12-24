@@ -128,6 +128,15 @@ VARIANTS = {
         'seed': 71,
         'inner': True,
     },
+    # 大鎌型「エクリプス」: 白銀の髪に黒のインナーカラーと、日食の縁の白い光（黒い光輪と大鎌は描画で出す）
+    'scythe_android': {
+        'hair': ((242, 240, 246), (218, 215, 226), (172, 167, 184)),
+        'streak': ((34, 30, 42), (20, 18, 26)),
+        'accent': (255, 244, 222),
+        'iris': ((112, 78, 22), (246, 196, 92)),
+        'seed': 73,
+        'inner': True,
+    },
     # ビット型「ノクス」: 紺の髪に菫のひと房
     'bit_android': {
         'hair': ((50, 58, 98), (36, 42, 76), (24, 28, 54)),
@@ -466,8 +475,10 @@ def paint(pal, Image):
     hair_face(f['up'], strands=False)
     for i in range(7):
         put(x0 + min(7, 2 + i // 2), y0 + i, hair_sh)  # 分け目
-    put(x0 + (1 if mirror else 6), y0 + 0, streak)
-    put(x0 + (1 if mirror else 6), y0 + 1, streak)
+    # ひと房の続き: 前髪と同じ列を、額の縁（上の面は絵の下端が顔の側）から後ろへ伸ばす
+    put(x0 + sc, y1 - 1, streak)
+    put(x0 + sc, y1 - 2, streak)
+    put(x0 + sc, y1 - 3, streak_sh)
     # 上の角を1ドットずつ抜いて、頭の丸みを出す
     clear = (0, 0, 0)
     x0, y0, x1, y1 = f['up']
@@ -513,6 +524,7 @@ def paint(pal, Image):
                 for x in range(x0, x1):
                     put(x, y1 - 2, streak)
                     put(x, y1 - 1, streak_sh)
+            line(f['down'], streak_sh, lit=False)              # 毛先の裏まで色を続ける
 
     f = part('ponytail')
     for k in f:
@@ -525,6 +537,7 @@ def paint(pal, Image):
             put(x, y1 - 1, streak_sh)
     x0, y0, x1, y1 = f['up']
     line((x0, y0, x1, y1), accent)
+    line(f['down'], streak_sh, lit=False)
 
     # アホ毛: 横から見て縦3・横2のコの字（下の棒が頭に乗り、前で折り返して、上の棒が後ろへ）。縁の細い面は描かない
     f = part('ahoge')
@@ -1051,7 +1064,37 @@ def shift_memory(accent, Image):
     return sheet
 
 
-ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory}
+def scythe_memory(accent, Image):
+    """大鎌型のアニメーションつきの小型クリスタルメモリ（縦に並べた16コマ）。
+
+    明るい結晶の前を、黒い月が左から右へ横切る。真ん中で4コマ止まり（皆既）、その間だけ月の縁が白く光って、表示灯が灯る。
+    """
+    base = memory_icon(accent, Image, crystal=(255, 240, 208), crystal_shading=0.3)
+    sheet = Image.new('RGBA', (16, 16 * MEMORY_FRAMES), (0, 0, 0, 0))
+    path = (-6, -5, -4, -3, -2, -1, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6)
+    for f, dx in enumerate(path):
+        im = base.copy()
+        px = im.load()
+        total = dx == 0
+        for y in range(2, 10):
+            for x in range(5, 11):
+                d = ((x - 7.5 - dx) ** 2 + (y - 5.5) ** 2) ** 0.5
+                r, g, b, a = px[x, y]
+                if d < 2.0:
+                    px[x, y] = (18, 15, 24, 255)
+                elif total and d < 3.0:
+                    k = 1 if f in (7, 8) else 0.7
+                    px[x, y] = tuple(int(c + (h - c) * k) for c, h in zip((r, g, b), (255, 252, 240))) + (255,)
+                elif total:
+                    px[x, y] = (int(r * 0.6), int(g * 0.56), int(b * 0.6), a)     # 皆既の間は空が暗くなる
+        lamp = 1.0 if total else 0.35
+        px[11, 11] = tuple(int(c * lamp) for c in accent) + (255,)
+        sheet.paste(im, (0, 16 * f))
+    return sheet
+
+
+ANIMATED_MEMORIES = {'gunner': animated_memory, 'katana': katana_memory, 'spark': spark_memory, 'shift': shift_memory,
+                     'scythe': scythe_memory}
 
 
 def memory_icon(accent, Image, *, crystal=None, crystal_shading=0.45):
@@ -1774,7 +1817,10 @@ ACCESSORY_IDS = ('android_ribbon', 'android_hair_flower', 'android_beret', 'andr
                  'android_monocle', 'android_fairy_wings', 'android_apron', 'android_lantern', 'android_broom',
                  'android_necktie', 'android_diamond_necklace', 'android_diamond_earrings', 'android_diamond_tiara', 'android_diamond_brooch',
                  # 0.20.0
-                 'android_cat_tail')
+                 'android_cat_tail',
+                 # 1.0.0
+                 'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch',
+                 'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail')
 
 
 # 2枚の層を合わせた外形で、上下中央に寄せる装飾
@@ -2287,6 +2333,142 @@ def accessory_icons(Image):
             if ch in tone:
                 b.load()[x, y] = tone[ch]
     out['android_cat_tail'] = (b, d)
+    # メカ・SF（1.0.0）: E・W・S は染める層、ほかは染めない層（m: 金具 M: 金具の光 c: 灯り h: 映り込み s: 鋼 o: 握り）
+    parts = {'m': (58, 65, 80, 255), 'M': (98, 108, 128, 255), 'c': (127, 232, 255, 255), 'h': (255, 255, 255, 230),
+             's': (184, 192, 204, 255), 'o': (232, 138, 42, 255)}
+    drawings = {
+        'android_headphones': (1, (
+            '.....EEEEEE.....',
+            '...EEWWWWWWEE...',
+            '..EWWSSSSSSWWE..',
+            '..EWE......EWE..',
+            '..EWE......EWE..',
+            '..EWE......EWE..',
+            '.EEEEm....mEEEE.',
+            '.EWWSmm..mmSWWE.',
+            '.EccSmm..mmSccE.',
+            '.EccSmm..mmSccE.',
+            '.EWWSmm..mmSWWE.',
+            '.EEEEm....mEEEE.',
+            '..m.............',
+            '..mmmmcc........')),
+        'android_visor': (4, (
+            '.mmmmmmmmmmmmmm.',
+            '.mMMMMMMMMMMMMm.',
+            '.mEWWWWWWSSSSEm.',
+            '.mEWWWhWWWSSSEm.',
+            '.mEWWhWWWWWSSEm.',
+            '.mEWhWWWWWWWSEm.',
+            '.mESSSSEESSSSEm.',
+            '.mmEEEEmmEEEEmm.',
+            '..mm........mm..')),
+        'android_mech_wings': (2, (
+            '.EE..........EE.',
+            '.EWEE......EEWE.',
+            '.EWWWEE..EEWWWE.',
+            '..EWWWWmmWWWWE..',
+            '..cEWWSmmSWWEc..',
+            '.EEcEESccSEEcEE.',
+            '.EWWEcmccmcEWWE.',
+            '..EWWWmmmmWWWE..',
+            '..cEWWSmmSWWEc..',
+            '...cEES..SEEc...',
+            '..EEWE....EWEE..',
+            '..EWE......EWE..',
+            '..EE........EE..')),
+        'android_tool_pouch': (1, (
+            '..s..s....oo....',
+            '..s..s....oo....',
+            '..ssss....oo....',
+            '...ss.....ss....',
+            '.EEEEEEEEEEEEEE.',
+            '.EWWWWWWWWWWWWE.',
+            '.ESSSSSSSSSSSSE.',
+            '.EEEEEEssEEEEEE.',
+            '.EWWWWWssWWWWWE.',
+            '.EWWWWWWWWWWWWE.',
+            '.EWWWWWWWWWWWWE.',
+            '.EWWWWWWWWWWSSE.',
+            '.ESSSSSSSSSSSSE.',
+            '..EEEEEEEEEEEE..')),
+    }
+    # 可愛い系（1.0.0）: p 桃色 g/G/f 金と陰と光 k 黒 t 生成り r/R 赤とその陰
+    parts.update({'p': (246, 170, 192, 255), 'g': (244, 196, 62, 255), 'G': (186, 132, 32, 255), 'f': (255, 236, 150, 255),
+                  'k': (44, 30, 34, 255), 't': (250, 228, 198, 255), 'r': (226, 62, 84, 255), 'R': (168, 34, 58, 255)})
+    drawings.update({
+        'android_bunny_ears': (1, (
+            '...EEE..........',
+            '..EWWE..........',
+            '..EWpWE..EEEE...',
+            '..EWpWE.EWWWWE..',
+            '..EWpWE.EWppWSE.',
+            '..EWpWE.EWpEWpE.',
+            '..EWpWE.EWpEWpE.',
+            '..EWpWE.EWpEWSE.',
+            '..EWpWE.EWpEEEE.',
+            '...EWSEEEWSE....',
+            '..EEEEEEEEEEEE..',
+            '.EWWWWWWWWWWWWE.',
+            '.EWSEEEEEEEESWE.',
+            '.EEE........EEE.')),
+        'android_heart_glasses': (4, (
+            '..EE.EE..EE.EE..',
+            '.EWWEWWEEWWEWWE.',
+            '.EhWWWWEEhWWWWE.',
+            '.EWWWWSEEWWWWSE.',
+            '..EWWSE..EWWSE..',
+            '...ESE....ESE...',
+            '....E......E....')),
+        'android_bell_choker': (3, (
+            '...EEEEEEEEEE...',
+            '.EEWWWWWWWWWWEE.',
+            '.EWWEEEEEEEEWWE.',
+            '.EWE........EWE.',
+            '.EWWE......EWWE.',
+            '..EWWEEGGEEWWE..',
+            '...ESWGffGWSE...',
+            '....EGfgggGE....',
+            '.....GggggG.....',
+            '.....GGkkGG.....',
+            '......GkkG......')),
+        'android_teddy_bear': (1, (
+            '..EEE......EEE..',
+            '..EtWEEEEEEWtE..',
+            '..EWWWWWWWWWWE..',
+            '...EWWWWWWWWE...',
+            '...EWkWWWWkWE...',
+            '...EWWtkktWWE...',
+            '...EEWttttWEE...',
+            '..EErrrRRrrrEE..',
+            '.EWWEWttttWEWWE.',
+            '.EWSEWttttWESWE.',
+            '..EEEWttttWEEE..',
+            '..EttEWWWWEttE..',
+            '..EttESSSSEttE..',
+            '...EE.EEEE.EE...')),
+        'android_bunny_tail': (2, (
+            '.....EEEEEE.....',
+            '...EEWWWWWWEE...',
+            '..EWWWhWWWWWWE..',
+            '..EWWhWWWWWWSE..',
+            '.EWWWWWWWWWWWSE.',
+            '.EWWWWWWWWWWWSE.',
+            '.EWWWWWWWWWWSSE.',
+            '.EWWSWWWWWWSSSE.',
+            '..EWWSWWWSSSSE..',
+            '..EWWWSSSSSSSE..',
+            '...EESSSSSSEE...',
+            '.....EEEEEE.....')),
+    })
+    for iid, (top, rows) in drawings.items():
+        b, d = new(), new()
+        for y, row in enumerate(rows, top):
+            for x, ch in enumerate(row):
+                if ch in tone:
+                    b.load()[x, y] = tone[ch]
+                elif ch in parts:
+                    d.load()[x, y] = parts[ch]
+        out[iid] = (b, d)
     return out
 
 

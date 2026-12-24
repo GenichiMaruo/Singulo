@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.test;
 
+import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraAccess;
 import io.github.genichimaruo.singulo.camera.CameraAccess.Permit;
@@ -11,12 +12,15 @@ import io.github.genichimaruo.singulo.camera.CameraSettingsBlockEntity.Access;
 import io.github.genichimaruo.singulo.camera.CameraSettingsPayload;
 import io.github.genichimaruo.singulo.camera.SurveillanceServerBlockEntity;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock;
 import io.github.genichimaruo.singulo.item.ShieldPermitEdit;
 import io.github.genichimaruo.singulo.item.ShieldPermitItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -25,15 +29,19 @@ import net.minecraft.core.component.DataComponents;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
@@ -62,7 +70,47 @@ public final class CameraAccessGameTests {
         var block = panoramic ? SinguloBlocks.PANORAMIC_CAMERA.get() : SinguloBlocks.SECURITY_CAMERA.get();
         h.setBlock(pos, block.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
         placed(h, pos, owner);
-        return h.getBlockEntity(pos, CameraBlockEntity.class);
+        return io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, pos, CameraBlockEntity.class);
+    }
+
+    @GameTest(template = "empty")
+    public static void cameraSetupExplainsPublicViewingAndSkyPanelPower(GameTestHelper h) {
+        var chat = new ArrayList<Component>();
+        var bar = new ArrayList<Component>();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "camera_setup"), false);
+        var owner = TestScope.ownPlayer(h, new ServerPlayer(h.getLevel().getServer(), h.getLevel(),
+                cookie.gameProfile(), cookie.clientInformation()) {
+            @Override public void sendSystemMessage(Component message) { chat.add(message); }
+            @Override public void sendOverlayMessage(Component message) { bar.add(message); }
+        });
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        h.getLevel().getServer().getPlayerList().placeNewPlayer(connection, owner, cookie);
+        owner.snapTo(h.absolutePos(DESK).getBottomCenter());
+        // 初回ログイン時のハンドブックを持ったままだと素手での切り替えにならない。
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        chat.clear();
+        bar.clear();
+        var first = camera(h, SOURCE, owner, false);
+        h.assertTrue(first.viewing() == Access.PUBLIC && first.operating() == Access.PRIVATE, "初期の公開範囲が違う");
+        var notice = Component.translatable("message.singulo.camera.public_notice");
+        h.assertTrue(chat.equals(List.of(notice)), "初設置時に公開を案内していない");
+        camera(h, SOURCE.south(), owner, true);
+        h.assertTrue(chat.equals(List.of(notice)), "別の種類のカメラで公開の案内を繰り返した");
+
+        var panel = SinguloBlocks.ARTIFICIAL_SKY_PANEL.get().defaultBlockState();
+        h.setBlock(DESK, panel);
+        h.setBlock(DESK.south(), SinguloBlocks.SKY_PANEL_CABLE.get());
+        h.setBlock(DESK.south(2), panel.setValue(ArtificialSkyPanelBlock.LIT, true));
+        var pos = h.absolutePos(DESK);
+        var result = h.getBlockState(DESK).useWithoutItem(h.getLevel(), owner,
+                new BlockHitResult(pos.getCenter(), Direction.DOWN, pos, false));
+        h.assertTrue(result.consumesAction(), "空の手で人工空を切り替えられなかった");
+        var expected = Component.translatable("message.singulo.artificial_sky_panel.power",
+                Component.translatable("message.singulo.artificial_sky_panel.sunset"), 1, 2, 40L)
+                .append(" · ").append(Component.translatable("message.singulo.artificial_sky_panel.receiver_hint"));
+        h.assertTrue(bar.equals(List.of(expected)), "配線を除く人工空2枚の必要電力と受電器の案内が違う: " + bar);
+        h.succeed();
     }
 
     private static CameraAccess access(CameraSettingsBlockEntity device, Access view, Access operate, Permit permit,
@@ -228,7 +276,7 @@ public final class CameraAccessGameTests {
         var camera = camera(h, SOURCE, owner, false);
         h.setBlock(DESK, SinguloBlocks.CAMERA_CONTROLLER.get());
         placed(h, DESK, owner);
-        CameraControllerBlockEntity control = h.getBlockEntity(DESK, CameraControllerBlockEntity.class);
+        CameraControllerBlockEntity control = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, DESK, CameraControllerBlockEntity.class);
         BlockPos from = control.getBlockPos(), to = camera.getBlockPos();
         var steer = new CameraPreviewPayload(from, to, 42, 12, 0);
         var save = new CameraSettingsPayload(from, to, 42, 12, 0);
@@ -295,7 +343,7 @@ public final class CameraAccessGameTests {
         var guest = player(h, "cam_batch_guest", DESK.south());
         h.setBlock(DESK, SinguloBlocks.SURVEILLANCE_SERVER.get());
         placed(h, DESK, owner);
-        SurveillanceServerBlockEntity server = h.getBlockEntity(DESK, SurveillanceServerBlockEntity.class);
+        SurveillanceServerBlockEntity server = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, DESK, SurveillanceServerBlockEntity.class);
         var first = camera(h, SOURCE, owner, false);
         var second = camera(h, SOURCE.south(2), owner, true);
         var foreign = camera(h, SOURCE.south(), guest, false);

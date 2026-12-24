@@ -54,6 +54,7 @@ public final class HandReviewHarness {
         KINDS.add(SinguloEntities.SPARK_ANDROID);
         KINDS.add(SinguloEntities.SHIFT_ANDROID);
         KINDS.add(SinguloEntities.MEDIC_ANDROID);
+        KINDS.add(SinguloEntities.SCYTHE_ANDROID);
         KINDS.add(null);   // 最後にもう一度なし（状態が後に残らないか）
     }
 

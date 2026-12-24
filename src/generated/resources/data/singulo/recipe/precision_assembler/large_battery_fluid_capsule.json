@@ -1,0 +1,36 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 160,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": "singulo:superconducting_wire",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:entangled_element",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:superconducting_coil",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:battery_fluid_capsule",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ABA ",
+    " CDC ",
+    "     ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:large_battery_fluid_capsule",
+    "count": 1
+  }
+}

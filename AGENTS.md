@@ -1,56 +1,79 @@
-# Singulo agent rules
+# Singulo agent guide
 
-MC 26.1.2 / NeoForge / Java 25 mod. Branch `port/<version>-26.1.2`; `mod_version` lags until release. Index: [docs/README.md](docs/README.md) (per-version notes; newest "開発中" = current). Dev guide: [docs/development/README.md](docs/development/README.md), tests: [testing.md](docs/development/testing.md), open issues: [issue.md](issue.md). Put version notes in `docs/<version>/README.md`, not here.
+Singulo is a Minecraft tech mod: black hole reactors, multiblock machines, androids and drones, bosses. People run it in long-lived survival worlds and on servers, so a change is good when it plays well, keeps every existing save intact and costs little server time.
 
-## Never without being asked
+This branch line is MC 26.1.2 / NeoForge / Java 25. New work happens on `1.21.1` and is ported here on `port/<version>-26.1.2`; `1.20.1` (Forge and NeoForge) is another port. Keep behaviour, IDs and texts equal to `1.21.1`; only the API layer (`compat/`, render states, transfer transactions) differs.
 
-- Change versions, merge, tag, publish or push. JARs go to CurseForge, never GitHub Releases.
-- Commit to `1.21.1`, `main` or `1.20.1` (PR only). New branches track their own remote.
-- Break IDs, NBT/components, slot order (append new slots) or existing world config values.
-- Add Forge back to the 1.21.1 line (NeoForge-only since 0.9.0; 1.20.1 keeps Forge and NeoForge).
+This file holds what the code cannot tell you. Look up the rest: [docs/README.md](docs/README.md) (per-version notes; "開発中" is the current one), [development guide](docs/development/README.md) (which source file generates what), [testing](docs/development/testing.md), [releasing](docs/development/releasing.md), [issue.md](issue.md). When code and docs disagree, trust the code and fix the doc.
 
-## Always
+## How to work
 
-- Preserve inventories and energy: check outputs fit before consuming; no ground drops, duplication or loss on reload.
-- Machine recipes are shaped with meaningful placement.
-- `src/generated/` is output: edit `tools/` and regenerate. Keep 5 languages in sync (ja, en, ko, zh_cn, zh_tw).
-- Player-owned androids are アンドロイド / androids in every text. Use 護衛 / guard / escort only where they protect someone (follow and escort, base defense, escorts in a boss fight).
-- Visual work is committed only after the user approves it in game; give a short checklist, no screenshot loops.
-- One commit per feature; another agent's work goes in separate commits. Claude Code and Codex share this worktree: check `git status`/`git log -1`/mtimes before multi-step tree rewrites; never `reset --hard` over others' work.
-- Keep command output short: filter logs, and when listing files print each directory once, then only the names.
+- Within the limits below, decide and carry the task through: implement, regenerate, test, fix what you broke. Ask only when the answer changes the design or crosses a limit.
+- Fix causes, not symptoms. For a bug, reproduce it first, then add a test that fails without the fix. Say which parts are proven and which are inferred.
+- Done means: the behaviour works, the checks below pass, all five languages and the handbook match, and your report names anything you did not verify (usually the look in game).
+- Match the surrounding code: comments and docs in Japanese, commit subjects in English, imperative and specific. One commit per feature.
+- Durable lessons go here as one line; version notes go in `docs/<version>/README.md`.
 
-## Windows environment
+## Limits: only when the user asks
 
-- `python`/`python3` are stubs that silently do nothing. Use `uv run --no-project --python 3.12 [--with pillow] python …` (docs' `python3 …` too) with `PYTHONUTF8=1`.
-- Gradle: `bash ./gradlew` (Git Bash) or `./gradlew.bat`. Do not touch the JDK 25/21 setup.
-- Do not run Gradle while a dev client (`java.exe` with `fml.modFolders`) is open: textures turn pink.
-- Search inside `src/`, `tools/` or `docs/`; `run/`, `build/` and `.worktrees/` make repo-wide searches time out.
-- Files mix LF/CRLF: patch scripts read with `newline=''` and match both. Heredocs mangle `\r`/`\n` escapes; write the script to a file.
+- Change versions, merge, tag, push or publish. JARs go to CurseForge, never to GitHub Releases.
+- Commit to `26.1.2`, `1.21.1`, `1.20.1` or `main`: they take PRs only. New branches track their own remote.
+- Break saves: registry IDs, NBT/component meaning, slot order (append new slots) and config values already written in worlds.
+- Commit visual work. The user approves it in game first: give a short checklist instead of a screenshot loop.
+- Add player gear or dimensions (gear belongs to the Singulo Arsenal add-on).
 
-## Generate and check
+Claude Code and Codex share this checkout. Look at `git status` and `git log -1` before large edits, commit another agent's work separately, and never discard changes you did not make. For experiments and before/after comparisons, use a worktree under `.worktrees/`.
 
+## Design rules
+
+- Items, fluids and energy are never lost or duplicated: check that every output fits before consuming input, never drop overflow on the ground, and survive a reload at any tick.
+- Never load chunks to search. Caches need an invalidation rule and a size limit.
+- Machine recipes are shaped, and the placement means something.
+- Player-owned androids are アンドロイド / android. Use 護衛 / guard / escort only while they protect someone.
+- GUI: header, content, groove, centred player inventory (widths 176/212/248), rail outside the frame. Support the standard, cosmic and android skins. Keep text minimal with details in tooltips; popups are draggable and leave the screen usable.
+
+## Generated files
+
+`src/generated/` is output. Edit `tools/`, then run `tools/gen_data.py`; if it fails after validation, the folder is left incomplete, so fix the error and rerun.
+
+- New `en_us` strings need entries with an identical `source` in `tools/locales/{ko_kr,zh_cn,zh_tw}.json`. Text pairs in `gen_data.py` are single-quoted: avoid apostrophes in English.
+- Append recipes at the end of `tools/recipes.py`; inserting renumbers the recipe images.
+- Model elements stay within 0..16 because UVs come from positions. Item art fits the central 14×14.
+- Revert `structure/lab/freight_lift.nbt` when only its compression changed.
+
+## Checks
+
+CI runs all of these; the Python ones take seconds and can run in parallel. `PY` is defined under Windows.
 
 ```sh
-uv run --no-project --python 3.12 --with pillow python tools/gen_data.py   # on error it empties src/generated: rerun
-uv run --no-project --python 3.12 python tools/check_models.py
-uv run --no-project --python 3.12 python tools/check_gametests.py --check-manifest   # --write-manifest after adding/removing tests
-uv run --no-project --python 3.12 --with-requirements tools/review/requirements.txt python -m unittest discover -s tools -p 'test_*.py'
+$PY tools/localization.py --check
+$PY tools/check_gameplay_text.py
+$PY tools/check_models.py
+$PY tools/check_advancements.py
+$PY tools/check_supporters.py
+$PY tools/check_gametests.py --check-manifest      # --write-manifest after adding or removing tests
+$PY -m unittest discover -s tools -p 'test_*.py'
+bash ./gradlew build runGameTestServer             # about 3 minutes; required before a PR
 ```
 
-- Revert the spurious diff of `structure/lab/freight_lift.nbt`.
-- New `en_us` strings need `tools/locales/{ko_kr,zh_cn,zh_tw}.json` entries with an identical `source`. The `gen_data.py` pairs use single quotes: no apostrophes in English.
-- Append recipes at the end of `tools/recipes.py` (otherwise images renumber).
-- Model elements stay within 0..16 (UVs come from positions). Item art fits the central 14×14.
+- While iterating: `bash ./gradlew runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so include the ones they call (`RaidGameTests` needs `AstroGameTests`, `OpenPitGameTests` needs `ConstructionWorkerGameTests`).
+- Judge a run by Gradle's exit code and the test count. Piping through `tail` or `grep` hides a failed build. Failures print to the console; everything else is in `build/gametest/logs/latest.log`.
+- GameTests run side by side at a random origin: stay in `helper.getBounds()` and fix positions and randomness. One run per worktree at a time.
+- A rare failure is a real bug until explained. Do not add retries or longer timeouts. To measure it, generate many copies of the test in their own batches (the server ignores `attempts`).
+- By eye: `bash ./gradlew -I tools/review/showcase.gradle runClient`. Each new exhibit gets its own marker file.
 
-## Tests
+## Rendering traps
 
-- Quick: `bash ./gradlew runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so list the classes they call (`RaidGameTests` needs `AstroGameTests`). Run everything before a PR. The console shows only failures, warnings and the result; the rest is in `build/gametest/logs/latest.log`.
-- GameTests run side by side: stay in `helper.getBounds()`, fix randomness, and treat failures as real (no extra retries or timeouts).
-- Manual check: showcase world (`-I tools/review/showcase.gradle runClient`). Each new exhibit gets its own marker file.
+- Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
+- Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
+- `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
+- `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
+- One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
+- Moving block parts are standalone models (`ModelEvent.RegisterStandalone`) drawn by the block entity renderer; the item keeps the full model.
 
-## Rendering
+## Windows
 
-- Transparent world effects seen against the sky or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`. They draw after clouds against solid and cloud depth. `FxDraw.glow` is for bright light in front of blocks only. Never use `entityTranslucentEmissive` directly: clouds paint over it.
-- Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Always keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
-- Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.
-- GUI: header → content → groove → centred player inventory (widths 176/212/248); the rail sits outside the frame; standard, cosmic and android skins; minimal text with details in tooltips; popups are draggable and keep the screen usable.
+- `python` and `python3` are Store stubs that do nothing. Set `PYTHONUTF8=1` and `PY="uv run --no-project --python 3.12 --with-requirements tools/review/requirements.txt python"`. If `uv` is missing, make a venv outside the repo from a `python.exe` in `%APPDATA%\uv\python\cpython-3.12*`, install those requirements and point `PY` at it. Read `python3 …` in the docs as `$PY …`.
+- Leave the JDK 21/25 setup alone. Do not run Gradle while a dev client (`java.exe` with `fml.modFolders`) is open: its textures turn pink.
+- Search in `src/`, `tools/` or `docs/`; `run/`, `build/` and `.worktrees/` make repo-wide searches time out. Filter long output.
+- Files mix LF and CRLF: scripts that patch text read with `newline=''` and keep the original endings. Heredocs mangle `\r` and `\n` escapes, so write such scripts to a file.

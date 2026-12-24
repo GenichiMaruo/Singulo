@@ -7,10 +7,12 @@ import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraNetwork;
 import io.github.genichimaruo.singulo.camera.CameraPreviewPayload;
 import io.github.genichimaruo.singulo.camera.CameraSettingsPayload;
+import io.github.genichimaruo.singulo.gravity.GravityReceiverBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -64,6 +66,15 @@ public final class CameraControlScreen extends Screen {
 
     private static Component label(String key, Object... args) {
         return Component.translatable("gui.singulo.camera." + key, args);
+    }
+
+    /** 圏外と権限不足を区別せず、非公開のカメラがあるかどうかは知らせない。 */
+    static void drawNoSignal(GuiGraphicsExtractor g, Font font, int x, int y, boolean linked) {
+        int initial = Math.min(CameraControllerBlockEntity.RANGE, CameraNetwork.limit());
+        AndroidStationScreen.fitCentered(g, font, label(linked ? "offline" : "empty"), x - 60, y - 25, 120, GuiSkin.IDLE);
+        AndroidStationScreen.fitCentered(g, font, label("wireless_default", initial), x - 60, y - 11, 120, GuiSkin.IDLE);
+        AndroidStationScreen.fitCentered(g, font, label("check_source"), x - 60, y + 3, 120, GuiSkin.IDLE);
+        AndroidStationScreen.fitCentered(g, font, label("check_access"), x - 60, y + 15, 120, GuiSkin.IDLE);
     }
 
     private int left() { return (width - W) / 2; }
@@ -190,7 +201,7 @@ public final class CameraControlScreen extends Screen {
             selection = name.copy().append("   XYZ   " + pos.toShortString());
             available = true;
         } else {
-            selection = label(pos == null ? "empty" : "offline");
+            selection = Component.empty();
             available = false;
             cancelPreview();
         }
@@ -255,8 +266,12 @@ public final class CameraControlScreen extends Screen {
                 && source.canView(minecraft.player) && source.canOperate(minecraft.player)
                 && CameraNetwork.inRange(minecraft.level, controller.getBlockPos(), source)) {
             CameraFeeds.preview(g, selected, x + 8, y + 24, 128, 72, angles[0], angles[1], angles[2]);
+            var detail = label("transmit").copy().append(" " + CameraNetwork.effectiveRange(source) + " m   ").append(selection);
+            AndroidStationScreen.fit(g, font, detail, x + 8, y + 102, W - 16, SKIN.dim());
         } else {
-            g.centeredText(font, label(selected == null ? "empty" : "offline"), x + 72, y + 56, GuiSkin.IDLE);
+            drawNoSignal(g, font, x + 72, y + 60, selected != null);
+            AndroidStationScreen.fit(g, font, label(panoramic ? "check_panorama" : "check_security"),
+                    x + 8, y + 102, W - 16, SKIN.dim());
         }
         Panel.groove(g, SKIN, x + 8, y + panelHeight() - 32, W - 16);
     }
@@ -265,16 +280,20 @@ public final class CameraControlScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
-        String range = CameraNetwork.limit() + " m";
+        Component range = label("wireless_cap", CameraNetwork.limit());
         int rangeX = (permissions.visible ? permissions.getX() - 6 : x + W - 8) - font.width(range);
         AndroidStationScreen.fit(g, font, title, x + 8, y + 6, rangeX - x - 14, SKIN.text());
         g.text(font, range, rangeX, y + 6, SKIN.dim(), false);
         g.text(font, label("sources"), x + 143, y + 26, SKIN.text(), false);
-        AndroidStationScreen.fit(g, font, selection, x + 8, y + 102, W - 16, SKIN.dim());
         AndroidStationScreen.fit(g, font, label(panoramic ? "projection" : "direction"), x + 8, y + 121,
                 panoramic ? 56 : 164, SKIN.text());
-        if (Panel.inside(mouseX, mouseY, x + 7, y + 23, 130, 74)) {
-            g.setTooltipForNextFrame(font, font.split(label(panoramic ? "projection.tip" : "direction.tip"), 180), mouseX, mouseY);
+        if (Panel.inside(mouseX, mouseY, rangeX, y + 4, font.width(range), 12)) {
+            g.setTooltipForNextFrame(font, label("cap", CameraNetwork.limit()), mouseX, mouseY);
+        } else if (Panel.inside(mouseX, mouseY, x + 7, y + 23, 130, 74)) {
+            var tip = label(panoramic ? "projection.tip" : "direction.tip").copy();
+            if (!available) tip.append("\n").append(label("signal_tip"));
+            if (panoramic) tip.append("\n").append(label("sky_power_tip", GravityReceiverBlockEntity.RAYLEIGH_COST));
+            g.setTooltipForNextFrame(font, font.split(tip, 180), mouseX, mouseY);
         }
     }
 

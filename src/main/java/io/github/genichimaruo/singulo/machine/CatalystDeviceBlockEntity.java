@@ -196,6 +196,16 @@ public abstract class CatalystDeviceBlockEntity extends io.github.genichimaruo.s
     /** 触媒が新品のときの必要電力（FE/t）。発電機は 0。 */
     protected abstract int baseUsage(ItemStack catalyst);
 
+    /** 進捗を持つ装置だけが給電量に応じて減速し、触媒も同じ割合でゆっくり減る。シールド等の有効範囲は変えない。 */
+    protected double speedAtSupply(double suppliedFraction) {
+        return 1;
+    }
+
+    /** 表示用に丸める前の、触媒と給電量を反映した速度。停止中は0。 */
+    protected final double runningSpeed() {
+        return lastEffect.speed();
+    }
+
     /** 効果を出す（または止める）。active が false なら止める。 */
     protected abstract void apply(ServerLevel level, CatalystHelper.Effect effect, boolean active);
 
@@ -294,7 +304,14 @@ public abstract class CatalystDeviceBlockEntity extends io.github.genichimaruo.s
                 double factor = CatalystHelper.underpowerFactor(supplied);
                 status = factor > 1 ? Status.UNDERPOWERED : Status.RUNNING;
                 // 時間の場の中では触媒の減りも変わる（膨張なら半分、加速なら2倍）
-                wear += effect.consumption() * factor * TimeFields.wear(level, pos);
+                // 遅くなった分は減りも遅くする。仕事1回分の追加の消耗は factor だけになる
+                double pace = speedAtSupply(supplied);
+                double consumption = effect.consumption() * factor * pace * TimeFields.wear(level, pos);
+                double speed = effect.speed() * pace;
+                if (speed != effect.speed() || consumption != effect.consumption()) {
+                    effect = new CatalystHelper.Effect(true, speed, consumption);
+                }
+                wear += consumption;
                 int whole = (int) wear;
                 if (whole > 0) {
                     wear -= whole;

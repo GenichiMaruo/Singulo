@@ -73,7 +73,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 400)
     public static void benchRaisesOneLevel(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH, AndroidUpgradeBenchBlockEntity.class);
+        AndroidUpgradeBenchBlockEntity bench = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, BENCH, AndroidUpgradeBenchBlockEntity.class);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -117,7 +117,7 @@ public final class AndroidUpgradeGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void benchSwapResetsProgress(GameTestHelper h) {
         h.setBlock(BENCH, SinguloBlocks.ANDROID_UPGRADE_BENCH.get());
-        AndroidUpgradeBenchBlockEntity bench = h.getBlockEntity(BENCH, AndroidUpgradeBenchBlockEntity.class);
+        AndroidUpgradeBenchBlockEntity bench = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, BENCH, AndroidUpgradeBenchBlockEntity.class);
         bench.energy().setEnergy(AndroidUpgradeBenchBlockEntity.CAPACITY);
         var items = bench.items();
         items.setStackInSlot(AndroidUpgradeBenchBlockEntity.SLOT_MEMORY, new ItemStack(item(AndroidKind.SABER.memoryId())));
@@ -142,7 +142,7 @@ public final class AndroidUpgradeGameTests {
         var pos = h.absolutePos(STATION);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         h.setBlock(STATION, SinguloBlocks.ANDROID_STATION.get());
-        AndroidStationBlockEntity s = h.getBlockEntity(STATION, AndroidStationBlockEntity.class);
+        AndroidStationBlockEntity s = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, STATION, AndroidStationBlockEntity.class);
         s.energy().setEnergy(AndroidStationBlockEntity.CAPACITY);
         s.setOwner(java.util.UUID.nameUUIDFromBytes(("android-upgrade-test" + h.absolutePos(BlockPos.ZERO))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -205,6 +205,18 @@ public final class AndroidUpgradeGameTests {
         return a;
     }
 
+    /** 画面の顔のアイコンと付け毛の色は、どの型にもあり、別の型の色を借りない。 */
+    @GameTest(template = EMPTY)
+    public static void everyKindHasItsOwnFaceColors(GameTestHelper h) {
+        var colors = io.github.genichimaruo.singulo.generated.GeneratedAndroidColors.BY_KIND;
+        var seen = new java.util.HashSet<Object>();
+        for (AndroidKind kind : AndroidKind.values()) {
+            h.assertTrue(colors.containsKey(kind.id), kind + " の髪と瞳の色がない");
+            h.assertTrue(seen.add(colors.get(kind.id)), kind + " の髪と瞳の色がほかの型と同じ");
+        }
+        h.succeed();
+    }
+
     /** 武器の改造: 型ごとの数が、改造の回数だけ増える。回数は手元へも送る（鞭の長さ・衝撃波の描画に使う）。 */
     @GameTest(template = EMPTY)
     public static void weaponModificationsScaleEachKind(GameTestHelper h) {
@@ -224,6 +236,9 @@ public final class AndroidUpgradeGameTests {
         h.assertTrue(armed(h, SinguloEntities.GUNNER_ANDROID.get(), 2).magazine() == GunnerAndroid.MAGAZINE + 2, "弾が増えない");
         h.assertTrue(armed(h, SinguloEntities.SPARK_ANDROID.get(), 2).arcChain() == SparkAndroid.ARC_CHAIN + 2, "アークの連鎖が増えない");
         h.assertTrue(armed(h, SinguloEntities.MEDIC_ANDROID.get(), 2).repairAmount() == MedicAndroid.REPAIR_AMOUNT + 2, "修理の量が増えない");
+        ScytheAndroid scythe0 = armed(h, SinguloEntities.SCYTHE_ANDROID.get(), 0), scythe2 = armed(h, SinguloEntities.SCYTHE_ANDROID.get(), 2);
+        h.assertTrue(scythe2.hookRadius() == scythe0.hookRadius() + 2 && scythe2.gatherRadius() == scythe0.gatherRadius() + 2
+                && scythe2.totalityTicks() == scythe0.totalityTicks() + 20, "引き寄せと皆既がのびない");
         ShiftAndroid shift0 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 0), shift1 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 1),
                 shift2 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 2), shift3 = armed(h, SinguloEntities.SHIFT_ANDROID.get(), 3);
         h.assertTrue(shift0.shots() == 1 && shift1.shots() == 2 && shift2.shots() == 2 && shift3.shots() == 3, "砲の弾が増えない");

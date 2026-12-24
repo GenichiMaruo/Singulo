@@ -20,10 +20,24 @@ public final class SinguloSounds {
     public static final DeferredRegister<SoundEvent> REGISTER = DeferredRegister.create(Registries.SOUND_EVENT, Singulo.MODID);
     private static final Map<String, DeferredHolder<SoundEvent, SoundEvent>> BY_NAME = new HashMap<>();
 
+    private static final Map<String, Integer> DISTANCES = new HashMap<>();
+
     static {
-        for (String name : GeneratedSoundEvents.IDS) {
+        for (int i = 0; i < GeneratedSoundEvents.IDS.size(); i++) {
+            String name = GeneratedSoundEvents.IDS.get(i);
+            int distance = GeneratedSoundEvents.DISTANCES.get(i);
+            DISTANCES.put(name, distance);
             BY_NAME.put(name, REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(Singulo.id(name))));
         }
+    }
+
+    /**
+     * 聞こえる距離まで届かせる。バニラの可変距離の音は、音量1以下だとサーバーが16ブロックまでしか送らず、
+     * sounds.json の attenuation_distance を長くしても途中で途切れる。音量で伸びる距離（16×音量）はそのまま残す。
+     * 26.1.2 の SoundEvent は継承できないので、SoundRangeMixin がここで決めた距離を使う。
+     */
+    public static float range(net.minecraft.resources.Identifier id, float range) {
+        return Math.max(range, DISTANCES.getOrDefault(id.getPath(), 0));
     }
 
     /** 稼働中のブラックホールのうなり（くり返し）。 */

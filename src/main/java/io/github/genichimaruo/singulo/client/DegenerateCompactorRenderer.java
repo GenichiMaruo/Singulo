@@ -94,7 +94,7 @@ public class DegenerateCompactorRenderer extends SnapshotBlockRenderer<FixedShap
                 8 - half * 16, 8 - lumpDots, 8 - half * 16, 8 + half * 16, 8 + lumpDots, 8 + half * 16, lit, lump);
         if (running) {
             VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
-            var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+            var camera = CameraCapture.facing();
             // 打った瞬間の閃きと、床を走る衝撃の輪
             pose.pushPose();
             pose.translate(0, lumpTop, 0);

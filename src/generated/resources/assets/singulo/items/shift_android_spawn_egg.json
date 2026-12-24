@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/shift_android_spawn_egg"
+    "model": "singulo:item/colored_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 13035720
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 9889535
+      }
+    ]
   }
 }

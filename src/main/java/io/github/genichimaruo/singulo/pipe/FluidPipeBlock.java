@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
@@ -96,13 +95,7 @@ public class FluidPipeBlock extends BaseEntityBlock implements io.github.genichi
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        VoxelShape shape = profile.core(state.getValue(CableBlock.STRAIGHT));
-        for (var e : CableBlock.CONNECTIONS.entrySet()) {
-            if (state.getValue(e.getValue())) {
-                shape = Shapes.or(shape, profile.arm(e.getKey()));
-            }
-        }
-        return ConduitCover.shape(state, shape);
+        return ConduitCover.shape(state, profile.shape(state));
     }
 
     // ------------------------------------------------------------------ カバー（{@link ConduitCover}）

@@ -13,6 +13,8 @@ allprojects {
         def legacy = project.hasProperty('showcase029')
         def worldName = legacy ? 'Singulo-0.29.0-Showcase' : 'Singulo-0.30.0-Showcase'
         def world = new File(savesDir, worldName)
+        def propertyPrefix = legacy ? 'singulo.showcase' : 'singulo.cameraShowcase'
+        def serverDir = file(project.findProperty('serverDir') ?: 'build/showcase-server').canonicalFile
         sourceSets.main.java.srcDir(file('tools/review/showcase-src'))
         def seedWorld = tasks.register('seedShowcaseWorld') {
             doLast {

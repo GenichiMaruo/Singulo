@@ -3,7 +3,7 @@
   "station": "precision_assembler",
   "stage": 5,
   "time": 280,
-  "energy": 100,
+  "energy": 100000,
   "ingredients": [
     {
       "ingredient": "singulo:android_armor_plate_2",

@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.android.KatanaAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.SparkAndroid;
 import io.github.genichimaruo.singulo.android.ShiftAndroid;
+import io.github.genichimaruo.singulo.android.ScytheAndroid;
 import io.github.genichimaruo.singulo.android.SaberAndroid;
 import io.github.genichimaruo.singulo.android.WhipAndroid;
 
@@ -41,6 +42,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
     public static final ModelLayerLocation KATANA_LAYER = new ModelLayerLocation(Singulo.id("katana_android"), "main");
     public static final ModelLayerLocation SPARK_LAYER = new ModelLayerLocation(Singulo.id("spark_android"), "main");
     public static final ModelLayerLocation SHIFT_LAYER = new ModelLayerLocation(Singulo.id("shift_android"), "main");
+    public static final ModelLayerLocation SCYTHE_LAYER = new ModelLayerLocation(Singulo.id("scythe_android"), "main");
     public static final ModelLayerLocation MEDIC_LAYER = new ModelLayerLocation(Singulo.id("medic_android"), "main");
 
     final ModelPart root;
@@ -73,6 +75,11 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
     final ModelPart hilt;
     /** 斧型の握り（なければ null。箱は持たない）。+Y が柄の先（斧頭）の向き。斧そのものは描画で出す。 */
     final ModelPart axeGrip;
+    /** 大鎌型の握り（なければ null。箱は持たない）。+Y が柄の先、+X が刃の先の向き。大鎌は描画で出す（{@link ScytheGear}）。 */
+    final ModelPart scytheGrip;
+    /** 今の絵の大鎌の向き（胴の座標）と、左手が柄を握る所・その強さ（{@link ScytheRig.Grasp}）。 */
+    private final org.joml.Quaternionf scytheAim = new org.joml.Quaternionf();
+    private float scytheLeftAt, scytheLeftHold;
     /** ビット型の短剣の握り（なければ null。箱は持たない）。+Y が刃の向き。 */
     final ModelPart daggerGrip;
     /** 射撃型の銃の握り（なければ null。箱は持たない）。+Y が銃身の向き、+Z が握りの下の向き。銃は描画で出す。 */
@@ -131,6 +138,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         this.whipHandle = forearmR.hasChild("whip_handle") ? forearmR.getChild("whip_handle") : null;
         this.hilt = forearmR.hasChild("hilt") ? forearmR.getChild("hilt") : null;
         this.axeGrip = forearmR.hasChild("axe_grip") ? forearmR.getChild("axe_grip") : null;
+        this.scytheGrip = forearmR.hasChild("scythe_grip") ? forearmR.getChild("scythe_grip") : null;
         this.daggerGrip = forearmR.hasChild("dagger_grip") ? forearmR.getChild("dagger_grip") : null;
         this.gunGrip = forearmR.hasChild("gun_grip") ? forearmR.getChild("gun_grip") : null;
         this.katanaGrip = forearmR.hasChild("katana_grip") ? forearmR.getChild("katana_grip") : null;
@@ -255,6 +263,10 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         if (variant == AndroidRenderer.Variant.AXE) {
             // 両手斧の握り（手の中。柄は前上がりに傾けて持つ）
             forearmR.addOrReplaceChild("axe_grip", CubeListBuilder.create(), PartPose.offsetAndRotation(0, 4.4F, -0.2F, -2.3F, 0, 0));
+        }
+        if (variant == AndroidRenderer.Variant.SCYTHE) {
+            // 大鎌の握り（手の中。向きは持ち方から毎フレーム決める: ScytheRig）
+            forearmR.addOrReplaceChild("scythe_grip", CubeListBuilder.create(), PartPose.offset(0, 4.4F, -0.2F));
         }
         if (variant == AndroidRenderer.Variant.GUNNER) {
             // 銃の握り（手の中。構えていないときは、銃口を足元へ向けて下げて持つ。人や前の物に向けない）
@@ -513,6 +525,25 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             blendFrom(anticipation, ease((t - contact + 2) / 2));
         }
         blend(android, pt, t);
+        holdSideLocks(android);
+    }
+
+    /** バイザーやヘッドホンが横の髪を押さえる: 髪が大きくなびく動きでも、こめかみの機械や耳当てを突き抜けない。 */
+    private void holdSideLocks(RuinAndroid android) {
+        if (!wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE, "visor")
+                && !wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "headphones")) {
+            return;
+        }
+        for (ModelPart lock : new ModelPart[] {sideLockL, sideLockR}) {
+            float rest = lock.getInitialPose().zRot();
+            lock.xRot = Mth.clamp(lock.xRot, -0.12F, 0.1F);
+            lock.zRot = Mth.clamp(lock.zRot, rest - 0.04F, rest + 0.04F);
+        }
+    }
+
+    private static boolean wears(RuinAndroid android, int part, String style) {
+        return android.decor(part).getItem() instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem acc
+                && acc.style().equals(style);
     }
 
     // ------------------------------------------------------------------ 動きのつなぎ
@@ -524,6 +555,8 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         int key = Integer.MIN_VALUE;
         double start;
         float duration;
+        /** 大鎌の向き（胴の座標）。角度ごとではなく、向きのままつなぐ。 */
+        org.joml.Quaternionf lastAim, fromAim;
         double lastAge = Double.NEGATIVE_INFINITY;
     }
 
@@ -553,6 +586,14 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         if (a == KatanaAndroid.STATE_MAINTENANCE && b == KatanaAndroid.STATE_DRAW) {
             return 3;               // 手入れの途中で接敵したら、腰に寄せていた上体から抜刀につなぐ
         }
+        if (a == ScytheAndroid.STATE_REAP_WINDUP && b == ScytheAndroid.STATE_REAP
+                || a == ScytheAndroid.STATE_TOTALITY && b == ScytheAndroid.STATE_TOTALITY_CUT
+                || a == ScytheAndroid.STATE_GRAND_CALL && b == ScytheAndroid.STATE_GRAND
+                || a == ScytheAndroid.STATE_GRAND && b == ScytheAndroid.STATE_GRAND_CUT
+                || a == ScytheAndroid.STATE_SHADOW && b == ScytheAndroid.STATE_SHADOW_CUT) {
+            return 0;               // 引ききった構えから、そのまま振り抜く
+        }
+        if (ScytheAndroid.combat(b)) return 4;
         if (ShiftAndroid.combat(b)) return 3; // Become fully committed before the first contact, even from grooming.
         if (b == KatanaAndroid.STATE_DRAW || b == KatanaAndroid.STATE_SHEATHE
                 || a == KatanaAndroid.STATE_IAI_ZANSHIN && b == KatanaAndroid.STATE_IAI_VICTORY) {
@@ -621,9 +662,11 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         int key = poseKey(android);
         boolean stale = age < b.lastAge || age - b.lastAge > 4;
         if (stale) b.from = null;
+        float joined = 1;
         if (key != b.key) {
             if (b.last != null && !stale) {
                 b.from = b.last.clone();
+                b.fromAim = b.lastAim == null ? null : new org.joml.Quaternionf(b.lastAim);
                 b.start = (key >> 6) == (b.key >> 6) ? android.tickCount : age - stateTime;
                 b.duration = blendTicks(b.key, key);
             }
@@ -635,12 +678,19 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             if (u >= 1) {
                 b.from = null;
             } else {
-                blendFrom(b.from, ease(u));
+                joined = ease(u);
+                blendFrom(b.from, joined);
             }
         }
         if (katanaRig != null && android instanceof KatanaAndroid katana) {
             // 鯉口は補間後の胴に付いている。手を合わせてから、次の動きの開始姿勢を記録する。
             katanaRig.update(katana, partialTick);
+        }
+        if (scytheGrip != null) {
+            // 腕をつないだあとで、大鎌の向きを合わせ、左手を柄に添える
+            if (joined < 1 && b.fromAim != null) scytheAim.set(new org.joml.Quaternionf(b.fromAim).slerp(scytheAim, joined));
+            b.lastAim = b.lastAim == null ? new org.joml.Quaternionf(scytheAim) : b.lastAim.set(scytheAim);
+            ScytheRig.settle(armR, forearmR, scytheGrip, armL, forearmL, scytheAim, scytheLeftAt, scytheLeftHold * joined);
         }
         if (shiftTail != null && android.state() == ShiftAndroid.STATE_PLAY && !android.showsHeldDecor()) {
             shiftBrushHand(stateTime);
@@ -687,6 +737,8 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
 
     private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t, float pt) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        scytheAim.set(ScytheRig.REST.aim());
+        scytheLeftHold = 0;
         boolean armored = !android.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
         armorChest.visible = armored;
         armorPad.visible = armored;
@@ -847,11 +899,35 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
                 if (android instanceof ShiftAndroid shift) sanpen(shift.cannonPoseTime(t, pt));
             }
             case ShiftAndroid.STATE_PLAY -> shiftPlay(t, age);
+            case ScytheAndroid.STATE_REAP_WINDUP -> scytheWindup(ease(t / (ScytheAndroid.REAP_WINDUP - 1)), ScytheRig.REST);
+            case ScytheAndroid.STATE_REAP -> scytheSweep(t, 2.6F, 5, ScytheAndroid.REAP - 5, 60);
+            case ScytheAndroid.STATE_HOOK -> scytheHook(t);
+            case ScytheAndroid.STATE_TOTALITY -> {
+                if (android instanceof ScytheAndroid scythe) scytheChannel(t, scythe.totalityTicks(), frameAge);
+            }
+            case ScytheAndroid.STATE_TOTALITY_CUT -> scytheSweep(t, 2.2F, 10, ScytheAndroid.CUT - 10, 78);
+            case ScytheAndroid.STATE_PLAY -> scythePlay(t, age);
+            case ScytheAndroid.STATE_RISE -> scytheRise(t);
+            case ScytheAndroid.STATE_RINGS -> scytheRings(t);
+            case ScytheAndroid.STATE_SHADOW -> scytheSink(ease(t / 5));
+            case ScytheAndroid.STATE_SHADOW_CUT -> {
+                float swing = t - ScytheAndroid.SHADOW_HIT + 2;
+                if (swing < 0) scytheWindup(1, ScytheRig.REST);
+                else scytheSweep(swing, 2.4F, 7, ScytheAndroid.SHADOW_CUT - ScytheAndroid.SHADOW_HIT - 5, 70);
+            }
+            // 呼びかけから黒い太陽が閉じるまで、皆既と同じ構えを切れ目なく続ける
+            case ScytheAndroid.STATE_GRAND_CALL -> scytheChannel(t, 10000, frameAge);
+            case ScytheAndroid.STATE_GRAND -> scytheChannel(t + 10, ScytheAndroid.GRAND + 10, frameAge);
+            case ScytheAndroid.STATE_GRAND_CUT -> scytheSweep(t, 2.2F, 15, ScytheAndroid.GRAND_CUT - 15, 78);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_PROD -> medicProd(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_REPAIR -> medicRepair(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_BARRIER -> medicBarrier(t);
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_RALLY -> medicRally(t);
             default -> {
+                if (scytheGrip != null) {
+                    // 大鎌を体の右に立てて持ち、歩みに合わせて小さく上下させる
+                    hold(ScytheRig.REST, 0.35F * Mth.sin(w) * walk);
+                }
                 if (axeGrip != null && axeOneHanded(android)) {
                     // 片手持ち: 右手だけで柄を握り、斧を前上がりに担ぐ。左手は歩きに合わせて楽に振る
                     armR.xRot -= 0.15F;
@@ -901,8 +977,20 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         }
         if (state != KatanaAndroid.STATE_VICTORY && state != KatanaAndroid.STATE_IAI_VICTORY && state != KatanaAndroid.STATE_MAINTENANCE
                 && !(android instanceof GunnerAndroid && GunnerAndroid.combat(state))
-                && !SparkAndroid.combat(state) && !ShiftAndroid.combat(state)) {
+                && !SparkAndroid.combat(state) && !ShiftAndroid.combat(state) && !ScytheAndroid.combat(state)) {
             gestureOverlay(android, pt);
+        }
+        if (state == RuinAndroid.STATE_ASSIST) {
+            // 大鎌型の合技に力を貸す: 左手を、頭上の黒い太陽へ高くかざす
+            float k = ease(t / 6), tremble = Mth.sin(age * 1.5F) * 0.025F;
+            armL.xRot = Mth.lerp(k, armL.xRot, -2.45F + tremble);
+            armL.yRot = Mth.lerp(k, armL.yRot, 0);
+            armL.zRot = Mth.lerp(k, armL.zRot, -0.12F);
+            forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.12F);
+            torso.xRot -= 0.08F * k;
+            head.xRot -= 0.25F * k;
+            legL.xRot = Mth.lerp(k, legL.xRot, -0.22F);
+            legR.xRot = Mth.lerp(k, legR.xRot, 0.22F);
         }
         if (android.napping()) {
             // 昼寝: 頭を前へ垂らして、ゆっくり息をする
@@ -917,6 +1005,14 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             armL.xRot = Mth.lerp(0.8F, armL.xRot, -0.35F);
             armL.zRot = -0.1F;
             forearmL.xRot = -1.2F;
+            if (wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "teddy_bear")) {
+                // ぬいぐるみは胸の左に抱き寄せる: ひじを外へ開いた左腕で、横からふんわり支え、頭を少しぬいぐるみの方へ傾ける
+                armL.xRot = -0.60F;
+                armL.zRot = -0.55F;
+                forearmL.xRot = -1.157F;
+                forearmL.yRot = 1.051F;
+                head.zRot += 0.09F;
+            }
         }
     }
 
@@ -1357,6 +1453,149 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         legL.xRot = Mth.lerp(k, legL.xRot, -0.35F);
         legR.xRot = Mth.lerp(k, legR.xRot, 0.3F);
         shinL.xRot = Mth.lerp(k, shinL.xRot, 0.3F);
+    }
+
+    // ------------------------------------------------------------------ 大鎌型の動き（持ち方と腕の逆算は ScytheRig）
+
+    private void hold(ScytheRig.Grasp grasp, float dy) {
+        ScytheRig.reach(armR, forearmR, new org.joml.Vector3f(grasp.hand()).add(0, dy, 0), 1);
+        scytheAim.set(grasp.aim());
+        scytheLeftAt = grasp.leftAt();
+        scytheLeftHold = grasp.leftHold();
+    }
+
+    /** 右後ろへ大きく引き、腰を落とす（k: 0〜1）。from はその前の持ち方。 */
+    private void scytheWindup(float k, ScytheRig.Grasp from) {
+        hold(from.mix(ScytheRig.swing(-80, 0.05F), k), 0);
+        torso.yRot += 0.75F * k;
+        torso.xRot += 0.12F * k;
+        hips.y += 1.5F * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.6F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.6F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.45F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 0.5F);
+        head.yRot -= 0.5F * k;
+    }
+
+    /** 右から左へ、体ごと水平に刈る。fast までに振り抜き、rest から back tick かけて立て直す。 */
+    private void scytheSweep(float t, float fast, float rest, float back, float end) {
+        float u = easeOut(t / fast), k = 1 - ease((t - rest) / back);
+        hold(ScytheRig.REST.mix(ScytheRig.swing(Mth.lerp(u, -80, end), 0.05F - 0.12F * Mth.sin(Mth.PI * u)), k), 0);
+        torso.yRot += Mth.lerp(u, 0.75F, -0.85F) * k;
+        torso.xRot += 0.12F * k;
+        hips.yRot += Mth.lerp(u, 0, -0.3F) * k;
+        hips.y += 1.5F * k;
+        head.yRot += Mth.lerp(u, -0.5F, 0.5F) * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.6F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 0.6F);
+        legR.xRot = Mth.lerp(k, legR.xRot, Mth.lerp(u, 0.45F, 0.6F));
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 0.45F);
+        ponytail.zRot -= 0.8F * u * k * hairSide;
+        backHair.xRot += 0.3F * u * k;
+        skirtTail.zRot += 0.6F * u * k;
+        skirtLeft.zRot -= 0.35F * u * k;
+    }
+
+    /** 返し刃: 刃を返して左下へ沈め、右上へ斬り上げる。体は逆へねじれ、伸び上がる。 */
+    private void scytheRise(float t) {
+        float in = ease(t / 3.2F), u = easeOut((t - 3.6F) / 2.4F), k = 1 - ease((t - 9) / 5);
+        hold(ScytheRig.REST.mix(ScytheRig.back(Mth.lerp(u, 78, -78), Mth.lerp(u, -0.45F, 0.75F)), k), 0);
+        torso.yRot += Mth.lerp(u, -0.85F * in, 0.8F) * k;
+        torso.xRot += Mth.lerp(u, 0.3F * in, -0.12F) * k;
+        head.yRot -= Mth.lerp(u, -0.55F * in, 0.5F) * k;
+        hips.y += Mth.lerp(u, 2.2F * in, 0.2F) * k;
+        hips.yRot += 0.3F * u * k;
+        legR.xRot = Mth.lerp(k, legR.xRot, -0.55F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, Mth.lerp(u, 0.8F, 0.25F));
+        legL.xRot = Mth.lerp(k, legL.xRot, 0.45F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, Mth.lerp(u, 0.7F, 0.2F));
+        ponytail.zRot += 0.8F * u * k * hairSide;
+        backHair.xRot -= 0.15F * u * k;
+        skirtTail.zRot -= 0.5F * u * k;
+        skirtRight.zRot += 0.35F * u * k;
+    }
+
+    /** 月輪: 左手を腰の後ろへ回して円刃を取り、前へ投げる。戻ってきたら受けて、腰へ戻す。大鎌は右手に立てたまま。 */
+    private void scytheRings(float t) {
+        hold(ScytheRig.REST, 0);
+        float take = ease(t / 4.2F), cast = easeOut((t - 4.8F) / 2.6F), caught = t - ScytheAndroid.RINGS_CATCH;
+        float stow = ease((caught - 1.5F) / 4.5F), out = cast * (1 - stow);
+        var hand = new org.joml.Vector3f(ScytheRig.RING_DOCK).lerp(ScytheRig.RING_THROW, out);
+        hand.x += 3 * Mth.sin(Mth.PI * out);                    // 体の外側を回す
+        if (caught > 0) hand.z += 1.6F * Mth.sin(Mth.PI * Mth.clamp(caught / 3, 0, 1));
+        ScytheRig.reach(armL, forearmL, hand, take);
+        float wind = take * (1 - cast), lean = cast * (1 - stow);
+        torso.yRot += -0.5F * wind + 0.45F * lean - 0.3F * stow * (1 - ease((caught - 5) / 2));
+        torso.xRot += 0.18F * lean;
+        head.yRot += 0.4F * wind - 0.4F * lean;
+        hips.y += 0.7F * Math.max(wind, lean);
+        legL.xRot = Mth.lerp(lean, legL.xRot, 0.3F);
+        legR.xRot = Mth.lerp(lean, legR.xRot, -0.4F);
+        shinR.xRot = Mth.lerp(lean, shinR.xRot, 0.4F);
+        ponytail.xRot += 0.25F * lean;
+    }
+
+    /** 影渡り: 大鎌を抱えるように身をかがめる（体を黒い円へ縮めるのは AndroidRenderer）。 */
+    private void scytheSink(float k) {
+        hold(ScytheRig.REST, 0);
+        torso.xRot += 0.45F * k;
+        head.xRot += 0.3F * k;
+        hips.y += 3 * k;
+        legL.xRot = Mth.lerp(k, legL.xRot, -0.9F);
+        shinL.xRot = Mth.lerp(k, shinL.xRot, 1.3F);
+        legR.xRot = Mth.lerp(k, legR.xRot, 0.1F);
+        shinR.xRot = Mth.lerp(k, shinR.xRot, 0.9F);
+        ponytail.xRot -= 0.5F * k;
+    }
+
+    /** 引き寄せ: 刃を下へ向けて遠くへ伸ばし、引っ掛けるように手前へ引く。 */
+    private void scytheHook(float t) {
+        float out = ease(t / 6), draw = easeOut((t - ScytheAndroid.HOOK_PULL + 1.5F) / 4), back = ease((t - 13) / 5);
+        hold(ScytheRig.REST.mix(ScytheRig.HOOK_REACH, out).mix(ScytheRig.HOOK_DRAW, draw).mix(ScytheRig.REST, back), 0);
+        float k = 1 - back, lean = (out - 1.7F * draw) * k;
+        torso.xRot += 0.35F * lean;
+        torso.yRot += (-0.25F * out + 0.6F * draw) * k;
+        head.xRot -= 0.25F * lean;
+        head.yRot -= (-0.25F * out + 0.6F * draw) * k;
+        hips.z += 1.2F * draw * k;
+        hips.y += (0.5F * out + 0.9F * draw) * k;
+        legL.xRot = Mth.lerp(out * k, legL.xRot, -0.55F);
+        shinL.xRot = Mth.lerp(out * k, shinL.xRot, 0.35F + 0.4F * draw);
+        legR.xRot = Mth.lerp(out * k, legR.xRot, 0.35F);
+        shinR.xRot = Mth.lerp(out * k, shinR.xRot, 0.4F);
+        ponytail.xRot += 0.5F * draw * k;
+        skirtBack.xRot += 0.3F * draw * k;
+    }
+
+    /** 皆既の間: 大鎌を右後ろに掲げ、左手を黒い太陽へ差し向ける。閉じる前に両手で引いて構える。 */
+    private void scytheChannel(float t, int length, double age) {
+        float k = ease(t / 7), ready = ease((t - length + ScytheAndroid.TOTALITY_READY) / (ScytheAndroid.TOTALITY_READY - 1));
+        float tremble = (float) Math.sin(age * 1.6) * 0.12F * k;
+        scytheWindup(ready, ScytheRig.REST.mix(ScytheRig.CHANNEL, k));
+        float open = k * (1 - ready);
+        torso.yRot += 0.28F * open;
+        torso.xRot -= 0.08F * open;
+        head.yRot -= 0.24F * open;
+        head.xRot -= 0.06F * open;
+        ScytheRig.reach(armL, forearmL, new org.joml.Vector3f(1.6F + tremble, -8.2F, -8.2F), open);
+        legL.xRot = Mth.lerp(open, legL.xRot, -0.32F);
+        legR.xRot = Mth.lerp(open, legR.xRot, 0.32F);
+        // 黒い太陽へ吸われるように、髪とスカートが前へなびく
+        float pull = open * (0.8F + 0.2F * (float) Math.sin(age * 0.5));
+        sideLockL.xRot -= 0.5F * pull;
+        sideLockR.xRot -= 0.5F * pull;
+        ponytail.xRot -= 0.35F * pull;
+        skirtFront.xRot -= 0.35F * pull;
+    }
+
+    /** 待機中: 左の手のひらに小さな日食を浮かべて、首をかしげて眺める。 */
+    private void scythePlay(float t, float age) {
+        float k = ease((t - 2) / 12) * (1 - ease((t - ScytheAndroid.PLAY + 12) / 11));
+        hold(ScytheRig.REST, 0);
+        ScytheRig.reach(armL, forearmL, new org.joml.Vector3f(ScytheGear.PALM).add(0, 0.2F * Mth.sin(age * 0.12F), 0), k);
+        head.xRot = Mth.lerp(k, head.xRot, 0.24F);
+        head.yRot = Mth.lerp(k, head.yRot, -0.36F);
+        head.zRot += 0.04F * Mth.sin(age * 0.06F) * k;
     }
 
     // ------------------------------------------------------------------ 換装型の動き（尾の形は ShiftGear が同じ時刻から決める）

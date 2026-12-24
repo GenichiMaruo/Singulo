@@ -31,6 +31,8 @@ final class AndroidMiningGoal extends Goal {
     /** 歩いているアンドロイドが、この間ほとんど動けなければ別の道を取る。 */
     private static final int WALK_STALL = 80;
     private static final double SPEED = 0.45, DESCENT = 0.32, LIFT = 0.5, STEP_OFF = 0.22;
+    /** 飛ぶ道に障害物がないか調べる間隔。 */
+    private static final double CLEAR_STEP = 0.5;
     /** 鉱石の抜き取りで、区画の真ん中からこの距離まで近づけば届く。 */
     private static final double ORE_REACH = 2.5;
 
@@ -664,14 +666,18 @@ final class AndroidMiningGoal extends Goal {
         android.setDeltaMovement(motion);
     }
 
-    /** direction の向きに distance だけ、体が通れて進入禁止ゾーンにも入らないか。 */
+    /**
+     * direction の向きに distance だけ、体が通れて進入禁止ゾーンにも入らないか。調べる点は距離によらず手前から同じ間隔に置く。
+     * 目的地までの判定と目の前だけの判定で点がずれると、角をかすめる道を選んでは取り消し、その場から動けなくなる。
+     */
     private boolean clear(Vec3 direction, double distance) {
         double length = direction.length();
         if (length < 1.0E-4) return true;
         var level = android.level();
-        int count = Math.max(1, Mth.ceil(Math.min(distance, length) * 2));
+        double reach = Math.min(distance, length);
+        int count = Math.max(1, Mth.ceil(reach / CLEAR_STEP));
         for (int i = 1; i <= count; i++) {
-            Vec3 offset = direction.scale(Math.min(distance, length) / length * i / count);
+            Vec3 offset = direction.scale(Math.min(reach, i * CLEAR_STEP) / length);
             BlockPos feet = BlockPos.containing(android.position().add(offset).add(0, 0.01, 0));
             if (!level.isLoaded(feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
                     || !level.noCollision(android, android.getBoundingBox().move(offset).deflate(0.001))) return false;

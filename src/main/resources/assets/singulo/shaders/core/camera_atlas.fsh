@@ -29,6 +29,11 @@ void main() {
         fragColor = vec4(texture(Sampler0, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0);
         return;
     }
+    // One face of the panorama, copied as it is into its tile of the atlas.
+    if (Projection == 3) {
+        fragColor = texelFetch(Sampler0, ivec2(gl_FragCoord.xy) - ivec2(Params.zw), 0);
+        return;
+    }
     vec3 ray = mat3(Local) * direction();
     if (-ray.z < -0.3420201433) { // cos(110 degrees)
         fragColor = vec4(0.0, 0.0, 0.0, 1.0);

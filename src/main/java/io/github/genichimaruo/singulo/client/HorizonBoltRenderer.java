@@ -23,7 +23,7 @@ public class HorizonBoltRenderer extends SnapshotEntityRenderer<HorizonBolt> {
         pose.pushPose();
         pose.translate(0, bolt.getBbHeight() / 2, 0);
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
-        var camera = entityRenderDispatcher.camera.rotation();
+        var camera = CameraCapture.facing();
         float size = bolt.size();
         int rgb = bolt.color();
         int core = 0xFFFFFF;

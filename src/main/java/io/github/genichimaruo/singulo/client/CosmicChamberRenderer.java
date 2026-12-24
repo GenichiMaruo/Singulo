@@ -527,7 +527,7 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
      */
     private static void opening(PoseStack pose, MultiBufferSource buffers, float age, float time) {
         VertexConsumer glow = glow(buffers);
-        var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+        var camera = CameraCapture.facing();
         if (age < SEED_FALL) {
             float a = age / SEED_FALL;
             float size = 0.3F * (1 - a * a * a);

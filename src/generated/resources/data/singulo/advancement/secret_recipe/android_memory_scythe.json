@@ -1,0 +1,14 @@
+{
+  "criteria": {
+    "archivist_halo": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "singulo:archivist_halo"
+          }
+        ]
+      }
+    }
+  }
+}

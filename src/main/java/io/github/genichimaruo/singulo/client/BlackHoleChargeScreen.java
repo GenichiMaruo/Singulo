@@ -104,6 +104,9 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
                     return press(BlackHoleChargeMenu.ARM);
                 }
                 confirm = CONFIRM_TICKS;
+                if (minecraft != null && minecraft.player != null) {
+                    minecraft.player.sendOverlayMessage(text("loss").copy().withStyle(net.minecraft.ChatFormatting.RED));
+                }
                 return true;
             }
         }
@@ -169,7 +172,12 @@ public class BlackHoleChargeScreen extends FramedScreen<BlackHoleChargeMenu> {
             int alpha = 0x60 + (int) (0x50 * (0.5 + 0.5 * Math.sin(net.minecraft.util.Util.getMillis() / 120.0)));
             g.outline(leftPos + BUTTON_X - 1, topPos + BUTTON_Y - 1, BUTTON_W + 2, BUTTON_H + 2, alpha << 24 | RED & 0xFFFFFF);
         }
-        area(BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H, List.of(text(menu.armed() ? "disarm_hint" : "detonate_hint")));
+        area(BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H, menu.armed()
+                ? List.of(text("disarm_hint"))
+                : List.of(text("loss").copy().withStyle(net.minecraft.ChatFormatting.RED),
+                        text("erase", blocks(ChargeYield.eraseRadius(pellets))),
+                        text("harm", blocks(ChargeYield.harmRadius(pellets))),
+                        text("detonate_hint")));
 
         toggle(g, SILENT_X, Panel.Icon.MUTE, "silent", menu.flag(BlackHoleChargeMenu.SILENT_ON), !menu.armed(), mx, my);
         toggle(g, GUARD_X, Panel.Icon.LOCK, "guarded", menu.flag(BlackHoleChargeMenu.GUARD_ON), canGuard(), mx, my);

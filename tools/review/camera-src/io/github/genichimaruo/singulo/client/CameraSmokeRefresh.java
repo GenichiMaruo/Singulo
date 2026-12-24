@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
 
-/** Reproduce synchronized feeds and a connected display larger than 4096 tiles. */
+/** Check the split terrain build and a connected display larger than 4096 tiles. */
 final class CameraSmokeRefresh {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
@@ -20,22 +20,30 @@ final class CameraSmokeRefresh {
                 .setValue(DirectionalBlock.FACING, Direction.SOUTH);
         var origin = camera.above(48);
         var marker = origin.north(3);
-        var views = new CameraTerrain[9];
-        for (int i = 0; i < views.length; i++) views[i] = new CameraTerrain();
-        try (var state = new WeaponTransparency.LensLayerState(3)) {
-            // At 100 FPS a 125 ms interval lands on every 13th frame. One feed runs per frame.
-            for (int round = 0; round < 24; round++) {
-                if (round == 8) level.setBlock(marker, monitor, FLAGS);
-                for (int i = 0; i < views.length; i++) {
-                    views[i].update(level, origin.offset(i - 4, 0, 0), 1 + 130L * round + 10L * i);
-                }
+        // One row per call: a build is spread over frames, but every section must still finish and pick up changes.
+        try (var state = new WeaponTransparency.LensLayerState(3); var view = new CameraTerrain(level, origin)) {
+            int steps = 0;
+            while (!view.ready()) {
+                view.update(1, 0);
+                if (++steps > 4000) throw new AssertionError("terrain never finished");
             }
+            if (steps < 100) throw new AssertionError("terrain build was not split: " + steps);
+            if (view.pending(2)) throw new AssertionError("unchanged terrain is rebuilt");
+            level.setBlock(marker, monitor, FLAGS);
+            view.invalidate(marker.getX() >> 4, marker.getY() >> 4, marker.getZ() >> 4);
+            if (view.pending(2)) throw new AssertionError("section rebuilt without a pause");
             var tile = level.getBlockEntity(marker);
-            for (int i = 0; i < views.length; i++) {
-                if (tile == null || !views[i].objects().contains(tile)) throw new AssertionError("stale terrain " + i);
+            long later = 1 + CameraTerrain.REFRESH_MS;
+            for (int i = 0; view.pending(later); i++) {
+                view.update(later, 0);
+                if (i > 16) throw new AssertionError("one change rebuilt more than one section");
             }
+            if (tile == null || !view.objects().contains(tile)) throw new AssertionError("stale terrain");
+            level.setBlock(marker, Blocks.AIR.defaultBlockState(), FLAGS);
+            view.invalidateColumn(marker.getX() >> 4, marker.getZ() >> 4);
+            view.update(later + CameraTerrain.REFRESH_MS, Long.MAX_VALUE);
+            if (!view.objects().isEmpty() || !view.ready()) throw new AssertionError("removed monitor is still captured");
         } finally {
-            for (var view : views) view.close();
             level.setBlock(marker, Blocks.AIR.defaultBlockState(), FLAGS);
         }
 
@@ -62,6 +70,6 @@ final class CameraSmokeRefresh {
             level.setBlock(control, Blocks.AIR.defaultBlockState(), FLAGS);
             CameraDisplays.clear();
         }
-        Singulo.LOGGER.info("CAMERA_SMOKE all nine terrain buffers refreshed, 4100 tiles share one controller");
+        Singulo.LOGGER.info("CAMERA_SMOKE terrain is built row by row and only changed sections are rebuilt, 4100 tiles share one controller");
     }
 }

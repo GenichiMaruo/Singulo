@@ -5,6 +5,8 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** 壁・床・天井に固定するカメラ。取り付け方向と、操作盤で動かすレンズの向きは別に保つ。 */
 public class CameraBlock extends CameraFacingBlock {
+    private static final String PUBLIC_NOTICE = "singulo_public_camera_notice";
     private final boolean panoramic;
     private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
 
@@ -55,6 +58,13 @@ public class CameraBlock extends CameraFacingBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (placer instanceof Player player && level.getBlockEntity(pos) instanceof CameraBlockEntity camera) {
             camera.assignOwner(player);
+            if (player instanceof ServerPlayer && camera.viewing() == CameraSettingsBlockEntity.Access.PUBLIC && camera.owns(player)) {
+                var persisted = player.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+                if (persisted.getBooleanOr(PUBLIC_NOTICE, false)) return;
+                persisted.putBoolean(PUBLIC_NOTICE, true);
+                player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
+                player.sendSystemMessage(Component.translatable("message.singulo.camera.public_notice"));
+            }
         }
     }
 

@@ -86,7 +86,7 @@ public class DegenerateFurnaceRenderer extends SnapshotBlockRenderer<DegenerateF
 
         if (running) {
             VertexConsumer glow = GlowDepth.of(buffers, WHITE);
-            var camera = Minecraft.getInstance().getEntityRenderDispatcher().camera.rotation();
+            var camera = CameraCapture.facing();
             // 押し込み棒の先の、赤熱した面
             int face = FxDraw.lerpRgb(0xFF5A1E, 0xFFE6B0, flash);
             FxDraw.box(pose, glow, -0.43F, gap - 0.01F, -0.43F, 0.43F, gap + 0.02F, 0.43F, LightCoordsUtil.FULL_BRIGHT, face, (int) (90 + 150 * heat));

@@ -115,6 +115,90 @@ public final class JetForgeGameTests {
         });
     }
 
+    /** 1 FEの差で並列数や成果が変わらず、最後に必要な端数だけを精算する。 */
+    @GameTest(template = FORGE, timeoutTicks = 100)
+    public static void jetForgeOneFeShortKeepsBatchAndFraction(GameTestHelper helper) {
+        JetForgeBlockEntity be = build(helper);
+        load(be, 4);
+        var registries = helper.getLevel().registryAccess();
+        CompoundTag initial = be.saveWithoutMetadata(registries);
+        initial.putBoolean("parallel_upgrade", true);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, initial, registries);
+        long full = 1_000_000_000L;
+        long[] available = {full - 1};
+        helper.onEachTick(() -> {
+            if (available[0] > 0) available[0] -= be.energy().receiveLong(available[0], false);
+        });
+        helper.runAtTickTime(25, () -> {
+            helper.assertTrue(be.phase() == JetForgeBlockEntity.PRIME && be.batchSize() == 4
+                    && be.result().getCount() == 4 && be.tank().isEmpty(), "1 FE不足で並列数が変わった");
+            helper.assertTrue(be.intake() > 0 && be.report().consume() == 0, "予告中の受電を消費として報告した");
+            int last = be.irradiateTicks() - 1;
+            be.forcePhase(JetForgeBlockEntity.IRRADIATE, last);
+            JetForgeBlockEntity.serverTick(helper.getLevel(), be.getBlockPos(), be.getBlockState(), be);
+            double fraction = be.phaseFraction();
+            helper.assertTrue(be.phaseTicks() == last && be.hold() == JetForgeBlockEntity.OK
+                    && Math.abs(fraction - Math.pow((full - 1.0) / full, 1.5)) < 1e-12, "不足分を速度へ反映していない");
+            helper.assertTrue(be.phasePayment() == full - 1 && be.report().consume() == full - 1
+                    && be.buffer() == 0 && be.consumedTotal() == full - 1,
+                    "1 FE不足時の消費が合わない");
+            var sync = be.getUpdateTag(registries);
+            helper.assertTrue(sync.getIntOr("phase_payment", 0) == full - 1 && sync.getDoubleOr("phase_fraction", 0.0D) == fraction,
+                    "描画用の電力または進み具合が同期されない");
+            JetForgeBlockEntity.serverTick(helper.getLevel(), be.getBlockPos(), be.getBlockState(), be);
+            helper.assertTrue(be.hold() == JetForgeBlockEntity.NO_POWER && be.phaseFraction() == fraction
+                    && be.phasePayment() == 0 && be.report().consume() == 0 && be.phaseSpeed() == 0,
+                    "停電時に進んだか、遅い運転の表示が残った");
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(be, be.saveWithoutMetadata(registries), registries);
+            helper.assertTrue(be.phaseFraction() == fraction && be.batchSize() == 4 && be.result().getCount() == 4,
+                    "保存後に進み具合か予約した成果を失った");
+            helper.assertTrue(be.energy().receiveLong(full, false) == full, "給電を復旧できない");
+            JetForgeBlockEntity.serverTick(helper.getLevel(), be.getBlockPos(), be.getBlockState(), be);
+            // 残量は約1.5 FE。2 FEだけ消費し、それ以上を請求しない。
+            helper.assertTrue(be.phase() == JetForgeBlockEntity.FINISH && be.phaseFraction() == 0
+                    && be.consumedTotal() == full + 1 && be.buffer() == full - 2, "端数を全額で請求したか工程間に繰り越した");
+            helper.assertTrue(be.report().consume() == 2, "工程切替時に最後の端数消費を報告しない");
+            JetForgeBlockEntity.serverTick(helper.getLevel(), be.getBlockPos(), be.getBlockState(), be);
+            helper.assertTrue(be.report().consume() == 0, "仕上げ中に照射の消費が残った");
+            helper.succeed();
+        });
+    }
+
+    /** 25%の電力で実際に8 tick動かすと、照射の進みは1 tick、消費は定格2 tick分。 */
+    @GameTest(template = FORGE, timeoutTicks = RUN + 350)
+    public static void jetForgeQuarterPowerRunsAtOneEighthSpeed(GameTestHelper helper) {
+        JetForgeBlockEntity be = build(helper);
+        load(be, 1);
+        long rated = 250_000_000L;
+        int[] reduced = {0};
+        double[] start = {0};
+        long[] consumed = {0};
+        long[] previous = {0};
+        helper.onEachTick(() -> {
+            helper.assertTrue(be.report().consume() == be.consumedTotal() - previous[0], "消費報告と実際の支払いが異なる");
+            previous[0] = be.consumedTotal();
+            boolean irradiating = be.phase() == JetForgeBlockEntity.IRRADIATE;
+            if (irradiating && be.phasePayment() == rated / 4) {
+                double ticks = be.phaseTicks() + be.phaseFraction();
+                helper.assertTrue(be.phaseSpeed() == 0.125 && be.hold() == JetForgeBlockEntity.OK, "低電力で照射が止まるか速すぎる");
+                if (++reduced[0] == 1) {
+                    start[0] = ticks;
+                    consumed[0] = be.consumedTotal();
+                } else if (reduced[0] == 9) {
+                    helper.assertTrue(Math.abs(ticks - start[0] - 1) < 1e-10, "小数の進み具合を繰り越していない");
+                    helper.assertTrue(be.consumedTotal() - consumed[0] == 2 * rated, "低電力の消費が合わない");
+                }
+            }
+            be.energy().receiveLong(irradiating && reduced[0] < 9 ? rated / 4 : Long.MAX_VALUE, false);
+        });
+        helper.succeedWhen(() -> {
+            ItemStack out = be.items().getStackInSlot(JetForgeBlockEntity.SLOT_OUT);
+            helper.assertTrue(out.is(item("collapsar_ingot")) && out.getCount() == 1, "給電復旧後に完成しない");
+            helper.assertTrue(reduced[0] == 9 && be.consumedTotal() > be.energyPerRun(), "低電力による損失を反映していない");
+            helper.assertTrue(be.charged().isEmpty() && be.tank().isEmpty(), "加工後の材料または冷却材が合わない");
+        });
+    }
+
     @GameTest(template = FORGE, timeoutTicks = 500)
     public static void jetForgeParallelRespectsOutputSpaceAndCoolant(GameTestHelper helper) {
         JetForgeBlockEntity be=build(helper);load(be,4);
@@ -379,8 +463,10 @@ public final class JetForgeGameTests {
             helper.assertTrue(be.ignite(), "点火できない");
             helper.assertTrue(be.coreLocked(), "点火中にコアが外せる");
         });
-        helper.runAtTickTime(60, () -> helper.assertTrue(be.blackHole() == JetForgeBlockEntity.BH_IGNITING && be.ignitionCharged(),
-                "電力が満ちない"));
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(be.blackHole() == JetForgeBlockEntity.BH_IGNITING && be.ignitionCharged(), "電力が満ちない");
+            helper.assertTrue(be.report().consume() == 0, "点火に必要な電力が満ちた後も消費を報告した");
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(be.blackHole() == JetForgeBlockEntity.BH_ACTIVE, "ブラックホールができない");
             helper.assertTrue(be.items().getStackInSlot(JetForgeBlockEntity.SLOT_CORE).isEmpty(), "コアが残っている");
@@ -588,6 +674,10 @@ public final class JetForgeGameTests {
     @GameTest(template = FORGE, timeoutTicks = 100)
     public static void jetForgeStoppedBeamDoesNotDamage(GameTestHelper helper) {
         JetForgeBlockEntity be = build(helper);
+        boolean[] trickle = {false};
+        helper.onEachTick(() -> {
+            if (trickle[0]) be.energy().receiveLong(1, false);
+        });
         helper.runAtTickTime(5, () -> {
             var registries = helper.getLevel().registryAccess();
             CompoundTag saved = be.saveWithoutMetadata(registries);
@@ -607,7 +697,13 @@ public final class JetForgeGameTests {
             float health = golem.getHealth();
             helper.runAfterDelay(25, () -> {
                 helper.assertTrue(golem.getHealth() == health && !golem.isOnFire(), "Stopped beam still damages entities");
-                helper.succeed();
+                trickle[0] = true;
+                helper.runAfterDelay(15, () -> {
+                    helper.assertTrue(be.phaseTicks() == 100 && be.phaseFraction() > 0 && be.phasePayment() == 1,
+                            "1 FE/tで端数だけ進む状態を再現できない");
+                    helper.assertTrue(golem.getHealth() == health && !golem.isOnFire(), "同じ進捗でビームが再発生した");
+                    helper.succeed();
+                });
             });
         });
     }

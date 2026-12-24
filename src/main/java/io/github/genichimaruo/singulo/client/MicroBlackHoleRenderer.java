@@ -79,7 +79,7 @@ public class MicroBlackHoleRenderer extends SnapshotEntityRenderer<MicroBlackHol
             group.volume(PlasmaVolume.Cloud.orb(center, 1.3F, flown / 12F, hole.getId() % 41, 1.5F));
         }
         VertexConsumer vc = GlowDepth.additive(buffers, group, true).getBuffer(JetForgeRenderTypes.GLOW);
-        FxDraw.billboard(pose, vc, net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation(), 4.5F, BlackHoleBombFx.BLUE, 110);
+        FxDraw.billboard(pose, vc, CameraCapture.facing(), 4.5F, BlackHoleBombFx.BLUE, 110);
         int links = 8;
         double length = Math.min(flown, 5);
         for (int i = 0; i < links; i++) {

@@ -1,0 +1,40 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 240,
+  "energy": 100000,
+  "ingredients": [
+    {
+      "ingredient": "singulo:galaxy_projector",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:artificial_star_core",
+      "count": 1
+    },
+    {
+      "ingredient": "singulo:optical_lattice_substrate",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:genesis_frame",
+      "count": 1
+    },
+    {
+      "ingredient": "#c:plates/steel",
+      "count": 3
+    }
+  ],
+  "shape": [
+    "     ",
+    " CBC ",
+    " ADA ",
+    " EEE ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:grand_galaxy_projector",
+    "count": 1
+  }
+}

@@ -10,7 +10,7 @@
     "M": "singulo:security_camera",
     "R": "#c:dusts/redstone",
     "C": "singulo:basic_circuit",
-    "S": "minecraft:sculk_sensor"
+    "S": "minecraft:observer"
   },
   "result": {
     "id": "singulo:motion_camera",

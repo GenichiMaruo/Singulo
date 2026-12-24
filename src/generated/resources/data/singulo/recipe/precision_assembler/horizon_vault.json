@@ -1,0 +1,36 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 5,
+  "time": 240,
+  "energy": 100000,
+  "ingredients": [
+    {
+      "ingredient": "singulo:nihonium_plate",
+      "count": 4
+    },
+    {
+      "ingredient": "#c:glass_blocks/colorless",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:collapsar_ingot",
+      "count": 2
+    },
+    {
+      "ingredient": "singulo:nuclear_pasta",
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ABA ",
+    " CDC ",
+    " ABA ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:horizon_vault",
+    "count": 1
+  }
+}

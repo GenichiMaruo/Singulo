@@ -38,16 +38,15 @@ final class CameraCaptureTargets implements AutoCloseable {
         return face;
     }
 
-    void copyFace(int index) {
+    void copyFace(CameraAtlas atlas, int index) {
         requireLive();
         if (packed == null || index < 0 || index >= CameraProjection.FACES.length) {
             throw new IllegalArgumentException("Invalid panorama face " + index);
         }
         // A separate target keeps each face's projection and depth independent.
         // The projection shader expects front/right/left on the first row, up/down on the second.
-        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
-                face.getColorTexture(), packed.getColorTexture(), 0,
-                index % 3 * width, index / 3 * height, 0, 0, width, height);
+        // copyTextureToTexture cannot do this: 26.1.2 ignores the destination offset in the far corner of its blit.
+        atlas.copy(face, packed, index % 3 * width, index / 3 * height);
         copied |= 1 << index;
     }
 

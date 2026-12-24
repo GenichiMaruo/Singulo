@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/nine_tails_spawn_egg"
+    "model": "singulo:item/colored_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 15527142
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 7918335
+      }
+    ]
   }
 }

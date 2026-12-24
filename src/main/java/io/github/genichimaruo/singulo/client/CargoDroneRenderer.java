@@ -377,7 +377,7 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
          * 光を足す描き方なので、重なるほど明るくなる。
          */
         private static void halo(VertexConsumer vc, Vector3f at, float radius, int rgb, int alpha) {
-            org.joml.Quaternionf facing = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+            org.joml.Quaternionf facing = CameraCapture.facing();
             org.joml.Matrix4f id = new org.joml.Matrix4f();
             int red = (rgb >> 16) & 0xFF, green = (rgb >> 8) & 0xFF, blue = rgb & 0xFF;
             float[] rs = {0.02F, radius * 0.35F, radius};
