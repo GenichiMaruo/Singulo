@@ -325,6 +325,7 @@ public final class DynamicReview {
             configure();
         }
         if (label.equals("active")) {
+            if (id.equals("tipler_core") && !ChargeMotion.checkCylinder(subject)) failed.add(sceneName + ":winding");
             String clock = switch (id) {
                 case "beam_turret", "anti_air_laser_tower" -> "clientTurnedAt";
                 case "jammer_tower", "gravity_well_trap" -> "clientSpunAt";

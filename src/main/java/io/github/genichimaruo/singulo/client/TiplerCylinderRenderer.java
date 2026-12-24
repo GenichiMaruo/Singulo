@@ -59,18 +59,19 @@ public class TiplerCylinderRenderer implements BlockEntityRenderer<TiplerCylinde
             // 白と淡い灰の縞。回っている間は淡い青白く光る
             int shade = i % 2 == 0 ? 236 : (int) Mth.lerp(spin, 190, 160);
             int blue = i % 2 == 0 ? 240 : (int) Mth.lerp(spin, 196, 255);
+            // entitySolid は裏面を描かない。外から見て反時計回りに並べ、側面とふたの法線を揃える。
             vertex(vc, last, x0, BOTTOM, z0, shade, blue, lit, nx, 0, nz);
-            vertex(vc, last, x1, BOTTOM, z1, shade, blue, lit, nx, 0, nz);
-            vertex(vc, last, x1, TOP, z1, shade, blue, lit, nx, 0, nz);
             vertex(vc, last, x0, TOP, z0, shade, blue, lit, nx, 0, nz);
+            vertex(vc, last, x1, TOP, z1, shade, blue, lit, nx, 0, nz);
+            vertex(vc, last, x1, BOTTOM, z1, shade, blue, lit, nx, 0, nz);
             // 上と下のふた
             vertex(vc, last, 0, TOP, 0, 236, 240, lit, 0, 1, 0);
-            vertex(vc, last, x0, TOP, z0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, x1, TOP, z1, 236, 240, lit, 0, 1, 0);
+            vertex(vc, last, x0, TOP, z0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, 0, TOP, 0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, 0, BOTTOM, 0, 236, 240, lit, 0, -1, 0);
-            vertex(vc, last, x1, BOTTOM, z1, 236, 240, lit, 0, -1, 0);
             vertex(vc, last, x0, BOTTOM, z0, 236, 240, lit, 0, -1, 0);
+            vertex(vc, last, x1, BOTTOM, z1, 236, 240, lit, 0, -1, 0);
             vertex(vc, last, 0, BOTTOM, 0, 236, 240, lit, 0, -1, 0);
         }
         pose.popPose();

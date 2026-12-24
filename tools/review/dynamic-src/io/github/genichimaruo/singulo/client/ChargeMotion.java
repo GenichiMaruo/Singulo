@@ -11,6 +11,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -18,6 +19,21 @@ import net.minecraft.world.phys.Vec3;
 /** 充電中の連続する 1/8 tick の間に、輪の頂点が飛んだり全体が止まったりしないことを確かめる。 */
 final class ChargeMotion implements VertexConsumer {
     private final List<Vec3> points = new ArrayList<>();
+
+    private boolean checkNormals;
+    private int outward;
+
+    /** 側面16枚と上下の扇形32枚。頂点の順序から求めた向きと指定法線を実描画の座標で比較する。 */
+    static boolean checkCylinder(BlockEntity be) {
+        var body = new ChargeMotion();
+        body.checkNormals = true;
+        var effects = new ChargeMotion();
+        var renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(be);
+        var solid = RenderType.entitySolid(Singulo.id("textures/misc/white.png"));
+        renderer.render(be, 0.375F, new PoseStack(), type -> type == solid ? body : effects, LightTexture.FULL_BRIGHT, 0);
+        Singulo.LOGGER.info("SINGULO_DYNAMIC cylinder outward={} vertices={}", body.outward, body.points.size());
+        return body.points.size() == 48 * 4 && body.outward == 48;
+    }
 
     private static List<Vec3> sample(BlockEntity be, float partial) {
         var probe = new ChargeMotion();
@@ -111,5 +127,13 @@ final class ChargeMotion implements VertexConsumer {
     @Override public VertexConsumer setUv(float u, float v) { return this; }
     @Override public VertexConsumer setUv1(int u, int v) { return this; }
     @Override public VertexConsumer setUv2(int u, int v) { return this; }
-    @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    @Override public VertexConsumer setNormal(float x, float y, float z) {
+        int n = points.size();
+        if (checkNormals && n % 4 == 3) {
+            Vec3 a = points.get(n - 3);
+            Vec3 normal = points.get(n - 2).subtract(a).cross(points.get(n - 1).subtract(a));
+            if (normal.dot(new Vec3(x, y, z)) > 0) outward++;
+        }
+        return this;
+    }
 }
