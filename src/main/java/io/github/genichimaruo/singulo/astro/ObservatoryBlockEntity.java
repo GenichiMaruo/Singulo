@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.multiblock.PortLinks;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.multiblock.Shapes;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -228,7 +229,7 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
             Set<ObservatoryBlockEntity> set = LOADED.get(level);
             if (set == null) continue;
             for (ObservatoryBlockEntity be : set) {
-                if (!be.isRemoved() && be.formed && be.enabled && level.getBlockEntity(be.worldPosition) == be) out.add(be);
+                if (!be.isRemoved() && be.formed && be.enabled && LoadedChunks.blockEntity(level, be.worldPosition) == be) out.add(be);
             }
         }
         return out;
@@ -342,15 +343,19 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
      * 確かめていなければ、受け持っているとみなす（読み込みのたびに見た目がちらつかないように）。
      */
     static boolean holds(ServerLevel level, BlockPos part) {
-        for (int dy = 1; dy <= 4; dy++) {
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = -2; dz <= 2; dz++) {
-                    BlockPos c = part.offset(dx, -dy, dz);
-                    if (!level.isLoaded(c)) continue;
-                    if (level.getBlockEntity(c) instanceof ObservatoryBlockEntity be
-                            && (be.firstCheck || be.formed && be.dish.contains(part))) {
-                        return true;
-                    }
+        // 候補の100マスを最大4チャンクに分け、ブロックエンティティのあるマスだけ調べる。
+        int x = part.getX(), y = part.getY(), z = part.getZ();
+        for (int cx = (x - 2) >> 4; cx <= (x + 2) >> 4; cx++) {
+            for (int cz = (z - 2) >> 4; cz <= (z + 2) >> 4; cz++) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                int left = cx << 4, back = cz << 4;
+                for (BlockPos c : BlockPos.betweenClosed(Math.max(left, x - 2), y - 4, Math.max(back, z - 2),
+                        Math.min(left + 15, x + 2), y - 1, Math.min(back + 15, z + 2))) {
+                    if (chunk.getBlockState(c).hasBlockEntity()
+                            && chunk.getBlockEntity(c, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE)
+                                    instanceof ObservatoryBlockEntity be
+                            && !be.isRemoved() && (be.firstCheck || be.formed && be.dish.contains(part))) return true;
                 }
             }
         }
@@ -383,7 +388,7 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
         if (!level.isNight()) return S_DAY;
         if (level.isRaining()) return S_WEATHER;
         BlockPos sky = lens.above();
-        if (!level.isLoaded(sky) || !level.canSeeSky(sky)) return S_NO_SKY;
+        if (!LoadedChunks.at(level, sky) || !level.canSeeSky(sky)) return S_NO_SKY;
         return S_OBSERVING;
     }
 
