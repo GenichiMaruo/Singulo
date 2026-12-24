@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.pipe;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.drone.FluidDronePortBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
@@ -71,6 +72,34 @@ public final class FluidPipeScalingGameTests {
                     "分岐を足した配管が次の周期に戻らない");
             h.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void repeatedPipeQuotesCountEachPartlyFullTankOnce(GameTestHelper h) {
+        var start = new BlockPos(2, 2, 3);
+        var pipe = SinguloBlocks.FLUID_PIPE.get();
+        for (int i = 0; i <= 3; i++) h.setBlock(start.north().east(i), pipe);
+        h.setBlock(start, pipe);
+        h.setBlock(start.east(2), pipe);
+        h.setBlock(start.east(), SinguloBlocks.FLUID_DRONE_PORT.get());
+        h.setBlock(start.east(3), SinguloBlocks.FLUID_DRONE_PORT.get());
+        FluidDronePortBlockEntity first = h.getBlockEntity(start.east()), second = h.getBlockEntity(start.east(3));
+        var left = first.sendTank();
+        var right = second.sendTank();
+        left.fill(new FluidStack(Fluids.WATER, left.getCapacity() - 300), IFluidHandler.FluidAction.EXECUTE);
+        right.fill(new FluidStack(Fluids.WATER, right.getCapacity() - 501), IFluidHandler.FluidAction.EXECUTE);
+        FluidPipeBlockEntity inlet = h.getBlockEntity(start);
+        var offer = inlet.inlet(null);
+        var water = new FluidStack(Fluids.WATER, 1000);
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(offer.fill(water, IFluidHandler.FluidAction.SIMULATE) == 801
+                    && offer.fill(water.copyWithAmount(10), IFluidHandler.FluidAction.SIMULATE) == 10,
+                    "同じタンクの別の面を重複して数えたか、前の見積もりが残った");
+        }
+        h.assertTrue(offer.fill(water, IFluidHandler.FluidAction.EXECUTE) == 801
+                && left.getSpace() == 0 && right.getSpace() == 0 && offer.fill(water, IFluidHandler.FluidAction.SIMULATE) == 0,
+                "二つのタンクに届く量が見積もりと違う");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

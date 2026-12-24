@@ -397,8 +397,9 @@ public final class FluidPipeNetwork {
         BlockPos owner = source == null || !LoadedChunks.at(level, source) ? source : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
         int transferred = 0;
-        Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : action.simulate() ? new IdentityHashMap<>() : Map.of();
-        Set<BlockPos> counted = action.simulate() ? new HashSet<>() : Set.of();
+        // 一つの出口だけで済む見積もりは、出口の重複や経路の予約を記録する表を作らない。
+        Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : Map.of();
+        Set<BlockPos> counted = Set.of();
         routing = true;
         try {
             int index = Math.floorMod(cycle, endpoints.size());
@@ -423,8 +424,14 @@ public final class FluidPipeNetwork {
                     if (pump != null) room = pump.sendTo(receiver, target, fluid, room);
                     if (room <= 0) continue;
                     transferred += room;
-                    if (pump != null || transferred < limit) reserve(reserved, path, room);
-                    if (transferred >= limit) break;
+                    // ポンプの予約は、次の入口からも参照するので最後の出口まで記録する。
+                    if (pump != null) reserve(reserved, path, room);
+                    if (transferred >= limit || n + 1 == endpoints.size()) break;
+                    if (counted.isEmpty()) {
+                        counted = new HashSet<>();
+                        if (pump == null) reserved = new IdentityHashMap<>(4);
+                    }
+                    if (pump == null) reserve(reserved, path, room);
                     counted.add(receiver);
                     continue;
                 }
