@@ -181,8 +181,12 @@ public final class GuardianCoreBlockEntity extends BlockEntity implements RuinBo
         var at = worldPosition.offset(-14 * Integer.signum(gate.getX() - worldPosition.getX()), 2,
                 -14 * Integer.signum(gate.getZ() - worldPosition.getZ()));
         if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof RuinCacheBlockEntity cache)
-                || cache.isRemoved() || cache.placedByPlayer() || !cache.guarded() || !cache.isSealed()
+                || cache.isRemoved() || cache.placedByPlayer() || !cache.guarded() || vaultPos == null && !cache.isSealed()
                 || !"sunken_reactor".equals(cache.ruin()) || vaultPos != null && (!vaultPos.equals(at) || boundVault(level) != cache)) return;
+        // v0.30.1 GuardianCoreBlockEntity.awaken rolls the cache before spawning the guard.
+        // Only an already bound cache may come back unsealed and wait for its normal refill date.
+        cache.refillIfDue(level, level.getGameTime());
+        if (!cache.isSealed()) return;
         var actor = LeviathanEncounter.TYPE.create(level);
         if (actor == null) return;
         if (identity == null) identity = UUID.randomUUID();

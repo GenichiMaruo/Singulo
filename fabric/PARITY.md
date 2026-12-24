@@ -1262,6 +1262,36 @@ The Sunken Reactor still needs multipart combat, remaining forms, a genuine
 victory path, and complete original vault, boss and high-tier lock rewards.
 Normal registration, world generation and loot remain disabled.
 
+### Isolated Sunken Reactor vault contents
+
+Source baseline: NeoForge v0.30.1 `802e98372d5d1bac52e46d830bfd2a7f5ffb0fbc`.
+After the wired relay completes, the Guardian Core calls the original
+`refillIfDue` on its authored cache before spawning the Leviathan. An
+unsealed cache is considered for regeneration only after an exact prior
+binding. The default interval is 14 game days from empty. The original
+27 slots, fill flag, empty time, guardian identities and revision remain
+authoritative. Sealed interaction still runs the shared cache code.
+
+Only the GameTest profile carries `singulo:ruins/sunken_reactor` and the
+stage-five epic `singulo:jet_condensate` item with its original resources
+and five translations. Each roll contains 3–5 exotic matter, 2–3 jet
+condensate, 1–2 Hawking condensate and 2–3 crystal memory, with a 35%
+chance of one overclock chip. No first-only table exists for this vault.
+The ordinary profile still excludes the encounter, table and worldgen.
+Real defeat, vault release, boss drops and tier-four lock rewards remain
+pending.
+
+Run the Leviathan opening and Guardian Core GameTests with the complete
+isolated item registrations. Use a fresh disposable world for
+`-PpersistencePhase=seed` and the same world in a second process for
+`-PpersistencePhase=reopen`. The vault test waits for the real encounter
+and compares both caches and the core against a test-only NBT snapshot.
+The snapshot is never used to populate the room. Repeated sealed use,
+live defeat callbacks and a projected refill date must leave both caches
+unchanged. The existing retreat test also compares the roll after retry.
+This fixture covers the chamber only. It does not establish natural
+generation or successful reward collection.
+
 ### End Void Collector (normal profile, Creative acquisition only)
 The original collector, dust, block entity and collection sound now register in
 ordinary Fabric games. Creative can place it; only an unobstructed column to
