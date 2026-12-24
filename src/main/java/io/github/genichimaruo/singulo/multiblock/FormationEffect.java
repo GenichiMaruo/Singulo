@@ -31,7 +31,8 @@ public final class FormationEffect {
     public static void onChange(ServerLevel level, BlockPos controller, boolean wasFormed, boolean nowFormed, boolean firstCheck,
                                 int horizontal, int down, int up) {
         if (!wasFormed && nowFormed) {
-            Blueprints.Kind kind = Blueprints.kindOf(level.getBlockState(controller).getBlock());
+            var state = LoadedChunks.state(level, controller);
+            Blueprints.Kind kind = state == null ? null : Blueprints.kindOf(state.getBlock());
             if (kind != null) {
                 io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, controller, 32, "formed/" + kind.id());
             }
@@ -50,13 +51,15 @@ public final class FormationEffect {
             if (n >= MAX_SPARKS) {
                 break;
             }
-            var state = LoadedChunks.state(level, p);
-            if (state != null && (p.equals(controller) || Structures.role(state) != null)) {
-                int dist = Math.max(Math.abs(p.getX() - controller.getX()),
-                        Math.max(Math.abs(p.getY() - controller.getY()), Math.abs(p.getZ() - controller.getZ())));
-                QUEUE.add(new Spark(level, p.immutable(), now + dist));
-                n++;
+            // 中心の位置は既知。周囲の部品だけ、読み込み済みの範囲で調べる。
+            if (!p.equals(controller)) {
+                var state = LoadedChunks.state(level, p);
+                if (state == null || Structures.role(state) == null) continue;
             }
+            int dist = Math.max(Math.abs(p.getX() - controller.getX()),
+                    Math.max(Math.abs(p.getY() - controller.getY()), Math.abs(p.getZ() - controller.getZ())));
+            QUEUE.add(new Spark(level, p.immutable(), now + dist));
+            n++;
         }
         io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, controller, "multiblock_formed", 1.5F, 1.0F);
     }
