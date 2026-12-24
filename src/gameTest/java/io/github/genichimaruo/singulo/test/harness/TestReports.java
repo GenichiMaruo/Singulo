@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -40,6 +41,10 @@ public final class TestReports implements TestReporter {
         if (event.getServer() instanceof GameTestServer && output != null) {
             active = new TestReports(Path.of(output));
             GlobalTestReporter.replaceWith(active);
+            // Forge 1.20.1 はバニラの GameTest 用のゲームルールを使わずに起動する。湧いた敵がテストに割り込むので、同じ値にする
+            var rules = event.getServer().getGameRules();
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, event.getServer());
+            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, event.getServer());
             wrapBatches((GameTestServer) event.getServer());
         }
     }
