@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity.Sample;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -21,6 +22,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -176,13 +178,99 @@ public final class FactoryMonitorGameTests implements FabricGameTest, ModInitial
         });
     }
 
-    @GameTest(template = EMPTY_STRUCTURE)
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 2400)
     public void machineReportsNeverFetchUnloadedChunks(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(2, 2, 2)).east(200_000);
         h.assertTrue(!level.isLoaded(pos) && MachineReports.read(level, pos).isEmpty()
                 && FactoryMonitor.sample(level, pos).isEmpty() && !level.isLoaded(pos),
                 "Reading a missing machine or scanning a cold area must not load chunks");
-        h.succeed();
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        if (phase.equals("standard")) {
+            h.succeed();
+            return;
+        }
+        checkSavedReadings(h, phase.equals("reopen"));
+    }
+
+    private static void checkSavedReadings(GameTestHelper h, boolean reopen) {
+        var level = h.getLevel();
+        // Dedicated restart fixture. Four original racks put a generator three chunks away
+        // just in range, beyond the full chunks kept loaded by the desk's own ticket.
+        var pos = new BlockPos(200_024, 96, 200_024);
+        var target = pos.east(48);
+        var home = new ChunkPos(pos);
+        var remote = new ChunkPos(target);
+        var running = new Sample(76, 0, 20_000, 20_000, 0, 0);
+        var warning = new Sample(75, 0, 20_000, 20_000, 1, 0);
+        var expected = List.of(running, warning);
+        level.setChunkForced(home.x, home.z, true);
+        level.getChunkAt(pos);
+        if (!reopen) {
+            level.setChunkForced(remote.x, remote.z, true);
+            level.getChunkAt(target);
+            var rack = BuiltInRegistries.BLOCK.getOptional(SinguloFabric.id("server_rack")).orElseThrow();
+            for (var side : Direction.Plane.HORIZONTAL) level.setBlockAndUpdate(pos.relative(side), rack.defaultBlockState());
+            var block = BuiltInRegistries.BLOCK.getOptional(SinguloFabric.id("desk_monitor")).orElseThrow();
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            level.setBlockAndUpdate(target.west(), Blocks.MAGMA_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(target.east(), Blocks.BLUE_ICE.defaultBlockState());
+            Block generator = SinguloFabric.GENERATOR;
+            level.setBlockAndUpdate(target, generator.defaultBlockState());
+        }
+        var desk = (FactoryMonitorBlockEntity) level.getBlockEntity(pos);
+        h.assertTrue(desk != null && desk.active() == reopen && desk.history().equals(reopen ? expected : List.of()),
+                "Unexpected initial or reopened real telemetry");
+        boolean[] released = {reopen};
+        long[] unloadedAt = {-1};
+        h.onEachTick(() -> {
+            try {
+                h.assertTrue(h.getTick() < 2380, "Timed out waiting for real generation or chunk unload");
+                if (!released[0]) {
+                    if (!desk.active()) {
+                        // Wait for the real FE buffer to fill so persisted amounts are deterministic.
+                        var report = MachineReports.read(level, target).orElseThrow();
+                        if (report.energy() < 20_000) return;
+                        var state = level.getBlockState(pos);
+                        state.getBlock().setPlacedBy(level, pos, state, h.makeMockPlayer(GameType.SURVIVAL),
+                                new ItemStack(state.getBlock()));
+                    } else if (desk.history().size() == 1) {
+                        h.assertTrue(desk.history().getFirst().equals(running), "Full generator must retain its rate");
+                        if (level.getBlockState(target.east()).is(Blocks.BLUE_ICE)) {
+                            level.setBlockAndUpdate(target.east(), Blocks.PACKED_ICE.defaultBlockState());
+                        }
+                    } else if (desk.history().size() >= 2) {
+                        h.assertTrue(desk.history().equals(expected) && level.isLoaded(target)
+                                && MachineReports.read(level, target).orElseThrow().state() == State.WARN,
+                                "Expected two actual readings before unloading the generator");
+                        level.setChunkForced(remote.x, remote.z, false);
+                        released[0] = true;
+                    }
+                    return;
+                }
+                boolean cold = !level.isLoaded(target) && level.getChunkSource().getChunkNow(remote.x, remote.z) == null;
+                if (unloadedAt[0] < 0) {
+                    if (!cold && !reopen) return;
+                    h.assertTrue(cold, "Reopening the desk loaded the generator");
+                    if (!level.shouldTickBlocksAt(home.toLong())) return;
+                    unloadedAt[0] = level.getGameTime();
+                }
+                h.assertTrue(cold && level.shouldTickBlocksAt(home.toLong())
+                        && MachineReports.read(level, target).isEmpty() && !level.isLoaded(target)
+                        && desk.active() && desk.history().equals(expected) && desk.signal() == 1 && desk.alarm() == 15,
+                        "Unloaded generator was fetched or changed active desk history");
+                long elapsed = level.getGameTime() - unloadedAt[0];
+                if (elapsed > FactoryMonitorBlockEntity.SAMPLE_TICKS) {
+                    SinguloFabric.LOGGER.info("Factory desk reopen={} generator unloaded for {} ticks: {}",
+                            reopen, elapsed, desk.history());
+                    level.setChunkForced(home.x, home.z, false);
+                    h.succeed();
+                }
+            } catch (RuntimeException | AssertionError failure) {
+                if (!released[0]) level.setChunkForced(remote.x, remote.z, false);
+                level.setChunkForced(home.x, home.z, false);
+                throw failure;
+            }
+        });
     }
 }
