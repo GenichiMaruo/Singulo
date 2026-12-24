@@ -239,7 +239,7 @@ public class RuinRelayBlockEntity extends BlockEntity {
     public static int[] facilityLock(ServerLevel level, BlockPos pos) {
         BoundingBox box = structureAt(level, pos);
         PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, pos);
-        boolean closedDoor = PressureRoomSeal.exit(level, pos, room, Vec3.atCenterOf(pos)) != null;
+        boolean closedDoor = PressureRoomSeal.locked(level, pos, room);
         if (box == null) {
             return closedDoor ? new int[]{0, room.relays} : null;
         }

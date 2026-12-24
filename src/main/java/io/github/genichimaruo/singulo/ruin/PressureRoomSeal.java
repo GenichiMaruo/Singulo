@@ -120,7 +120,7 @@ public final class PressureRoomSeal {
         BlockPos base = core.atY(floor(core, room) + 1);
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos gate = base.relative(dir, reach(room));
-            if (level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get())) return gate;
+            if (level.isLoaded(gate) && level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get())) return gate;
         }
         return null;
     }
@@ -143,11 +143,14 @@ public final class PressureRoomSeal {
         return changed;
     }
 
-    /** at が閉じた隔壁の内側（ボス部屋か通路の中）なら、その隔壁の位置。そうでなければ null。 */
-    @Nullable
-    static BlockPos exit(Level level, BlockPos core, Room room, Vec3 at) {
-        if (!pressureRoom(level, core, room) || !inside(core, room, at)) return null;
+    /** 隔壁が見つからず、候補に未読込の場所がある間は、封印が解けたとは見なさない。 */
+    static boolean locked(Level level, BlockPos core, Room room) {
+        if (!pressureRoom(level, core, room)) return false;
         BlockPos gate = gate(level, core, room);
-        return gate != null && closed(level, gate) ? gate : null;
+        if (gate != null) return closed(level, gate);
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            if (!level.isLoaded(core.relative(dir, reach(room)))) return true;
+        }
+        return false;
     }
 }
