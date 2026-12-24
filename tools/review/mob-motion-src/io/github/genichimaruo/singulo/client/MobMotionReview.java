@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.drone.CargoDrone;
+import io.github.genichimaruo.singulo.android.GunnerAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan;
 import io.github.genichimaruo.singulo.ruin.HullRepairer;
@@ -57,7 +58,7 @@ public final class MobMotionReview {
     private static volatile boolean loaded;
     private static boolean capture;
     private static Mob mob;
-    private static ArmorStand camera;
+    private static ArmorStand camera, target;
     private static Path folder;
 
     private static void prepare(ServerLevel level, ServerPlayer player) {
@@ -135,6 +136,8 @@ public final class MobMotionReview {
         }
         camera = new ArmorStand(mc.level, BASE.x, BASE.y, BASE.z + 5);
         camera.setNoGravity(true);
+        // 照準の同期値が未設定のまま原点（床のはるか下）を狙わないよう、前方に標的を置く。
+        target = new ArmorStand(mc.level, BASE.x + 2, BASE.y + 0.35, BASE.z + 7);
         mc.setCameraEntity(camera);
         // 同じ時点で各角度を描き、描画の合間にクライアントの移動補間が進まないようにする。
         server.execute(() -> server.tickRateManager().setFrozen(true));
@@ -275,6 +278,10 @@ public final class MobMotionReview {
         }
         sync("STATE", state);
         field(RuinAndroid.class, "clientStateStart").setInt(mob, mob.tickCount - elapsed);
+        if (mob instanceof GunnerAndroid gunner && GunnerAndroid.railOut(state)) {
+            gunner.aimAt(target.getBoundingBox().getCenter());
+            gunner.aimRail(target);
+        }
         if (id.equals("bit_android")) sync("DEPLOYED", t < 12 ? 0 : 4);
         if (id.equals("katana_android")) sync("DRAWN", t >= 22 && t < 46);
         if (id.equals("shift_android")) sync("FORM", t >= 35 && t < 52 ? 2 : t >= 23 && t < 35 ? 1 : 0);
@@ -320,7 +327,7 @@ public final class MobMotionReview {
                 return t < 12 ? "hover" : t < 30 ? "strike" : "lance";
             }
             case "horizon_warden" -> {
-                sync("PHASE", t < 45 ? 1 : awakened ? 3 : 2);
+                sync("PHASE", t < 12 ? 1 : awakened ? 3 : 2);
                 sync("BEAM_END", aim);
                 sync("BEAM_CHARGE", t < 12 ? 0 : Math.max(0, 52 - t));
                 sync("BEAM_FLASH", t < 52 ? 0 : Math.max(0, 59 - t));
