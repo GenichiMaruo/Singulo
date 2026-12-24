@@ -19,10 +19,10 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     // MachineLayout(KILN): fluid in (40,22), inputs (60,44) and (78,44), output (128,44).
-    private static final int BAR_Y = 22, BAR_HEIGHT = 60, ENERGY_X = 8, OXYGEN_X = 40, TANK_WIDTH = 12;
+    private static final int BAR_Y = 22, BAR_HEIGHT = 60, ENERGY_X = 8, OXYGEN_X = 40, HELIUM_X = 122, TANK_WIDTH = 12;
 
     @Override protected boolean railUsed(int row) {
-        return menu.hasOxygenInput() && row == GuiFrame.RAIL_UPGRADE;
+        return menu.hasVerticalGauges() && row == GuiFrame.RAIL_UPGRADE;
     }
 
     @Override protected boolean railConnected(int row) { return railUsed(row); }
@@ -45,11 +45,11 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override protected int headerReserved() {
-        return menu.hasOxygenInput() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
+        return menu.hasVerticalGauges() ? imageWidth - 6 - (GuiFrame.powerX(imageWidth) - 4) : 0;
     }
 
     @Override protected Panel.Status status() {
-        if (!menu.hasOxygenInput()) return null;
+        if (!menu.hasVerticalGauges()) return null;
         return switch (menu.statusKey()) {
             case "gui.singulo.status.running" -> Panel.Status.RUN;
             case "gui.singulo.status.no_power" -> Panel.Status.NO_POWER;
@@ -61,7 +61,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     @Override protected Component statusText() { return Component.translatable(menu.statusKey()); }
 
     @Override protected int statusColor() {
-        if (!menu.hasOxygenInput()) return super.statusColor();
+        if (!menu.hasVerticalGauges()) return super.statusColor();
         return switch (status()) {
             case RUN -> GuiSkin.OK;
             case IDLE -> GuiSkin.IDLE;
@@ -70,22 +70,24 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override protected List<Component> statusTooltip() {
-        if (!menu.hasOxygenInput()) return List.of();
+        if (!menu.hasVerticalGauges()) return List.of();
         return switch (status()) {
             case NO_POWER -> List.of(Component.translatable("gui.singulo.reason.no_power",
-                    EnergyText.of(menu.value(ProcessingMachineMenu.KILN_USAGE)), EnergyText.of(menu.value(ProcessingMachineMenu.ENERGY))));
+                    EnergyText.of(menu.value(ProcessingMachineMenu.POWER_USAGE)), EnergyText.of(menu.value(ProcessingMachineMenu.ENERGY))));
             default -> List.of();
         };
     }
 
-    private void kilnGauges(GuiGraphics g, int energy) {
-        int y = topPos + BAR_Y, x = leftPos + OXYGEN_X;
+    private int tankX() { return leftPos + (menu.supportsMassMode() ? HELIUM_X : OXYGEN_X); }
+
+    private void verticalGauges(GuiGraphics g, int energy) {
+        int y = topPos + BAR_Y, x = tankX();
         Panel.gauge(g, skin, leftPos + ENERGY_X, y, 8, BAR_HEIGHT, (double) energy / menu.capacity(), Panel.GLOW);
         g.renderOutline(x - 2, y - 2, TANK_WIDTH + 4, BAR_HEIGHT + 4, 0xFF3F8FE6);
-        int amount = menu.value(ProcessingMachineMenu.WATER_MB);
+        int amount = menu.gasAmountMb();
         if (amount > 0) {
             double fraction = (double) amount / menu.waterCapacityMb();
-            FluidGauge.draw(g, x, y, TANK_WIDTH, BAR_HEIGHT, fraction, 0xF5E1E1, true);
+            FluidGauge.draw(g, x, y, TANK_WIDTH, BAR_HEIGHT, fraction, menu.supportsMassMode() ? 0xF5F0C8 : 0xF5E1E1, true);
             int filled = (int) Math.round(BAR_HEIGHT * Math.min(1, fraction));
             Panel.glass(g, x, y + BAR_HEIGHT - filled, TANK_WIDTH, filled);
         } else {
@@ -93,17 +95,18 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         }
     }
 
-    private boolean kilnTooltip(GuiGraphics g, int mx, int my) {
+    private boolean gaugeTooltip(GuiGraphics g, int mx, int my) {
         if (Panel.inside(mx, my, leftPos + ENERGY_X, topPos + BAR_Y, 8, BAR_HEIGHT)) {
             var lines = new ArrayList<>(Panel.energyLines(menu.value(ProcessingMachineMenu.ENERGY), menu.capacity()));
-            int usage = menu.value(ProcessingMachineMenu.KILN_USAGE);
+            int usage = menu.value(ProcessingMachineMenu.POWER_USAGE);
             if (usage > 0) lines.add(1, Component.translatable("gui.singulo.energy_rate", EnergyText.of(usage)));
             g.renderComponentTooltip(font, lines, mx, my);
             return true;
         }
-        if (Panel.inside(mx, my, leftPos + OXYGEN_X, topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT)) {
-            int amount = menu.value(ProcessingMachineMenu.WATER_MB);
-            var name = Component.translatable(amount == 0 ? "gui.singulo.empty_tank" : "fluid_type.singulo.oxygen");
+        if (Panel.inside(mx, my, tankX(), topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT)) {
+            int amount = menu.gasAmountMb();
+            String gas = menu.supportsMassMode() ? "fluid_type.singulo.helium" : "fluid_type.singulo.oxygen";
+            var name = Component.translatable(amount == 0 ? "gui.singulo.empty_tank" : gas);
             g.renderTooltip(font, Component.translatable("gui.singulo.fluid", name, amount, menu.waterCapacityMb()), mx, my);
             return true;
         }
@@ -114,7 +117,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         super.render(graphics, x, y, tick);
         renderTooltip(graphics, x, y);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
-            if (menu.hasOxygenInput() && kilnTooltip(graphics, x, y)) return;
+            if (menu.hasVerticalGauges() && gaugeTooltip(graphics, x, y)) return;
             if (modeUnder(x, y)) {
                 var lines = new ArrayList<Component>();
                 lines.add(menu.modeLabel());
@@ -146,7 +149,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         drawFrame(g, x, y);
         int energy = menu.value(ProcessingMachineMenu.ENERGY);
         if (menu.hasOxygenInput()) {
-            kilnGauges(g, energy);
+            verticalGauges(g, energy);
             for (int i = 0; i <= menu.outputSlot(); i++) {
                 var slot = menu.getSlot(i);
                 Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
@@ -155,12 +158,15 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
                     (double) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION)));
             return;
         }
-        var amount = EnergyText.of(energy) + " / " + EnergyText.of(menu.capacity()) + " FE";
-        g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
-        g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8,
-                topPos + (menu.supportsMassMode() ? 33 : 36), skin.text(), false);
-        var upgrade = menu.upgradeSlot();
-        Panel.slot(g, skin, leftPos + upgrade.x, topPos + upgrade.y);
+        if (menu.supportsMassMode()) {
+            verticalGauges(g, energy);
+        } else {
+            var amount = EnergyText.of(energy) + " / " + EnergyText.of(menu.capacity()) + " FE";
+            g.drawString(font, amount, leftPos + 8, topPos + 23, skin.text(), false);
+            g.drawString(font, Component.translatable(menu.statusKey()), leftPos + 8, topPos + 36, skin.text(), false);
+            var upgrade = menu.upgradeSlot();
+            Panel.slot(g, skin, leftPos + upgrade.x, topPos + upgrade.y);
+        }
         if (menu.hasAssemblyBoard()) {
             for (int i = menu.assemblyCatalystSlot() - 1; i <= menu.assemblySpentSlot(); i++) {
                 var slot = menu.getSlot(i);

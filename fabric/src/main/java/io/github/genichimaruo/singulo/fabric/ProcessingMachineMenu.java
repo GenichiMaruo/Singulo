@@ -18,8 +18,8 @@ import net.minecraft.world.item.Items;
 public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
-    // The kiln has no product tank. Reuse its unused data channel without moving any wire IDs.
-    public static final int KILN_USAGE = HYDROGEN_MB;
+    // These two stations have no hydrogen output. The compressor's only product tank holds helium.
+    public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
     public static final int CYCLE_MASS = 0;
     public int capacity() {
         return station.capacitySlot() >= 0 && station.acceptsCapacity(getSlot(station.capacitySlot()).getItem())
@@ -27,7 +27,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     }
     public int screenHeight() {
         if (station.assembly()) return 234;
-        return supportsMassMode() || hasOxygenInput() || hasWaterTank() || isCoolingTower() ? 184 : HEIGHT;
+        return hasVerticalGauges() || hasWaterTank() || isCoolingTower() ? 184 : HEIGHT;
     }
     public boolean hasAssemblyBoard() { return station.assembly(); }
     private final BlockPos pos;
@@ -50,7 +50,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         this.data = data;
         addDataSlots(data);
         // MachineLayout(COMPRESSOR) leaves room for the mode button below the arrow.
-        int rowY = supportsMassMode() || hasOxygenInput() ? 44 : 56;
+        int rowY = hasVerticalGauges() ? 44 : 56;
         for (int i = 0; i < outputSlot(); i++) {
             if (station.assembly()) {
                 int square = ProcessingStation.assemblySquare(i);
@@ -75,8 +75,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             });
         }
         addSlot(new Slot(items, station.upgradeSlot(),
-                hasOxygenInput() ? GuiFrame.railSlotX(WIDTH) : 151,
-                hasOxygenInput() ? GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE) : 22) {
+                hasVerticalGauges() ? GuiFrame.railSlotX(WIDTH) : 151,
+                hasVerticalGauges() ? GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE) : 22) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.OVERCLOCK_CHIP); }
             @Override public int getMaxStackSize() { return 1; }
         });
@@ -117,6 +117,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
+    public boolean hasVerticalGauges() { return supportsMassMode() || hasOxygenInput(); }
+    public int gasAmountMb() { return value(supportsMassMode() ? HELIUM_MB : WATER_MB); }
     public ItemStack modeIcon() {
         int output = value(MASS_OUTPUT);
         return new ItemStack(output <= 0 ? Items.PISTON : BuiltInRegistries.ITEM.byId(output));

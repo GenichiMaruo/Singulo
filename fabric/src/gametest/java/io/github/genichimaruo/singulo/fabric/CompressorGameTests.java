@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import net.minecraft.nbt.CompoundTag;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
@@ -14,6 +16,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -211,6 +215,12 @@ public final class CompressorGameTests implements FabricGameTest {
                     && server.slots.size() == 39 && client.slots.size() == 39
                     && !client.getSlot(1).mayPlace(new ItemStack(Items.CHARCOAL)),
                     "Server and client disagree on the one-input slot layout");
+            for (var view : List.of(server, client)) {
+                helper.assertTrue(view.screenHeight() == 184 && view.getSlot(0).x == 50 && view.getSlot(1).x == 100
+                        && view.getSlot(0).y == 44 && view.getSlot(1).y == 44 && view.upgradeSlot() == view.getSlot(2)
+                        && view.upgradeSlot().x == 178 && view.upgradeSlot().y == 31
+                        && !view.upgradeSlot().mayPlace(new ItemStack(Items.IRON_INGOT)), "Incorrect compressor rail or slot order");
+            }
             press.inventory().setItem(1, new ItemStack(Items.GOLD_NUGGET, 2));
             player.getInventory().setItem(9, new ItemStack(Items.CHARCOAL, 3));
             helper.assertTrue(server.quickMoveStack(player, 3).is(Items.CHARCOAL)
@@ -220,12 +230,70 @@ public final class CompressorGameTests implements FabricGameTest {
             helper.assertTrue(server.quickMoveStack(player, 3).is(SinguloFabric.OVERCLOCK_CHIP)
                     && press.inventory().getItem(2).getCount() == 1 && player.getInventory().getItem(9).getCount() == 1,
                     "An upgrade slot must accept exactly one chip");
+            helper.assertTrue(server.quickMoveStack(player, 2).is(SinguloFabric.OVERCLOCK_CHIP)
+                    && press.inventory().getItem(2).isEmpty(), "Shift-click cannot remove the rail chip");
             helper.assertTrue(server.quickMoveStack(player, 1).is(Items.GOLD_NUGGET)
                     && press.inventory().getItem(1).isEmpty(), "Shift-click cannot take the output");
             helper.succeed();
         } finally {
             buf.release();
         }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorMenuSyncsPaidRateAndHelium(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var press = place(h, COMPRESSOR);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        var server = (ProcessingMachineMenu) press.createMenu(1, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(1, player.getInventory(), press.getScreenOpeningData(null));
+        // Forward the actual split data words, including the vanilla signed-short conversion.
+        server.addSlotListener(new ContainerListener() {
+            @Override public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {}
+            @Override public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+                client.setData(index, (short) value);
+            }
+        });
+        press.inventory().setItem(0, new ItemStack(Items.DEEPSLATE, 16));
+        h.assertTrue(setEnergy(press.energy(), 1600, true) == 1600, "Cannot power compressor");
+        step(level, pos, press, 1);
+        server.broadcastChanges();
+        h.assertTrue(client.value(ProcessingMachineMenu.ENERGY) == 1580 && client.capacity() == 20000
+                && client.value(ProcessingMachineMenu.POWER_USAGE) == 20 && client.gasAmountMb() == 0,
+                "Incorrect running energy or premature helium");
+        step(level, pos, press, 80);
+        player.getInventory().setItem(9, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        h.assertTrue(server.quickMoveStack(player, 3).is(SinguloFabric.OVERCLOCK_CHIP), "Cannot fit chip during pause");
+        var saved = press.saveWithoutMetadata(level.registryAccess());
+        press.loadWithComponents(saved, level.registryAccess());
+        step(level, pos, press, 1);
+        server.broadcastChanges();
+        h.assertTrue(press.state() == ProcessingMachine.NO_POWER && server.upgradeSlot().hasItem()
+                && client.value(ProcessingMachineMenu.PROGRESS) == 80 && client.value(ProcessingMachineMenu.DURATION) == 160
+                && client.value(ProcessingMachineMenu.POWER_USAGE) == 20 && client.value(ProcessingMachineMenu.ENERGY) == 0
+                && client.gasAmountMb() == 0, "Chip changed the saved job or its displayed cost");
+        h.assertTrue(setEnergy(press.energy(), 1600, true) == 1600, "Cannot resume compressor");
+        step(level, pos, press, 79);
+        server.broadcastChanges();
+        h.assertTrue(client.gasAmountMb() == 0 && client.value(ProcessingMachineMenu.ENERGY) == 20
+                && server.getSlot(0).getItem().getCount() == 16, "Helium credited before last payment");
+        step(level, pos, press, 2);
+        server.broadcastChanges();
+        long batch = 20 * (FluidConstants.BUCKET / 1000);
+        h.assertTrue(client.gasAmountMb() == 20 && client.waterCapacityMb() == 8000 && server.gasAmountMb() == 20
+                && client.value(ProcessingMachineMenu.ENERGY) == 0 && client.value(ProcessingMachineMenu.POWER_USAGE) == 0
+                && server.getSlot(0).getItem().isEmpty() && server.getSlot(1).getItem().isEmpty()
+                && press.saveWithoutMetadata(level.registryAccess()).getLong("helium_gas_droplets") == batch,
+                "Expected exactly 20 mB gas and no item output after 3200 FE");
+        try (Transaction tx = Transaction.openOuter()) {
+            h.assertTrue(press.fluidPort().extract(FluidVariant.of(LaserCooler.HELIUM), batch, tx) == batch, "Cannot drain real helium");
+            tx.commit();
+        }
+        server.broadcastChanges();
+        h.assertTrue(client.gasAmountMb() == 0, "Drained tank still displays helium");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
