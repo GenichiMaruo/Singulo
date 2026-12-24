@@ -1,0 +1,95 @@
+package io.github.genichimaruo.singulo.ruin;
+
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(Singulo.MODID)
+@PrefixGameTestTemplate(false)
+public final class GuardianSearchGameTests {
+    private static RuinCacheBlockEntity cache(GameTestHelper h, BlockPos p, String ruin) {
+        h.setBlock(p, SinguloBlocks.RUIN_CACHE.get());
+        RuinCacheBlockEntity cache = h.getBlockEntity(p);
+        cache.setRuin(ruin);
+        return cache;
+    }
+
+    @GameTest(template = "empty", batch = "guardian_vault_deferred")
+    public static void guardianUnsealsOnceAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var partial = core(h, 58_000);
+        partial.onBossDefeated(level);
+        h.assertFalse(level.isLoaded(partial.getBlockPos().east()), "撃破時に未読込の部屋を読み込んだ");
+        // 保留した封鎖解除を、全体が読めるテスト用の部屋で再開する。
+        var pos = new BlockPos(4, 1, 4);
+        var vault = cache(h, pos.west(), "culture_facility");
+        vault.setSealed(true);
+        h.setBlock(pos, SinguloBlocks.GUARDIAN_CORE.get());
+        GuardianCoreBlockEntity restored = h.getBlockEntity(pos);
+        restored.loadWithComponents(partial.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        loadRoom(h, restored);
+        GuardianCoreBlockEntity.serverTick(level, restored.getBlockPos(), restored.getBlockState(), restored);
+        h.assertFalse(vault.isSealed(), "読み込み後に撃破済みの保管庫が開かない");
+        vault.setSealed(true);
+        restored.loadWithComponents(restored.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        GuardianCoreBlockEntity.serverTick(level, restored.getBlockPos(), restored.getBlockState(), restored);
+        h.assertTrue(vault.isSealed(), "解除済みの記録で次の保管庫まで開いた");
+        h.succeed();
+    }
+
+    private static void loadRoom(GameTestHelper h, GuardianCoreBlockEntity core) {
+        for (int x = -16; x <= 16; x += 16) {
+            for (int z = -16; z <= 16; z += 16) h.getLevel().getChunkAt(core.getBlockPos().offset(x, 0, z));
+        }
+    }
+
+    @GameTest(template = "empty", batch = "guardian_vault_order")
+    public static void guardianKeepsNearestVaultAndTieOrder(GameTestHelper h) {
+        var p = new BlockPos(4, 3, 4);
+        var core = new GuardianCoreBlockEntity(h.absolutePos(p), SinguloBlocks.GUARDIAN_CORE.get().defaultBlockState());
+        var east = cache(h, p.east(2), "research_building");
+        var west = cache(h, p.west(2), "culture_facility");
+        var near = cache(h, p.north(), "final_lab");
+        h.assertTrue(core.vault(h.getLevel()) == west, "等距離では x 座標の小さい保管庫を選ぶ");
+        west.setRuin("final_lab");
+        h.assertTrue(core.vault(h.getLevel()) == east, "この封印核が担当しない遺構を選んだ");
+        near.setRuin("research_building");
+        h.assertTrue(core.vault(h.getLevel()) == near, "最も近い保管庫を選び直さない");
+        h.succeed();
+    }
+
+    private static GuardianCoreBlockEntity core(GameTestHelper h, int distance) {
+        var far = h.absolutePos(new BlockPos(3, 5, 3)).offset(distance, 0, 52_000);
+        var pos = new BlockPos((far.getX() & ~15) + 15, far.getY(), (far.getZ() & ~15) + 8);
+        h.getLevel().getChunkAt(pos);
+        h.assertFalse(h.getLevel().isLoaded(pos.east()), "探索前から隣が読み込まれている");
+        var core = new GuardianCoreBlockEntity(pos, SinguloBlocks.GUARDIAN_CORE.get().defaultBlockState());
+        core.setLevel(h.getLevel());
+        return core;
+    }
+
+    @GameTest(template = "empty")
+    public static void guardianVaultSearchDoesNotLoadTheRoom(GameTestHelper h) {
+        var core = core(h, 55_000);
+        h.assertTrue(core.vault(h.getLevel()) == null && !h.getLevel().isLoaded(core.getBlockPos().east()),
+                "保管庫の探索で隣のチャンクを読み込んだ");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void guardianDefersPartialPropScan(GameTestHelper h) {
+        var core = core(h, 56_000);
+        var level = h.getLevel();
+        core.scan(level);
+        h.assertTrue(!level.isLoaded(core.getBlockPos().east()) && !core.saveWithoutMetadata(level.registryAccess()).getBoolean("scanned"),
+                "仕掛けの探索で未読込のチャンクを読み込んだか、不完全な記録を確定した");
+        loadRoom(h, core);
+        core.scan(level);
+        h.assertTrue(core.saveWithoutMetadata(level.registryAccess()).getBoolean("scanned"), "部屋全体の読み込み後も仕掛けを記録しない");
+        h.succeed();
+    }
+}
