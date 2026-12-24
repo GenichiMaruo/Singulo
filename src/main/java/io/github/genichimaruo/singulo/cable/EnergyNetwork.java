@@ -189,6 +189,8 @@ public final class EnergyNetwork {
             BlockPos pos = queue.remove();
             if (!(level.getBlockEntity(pos) instanceof CableBlockEntity be)
                     || !(level.getBlockState(pos).getBlock() instanceof CableBlock cable)) continue;
+            // 受け渡し中に接続が変わっても、支払額が決まるまでは同じ導線を別の網へ渡さない。
+            if (be.network != null && be.network.routing) return;
             cables.put(pos,be); blocks.put(pos,cable);
             List<BlockPos> neighbors = new ArrayList<>();
             adjacent.put(pos,neighbors);
@@ -207,9 +209,16 @@ public final class EnergyNetwork {
                 }
             }
         }
+        long now = level.getGameTime();
+        boolean resume = false;
+        for (var cable : cables.values()) {
+            if (cable.network != null) cable.network.invalidate();
+            resume |= cable.usedIn(now) > 0;
+        }
         Map<BlockPos,Node> nodes = new HashMap<>();
         for (BlockPos pos : cables.keySet()) {
-            if (pos.equals(start) || adjacent.get(pos).size() != 2 || devices.containsKey(pos)) {
+            if (pos.equals(start) || adjacent.get(pos).size() != 2 || devices.containsKey(pos)
+                    || resume && cables.get(pos).usageBoundary(now, cables, adjacent.get(pos))) {
                 nodes.put(pos,new Node(pos,blocks.get(pos)));
             }
         }
@@ -236,18 +245,40 @@ public final class EnergyNetwork {
         devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(Endpoint.device(level,d.getKey(),d.getValue(),nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
         EnergyNetwork network = new EnergyNetwork(level,cables,nodes,List.copyOf(endpoints),blocks);
+        if (resume) {
+            network.tick = now;
+            for (var node : nodes.values()) {
+                long used = cables.get(node.pos).usedIn(now);
+                if (used > 0) network.state.used.put(node.budget, used);
+            }
+            for (var segment : network.segments) {
+                long used = MeteredConduitBlockEntity.runUsage(now, cables, segment.cables);
+                if (used > 0) network.state.used.put(segment.budget, used);
+            }
+        }
         cables.values().forEach(be -> be.network = network);
     }
 
     boolean isValid() { return valid && configRevision == ConfigMigration.revision(); }
+    boolean routing() { return routing; }
+
+    private void detach() {
+        if (routing) return;
+        if (tick == level.getGameTime() && !state.used.isEmpty()) {
+            for (var node : nodes.values()) cables.get(node.pos).rememberUsage(tick, state.used.getLong(node.budget));
+            for (var segment : segments) {
+                MeteredConduitBlockEntity.rememberRun(tick, cables, segment.cables, state.used.getLong(segment.budget));
+            }
+        }
+        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
+    }
+
     void invalidate() {
         if (!valid) return;
         valid = false;
         // Cut the light immediately, rather than leaving the last ten-tick sample visible.
         clearVisuals();
-        // Release unloaded cable BEs even when the rest of an idle network stays loaded.
-        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
-        // No energy is buffered in the network, so splitting/removing it cannot lose stored energy.
+        detach();
     }
     /** Replaced because a neighbouring non-cable block changed: no cable was cut, so hand the light to the next network. */
     void invalidateKeepingLight() {
@@ -260,7 +291,7 @@ public final class EnergyNetwork {
             for (BlockPos pos : cables.keySet()) handed.put(pos, new Handover(this, until, lit.contains(pos)));
         }
         lit.clear(); samples.clear();
-        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
+        detach();
     }
     /** The topology owner is retained only until these cables are adopted or the short handover expires. */
     static EnergyNetwork handoverOwner(Level level, BlockPos pos) {
@@ -356,7 +387,9 @@ public final class EnergyNetwork {
         return offer == 0 && cap != null && cap.canExtract() ? Math.min(available,extract(cap,Long.MAX_VALUE,true)) : available;
     }
     private long receiverLeft(State s, Endpoint e, IEnergyStorage cap) {
+        if (!valid) return 0;
         long limit = LongEnergyStorage.receive(cap,Long.MAX_VALUE,true);
+        if (!valid) return 0;
         limit = Math.max(limit,s.receiverLimits.getLong(e.pos));
         s.receiverLimits.put(e.pos,limit);
         return Math.max(0,limit-s.received.getLong(e.pos));
@@ -386,6 +419,7 @@ public final class EnergyNetwork {
             return route(node, source, amount, simulate);
         } finally {
             routing = false;
+            if (!valid) detach();
         }
     }
 
@@ -412,6 +446,7 @@ public final class EnergyNetwork {
         });
         List<Endpoint> pumps = null;
         for (Endpoint target : targets) {
+            if (!valid) break;
             if (target.pos.equals(caller.pos)) continue;
             IEnergyStorage receiver = capability(target);
             if (receiver instanceof FluidPumpBlockEntity.PowerInput) {
@@ -429,7 +464,7 @@ public final class EnergyNetwork {
             });
             Path callerPath = path(node,target.node);
             boolean offered = false;
-            for (int i = 0; i <= candidates.size(); i++) {
+            for (int i = 0; valid && i <= candidates.size(); i++) {
                 Candidate candidate = i == candidates.size() ? null : candidates.get(i);
                 // Insert the offered FE into the same deterministic order, including synthetic FE callers.
                 boolean before = candidate == null || compare(caller,callerPath,candidate) <= 0;
@@ -448,13 +483,13 @@ public final class EnergyNetwork {
         }
         // Pumps spend only what this source still offers after ordinary consumers have been served.
         if (pumps != null) for (Endpoint target : pumps) {
-            if (callerLeft <= 0) break;
-            if (!(capability(target) instanceof FluidPumpBlockEntity.PowerInput pump)) continue;
+            if (callerLeft <= 0 || !valid) break;
+            if (!(capability(target) instanceof FluidPumpBlockEntity.PowerInput pump) || !valid) continue;
             long paid = supplyPump(s, caller, target, pump, path(node, target.node), callerLeft, simulate);
             callerLeft -= paid;
             callerPaid += paid;
         }
-        return callerPaid;
+        return simulate && !valid ? 0 : callerPaid;
     }
 
     private static int compare(Endpoint caller, Path path, Candidate other) {
@@ -486,9 +521,11 @@ public final class EnergyNetwork {
     private long transfer(State s, Endpoint source, IEnergyStorage supplier, Endpoint target, IEnergyStorage receiver,
                           Path path, long offer, boolean simulate, boolean offered) {
         long budget = Math.min(offer,available(s,path));
-        if (budget <= 0 || path.efficiency <= 0) return 0;
+        if (!valid || budget <= 0 || path.efficiency <= 0) return 0;
         long wanted = Math.min(receiverLeft(s,target,receiver),delivered(budget, path.efficiency));
+        if (wanted <= 0) return 0;
         long received = LongEnergyStorage.receive(receiver,wanted,true);
+        if (!valid) return 0;
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
         var inlet = cables.get(source.node.pos);
@@ -500,7 +537,7 @@ public final class EnergyNetwork {
             inlet.pulling = true;
             try {
                 long extracted = extract(supplier, paid, false);
-                received = LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false);
+                received = valid ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
                 paid = Math.min(extracted, chargeFor(received, path.efficiency));
                 inlet.retainPower(extracted - paid);
             } finally {
@@ -513,7 +550,7 @@ public final class EnergyNetwork {
     private long recordTransfer(State s, Endpoint source, Endpoint target, Path path, long paid, long received, boolean simulate) {
         if (paid <= 0) return 0;
         account(s,path,source,target,paid,received);
-        if (!simulate) {
+        if (!simulate && valid) {
             Sample sample = samples.computeIfAbsent(new SampleKey(path,source.pos,target),k -> new Sample());
             sample.amount += paid;
             if (windowStart < 0) windowStart = level.getGameTime();

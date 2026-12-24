@@ -52,6 +52,28 @@ public final class FluidPipeScalingGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void pipeRetainsSharedCapacityWhenANewInletSplitsTheRun(GameTestHelper h) {
+        var start = new BlockPos(1, 2, 3);
+        var copper = SinguloBlocks.FLUID_PIPE.get();
+        for (int i = 0; i < 5; i++) h.setBlock(start.east(i), copper);
+        h.setBlock(start.east(5), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
+        int capacity = Math.toIntExact(copper.capacity() * FluidPipeNetwork.INTERVAL);
+        var water = new FluidStack(Fluids.WATER, capacity);
+        FluidPipeBlockEntity first = h.getBlockEntity(start), middle = h.getBlockEntity(start.east(2));
+        int sent = first.inlet(null).fill(water.copyWithAmount(100), IFluidHandler.FluidAction.EXECUTE);
+        h.assertTrue(sent == 100 && middle.inlet(null).fill(water, IFluidHandler.FluidAction.SIMULATE) == capacity - sent,
+                "途中のパイプからの新しい見積もりで使用量が消えた");
+        h.assertTrue(middle.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity - sent
+                && first.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "二つの入口から共有区間の容量を超えて送液した");
+        h.runAfterDelay(FluidPipeNetwork.INTERVAL, () -> {
+            h.assertTrue(first.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity,
+                    "分岐を足した配管が次の周期に戻らない");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
     public static void locallyReachableWaterStillFlowsAfterNitrogenSaturatesTrunk(GameTestHelper h) {
         BlockPos start = new BlockPos(1, 2, 3);
         for (int i = 0; i < 6; i++) {

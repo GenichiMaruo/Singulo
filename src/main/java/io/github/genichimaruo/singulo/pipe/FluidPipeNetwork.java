@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.data.ConfigMigration;
 
@@ -209,7 +210,18 @@ public final class FluidPipeNetwork {
         }
         valid = false;
         ACTIVE.remove(this);
-        // 液体はネットワークに溜めていないので、分かれても消えない。見た目は次のネットワークが引き継いで直す
+        detach();
+    }
+
+    private void detach() {
+        // 受け渡しの途中に網が切れても、相手が実際に受け取った量が確定してから引き渡す。
+        if (routing) return;
+        if (capacityCycle == level.getGameTime() / INTERVAL && !used.isEmpty()) {
+            for (var node : nodes.values()) pipes.get(node.pos).rememberUsage(capacityCycle, used.getOrDefault(node, 0L));
+            for (var segment : segments) {
+                MeteredConduitBlockEntity.rememberRun(capacityCycle, pipes, segment.pipes, used.getOrDefault(segment, 0L));
+            }
+        }
         for (FluidPipeBlockEntity pipe : pipes.values()) {
             if (pipe.network == this) {
                 pipe.network = null;
@@ -240,6 +252,7 @@ public final class FluidPipeNetwork {
                     || !(level.getBlockState(pos).getBlock() instanceof FluidPipeBlock block)) {
                 continue;
             }
+            if (be.network != null && be.network.routing) return;
             pipes.put(pos, be);
             capacities.put(pos, perCycle(block.capacity()));
             List<BlockPos> neighbors = new ArrayList<>(2);
@@ -261,10 +274,16 @@ public final class FluidPipeNetwork {
                 }
             }
         }
-        // 分かれ目: 隣のパイプが2本でないもの、口に面したもの
+        long cycle = level.getGameTime() / INTERVAL;
+        boolean resume = false;
+        for (var pipe : pipes.values()) {
+            if (pipe.network != null) pipe.network.invalidate();
+            resume |= pipe.usedIn(cycle) > 0;
+        }
         Map<BlockPos, Node> nodes = new HashMap<>();
         for (BlockPos pos : pipes.keySet()) {
-            if (adjacent.get(pos).size() != 2 || devices.containsKey(pos) || pipes.get(pos).injectionPoint) {
+            if (adjacent.get(pos).size() != 2 || devices.containsKey(pos) || pipes.get(pos).injectionPoint
+                    || resume && pipes.get(pos).usageBoundary(cycle, pipes, adjacent.get(pos))) {
                 nodes.put(pos, new Node(pos, capacities.get(pos)));
             }
         }
@@ -296,12 +315,18 @@ public final class FluidPipeNetwork {
         List<Endpoint> endpoints = new ArrayList<>();
         devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(new Endpoint(d.getKey(), d.getValue(), nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
-        for (FluidPipeBlockEntity pipe : pipes.values()) {
-            if (pipe.network != null) {
-                pipe.network.invalidate();
+        FluidPipeNetwork network = new FluidPipeNetwork(level, pipes, nodes, List.copyOf(endpoints));
+        if (resume) {
+            network.capacityCycle = cycle;
+            for (var node : nodes.values()) {
+                long amount = pipes.get(node.pos).usedIn(cycle);
+                if (amount > 0) network.used.put(node, amount);
+            }
+            for (var segment : network.segments) {
+                long amount = MeteredConduitBlockEntity.runUsage(cycle, pipes, segment.pipes);
+                if (amount > 0) network.used.put(segment, amount);
             }
         }
-        FluidPipeNetwork network = new FluidPipeNetwork(level, pipes, nodes, List.copyOf(endpoints));
         for (FluidPipeBlockEntity pipe : pipes.values()) {
             pipe.network = network;
             PENDING.remove(pipe);
@@ -407,13 +432,14 @@ public final class FluidPipeNetwork {
                         : pump.sendTo(receiver, target, fluid, room);
                 if (sent > 0) {
                     account(path, sent);
-                    sample(path, source, e.pos, fluid, sent);
+                    if (valid) sample(path, source, e.pos, fluid, sent);
                     transferred += sent;
                 }
             }
-            return transferred;
+            return action.simulate() && !valid ? 0 : transferred;
         } finally {
             routing = false;
+            if (!valid) detach();
         }
     }
 

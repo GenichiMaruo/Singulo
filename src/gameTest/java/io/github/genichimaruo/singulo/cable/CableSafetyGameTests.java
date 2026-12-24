@@ -26,6 +26,7 @@ public final class CableSafetyGameTests {
     private static final BlockPos AT = new BlockPos(2, 2, 3);
     private static final class Sink extends ChestBlockEntity {
         int retry, callbacks;
+        Runnable change = () -> {};
         final IEnergyStorage energy;
 
         Sink(BlockPos pos, IEnergyStorage input, boolean duringSimulation) {
@@ -33,7 +34,10 @@ public final class CableSafetyGameTests {
             energy = new EnergyStorage(10_000_000) {
                 @Override
                 public int receiveEnergy(int amount, boolean simulate) {
-                    if (simulate == duringSimulation && callbacks++ == 0) retry = input.receiveEnergy(1_000_000, simulate);
+                    if (simulate == duringSimulation && callbacks++ == 0) {
+                        change.run();
+                        retry = input.receiveEnergy(1_000_000, simulate);
+                    }
                     return super.receiveEnergy(amount, simulate);
                 }
             };
@@ -73,6 +77,70 @@ public final class CableSafetyGameTests {
 
     @GameTest(template = "empty")
     public static void cableSimulationRejectsRecursiveQueries(GameTestHelper h) { cycle(h, true); }
+
+    @GameTest(template = "empty")
+    public static void rebuildingCableDuringReceiptDoesNotReopenTheRoute(GameTestHelper h) {
+        var level = h.getLevel();
+        var wire = SinguloBlocks.SUPERCONDUCTING_CABLE.get();
+        h.setBlock(AT, wire);
+        var input = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(AT), Direction.WEST);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var receiver = new Sink(h.absolutePos(AT.east()), input, false);
+        level.setBlockEntity(receiver);
+        level.invalidateCapabilities(receiver.getBlockPos());
+        receiver.change = () -> h.setBlock(AT.north(), wire);
+        int paid = input.receiveEnergy(400_000, false);
+        h.assertTrue(paid == 400_000 && receiver.callbacks > 0 && receiver.retry == 0
+                && receiver.energy.getEnergyStored() == paid, "送電先が導線を足すと処理中の経路を再使用できた");
+        h.assertTrue(input.receiveEnergy(1_000_000, false) == 600_000, "受け渡し中の再接続で送電済みの量を失った");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void cableStopsWhenAQuoteBreaksTheRoute(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        h.setBlock(AT.east(), SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var input = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(AT), Direction.WEST);
+        h.setBlock(AT.east(2), Blocks.CHEST);
+        var receiver = new Sink(h.absolutePos(AT.east(2)), input, true);
+        level.setBlockEntity(receiver);
+        level.invalidateCapabilities(receiver.getBlockPos());
+        receiver.change = () -> h.setBlock(AT.east(), Blocks.AIR);
+        int paid = input.receiveEnergy(500_000, false);
+        h.assertTrue(receiver.callbacks > 0 && paid == 0 && receiver.energy.getEnergyStored() == 0,
+                "空きの見積もり中に導線が切れた後も送電した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void rebuiltCablePreservesUsageOfEachSurvivingWire(GameTestHelper h) {
+        var level = h.getLevel();
+        var start = new BlockPos(1, 2, 3);
+        var wire = SinguloBlocks.SUPERCONDUCTING_CABLE.get();
+        for (int i = 0; i < 5; i++) h.setBlock(start.east(i), wire);
+        var cell = SinguloBlocks.SMES_MODULE.get().defaultBlockState()
+                .setValue(io.github.genichimaruo.singulo.machine.AbstractMachineBlock.FACING, Direction.SOUTH);
+        h.setBlock(start.east(5), cell);
+        var input = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(start), Direction.WEST);
+        h.assertTrue(input.receiveEnergy(400_000, false) == 400_000, "初期の送電が通らない");
+        var branch = start.east(2).north();
+        h.setBlock(branch, wire);
+        var second = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(branch), Direction.NORTH);
+        h.assertTrue(second.receiveEnergy(1_000_000, true) == 600_000 && second.receiveEnergy(1_000_000, false) == 600_000,
+                "分岐を足したら共有区間の残量が変わった");
+        h.setBlock(branch, Blocks.AIR);
+        h.setBlock(start.east(5), Blocks.AIR);
+        h.setBlock(start.west(), cell);
+        var left = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(start.east()), Direction.NORTH);
+        var right = level.getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(start.east(3)), Direction.NORTH);
+        h.assertTrue(right.receiveEnergy(1, true) == 0 && left.receiveEnergy(1_000_000, false) == 600_000,
+                "分岐を消したら使用量の違う区間が混ざった");
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(right.receiveEnergy(1_000_000, false) == 1_000_000, "再接続した導線の上限が翌 tick に戻らない");
+            h.succeed();
+        });
+    }
 
     @GameTest(template = "empty")
     public static void repeatedQuotesStartWithOnlyActualPayments(GameTestHelper h) {

@@ -2,7 +2,7 @@ package io.github.genichimaruo.singulo.pipe;
 
 import io.github.genichimaruo.singulo.cable.ConduitChunkBoundary;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
-import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
+import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.Collections;
 import java.util.List;
@@ -25,7 +25,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * 見た目のための流れ（状態・入ってきた面・出ていった面・量・液体）だけを持つ。ネットワークが {@link FluidPipeNetwork#DISPLAY} tick ごとに
  * 決め、変わったときだけクライアントへ送る（量は桁の段階が変わったときと、測量メガネで見ているときに更新）。描くのは FluidPipeRenderer と測量メガネ。
  */
-public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
+public class FluidPipeBlockEntity extends MeteredConduitBlockEntity {
     /** 状態: 流れていない・流れている・詰まっている（出せる液体があるのに受け手がない。測量メガネをかけた人が近いときだけ）。 */
     public static final int IDLE = 0, FLOWING = 1, BLOCKED = 2;
 

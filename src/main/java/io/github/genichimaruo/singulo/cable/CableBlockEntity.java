@@ -18,7 +18,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * 実際に電力が通っているあいだは、通った面（入ってきた面と出ていった面）と量をクライアントへ送る（光り方に使う）。
  * 通電表示はネットワークがまとめて更新する。切断は周期を待たず、クライアント側でも直ちに消す。
  */
-public class CableBlockEntity extends CoveredConduitBlockEntity {
+public class CableBlockEntity extends MeteredConduitBlockEntity {
     static final int WINDOW = 10;
 
     @Nullable
@@ -141,7 +141,9 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
         for (var cable : java.util.List.copyOf(RETRY)) {
             if (cable.level == null || cable.level.getServer() != server || cable.isRemoved()
                     || LoadedChunks.blockEntity(cable.level, cable.worldPosition) != cable) continue;
-            long used = cable.network().distribute(cable.worldPosition, null, cable.pendingPower, false);
+            var network = cable.network();
+            if (network == null) continue;
+            long used = network.distribute(cable.worldPosition, null, cable.pendingPower, false);
             if (used > 0) {
                 cable.pendingPower -= used;
                 cable.setChanged();
@@ -197,11 +199,14 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
         }
     }
 
+    @Nullable
     EnergyNetwork network() {
         ConduitChunkBoundary.flush(level);
+        if (network != null && network.routing()) return network;
         if (network == null || !network.isValid()) {
             if (network != null) network.invalidate();
             EnergyNetwork.build(level, worldPosition);
+            if (network == null) return null;
         }
         network.ensureEntry(worldPosition);
         return network;
@@ -264,7 +269,8 @@ public class CableBlockEntity extends CoveredConduitBlockEntity {
             if (amount <= 0 || level == null || isRemoved()
                     || LoadedChunks.blockEntity(level, worldPosition) != CableBlockEntity.this) return 0;
             BlockPos source = side == null ? null : worldPosition.relative(side);
-            return network().distribute(worldPosition, source, amount, simulate);
+            var route = network();
+            return route == null ? 0 : route.distribute(worldPosition, source, amount, simulate);
         }
 
         @Override
