@@ -1405,6 +1405,24 @@ a size-16 particle accelerator with zinc and bismuth, is still unavailable.
 This does not register the Penrose reactor or produce Hawking Condensate;
 no normal acquisition, filled vessel or Singularity Key recipe is unlocked.
 
+### Isolated Genesis Engine first kindling
+
+NeoForge v0.30.1 `802e98372d5d1bac52e46d830bfd2a7f5ffb0fbc` checks eight frames
+and twelve pylon blocks every 40 ticks. Use one Primordial Seed on a formed
+cradle, then supply 1,500,000,000,000 FE at up to 1,000,000,000 FE/t across
+all faces. These are the original defaults. Each active tick drains the
+whole buffer and caps charge at the target, including on the last tick.
+Redstone, the server-side manual stop and an incomplete structure pause
+kindling. The isolated port closes at the handoff to stabilization.
+
+GameTests supply the structure, seed and power. Seed and reopen use the same
+disposable world to check the stopped core with both charge and buffered FE.
+The original seed recipe requires an Ergosphere Chapter, four Hawking
+Condensate, an Artificial Star Core, eight Exotic Matter and one use of an
+Anomaly Sample. Its acquisition chain remains unavailable. A filled vessel
+cannot seed the core. There is no normal registration, recipe, menu, visual
+effect, stabilization upkeep, birth or galaxy registration in this slice.
+
 ### Isolated Penrose ignition, pellet generation and Hawking collection
 
 The original all-shell layout and vacuum gate permit default-profile ignition
