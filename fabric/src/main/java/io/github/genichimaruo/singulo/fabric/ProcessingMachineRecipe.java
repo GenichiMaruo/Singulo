@@ -47,6 +47,12 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("min_size", 0).forGetter(ProcessingMachineRecipe::minSize)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
             "fluid_ingredients", "mass", "fluid_results", "restore", "shape", "byproduct", "min_size")).validate(recipe -> {
+        if (recipe.station.equals("particle_accelerator")) {
+            return ProcessingMachineRecipe.acceptsCollision.test(recipe) ? DataResult.success(recipe)
+                    : DataResult.error(() -> "Unsupported accelerator collision");
+        }
+        if (recipe.fluidIngredients.stream().anyMatch(fluid -> fluid.fluid().equals("singulo:hydrogen")))
+            return DataResult.error(() -> "Hydrogen feed requires the isolated accelerator");
         if (recipe.minSize != 0 && !(recipe.station.equals("cryogenic_cooling_tower") && recipe.onlyFluid("singulo:helium")))
             return DataResult.error(() -> "Minimum-size gating is only implemented for isolated helium liquefaction");
         if (recipe.station.equals("time_crystal_incubator")) {
@@ -218,6 +224,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         return DataResult.success(recipe);
     });
 
+    // No accelerator station or recipes in the normal profile. Only the GameTest initializer opts in.
+    static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCollision = recipe -> false;
+
     boolean rc1CatalystBoard() {
         return station.equals("precision_assembler") && stage == 3 && time == 200 && energy == 2_000
                 && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
@@ -346,7 +355,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         private static final MapCodec<FluidInput> CODEC = onlyFields(RecordCodecBuilder.<FluidInput>mapCodec(i -> i.group(
                 Codec.STRING.fieldOf("fluid").forGetter(FluidInput::fluid),
                 Codec.intRange(1, ProcessingMachine.WATER_CAPACITY_MB).fieldOf("amount").forGetter(FluidInput::amount)
-        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "minecraft:lava", "singulo:oxygen", "singulo:liquid_nitrogen", "singulo:liquid_helium", "singulo:helium").contains(part.fluid)
+        ).apply(i, FluidInput::new)), Set.of("fluid", "amount")).validate(part -> Set.of("minecraft:water", "minecraft:lava", "singulo:hydrogen", "singulo:oxygen", "singulo:liquid_nitrogen", "singulo:liquid_helium", "singulo:helium").contains(part.fluid)
                 ? DataResult.success(part) : DataResult.error(() -> "Unsupported processing fluid"));
         long droplets() { return amount * (FluidConstants.BUCKET / 1_000); }
     }

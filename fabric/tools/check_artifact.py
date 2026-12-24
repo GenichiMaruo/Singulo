@@ -30,6 +30,11 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require("data/c/tags/item/ingots/zinc.json" not in names and not any(
+        name.startswith(("data/singulo/recipe/particle_accelerator/", "data/singulo/recipe/crafting/accelerator_",
+                         "data/singulo/loot_table/blocks/accelerator_"))
+        or name.endswith("/accelerator_bay.nbt") or "/fabric/Accelerator" in name for name in names),
+        "The isolated accelerator or its test assets escaped into the normal jar")
     require(not any(name.endswith(("/jet_collector.json", "/jet_collector.png")) for name in names)
             and not any(b".singulo.jet_collector" in jar.read(name) for name in names
                         if name.startswith("assets/singulo/lang/") and name.endswith(".json")),

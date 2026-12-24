@@ -71,6 +71,8 @@ expected = {
     "encapsulatorfillsoriginalvessel",
     "formedandpaidpenroseproducesoriginalhawkingcondensate",
     "realnihoniumplatebecomeshawkingcollector",
+    "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
+    "acceleratorresetsbrokenringsandcollideshydrogen",
     "penroseassemblesandcollectsjets", "penrosejetlimitsandsharedoutputs",
     "vacantvesselassemblesfromactualtopologicalwire",
     "topologicalwirefromcablesresumespaidtowerwork",

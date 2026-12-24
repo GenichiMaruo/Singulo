@@ -1417,11 +1417,27 @@ the tower from its own in-progress NBT. Natural Quantum Data Fragment
 acquisition and Laser Cooler assembly still gate fresh Survival progression.
 Filling the vessel with Hawking Condensate and Exotic Matter remains isolated.
 
+### Particle Accelerator collisions (isolated, RC1)
+
+Only the server GameTest mod registers the accelerator controller, tubes,
+focusing magnets and magnetic monopole. It stages the original three crafting
+grids, three collision recipes and zinc tag. The controller accepts energy,
+two material inputs and hydrogen, and exposes only slots 2 and 3 for extraction.
+Horizontal square rings span 8–32 blocks with magnets in all four corners
+and at least side minus one magnets overall. Nihonium requires side 16.
+Default power and speed apply. Broken rings reset work, blocked outputs
+preserve it. The controller rechecks after track edits and on reload.
+
+This covers direct controller ports. The auxiliary ports, upgrades, settings,
+track visuals, controls, strange-matter collectors and large-ring leakage
+remain outside this test slice. No normal registration or Survival unlock.
+
 ### Isolated original Hawking Collector attachment
 The original kiln smelts Nihonium, the compressor makes Nihonium plates, and
 the Stage-5 board consumes both actual plates to produce the collector. Raw
 Nihonium and other original materials are test inputs. The authentic raw source,
-a size-16 particle accelerator with zinc and bismuth, is still unavailable.
+a size-16 particle accelerator with zinc and bismuth, is now tested separately
+in isolation and remains unavailable in the normal profile.
 This does not register the Penrose reactor or produce Hawking Condensate;
 no normal acquisition, filled vessel or Singularity Key recipe is unlocked.
 
