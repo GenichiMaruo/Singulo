@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
@@ -84,6 +85,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
     @Nullable
     private UUID owner;
     private final UUID[] drones = new UUID[MAX_UNITS];
+    private boolean spawning;
     private final int[] statuses = new int[MAX_UNITS];
     private final int[] missing = new int[MAX_UNITS];
     /** 解体して止めた枠（もう一度印刷を押すまで、印刷し直さない）。 */
@@ -356,6 +358,7 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
     // ------------------------------------------------------------------ 毎 tick
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DroneStationBlockEntity be) {
+        if (be.isRemoved() || be.spawning) return;
         io.github.genichimaruo.singulo.android.work.AndroidEyes.setLit(level, pos, state, be.energy.getEnergyStored() > 0);
         be.tick((ServerLevel) level);
     }
@@ -385,8 +388,10 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
                 if (f.stage == DroneNetwork.RETURN && f.arrived(now) && f.crate.isEmpty()) {
                     // 見えないまま帰ってきた: 空から待機位置へ降りてくる（出せなければ便を残して次の tick にやり直す。
                     // 便を先に消すと、この枠は印刷し直しになり、キットをもう1つ使ってしまう）
-                    CargoDrone d = CargoDrone.spawn(level, worldPosition, i, f.kind, hover(worldPosition, i).add(0, 6, 0), false);
-                    if (d != null) {
+                    CargoDrone d = spawn(level, i, f.kind, hover(worldPosition, i).add(0, 6, 0), false);
+                    if (d != null && (net.flightOf(worldPosition, i) != f || !f.arrived(now) || f.stage != DroneNetwork.RETURN || !f.crate.isEmpty())) {
+                        d.discard();
+                    } else if (d != null) {
                         net.remove(f);
                         kinds[i] = f.kind;
                         drones[i] = d.getUUID();
@@ -443,17 +448,33 @@ public class DroneStationBlockEntity extends BlockEntity implements AbstractMach
         return MotionChecks.clear(level, null, box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
     }
 
+    @Nullable
+    private CargoDrone spawn(ServerLevel level, int unit, DroneKind kind, Vec3 at, boolean printing) {
+        spawning = true;
+        try {
+            CargoDrone d = CargoDrone.spawn(level, worldPosition, unit, kind, at, printing);
+            if (d != null && (isRemoved() || LoadedChunks.blockEntity(level, worldPosition) != this)) {
+                d.discard();
+                return null;
+            }
+            return d;
+        } finally {
+            spawning = false;
+        }
+    }
+
     private void print(ServerLevel level, int unit) {
-        if (!energy.consume(PRINT_FE)) {
-            return;
-        }
         DroneKind kind = DroneKind.ofMemory(items.getStackInSlot(SLOT_MEMORY));
-        if (kind == null) {
-            return;
-        }
-        CargoDrone d = CargoDrone.spawn(level, worldPosition, unit, kind, Vec3.atBottomCenterOf(worldPosition.above()), true);
-        if (d == null) {
-            energy.setEnergy(energy.getEnergyStored() + PRINT_FE);
+        if (kind == null) return;
+        statuses[unit] = S_BLOCKED;
+        CargoDrone d = spawn(level, unit, kind, Vec3.atBottomCenterOf(worldPosition.above()), true);
+        if (d == null) return;
+        // 出現処理中に、メモリ・キットや生産アップグレードが抜かれた場合も支払わない。
+        DroneNetwork net = DroneNetwork.get(level);
+        if (unit >= units() || stopped[unit] || drones[unit] != null || net.isAway(worldPosition, unit)
+                || net.flightOf(worldPosition, unit) != null || DroneKind.ofMemory(items.getStackInSlot(SLOT_MEMORY)) != kind
+                || !isKit(items.getStackInSlot(SLOT_KIT)) || !energy.consume(PRINT_FE)) {
+            d.discard();
             return;
         }
         items.extractItem(SLOT_KIT, 1, false);
