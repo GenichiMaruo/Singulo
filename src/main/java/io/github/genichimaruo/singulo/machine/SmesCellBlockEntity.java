@@ -193,9 +193,7 @@ public class SmesCellBlockEntity extends BlockEntity implements AbstractMachineB
         }
         if (be.isRemoved()) return;
         boolean active = be.lastOut > 0 || be.outThisTick > 0;
-        if (state.getValue(AbstractMachineBlock.LIT) != active && level.getGameTime() % 10 == 0) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        if (level.getGameTime() % 10 == 0) AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
     }
 
     private void export(Level level, BlockPos pos, Direction front) {

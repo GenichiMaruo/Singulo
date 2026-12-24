@@ -251,7 +251,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         }
         // 稼働灯と音: 構造が完成していて、中身があるあいだ点く
         boolean lit=be.status==0&&switch(be.kind()){case RESERVOIR->!be.tank.isEmpty();case ACCUMULATOR->be.stored>0;default->be.core;};
-        if(state.getValue(AbstractMachineBlock.LIT)!=lit)level.setBlock(pos,state.setValue(AbstractMachineBlock.LIT,lit),Block.UPDATE_CLIENTS);
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
         if (be.syncPending && level.getGameTime() % 20 == 0) {
             be.syncPending = false;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);

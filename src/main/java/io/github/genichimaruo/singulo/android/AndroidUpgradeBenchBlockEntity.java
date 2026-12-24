@@ -180,9 +180,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
                 }
             }
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, lit), 3);
-        }
+        AbstractMachineBlock.updateLit(this, lit, 3);
     }
 
     /** 進みがいっぱいになった: 材料を使い、メモリに1段の改良を記録する。 */

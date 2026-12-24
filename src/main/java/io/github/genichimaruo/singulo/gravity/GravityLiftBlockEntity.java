@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
@@ -311,9 +312,7 @@ public class GravityLiftBlockEntity extends BlockEntity implements MachineReport
         be.carried = 0;
         boolean on = !state.getValue(GravityLiftBlock.POWERED) && be.length > 0 && be.stored >= IDLE_FE
                 && be.carry(level, state);
-        if (on != state.getValue(GravityLiftBlock.LIT)) {
-            level.setBlock(pos, state.setValue(GravityLiftBlock.LIT, on), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, on, Block.UPDATE_ALL);
     }
 
     /** 全員分の電力があるときだけ道を出す。プレイヤー自身の移動は点灯を受け取ったクライアントが行う。 */

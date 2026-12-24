@@ -164,9 +164,7 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
             be.discharge((ServerLevel) level);
         }
         boolean lit = be.chargeStart >= 0 || level.getGameTime() - be.boltAt < BOLT_TICKS;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
     }
 
     private void discharge(ServerLevel level) {

@@ -478,9 +478,7 @@ public class FactoryControllerBlockEntity extends BlockEntity implements Abstrac
         // 画面の灯: 動いている（待っているも含む）あいだだけ点ける。変わったときだけ書く
         int s = be.status();
         boolean lit = s == S_RUNNING || s == S_WAITING;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
         if (now % SYNC_TICKS == 0) be.syncViewers(server);
     }
 

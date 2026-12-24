@@ -323,9 +323,7 @@ public abstract class CatalystDeviceBlockEntity extends BlockEntity implements M
         }
         lastEffect = active ? effect : CatalystHelper.Effect.NONE;
         apply(level, effect, active);
-        if (state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     /** 発電機用: 隣のブロックへ電力を押し出す。 */

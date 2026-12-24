@@ -87,9 +87,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
             be.tank.drain(Math.max(1, be.amount() / 100), FluidTank.FluidAction.EXECUTE);
         }
         boolean lit = be.amount() > 0 && be.contained;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_ALL);
     }
 
     @Override

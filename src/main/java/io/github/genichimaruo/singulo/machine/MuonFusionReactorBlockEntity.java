@@ -150,9 +150,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
         }
         energy.pushToNeighbors(level, pos, energy.exportLimit());
         boolean active = rate > 0;
-        if (state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     @Override

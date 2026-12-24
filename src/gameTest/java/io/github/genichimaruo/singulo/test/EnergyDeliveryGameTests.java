@@ -145,6 +145,31 @@ public final class EnergyDeliveryGameTests {
         h.succeed();
     }
 
+    private static void updateDuringExport(GameTestHelper h, boolean replace) {
+        var state = SinguloBlocks.THERMOELECTRIC_GENERATOR.get().defaultBlockState().setValue(AbstractMachineBlock.LIT, true);
+        h.setBlock(AT, state);
+        ThermoelectricGeneratorBlockEntity generator = h.getBlockEntity(AT);
+        generator.energy().setEnergy(100);
+        var load = neighbor(h, generator.energy());
+        var changed = replace ? Blocks.STONE.defaultBlockState() : state.setValue(AbstractMachineBlock.FACING, Direction.WEST);
+        load.action = () -> h.setBlock(AT, changed);
+        ThermoelectricGeneratorBlockEntity.serverTick(h.getLevel(), generator.getBlockPos(), state, generator);
+        h.assertTrue(load.getEnergyStored() == 40, "送電が起きなかった");
+        var expected = replace ? changed : changed.setValue(AbstractMachineBlock.LIT, false);
+        h.assertTrue(h.getBlockState(AT) == expected, "消灯時に送電中の変更を上書きした " + h.getBlockState(AT));
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorHonorsRemovalDuringExport(GameTestHelper h) {
+        updateDuringExport(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorHonorsRotationDuringExport(GameTestHelper h) {
+        updateDuringExport(h, false);
+    }
+
     @GameTest(template = "empty")
     public static void generatorReservesOutgoingFE(GameTestHelper h) {
         h.setBlock(AT, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());

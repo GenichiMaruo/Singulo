@@ -84,6 +84,30 @@ public final class ItemExportGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void litMachineCannotReplaceItsSuccessorAfterEjection(GameTestHelper h) {
+        var level = h.getLevel();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "自動搬出の周期を待つ")).thenExecute(() -> {
+            var lit = io.github.genichimaruo.singulo.machine.AbstractMachineBlock.LIT;
+            h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.KILN).get().defaultBlockState().setValue(lit, true));
+            MachineBlockEntity machine = h.getBlockEntity(AT);
+            int slot = machine.type().outputSlot();
+            var dest = AT.south();
+            h.setBlock(dest.below(), Blocks.STONE);
+            h.setBlock(dest, Blocks.OAK_SIGN);
+            var sink = new Sink(machine.automationItems(), slot);
+            level.setBlockEntity(new Receiver(h.absolutePos(dest), sink));
+            level.invalidateCapabilities(h.absolutePos(dest));
+            sink.action = () -> h.setBlock(AT, Blocks.STONE);
+            machine.setSide(0, SideConfig.Face.BACK, SideConfig.OUTPUT, true);
+            machine.setEjectEnabled(0, true);
+            machine.items().setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 10));
+            MachineBlockEntity.serverTick(level, machine.getBlockPos(), machine.getBlockState(), machine);
+            h.assertTrue(sink.getStackInSlot(0).getCount() == 4 && dropped(h) == 6, "搬出した数と残りの数が合わない");
+            h.assertTrue(machine.isRemoved() && h.getBlockState(AT).is(Blocks.STONE), "搬出後の消灯で撤去した装置が復活した");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
     public static void machineReservesAutoEjectedItems(GameTestHelper h) {
         h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.KILN).get());
         MachineBlockEntity be = h.getBlockEntity(AT);

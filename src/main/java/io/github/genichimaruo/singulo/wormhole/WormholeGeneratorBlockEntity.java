@@ -247,9 +247,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
         lastReceived = received;
         received = 0;
         boolean lit = progress > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 一対の口を作る。 */

@@ -1510,10 +1510,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     private void setLit(ServerLevel level, boolean lit) {
-        BlockState s = level.getBlockState(worldPosition);
-        if (s.hasProperty(AbstractMachineBlock.LIT) && s.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, s.setValue(AbstractMachineBlock.LIT, lit), 3);
-        }
+        AbstractMachineBlock.updateLit(this, lit, 3);
     }
 
     private static long seconds(long ticks) {

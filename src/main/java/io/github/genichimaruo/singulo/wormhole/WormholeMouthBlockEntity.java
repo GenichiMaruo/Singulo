@@ -410,9 +410,7 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         if (lit && level.getGameTime() % 20 == 0) {
             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, pos, 16, "wormhole_open");
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 1 tick に使う「3×3 換算の tick」。喉の一辺（3・5・7）に比例する。 */

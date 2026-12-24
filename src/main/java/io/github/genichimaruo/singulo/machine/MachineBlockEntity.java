@@ -610,6 +610,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             magazine.tick(items, type.catalystSlot(), this::returnCatalyst);
         }
         autoEject(level);
+        if (isRemoved()) return;
         boolean active = false;
         lastPayment = 0;
         lastSpeed = 0;
@@ -643,9 +644,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             }
         }
         if (!active) estimatedSpeed = 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     private Status process(Level level, BlockPos pos, MachineRecipe recipe) {

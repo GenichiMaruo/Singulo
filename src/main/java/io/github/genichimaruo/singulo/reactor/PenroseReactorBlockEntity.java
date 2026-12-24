@@ -349,10 +349,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             TimeFields.remove(level, worldPosition);
         }
         boolean lit = state == State.RUNNING;
-        BlockState bs = getBlockState();
-        if (bs.hasProperty(AbstractMachineBlock.LIT) && bs.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, bs.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
         // 点火中は進み具合を描くので、こまめに送る
         if (state != before || level.getGameTime() % 20 == 0 || state == State.IGNITING && level.getGameTime() % 4 == 0) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

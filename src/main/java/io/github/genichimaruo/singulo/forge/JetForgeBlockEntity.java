@@ -670,10 +670,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
         boolean lit = phase != IDLE;
-        BlockState state = getBlockState();
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     private void markSync() {

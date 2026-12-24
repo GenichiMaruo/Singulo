@@ -156,9 +156,7 @@ public class HydrogenFuelCellBlockEntity extends BlockEntity implements Abstract
         }
         energy.pushToNeighbors(level, pos, energy.exportLimit());
         boolean active = rate > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     /** 今の出力（FE/t）。 */

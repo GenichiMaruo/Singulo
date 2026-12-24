@@ -94,9 +94,7 @@ public class ThermoelectricGeneratorBlockEntity extends BlockEntity implements M
             melt(level);
         }
         energy.pushToNeighbors(level, pos, energy.exportLimit());
-        if (state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     private static final Direction[] SIDES = Direction.values();

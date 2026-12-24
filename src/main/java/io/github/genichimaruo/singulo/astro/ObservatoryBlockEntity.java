@@ -289,9 +289,7 @@ public class ObservatoryBlockEntity extends BlockEntity implements AbstractMachi
             setChanged();
         }
         boolean lit = status == S_OBSERVING || tuned;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 形を確かめる（テストからも呼ぶ）。 */

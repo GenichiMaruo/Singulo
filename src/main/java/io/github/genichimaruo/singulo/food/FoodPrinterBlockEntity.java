@@ -242,9 +242,7 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
             }
         }
         be.state = be.computeState(working);
-        if (state.getValue(AbstractMachineBlock.LIT) != working) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, working), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, working, Block.UPDATE_CLIENTS);
     }
 
     /** クライアント: 電力がある間（LIT）、サーバーの合わせ直しを待たずに印刷を進めて見せる。 */

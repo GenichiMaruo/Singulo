@@ -126,9 +126,7 @@ public class HaloCollectorBlockEntity extends BlockEntity implements AbstractMac
             tank.fill(ContainmentTankBlockEntity.darkMatter(rate), IFluidHandler.FluidAction.EXECUTE);
         }
         boolean lit = rate > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     private static final Direction[] SIDES = Direction.values();

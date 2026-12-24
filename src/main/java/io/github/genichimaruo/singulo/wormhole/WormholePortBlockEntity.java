@@ -204,9 +204,7 @@ public class WormholePortBlockEntity extends BlockEntity implements AbstractMach
             return;
         }
         boolean lit = port.active();
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(port, lit, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
     }
 
     private int state() {

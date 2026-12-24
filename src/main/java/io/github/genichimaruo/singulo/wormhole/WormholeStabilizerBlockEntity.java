@@ -131,9 +131,7 @@ public class WormholeStabilizerBlockEntity extends BlockEntity implements Abstra
         for (int i = 0; i < 2; i++) {
             active |= be.tickSlot(level, i);
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
     }
 
     private boolean tickSlot(Level level, int i) {

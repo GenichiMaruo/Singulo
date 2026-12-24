@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
@@ -226,9 +227,7 @@ public class GravityReceiverBlockEntity extends BlockEntity {
         }
         be.afterDistribute(level);
         boolean lit = be.supplying > 0;
-        if (state.hasProperty(GravityReceiverBlock.LIT) && state.getValue(GravityReceiverBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(GravityReceiverBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
     }
 
     /** 配ったあと（衝撃発電パネルは、余った電力をケーブルへ送る）。 */

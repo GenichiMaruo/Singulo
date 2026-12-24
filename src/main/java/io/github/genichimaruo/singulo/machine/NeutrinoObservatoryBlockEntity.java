@@ -78,9 +78,7 @@ public class NeutrinoObservatoryBlockEntity extends BlockEntity implements Abstr
             scanLayer(level, pos);
         }
         boolean lit = powered && display;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 1層ぶん調べる。最後の層まで終わったら、見つけたものを近くのプレイヤーに送り、最初からやり直す。 */

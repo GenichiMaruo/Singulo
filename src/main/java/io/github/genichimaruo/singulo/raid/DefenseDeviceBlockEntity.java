@@ -235,9 +235,7 @@ public class DefenseDeviceBlockEntity extends BlockEntity implements io.github.g
         }
         int cost = cost();
         boolean ready = energy.getEnergyStored() >= cost;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != ready) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, ready), 3);
-        }
+        AbstractMachineBlock.updateLit(this, ready, 3);
         if (kind != Kind.JAMMER) {
             if (!ready || tracked != null && !stillValid(level, tracked)) {
                 setTarget(null);                     // 電力がない・敵を見失った: 狙いを外す
