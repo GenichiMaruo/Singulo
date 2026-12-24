@@ -96,7 +96,7 @@ def textures(directory, save):
         d.rectangle((x, y, x + 2, y + 1), fill=color)
     store('annunciator_panel', im)
 
-    # 操作卓の天板: 上に表示灯、真ん中にトグルスイッチ、手前に小さな計器
+    # 操作卓の天板: 手前（絵の上）に表示灯、真ん中にトグルスイッチ、奥に小さな計器
     im, d = plate(ENAMEL, rivets=False)
     d.line((3, 2, 4, 2), fill=TEAL)
     d.line((11, 2, 12, 2), fill='#b0604e')
@@ -129,13 +129,20 @@ def models(write, assets):
     deck = element([0, 11, 1], [16, 13, 15], 'cabinet')
     deck['rotation'] = {'origin':[8,12,8], 'axis':'x','angle':-22.5}
     deck['faces']['up'] = {'texture':'#switches','uv':[0,0,16,16]}
+    # 手前（Z=4）の天板は上面が Y=11.43 まで下がる。箱の高さを傾斜に沿わせ、天板の中で止める。
+    supports = [element([1,2,4], [15,11,15], 'cabinet'),
+                element([1,11,8], [15,13,15], 'cabinet'),
+                element([1,13,11], [15,14,15], 'cabinet')]
+    for lower, upper in zip(supports, supports[1:]):
+        del lower['faces']['up']  # 次の段または天板が覆う
+        del upper['faces']['down']
     # Partition the chair's cross base so its top and bottom quads do not overlap.
     chair_north_arm = element([6,0,2],[10,2,6],'steel')
     chair_south_arm = element([6,0,10],[10,2,14],'steel')
     del chair_north_arm['faces']['south']
     del chair_south_arm['faces']['north']
     furniture = {
-        'operator_desk':[element([1,0,3],[15,2,15],'steel'), element([1,2,4],[15,12,15],'cabinet'), deck],
+        'operator_desk':[element([1,0,3],[15,2,15],'steel'), *supports, deck],
         'operator_chair':[element([2,0,6],[14,2,10],'steel'), chair_north_arm, chair_south_arm,
                           element([6,2,6],[10,7,10],'steel'), element([2,7,2],[14,10,14],'cloth'),
                           element([3,10,12],[13,16,14],'cloth')]}
