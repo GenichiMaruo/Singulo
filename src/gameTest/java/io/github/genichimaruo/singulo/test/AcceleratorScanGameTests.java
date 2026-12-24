@@ -67,6 +67,29 @@ public final class AcceleratorScanGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "accelerator", batch = "accelerator_track_update")
+    public static void trackCorrectionDoesNotScheduleAnotherRingScan(GameTestHelper h) {
+        build(h);
+        h.runAtTickTime(4, () -> {
+            var level = h.getLevel();
+            var corner = h.absolutePos(CORNER);
+            var neighbor = corner.east();
+            var magnet = level.getBlockState(neighbor).getBlock();
+            var ticks = level.getBlockTicks();
+            h.assertTrue(formed(h) && !ticks.hasScheduledTick(neighbor, magnet), "輪が設置後に安定しない");
+            // 軌道の表示だけを修正する。設置時の隣接通知は既に終わっている。
+            int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+            level.setBlock(corner, level.getBlockState(corner).setValue(AcceleratorPartBlock.SEGMENT,
+                    AcceleratorPartBlock.Segment.NONE), flags);
+            AcceleratorPartBlock.refresh(level, corner);
+            h.assertTrue(formed(h) && !ticks.hasScheduledTick(neighbor, magnet), "軌道の修正で隣の再走査を予約した");
+            level.setBlock(corner.east(5), Blocks.AIR.defaultBlockState(), flags);
+            AcceleratorPartBlock.refresh(level, corner);
+            h.assertFalse(formed(h) || ticks.hasScheduledTick(neighbor, magnet), "切断済みの輪を再走査する");
+            h.succeed();
+        });
+    }
+
     private static boolean formed(GameTestHelper h) {
         return h.getBlockState(CORNER).getValue(AcceleratorPartBlock.SEGMENT) == AcceleratorPartBlock.Segment.NORTH_WEST;
     }

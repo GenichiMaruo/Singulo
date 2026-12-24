@@ -106,9 +106,10 @@ public class AcceleratorPartBlock extends PartBlock {
                         : west ? Segment.WEST : Segment.EAST;
             }
             if (previous.getValue(SEGMENT) != segment) {
-                level.setBlock(p, previous.setValue(SEGMENT, segment), Block.UPDATE_CLIENTS);
-                // Continue clearing an oversized invalid component without an unbounded flood fill.
-                if (bounds == null) {
+                // 表示用の軌道だけが変わる。部品の接続や当たり判定は同じなので、隣の再走査を起こさない。
+                level.setBlock(p, previous.setValue(SEGMENT, segment), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                // 上限や未読込の境界で全体を確認できなかった場合だけ、残った部品へ続きを任せる。
+                if (bounds == null && !scan.complete()) {
                     for (Direction direction : Direction.Plane.HORIZONTAL) {
                         BlockPos n = p.relative(direction);
                         var neighbor = LoadedChunks.state(level, n);
