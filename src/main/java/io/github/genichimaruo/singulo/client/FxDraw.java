@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.Singulo;
@@ -9,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** 光る輪・黒い球・光の玉・ビームを描く小さな道具（すべて白いテクスチャに頂点の色を付けて描く）。 */
 final class FxDraw {
@@ -35,6 +37,9 @@ final class FxDraw {
 
     static final ResourceLocation WHITE = Singulo.id("textures/misc/white.png");
     static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
+
+    // 変換結果はその場で数値として渡す。描画スレッドごとに作業用のベクトルを1本だけ持つ。
+    private static final ThreadLocal<Vector3f> TRANSFORM = ThreadLocal.withInitial(Vector3f::new);
 
     private FxDraw() {}
 
@@ -488,6 +493,16 @@ final class FxDraw {
 
     static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
                          int red, int green, int blue, int alpha, float nx, float ny, float nz) {
+        // 標準バッファは頂点をまとめて書ける。ラッパーや別実装には従来どおり各属性を渡す。
+        if (vc.getClass() == BufferBuilder.class) {
+            Vector3f scratch = TRANSFORM.get();
+            p.pose().transformPosition(x, y, z, scratch);
+            float px = scratch.x, py = scratch.y, pz = scratch.z;
+            p.transformNormal(nx, ny, nz, scratch);
+            int color = alpha << 24 | (red & 255) << 16 | (green & 255) << 8 | (blue & 255);
+            vc.addVertex(px, py, pz, color, u, v, OverlayTexture.NO_OVERLAY, light, scratch.x, scratch.y, scratch.z);
+            return;
+        }
         vc.addVertex(p, x, y, z).setColor(red, green, blue, alpha).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
     }
