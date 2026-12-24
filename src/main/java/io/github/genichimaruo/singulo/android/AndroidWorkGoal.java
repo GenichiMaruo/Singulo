@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.android.work.AndroidAssembly;
 import io.github.genichimaruo.singulo.android.work.BucketCrafting;
 import io.github.genichimaruo.singulo.android.work.FluidSamples;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.android.work.LiquidStores;
 import io.github.genichimaruo.singulo.android.work.MachineWatch;
 import io.github.genichimaruo.singulo.android.work.RecipeData;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
@@ -850,7 +851,7 @@ final class AndroidWorkGoal extends Goal {
         var out = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, outFace);
         // 液体・化学物質の出てくる物: 装置の出口から、タンクへ（主な物は要る分だけ、ほかの物は全部）
         if (!liquidOutputs.isEmpty()) {
-            io.github.genichimaruo.singulo.android.work.LiquidStores liquids = io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, at, outFace);
+            LiquidStores liquids = LiquidStores.machine(level, at, outFace);
             for (ItemStack o : liquidOutputs) {
                 boolean main = o == r.output();
                 long limit = Math.min(main ? want - collected : Long.MAX_VALUE, android.liquidSpace(o));
@@ -1149,11 +1150,11 @@ final class AndroidWorkGoal extends Goal {
         long moved;
         if (FluidSamples.liquid(what)) {
             Direction face = insert ? Direction.UP : Direction.DOWN;
-            if (!io.github.genichimaruo.singulo.android.work.LiquidStores.handles(level, ps.pos(), face)) {
+            var liquids = LiquidStores.machine(level, ps.pos(), face);
+            if (!liquids.handles(what)) {
                 fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
                 return;
             }
-            io.github.genichimaruo.singulo.android.work.LiquidStores liquids = io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, ps.pos(), face);
             moved = transferLiquid(liquids, what, want - progress, insert);
         } else {
             net.neoforged.neoforge.items.IItemHandler h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
@@ -1184,16 +1185,20 @@ final class AndroidWorkGoal extends Goal {
             if (s.kind() != io.github.genichimaruo.singulo.android.work.ProcedureStep.INSERT || s.item().isEmpty()) {
                 continue;
             }
-            net.neoforged.neoforge.items.IItemHandler h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                    s.pos(), Direction.UP);
-            if (h != null && holdsAny(h, java.util.List.of(new ItemCount(s.item(), 1)))) {
-                return false;
+            // 投入先を確認できない間は「使い切った」と推測して同じ材料をもう一度徴収しない。
+            if (!s.isIn(level) || !LoadedChunks.at(level, s.pos())) return false;
+            if (FluidSamples.liquid(s.item())) {
+                var tanks = LiquidStores.machine(level, s.pos(), Direction.UP);
+                if (!tanks.handles(s.item()) || tanks.amount(s.item()) > 0) return false;
+            } else {
+                var h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, s.pos(), Direction.UP);
+                if (h == null || holdsAny(h, java.util.List.of(new ItemCount(s.item(), 1)))) return false;
             }
         }
         return true;
     }
 
-    private long transferLiquid(io.github.genichimaruo.singulo.android.work.LiquidStores storage, ItemStack what, long limit, boolean insert) {
+    private long transferLiquid(LiquidStores storage, ItemStack what, long limit, boolean insert) {
         try (var transfer = android.beginCargoTransfer()) {
             if (transfer == null) return 0;
             if (insert) {
@@ -2593,13 +2598,13 @@ final class AndroidWorkGoal extends Goal {
             return face == null ? null : level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, face);
         }, item -> {
             Direction face = io.github.genichimaruo.singulo.android.work.MachineWatch.inputFace(level, at, r, item);
-            return face == null ? null : io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, at, face);
+            return face == null ? null : LiquidStores.machine(level, at, face);
         }, r);
     }
 
     /** 素材ごとに入れる先（items: 物の入れ口、liquids: 液体・化学物質の入れ口。なければ null）を決めて、1回分を順に投入する。 */
     private boolean insertOnce(java.util.function.Function<ItemStack, net.neoforged.neoforge.items.IItemHandler> items,
-                               java.util.function.Function<ItemStack, io.github.genichimaruo.singulo.android.work.LiquidStores> liquids,
+                               java.util.function.Function<ItemStack, LiquidStores> liquids,
                                RecipeData r) {
         processingMoved = false;
         if (processingPending == null) {
@@ -2633,7 +2638,7 @@ final class AndroidWorkGoal extends Goal {
             }
             long moved = 0;
             boolean liquid = FluidSamples.liquid(need.item);
-            io.github.genichimaruo.singulo.android.work.LiquidStores fin = liquid ? liquids.apply(need.item) : null;
+            LiquidStores fin = liquid ? liquids.apply(need.item) : null;
             ItemStack input = need.item;
             if (WormholeOrders.pattern(input)) {
                 for (int slot : android.carrySlots()) {

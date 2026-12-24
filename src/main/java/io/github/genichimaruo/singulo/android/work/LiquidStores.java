@@ -376,6 +376,11 @@ public final class LiquidStores {
         return out;
     }
 
+    /** 見本と同じ種類の入れ物に接続できているか。液体用と化学物質用は区別する。 */
+    public boolean handles(ItemStack sample) {
+        return ChemicalSamples.is(sample) ? !chemicals.isEmpty() : FluidSamples.is(sample) && !fluids.isEmpty();
+    }
+
     /** 機械の面から、液体・化学物質を出し入れできるか（化学物質は Mekanism があるときだけ）。 */
     public static boolean handles(Level level, BlockPos pos, Direction face) {
         return LoadedChunks.at(level, pos)
