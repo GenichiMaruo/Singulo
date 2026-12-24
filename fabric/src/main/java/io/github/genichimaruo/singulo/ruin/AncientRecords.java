@@ -27,8 +27,8 @@ public final class AncientRecords {
         return learnNext(player, RECORDS);
     }
 
-    static List<String> decoded(ServerPlayer player) {
-        return player.getAttachedOrElse(DECODED, List.of());
+    public static List<String> decoded(net.minecraft.world.entity.player.Player player) {
+        return player == null ? List.of() : List.copyOf(player.getAttachedOrElse(DECODED, List.of()));
     }
 
     // Independent reading orders append to the same owner-synced, persistent list.

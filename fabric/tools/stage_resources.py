@@ -169,6 +169,16 @@ model_refs(read(assets / "blockstates/fulgurite_block.json"))
 copy(assets / "blockstates/fulgurite_block.json")
 copy(assets / "textures/models/armor/gravity_layer_1.png")
 
+# Handbook data from v0.30.1 (802e9837). The guide index lives under assets,
+# never data/advancement. Only nine strings per locale differ from this base.
+tools = Path(__file__).parent
+handbook_lang = json.loads((tools / "handbook_lang.json").read_text(encoding="utf-8"))
+model_ref("singulo:item/handbook")
+copy(data / "recipe/crafting/handbook.json")
+copy(assets / "guide/advancements.json")
+(target / assets / "guide/chapters.json").write_bytes((tools / "handbook_chapters.json").read_bytes())
+(target / assets / "supporters.json").write_bytes((source.parents[1] / "main/resources" / assets / "supporters.json").read_bytes())
+
 station_module_lang = json.loads(Path(__file__).with_name("station_module_lang.json").read_text(encoding="utf-8"))
 food_labels = json.loads(Path(__file__).with_name("food_resources.json").read_text(encoding="utf-8"))
 camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))
@@ -200,6 +210,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
+    names.update({"desc.singulo.handbook", "howto.singulo.handbook", "item.singulo.handbook",
+                  "key.singulo.handbook_lookup", "key.categories.singulo", "message.singulo.welcome"})
+    names.update(key for key in read(filename) if key.startswith(("guide.singulo.", "gui.singulo.handbook.",
+                                                                 "gui.singulo.supporters.", "advancement.singulo.")))
     names.update(orbital_keys - {"program.singulo.error.cannot_attack"})
     names.update(f"desc.singulo.{name}" for name in (*orbital_items, "status_lamp"))
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
@@ -212,7 +226,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                      "block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.", "message.singulo.deep_sea_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",
-                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container.", "lab.singulo.reactor."))}})
+                                                "gui.singulo.sides.mode.", "message.singulo.fuel_cell.", "item.singulo.fluid_canister.", "tooltip.singulo.fluid_canister.", "direction.singulo.", "record.singulo.", "compass.singulo.meteor.", "message.singulo.sealed.", "subtitles.singulo.sealed_container.", "lab.singulo.reactor."))},
+                     **handbook_lang[locale]})
 
 # Keep the four exact authored Research manifests inert, with all original references.
 # None of their worldgen entries can load until all actual neighborhoods and palette types are ported.

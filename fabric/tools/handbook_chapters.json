@@ -1,0 +1,1210 @@
+{
+  "chapters": [
+    {
+      "id": "intro",
+      "icon": "singulo:handbook",
+      "pages": [
+        "intro.welcome",
+        "intro.howto",
+        "intro.basics"
+      ]
+    },
+    {
+      "id": "stage1",
+      "icon": "singulo:thermoelectric_generator",
+      "pages": [
+        "stage1.flow",
+        "stage1.materials",
+        "stage1.power",
+        "stage1.thermal_pairs",
+        "stage1.machines",
+        "stage1.steel"
+      ]
+    },
+    {
+      "id": "stage2",
+      "icon": "singulo:superconducting_coil",
+      "pages": [
+        "stage2.flow",
+        "stage2.tower",
+        "stage2.accelerator",
+        "stage2.others"
+      ]
+    },
+    {
+      "id": "stage3",
+      "icon": "singulo:quantum_computing_module",
+      "pages": [
+        "stage3.flow",
+        "stage3.quantum"
+      ]
+    },
+    {
+      "id": "stage4",
+      "icon": "singulo:time_crystal_catalyst",
+      "pages": [
+        "stage4.flow",
+        "stage4.compression",
+        "stage4.time",
+        "stage4.power"
+      ]
+    },
+    {
+      "id": "stage5",
+      "icon": "singulo:singularity_core",
+      "pages": [
+        "stage5.flow",
+        "stage5.reactor",
+        "stage5.ignite",
+        "stage5.byproducts"
+      ]
+    },
+    {
+      "id": "multiblocks",
+      "icon": "singulo:holo_projector",
+      "pages": [
+        "multiblocks.projector"
+      ]
+    },
+    {
+      "id": "catalysts",
+      "icon": "singulo:muon_catalyst",
+      "pages": [
+        "catalysts.tiers",
+        "catalysts.slots",
+        "catalysts.time"
+      ]
+    },
+    {
+      "id": "power",
+      "icon": "singulo:copper_wire",
+      "pages": [
+        "power.cables",
+        "power.sides",
+        "power.relocation",
+        "power.wormhole",
+        "power.capacity",
+        "power.lift",
+        "power.status_display",
+        "power.diagnostics"
+      ]
+    },
+    {
+      "id": "ruins",
+      "icon": "singulo:explorer_compass",
+      "pages": [
+        "ruins.list",
+        "ruins.compass",
+        "ruins.records",
+        "ruins.antechamber",
+        "ruins.drop_pod",
+        "ruins.facility_imprinter"
+      ]
+    },
+    {
+      "id": "androids",
+      "icon": "singulo:android_station",
+      "pages": [
+        "androids.build",
+        "androids.first",
+        "androids.patrol",
+        "androids.routes",
+        "androids.care",
+        "androids.work",
+        "androids.process",
+        "androids.farm",
+        "androids.trouble",
+        "androids.program",
+        "androids.factory_controller",
+        "androids.standby_dock",
+        "androids.upgrade",
+        "androids.jam",
+        "androids.construction",
+        "androids.open_pit"
+      ]
+    },
+    {
+      "id": "base_defense",
+      "icon": "singulo:lure_beacon",
+      "pages": [
+        "base_defense.flow",
+        "base_defense.zone",
+        "base_defense.enemies",
+        "base_defense.devices",
+        "base_defense.guards"
+      ]
+    },
+    {
+      "id": "drones",
+      "icon": "singulo:drone_station",
+      "pages": [
+        "drones.start",
+        "drones.send",
+        "drones.range",
+        "drones.more",
+        "drones.route",
+        "drones.auto"
+      ]
+    },
+    {
+      "id": "romance",
+      "icon": "singulo:tipler_core",
+      "pages": [
+        "romance.shield",
+        "romance.tipler",
+        "romance.gear",
+        "romance.black_hole_charge",
+        "romance.darkmatter"
+      ]
+    },
+    {
+      "id": "genesis",
+      "icon": "singulo:genesis_core",
+      "pages": [
+        "genesis.build",
+        "genesis.birth",
+        "genesis.synth",
+        "genesis.galaxies",
+        "genesis.projector",
+        "genesis.observatory"
+      ]
+    },
+    {
+      "id": "jet_forge",
+      "icon": "singulo:jet_forge_core",
+      "pages": [
+        "jet_forge.build",
+        "jet_forge.run",
+        "jet_forge.ingot"
+      ]
+    },
+    {
+      "id": "hazards",
+      "icon": "minecraft:tnt",
+      "pages": [
+        "hazards.list"
+      ]
+    },
+    {
+      "id": "factory_expansion",
+      "icon": "singulo:smes_module",
+      "pages": [
+        "factory_expansion.probes",
+        "factory_expansion.limits"
+      ]
+    },
+    {
+      "id": "cosmic",
+      "icon": "singulo:nuclear_pasta",
+      "pages": [
+        "cosmic.storage",
+        "cosmic.production",
+        "cosmic.links"
+      ]
+    },
+    {
+      "id": "fluids",
+      "icon": "singulo:fluid_pipe",
+      "pages": [
+        "fluids.pipes",
+        "fluids.drone"
+      ]
+    },
+    {
+      "id": "collapsar",
+      "icon": "singulo:collapsar_ingot",
+      "pages": [
+        "collapsar.lining",
+        "collapsar.vault",
+        "collapsar.wormhole"
+      ]
+    },
+    {
+      "id": "food",
+      "icon": "singulo:nutrient_bar",
+      "pages": [
+        "food.printer"
+      ]
+    },
+    {
+      "id": "cover",
+      "icon": "singulo:cover_frame",
+      "pages": [
+        "cover.cover"
+      ]
+    }
+  ],
+  "visuals": {
+    "intro.welcome": {
+      "icon": "singulo:handbook",
+      "links": [
+        "stage1.flow",
+        "stage2.flow",
+        "stage3.flow",
+        "stage4.flow",
+        "stage5.flow",
+        "ruins.list",
+        "power.sides",
+        "multiblocks.projector"
+      ]
+    },
+    "intro.howto": {
+      "icon": "minecraft:book"
+    },
+    "intro.basics": {
+      "icon": "singulo:copper_wire"
+    },
+    "stage1.flow": {
+      "icon": "singulo:thermoelectric_generator",
+      "links": [
+        "stage1.materials",
+        "stage1.power",
+        "stage1.machines",
+        "ruins.list",
+        "stage1.steel",
+        "stage2.tower"
+      ]
+    },
+    "stage1.materials": {
+      "icon": "singulo:steel_ingot",
+      "rows": [
+        {
+          "title": "block.minecraft.crafting_table",
+          "inputs": [
+            {
+              "item": "minecraft:iron_ingot",
+              "amount": "1"
+            },
+            {
+              "item": "minecraft:coal",
+              "amount": "2"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:steel_blend",
+              "amount": "1"
+            }
+          ]
+        },
+        {
+          "title": "block.minecraft.blast_furnace",
+          "inputs": [
+            {
+              "item": "singulo:steel_blend",
+              "amount": "1"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:steel_ingot",
+              "amount": "1"
+            }
+          ]
+        }
+      ],
+      "action": "guide.singulo.action.stage1.materials"
+    },
+    "stage1.power": {
+      "icon": "singulo:thermoelectric_generator",
+      "rows": [
+        {
+          "title": "block.singulo.thermoelectric_generator",
+          "inputs": [
+            {
+              "item": "minecraft:magma_block",
+              "amount": ""
+            },
+            {
+              "item": "singulo:thermoelectric_generator",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:blue_ice",
+              "amount": ""
+            }
+          ],
+          "reading": "≈76 FE/t"
+        }
+      ],
+      "action": "guide.singulo.action.stage1.power"
+    },
+    "stage1.thermal_pairs": {
+      "icon": "minecraft:blue_ice",
+      "rows": [
+        {
+          "title": "block.minecraft.magma_block",
+          "inputs": [
+            {
+              "item": "minecraft:magma_block",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:blue_ice",
+              "amount": ""
+            }
+          ],
+          "reading": "≈76 FE/t"
+        },
+        {
+          "title": "guide.singulo.visual.active_kiln",
+          "inputs": [
+            {
+              "item": "singulo:kiln",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:blue_ice",
+              "amount": ""
+            }
+          ],
+          "reading": "≈66 FE/t"
+        },
+        {
+          "title": "block.minecraft.campfire",
+          "inputs": [
+            {
+              "item": "minecraft:campfire",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:blue_ice",
+              "amount": ""
+            }
+          ],
+          "reading": "≈56 FE/t"
+        },
+        {
+          "title": "block.minecraft.campfire",
+          "inputs": [
+            {
+              "item": "minecraft:campfire",
+              "amount": ""
+            },
+            {
+              "item": "minecraft:packed_ice",
+              "amount": ""
+            }
+          ],
+          "reading": "≈55 FE/t"
+        }
+      ],
+      "caption": "guide.singulo.caption.stage1.thermal_pairs"
+    },
+    "stage1.machines": {
+      "icon": "singulo:compressor",
+      "rows": [
+        {
+          "title": "block.singulo.peltier_cooler",
+          "inputs": [
+            {
+              "fluid": "minecraft:water",
+              "amount": "1,000 mB"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "minecraft:ice",
+              "amount": "1"
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.compressor",
+          "inputs": [
+            {
+              "item": "minecraft:ice",
+              "amount": "4"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "minecraft:packed_ice",
+              "amount": "1"
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.compressor",
+          "inputs": [
+            {
+              "item": "minecraft:packed_ice",
+              "amount": "4"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "minecraft:blue_ice",
+              "amount": "1"
+            }
+          ]
+        }
+      ],
+      "action": "guide.singulo.action.stage1.machines"
+    },
+    "stage1.steel": {
+      "icon": "singulo:kiln",
+      "rows": [
+        {
+          "title": "block.singulo.electrolyzer",
+          "inputs": [
+            {
+              "fluid": "minecraft:water",
+              "amount": "1,000 mB"
+            }
+          ],
+          "outputs": [
+            {
+              "fluid": "singulo:oxygen",
+              "amount": "500 mB"
+            },
+            {
+              "fluid": "singulo:hydrogen",
+              "amount": "1,000 mB"
+            }
+          ]
+        },
+        {
+          "title": "guide.singulo.visual.oxygen_steel",
+          "inputs": [
+            {
+              "item": "minecraft:iron_ingot",
+              "amount": "4"
+            },
+            {
+              "item": "minecraft:coal",
+              "amount": "2"
+            },
+            {
+              "fluid": "singulo:oxygen",
+              "amount": "500 mB"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:steel_ingot",
+              "amount": "4"
+            }
+          ]
+        },
+        {
+          "title": "guide.singulo.visual.blend_steel",
+          "inputs": [
+            {
+              "item": "minecraft:iron_ingot",
+              "amount": "4"
+            },
+            {
+              "item": "minecraft:coal",
+              "amount": "8"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:steel_ingot",
+              "amount": "4"
+            }
+          ]
+        }
+      ],
+      "caption": "guide.singulo.caption.stage1.steel"
+    },
+    "stage2.flow": {
+      "icon": "singulo:superconducting_coil",
+      "stage": 2,
+      "links": [
+        "stage2.others",
+        "stage2.accelerator",
+        "stage2.tower",
+        "ruins.compass"
+      ]
+    },
+    "stage2.tower": {
+      "icon": "singulo:cooling_tower_controller",
+      "discoveries": [
+        "archive",
+        "ruin_observation",
+        "tower",
+        "coil",
+        "item/cooling_tower_controller"
+      ],
+      "action": "guide.singulo.action.stage2.tower",
+      "blueprint": "cooling_tower"
+    },
+    "stage2.accelerator": {
+      "icon": "singulo:accelerator_controller",
+      "stage": 2,
+      "rows": [
+        {
+          "title": "block.singulo.accelerator_controller",
+          "inputs": [
+            {
+              "fluid": "singulo:hydrogen",
+              "amount": "50 mB"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:muon_bundle",
+              "amount": "1"
+            }
+          ]
+        }
+      ],
+      "action": "guide.singulo.action.stage2.accelerator",
+      "blueprint": "particle_accelerator"
+    },
+    "stage2.others": {
+      "icon": "singulo:precision_assembler",
+      "stage": 2,
+      "action": "guide.singulo.action.stage2.others"
+    },
+    "stage3.flow": {
+      "icon": "singulo:quantum_computing_module",
+      "stage": 3,
+      "links": [
+        "stage3.quantum",
+        "catalysts.slots",
+        "ruins.compass"
+      ]
+    },
+    "stage3.quantum": {
+      "icon": "singulo:laser_cooler",
+      "stage": 3,
+      "rows": [
+        {
+          "title": "block.singulo.quantum_heat_engine",
+          "inputs": [
+            {
+              "item": "singulo:muon_catalyst",
+              "amount": ""
+            }
+          ],
+          "reading": "50 kFE/t"
+        },
+        {
+          "title": "block.singulo.quantum_heat_engine",
+          "inputs": [
+            {
+              "item": "singulo:bose_condensate_catalyst",
+              "amount": ""
+            }
+          ],
+          "reading": "200 kFE/t"
+        }
+      ],
+      "action": "guide.singulo.action.stage3.quantum"
+    },
+    "stage4.flow": {
+      "icon": "singulo:time_crystal_catalyst",
+      "stage": 4,
+      "links": [
+        "stage4.time",
+        "stage4.power",
+        "stage4.compression",
+        "ruins.compass"
+      ]
+    },
+    "stage4.compression": {
+      "icon": "singulo:degenerate_compactor_controller",
+      "stage": 4,
+      "action": "guide.singulo.action.stage4.compression",
+      "blueprint": "degenerate_compactor"
+    },
+    "stage4.time": {
+      "icon": "singulo:time_crystal_incubator",
+      "stage": 4,
+      "action": "guide.singulo.action.stage4.time"
+    },
+    "stage4.power": {
+      "icon": "singulo:degenerate_furnace_controller",
+      "stage": 4,
+      "action": "guide.singulo.action.stage4.power",
+      "blueprint": "degenerate_furnace"
+    },
+    "stage5.flow": {
+      "icon": "singulo:singularity_core",
+      "stage": 5,
+      "links": [
+        "stage5.reactor",
+        "stage5.ignite",
+        "stage5.byproducts",
+        "genesis.build"
+      ]
+    },
+    "stage5.reactor": {
+      "icon": "singulo:reactor_core_controller",
+      "stage": 5,
+      "blueprint": "penrose_reactor"
+    },
+    "stage5.ignite": {
+      "icon": "singulo:singularity_seed",
+      "stage": 5,
+      "action": "guide.singulo.action.stage5.ignite"
+    },
+    "stage5.byproducts": {
+      "icon": "singulo:hawking_condensate",
+      "stage": 5,
+      "discoveries": [
+        "ignite",
+        "hawking",
+        "core"
+      ],
+      "action": "guide.singulo.action.stage5.byproducts"
+    },
+    "multiblocks.projector": {
+      "icon": "singulo:holo_projector",
+      "links": [
+        "androids.construction"
+      ]
+    },
+    "catalysts.tiers": {
+      "icon": "singulo:muon_catalyst",
+      "stage": 2
+    },
+    "catalysts.slots": {
+      "icon": "singulo:spent_muon_catalyst",
+      "stage": 2
+    },
+    "catalysts.time": {
+      "icon": "singulo:time_crystal_module",
+      "stage": 4
+    },
+    "power.cables": {
+      "icon": "singulo:copper_wire"
+    },
+    "power.sides": {
+      "icon": "singulo:multiblock_port"
+    },
+    "power.relocation": {
+      "icon": "singulo:relocation_wrench"
+    },
+    "power.wormhole": {
+      "icon": "singulo:wormhole_port",
+      "stage": 5
+    },
+    "power.diagnostics": {
+      "icon": "singulo:desk_monitor"
+    },
+    "power.capacity": {
+      "icon": "singulo:capacity_upgrade_1",
+      "stage": 2
+    },
+    "power.lift": {
+      "icon": "singulo:gravity_lift",
+      "stage": 3
+    },
+    "power.status_display": {
+      "icon": "singulo:status_lamp"
+    },
+    "androids.standby_dock": {
+      "icon": "singulo:standby_dock",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "ruins.list": {
+      "icon": "singulo:explorer_compass",
+      "action": "guide.singulo.action.ruins.list"
+    },
+    "ruins.compass": {
+      "icon": "singulo:explorer_compass",
+      "discoveries": [
+        "ruin_observation",
+        "ruin_research",
+        "ruin_culture",
+        "ruin_final",
+        "item/explorer_compass"
+      ],
+      "action": "guide.singulo.action.ruins.compass"
+    },
+    "ruins.drop_pod": {
+      "icon": "singulo:program_card"
+    },
+    "ruins.facility_imprinter": {
+      "icon": "singulo:facility_imprinter_4"
+    },
+    "ruins.records": {
+      "icon": "singulo:crystal_memory",
+      "discoveries": [
+        "archive",
+        "records",
+        "item/crystal_memory"
+      ]
+    },
+    "ruins.antechamber": {
+      "icon": "singulo:ruin_relay"
+    },
+    "androids.build": {
+      "icon": "singulo:android_station",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "androids.first": {
+      "icon": "singulo:android_work_console",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ],
+      "rows": [
+        {
+          "title": "block.minecraft.crafting_table",
+          "inputs": [
+            {
+              "item": "minecraft:wheat",
+              "amount": "3"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "minecraft:bread",
+              "amount": "1"
+            }
+          ]
+        }
+      ]
+    },
+    "androids.patrol": {
+      "icon": "singulo:android_armor_plate",
+      "discoveries": [
+        "android_printed",
+        "android_routes",
+        "android_work"
+      ]
+    },
+    "androids.routes": {
+      "icon": "singulo:survey_glasses",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ]
+    },
+    "androids.care": {
+      "icon": "singulo:android_repair_kit",
+      "discoveries": [
+        "android_printed",
+        "android_charger",
+        "android_work"
+      ]
+    },
+    "androids.work": {
+      "icon": "singulo:android_recipe_rack",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ],
+      "search_items": [
+        "singulo:android_backpack_upgrade",
+        "singulo:android_reinforced_backpack_upgrade",
+        "singulo:android_large_backpack_upgrade"
+      ]
+    },
+    "androids.process": {
+      "icon": "singulo:android_mining_upgrade",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ]
+    },
+    "androids.farm": {
+      "icon": "singulo:android_farming_upgrade",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ]
+    },
+    "androids.trouble": {
+      "icon": "singulo:android_supply_port",
+      "discoveries": [
+        "android_printed",
+        "android_work",
+        "android_rack",
+        "android_delivery",
+        "item/android_work_console"
+      ]
+    },
+    "androids.program": {
+      "icon": "singulo:program_card",
+      "discoveries": [
+        "android_printed",
+        "item/program_card"
+      ]
+    },
+    "androids.factory_controller": {
+      "icon": "singulo:factory_controller",
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "androids.upgrade": {
+      "icon": "singulo:android_upgrade_bench",
+      "discoveries": [
+        "nine_tails",
+        "item/fusion_circuit",
+        "item/android_upgrade_bench"
+      ]
+    },
+    "androids.jam": {
+      "icon": "singulo:portable_jammer",
+      "discoveries": [
+        "ruin_hangar",
+        "nine_tails",
+        "item/portable_jammer"
+      ]
+    },
+    "androids.construction": {
+      "icon": "singulo:construction_station",
+      "stage": 3,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ],
+      "links": [
+        "multiblocks.projector",
+        "androids.build",
+        "androids.open_pit"
+      ],
+      "rows": [
+        {
+          "title": "block.singulo.blueprint_table",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:blueprint_table",
+              "amount": ""
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.construction_scanner",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:construction_scanner",
+              "amount": ""
+            }
+          ]
+        },
+        {
+          "title": "block.singulo.construction_station",
+          "inputs": [
+            {
+              "item": "singulo:construction_blueprint",
+              "amount": ""
+            },
+            {
+              "item": "singulo:construction_station",
+              "amount": ""
+            }
+          ]
+        }
+      ]
+    },
+    "androids.open_pit": {
+      "icon": "singulo:open_pit_station",
+      "stage": 3,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ],
+      "links": [
+        "androids.construction"
+      ]
+    },
+    "drones.start": {
+      "icon": "singulo:drone_station",
+      "stage": 2
+    },
+    "drones.send": {
+      "icon": "singulo:packing_crate",
+      "stage": 2
+    },
+    "drones.range": {
+      "icon": "singulo:drone_station",
+      "stage": 2
+    },
+    "drones.more": {
+      "icon": "singulo:drone_port",
+      "stage": 2
+    },
+    "drones.route": {
+      "icon": "singulo:drone_phase_upgrade",
+      "stage": 2
+    },
+    "drones.auto": {
+      "icon": "singulo:drone_port",
+      "stage": 2
+    },
+    "romance.shield": {
+      "icon": "singulo:shield_tower_core",
+      "stage": 5,
+      "blueprint": "event_horizon_shield"
+    },
+    "romance.tipler": {
+      "icon": "singulo:tipler_core",
+      "stage": 5,
+      "blueprint": "tipler_cylinder"
+    },
+    "romance.gear": {
+      "icon": "singulo:inertial_control_gauntlet",
+      "stage": 5
+    },
+    "romance.black_hole_charge": {
+      "icon": "singulo:black_hole_charge",
+      "stage": 5
+    },
+    "romance.darkmatter": {
+      "icon": "singulo:gravitational_containment_tank",
+      "stage": 5
+    },
+    "genesis.build": {
+      "icon": "singulo:genesis_frame",
+      "discoveries": [
+        "genesis_formed",
+        "genesis_birth",
+        "item/genesis_core"
+      ],
+      "blueprint": "genesis_engine"
+    },
+    "genesis.birth": {
+      "icon": "singulo:genesis_core",
+      "discoveries": [
+        "genesis_formed",
+        "genesis_birth"
+      ]
+    },
+    "genesis.synth": {
+      "icon": "singulo:singularity_core",
+      "discoveries": [
+        "genesis_birth"
+      ]
+    },
+    "genesis.galaxies": {
+      "icon": "singulo:genesis_pylon",
+      "discoveries": [
+        "genesis_birth"
+      ]
+    },
+    "genesis.projector": {
+      "icon": "singulo:galaxy_projector",
+      "discoveries": [
+        "genesis_birth"
+      ]
+    },
+    "genesis.observatory": {
+      "icon": "singulo:observatory_core",
+      "discoveries": [
+        "genesis_birth"
+      ],
+      "blueprint": "observatory"
+    },
+    "jet_forge.build": {
+      "icon": "singulo:jet_forge_core",
+      "discoveries": [
+        "jet_forge",
+        "collapsar",
+        "item/jet_forge_core"
+      ],
+      "blueprint": "accretion_jet_forge"
+    },
+    "jet_forge.run": {
+      "icon": "singulo:jet_forge_confinement_coil",
+      "discoveries": [
+        "jet_forge",
+        "collapsar",
+        "item/jet_forge_core"
+      ]
+    },
+    "jet_forge.ingot": {
+      "icon": "singulo:collapsar_ingot",
+      "discoveries": [
+        "jet_forge",
+        "collapsar",
+        "item/jet_forge_core"
+      ],
+      "rows": [
+        {
+          "title": "block.singulo.jet_forge_core",
+          "inputs": [
+            {
+              "item": "singulo:collapsar_billet",
+              "amount": "1"
+            },
+            {
+              "item": "singulo:mass_pellet",
+              "amount": "16"
+            },
+            {
+              "fluid": "singulo:liquid_helium",
+              "amount": "1,000 mB"
+            }
+          ],
+          "outputs": [
+            {
+              "item": "singulo:collapsar_ingot",
+              "amount": "1"
+            }
+          ]
+        }
+      ]
+    },
+    "hazards.list": {
+      "icon": "minecraft:tnt"
+    },
+    "factory_expansion.probes": {
+      "icon": "singulo:probe_station",
+      "stage": 4,
+      "discoveries": [
+        "probe",
+        "item/probe_station"
+      ]
+    },
+    "factory_expansion.limits": {
+      "icon": "singulo:mass_pellet",
+      "stage": 5
+    },
+    "cosmic.storage": {
+      "icon": "singulo:pasta_accumulator",
+      "stage": 5
+    },
+    "cosmic.production": {
+      "icon": "singulo:tidal_spindle",
+      "stage": 5,
+      "blueprint": "tidal_spindle"
+    },
+    "cosmic.links": {
+      "icon": "singulo:wormhole_seam_upgrade",
+      "stage": 5
+    },
+    "fluids.pipes": {
+      "icon": "singulo:fluid_pipe"
+    },
+    "fluids.drone": {
+      "icon": "singulo:fluid_canister",
+      "stage": 2
+    },
+    "collapsar.lining": {
+      "icon": "singulo:collapsar_lining",
+      "discoveries": [
+        "collapsar",
+        "item/collapsar_ingot"
+      ]
+    },
+    "collapsar.vault": {
+      "icon": "singulo:collapsar_ingot",
+      "discoveries": [
+        "collapsar",
+        "item/collapsar_ingot"
+      ]
+    },
+    "collapsar.wormhole": {
+      "icon": "singulo:wormhole_port",
+      "discoveries": [
+        "collapsar",
+        "item/collapsar_ingot"
+      ]
+    },
+    "food.printer": {
+      "icon": "singulo:food_printer",
+      "stage": 2
+    },
+    "cover.cover": {
+      "icon": "singulo:cover_frame"
+    },
+    "base_defense.flow": {
+      "icon": "singulo:lure_beacon",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.zone": {
+      "icon": "singulo:regenerating_armor_wall",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.enemies": {
+      "icon": "singulo:jamming_signal_core",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.devices": {
+      "icon": "singulo:beam_turret",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    },
+    "base_defense.guards": {
+      "icon": "singulo:program_card",
+      "stage": 2,
+      "discoveries": [
+        "android_station",
+        "android_memory",
+        "android_printed",
+        "android_work",
+        "item/android_station"
+      ]
+    }
+  }
+}

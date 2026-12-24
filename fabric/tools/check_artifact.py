@@ -126,7 +126,9 @@ with zipfile.ZipFile(path) as jar:
         "precision_assembler/confinement_ring", "precision_assembler/empty_black_hole_vessel",
     )}
     require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
-    expected_base_recipes = 152 + len(ANDROID_PARTS) + len(vessel_recipes)
+    handbook_recipe = "data/singulo/recipe/crafting/handbook.json"
+    require(handbook_recipe in recipes, "Missing ordinary Handbook recipe")
+    expected_base_recipes = 152 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -156,6 +158,21 @@ with zipfile.ZipFile(path) as jar:
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
     for metal_asset in ("data/singulo/recipe/compressor/compressed_metal_block_1.json", "data/singulo/tags/item/metal_core.json"):
         require(metal_asset in names and jar.read(metal_asset) == (upstream / metal_asset).read_bytes(), f"Missing original metal compression data: {metal_asset}")
+    for entry in (handbook_recipe, "assets/singulo/models/item/handbook.json",
+                  "assets/singulo/textures/item/handbook.png", "assets/singulo/guide/advancements.json"):
+        require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed Handbook asset: {entry}")
+    guide = jar.read("assets/singulo/guide/chapters.json")
+    require(guide == Path(__file__).with_name("handbook_chapters.json").read_bytes(), "Wrong Handbook chapters")
+    require(all("io/github/genichimaruo/singulo/" + entry + ".class" in names for entry in
+                ("item/HandbookItem", "client/HandbookScreen", "fabric/client/HandbookKeys"))
+            and not any("ClientHandbookProbe" in name for name in names), "Wrong Handbook runtime classes")
+    handbook_lang = json.loads(Path(__file__).with_name("handbook_lang.json").read_bytes())
+    handbook_keys = {"item.singulo.handbook", "message.singulo.welcome", "key.singulo.handbook_lookup",
+                     "key.categories.singulo", "gui.singulo.handbook.title", "gui.singulo.handbook.search"}
+    for chapter in json.loads(guide)["chapters"]:
+        handbook_keys.add("guide.singulo." + chapter["id"])
+        for page in chapter["pages"]:
+            handbook_keys.update("guide.singulo." + page + suffix for suffix in (".title", ".body"))
     for part in ("confinement_ring", "empty_black_hole_vessel"):
         for asset in (f"assets/singulo/models/item/{part}.json", f"assets/singulo/textures/item/{part}.png"):
             require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
@@ -605,6 +622,9 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        handbook_source = original | handbook_lang[locale]
+        require(all(k in handbook_source and translated.get(k) == handbook_source[k] for k in handbook_keys),
+                f"Missing or changed Handbook text in {locale}")
         vessel_labels = ("block.singulo.topological_wire", "item.singulo.confinement_ring",
                          "item.singulo.empty_black_hole_vessel", "stage.singulo.5")
         require(all(k in original and translated.get(k) == original[k] for k in vessel_labels),

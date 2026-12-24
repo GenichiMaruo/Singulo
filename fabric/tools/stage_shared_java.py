@@ -215,3 +215,47 @@ write("client/FoodPrinterRenderer.java", upstream("client/FoodPrinterRenderer.ja
       .replace("be.items().getStackInSlot(", "be.items().getItem(")
       .replace("FxDraw.glow(buffers)", "solid")
       .replace("LightTexture.FULL_BRIGHT, pasteColor(food), 220", "LightTexture.FULL_BRIGHT, pasteColor(food)"))
+
+# The pinned Handbook UI is shared with NeoForge. Only replace loader-specific APIs.
+def handbook_source(name):
+    return (upstream(name)
+            .replace("javax.annotation.Nullable", "org.jetbrains.annotations.Nullable")
+            .replace("import io.github.genichimaruo.singulo.Singulo;",
+                     "import io.github.genichimaruo.singulo.fabric.SinguloFabric;")
+            .replace("Singulo.MODID", '"singulo"')
+            .replace("Singulo.", "SinguloFabric."))
+
+
+for name in ("supporter/SupporterCredits.java", "client/SupporterRoster.java", "client/SupporterPlaque.java"):
+    write(name, handbook_source(name))
+
+# The multiblock layout registry has not been ported. Keep its authored text,
+# navigation and discovery checks without instantiating a projector or dummy blocks.
+screen = handbook_source("client/HandbookScreen.java")
+for start, stop in (("    @org.jetbrains.annotations.Nullable private HandbookBlueprint", "    @org.jetbrains.annotations.Nullable private Component hoveredNote"),
+                    ("            if (visual.blueprint() != null)", "            for (HandbookVisual.Row row"),
+                    ("            if (!contents && !details && blueprint != null)", "            for (LinkArea area")):
+    begin = screen.index(start)
+    screen = screen[:begin] + screen[screen.index(stop, begin):]
+screen = (screen.replace("        blueprint = null;\n", "")
+          .replace(" || visual.blueprint() != null", "")
+          .replace("ClientRecords.decoded()", "io.github.genichimaruo.singulo.ruin.AncientRecords.decoded(Minecraft.getInstance().player)")
+          .replace("adv.progress.get(holder)",
+                   "((io.github.genichimaruo.singulo.fabric.mixin.HandbookProgressAccessor) adv).singulo$progress().get(holder)")
+          .replace("new ItemStack(BuiltInRegistries.ITEM.get(rl))",
+                   "new ItemStack(BuiltInRegistries.ITEM.getOptional(rl).orElse(Items.BOOK))"))
+write("client/HandbookScreen.java", screen)
+
+visual = (handbook_source("client/HandbookVisual.java")
+          .replace("import io.github.genichimaruo.singulo.multiblock.Blueprints;",
+                   "import io.github.genichimaruo.singulo.fabric.FluidCanister;\n"
+                   "import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;")
+          .replace(" @Nullable Blueprints.Kind blueprint,", "")
+          .replace('                json.has("blueprint") ? Blueprints.Kind.byId(json.get("blueprint").getAsString()) : null,\n', "")
+          .replace('item(json.get("icon").getAsString())',
+                   'BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(json.get("icon").getAsString()))'
+                   '.orElse(net.minecraft.world.item.Items.BOOK).getDefaultInstance()')
+          .replace("fluid.getFluidType().getDescription()", "FluidCanister.fluidName(FluidVariant.of(fluid))")
+          .replace("FluidDraw.fill(g, fluid, cx - 7, y + 1, 14, 14);",
+                   "g.fill(cx - 7, y + 1, cx + 7, y + 15, 0xFF000000 | FluidCanister.color(FluidVariant.of(fluid)));"))
+write("client/HandbookVisual.java", visual)

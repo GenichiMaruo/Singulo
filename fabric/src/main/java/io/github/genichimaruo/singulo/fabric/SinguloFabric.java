@@ -242,6 +242,7 @@ public final class SinguloFabric implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(PumpBalance::stop);
         var generatorItem = Registry.register(BuiltInRegistries.ITEM, id(GENERATOR_ID), new BlockItem(GENERATOR, new Item.Properties()));
         List<Item> items = new ArrayList<>();
+        items.add(io.github.genichimaruo.singulo.item.HandbookItem.register());
         CosmicMuonCollector.register(items);
         VoidCollector.register(items);
         io.github.genichimaruo.singulo.food.FoodItems.register(items);

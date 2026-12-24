@@ -47,6 +47,7 @@ public final class SinguloFabricClient implements ClientModInitializer {
             }
             return net.minecraft.world.item.ItemStack.EMPTY;
         });
+        HandbookKeys.register();
         CameraTransportClient.register();
         // The original controller model declares a cutout layer in NeoForge model metadata.
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),

@@ -56,7 +56,7 @@ public final class FluidCanister extends Item {
         return stack.getOrDefault(SinguloFabric.CANISTER_FLUID, Contents.EMPTY);
     }
 
-    private static Component fluidName(FluidVariant variant) {
+    public static Component fluidName(FluidVariant variant) {
         if (variant.isOf(SinguloFabric.HYDROGEN)) return Component.translatable("fluid_type.singulo.hydrogen");
         if (variant.isOf(SinguloFabric.OXYGEN)) return Component.translatable("fluid_type.singulo.oxygen");
         if (variant.isOf(SinguloFabric.NITROGEN)) return Component.translatable("fluid_type.singulo.liquid_nitrogen");
@@ -65,7 +65,7 @@ public final class FluidCanister extends Item {
         return FluidVariantAttributes.getName(variant);
     }
 
-    private static int color(FluidVariant variant) {
+    public static int color(FluidVariant variant) {
         if (variant.isOf(Fluids.WATER) || variant.isOf(Fluids.FLOWING_WATER)) return 0x3F76E4;
         if (variant.isOf(Fluids.LAVA) || variant.isOf(Fluids.FLOWING_LAVA)) return 0xFF6A00;
         if (variant.isOf(SinguloFabric.HYDROGEN)) return 0xE6F5FF;

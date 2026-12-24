@@ -26,6 +26,11 @@ public final class ClientLaunchProbe implements ClientModInitializer {
     private boolean requested;
 
     @Override public void onInitializeClient() {
+        if (Boolean.getBoolean("singulo.fabric.probeHandbook")) {
+            var probe = new ClientHandbookProbe();
+            ClientTickEvents.END_CLIENT_TICK.register(probe::tick);
+            return;
+        }
         if (Boolean.getBoolean("singulo.fabric.probeDirectionalCapture")) {
             var probe = new DirectionalCaptureProbe();
             ClientTickEvents.END_CLIENT_TICK.register(probe::tick);

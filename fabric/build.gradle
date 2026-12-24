@@ -50,6 +50,9 @@ tasks.register('stagePortResources', Exec) {
     inputs.file(layout.projectDirectory.file('tools/soundproof_resources.json'))
     inputs.file(layout.projectDirectory.file('tools/camera_resources.json'))
     inputs.file(layout.projectDirectory.file('tools/food_resources.json'))
+    inputs.file(layout.projectDirectory.file('tools/handbook_lang.json'))
+    inputs.file(layout.projectDirectory.file('tools/handbook_chapters.json'))
+    inputs.file(layout.projectDirectory.file('../src/main/resources/assets/singulo/supporters.json'))
     inputs.file(script)
     inputs.dir(portResourceRoot)
     inputs.file(layout.projectDirectory.file('../src/main/resources/assets/singulo/sounds/sealed/scan.ogg'))
@@ -233,7 +236,10 @@ loom {
         clientProbe {
             inherit client
             source sourceSets.clientprobe
-            if (providers.gradleProperty('probeMonitorPixels').isPresent()) {
+            if (providers.gradleProperty('probeHandbook').isPresent()) {
+                runDir 'run-client-handbook-probe'
+                vmArg '-Dsingulo.fabric.probeHandbook=true'
+            } else if (providers.gradleProperty('probeMonitorPixels').isPresent()) {
                 runDir 'run-client-monitor-pixel-probe'
                 vmArg '-Dsingulo.fabric.probeCameraController=true'
                 vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
@@ -404,7 +410,8 @@ tasks.named('runGameTest') {
 tasks.named('runClientProbe') {
     doFirst {
         // This is a disposable profile, not the options of a player's normal client.
-        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeMonitorPixels').isPresent()
+        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeHandbook').isPresent()
+                ? 'run-client-handbook-probe' : providers.gradleProperty('probeMonitorPixels').isPresent()
                 ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
                 ? 'run-client-directional-capture-probe' : providers.gradleProperty('probeCameraController').isPresent()
                 ? 'run-client-camera-controller-probe' : providers.gradleProperty('probeAndroidStation').isPresent()
@@ -416,7 +423,9 @@ tasks.named('runClientProbe') {
         dir.mkdirs()
         def options = new File(dir, 'options.txt')
         if (!options.exists()) {
-            options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n', 'UTF-8')
+            def extra = providers.gradleProperty('probeHandbook').isPresent()
+                    ? 'lang:ja_jp\nguiScale:2\noverrideWidth:1200\noverrideHeight:760\nsoundCategory_master:0.0\n' : ''
+            options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n' + extra, 'UTF-8')
         }
     }
 }
