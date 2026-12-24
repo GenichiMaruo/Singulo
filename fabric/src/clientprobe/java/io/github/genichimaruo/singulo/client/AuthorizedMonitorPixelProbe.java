@@ -30,6 +30,7 @@ public final class AuthorizedMonitorPixelProbe {
     public static final String IMAGE = "singulo-camera-physical-monitor.png";
     private static final ResourceLocation FEED = ResourceLocation.fromNamespaceAndPath("singulo", "probe/monitor");
     private static final float BORDER = 1F / 16F;
+    private static final double SCREEN_FACE_OFFSET = 0.503;
     private static final float HALF_IMAGE_HEIGHT = (0.5F - BORDER) * 180F / 320F;
     private final BlockPos monitorPos;
     private ClientLevel world;
@@ -64,7 +65,7 @@ public final class AuthorizedMonitorPixelProbe {
             try {
                 pose.translate(-delta.x, -delta.y, -delta.z);
                 pose.mulPose(CameraOptics.mount(face));
-                pose.translate(0.5, 0.5, -0.503);
+                pose.translate(0.5, 0.5, -SCREEN_FACE_OFFSET);
                 var vertices = buffers.getBuffer(type);
                 var entry = pose.last();
                 float x0 = BORDER, x1 = 1 - BORDER, y0 = .5F - HALF_IMAGE_HEIGHT, y1 = .5F + HALF_IMAGE_HEIGHT;
@@ -129,8 +130,14 @@ public final class AuthorizedMonitorPixelProbe {
 
     public boolean prove(Minecraft client) {
         if (proved) return true;
-        if (client.player == null) return false;
-        client.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(monitorPos));
+        if (client.player == null || client.level == null
+                || !(client.level.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity monitor)) return false;
+        var face = monitor.getBlockState().getValue(CameraBlock.FACING);
+        // Aim at the displayed plane rather than the center behind it. At close range the
+        // parallax offset otherwise makes the upper sample strip land on the black bezel.
+        var screenCenter = Vec3.atCenterOf(monitorPos).add(face.getStepX() * SCREEN_FACE_OFFSET,
+                face.getStepY() * SCREEN_FACE_OFFSET, face.getStepZ() * SCREEN_FACE_OFFSET);
+        client.player.lookAt(EntityAnchorArgument.Anchor.EYES, screenCenter);
         var file = screenshot(client);
         if (drew && renderFrames >= 4 && !grabbing) {
             try {
