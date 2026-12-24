@@ -110,8 +110,25 @@ sourceSets {
 // Keep the missing-definition regression in the default suite. The opt-in server
 // profile reads just the authored table and uses a different disposable world.
 def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
+def sunkenAntechamber = providers.gradleProperty('sunkenAntechamber').map { it.toBoolean() }.getOrElse(false)
 tasks.named('processGametestResources') {
-    // Raw classpath fixture only. Never hand the incomplete antechamber to the structure manager.
+    inputs.property('sunkenAntechamber', sunkenAntechamber)
+    if (sunkenAntechamber) {
+        // Keep every ModInitializer and mixin. Select just the disposable placement test.
+        def entry = 'io.github.genichimaruo.singulo.ruin.SunkenAntechamberGameTests'
+        filesMatching('fabric.mod.json') {
+            filter { String line ->
+                line.trim().startsWith('"fabric-gametest":') ? '    "fabric-gametest": ["' + entry + '"]' : line
+            }
+        }
+        doLast {
+            def metadata = new groovy.json.JsonSlurper().parse(new File(destinationDir, 'fabric.mod.json'))
+            if (metadata.entrypoints['fabric-gametest'] != [entry]) {
+                throw new GradleException('Expected only the Sunken antechamber test')
+            }
+        }
+    }
+    // Raw classpath fixture only. Never add this to the structure manager.
     from(portResourceRoot.file('data/singulo/structure/ruins/sunken_reactor_antechamber.nbt')) { into 'fixtures' }
     inputs.property('tierFourLoot', tierFourLoot)
     if (tierFourLoot) {
@@ -132,7 +149,11 @@ if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
     throw new GradleException('persistencePhase must be standard, seed, or reopen')
 }
 
+if (sunkenAntechamber && (!tierFourLoot || persistencePhase != 'standard')) {
+    throw new GradleException('Sunken placement requires -PtierFourLoot=true and the standard phase')
+}
 def gameTestReport = layout.buildDirectory.file(
+        sunkenAntechamber ? 'reports/gametest-sunken-antechamber.xml' :
         persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
 loom {
     mixin { useLegacyMixinAp = false }
@@ -184,7 +205,12 @@ loom {
             inherit server
             source sourceSets.gametest
             def profile = persistencePhase == 'standard' ? 'gametest' : 'persistence'
-            runDir(tierFourLoot ? "run-tier-four-${profile}" : "run-${profile}")
+            if (sunkenAntechamber) {
+                runDir 'run-sunken-antechamber'
+                vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
+            } else {
+                runDir(tierFourLoot ? "run-tier-four-${profile}" : "run-${profile}")
+            }
             vmArg "-Dsingulo.fabric.tierFourLoot=${tierFourLoot}"
             vmArg '-Dfabric-api.gametest'
             vmArg "-Dsingulo.fabric.persistencePhase=${persistencePhase}"
@@ -239,6 +265,12 @@ def logGameTestFailures = tasks.register('logGameTestFailures') {
 tasks.named('runGameTest') {
     finalizedBy(logGameTestFailures)
     doFirst {
+        if (sunkenAntechamber) {
+            def dir = layout.projectDirectory.dir('run-sunken-antechamber')
+            if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
+                throw new GradleException('Sunken placement requires a fresh run-sunken-antechamber directory')
+            }
+        }
         def report = gameTestReport.get().asFile
         delete(report)
         report.parentFile.mkdirs()
