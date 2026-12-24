@@ -293,39 +293,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     /** いちばん近い、番人に守られた保管庫。 */
     @Nullable
     public RuinCacheBlockEntity vault(ServerLevel level) {
-        var source = level.getChunkSource();
-        int r = VAULT_SEARCH_RADIUS;
-        int x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
-        RuinCacheBlockEntity best = null;
-        int bestDist = Integer.MAX_VALUE;
-        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
-            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
-                if (!source.hasChunk(cx, cz)) continue;
-                LevelChunk chunk = source.getChunkNow(cx, cz);
-                if (chunk == null) continue;
-                // NBT から実体化する前の保管庫も含め、ブロックエンティティのある位置だけを調べる。
-                for (BlockPos p : chunk.getBlockEntitiesPos()) {
-                    int dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z;
-                    if (Math.abs(dx) > r || Math.abs(dz) > r || dy < -4 || dy > 8) continue;
-                    int d = dx * dx + dy * dy + dz * dz;
-                    if (d > bestDist || d == bestDist && !before(p, best.getBlockPos())) continue;
-                    if (chunk.getBlockState(p).is(SinguloBlocks.RUIN_CACHE.get())
-                            && chunk.getBlockEntity(p) instanceof RuinCacheBlockEntity cache
-                            && cache.guarded() && bossFor(cache.ruin()) != null) {
-                        best = cache;
-                        bestDist = d;
-                    }
-                }
-            }
-        }
-        return best;
-    }
-
-    /** 同距離なら従来の探索順（x、y、z の昇順）で選ぶ。 */
-    private static boolean before(BlockPos a, BlockPos b) {
-        if (a.getX() != b.getX()) return a.getX() < b.getX();
-        if (a.getY() != b.getY()) return a.getY() < b.getY();
-        return a.getZ() < b.getZ();
+        return RuinCacheBlockEntity.findGuardedVault(level, worldPosition, VAULT_SEARCH_RADIUS, false);
     }
 
     @Nullable

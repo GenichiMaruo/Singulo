@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,8 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     private UUID warden;
     @Nullable
     private UUID archivist;
+    /** 撃破直後に部屋の一部が未読込なら、読み込み後に一度だけ封鎖を解く。 */
+    private boolean pendingUnseal;
     /** 重力異常点が縮み始めた・戻り始めたゲーム時刻（描画用。0 ならずっと今の状態）。 */
     private long anomalyChangedAt;
     /** 中継器がそろう前に入り込まれたときの警報。 */
@@ -48,6 +51,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     }
 
     void serverTick(ServerLevel level) {
+        if (pendingUnseal && roomLoaded(level)) unsealVault(level);
         alarm.tick(level, worldPosition, this);
     }
 
@@ -98,19 +102,11 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     /** 近くの、守護機に守られた保管庫。 */
     @Nullable
     public RuinCacheBlockEntity vault(ServerLevel level) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int r = VAULT_SEARCH_RADIUS;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -4; dy <= 4; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
-                    if (level.getBlockEntity(p) instanceof RuinCacheBlockEntity cache && cache.guarded() && "final_lab".equals(cache.ruin())) {
-                        return cache;
-                    }
-                }
-            }
-        }
-        return null;
+        return RuinCacheBlockEntity.findGuardedVault(level, worldPosition, VAULT_SEARCH_RADIUS, true);
+    }
+
+    private boolean roomLoaded(ServerLevel level) {
+        return LoadedChunks.around(level, worldPosition, VAULT_SEARCH_RADIUS);
     }
 
     @Nullable
@@ -123,7 +119,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     }
 
     private boolean canActivate(ServerLevel level, @Nullable ServerPlayer player) {
-        if (!RuinGuards.canSummon(level, player)) return false;
+        if (!RuinGuards.canSummon(level, player) || pendingUnseal || !roomLoaded(level)) return false;
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, player)) return false;
         if (activeWarden(level) != null || activeArchivist(level) != null) {
             tell(player, "gui.singulo.console.active");
@@ -264,13 +260,20 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
 
     void onWardenDefeated(ServerLevel level) {
         warden = null;
+        pendingUnseal = !roomLoaded(level);
         anomalyChanged();
+        if (!pendingUnseal) unsealVault(level);
+        broadcast(level, "gui.singulo.console.defeated");
+    }
+
+    private void unsealVault(ServerLevel level) {
+        pendingUnseal = false;
+        setChanged();
         RuinCacheBlockEntity vault = vault(level);
         if (vault != null) {
             vault.setSealed(false);
             level.playSound(null, vault.getBlockPos(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("vault.unseal"), net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.0F);
         }
-        broadcast(level, "gui.singulo.console.defeated");
     }
 
     void onWardenReset(ServerLevel level) {
@@ -342,6 +345,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         if (archivist != null) {
             tag.putUUID("archivist", archivist);
         }
+        if (pendingUnseal) tag.putBoolean("pending_unseal", true);
         tag.putLong("anomaly_changed", anomalyChangedAt);
         alarm.save(tag);
     }
@@ -351,6 +355,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         super.loadAdditional(tag, registries);
         warden = tag.hasUUID("warden") ? tag.getUUID("warden") : null;
         archivist = tag.hasUUID("archivist") ? tag.getUUID("archivist") : null;
+        pendingUnseal = tag.getBoolean("pending_unseal");
         anomalyChangedAt = tag.getLong("anomaly_changed");
         alarm.load(tag);
     }

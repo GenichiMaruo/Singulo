@@ -4,8 +4,11 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.GeneratedContent;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -109,6 +112,41 @@ public class RuinCacheBlockEntity extends BaseContainerBlockEntity implements ne
     /** 番人に守られた保管庫か。倒すまで封鎖され、再生したら封鎖し直す。 */
     public boolean guarded() {
         return GUARDED.contains(ruin);
+    }
+
+    /** 封印核は最寄り、最終実験施設のコンソールは従来のx・y・z順で最初の保管庫を選ぶ。 */
+    @Nullable
+    static RuinCacheBlockEntity findGuardedVault(ServerLevel level, BlockPos center, int r, boolean finalLab) {
+        int x = center.getX(), y = center.getY(), z = center.getZ();
+        RuinCacheBlockEntity best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                // NBT から実体化する前の保管庫も含め、ブロックエンティティのある位置だけを調べる。
+                for (BlockPos p : chunk.getBlockEntitiesPos()) {
+                    int dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z;
+                    if (Math.abs(dx) > r || Math.abs(dz) > r || dy < -4 || dy > (finalLab ? 4 : 8)) continue;
+                    int d = finalLab ? 0 : dx * dx + dy * dy + dz * dz;
+                    if (best != null && (d > bestDist || d == bestDist && !before(p, best.getBlockPos()))) continue;
+                    if (chunk.getBlockState(p).is(SinguloBlocks.RUIN_CACHE.get())
+                            && chunk.getBlockEntity(p) instanceof RuinCacheBlockEntity cache
+                            && cache.guarded() && (finalLab ? "final_lab".equals(cache.ruin()) : GuardianCoreBlockEntity.bossFor(cache.ruin()) != null)) {
+                        best = cache;
+                        bestDist = d;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** 同距離なら従来の探索順（x、y、z の昇順）で選ぶ。 */
+    private static boolean before(BlockPos a, BlockPos b) {
+        if (a.getX() != b.getX()) return a.getX() < b.getX();
+        if (a.getY() != b.getY()) return a.getY() < b.getY();
+        return a.getZ() < b.getZ();
     }
 
     /** 再生までの tick 数。0 以下なら再生しない。 */

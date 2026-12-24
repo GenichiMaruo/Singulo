@@ -81,6 +81,63 @@ public final class GuardianSearchGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", batch = "seal_vault_order")
+    public static void sealConsolePreservesOriginalVaultOrder(GameTestHelper h) {
+        var pos = new BlockPos(4, 3, 4);
+        var console = new SealConsoleBlockEntity(h.absolutePos(pos), SinguloBlocks.SEAL_CONSOLE.get().defaultBlockState());
+        var west = cache(h, pos.west(3), "final_lab");
+        var near = cache(h, pos.east(), "final_lab");
+        var lower = cache(h, pos.west(3).below(), "final_lab");
+        var north = cache(h, pos.west(3).below().north(), "final_lab");
+        h.assertTrue(console.vault(h.getLevel()) == north, "同じx・yでzの昇順を保っていない");
+        north.setRuin("research_building");
+        h.assertTrue(console.vault(h.getLevel()) == lower, "別の遺構の保管庫を選んだ");
+        lower.setRuin("culture_facility");
+        h.assertTrue(console.vault(h.getLevel()) == west, "距離に関係なくxの小さい保管庫から選ぶ");
+        west.setRuin("research_building");
+        h.assertTrue(console.vault(h.getLevel()) == near, "残りの保管庫を選べない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "seal_vault_loading")
+    public static void sealConsoleSearchNeverLoadsPendingChunks(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        PendingChunks.check(h, 272_000, pos -> {
+            var console = new SealConsoleBlockEntity(pos, SinguloBlocks.SEAL_CONSOLE.get().defaultBlockState());
+            console.setLevel(level);
+            h.assertTrue(console.vault(level) == null && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null,
+                    "封印コンソールの探索が準備中のチャンクを読み込んだ");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "seal_vault_loading")
+    public static void sealConsoleUnsealsOnceAfterRoomReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var edge = PendingChunks.loadedEdge(h, 274_000);
+        var partial = new SealConsoleBlockEntity(edge, SinguloBlocks.SEAL_CONSOLE.get().defaultBlockState());
+        partial.setLevel(level);
+        partial.onWardenDefeated(level);
+        h.assertFalse(level.isLoaded(edge.east()), "撃破時にコンソールが隣のチャンクを読み込んだ");
+        var at = new BlockPos(4, 1, 4);
+        var cache = cache(h, at.west(), "final_lab");
+        cache.setSealed(true);
+        h.setBlock(at, SinguloBlocks.SEAL_CONSOLE.get());
+        SealConsoleBlockEntity console = h.getBlockEntity(at);
+        var registries = level.registryAccess();
+        console.loadWithComponents(partial.saveWithoutMetadata(registries), registries);
+        for (int x = -16; x <= 16; x += 16) {
+            for (int z = -16; z <= 16; z += 16) level.getChunkAt(console.getBlockPos().offset(x, 0, z));
+        }
+        console.serverTick(level);
+        h.assertFalse(cache.isSealed(), "撃破記録が再読込後に消えた");
+        cache.setSealed(true);
+        console.loadWithComponents(console.saveWithoutMetadata(registries), registries);
+        console.serverTick(level);
+        h.assertTrue(cache.isSealed(), "前回の撃破で再生後の保管庫も開いた");
+        h.succeed();
+    }
+
     private static GuardianCoreBlockEntity core(GameTestHelper h, int distance) {
         var far = h.absolutePos(new BlockPos(3, 5, 3)).offset(distance, 0, 52_000);
         var pos = new BlockPos((far.getX() & ~15) + 15, far.getY(), (far.getZ() & ~15) + 8);
