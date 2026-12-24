@@ -218,7 +218,8 @@ jobs:
           PRINTER_RESULT: ${{ steps.printer.outcome }}
           STATION_RESULT: ${{ steps.station.outcome }}
           CAMERA_RESULT: ${{ steps.camera.outcome }}
+          DIRECTIONAL_RESULT: ${{ steps.directional_capture.outcome }}
           RUIN_RESULT: ${{ steps.ruins.outcome }}
         run: |
-          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Camera controller probe: %s. Ruin world probe: %s.\n' \
-            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$CAMERA_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Optional Fabric development client\n\nGLX preflight: %s. Title-screen probe: %s. Pump world probe: %s. Food printer world probe: %s. Android Station probe: %s. Camera controller probe: %s. Directional camera pixels: %s. Ruin world probe: %s.\n' \
+            "$GRAPHICS_RESULT" "$CLIENT_RESULT" "$PUMP_RESULT" "$PRINTER_RESULT" "$STATION_RESULT" "$CAMERA_RESULT" "$DIRECTIONAL_RESULT" "$RUIN_RESULT" >> "$GITHUB_STEP_SUMMARY"

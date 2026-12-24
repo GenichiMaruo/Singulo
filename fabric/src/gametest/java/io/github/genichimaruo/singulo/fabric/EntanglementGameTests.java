@@ -21,13 +21,21 @@ import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class EntanglementGameTests implements FabricGameTest, ModInitializer {
-    private static Block synth;
     private static final long MB = FluidConstants.BUCKET / 1000;
 
-    @Override public void onInitialize() { EntanglementSynthesizer.registerIsolatedQuantumKey();
-        synth = BuiltInRegistries.BLOCK.get(SinguloFabric.id("entanglement_synthesizer")); }
+    @Override public void onInitialize() { EntanglementSynthesizer.registerIsolatedQuantumKey(); }
 
     private static ItemStack item(String id, int count) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count); }
+
+    private static ProcessingMachine placeSynthesizer(GameTestHelper h, BlockPos pos, Block synth) {
+        h.setBlock(pos, synth);
+        h.assertTrue(h.getLevel().getBlockState(h.absolutePos(pos)).is(synth),
+                "Ordinary Entanglement Synthesizer block was not placed");
+        ProcessingMachine machine = h.getBlockEntity(pos);
+        h.assertTrue(machine.getType() == EntanglementSynthesizer.TYPE,
+                "Expected the registered Entanglement Synthesizer block entity");
+        return machine;
+    }
 
     private static void feed(EnergyStorage power, int amount, GameTestHelper h) {
         try (var tx = Transaction.openOuter()) {
@@ -39,6 +47,10 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 1300)
     public void originalEntanglementArchiveWireAndNitrogenProducePair(GameTestHelper h) {
         var level = h.getLevel();
+        // The separate test mod can initialize before the normal block is registered.
+        var synth = BuiltInRegistries.BLOCK.get(SinguloFabric.id("entanglement_synthesizer"));
+        h.assertTrue(synth instanceof ProcessingMachineBlock && EntanglementSynthesizer.TYPE != null,
+                "Ordinary Entanglement Synthesizer was not registered");
         var tower = SinguloFabric.COOLING_TOWER_CONTROLLER;
         var tp = h.absolutePos(new BlockPos(4, 2, 5));
         var ap = new BlockPos(1, 2, 1);
@@ -53,8 +65,7 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
         ProcessingMachine cooler = (ProcessingMachine) level.getBlockEntity(tp);
         h.setBlock(ap, SinguloFabric.ARCHIVE_TERMINAL);
         ProcessingMachine archive = h.getBlockEntity(ap);
-        h.setBlock(sp, synth);
-        var machine = new java.util.concurrent.atomic.AtomicReference<ProcessingMachine>(h.getBlockEntity(sp));
+        var machine = new java.util.concurrent.atomic.AtomicReference<>(placeSynthesizer(h, sp, synth));
 
         // Natural source isn't activated in this profile: give the real research fragment with exactly one use left.
         var fragment = item("quantum_data_fragment", 1);
@@ -138,8 +149,7 @@ public final class EntanglementGameTests implements FabricGameTest, ModInitializ
             h.setBlock(sp, Blocks.AIR);
             for (var drop : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                     new net.minecraft.world.phys.AABB(dest).inflate(1))) drop.discard();
-            h.setBlock(sp, synth);
-            ProcessingMachine restored = h.getBlockEntity(sp);
+            ProcessingMachine restored = placeSynthesizer(h, sp, synth);
             restored.loadWithComponents(save, level.registryAccess());
             machine.set(restored);
             h.assertTrue(restored.progress() == progress && restored.nitrogenAmount() == 11 * MB,
