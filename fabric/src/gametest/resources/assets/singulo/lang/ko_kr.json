@@ -1,4 +1,9 @@
 {
+  "block.singulo.strange_matter": "기묘한 물질",
+  "block.singulo.strange_matter_collector": "기묘한 물질 회수기",
+  "block.singulo.strangelet": "스트레인지렛",
+  "item.singulo.degenerate_precursor": "축퇴 전구체",
+  "item.singulo.nihonium_frame": "니호늄 프레임",
   "block.singulo.accelerator_controller": "가속기 제어기",
   "block.singulo.accelerator_focusing_magnet": "집속 자석",
   "block.singulo.accelerator_tube": "가속관",

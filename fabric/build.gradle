@@ -150,6 +150,8 @@ tasks.named('processGametestResources') {
         include 'assets/singulo/blockstates/multiblock_port.json'
         include 'data/singulo/recipe/particle_accelerator/*.json'
         include 'data/singulo/loot_table/blocks/accelerator_*.json'
+        include 'data/singulo/loot_table/blocks/strange_matter.json'
+        include 'data/singulo/loot_table/blocks/strange_matter_collector.json'
         include 'data/c/tags/item/ingots/zinc.json'
     }
     // RC1 attachment assets and board belong exclusively to the isolated reactor.

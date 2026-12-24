@@ -1,4 +1,9 @@
 {
+  "block.singulo.strange_matter": "奇异夸克物质块",
+  "block.singulo.strange_matter_collector": "奇异夸克物质回收机",
+  "block.singulo.strangelet": "奇异子",
+  "item.singulo.degenerate_precursor": "简并前驱体",
+  "item.singulo.nihonium_frame": "鿭框架",
   "block.singulo.accelerator_controller": "加速器控制器",
   "block.singulo.accelerator_focusing_magnet": "聚焦磁体",
   "block.singulo.accelerator_tube": "加速管",

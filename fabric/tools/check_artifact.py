@@ -30,6 +30,12 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require("singulo.accelerator.gametest.mixins.json" not in names and not any(
+        name.endswith(("/AcceleratorBoardMixin.class", "/strange_matter_collector.json", "/strange_matter.json",
+                       "/degenerate_precursor.json", "/nihonium_frame.json", "/strangelet.json")) for name in names)
+        and not any(b"block.singulo.strange_matter_collector" in jar.read(name) for name in names
+                    if name.startswith("assets/singulo/lang/") and name.endswith(".json")),
+        "Isolated accelerator containment escaped into the normal jar")
     # The existing Handbook illustration uses the model and texture, never the blockstate or board.
     require(names.isdisjoint({"data/singulo/recipe/crafting/multiblock_port.json",
                               "data/singulo/recipe/crafting/monopole_upgrade.json",

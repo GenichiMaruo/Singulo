@@ -32,7 +32,10 @@ import net.minecraft.world.level.material.Fluids;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class AcceleratorGameTests implements ModInitializer, FabricGameTest {
-    @Override public void onInitialize() { Accelerator.register(); }
+    @Override public void onInitialize() {
+        Accelerator.register();
+        AcceleratorContainment.register();
+    }
 
     private static Item item(String name) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(name)); }
 
@@ -642,6 +645,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
 
     @GameTest(template = "singulo:accelerator_bay")
     public void acceleratorLongRingExactDraw(GameTestHelper h) {
+        // Isolate the monopole stream. A separate test drives the independent containment roll.
+        var sealed = new AcceleratorRates(1, 1, 3, 4, false, 512, 8);
         var pos = build(h, 2, 32);
         var be = machine(h, pos);
         gas(h, be, 100);
@@ -651,7 +656,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         });
         h.assertTrue(be.side() == 32 && be.menuValue(1) == 20 && savedCredit(be) == 5999, "Long ring price");
         supply(h, pos, 1);
-        be.tick(AcceleratorRates.DEFAULT, () -> Math.nextDown(.001));
+        be.tick(sealed, () -> Math.nextDown(.001));
         h.assertTrue(be.slots.getItem(3).is(Accelerator.monopole) && be.menuValue(17) == 50, "Draw below boundary");
         take(h, pos, CosmicMuonCollector.BUNDLE);
         var magnetic = be.slots.removeItem(3, 1);
@@ -662,10 +667,10 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         be.slots.setItem(4, upgrade);
         be = reload(h, pos);
         supply(h, pos, 2000);
-        for (int i = 0; i < 10; i++) be.tick(AcceleratorRates.DEFAULT, () -> .001);
+        for (int i = 0; i < 10; i++) be.tick(sealed, () -> .001);
         h.assertTrue(be.slots.getItem(2).is(CosmicMuonCollector.BUNDLE) && be.slots.getItem(3).isEmpty()
                 && be.menuValue(17) == 0 && be.menuValue(2) == 0, "Exact boundary gave a bonus");
-        var zero = new AcceleratorRates(0, 1, 3, 4);
+        var zero = new AcceleratorRates(0, 1, 3, 4, false, 512, 8);
         gas(h, be, 50);
         for (int i = 0; i < 9; i++) be.tick(zero, () -> .5);
         be = reload(h, pos);
@@ -689,5 +694,247 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 "Short ring drew the wrong number of products");
         System.out.println("SINGULO_ACCELERATOR_DRAW_OK sides=8,32 thresholds=0.00025,0.001 below=1 equal=0 crafted=1 zero=10");
         h.succeed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 280)
+    public void acceleratorCollectorBoard(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 1);
+        h.setBlock(pos, SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine assembler = h.getBlockEntity(pos);
+        var recipe = (ProcessingMachineRecipe) h.getLevel().getRecipeManager()
+                .byKey(SinguloFabric.id("precision_assembler/strange_matter_collector")).orElseThrow().value();
+        h.assertTrue(AcceleratorContainment.matchesBoard(recipe), "Wrong RC1 collector board");
+        var inv = assembler.inventory();
+        var pattern = List.of("     ", " CBC ", " AFA ", " EDE ", "     ");
+        for (int cell = 0; cell < 21; cell++) {
+            int square = ProcessingStation.assemblySquare(cell);
+            char symbol = pattern.get(square / 5).charAt(square % 5);
+            if (symbol == ' ') continue;
+            Item part = switch (symbol) {
+                case 'A' -> item("superconducting_coil");
+                case 'B' -> Accelerator.magnet.asItem();
+                case 'C' -> Items.GLASS;
+                case 'D' -> item("degenerate_precursor");
+                case 'E' -> HawkingAssembly.PLATE;
+                case 'F' -> item("nihonium_frame");
+                default -> throw new AssertionError("Unexpected part");
+            };
+            inv.setItem(cell, new ItemStack(part));
+        }
+        int out = assembler.outputSlot();
+        var power = assembler.energy();
+        long[] sent = {0};
+        long price = 240L * 20_000;
+        h.onEachTick(() -> {
+            if (!inv.getItem(out).isEmpty()) {
+                h.assertTrue(inv.getItem(out).is(AcceleratorCollector.block.asItem()) && inv.getItem(out).getCount() == 1
+                        && sent[0] == price && power.getAmount() == 0 && assembler.progress() == 0
+                        && java.util.stream.IntStream.range(0, 21).allMatch(i -> inv.getItem(i).isEmpty()),
+                        "Collector count, board consumption or FE mismatch");
+                System.out.println("SINGULO_ACCELERATOR_BOARD_OK stage=4 ticks=240 FE=4800000 missing=1 output=1");
+                h.succeed();
+                return;
+            }
+            if (sent[0] == price) return;
+            long amount = Math.min(20_000, price - 1 - sent[0]);
+            if (amount == 0) {
+                h.assertTrue(assembler.progress() == 239 && power.getAmount() == 19_999 && inv.getItem(10).is(item("nihonium_frame")),
+                        "Unpaid final assembly tick consumed inputs or FE");
+                amount = 1;
+            }
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(power.insert(amount, tx) == amount, "Assembler rejected payment");
+                tx.commit();
+                sent[0] += amount;
+            }
+        });
+    }
+
+    // An allowed high-speed setting makes each completed 50 mB collision cost exactly 300 FE.
+    private static final AcceleratorRates ONE_TICK = new AcceleratorRates(1, 1, 1e9, 1);
+
+    private static AcceleratorCollector placeCollector(GameTestHelper h, BlockPos p) {
+        h.getLevel().setBlockAndUpdate(p, AcceleratorCollector.block.defaultBlockState());
+        return (AcceleratorCollector) h.getLevel().getBlockEntity(p);
+    }
+
+    private static AcceleratorCollector reloadCollector(GameTestHelper h, BlockPos p) {
+        var level = h.getLevel();
+        var saved = level.getBlockEntity(p).saveWithoutMetadata(level.registryAccess());
+        level.removeBlockEntity(p);
+        var next = new AcceleratorCollector(p, level.getBlockState(p));
+        level.setBlockEntity(next);
+        next.loadWithComponents(saved, level.registryAccess());
+        return next;
+    }
+
+    private static AcceleratorContainment guard(Accelerator machine) {
+        var exterior = (AcceleratorContainment) machine.exterior;
+        exterior.draw = () -> { throw new AssertionError("Leak roll without an eligible collision"); };
+        return exterior;
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorCollectionAndSeal(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = build(h, 2, 24);
+        var a = pos.west(3);
+        var b = a.south(25);
+        var first = placeCollector(h, a);
+        var second = placeCollector(h, b);
+        var machine = machine(h, pos);
+        guard(machine);
+        machine.slots.setItem(4, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        gas(h, machine, 550);
+        supply(h, pos, 2399);
+        for (int i = 0; i < 8; i++) machine.tick(ONE_TICK, () -> .5);
+        h.assertTrue(first.progress() == 7 && second.progress() == 0 && first.output.isEmpty()
+                && first.ringSize() == 24 && second.ringSize() == 24 && savedCredit(machine) == 299
+                && machine.menuValue(17) == 200, "Partial collision collected or credited twice");
+        first = reloadCollector(h, a);
+        h.assertTrue(first.progress() == 7 && first.ringSize() == 0, "Lost count or persisted a stale connection");
+        machine = reload(h, pos);
+        guard(machine);
+        machine.tick(ONE_TICK, () -> .5);
+        h.assertTrue(first.progress() == 7 && savedCredit(machine) == 299, "Replayed collision on reload");
+        supply(h, pos, 1);
+        machine.tick(ONE_TICK, () -> .5);
+        var product = AcceleratorContainment.matter.asItem();
+        h.assertTrue(first.progress() == 0 && first.output.countItem(product) == 1 && second.progress() == 0
+                && machine.menuValue(2) == 0 && machine.menuValue(17) == 150 && savedCredit(machine) == 0,
+                "Eighth collision did not settle once");
+        var packed = net.minecraft.world.level.block.Block.getDrops(world.getBlockState(a), world, a, first);
+        h.assertTrue(packed.size() == 1 && packed.getFirst().is(AcceleratorCollector.block.asItem())
+                && packed.getFirst().has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA),
+                "Collector drop lost its stored output");
+        var stale = ItemStorage.SIDED.find(world, a, Direction.DOWN);
+        first = reloadCollector(h, a);
+        var live = ItemStorage.SIDED.find(world, a, Direction.UP);
+        var variant = ItemVariant.of(product);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(stale.extract(variant, 1, tx) == 0 && live.insert(variant, 1, tx) == 0
+                    && live.extract(variant, 1, tx) == 1, "Collector access roles or stale handle");
+        }
+        take(h, a, product);
+        // Supply full stacks to test fallback and containment independently of the draw rate.
+        first.output.setItem(0, new ItemStack(product, 64));
+        supply(h, pos, 900);
+        machine.tick(ONE_TICK, () -> .5);
+        h.assertTrue(first.progress() == 0 && second.progress() == 1, "Full collector did not yield");
+        second.output.setItem(0, new ItemStack(product, 64));
+        machine.tick(ONE_TICK, () -> .5);
+        h.assertTrue(first.full() && second.full() && first.progress() == 0 && second.progress() == 1
+                && machine.menuValue(17) == 50 && machine.menuValue(2) == 300, "Full pair lost containment");
+        first.output.removeItem(0, 1);
+        machine.tick(ONE_TICK, () -> .5);
+        h.assertTrue(first.progress() == 1 && second.progress() == 1 && first.output.countItem(product) == 63
+                && machine.menuValue(17) == 0 && machine.menuValue(2) == 0 && machine.slots.getItem(2).getCount() == 11,
+                "Recovery from full or total collision accounting");
+        System.out.println("SINGULO_ACCELERATOR_SEAL_OK side=24 collisions=11 FE=3300 gas=550 saved=7 held=299 output=1 full=2");
+        h.succeed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorLeakBoundary(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = build(h, 2, 24);
+        var be = machine(h, pos);
+        var small = build(h, 1, 23);
+        var shortRing = machine(h, small);
+        guard(shortRing);
+        shortRing.slots.setItem(4, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        gas(h, shortRing, 50);
+        supply(h, small, 300);
+        shortRing.tick(ONE_TICK, () -> .25);
+        h.assertTrue(shortRing.side() == 23 && shortRing.menuValue(2) == 0 && shortRing.menuValue(17) == 0
+                && shortRing.slots.getItem(2).is(CosmicMuonCollector.BUNDLE), "Side 23 did not finish");
+        var diagonal = placeCollector(h, pos.west(4));
+        var inner = placeCollector(h, pos.south(2));
+        var guard = guard(be);
+        be.slots.setItem(4, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        gas(h, be, 250);
+        // A saved charge above one tick's receipt cap exercises the real post-debit threshold.
+        var tag = be.saveWithoutMetadata(world.registryAccess());
+        tag.putInt("energy", 20_300);
+        be.loadWithComponents(tag, world.registryAccess());
+        be.tick(ONE_TICK, () -> .25);
+        h.assertTrue(be.menuValue(2) == 20_000 && !AcceleratorContainment.eligible(23, true, 0, 100_000)
+                && AcceleratorContainment.eligible(24, true, 19_999, 100_000)
+                && !AcceleratorContainment.eligible(32, true, 200_000, 1_000_000)
+                && diagonal.ringSize() == 0 && inner.ringSize() == 0, "Outer border or 20 percent threshold");
+        be.tick(new AcceleratorRates(1, 1, 1e9, 1, false, 512, 8), () -> .25);
+        int[] draws = {0}, calls = {0};
+        guard.draw = () -> ++draws[0] == 1 ? .0025 : Math.nextDown(.0025);
+        // Pick the occupied controller for all 16 tries.
+        guard.offset = bound -> { calls[0]++; return bound == 9 ? 4 : 0; };
+        be.tick(ONE_TICK, () -> .25);
+        h.assertTrue(draws[0] == 1 && calls[0] == 0, "Equal leak draw must not place");
+        be.tick(ONE_TICK, () -> .25);
+        h.assertTrue(draws[0] == 2 && calls[0] == 48 && world.getBlockEntity(pos) == be,
+                "Air search exceeded 16 or replaced the controller");
+        var target = pos.south(3).above();
+        h.assertTrue(world.getBlockState(target).isAir(), "Expected a free leak site");
+        int[] coords = {4, 1, 7};
+        guard.offset = bound -> coords[calls[0]++ - 48];
+        be.tick(ONE_TICK, () -> .25);
+        h.assertTrue(draws[0] == 3 && calls[0] == 51 && world.getBlockState(target).is(AcceleratorStrangelet.block)
+                && be.menuValue(2) == 18_800 && be.menuValue(17) == 0 && be.slots.getItem(2).getCount() == 5,
+                "Missing real leak, wrong energy, or duplicate reward");
+        var leak = (AcceleratorStrangelet) world.getBlockEntity(target);
+        var limited = new AcceleratorRates(1, 1, 3, 4, true, 1, 1);
+        var stone = target.east();
+        world.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        var cursor = new int[1];
+        leak.step(limited, bound -> cursor[0]++ % 3 == 0 ? 2 : 1);
+        var state = world.getBlockState(target);
+        var saved = leak.saveWithoutMetadata(world.registryAccess());
+        h.assertTrue(saved.getInt("converted") == 1 && world.getBlockState(stone).is(AcceleratorContainment.matter),
+                "Bounded conversion lost its count");
+        world.removeBlockEntity(target);
+        var restored = new AcceleratorStrangelet(target, state);
+        world.setBlockEntity(restored);
+        restored.loadWithComponents(saved, world.registryAccess());
+        restored.step(limited, n -> { throw new AssertionError("Replayed conversion after reload"); });
+        h.assertTrue(world.getBlockState(target).is(AcceleratorContainment.matter), "Leak did not decay at its limit");
+        System.out.println("SINGULO_ACCELERATOR_LEAK_OK sides=23,24 threshold=20000 equal=0 below=1 tries=16 converted=1 reload=1");
+        h.succeed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void acceleratorCollectorLinkExpires(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = build(h, 2, 8);
+        var be = machine(h, pos);
+        guard(be);
+        var p = pos.west(3);
+        var collector = placeCollector(h, p);
+        be.slots.setItem(4, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        gas(h, be, 150);
+        supply(h, pos, 900);
+        be.tick(ONE_TICK, () -> .5);
+        be.togglePower();
+        h.assertTrue(collector.progress() == 1 && collector.ringSize() == 8, "Small ring cannot collect");
+        h.runAfterDelay(23, () -> {
+            h.assertTrue(collector.ringSize() == 0 && collector.progress() == 1 && be.menuValue(2) == 600,
+                    "Stopped controller renewed a link or spent energy");
+            be.togglePower();
+            be.tick(ONE_TICK, () -> .5);
+            h.assertTrue(collector.ringSize() == 8 && collector.progress() == 2, "Missing relink");
+            level.setBlockAndUpdate(pos.south().west(3), Blocks.AIR.defaultBlockState());
+            be.tick(ONE_TICK, () -> .5);
+            h.assertTrue(be.side() == 0 && be.menuValue(2) == 300 && be.menuValue(17) == 50
+                    && collector.progress() == 2, "Broken ring collected or consumed resources");
+            h.runAfterDelay(23, () -> {
+                h.assertTrue(collector.ringSize() == 0, "Broken ring kept its link");
+                level.setBlockAndUpdate(pos.south().west(3), Accelerator.magnet.defaultBlockState());
+                level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+                var replacement = placeCollector(h, p);
+                be.tick(ONE_TICK, () -> .5);
+                h.assertTrue(collector.isRemoved() && collector.progress() == 2 && replacement.progress() == 1
+                        && be.menuValue(2) == 0 && be.menuValue(17) == 0, "Stale collector or lost relink");
+                System.out.println("SINGULO_ACCELERATOR_LINK_OK side=8 stopped=1 broken=1 expired=2 replacement=1");
+                h.succeed();
+            });
+        });
     }
 }

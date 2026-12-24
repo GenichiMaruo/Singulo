@@ -1,4 +1,9 @@
 {
+  "block.singulo.strange_matter": "ストレンジ物質",
+  "block.singulo.strange_matter_collector": "ストレンジ物質回収機",
+  "block.singulo.strangelet": "ストレンジレット",
+  "item.singulo.degenerate_precursor": "縮退前駆体",
+  "item.singulo.nihonium_frame": "ニホニウム筐体",
   "block.singulo.accelerator_controller": "加速器コントローラー",
   "block.singulo.accelerator_focusing_magnet": "収束磁石",
   "block.singulo.accelerator_tube": "加速管",

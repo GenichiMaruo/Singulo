@@ -1,4 +1,9 @@
 {
+  "block.singulo.strange_matter": "Strange Matter",
+  "block.singulo.strange_matter_collector": "Strange Matter Collector",
+  "block.singulo.strangelet": "Strangelet",
+  "item.singulo.degenerate_precursor": "Degenerate Precursor",
+  "item.singulo.nihonium_frame": "Nihonium Frame",
   "block.singulo.accelerator_controller": "Accelerator Controller",
   "block.singulo.accelerator_focusing_magnet": "Focusing Magnet",
   "block.singulo.accelerator_tube": "Accelerator Tube",

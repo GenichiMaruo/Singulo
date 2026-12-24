@@ -11,7 +11,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 
 /** Test profiles only. Read existing per-world overrides without creating or rewriting files. */
-record AcceleratorRates(double energy, double buffer, double chipSpeed, double chipPower) {
+record AcceleratorRates(double energy, double buffer, double chipSpeed, double chipPower,
+                        boolean strangeletEnabled, int maxBlocks, int maxRadius) {
+    AcceleratorRates(double energy, double buffer, double chipSpeed, double chipPower) {
+        this(energy, buffer, chipSpeed, chipPower, true, 512, 8);
+    }
+
     static final AcceleratorRates DEFAULT = new AcceleratorRates(1, 1, 3, 4);
     private static final Map<MinecraftServer, AcceleratorRates> WORLDS = new WeakHashMap<>();
 
@@ -44,7 +49,17 @@ record AcceleratorRates(double energy, double buffer, double chipSpeed, double c
         return new AcceleratorRates(value(p, "machineEnergyMultiplier", 1, 0),
                 value(p, "machineBufferMultiplier", 1, 1),
                 value(p, "overclockSpeedMultiplier", 3, 1e-6),
-                value(p, "overclockPowerMultiplier", 4, 0));
+                value(p, "overclockPowerMultiplier", 4, 0), switch (p.getProperty("strangeletEnabled", "true").trim()) {
+                    case "true" -> true;
+                    case "false" -> false;
+                    default -> throw new IllegalArgumentException("strangeletEnabled");
+                }, limit(p, "strangeletMaxBlocks", 512, 4096), limit(p, "strangeletMaxRadius", 8, 32));
+    }
+
+    private static int limit(Properties p, String key, int fallback, int max) {
+        int value = Integer.parseInt(p.getProperty(key, Integer.toString(fallback)).trim());
+        if (value < 0 || value > max) throw new IllegalArgumentException(key);
+        return value;
     }
 
     private static double value(Properties p, String key, double fallback, double min) {

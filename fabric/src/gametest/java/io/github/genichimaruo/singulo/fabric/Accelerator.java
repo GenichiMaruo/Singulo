@@ -218,6 +218,13 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         return null;
     }
 
+    // The GUI probe has no collector or terrain machinery. Only the server test mod installs this.
+    interface Exterior {
+        void inspect(Accelerator owner, BoundingBox bounds, AcceleratorRates settings, boolean completed);
+    }
+    static java.util.function.Supplier<Exterior> exteriorFactory;
+    final Exterior exterior = exteriorFactory == null ? null : exteriorFactory.get();
+
     private Direction toRing;
     private Ring ring;
     private boolean enabled = true;
@@ -346,6 +353,7 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
             if (ring != null) {
                 connect(toRing.getClockWise());
                 connect(toRing.getCounterClockWise());
+                if (enabled && exterior != null) exterior.inspect(this, ring.bounds(), settings, false);
             }
         }
         lastPayment = usage = shownDuration = 0;
@@ -425,6 +433,12 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
                 var bonus = new ItemStack(monopole);
                 int extra = output(bonus);
                 if (extra >= 0) put(extra, bonus);
+            }
+            // A lost or changed ring cannot authorize collection or leakage at the cached size.
+            if (exterior != null) {
+                var current = findRing();
+                if (current == null || !current.bounds().equals(ring.bounds())) invalidateRing();
+                else exterior.inspect(this, current.bounds(), settings, true);
             }
             return ProcessingMachine.RUNNING;
         }

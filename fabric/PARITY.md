@@ -1462,9 +1462,29 @@ this profile. Other client probes do not register the accelerator.
 Only the hydrogen collision is staged for this UI check. Full idle recipe
 diagnostics and a matched live NeoForge comparison remain outstanding.
 The existing Handbook illustration stays available separately. Mk2/Mk3,
-track visuals, other multiblocks' port roles, strange-matter collectors
-and large-ring leakage remain outside this slice. No normal registration
-or Survival unlock.
+track visuals and other multiblocks' port roles remain outside this slice.
+No normal registration or Survival unlock.
+
+### Accelerator containment (server GameTests only, RC1)
+
+A server-fixture mixin accepts the original six-ingredient stage-four
+precision board for the outer collector (240 × 20,000 FE). The tests supply
+the authentic materials, including the precursor and frame. The legacy
+crafting grid is excluded. No recipes grant the missing inputs.
+A finished collision advances one available outer collector. Eight yield
+one block. A full collector still contains the ring, and the next available
+collector may advance. The saved output and partial count survive a reload.
+The 20-tick connection display is transient.
+
+Uncontained sides 24–32 below one fifth of capacity after payment roll
+strictly below 1/400. Tests control both the draw and air search. The
+isolated server supports strangeletEnabled (true), strangeletMaxBlocks
+(512, range 0–4096) and strangeletMaxRadius (8, range 0–32) in the same
+test properties. Conversion uses Fabric's existing conservative terrain
+protection for all live shields. RC1 specifically tests shield level 4.
+Collector UI, magnetic bottle interaction, milestone, client effects and
+a live shield comparison remain open. The graphical launch probe keeps
+its existing subset and does not register containment.
 
 ### Isolated original Hawking Collector attachment
 The original kiln smelts Nihonium, the compressor makes Nihonium plates, and
