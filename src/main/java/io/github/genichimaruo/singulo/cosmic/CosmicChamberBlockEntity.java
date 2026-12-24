@@ -181,7 +181,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
 
     /** Every external mutation checks the live blocks. The coordinates and expected parts stay fixed until rotation. */
     public boolean ready() {
-        if (!(level instanceof ServerLevel server) || isRemoved()) return false;
+        if (!(level instanceof ServerLevel server) || !menuActive()) return false;
         if (structure == null) structure = CosmicLayouts.of(kind()).at(worldPosition, back(), getBlockState().getBlock());
         Boolean formed = structure.matches(server);
         status = formed == null ? 2 : formed ? 0 : 1;
@@ -211,6 +211,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         if(now!=budgetTick){budgetTick=now;lastIn=(int)(tickIn/1_000_000);lastOut=(int)(tickOut/1_000_000);tickIn=0;tickOut=0;}
     }
     public static void serverTick(Level level,BlockPos pos,BlockState state,CosmicChamberBlockEntity be) {
+        if (!be.menuActive()) return;
         be.budgets();
         boolean formed=be.ready();
         be.formationEffect((ServerLevel)level,formed);
