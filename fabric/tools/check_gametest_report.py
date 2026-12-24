@@ -151,6 +151,8 @@ expected = {
     "archivedecodesmemoryandlearnsrecord",
     "sealedrecordresumesownerhistoryandstack",
     "sealedrecordfillsfirstgapwithoutchargingcreative",
+    "pocketkeepssparseownerslotsacrossrestart",
+    "pocketfollowsowneracrossdeathanddimensions",
     "observationcacherefillswithoriginalloot",
     "meteormaterialsfollownaturalgrowthandoreloot",
     "meteorcompassclearsminedtargetandcrafts",
