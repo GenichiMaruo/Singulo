@@ -225,6 +225,13 @@ can make 100 mB of nitrogen every 10 ticks with a steady 2,500 FE/t supply.
 The kiln retains its stage-one limits (20,000 FE and 2,000 FE/t). The precision
 assembler still accepts up to 4,000,000 FE/t, subject to available buffer space.
 
+The RC1 lightning button on a formed tower toggles ingredient-free production
+when the server has a matching recipe. It defaults to on and saves as
+`make_free`. Turning it off stops automatic nitrogen production while recipes
+using stored nitrogen or other materials can still run. As in RC1, a recipe
+change on the next tick cancels unfinished work without refunding spent FE.
+Switching during an unchanged material job keeps its progress.
+
 The tower makes 100 mB of nitrogen at the original fixed FE-per-batch rate
 (25,004 FE at height 7 after tick rounding). Its extract-only tank can supply
 a canister or a compatible pipe. The original coil recipe pays 40 mB from

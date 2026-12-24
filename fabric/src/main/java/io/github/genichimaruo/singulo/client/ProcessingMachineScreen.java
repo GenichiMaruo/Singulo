@@ -65,6 +65,31 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.TOGGLE_POWER);
     }
 
+    // RC1 MachineScreen.freePos: preserve the gap for the separate power button.
+    private int freeX() { return GuiFrame.powerX(imageWidth) - 13; }
+
+    @Override protected int headerRight() {
+        return menu.showsFreeSwitch() ? freeX() - 4 : super.headerRight();
+    }
+
+    private boolean freeUnder(double x, double y) {
+        return menu.showsFreeSwitch() && Panel.inside(x, y, leftPos + freeX(), topPos + GuiFrame.POWER_Y, 11, 11);
+    }
+
+    private void drawFreeSwitch(GuiGraphics g, int mouseX, int mouseY) {
+        if (!menu.showsFreeSwitch()) return;
+        boolean free = menu.makesFree();
+        int x = leftPos + freeX(), y = topPos + GuiFrame.POWER_Y;
+        int d = Panel.button(g, skin, x, y, 11, 11, free ? Panel.Press.ON
+                : freeUnder(mouseX, mouseY) ? Panel.Press.HOVER : Panel.Press.NORMAL);
+        Panel.boltIcon(g, x + 2, y + 2 + d, free ? skin.onAccent() : skin.text());
+        if (!free) {
+            for (int i = 0; i < 7; i++) {
+                g.fill(x + 2 + i, y + 8 - i + d, x + 3 + i, y + 9 - i + d, 0xFFD85050);
+            }
+        }
+    }
+
     @Override protected Panel.Status status() {
         if (!menu.hasVerticalGauges()) return null;
         return switch (menu.statusKey()) {
@@ -137,7 +162,10 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         renderTooltip(graphics, x, y);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
             if (menu.hasVerticalGauges() && gaugeTooltip(graphics, x, y)) return;
-            if (modeUnder(x, y)) {
+            if (freeUnder(x, y)) {
+                graphics.renderTooltip(font, Component.translatable(menu.makesFree()
+                        ? "gui.singulo.make_free.on" : "gui.singulo.make_free.off"), x, y);
+            } else if (modeUnder(x, y)) {
                 var lines = new ArrayList<Component>();
                 lines.add(menu.modeLabel());
                 int target = menu.value(ProcessingMachineMenu.MASS_TARGET);
@@ -156,6 +184,10 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (freeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.TOGGLE_MAKE_FREE);
+            return true;
+        }
         if (modeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.CYCLE_MASS);
             return true;
@@ -166,6 +198,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     @Override protected void renderBg(GuiGraphics g, float tick, int x, int y) {
         clearStats();
         drawFrame(g, x, y);
+        drawFreeSwitch(g, x, y);
         int energy = menu.value(ProcessingMachineMenu.ENERGY);
         if (menu.hasOxygenInput()) {
             verticalGauges(g, energy);

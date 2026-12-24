@@ -20,7 +20,9 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     // These two stations have no hydrogen output. The compressor's only product tank holds helium.
     public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
-    public static final int CYCLE_MASS = 0, TOGGLE_POWER = 1;
+    public static final int CYCLE_MASS = 0, TOGGLE_POWER = 1, TOGGLE_MAKE_FREE = 2;
+    // The tower has no mass buffer. Reuse its unused word without shifting other menu data.
+    static final int TOWER_FLAGS = MASS_TARGET, MAKE_FREE = 2, HAS_FREE = 4;
     private final Slot capacitySlot;
     private final int playerStart;
 
@@ -124,6 +126,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public int outputCount() { return station.outputCount(); }
     public boolean isCatalyticReactor() { return station.catalyticReactor(); }
     public boolean isCoolingTower() { return station.coolingTower(); }
+    public boolean showsFreeSwitch() { return isCoolingTower() && (value(TOWER_FLAGS) & HAS_FREE) != 0; }
+    public boolean makesFree() { return isCoolingTower() && (value(TOWER_FLAGS) & MAKE_FREE) != 0; }
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
@@ -144,6 +148,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
         return switch (id) {
             case CYCLE_MASS -> source.cycleMassMode();
             case TOGGLE_POWER -> source.togglePower();
+            case TOGGLE_MAKE_FREE -> source.toggleMakeFree();
             default -> false;
         };
     }

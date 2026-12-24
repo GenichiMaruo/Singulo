@@ -236,6 +236,7 @@ expected = {
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
     "tenleveltowerrunsconsecutivenitrogenbatches",
+    "towercanstopnitrogenandstillmill",
     "stagetwobufferssharereceiptacrossfacesandreload",
     "kilnandassemblerkeeporiginalpowerlimits",
     "towerturnspowerandnitrogenintocoils",

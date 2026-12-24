@@ -10,8 +10,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import team.reborn.energy.api.EnergyStorage;
@@ -37,6 +40,79 @@ public final class CoolingTowerGameTests implements FabricGameTest {
             supply(h, tower, power, 2_500);
             supplied[0]++;
         });
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void towerCanStopNitrogenAndStillMill(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        CoolingTower.blueprint(pos, Direction.EAST, 10).forEach(level::setBlockAndUpdate);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        var power = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        var legacy = tower.saveWithoutMetadata(level.registryAccess());
+        legacy.remove("make_free");
+        tower.loadWithComponents(legacy, level.registryAccess());
+        Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+        tick.run();
+
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var menu = (ProcessingMachineMenu) tower.createMenu(1, player.getInventory(), player);
+        var client = ProcessingMachineMenu.client(1, player.getInventory(), tower.getScreenOpeningData(null));
+        menu.addSlotListener(new ContainerListener() {
+            @Override public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {}
+            @Override public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+                client.setData(index, (short) value);
+            }
+        });
+        int button = ProcessingMachineMenu.TOGGLE_MAKE_FREE;
+        player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+        h.assertTrue(!menu.clickMenuButton(player, button), "Remote tower switch accepted");
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        menu.broadcastChanges();
+        h.assertTrue(client.showsFreeSwitch() && client.makesFree() && !client.clickMenuButton(player, button),
+                "Legacy towers must default to automatic production under server control");
+
+        processPaidTicks(h, pos, tower, power, 10, 2_500, () -> h.runAfterDelay(2, () -> {
+            supply(h, tower, power, 7_500);
+            tick.run();
+            h.assertTrue(tower.progress() == 1 && tower.nitrogenAmount() == mb(100)
+                    && menu.clickMenuButton(player, button), "Could not stop the second nitrogen batch");
+            menu.broadcastChanges();
+            var saved = tower.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(client.showsFreeSwitch() && !client.makesFree() && saved.contains("make_free")
+                    && !saved.getBoolean("make_free"), "Disabled state was not synchronized and saved");
+            tower.loadWithComponents(saved, level.registryAccess());
+            for (int i = 0; i < 20; i++) tick.run();
+            menu.broadcastChanges();
+            h.assertTrue(client.showsFreeSwitch() && !client.makesFree() && tower.progress() == 0
+                    && power.getAmount() == 5_000 && tower.nitrogenAmount() == mb(100),
+                    "Reload refunded spent FE or ran a disabled recipe");
+
+            tower.inventory().setItem(0, new ItemStack(Items.BONE));
+            tick.run();
+            h.assertTrue(tower.progress() == 1 && menu.clickMenuButton(player, button), "Milling failed to start");
+            tick.run();
+            h.assertTrue(tower.progress() == 2 && menu.clickMenuButton(player, button), "Switch reset milling");
+            for (int i = 0; i < 8; i++) tick.run();
+            var meal = tower.inventory().removeItem(tower.outputSlot(), 64);
+            h.assertTrue(meal.is(Items.BONE_MEAL) && meal.getCount() == 6 && tower.inventory().getItem(0).isEmpty()
+                    && tower.nitrogenAmount() == mb(90) && power.getAmount() == 4_000,
+                    "Wrong material, output or energy cost while skipping ingredient-free recipes");
+            h.assertTrue(menu.clickMenuButton(player, button), "Could not restore automatic production");
+            tick.run();
+            menu.broadcastChanges();
+            h.assertTrue(client.makesFree() && tower.progress() == 1 && power.getAmount() == 1_500
+                    && tower.nitrogenAmount() == mb(90), "Automatic production did not start a fresh paid batch");
+
+            level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
+            var kiln = (ProcessingMachine) level.getBlockEntity(pos);
+            var other = (ProcessingMachineMenu) kiln.createMenu(2, player.getInventory(), player);
+            h.assertTrue(!menu.clickMenuButton(player, button) && !other.clickMenuButton(player, button)
+                    && !kiln.saveWithoutMetadata(level.registryAccess()).contains("make_free"),
+                    "Stale menu or other station accepted the tower switch");
+            System.out.println("SINGULO_TOWER_SWITCH_OK legacy=on reload=off spent=2500 milling=6/10mB/1000FE resume=2500");
+            h.succeed();
+        }));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

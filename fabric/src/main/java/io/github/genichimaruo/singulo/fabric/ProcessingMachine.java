@@ -62,7 +62,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private static final FluidVariant LAVA = FluidVariant.of(Fluids.LAVA);
     static final int IDLE = 0, RUNNING = 1, NO_POWER = 2, OUTPUT_FULL = 3, UNFORMED = 4, OFF = 5;
 
-    private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes) {}
+    private record Index(Object snapshot, Map<ProcessingStation, List<RecipeHolder<ProcessingMachineRecipe>>> recipes,
+                         boolean towerHasFree) {}
     private static final WeakHashMap<RecipeManager, Index> INDEX = new WeakHashMap<>();
     private static final Comparator<RecipeHolder<ProcessingMachineRecipe>> ORDER = Comparator
             .comparingInt((RecipeHolder<ProcessingMachineRecipe> holder) -> holder.value().priority()).reversed()
@@ -84,7 +85,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                             && (holder.value().stage() <= station.recipeStageCeiling() || holder.value().metalCompression()))
                     .sorted(ORDER).toList());
         }
-        Index current = new Index(snapshot, stations);
+        boolean towerHasFree = stations.get(ProcessingStation.COOLING_TOWER).stream().anyMatch(r -> r.value().free());
+        Index current = new Index(snapshot, stations, towerHasFree);
         INDEX.put(manager, current);
         return current;
     }
@@ -94,6 +96,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private final ProcessTank water, hydrogen, oxygenProduct, nitrogen, liquidHelium, heliumGas;
     private ItemStack loadedCatalyst = ItemStack.EMPTY;
     private int towerHeight;
+    private boolean makeFree = true;
     private long nextStructureCheck = Long.MIN_VALUE;
     private final Storage<FluidVariant> fluids;
     private final PortCatalystMagazine assemblyMagazine = new PortCatalystMagazine(() -> {
@@ -249,6 +252,19 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             if (candidate.id().equals(massMode) && candidate.value().mass().isPresent()) return candidate;
         }
         return null;
+    }
+
+    private boolean hasFreeSwitch() {
+        return station.coolingTower() && towerHeight > 0 && lastIndex != null && lastIndex.towerHasFree();
+    }
+
+    boolean toggleMakeFree() {
+        if (!hasFreeSwitch() || level == null || level.isClientSide || !index(level).towerHasFree()) return false;
+        makeFree = !makeFree;
+        // RC1 reselects on the next tick. Keep paid work only if the same recipe still wins.
+        dirty = true;
+        setChanged();
+        return true;
     }
 
     boolean togglePower() {
@@ -411,6 +427,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         active = null;
         for (var candidate : selectedMass == null ? recipes : List.of(selectedMass)) {
             if (selectedMass == null && candidate.value().mass().isPresent() || candidate.value().minSize() > towerHeight) continue;
+            if (!makeFree && candidate.value().free()) continue;
             var plan = candidate.value().plan(input);
             if (plan == null) continue;
             ItemStack output = candidate.value().assemble(input, level.registryAccess());
@@ -522,6 +539,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         tag.putIntArray("slot_layout", new int[]{outputSlot(), station.outputCount()});
         tag.putInt("energy", stored);
         if (station.supportsPowerSwitch()) tag.putBoolean("enabled", state != OFF);
+        if (station.coolingTower()) tag.putBoolean("make_free", makeFree);
         if (water != null) tag.putLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets", waterAmount());
         if (hydrogen != null) {
             tag.putLong("hydrogen_droplets", hydrogen.getAmount());
@@ -603,6 +621,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 : ItemStack.EMPTY;
         nextStructureCheck = Long.MIN_VALUE;
         towerHeight = 0;
+        makeFree = !station.coolingTower() || !tag.contains("make_free") || tag.getBoolean("make_free");
         progress = Math.max(0, tag.getInt("progress"));
         paidDuration = progress > 0 ? Math.max(0, tag.getInt("paid_duration")) : 0;
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
@@ -647,7 +666,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
             case ProcessingMachineMenu.OXYGEN_MB -> mb(station == ProcessingStation.COMPRESSOR ? heliumGas : oxygenProduct);
             case ProcessingMachineMenu.MASS -> (int) Math.clamp(Math.round(availableMass(displayedMassRecipe()) * 100), 0, Integer.MAX_VALUE);
-            case ProcessingMachineMenu.MASS_TARGET -> massTargetDisplay();
+            case ProcessingMachineMenu.MASS_TARGET -> station.coolingTower()
+                    ? (hasFreeSwitch() ? ProcessingMachineMenu.HAS_FREE : 0) | (makeFree ? ProcessingMachineMenu.MAKE_FREE : 0)
+                    : massTargetDisplay();
             case ProcessingMachineMenu.MASS_OUTPUT -> massOutputDisplay();
             default -> 0;
         }));

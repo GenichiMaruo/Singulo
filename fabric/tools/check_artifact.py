@@ -637,6 +637,8 @@ with zipfile.ZipFile(path) as jar:
             for field in ("title", "description"):
                 key = f"advancement.singulo.{goal}.{field}"
                 require(translated.get(key) == original[key], f"Wrong advancement text in {locale}: {key}")
+        for key in ("gui.singulo.make_free.on", "gui.singulo.make_free.off"):
+            require(translated.get(key) == original[key], f"Wrong cooling tower switch text in {locale}: {key}")
         handbook_source = original | handbook_lang[locale]
         require(all(k in handbook_source and translated.get(k) == handbook_source[k] for k in handbook_keys),
                 f"Missing or changed Handbook text in {locale}")
