@@ -12,10 +12,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Items;
 
-/** Actual controller inputs for the existing pressure-chain GameTest. The fragment is supplied. */
+/** Actual controller inputs for the existing pressure-chain GameTest. The core and fragment are supplied. */
 final class CompactorElectronics {
     private static final long MB = FluidConstants.BUCKET / 1000;
     private final GameTestHelper h;
@@ -23,7 +29,8 @@ final class CompactorElectronics {
     private final ProcessingMachine tower, archive, synth;
     private ProcessingMachine laser, board;
     private int towerTicks, towerRate, archiveTicks = 600, pairTicks, opticsTicks, total;
-    private ItemStack cartridges, elements, fourth;
+    private ItemStack cartridges, elements, fourth, spareCoils, core;
+    private int coolerBudget;
 
     static void start(GameTestHelper h, CompactorAssembly parts) {
         new CompactorElectronics(h, parts).run();
@@ -36,9 +43,6 @@ final class CompactorElectronics {
         archive = place("archive_terminal", 21);
         synth = place("entanglement_synthesizer", 23);
         board = place("precision_assembler", 27);
-        laser = place("laser_cooler", 29);
-        laser.inventory().setItem(0, BlueprintBoardGameTests.strikeSand(h, h.absolutePos(new BlockPos(13, 2, 27))));
-        laser.inventory().setItem(1, new ItemStack(Items.QUARTZ));
         var fragment = item("quantum_data_fragment");
         fragment.set(SinguloFabric.USES, new UsesData(13, 16, 0));
         archive.inventory().setItem(0, fragment);
@@ -73,6 +77,10 @@ final class CompactorElectronics {
         if (towerTicks > 0 && tower.towerHeight() == 7 && pay(tower, towerRate)) towerTicks--;
         if (archiveTicks > 0 && pay(archive, 40)) archiveTicks--;
         if (pairTicks > 0 && pay(synth, 4000)) pairTicks--;
+        if (coolerBudget > 0) {
+            int next = Math.min(2_000, coolerBudget);
+            if (pay(board, next)) coolerBudget -= next;
+        }
         if (opticsTicks > 0 && pay(laser, 4000)) opticsTicks--;
     }
 
@@ -89,33 +97,57 @@ final class CompactorElectronics {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == 300 * MB,
                 "Three nitrogen batches missing")).thenExecute(() -> {
             var cells = tower.inventory();
-            cells.setItem(0, new ItemStack(Items.COPPER_INGOT, 16));
-            cells.setItem(1, new ItemStack(Items.REDSTONE, 8));
-            cells.setItem(2, item("steel_plate").copyWithCount(4));
-            cells.setItem(3, item("ceramic_substrate").copyWithCount(4));
+            cells.setItem(0, new ItemStack(Items.COPPER_INGOT, 24));
+            cells.setItem(1, new ItemStack(Items.REDSTONE, 12));
+            cells.setItem(2, item("steel_plate").copyWithCount(6));
+            cells.setItem(3, item("ceramic_substrate").copyWithCount(6));
             var unit = new ItemStack(SinguloFabric.CONTROL_UNIT);
-            unit.set(SinguloFabric.USES, new UsesData(14, 16, 0));
+            unit.set(SinguloFabric.USES, new UsesData(13, 16, 0));
             cells.setItem(4, unit);
-            towerJob(2 * 429, 300);
-        }).thenWaitUntil(() -> h.assertTrue(has(tower, "superconducting_coil", 8), "Missing live coils"))
+            towerJob(3 * 429, 300);
+        }).thenWaitUntil(() -> h.assertTrue(has(tower, "superconducting_coil", 12), "Missing live coils"))
                 .thenExecute(() -> {
             var coils = pull(tower);
             var spent = tower.inventory().removeItem(4, 1);
             h.assertTrue(spent.is(SinguloFabric.DEGRADED_CONTROL_UNIT) && tower.inventory().isEmpty()
-                    && tower.nitrogenAmount() == 220 * MB, "Coil material, nitrogen or control-unit cost");
+                    && tower.nitrogenAmount() == 180 * MB, "Coil material, nitrogen or control-unit cost");
             parts.add(coils.split(5));
             parts.recoveryCoils = coils.split(2);
-            tower.inventory().setItem(0, coils);
+            tower.inventory().setItem(0, coils.split(1));
+            spareCoils = coils;
             towerJob(143, 200);
         }).thenWaitUntil(() -> h.assertTrue(has(tower, "superconducting_wire", 3), "Missing wire"))
                 .thenExecute(() -> {
             synth.inventory().setItem(3, pull(tower));
-            h.assertTrue(tower.inventory().isEmpty() && tower.nitrogenAmount() == 220 * MB, "Wire cost");
+            h.assertTrue(tower.inventory().isEmpty() && tower.nitrogenAmount() == 180 * MB, "Wire cost");
             tower.inventory().setItem(0, cartridges.split(1));
             towerJob(14, 20);
         }).thenWaitUntil(() -> h.assertTrue(has(tower, "coolant_cartridge", 1)
                 && has(archive, "data_card_quantum_fragment", 3), "No coolant or encoded cards"))
                 .thenExecute(this::synthesize)
+                .thenExecute(() -> {
+                    CosmicMuonGameTests.loadCoolerBoard(h, board, item("sentinel_core"), item("muon_catalyst"),
+                            spareCoils.split(1));
+                    core = board.inventory().removeItem(5, 1);
+                    h.assertTrue(board.capacity() == 100_000 && pay(board, 2_000), "Unmodified assembler intake");
+                }).thenIdle(4).thenExecute(() -> {
+                    h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 2_000
+                            && board.inventory().getItem(board.outputSlot()).isEmpty()
+                            && EntanglementSynthesizer.matches(core, "sentinel_core", 1), "Worked without core");
+                    board.inventory().setItem(5, core);
+                    coolerBudget = 477_999;
+                }).thenWaitUntil(() -> h.assertTrue(board.progress() == 120, "Cooler never reached half payment"))
+                .thenExecute(() -> checkCoolerSave(120, 239_999))
+                .thenWaitUntil(() -> h.assertTrue(board.progress() == 239 && board.state() == ProcessingMachine.NO_POWER,
+                        "Missing last FE did not stall assembly"))
+                .thenExecute(() -> checkCoolerSave(239, 1_999))
+                .thenIdle(3).thenExecute(() -> {
+                    h.assertTrue(coolerBudget == 0 && board.energy().getAmount() == 1_999 && board.progress() == 239
+                            && board.inventory().getItem(board.outputSlot()).isEmpty(), "Last FE lost across reload");
+                    AcceleratorGameTests.supply(h, board.getBlockPos(), 1);
+                    total++;
+                }).thenWaitUntil(() -> h.assertTrue(has(board, "laser_cooler", 1), "No paid Laser Cooler"))
+                .thenExecute(this::installCooler)
                 .thenWaitUntil(() -> h.assertTrue(has(synth, "entangled_element", 6), "Missing three pairs"))
                 .thenExecute(this::arrange)
                 .thenIdle(4).thenExecute(() -> {
@@ -140,11 +172,50 @@ final class CompactorElectronics {
                 .thenExecute(this::deliver);
     }
 
+    private void checkCoolerSave(int progress, int outstanding) {
+        board = AcceleratorGameTests.reloadProcessor(h, board.getBlockPos());
+        var access = h.getLevel().registryAccess();
+        var saved = board.saveWithoutMetadata(access);
+        var loaded = ItemStack.parse(access, saved.getCompound("magazine").getCompound("loaded")).orElseThrow();
+        var muon = (PortCatalystItem) item("muon_catalyst").getItem();
+        h.assertTrue(board.progress() == progress && saved.getInt("paid_duration") == 240
+                && saved.getLong("paid_usage") == 2_000 && board.energy().getAmount() + coolerBudget == outstanding
+                && EntanglementSynthesizer.matches(board.inventory().getItem(5), "sentinel_core", 1)
+                && EntanglementSynthesizer.matches(board.inventory().getItem(15), "superconducting_coil", 1)
+                && loaded.is(muon) && muon.data(loaded).remaining() == 24_000
+                && board.inventory().getItem(ProcessingStation.PRECISION_ASSEMBLER.spentSlot()).isEmpty()
+                && board.inventory().getItem(board.outputSlot()).isEmpty(), "Cooler save changed inputs or paid terms");
+    }
+
+    private void installCooler() {
+        var level = h.getLevel();
+        var made = pull(board);
+        var spent = board.inventory().removeItem(ProcessingStation.PRECISION_ASSEMBLER.spentSlot(), 64);
+        var muon = (PortCatalystItem) item("muon_catalyst").getItem();
+        board = AcceleratorGameTests.reloadProcessor(h, board.getBlockPos());
+        h.assertTrue(spent.is(muon.spent) && spent.getCount() == 1 && board.inventory().isEmpty()
+                && board.progress() == 0 && board.energy().getAmount() == 0
+                && !board.saveWithoutMetadata(level.registryAccess()).getCompound("magazine").contains("loaded")
+                && EntanglementSynthesizer.matches(spareCoils, "superconducting_coil", 3), "Cooler settlement or replay");
+        var pos = h.absolutePos(new BlockPos(20, 2, 29));
+        var builder = h.makeMockPlayer(GameType.SURVIVAL);
+        builder.setItemInHand(InteractionHand.MAIN_HAND, made);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        h.assertTrue(level.getBlockState(pos).isAir() && made.getItem() instanceof BlockItem block
+                && block.place(new BlockPlaceContext(builder, InteractionHand.MAIN_HAND, made, hit)).consumesAction()
+                && made.isEmpty() && level.getBlockEntity(pos).getType() == LaserCooler.TYPE, "Cooler placement");
+        laser = (ProcessingMachine) level.getBlockEntity(pos);
+        laser.inventory().setItem(0, BlueprintBoardGameTests.strikeSand(h, h.absolutePos(new BlockPos(13, 2, 27))));
+        laser.inventory().setItem(1, new ItemStack(Items.QUARTZ));
+        System.out.println("SINGULO_COMPACTOR_COOLER_OK suppliedCore=1 missing=blocked saved=120+239 lastFE=1"
+                + " ticks=240 FE=480000 muon=24000 spent=1 placed=1 repeat=0");
+    }
+
     private void synthesize() {
         h.assertTrue(archiveTicks == 0 && archive.energy().getAmount() == 0
                 && archive.inventory().getItem(0).get(SinguloFabric.USES).remaining() == 0
                 && archive.inventory().getItem(1).isEmpty() && towerTicks == 0 && tower.energy().getAmount() == 0
-                && cartridges.getCount() == 3 && tower.nitrogenAmount() == 120 * MB, "Card or cartridge accounting");
+                && cartridges.getCount() == 3 && tower.nitrogenAmount() == 80 * MB, "Card or cartridge accounting");
         var cells = synth.inventory();
         cells.setItem(0, new ItemStack(Items.QUARTZ, 6));
         cells.setItem(1, new ItemStack(Items.AMETHYST_SHARD, 6));
@@ -160,7 +231,7 @@ final class CompactorElectronics {
     private void arrange() {
         elements = pull(synth);
         h.assertTrue(pairTicks == 0 && synth.energy().getAmount() == 0 && synth.inventory().isEmpty()
-                && synth.nitrogenAmount() == 0 && tower.nitrogenAmount() == 90 * MB, "Unsettled element batches");
+                && synth.nitrogenAmount() == 0 && tower.nitrogenAmount() == 50 * MB, "Unsettled element batches");
         var module = BlueprintBoardGameTests.recipe(h, "quantum_computing_module");
         h.assertTrue(module.stage() == 3 && module.time() == 200 && module.energy() == 100
                 && module.shape().equals(List.of("     ", " ACA ", "  B  ", " A A ", "     ")), "RC1 module board");
@@ -175,7 +246,7 @@ final class CompactorElectronics {
     }
 
     private void deliver() {
-        h.assertTrue(total == 9_205_292 && opticsTicks == 0 && laser.energy().getAmount() == 0
+        h.assertTrue(total == 9_813_992 && opticsTicks == 0 && laser.energy().getAmount() == 0
                 && board.energy().getAmount() == 0 && laser.nitrogenAmount() == 0 && laser.heliumAmount() == 0
                 && EntanglementSynthesizer.matches(elements, "entangled_element", 1), "Power, fluid or surplus mismatch");
         var module = pull(board);
@@ -187,7 +258,7 @@ final class CompactorElectronics {
                 "Controller inputs duplicated after withdrawal");
         parts.add(module);
         parts.add(optics);
-        System.out.println("SINGULO_COMPACTOR_ELECTRONICS_OK cards=3 coils=8 wires=3 nitrogen=300 leftMB=90 pairs=3"
-                + " surplus=1 module=1 optics=2 FE=9205292 missing=blocked saved=100+200 repeat=0");
+        System.out.println("SINGULO_COMPACTOR_ELECTRONICS_OK cards=3 coils=12 spare=3 wires=3 nitrogen=300 leftMB=50 pairs=3"
+                + " surplus=1 module=1 optics=2 FE=9813992 missing=blocked saved=100+200 repeat=0");
     }
 }

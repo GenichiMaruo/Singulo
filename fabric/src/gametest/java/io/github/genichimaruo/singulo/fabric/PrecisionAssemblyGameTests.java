@@ -19,6 +19,10 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
         var machine = (ProcessingMachine) level.getBlockEntity(pos);
         var recipe = (ProcessingMachineRecipe) level.getRecipeManager().byKey(
                 SinguloFabric.id("precision_assembler/" + output)).orElseThrow().value();
+        if (output.equals("laser_cooler")) {
+            CosmicMuonGameTests.loadCoolerBoard(h, machine, item("sentinel_core", 1), catalyst, item("superconducting_coil", 1));
+            return machine;
+        }
         boolean sea = output.equals("deep_sea_collector");
         var cells = String.join("", recipe.shape());
         for (int i = 0; i < 21; i++) {
@@ -94,11 +98,14 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void legacyAssemblyRateExpiresAfterOneJob(GameTestHelper h) {
-        for (int i = 0; i < 4; i++) {
-            var pos = h.absolutePos(new BlockPos(2 + i % 2, 2, 2 + i / 2));
-            String id = i % 2 == 0 ? "entanglement_synthesizer" : "deep_sea_collector";
-            int rate = i < 2 ? 100 : 400;
-            int duration = i < 2 ? 200 : 67;
+        var outputs = java.util.List.of("entanglement_synthesizer", "deep_sea_collector", "laser_cooler");
+        for (int i = 0; i < 2 * outputs.size(); i++) {
+            var pos = h.absolutePos(new BlockPos(2 + i % outputs.size(), 2, 2 + i / outputs.size()));
+            String id = outputs.get(i % outputs.size());
+            boolean chip = i >= outputs.size();
+            int rate = chip ? 400 : 100;
+            int ticks = id.equals("laser_cooler") ? 240 : 200;
+            int duration = chip ? Math.round(ticks / 3.0f) : ticks;
             var machine = prepareBoard(h, pos, id, item("muon_catalyst", 1));
             var slots = machine.inventory();
             for (int cell = 0; cell < 21; cell++) {
@@ -140,6 +147,7 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
             h.assertTrue(machine.progress() == 1 && machine.energy().getAmount() == 0,
                     "Next job must start at 2,000 FE/t");
         }
+        System.out.println("SINGULO_RC1_ASSEMBLY_LEGACY_OK boards=3 oldRates=100+400 next=2000");
         h.succeed();
     }
 

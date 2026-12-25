@@ -1514,9 +1514,9 @@ through anvil assembly and precursor production.
 
 The controller now takes a manufactured Quantum Computing Module and
 both Optical Lattice Substrates. A seven-level tower produces 300 mB of
-nitrogen, eight coils, three wires from one coil and a filled cartridge.
-Two control-unit uses and 80 mB pay for the coils. Filling costs 100 mB
-and three synthesizer runs use 30 mB, leaving 90 mB. The Archive Terminal
+nitrogen, twelve coils, three wires from one coil and a filled cartridge.
+Three control-unit uses and 120 mB pay for the coils. Filling costs 100 mB
+and three synthesizer runs use 30 mB, leaving 50 mB. The Archive Terminal
 spends the last three uses of a supplied fragment and three blank cards.
 The synthesizer makes six elements. The module uses four, one basic circuit
 and the filled cartridge (200 × 100 FE). The Laser Cooler uses one element,
@@ -1524,15 +1524,23 @@ quartz and real lightning loot (400 × 4,000 FE, dry). One element remains.
 Neither job takes a catalyst. The test checks incomplete inputs, reloads
 both paid jobs and verifies single withdrawal before controller assembly.
 
+The same base assembler first builds the Laser Cooler from one tower
+coil and supplied parts, including the Sentinel Core and Muon Catalyst.
+It refills the 100,000 FE buffer for 240 × 2,000 FE. The test withholds
+the core, reloads after 120 and 239 paid ticks, checks the one-FE shortfall
+and then pays the final FE. The catalyst spends 24,000 uses and returns
+one casing. The actual placed output processes the optical substrates.
+The three RC1 catalyst boards retain saved 100 or 400 FE/t terms for
+unfinished batches only.
+
 One coil goes to the ram, four to the controller and two to recovery with
-the precursor and second Nihonium Frame. The chain costs 23,233,692 FE at
-Fabric defaults, including 9,205,292 FE for these new inputs. Fixtures
-supply machines (including the Laser Cooler and tower), water, raw
-materials, fragment, blank cards, circuit, control unit, external power,
-catalysts, frame wiring, topological wire, magnet and two extra Nihonium
-Plates. Natural fragment and Sentinel loot acquisition, Laser Cooler
-assembly and ordinary module admission remain outside this chain.
-The focused
+the precursor and second Nihonium Frame. Three coils remain. The chain
+costs 23,842,392 FE at Fabric defaults, including 9,813,992 FE for cooler
+and electronics supply. Fixtures provide other machines and the tower,
+water, raw materials, core, fragment, blank cards, circuit, control unit,
+power, catalysts, frame wiring, topological wire, magnet and two extra
+Nihonium Plates. Natural core and fragment acquisition and ordinary
+cooler and module assembly remain outside this chain. The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
 or the upstream isolated machines. No alternate recipes, auxiliary ports,
@@ -1702,10 +1710,9 @@ the tower, other ingredients and power are supplied, not player-acquired.
 The reserve and spent-return slots are appended after the existing Mk1 slot.
 A loaded finite catalyst can draw charges from matching reserve units; the
 assembler checks the dedicated return slot before consuming inputs or FE.
-The original 24,000-use Laser Cooler and Entanglement Synthesizer recipes
-stay in the isolated profile while their ordinary material acquisition,
-automated partial-stack intake, loaded-catalyst UI, and machine screens are
-still being ported. Original board patterns, costs and item IDs are retained.
+The 24,000-use Laser Cooler board stays in the isolated profile.
+The Entanglement Synthesizer board is staged normally. Both use the
+original RC1 board patterns, costs and item IDs.
 
 ### Cosmic Muon Collector
 

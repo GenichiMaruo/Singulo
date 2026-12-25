@@ -228,9 +228,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCollision = recipe -> false;
 
     boolean rc1CatalystBoard() {
-        return station.equals("precision_assembler") && stage == 3 && time == 200 && energy == 2_000
-                && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
-                    || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1);
+        if (!station.equals("precision_assembler") || stage != 3 || energy != 2_000) return false;
+        if (time == 240) return EntanglementSynthesizer.matches(result, "laser_cooler", 1);
+        return time == 200 && (EntanglementSynthesizer.matches(result, "entanglement_synthesizer", 1)
+                || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1);
     }
 
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
@@ -264,8 +265,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         var charges = ingredients.stream().filter(part -> part.uses() > 0).toList();
         boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
                 && charges.getFirst().uses() == 24_000
-                && (rc1CatalystBoard() || time == 240 && energy == 100
-                    && EntanglementSynthesizer.matches(result, "laser_cooler", 1));
+                && rc1CatalystBoard();
         if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !reactorAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");

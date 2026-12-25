@@ -1152,7 +1152,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     && board[0].inventory().isEmpty() && board[0].progress() == 0 && bag.isEmpty(),
                     "Collector duplicated or not fully paid");
             h.assertTrue(((DegenerateCompactor) level.getBlockEntity(furnace)).slots.isEmpty(), "Replayed precursor");
-            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frames=2 precursor=1 collector=1 crystal=3 FE=23233692 repeat=0");
+            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frames=2 precursor=1 collector=1 crystal=3 FE=23842392 repeat=0");
         }).thenSucceed();
     }
 

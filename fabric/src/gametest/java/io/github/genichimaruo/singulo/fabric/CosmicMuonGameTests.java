@@ -165,38 +165,39 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             });
     }
 
+    static void loadCoolerBoard(GameTestHelper h, ProcessingMachine machine, ItemStack core, ItemStack muon, ItemStack coil) {
+        var recipe = BlueprintBoardGameTests.recipe(h, "laser_cooler");
+        var catalyst = (PortCatalystItem) BlueprintBoardGameTests.item("muon_catalyst").getItem();
+        h.assertTrue(EntanglementSynthesizer.matches(core, "sentinel_core", 1)
+                        && EntanglementSynthesizer.matches(coil, "superconducting_coil", 1)
+                        && muon.is(catalyst) && muon.getCount() == 1 && catalyst.data(muon).remaining() == 24_000
+                        && recipe.stage() == 3 && recipe.time() == 240 && recipe.energy() == 2_000
+                        && recipe.shape().equals(java.util.List.of(" E E ", " BFB ", " DAD ", " ECE ", "     ")),
+                "Wrong RC1 Laser Cooler parts, catalyst, layout or cost");
+        BlueprintBoardGameTests.arrange(machine, recipe, symbol -> switch (symbol) {
+            case 'A' -> BlueprintBoardGameTests.item("basic_frame");
+            case 'B' -> new ItemStack(Items.DIAMOND);
+            case 'C' -> coil;
+            case 'D' -> BlueprintBoardGameTests.item("ceramic_substrate");
+            case 'E' -> new ItemStack(Items.GLOWSTONE_DUST);
+            case 'F' -> core;
+            default -> throw new IllegalArgumentException("Unexpected Laser Cooler board symbol");
+        });
+        machine.inventory().setItem(ProcessingStation.PRECISION_ASSEMBLER.catalystSlot(), muon);
+    }
+
     public static void assembleFirstLaserCooler(GameTestHelper h, BlockPos pos, ItemStack core, ItemStack muon) {
         var level = h.getLevel();
         var station = ProcessingStation.PRECISION_ASSEMBLER;
-        var registry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
-        var cooler = registry.get(SinguloFabric.id("laser_cooler"));
-        var catalyst = (PortCatalystItem) registry.get(SinguloFabric.id("muon_catalyst"));
-        var recipe = (ProcessingMachineRecipe) level.getRecipeManager()
-                .byKey(SinguloFabric.id("precision_assembler/laser_cooler")).orElseThrow().value();
-        h.assertTrue(core.getCount() == 1 && core.is(registry.get(SinguloFabric.id("sentinel_core")))
-                        && muon.is(catalyst) && catalyst.data(muon).remaining() == 24_000
-                        && recipe.stage() == 3 && recipe.time() == 240 && recipe.energy() == 100,
-                "Expected one real Echo core and the original twenty-four-thousand-use catalyst");
         level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
         var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        loadCoolerBoard(h, machine, core, muon, BlueprintBoardGameTests.item("superconducting_coil"));
         var inv = machine.inventory();
-        for (int cell = 0; cell < station.outputSlot(); cell++) {
-            int square = ProcessingStation.assemblySquare(cell);
-            var part = switch (recipe.shape().get(square / 5).charAt(square % 5)) {
-                case 'A' -> new ItemStack(registry.get(SinguloFabric.id("basic_frame")));
-                case 'B' -> new ItemStack(Items.DIAMOND);
-                case 'C' -> new ItemStack(registry.get(SinguloFabric.id("superconducting_coil")));
-                case 'D' -> new ItemStack(registry.get(SinguloFabric.id("ceramic_substrate")));
-                case 'E' -> new ItemStack(Items.GLOWSTONE_DUST);
-                case 'F' -> core;
-                case ' ' -> ItemStack.EMPTY;
-                default -> throw new IllegalStateException("Unexpected original Laser Cooler board symbol");
-            };
-            inv.setItem(cell, part);
-        }
-        inv.setItem(station.catalystSlot(), muon);
+        var catalyst = (PortCatalystItem) muon.getItem();
+        var cooler = BlueprintBoardGameTests.item("laser_cooler").getItem();
+        inv.setItem(station.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(machine.energy().insert(24_000, tx) == 24_000, "Exact Laser Cooler budget did not fit");
+            h.assertTrue(machine.energy().insert(480_000, tx) == 480_000, "Exact Laser Cooler budget did not fit");
             tx.commit();
         }
         h.startSequence().thenWaitUntil(() -> h.assertTrue(inv.getItem(station.outputSlot()).is(cooler),
@@ -207,7 +208,7 @@ public final class CosmicMuonGameTests implements FabricGameTest {
                         && inv.getItem(station.spentSlot()).getCount() == 1
                         && inv.getItem(station.outputSlot()).getCount() == 1
                         && java.util.stream.IntStream.range(0, station.outputSlot()).allMatch(i -> inv.getItem(i).isEmpty()),
-                        "The original craft must consume inputs, 24,000 FE and the full catalyst just once"))
+                        "The original craft must consume inputs, 480,000 FE and the full catalyst just once"))
                 .thenSucceed();
     }
 

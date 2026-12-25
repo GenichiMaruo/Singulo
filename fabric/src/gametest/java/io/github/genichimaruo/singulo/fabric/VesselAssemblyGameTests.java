@@ -243,7 +243,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
 
     @GameTest(template="singulo:cold_chain", timeoutTicks=280)
     public void laserCoolerRequiresAndReturnsOriginalMuonCatalyst(GameTestHelper h) {
-        makeChargedMachine(h, "laser_cooler", 240, 100, ch -> switch (ch) {
+        makeChargedMachine(h, "laser_cooler", 240, 2_000, ch -> switch (ch) {
             case 'A' -> item("basic_frame",1);
             case 'B' -> new ItemStack(Items.DIAMOND);
             case 'C' -> item("superconducting_coil",1);
