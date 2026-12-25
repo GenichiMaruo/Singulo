@@ -1728,8 +1728,16 @@ power and seed. No reactor GUI or Survival acquisition is claimed.
 The original encapsulator processing station uses its six inputs and original
 40 MFE buffer and 4 MFE/t receive limit. Its original vessel recipe consumes
 the empty vessel, one supplied Hawking condensate, and two exotic matter over
-1,200 ticks at 200,000 FE/t. This does not enable the normal station or its
-acquisition recipe, graphical menu, filled-vessel abilities, or Stage-5 key.
+1,200 ticks at 200,000 FE/t. The normal station, its acquisition
+recipe, the graphical menu and filled-vessel abilities remain gated.
+
+### Isolated Stage-5 encapsulator assembly and billet
+The server GameTest assembles the RC1 machine (180 × 100,000 FE) from supplied
+board parts, including two time crystal modules and a degenerate nucleus.
+It transfers the actual cooled compactor shell into that machine with supplied
+netherite, jet condensate, exotic matter and nihonium plates. One billet costs
+1,200 × 200,000 FE. Both recipes are test-only. Jet forge structure, ignition
+and forging remain separate prerequisites for making a Collapsar ingot.
 
 ### Isolated Stage-5 key and Assembler Mk1 buffer
 The original key uses the original board, all three genuine item IDs, and

@@ -10,11 +10,12 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-/** Server GameTests only. Includes the unlined compactor and its exact assembly boards. */
+/** Server GameTests only. Validates the exact boards used along the accelerator production chain. */
 public final class AcceleratorContainment implements Accelerator.Exterior {
     static Block matter;
     private static final List<String> FRAME = List.of("     ", "  C  ", " BAB ", "  C  ", "     ");
@@ -29,6 +30,16 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
 
     static void register() {
         DegenerateCompactor.registerPrecursor();
+        // Supplied board parts only. No acquisition path is implicit in these two registrations.
+        for (String id : List.of("time_crystal_module", "degenerate_nucleus"))
+            Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id), new SinguloItem(new Item.Properties().rarity(Rarity.RARE), 4, false));
+        var billet = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("collapsar_billet"),
+                new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
+        ProcessingMachineRecipe.acceptsBillet = r -> r.result().is(billet) && r.result().getCount() == 1
+                && r.stage() == 5 && r.time() == 1200 && r.energy() == 200_000 && r.shape().isEmpty()
+                && plain(r) && matchesParts(r, List.of("c:ingots/netherite", "singulo:degenerate_matter_shell",
+                        "singulo:jet_condensate", "singulo:exotic_matter", "singulo:nihonium_plate"),
+                        new int[]{1, 1, 4, 2, 2});
         Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("nihonium_frame"),
                 new SinguloItem(new Item.Properties(), 3, false));
         matter = Accelerator.registerBlock("strange_matter",
@@ -47,13 +58,27 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
         return candidate instanceof ProcessingMachineRecipe r && DegenerateCompactor.partOutput(r);
     }
 
+    public static boolean encapsulatorOutput(Object candidate) {
+        return candidate instanceof ProcessingMachineRecipe r && VesselAssembly.ENCAPSULATOR != null
+                && r.result().is(VesselAssembly.ENCAPSULATOR.asItem());
+    }
+
+    private static boolean plain(ProcessingMachineRecipe r) {
+        return r.priority() == 0 && r.minSize() == 0 && r.mass().isEmpty() && r.restore().isEmpty()
+                && r.fluidIngredients().isEmpty() && r.fluidResults().isEmpty() && r.byproduct().isEmpty()
+                && r.result().getComponentsPatch().isEmpty();
+    }
+
     public static boolean matchesBoard(Object candidate) {
         if (!(candidate instanceof ProcessingMachineRecipe r) || !r.station().equals("precision_assembler")
-                || r.priority() != 0 || r.minSize() != 0 || r.mass().isPresent() || r.restore().isPresent()
-                || !r.fluidIngredients().isEmpty() || !r.fluidResults().isEmpty() || !r.byproduct().isEmpty()
-                || !r.result().getComponentsPatch().isEmpty()) return false;
+                || !plain(r)) return false;
         if (compactorOutput(r)) return DegenerateCompactor.matchesBoard(r);
         if (r.result().getCount() != 1) return false;
+        if (encapsulatorOutput(r)) return r.stage() == 5 && r.time() == 180 && r.energy() == 100_000
+                && r.shape().equals(List.of("  C  ", " BFB ", " DAD ", " BEB ", "     "))
+                && matchesParts(r, List.of("singulo:nihonium_frame", "singulo:exotic_matter",
+                        "singulo:quantum_computing_module", "singulo:time_crystal_module",
+                        "singulo:reactor_shell", "singulo:degenerate_nucleus"), new int[]{1, 4, 1, 2, 1, 1});
         if (frameOutput(r)) return r.stage() == 3 && r.time() == 200 && r.energy() == 400
                 && r.shape().equals(FRAME) && matchesParts(r, FRAME_PARTS, FRAME_COUNTS);
         return r.stage() == 4 && r.time() == 240 && r.energy() == 20_000

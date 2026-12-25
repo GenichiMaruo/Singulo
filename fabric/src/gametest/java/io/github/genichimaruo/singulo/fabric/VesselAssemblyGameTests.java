@@ -3,12 +3,19 @@ package io.github.genichimaruo.singulo.fabric;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import java.util.concurrent.atomic.AtomicReference;
@@ -163,6 +170,102 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             phase[0]=3;
             h.assertTrue(paid[2]==200 && java.util.stream.IntStream.range(0,21).allMatch(i->assembler.inventory().getItem(i).isEmpty()),"Vessel's genuine ring, glass, substrate, steel, or FE not consumed");
         }).thenSucceed();
+    }
+
+    // Continue the real cooled-shell sequence. Only the shell comes from the preceding chain.
+    static void makeBillet(GameTestHelper h, GameTestSequence sequence, BlockPos boardPos, SimpleContainer shell) {
+        var level = h.getLevel();
+        var pos = boardPos.east(2);
+        var machine = new ProcessingMachine[1];
+        var budget = new int[1];
+        h.onEachTick(() -> {
+            if (budget[0] > 0 && machine[0].energy().getAmount() == 0) {
+                int amount = Math.min(budget[0], Math.min(machine[0].capacity(), 4_000_000));
+                AcceleratorGameTests.supply(h, machine[0].getBlockPos(), amount);
+                budget[0] -= amount;
+            }
+        });
+        sequence.thenExecute(() -> {
+            level.setBlockAndUpdate(boardPos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+            var assembler = machine[0] = (ProcessingMachine) level.getBlockEntity(boardPos);
+            var grid = assembler.inventory();
+            grid.setItem(1, item("quantum_computing_module", 1));
+            for (int i : new int[]{4, 6, 14, 16}) grid.setItem(i, item("exotic_matter", 1));
+            grid.setItem(9, item("time_crystal_module", 1));
+            grid.setItem(10, item("nihonium_frame", 1));
+            grid.setItem(11, item("time_crystal_module", 1));
+            grid.setItem(15, item("reactor_shell", 1));
+            AcceleratorGameTests.supply(h, boardPos, 100_000);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(machine[0].energy().getAmount() == 100_000 && machine[0].progress() == 0,
+                    "Incomplete encapsulator board charged");
+            machine[0].inventory().setItem(5, item("degenerate_nucleus", 1));
+            budget[0] = 179 * 100_000 - 1;
+        }).thenWaitUntil(() -> h.assertTrue(machine[0].progress() == 179 && machine[0].energy().getAmount() == 99_999,
+                "Encapsulator board did not stop one FE short")).thenExecute(() -> {
+            var assembler = machine[0] = AcceleratorGameTests.reloadProcessor(h, boardPos);
+            h.assertTrue(budget[0] == 0 && assembler.inventory().getItem(assembler.outputSlot()).isEmpty()
+                    && assembler.progress() == 179 && assembler.energy().getAmount() == 99_999, "Early board result");
+            AcceleratorGameTests.supply(h, boardPos, 1);
+        }).thenWaitUntil(() -> h.assertTrue(machine[0].inventory().getItem(machine[0].outputSlot())
+                .is(VesselAssembly.ENCAPSULATOR.asItem()), "No assembled encapsulator")).thenExecute(() -> {
+            var made = AcceleratorGameTests.take(h, boardPos, VesselAssembly.ENCAPSULATOR.asItem());
+            h.assertTrue(machine[0].inventory().isEmpty() && machine[0].energy().getAmount() == 0, "Board residue");
+            var block = ((BlockItem) made.getItem()).getBlock();
+            h.assertTrue(level.isEmptyBlock(pos) && level.setBlockAndUpdate(pos, block.defaultBlockState()), "Placement failed");
+            made.shrink(1);
+            var station = machine[0] = (ProcessingMachine) level.getBlockEntity(pos);
+            h.assertTrue(station.capacity() == 40_000_000 && station.outputSlot() == 6 && made.isEmpty(), "Wrong station");
+            var bag = new SimpleContainer(shell.removeItem(0, 1), new ItemStack(Items.NETHERITE_INGOT), item("jet_condensate", 3),
+                    item("exotic_matter", 2), item("nihonium_plate", 2));
+            var input = ItemStorage.SIDED.find(level, pos, Direction.NORTH);
+            h.assertTrue(shell.isEmpty() && StorageUtil.move(InventoryStorage.of(bag, null), input, any -> true, 9, null) == 9
+                    && bag.isEmpty(), "Original inputs not transferred");
+            AcceleratorGameTests.supply(h, pos, 4_000_000);
+        }).thenIdle(4).thenExecute(() -> {
+            var station = machine[0];
+            h.assertTrue(station.progress() == 0 && station.energy().getAmount() == 4_000_000,
+                    "Three jet condensates started a billet");
+            var input = ItemStorage.SIDED.find(level, pos, Direction.NORTH);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(input.insert(ItemVariant.of(item("jet_condensate", 1)), 1, tx) == 1, "Fourth condensate");
+                tx.commit();
+            }
+            budget[0] = 1200 * 200_000 - 4_000_000 - 1;
+        }).thenWaitUntil(() -> h.assertTrue(machine[0].progress() == 600, "No paid encapsulation")).thenExecute(() -> {
+            var station = machine[0] = AcceleratorGameTests.reloadProcessor(h, pos);
+            var saved = station.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(saved.getString("recipe").equals("singulo:singularity_encapsulator/collapsar_billet")
+                    && saved.getInt("paid_duration") == 1200 && saved.getLong("paid_usage") == 200_000
+                    && station.progress() == 600 && station.energy().getAmount() + budget[0] == 119_999_999,
+                    "Changed paid billet terms");
+        }).thenWaitUntil(() -> h.assertTrue(machine[0].progress() == 1199 && machine[0].energy().getAmount() == 199_999,
+                "Billet did not stop one FE short")).thenIdle(3).thenExecute(() -> {
+            var inv = machine[0].inventory();
+            h.assertTrue(budget[0] == 0 && inv.getItem(6).isEmpty() && inv.countItem(Items.NETHERITE_INGOT) == 1
+                    && inv.countItem(item("degenerate_matter_shell", 1).getItem()) == 1
+                    && inv.countItem(item("jet_condensate", 1).getItem()) == 4
+                    && inv.countItem(item("exotic_matter", 1).getItem()) == 2
+                    && inv.countItem(item("nihonium_plate", 1).getItem()) == 2, "Early billet settlement");
+            inv.setItem(6, new ItemStack(Items.STICK, 64));
+            AcceleratorGameTests.supply(h, pos, 1);
+        }).thenIdle(4).thenExecute(() -> {
+            var station = machine[0] = AcceleratorGameTests.reloadProcessor(h, pos);
+            h.assertTrue(station.energy().getAmount() == 200_000 && station.progress() == 1199
+                    && station.inventory().removeItem(6, 64).getCount() == 64, "Blocked output lost work");
+        }).thenWaitUntil(() -> h.assertTrue(machine[0].inventory().getItem(6).is(item("collapsar_billet", 1).getItem()),
+                "Billet not completed")).thenExecute(() -> {
+            AcceleratorGameTests.take(h, pos, item("collapsar_billet", 1).getItem());
+            machine[0] = AcceleratorGameTests.reloadProcessor(h, pos);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(machine[0].inventory().isEmpty() && machine[0].energy().getAmount() == 0
+                    && machine[0].progress() == 0, "Repeated billet or unpaid input");
+            var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, machine[0]);
+            h.assertTrue(drops.size() == 1 && drops.getFirst().is(VesselAssembly.ENCAPSULATOR.asItem())
+                    && drops.getFirst().getCount() == 1, "Empty station should drop itself once");
+            System.out.println("SINGULO_ENCAPSULATOR_BILLET_OK board_FE=18000000 shell=1 billet_FE=240000000"
+                    + " ticks=1200 missing=2 lastFE=2 full=1 reload=4 extracted=1 emptyDrop=1");
+        });
     }
 
     @GameTest(template="singulo:cold_chain", timeoutTicks=1260)

@@ -60,6 +60,11 @@ with zipfile.ZipFile(path) as jar:
         require(not any(name.endswith("/" + gated + ".json") and name.startswith(
             ("data/singulo/recipe/", "data/singulo/loot_table/blocks/", "assets/singulo/blockstates/"))
             for name in names), f"Isolated compactor ingredient or product leaked: {gated}")
+    require(names.isdisjoint({"assets/singulo/blockstates/singularity_encapsulator.json",
+                              "data/singulo/loot_table/blocks/singularity_encapsulator.json"}) and not any(
+        name.endswith("/" + part + ".json") and name.startswith("assets/singulo/models/item/")
+        for name in names for part in ("collapsar_billet", "time_crystal_module", "degenerate_nucleus")),
+        "Isolated encapsulator assets escaped into the normal jar")
     # The existing Handbook illustration uses the model and texture, never the blockstate or board.
     require(names.isdisjoint({"data/singulo/recipe/crafting/multiblock_port.json",
                               "data/singulo/recipe/crafting/monopole_upgrade.json",
@@ -164,6 +169,7 @@ with zipfile.ZipFile(path) as jar:
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
         "time_crystal_incubator/time_crystal_catalyst", "precision_assembler/frost_module",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
+        "precision_assembler/singularity_encapsulator", "singularity_encapsulator/collapsar_billet",
         "precision_assembler/laser_cooler",
         "precision_assembler/sealed_container_2", "precision_assembler/void_collector",
     )}), "Isolated late-machine recipes escaped their registry profile")

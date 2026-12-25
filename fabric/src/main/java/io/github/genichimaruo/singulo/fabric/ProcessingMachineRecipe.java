@@ -124,7 +124,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                     && recipe.ingredients.size() == 3 && recipe.shape.isEmpty() && recipe.mass.isEmpty()
                     && recipe.restore.isEmpty() && recipe.fluidIngredients.isEmpty() && recipe.fluidResults.isEmpty()
                     && recipe.ingredients.stream().allMatch(part -> part.uses() == 0);
-            return vessel ? DataResult.success(recipe) : DataResult.error(() -> "Only isolated vessel encapsulation is supported");
+            return vessel || ProcessingMachineRecipe.acceptsBillet.test(recipe) ? DataResult.success(recipe)
+                    : DataResult.error(() -> "Unsupported encapsulation recipe");
         }
         if (recipe.station.equals("precision_assembler")) return recipe.validateAssembly();
         if (!recipe.shape.isEmpty()) return DataResult.error(() -> "Assembly shape requires the precision assembler");
@@ -231,6 +232,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     // No accelerator station or recipes in the normal profile. Only the GameTest initializer opts in.
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCollision = recipe -> false;
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCooledShell = recipe -> false;
+    static java.util.function.Predicate<ProcessingMachineRecipe> acceptsBillet = recipe -> false;
 
     boolean rc1CatalystBoard() {
         if (!station.equals("precision_assembler") || stage != 3 || energy != 2_000) return false;

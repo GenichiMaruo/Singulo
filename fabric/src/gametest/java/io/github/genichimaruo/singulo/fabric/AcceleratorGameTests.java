@@ -150,7 +150,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }
     }
 
-    private static ItemStack take(GameTestHelper h, BlockPos pos, Item product) {
+    static ItemStack take(GameTestHelper h, BlockPos pos, Item product) {
         var bag = new SimpleContainer(1);
         var sink = InventoryStorage.of(bag, null);
         var out = ItemStorage.SIDED.find(h.getLevel(), pos, Direction.SOUTH);
@@ -1102,7 +1102,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 }).thenSucceed();
     }
 
-    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 2150)
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 3650)
     public void compactorCooledShell(GameTestHelper h) { cooledShell(h, false); }
 
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 1200)
@@ -1155,7 +1155,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 budget[2] -= amount;
             }
         });
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == coolant * mb
+        var shell = new SimpleContainer(1);
+        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == coolant * mb
                 && metal.inventory().countItem(item("compressed_metal_block_2")) == 1 && machine[0].formed()
                 && (strange || stone.inventory().countItem(item("compressed_block_3")) == 4
                         && machine[0].slots.countItem(item("degenerate_precursor")) == 4), "Missing manufactured inputs"))
@@ -1219,7 +1220,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 .thenExecute(() -> supply(h, port, 1))
                 .thenWaitUntil(() -> h.assertTrue(machine[0].slots.getItem(4).is(product), "Missing shell"))
                 .thenExecute(() -> {
-                    take(h, port, product);
+                    shell.setItem(0, take(h, port, product));
                     machine[0] = reloadCompactor(h, pos);
                 }).thenIdle(5).thenExecute(() -> {
                     var be = machine[0];
@@ -1229,7 +1230,9 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     System.out.println("SINGULO_COMPACTOR_LN2_OK strange=" + strange + " FE=" + cost + " ticks=" + ticks
                             + " LN2_mB=" + coolant + " metal_FE=800 tower_FE=" + (coolant / 100 * 14 * 1786)
                             + " pause=1 reload=3 lastFE=1 extracted=1");
-                }).thenSucceed();
+                });
+        if (!strange) VesselAssemblyGameTests.makeBillet(h, sequence, pos.east(8), shell);
+        sequence.thenSucceed();
     }
 
     @GameTest(template = "singulo:accelerator_bay")
