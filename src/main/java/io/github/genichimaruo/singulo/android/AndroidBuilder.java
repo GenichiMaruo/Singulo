@@ -1,11 +1,11 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.construction.ConstructionFloor;
 import io.github.genichimaruo.singulo.construction.ConstructionPlan;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -13,11 +13,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.construction.RecordedPlacement;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -26,6 +28,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /** 各護衛の施工判断。設計図と手荷物から毎回選び直し、行き詰まった経路はその機体だけが避ける。 */
 final class AndroidBuilder {
     private ConstructionPlan plan;
+    private ConstructionFloor floor;
     private int layer;
     private List<BlockPos> parts = List.of();
     private final Map<BlockPos, Long> avoidUntil = new HashMap<>();
@@ -39,6 +42,7 @@ final class AndroidBuilder {
 
     void reset() {
         plan = null;
+        floor = null;
         parts = List.of();
         avoidUntil.clear();
         walking = null;
@@ -83,6 +87,7 @@ final class AndroidBuilder {
             plan = design;
             layer = station.layer();
             parts = plan.parts(layer);
+            floor = new ConstructionFloor(plan, layer);
         }
         long now = worker.level().getGameTime();
         if (step != null && step.action() == Action.PLACE) {
@@ -167,7 +172,7 @@ final class AndroidBuilder {
                 // なるべく足場や地山の上から横へ掘り、壁に囲まれた部分には上から入る。
                 double distance = stand.distSqr(from) + zone + (side == Direction.UP ? 4 : 0);
                 if (distance >= nearest || busy.contains(stand) || avoidUntil.containsKey(stand)
-                        || !level.isLoaded(stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
+                        || !LoadedChunks.at(level, stand) || !level.isEmptyBlock(stand) || !level.isEmptyBlock(stand.above())
                         || worker.forbidden(stand.getX(), stand.getY(), stand.getZ())) continue;
                 if (entrance == null && !stand.equals(worker.blockPosition())) {
                     // ほかの護衛が向かっている列に集中せず、同じ位置から続けて掘れるなら移動しない。
@@ -235,12 +240,11 @@ final class AndroidBuilder {
             occupied.add(job.target());
             stands.add(job.stand());
         }
-        var heights = new HashMap<BlockPos, Double>();
-        ToDoubleFunction<BlockPos> height = p -> heights.computeIfAbsent(p, spot -> {
+        var ground = ConstructionPlan.standHeights(level, CollisionContext.of(worker));
+        var height = floor.heights(spot -> {
             if (occupied.contains(spot)) return Double.NaN;
-            double y = ConstructionPlan.standHeight(level, spot);
-            if (!Double.isFinite(y) || worker.forbidden(spot.getX(), (int) Math.floor(y), spot.getZ())) return Double.NaN;
-            return AndroidPathing.blocks(level, level.isEmptyBlock(spot) ? spot.below() : spot, worker) ? y : Double.NaN;
+            double y = ground.applyAsDouble(spot);
+            return Double.isFinite(y) && !worker.forbidden(spot.getX(), (int) Math.floor(y), spot.getZ()) ? y : Double.NaN;
         });
         if (held.containsKey(Blocks.WATER)) {
             var fill = fillFromShore(worker, station, here, landing, height, occupied, stands);
@@ -336,19 +340,19 @@ final class AndroidBuilder {
         var needed = new HashSet<BlockPos>();
         for (var p : parts) if (level.isEmptyBlock(p)) needed.add(p);
         needed.addAll(stands);
-        var open = connected(landing, height, worker);
+        var open = floor.connected(landing, height, worker);
         var unsafe = new HashSet<BlockPos>();
         // 立ち入れない軒下には、歩ける所から最短の直線を1本ずつ残す。
         // 予約中でもまだ空気なら、担当が奥に設置し終えるまで手前の最後の1列は閉じない。
         for (var target : needed) {
-            if (open.contains(target) || !ConstructionPlan.lowCeiling(level, target)) continue;
+            if (open.test(target) || !ConstructionPlan.lowCeiling(level, target)) continue;
             reserveReach(worker, target, open, occupied, unsafe);
         }
         needed.addAll(station.crewOnFloor());
-        needed.retainAll(open);
+        needed.removeIf(open.negate());
         var alternatives = new HashMap<BlockPos, List<BlockPos>>();
         for (var choice : choices) {
-            if (!open.contains(choice.stand) || unsafe.contains(choice.target)) continue;
+            if (!open.test(choice.stand) || unsafe.contains(choice.target)) continue;
             var reachable = alternatives.get(choice.target);
             if (reachable != null) {
                 if (reachable.contains(choice.stand)) return new Instruction(Action.PLACE, choice.stand, choice.target);
@@ -357,15 +361,15 @@ final class AndroidBuilder {
             double top = ConstructionPlan.surface(level, choice.target, plan.dryPart(choice.target));
             double future = Double.isFinite(top) && !worker.forbidden(choice.target.getX(), (int) Math.floor(top),
                     choice.target.getZ()) ? top : Double.NaN;
-            var after = connected(landing, pos -> pos.equals(choice.target) ? future : height.applyAsDouble(pos), worker);
+            var after = floor.connected(landing, pos -> pos.equals(choice.target) ? future : height.applyAsDouble(pos), worker);
             // すでに塞がれていた場所は他の施工を止めない。新しく孤立させる場所だけを調べる。
-            if (needed.stream().anyMatch(p -> !p.equals(choice.target) && !after.contains(p))) {
+            if (needed.stream().anyMatch(p -> !p.equals(choice.target) && !after.test(p))) {
                 unsafe.add(choice.target);
                 continue;
             }
             // 同じ設置先なら設置後の通路は共通。床全体を保持せず、戻れる候補だけ得点順の次の検査へ渡す。
-            if (!after.contains(choice.stand)) {
-                alternatives.put(choice.target, choice.options.stream().filter(after::contains).toList());
+            if (!after.test(choice.stand)) {
+                alternatives.put(choice.target, choice.options.stream().filter(after).toList());
                 continue;
             }
             return new Instruction(Action.PLACE, choice.stand, choice.target);
@@ -379,17 +383,17 @@ final class AndroidBuilder {
                                       BlockPos landing, ToDoubleFunction<BlockPos> height, Set<BlockPos> occupied,
                                       Set<BlockPos> stands) {
         var level = worker.level();
-        Set<BlockPos> reachable = null;
+        Predicate<BlockPos> reachable = null;
         var checked = new HashSet<BlockPos>();
         for (var target : parts) {
             if (!plan.filling(target) || !plan.available(level, target) || plan.material(level, target) != Blocks.WATER
                     || avoidUntil.containsKey(target) || station.deferred(target) || occupied.contains(target)
                     || stands.contains(target)) continue;
-            if (reachable == null) reachable = connected(landing, p -> plan.filling(p) ? Double.NaN : height.applyAsDouble(p), worker);
+            if (reachable == null) reachable = floor.connected(landing, p -> plan.filling(p) ? Double.NaN : height.applyAsDouble(p), worker);
             BlockPos best = null;
             int nearest = Integer.MAX_VALUE;
             for (var stand : plan.shore(target)) {
-                if (!checked.add(stand) || !reachable.contains(stand) || stands.contains(stand)
+                if (!checked.add(stand) || !reachable.test(stand) || stands.contains(stand)
                         || avoidUntil.containsKey(stand)) continue;
                 int distance = here.distManhattan(stand);
                 if (distance < nearest) {
@@ -402,12 +406,12 @@ final class AndroidBuilder {
         return null;
     }
 
-    private void reserveReach(RuinAndroid worker, BlockPos target, Set<BlockPos> open, Set<BlockPos> occupied,
+    private void reserveReach(RuinAndroid worker, BlockPos target, Predicate<BlockPos> open, Set<BlockPos> occupied,
                               Set<BlockPos> unsafe) {
         for (int distance = 1; distance <= ConstructionPlan.ROOF_REACH; distance++) {
             for (var side : Direction.Plane.HORIZONTAL) {
                 var stand = target.relative(side, distance);
-                if (!open.contains(stand) || !plan.inReach(worker.level(), stand, target)) continue;
+                if (!open.test(stand) || !plan.inReach(worker.level(), stand, target)) continue;
                 boolean taken = false;
                 for (int i = 1; i < distance; i++) taken |= occupied.contains(target.relative(side, i));
                 if (taken) continue;
@@ -415,31 +419,5 @@ final class AndroidBuilder {
                 return;
             }
         }
-    }
-
-    /** 降りた後も同じ段差を登り直して昇降口へ戻れる経路だけを数える。 */
-    private Set<BlockPos> connected(BlockPos landing, ToDoubleFunction<BlockPos> height, RuinAndroid worker) {
-        var open = new HashSet<BlockPos>();
-        var queue = new ArrayDeque<BlockPos>();
-        if (Double.isFinite(height.applyAsDouble(landing))) {
-            open.add(landing);
-            queue.add(landing);
-        }
-        while (!queue.isEmpty()) {
-            var pos = queue.removeFirst();
-            double y = height.applyAsDouble(pos);
-            for (var side : Direction.Plane.HORIZONTAL) {
-                var next = pos.relative(side);
-                if (!plan.onFloor(next, layer) || open.contains(next)) continue;
-                double other = height.applyAsDouble(next);
-                if (!Double.isFinite(other) || Math.abs(other - y) > worker.maxUpStep()) continue;
-                // 高い方に乗り移る瞬間は、低い方にも頭上の空間が要る。
-                if (Math.max(y, other) + worker.getBbHeight() > pos.getY() + 2 && Math.min(y, other) <= pos.getY()
-                        && !worker.level().isEmptyBlock((y < other ? pos : next).above(2))) continue;
-                open.add(next);
-                queue.addLast(next);
-            }
-        }
-        return open;
     }
 }

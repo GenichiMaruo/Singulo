@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.machine;
 
-import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.storage.FixedInventory;
+import java.util.EnumMap;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -37,12 +38,13 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
 
     private final SinguloEnergyStorage energy;
     private final int rate;
-    private final EnergyHandler input = new Side(true);
-    private final EnergyHandler output = new Side(false);
+    private final EnumMap<Direction, Side> sides = new EnumMap<>(Direction.class);
+    private final AdjacentEnergy neighbors = new AdjacentEnergy();
     /** 入出力の上限は、隣の装置の処理順によらずワールドの同じ tick 全体で共有する。 */
     private long transferTick = Long.MIN_VALUE;
     private int inThisTick, outThisTick;
     private int lastIn, lastOut;
+    private boolean exporting;
     private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler charge = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(2) {
         @Override
         public int getSlotLimit(int slot) {
@@ -68,17 +70,17 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
 
         @Override
         public net.minecraft.world.item.ItemStack getStackInSlot(int slot) {
-            return charge.getStackInSlot(slot);
+            return isRemoved() ? net.minecraft.world.item.ItemStack.EMPTY : charge.getStackInSlot(slot);
         }
 
         @Override
         public net.minecraft.world.item.ItemStack insertItem(int slot, net.minecraft.world.item.ItemStack stack, boolean simulate) {
-            return slot == CHARGE_IN ? charge.insertItem(slot, stack, simulate) : stack;
+            return !isRemoved() && slot == CHARGE_IN ? charge.insertItem(slot, stack, simulate) : stack;
         }
 
         @Override
         public net.minecraft.world.item.ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == CHARGE_OUT ? charge.extractItem(slot, amount, simulate) : net.minecraft.world.item.ItemStack.EMPTY;
+            return !isRemoved() && slot == CHARGE_OUT && amount > 0 ? charge.extractItem(slot, amount, simulate) : net.minecraft.world.item.ItemStack.EMPTY;
         }
 
         @Override
@@ -88,7 +90,7 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
 
         @Override
         public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
-            return charge.isItemValid(slot, stack);
+            return !isRemoved() && charge.isItemValid(slot, stack);
         }
     };
 
@@ -100,9 +102,10 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
                                   BlockState state, int capacity, int rate) {
         super(type, pos, state);
         this.rate = rate;
-        this.energy = new SinguloEnergyStorage(capacity, rate, rate, this::setChanged) {
+        this.energy = new SinguloEnergyStorage(this, capacity, rate, rate) {
             @Override public int insert(int amount, TransactionContext tx) {
                 if (amount < 0) throw new IllegalArgumentException("Negative energy insertion");
+                if (isRemoved()) return 0;
                 updateTransferTick();
                 int got = super.insert(Math.min(amount, Math.max(0, rate - inThisTick)), tx);
                 if (got > 0) { flowJournal.updateSnapshots(tx); inThisTick += got; }
@@ -111,6 +114,7 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
 
             @Override public int extract(int amount, TransactionContext tx) {
                 if (amount < 0) throw new IllegalArgumentException("Negative energy extraction");
+                if (isRemoved() || exporting) return 0;
                 updateTransferTick();
                 int got = super.extract(Math.min(amount, Math.max(0, rate - outThisTick)), tx);
                 if (got > 0) { flowJournal.updateSnapshots(tx); outThisTick += got; }
@@ -166,7 +170,12 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         if (side == null) {
             return energy;
         }
-        return side == getBlockState().getValue(AbstractMachineBlock.FACING) ? output : input;
+        Side view = sides.get(side);
+        if (view == null) {
+            view = new Side(side);
+            sides.put(side, view);
+        }
+        return view;
     }
 
     @Override
@@ -177,29 +186,43 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmesCellBlockEntity be) {
-        Direction front = state.getValue(AbstractMachineBlock.FACING);
+        if (be.isRemoved() || be.exporting) return;
         be.updateTransferTick();
-        int available = Math.min(be.energy.getEnergyStored(), be.rate - be.outThisTick);
-        BlockPos neighbor = pos.relative(front);
-        if (available > 0 && level.isLoaded(neighbor)) {
-            EnergyHandler target = level.getCapability(Capabilities.Energy.BLOCK, neighbor, front.getOpposite());
+        // 送電先と充電中のアイテムのどちらも、受電処理の中から出力の口を呼び返せる。
+        be.exporting = true;
+        try {
+            be.export(level, pos, state.getValue(AbstractMachineBlock.FACING));
+        } finally {
+            be.exporting = false;
+        }
+        if (be.isRemoved()) return;
+        boolean active = be.lastOut > 0 || be.outThisTick > 0;
+        if (level.getGameTime() % 10 == 0) AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
+    }
+
+    private void export(Level level, BlockPos pos, Direction front) {
+        int available = Math.min(energy.getEnergyStored(), rate - outThisTick);
+        if (available > 0) {
+            var target = neighbors.get(level, pos, front);
             if (target != null) {
                 try (var tx = Transaction.openRoot()) {
                     int accepted = target.insert(available, tx);
-                    if (accepted >= 0 && accepted <= available && be.energy.extract(accepted, tx) == accepted) tx.commit();
+                    if (accepted > 0 && accepted <= available) {
+                        tx.commit();
+                        debit(accepted);
+                    }
                 }
             }
         }
-        // 充電の枠の物を充電する（出し入れの速さのうち、正面から出した残りまで）
-        long used = io.github.genichimaruo.singulo.energy.ItemCharging.tick(be.charge, CHARGE_IN, CHARGE_OUT,
-                Math.min(be.energy.getEnergyStored(), be.rate - be.outThisTick));
-        if (used > 0) {
-            be.energy.consume((int) used);
-            be.outThisTick += (int) used;
-        }
-        boolean active = be.lastOut > 0 || be.outThisTick > 0;
-        if (state.getValue(AbstractMachineBlock.LIT) != active && level.getGameTime() % 10 == 0) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
+        // 満充電の品は送電枠を使い切っていても出力枠に移す。
+        int remaining = Math.min(energy.getEnergyStored(), rate - outThisTick);
+        debit((int) io.github.genichimaruo.singulo.energy.ItemCharging.tick(charge, CHARGE_IN, CHARGE_OUT, remaining));
+    }
+
+    private void debit(int sent) {
+        if (sent > 0) {
+            energy.consume(sent);
+            outThisTick += sent;
         }
     }
 
@@ -250,16 +273,17 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         }
     };
     private final class Side implements IEnergyStorage, EnergyHandler {
-        private final boolean receive;
-        Side(boolean receive) { this.receive = receive; }
+        private final Direction face;
+        Side(Direction face) { this.face = face; }
+        private boolean front() { return face == getBlockState().getValue(AbstractMachineBlock.FACING); }
         @Override public int insert(int amount, TransactionContext tx) {
             if (amount < 0) throw new IllegalArgumentException("Negative energy insertion");
-            if (!receive) return 0;
+            if (front()) return 0;
             return energy.insert(amount, tx);
         }
         @Override public int extract(int amount, TransactionContext tx) {
             if (amount < 0) throw new IllegalArgumentException("Negative energy extraction");
-            if (receive) return 0;
+            if (!front()) return 0;
             return energy.extract(amount, tx);
         }
         @Override public long getAmountAsLong() { return energy.getAmountAsLong(); }
@@ -278,11 +302,11 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
         }
         @Override public int getEnergyStored() { return energy.getEnergyStored(); }
         @Override public int getMaxEnergyStored() { return energy.getMaxEnergyStored(); }
-        @Override public boolean canExtract() { return !receive; }
-        @Override public boolean canReceive() { return receive; }
+        @Override public boolean canExtract() { return front() && energy.canExtract(); }
+        @Override public boolean canReceive() { return !front() && energy.canReceive(); }
     }
 
     public net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> transferItems() {
-        return new io.github.genichimaruo.singulo.compat.ItemTransferView(charge, (s,r) -> s == CHARGE_IN, (s,r) -> s == CHARGE_OUT);
+        return new io.github.genichimaruo.singulo.compat.ItemTransferView(charge, (s,r) -> !isRemoved() && s == CHARGE_IN, (s,r) -> !isRemoved() && s == CHARGE_OUT);
     }
 }

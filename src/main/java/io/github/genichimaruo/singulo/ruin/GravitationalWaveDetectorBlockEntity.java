@@ -30,7 +30,7 @@ public class GravitationalWaveDetectorBlockEntity extends io.github.genichimaruo
     /** 距離帯の境目（ブロック）。 */
     static final int[] BANDS = {256, 512, 1024, 2048};
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(200_000, 10_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 200_000, 10_000, 0);
 
     public GravitationalWaveDetectorBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.GRAVITATIONAL_WAVE_DETECTOR.get(), pos, state);

@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.registry.SinguloWorldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -107,9 +108,7 @@ public class MeteorCraterPiece extends StructurePiece {
             BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
         int cx = center.getX();
         int cz = center.getZ();
-        // 描いたすり鉢の底の高さ（列ごと）。掘ったあとに高さの地図を読み直すと、出来上がったチャンクでは
-        // 生成用の高さ（WG）が掘る前のまま残っていて、底の上に浮いたものを置いてしまうので、自分で覚えておく。
-        // 部品は同時に別のチャンクで描かれることがあるので、この呼び出しの中だけで持つ
+        // 底の高さは隕石を置く前に記録する。部品を別のチャンクでも同時に描けるよう、この呼び出しの中だけで持つ。
         java.util.Map<Long, Integer> floors = new java.util.HashMap<>();
         for (int x = Math.max(chunkBox.minX(), cx - REACH); x <= Math.min(chunkBox.maxX(), cx + REACH); x++) {
             for (int z = Math.max(chunkBox.minZ(), cz - REACH); z <= Math.min(chunkBox.maxZ(), cz + REACH); z++) {
@@ -155,9 +154,13 @@ public class MeteorCraterPiece extends StructurePiece {
 
     /** その列の、地面のいちばん上のブロックの高さ（草花や木は飛ばす）。上が水なら Integer.MIN_VALUE。 */
     private static int ground(WorldGenLevel level, int x, int z) {
-        // 生成中は WG の高さ、出来上がったチャンク（/place など）では今の高さが正しい。どちらかが古くなっていても、
-        // 大きいほうから下へ、地面の上に乗っているだけのもの（空気を含む）を飛ばして探すので、本当の地面に行き着く
-        int y = Math.max(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)) - 1;
+        // /place では更新中の地表だけを読む。完成済みチャンクで WG を要求すると、使われない高さの表を再生成する。
+        int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        if (!(level instanceof ServerLevel)) {
+            // 生成中は片方の表が古い場合もあるので、高いほうから草木や空気を飛ばす。
+            surface = Math.max(surface, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z));
+        }
+        int y = surface - 1;
         int bottom = level.getMinY();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
         while (y > bottom) {

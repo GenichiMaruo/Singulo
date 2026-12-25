@@ -1,13 +1,17 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.MassValues;
 import io.github.genichimaruo.singulo.energy.PowerCurve;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -56,7 +60,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     public static final int FLAG_ENABLED = 1, FLAG_MAKE_FREE = 2, FLAG_HAS_FREE = 4;
 
     private final MachineType type;
-    private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler items;
+    private final ItemOutlet.Inventory items;
     @Nullable private final AssemblyGrid assemblyGrid;
     private final java.util.BitSet assemblyReturns = new java.util.BitSet(0);
     /** Bulk inputs from older assemblers, returned to a player on opening the machine. */
@@ -66,11 +70,12 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     private final java.util.BitSet pendingReturns = new java.util.BitSet();
     /** 触媒の装填（触媒スロットのある装置だけ使う）。触媒スロットは予備の置き場で、使う1個は中に装填する。 */
     private final CatalystMagazine magazine = new CatalystMagazine(this::markDirty);
-    private final TransactionalFluidTank[] tanks;
+    private final FluidOutlet.Tank[] tanks;
     private final SinguloEnergyStorage energy;
     private final IItemHandler automationItems;
     private final io.github.genichimaruo.singulo.compat.TankFluidAccess automationFluids;
     @Nullable private final IFluidHandler fluidOutput;
+    @Nullable private final IItemHandler itemOutput;
 
     private int progress;
     private int maxProgress;
@@ -116,7 +121,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     protected MachineBlockEntity(BlockEntityType<?> beType, BlockPos pos, BlockState state) {
         super(beType, pos, state);
         this.type = ((MachineBlock) state.getBlock()).type();
-        this.items = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(type.itemSlots()) {
+        this.items = new ItemOutlet.Inventory(this, type.itemSlots()) {
             @Override public int insert(int slot, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
                     net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
                 int accepted = super.insert(slot, resource, amount, transaction);
@@ -190,9 +195,9 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                 return !assemblyReturns.get(slot) && !isCatalyst(stack);
             }
         } : null;
-        this.tanks = new TransactionalFluidTank[type.tanks()];
+        this.tanks = new FluidOutlet.Tank[type.tanks()];
         for (int i = 0; i < tanks.length; i++) {
-            tanks[i] = new TransactionalFluidTank(MachineType.tankCapacity()) {
+            tanks[i] = new FluidOutlet.Tank(MachineType.tankCapacity()) {
                 @Override
                 public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
                     return getSpace() <= 0 ? 0 : super.fill(resource, action);
@@ -205,8 +210,9 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             };
         }
         int capacity = type.energyCapacity();
-        this.energy = new SinguloEnergyStorage(capacity, type.energyReceiveLimit(), 0, this::setChanged);
+        this.energy = new SinguloEnergyStorage(this, capacity, type.energyReceiveLimit(), 0);
         this.automationItems = new AutomationItems();
+        this.itemOutput = type.hasOutput() ? new SidedItems(false, true) : null;
         this.automationFluids = new AutomationFluids();
         this.fluidOutput = type.fluidOutputs() > 0 ? new SidedFluids(0, -1) : null;
         this.tankSides = createTankSides(type);
@@ -414,7 +420,17 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     /** 搬入出ポートが押し出してよい出力（完成品・使用済み部品・出力タンク）。 */
     @Override
     public IItemHandler ejectItems() {
-        return type.hasOutput() ? new SidedItems(false, true) : null;
+        return itemOutput;
+    }
+
+    @Override
+    @Nullable public IItemHandler ejectItems(BlockPos port) {
+        return itemOutput != null && hasItemsToEject() ? itemOutput : null;
+    }
+
+    @Override
+    @Nullable public IFluidHandler ejectFluids(BlockPos port) {
+        return firstOutputTank(false, null) < tanks.length ? fluidOutput : null;
     }
 
     @Override
@@ -460,55 +476,72 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         return inTanks == 0 && outTanks == 0 ? null : new SidedFluids(inTanks, outTanks);
     }
 
-    /** 自動排出: 「出力」を含み自動排出がオンの面へ、出力スロットと出力タンクの中身を押し出す。 */
-    private void autoEject(Level level) {
-        BlockState s = getBlockState();
-        if (!s.hasProperty(AbstractMachineBlock.FACING)) {
-            return;
+    private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
+    @Nullable private AdjacentPositions ejectTargets;
+
+    private boolean hasItemsToEject() {
+        if (!pendingReturns.isEmpty()) return true;
+        int spent = type.spentCatalystSlot();
+        if (spent >= 0 && !items.getStackInSlot(spent).isEmpty()) return true;
+        for (int i = 0; i < type.outputSlots(); i++) {
+            if (!items.getStackInSlot(type.outputSlot() + i).isEmpty()) return true;
         }
+        return false;
+    }
+
+    private boolean canEjectTank(int i, boolean configured, SideConfig.@Nullable Face face) {
+        if (tanks[i].isEmpty()) return false;
+        if (!configured) return true;
+        SideConfig c = tankSides[i];
+        return c.ejectEnabled() && (face == null || c.eject(face) && c.canExtract(face));
+    }
+
+    private int firstOutputTank(boolean configured, SideConfig.@Nullable Face face) {
+        int i = type.fluidInputs();
+        while (i < tanks.length && !canEjectTank(i, configured, face)) i++;
+        return i;
+    }
+
+    /** 品物か液体を実際に排出できる面だけ、隣のブロックを調べる。 */
+    private void autoEject(Level level) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractMachineBlock.FACING)) return;
         boolean configured = usesSideConfig();
         if (!configured && (type.fluidOutputs() == 0 || structureSize() <= 0)) return;
-        boolean ejectItems = configured && level.getGameTime() % 10 == 0 && itemSides.ejectEnabled() && type.hasOutput();
-        boolean ejectFluid = false;
-        for (int i = type.fluidInputs(); i < tanks.length; i++) {
-            if (!tanks[i].isEmpty() && (!configured || tankSides[i].ejectEnabled())) {
-                ejectFluid = true;
-                break;
-            }
-        }
+        boolean ejectItems = configured && level.getGameTime() % 10 == 0 && itemSides.ejectEnabled()
+                && itemOutput != null && hasItemsToEject();
+        boolean ejectFluid = firstOutputTank(configured, null) < tanks.length;
         if (!ejectItems && !ejectFluid) return;
-        net.minecraft.core.Direction facing = s.getValue(AbstractMachineBlock.FACING);
-        for (SideConfig.Face f : SideConfig.Face.values()) {
-            net.minecraft.core.Direction dir = SideConfig.directionOf(facing, f);
-            BlockPos target = worldPosition.relative(dir);
-            if (!level.isLoaded(target)) continue;
-            if (!configured && level.getBlockEntity(target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+        if (ejectTargets == null) ejectTargets = new AdjacentPositions(worldPosition);
+
+        var facing = state.getValue(AbstractMachineBlock.FACING);
+        for (SideConfig.Face face : EJECT_FACES) {
+            boolean sendItems = ejectItems && itemSides.eject(face) && itemSides.canExtract(face);
+            int first = ejectFluid ? firstOutputTank(configured, face) : tanks.length;
+            if (!sendItems && first == tanks.length) continue;
+            var dir = SideConfig.directionOf(facing, face);
+            BlockPos target = ejectTargets.at(dir);
+            if (!configured && LoadedChunks.blockEntity(level, target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && worldPosition.equals(port.controllerPos())) continue;
-            if (ejectItems && itemSides.eject(f) && itemSides.canExtract(f)) {
-                IItemHandler dest = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level,
-                        target, dir.getOpposite());
+            if (sendItems) {
+                var dest = io.github.genichimaruo.singulo.compat.ItemResourceView.of(LoadedChunks.capability(level, target,
+                        net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK, dir.getOpposite()));
                 if (dest != null) {
-                    // Finished products first, then exhausted tools still waiting in their input slots.
-                    for (int i = 0; i < type.outputSlots(); i++) {
-                        ejectItem(dest, type.outputSlot() + i);
-                    }
+                    for (int i = 0; i < type.outputSlots(); i++) ejectItem(dest, type.outputSlot() + i);
                     if (type.spentCatalystSlot() >= 0) ejectItem(dest, type.spentCatalystSlot());
                     for (int slot = pendingReturns.nextSetBit(0); slot >= 0; slot = pendingReturns.nextSetBit(slot + 1)) {
                         ejectItem(dest, slot);
                     }
+                    ejectItems = hasItemsToEject();
+                    if (!ejectItems && !ejectFluid) return;
                 }
             }
-            IFluidHandler dest = null;
-            for (int i = type.fluidInputs(); i < tanks.length; i++) {
-                SideConfig c = tankSides[i];
-                if (tanks[i].isEmpty() || configured && (!c.ejectEnabled() || !c.eject(f) || !c.canExtract(f))) continue;
-                if (dest == null) dest = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, target, dir.getOpposite());
-                if (dest == null) break;
-                FluidStack offer = tanks[i].getFluid();
-                if (io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, offer)) {
-                    int moved = dest.fill(offer.copy(), IFluidHandler.FluidAction.EXECUTE);
-                    if (moved > 0) tanks[i].drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                }
+            if (first == tanks.length) continue;
+            var dest = io.github.genichimaruo.singulo.compat.FluidResourceView.of(LoadedChunks.capability(level, target,
+                    net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK, dir.getOpposite()));
+            if (dest == null) continue;
+            for (int i = first; i < tanks.length; i++) {
+                if (canEjectTank(i, configured, face)) tanks[i].pushTo(dest);
             }
         }
     }
@@ -588,6 +621,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             magazine.tick(items, type.catalystSlot(), this::returnCatalyst);
         }
         autoEject(level);
+        if (isRemoved()) return;
         boolean active = false;
         lastPayment = 0;
         lastSpeed = 0;
@@ -621,9 +655,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
             }
         }
         if (!active) estimatedSpeed = 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     private Status process(Level level, BlockPos pos, MachineRecipe recipe) {
@@ -786,19 +818,23 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         waitingSettle = false;
         Identifier previous = current != null ? current.id().identifier() : resumeRecipe;
         RecipeHolder<MachineRecipe> found = null;
-        boolean manual = assemblyGrid != null;
-        List<ItemStack> inputs;
+        double catalystSpeed = 1;
         if (mode > 0) {
-            inputs = inputsExceptMassSlot();
             RecipeHolder<MachineRecipe> selected = selectedMassRecipe(level);
-            if (selected != null && massAvailable(selected.value()) && selected.value().plan(inputs) != null
-                    && fluidsAvailable(selected.value())) {
-                found = selected;
+            if (selected != null && massAvailable(selected.value()) && fluidsAvailable(selected.value())) {
+                MachineRecipe.Plan plan = selected.value().plan(inputsExceptMassSlot());
+                if (plan != null) {
+                    found = selected;
+                    catalystSpeed = plan.speed();
+                }
             }
         } else {
-            hasFree = false;
-            inputs = manual ? assemblyInputs() : inputStacks();
-            found = findRecipe(level, inputs, manual);
+            boolean manual = assemblyGrid != null;
+            var match = findRecipe(level, manual ? assemblyInputs() : inputStacks(), manual);
+            if (match != null) {
+                found = match.holder();
+                catalystSpeed = match.speed();
+            }
         }
         resumeRecipe = null;
         if (found == null || !found.id().identifier().equals(previous)) {
@@ -822,10 +858,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
                 speed *= ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get();
             }
             // 上位の触媒で払うレシピは速く進む
-            MachineRecipe.Plan plan = inputPlan(found.value(), inputs, manual);
-            if (plan != null) {
-                speed *= plan.speed();
-            }
+            speed *= catalystSpeed;
             int duration = completedDuration > 0 ? completedDuration
                     : Math.clamp(Math.round(found.value().time() / speed), 1, Integer.MAX_VALUE);
             // 加工途中で速度が変わっても、支払い済みの割合を保つ。電解槽などの総消費も変えない。
@@ -850,21 +883,24 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         }
     }
 
+    /** 材料の割り当てから得た速度は今回の照合でだけ使う。次の照合までスロットを保持しない。 */
+    private record Match(RecipeHolder<MachineRecipe> holder, double speed) {}
+
     @Nullable
-    private RecipeHolder<MachineRecipe> findRecipe(Level level, List<ItemStack> inputs, boolean manual) {
-        RecipeHolder<MachineRecipe> found = null, blocked = null;
-        for (RecipeHolder<MachineRecipe> holder : stationRecipes(level)) {
+    private Match findRecipe(Level level, List<ItemStack> inputs, boolean manual) {
+        Match blocked = null;
+        var lists = MachineRecipeIndex.lists(level, type);
+        hasFree = lists.hasFree();
+        for (RecipeHolder<MachineRecipe> holder : lists.station()) {
             MachineRecipe r = holder.value();
-            boolean free = isFree(r);
-            hasFree |= free;
-            if (found != null || r.isMassRecipe() || !sizeAllows(r) || free && !makeFree || !fluidsAvailable(r)) continue;
+            if (r.isMassRecipe() || !sizeAllows(r) || !makeFree && isFree(r) || !fluidsAvailable(r)) continue;
             MachineRecipe.Plan plan = inputPlan(r, inputs, manual);
-            // The board specifies a complete recipe. The selected product and hopper settling delay are for bulk inputs.
+            // 組立盤は配置自体が指定になる。製品の選択とホッパーの搬入待ちは通常の入力だけで行う。
             if (plan == null || !manual && !selectionAllows(level, holder, inputs, plan)) continue;
-            if (canOutput(r, inputs, plan)) found = holder;
-            else if (blocked == null) blocked = holder;
+            if (canOutput(r, inputs, plan)) return new Match(holder, plan.speed());
+            if (blocked == null) blocked = new Match(holder, plan.speed());
         }
-        return found != null ? found : blocked;
+        return blocked;
     }
 
     private static MachineRecipe.@Nullable Plan inputPlan(MachineRecipe recipe, List<ItemStack> inputs, boolean manual) {
@@ -1197,18 +1233,23 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     private boolean canOutput(MachineRecipe r) {
-        if (r.result().isEmpty() && assemblyGrid == null) return assignFluidOutputs(r.fluidResults(), true);
+        // 入力・触媒・設定が変われば tick の先頭で再照合する。固定品は毎 tick 出口だけを確認し、
+        // 組立盤の失活触媒、修復、質量混成、データを引き継ぐ製品はその場で材料から見積もる。
+        if (assemblyGrid == null && !dirty && current != null && current.value() == r && r.fixedResult()) {
+            return fitsOutputs(r.result(), r.byproduct()) && assignFluidOutputs(r.fluidResults(), true);
+        }
         List<ItemStack> inputs = currentInputs(r);
         return canOutput(r, inputs, inputPlan(r, inputs, assemblyGrid != null));
     }
 
     private boolean canOutput(MachineRecipe r, List<ItemStack> inputs, MachineRecipe.@Nullable Plan plan) {
         if (plan == null || !canReturnSpent(plan)) return false;
-        if (!r.result().isEmpty()) {
+        if (!r.result().isEmpty() || !r.byproduct().isEmpty()) {
             if (!type.hasOutput()) {
                 return false;
             }
-            if (!fitsOutputs(previewResult(r, inputs, plan), r.byproduct())) {
+            var result = r.fixedResult() ? r.result() : previewResult(r, inputs, plan);
+            if (!fitsOutputs(result, r.byproduct())) {
                 return false;
             }
         }
@@ -1217,30 +1258,23 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
 
     /** 成果物と副産物が、両方とも出力スロットに入り切るか（同じスロットを取り合う分も数える）。 */
     private boolean fitsOutputs(ItemStack result, ItemStack byproduct) {
-        ItemStack[] slots = new ItemStack[type.outputSlots()];
-        for (int i = 0; i < slots.length; i++) {
-            slots[i] = items.getStackInSlot(type.outputSlot() + i).copy();
-        }
-        for (ItemStack want : new ItemStack[]{result, byproduct}) {
-            int left = want.getCount();
-            for (int i = 0; i < slots.length && left > 0 && !want.isEmpty(); i++) {
-                if (slots[i].isEmpty()) {
-                    int limit = MachineStock.limit(want, false);
-                    slots[i] = want.copyWithCount(Math.min(left, limit));
-                    left -= slots[i].getCount();
-                } else if (ItemStack.isSameItemSameComponents(slots[i], want)) {
-                    int move = Math.min(left, MachineStock.limit(slots[i], false) - slots[i].getCount());
-                    if (move > 0) {
-                        slots[i].grow(move);
-                        left -= move;
-                    }
-                }
+        int primary = result.getCount(), secondary = byproduct.getCount();
+        // 実際の搬入と同じく、空き枠はまず成果物に割り当てる。各枠の残りを数えれば在庫のコピーは不要。
+        for (int i = 0; i < type.outputSlots() && (primary > 0 || secondary > 0); i++) {
+            ItemStack stored = items.getStackInSlot(type.outputSlot() + i);
+            ItemStack item = stored.isEmpty() ? (primary > 0 ? result : byproduct) : stored;
+            int room = MachineStock.limit(item, false) - stored.getCount();
+            if (room <= 0) continue;
+            if (primary > 0 && ItemStack.isSameItemSameComponents(item, result)) {
+                int moved = Math.min(primary, room);
+                primary -= moved;
+                room -= moved;
             }
-            if (!want.isEmpty() && left > 0) {
-                return false;
+            if (secondary > 0 && room > 0 && ItemStack.isSameItemSameComponents(item, byproduct)) {
+                secondary -= Math.min(secondary, room);
             }
         }
-        return true;
+        return primary == 0 && secondary == 0;
     }
 
     /** 出力スロットへ順に入れ、入り切らなかった分を返す。 */
@@ -1266,6 +1300,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
 
     /** 液体の成果物を出力タンクに入れる。同じ液体のタンクを優先し、なければ空のタンクへ。 */
     private boolean assignFluidOutputs(List<FluidStack> results, boolean simulate) {
+        if (results.isEmpty()) return true;
         boolean[] used = new boolean[type.fluidOutputs()];
         for (FluidStack result : results) {
             int target = -1;
@@ -1432,7 +1467,10 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         if (assemblyPreview == -2 && level != null) {
             RecipeHolder<MachineRecipe> match = null;
             if (!dirty) match = current;
-            else if (hasAssemblyInputs()) match = findRecipe(level, assemblyInputs(), true);
+            else if (hasAssemblyInputs()) {
+                var candidate = findRecipe(level, assemblyInputs(), true);
+                if (candidate != null) match = candidate.holder();
+            }
             assemblyPreview = match == null ? -1 : RecipeSelection.indexOf(level, type, match.id().identifier());
         }
         return Math.max(0, assemblyPreview + 1);
@@ -1571,8 +1609,13 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        // One movable machine instead of potentially millions of loose item entities.
-        if (packStockOnBreak()) {
+        // 排出前に本体ごと回収すると決まっていれば、排出後に通常の上限に収まっても本体は一つだけ返す。
+        boolean pack = packStockOnBreak();
+        if (!items.deferRemoval(() -> dropContents(level, pos, pack))) dropContents(level, pos, pack);
+    }
+
+    private void dropContents(Level level, BlockPos pos, boolean pack) {
+        if (pack) {
             if (!level.isClientSide()) {
                 ItemStack packed = new ItemStack(getBlockState().getBlock());
                 packed.set(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA, net.minecraft.world.item.component.TypedEntityData.of(getType(), saveCustomOnly(level.registryAccess())));
@@ -1867,7 +1910,12 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     /** 面の設定で入れるだけ・出すだけに絞ったアイテムの入れ物。 */
-    private final class SidedItems implements IItemHandler {
+    private final class SidedItems implements ItemOutlet {
+        @Override
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            if (out) items.deliver(slot, offer, dest);
+        }
+
         private final boolean in;
         private final boolean out;
 
@@ -1908,7 +1956,7 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
     }
 
     /** 面の設定で絞った液体の入れ物。inTanks・outTanks は入れてよい・取り出してよいタンクのビット（-1 ならすべて）。 */
-    private final class SidedFluids implements io.github.genichimaruo.singulo.compat.TankFluidAccess, io.github.genichimaruo.singulo.pipe.PipeFluidFilter {
+    private final class SidedFluids implements io.github.genichimaruo.singulo.compat.TankFluidAccess, FluidOutlet, io.github.genichimaruo.singulo.pipe.PipeFluidFilter {
         public TransactionalFluidTank tankAt(int index) { return tanks[index]; }
         public boolean allowsExtract(int index) { return index >= type.fluidInputs() && (outTanks & (1 << index)) != 0; }
         private final int inTanks;
@@ -1917,6 +1965,13 @@ public class MachineBlockEntity extends io.github.genichimaruo.singulo.compat.Le
         SidedFluids(int inTanks, int outTanks) {
             this.inTanks = inTanks;
             this.outTanks = outTanks;
+        }
+
+        @Override
+        public void pushTo(IFluidHandler dest) {
+            for (int i = type.fluidInputs(); i < tanks.length; i++) {
+                if ((outTanks & (1 << i)) != 0) tanks[i].pushTo(dest);
+            }
         }
 
         @Override

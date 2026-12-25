@@ -1,18 +1,19 @@
 package io.github.genichimaruo.singulo.wormhole;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
-import io.github.genichimaruo.singulo.multiblock.Structures;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Shapes;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -42,26 +43,37 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     public static final int GENERATE_TICKS = 200;
     static final int CHECK_INTERVAL = 40;
 
-    private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler output = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(2) {
+    private final ItemOutlet.Inventory output = new ItemOutlet.Inventory(this, 2) {
         @Override
         protected void onContentsChanged(int s) {
             setChanged();
         }
     };
-    private final IItemHandler automation = new net.neoforged.neoforge.items.wrapper.RangedWrapper(output, 0, 2) {
+    private final IItemHandler automation = new MouthOutput();
+
+    private final class MouthOutput extends net.neoforged.neoforge.items.wrapper.RangedWrapper implements ItemOutlet {
+        MouthOutput() {
+            super(output, 0, 2);
+        }
+
+        @Override
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            output.deliver(slot, offer, dest);
+        }
+
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             return stack;
         }
-    };
+    }
     private final io.github.genichimaruo.singulo.energy.LongEnergyHandler energy = new Energy();
     private final class Energy extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Integer> implements io.github.genichimaruo.singulo.energy.LongEnergyHandler {
         protected Integer createSnapshot(){return received;}
         protected void revertToSnapshot(Integer previous){received=previous;}
-        protected void onRootCommit(Integer previous){if(received!=previous)setChanged();}
+        protected void onRootCommit(Integer previous){if(received!=previous && level!=null)level.blockEntityChanged(worldPosition);}
         public long insertLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             if(amount<0)throw new IllegalArgumentException("Negative energy insertion");
-            if(!formed||!outputEmpty())return 0;
+            if(!canReceive())return 0;
             int take=(int)Math.max(0,Math.min(amount,requiredPerTick()-received));
             if(take>0){updateSnapshots(tx);received+=take;}return take;
         }
@@ -69,7 +81,7 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
         public long getAmountAsLong(){return received;}
         public long getCapacityAsLong(){return requiredPerTick();}
         public boolean canExtract(){return false;}
-        public boolean canReceive(){return formed&&outputEmpty();}
+        public boolean canReceive(){return !isRemoved()&&formed&&outputEmpty();}
     }
     /** 前の tick の処理のあとに受け取った電力。 */
     private int received;
@@ -77,6 +89,8 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     private int lastReceived;
     private int progress;
     private boolean formed;
+    /** 進行中に外殻だけ未読込になったとき、壊れたのかを判定できるまで待つための向き。 */
+    private Direction back;
     /** 保存データから読み込んだ直後の最初の判定か（そのときは形成の演出を出さない。新しく置いたコントローラでは出す）。 */
     private boolean firstCheck;
     private long nextCheck;
@@ -146,6 +160,11 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     }
 
     @Override
+    public IItemHandler ejectItems(BlockPos port) {
+        return outputEmpty() ? null : ejectItems();
+    }
+
+    @Override
     public void onChunkUnloaded() {
         ports.onChunkUnloaded();
         super.onChunkUnloaded();
@@ -166,14 +185,23 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     }
 
     private void tick(ServerLevel level, BlockPos pos, BlockState state) {
+        if (isRemoved()) return;
+        if (back != null && (progress > 0 || received > 0) && !Shapes.WORMHOLE_GENERATOR.chunksLoaded(level, pos, back)) {
+            formed = false;
+            nextCheck = 0;
+            firstCheck = true;
+            return;
+        }
+        boolean resuming = firstCheck;
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + CHECK_INTERVAL;
             boolean was = formed;
-            var found = io.github.genichimaruo.singulo.multiblock.Shapes.find(
-                    io.github.genichimaruo.singulo.multiblock.Blueprints.Kind.WORMHOLE_GENERATOR, level, pos);
+            var found = Shapes.find(Blueprints.Kind.WORMHOLE_GENERATOR, level, pos);
+            back = found == null ? null : found.back();
             formed = found != null;
             core = found == null ? null : found.pos(pos, 2, 2, 2);
             ports.update(level, pos, found == null ? java.util.List.of() : found.ports());
+            if (isRemoved()) return;
             io.github.genichimaruo.singulo.multiblock.FormationEffect.onChange(level, pos, was, formed, firstCheck, 4, 1, 4);
             firstCheck = false;
         }
@@ -183,6 +211,7 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
                 output.setStackInSlot(i, ItemStack.EMPTY);
             }
         }
+        int previous = progress;
         if (formed && outputEmpty() && received >= requiredPerTick()) {
             progress++;
             if (progress % 10 == 0) {
@@ -197,7 +226,8 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
             if (progress >= GENERATE_TICKS) {
                 generate(level);
             }
-        } else {
+        } else if (!formed || !outputEmpty() || !resuming || received != 0) {
+            // 再形成するまで受電できない。未受電ならこの1回だけ進めずに待つ。受電済みの不足は従来どおり中断。
             progress = 0;
         }
         // 渦が消えた・口を取り出したときもクライアントに知らせる
@@ -208,10 +238,9 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
         }
         lastReceived = received;
         received = 0;
+        if (lastReceived != 0 || progress != previous) level.blockEntityChanged(pos);
         boolean lit = progress > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 一対の口を作る。 */
@@ -246,6 +275,11 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("output", io.github.genichimaruo.singulo.compat.NbtCompat.serialize(output, registries));
+        if (progress > 0 || received > 0) {
+            tag.putInt("generation_ticks", progress);
+            tag.putInt("received", received);
+            if (back != null) tag.putInt("back", back.get3DDataValue());
+        }
     }
 
     @Override
@@ -253,7 +287,11 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
         super.loadAdditional(tag, registries);
         firstCheck = true;
         if (tag.contains("output")) {
-            io.github.genichimaruo.singulo.storage.FixedInventory.load(output, registries, tag.getCompoundOrEmpty("output"));
+            FixedInventory.load(output, registries, tag.getCompoundOrEmpty("output"));
+            progress = Math.clamp(tag.getIntOr("generation_ticks", 0), 0, GENERATE_TICKS - 1);
+            received = Math.clamp(tag.getIntOr("received", 0), 0, requiredPerTick());
+            int direction = tag.getIntOr("back", 0);
+            back = direction >= 2 && direction < 6 ? Direction.from3DDataValue(direction) : null;
         }
         if (tag.contains("core")) {
             core = BlockPos.of(tag.getLongOr("core", 0L));
@@ -265,6 +303,17 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
     // ------------------------------------------------------------------ 見た目（クライアント）
 
     private int clientProgress;
+    private double lastRender = Double.NaN;
+    private float armAngle;
+
+    /** クライアント描画用。進捗や完成状態が変わっても、直前の角度から速度だけを変える。 */
+    public float armAngle(double now, float speed) {
+        if (!Double.isNaN(lastRender)) {
+            armAngle = (armAngle + (float) Math.clamp(now - lastRender, 0, 5) * speed) % 360;
+        }
+        lastRender = now;
+        return armAngle;
+    }
     /** 最後にクライアントへ送った「渦が見えているか」。 */
     private boolean sentShown;
     private boolean clientReady;

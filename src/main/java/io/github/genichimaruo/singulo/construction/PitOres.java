@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.BitSet;
@@ -17,6 +18,8 @@ import net.neoforged.neoforge.common.Tags;
 final class PitOres {
     /** 1 tick に中まで調べるチャンクの区切り（16×16×16）の数。鉱石のない区切りは、種類の一覧だけを見て飛ばす。 */
     private static final int SECTIONS = 12, SKIPS = 256;
+    private static final Direction[] SIDES = Direction.values();
+    private static final Block[] HOSTS = {Blocks.STONE, Blocks.DEEPSLATE, Blocks.NETHERRACK, Blocks.END_STONE, Blocks.BASALT, Blocks.BLACKSTONE};
     private final Int2ObjectOpenHashMap<LongArrayList> tiles = new Int2ObjectOpenHashMap<>();
     private int cursor;
 
@@ -43,11 +46,17 @@ final class PitOres {
         int low = plan.low(plan.lastLift()), high = Math.min(server.getMaxY() + 1 - 1, plan.datum + OpenPitPlan.RISE);
         if (low > high) return true;
         int s0 = server.getSectionIndex(low), layers = server.getSectionIndex(high) - s0 + 1, total = width * length * layers;
+        net.minecraft.world.level.chunk.LevelChunk chunk = null;
         for (int full = SECTIONS, skips = SKIPS; cursor < total; cursor++) {
             if (full <= 0 || --skips < 0) return false;
             int column = cursor / layers, index = s0 + cursor % layers;
             int cx = cx0 + column % width, cz = cz0 + column / width;
-            var section = server.getChunk(cx, cz).getSection(index);
+            // 同じ列の区切りはまとめて読む。準備中なら今の区切りからやり直す。
+            if (chunk == null || index == s0) {
+                chunk = LoadedChunks.get(server, cx, cz);
+                if (chunk == null) return false;
+            }
+            var section = chunk.getSection(index);
             if (section.hasOnlyAir() || !section.maybeHas(PitOres::ore)) continue;
             full--;
             int x0 = cx << 4, y0 = SectionPos.sectionToBlockCoord(server.getSectionYFromSectionIndex(index)), z0 = cz << 4;
@@ -84,13 +93,24 @@ final class PitOres {
         else if (ore.is(Tags.Blocks.ORES_IN_GROUND_DEEPSLATE)) block = Blocks.DEEPSLATE;
         else if (ore.is(Tags.Blocks.ORES_IN_GROUND_NETHERRACK)) block = Blocks.NETHERRACK;
         if (block == null) {
+            // 六面を一度ずつ読む。同数のときは従来どおり HOSTS の先頭を優先する。
+            int[] count = new int[HOSTS.length];
+            var next = new BlockPos.MutableBlockPos();
+            for (var side : SIDES) {
+                var state = LoadedChunks.state(server, next.setWithOffset(pos, side));
+                if (state == null) continue;
+                for (int i = 0; i < HOSTS.length; i++) {
+                    if (state.is(HOSTS[i])) {
+                        count[i]++;
+                        break;
+                    }
+                }
+            }
             int most = 0;
-            for (var stone : new Block[]{Blocks.STONE, Blocks.DEEPSLATE, Blocks.NETHERRACK, Blocks.END_STONE, Blocks.BASALT, Blocks.BLACKSTONE}) {
-                int near = 0;
-                for (var side : Direction.values()) if (server.getBlockState(pos.relative(side)).is(stone)) near++;
-                if (near > most) {
-                    most = near;
-                    block = stone;
+            for (int i = 0; i < HOSTS.length; i++) {
+                if (count[i] > most) {
+                    most = count[i];
+                    block = HOSTS[i];
                 }
             }
         }

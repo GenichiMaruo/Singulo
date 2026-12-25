@@ -60,8 +60,8 @@ public class DegenerateFurnaceRenderer extends SnapshotBlockRenderer<DegenerateF
         BlockPos center = shape.pos(be.getBlockPos(), 2, 3, 2);
         Vec3 offset = Vec3.atLowerCornerOf(center.subtract(be.getBlockPos())).add(0.5, 0.5, 0.5);
         boolean running = be.getBlockState().getValue(AbstractMachineBlock.LIT);
-        float time = level.getGameTime() + partialTick;
-        float phase = running ? time % DegenerateFurnaceBlockEntity.STROKE_TICKS : DegenerateFurnaceBlockEntity.STROKE_TICKS - 1;
+        double time = AnimationTime.at(level.getGameTime(), partialTick);
+        float phase = running ? (float) (time % DegenerateFurnaceBlockEntity.STROKE_TICKS) : DegenerateFurnaceBlockEntity.STROKE_TICKS - 1;
         float gap = gap(phase);
         float flash = running ? flash(phase) : 0F;
         float heat = running ? 0.45F + 0.55F * flash : 0F;
@@ -97,7 +97,7 @@ public class DegenerateFurnaceRenderer extends SnapshotBlockRenderer<DegenerateF
             pose.scale(1 + squash, Math.min(1 - squash * 1.2F, gap / 0.42F), 1 + squash);
             FxDraw.sphere(pose.last(), glow, 0.3F, FxDraw.lerpRgb(0xFF7A2A, 0xFFF6E0, 0.4F + 0.6F * flash), LightCoordsUtil.FULL_BRIGHT);
             pose.popPose();
-            float breathe = 1 + 0.06F * Mth.sin(time * 0.35F);
+            float breathe = 1 + 0.06F * AnimationTime.sin(time * 0.35);
             FxDraw.billboard(pose, glow, camera, (1.3F + 1.4F * flash) * breathe, 0xFF8A3A, (int) (70 + 120 * flash));
             FxDraw.billboard(pose, glow, camera, (0.6F + 0.7F * flash) * breathe, 0xFFF0D0, (int) (120 + 135 * flash));
             // 打ち込みの瞬間に、水平に広がる熱の輪
@@ -116,7 +116,7 @@ public class DegenerateFurnaceRenderer extends SnapshotBlockRenderer<DegenerateF
                     float x = sx * 0.53F, z = sz * 0.53F;
                     FxDraw.beam(pose.last(), glow, new Vec3(x, -WALL, z), new Vec3(x, WALL, z), 0.05F, 0xFF7030, (int) (60 + 90 * heat));
                     for (int i = 0; i < 2; i++) {
-                        float s = ((time * 0.02F + i * 0.5F + (sx + 2) * 0.13F + (sz + 2) * 0.29F) % 1F);
+                        float s = (float) ((time * 0.02 + i * 0.5F + (sx + 2) * 0.13F + (sz + 2) * 0.29F) % 1F);
                         pose.pushPose();
                         pose.translate(x, -WALL + s * 2 * WALL, z);
                         FxDraw.billboard(pose, glow, camera, 0.18F, 0xFFC890, (int) (200 * Mth.sin(s * Mth.PI)));
@@ -154,9 +154,9 @@ public class DegenerateFurnaceRenderer extends SnapshotBlockRenderer<DegenerateF
     }
 
     /** 打ち込んだ瞬間に、炉の中で火花を散らし、天面から熱気を吹き出す。 */
-    private static void sparks(DegenerateFurnaceBlockEntity be, Level level, Vec3 c, float time) {
+    private static void sparks(DegenerateFurnaceBlockEntity be, Level level, Vec3 c, double time) {
         long cycle = (long) (time / DegenerateFurnaceBlockEntity.STROKE_TICKS);
-        float phase = time % DegenerateFurnaceBlockEntity.STROKE_TICKS;
+        float phase = (float) (time % DegenerateFurnaceBlockEntity.STROKE_TICKS);
         if (phase < DegenerateFurnaceBlockEntity.SLAM_TICK || phase > DegenerateFurnaceBlockEntity.SLAM_TICK + 4) {
             return;
         }

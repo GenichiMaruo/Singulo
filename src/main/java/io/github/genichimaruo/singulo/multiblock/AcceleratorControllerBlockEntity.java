@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -105,7 +106,7 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
             findCollectors(level, ring);
         }
         for (var pos : collectors) {
-            if (level.getBlockEntity(pos) instanceof StrangeMatterCollectorBlockEntity collector && collector.collect()) return;
+            if (LoadedChunks.blockEntity(level, pos) instanceof StrangeMatterCollectorBlockEntity collector && collector.collect()) return;
         }
         // 満杯でも封じ込めは有効。回収機がないときだけ従来の漏出判定を行う。
         if (collectors.isEmpty()) maybeLeakStrangelet(level);
@@ -116,7 +117,8 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
         collectorsChecked = level.getGameTime();
         if (ring == null) return;
         Structures.forEachOuter(ring.bounds(), pos -> {
-            if (level.isLoaded(pos) && level.getBlockState(pos).is(SinguloBlocks.STRANGE_MATTER_COLLECTOR.get())
+            var state = LoadedChunks.state(level, pos);
+            if (state != null && state.is(SinguloBlocks.STRANGE_MATTER_COLLECTOR.get())
                     && level.getBlockEntity(pos) instanceof StrangeMatterCollectorBlockEntity collector) {
                 collector.linked(ring.side());
                 collectors.add(pos);
@@ -135,7 +137,8 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
         }
         for (int i = 0; i < 16; i++) {
             net.minecraft.core.BlockPos p = worldPosition.offset(level.getRandom().nextInt(9) - 4, level.getRandom().nextInt(3), level.getRandom().nextInt(9) - 4);
-            if (level.getBlockState(p).isAir()) {
+            var state = LoadedChunks.state(level, p);
+            if (state != null && state.isAir()) {
                 level.setBlock(p, io.github.genichimaruo.singulo.registry.SinguloBlocks.STRANGELET.get().defaultBlockState(), 3);
                 io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, p, 32, "strangelet");
                 return;

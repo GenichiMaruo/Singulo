@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.android.work.ItemCount;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.android.work.WorkLinkedBlockEntity;
 import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,8 +34,7 @@ public final class AndroidWorkshops {
     public static Optional<Connection> resolve(ServerLevel level, BlockPos pos, UUID actor) {
         AndroidOrders.requireServerThread(level);
         Objects.requireNonNull(actor);
-        if (!level.isLoaded(pos)) return Optional.empty();
-        var block = level.getBlockEntity(pos);
+        var block = LoadedChunks.blockEntity(level, pos);
         if (block == null || block.isRemoved()) return Optional.empty();
         if (block instanceof WorkConsoleBlockEntity console && actor.equals(console.owner()))
             return Optional.of(new Connection(pos, Role.CONSOLE));

@@ -2174,6 +2174,38 @@ public final class AndroidGameTests {
         rack.items().setStackInSlot(io.github.genichimaruo.singulo.android.work.RecipeRackBlockEntity.COLS * 3 + 1, card);
     }
 
+    /** 四方と天井をふさいだ、歩いて出られない洞窟へ入れる。 */
+    private static void intoCave(GameTestHelper helper, RuinAndroid a) {
+        for (BlockPos at : BlockPos.betweenClosed(new BlockPos(5, 1, 5), new BlockPos(7, 3, 7))) {
+            helper.setBlock(at, at.getX() == 6 && at.getZ() == 6 && at.getY() < 3
+                    ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.OBSIDIAN);
+        }
+        a.getNavigation().stop();
+        a.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(6, 1, 6))));
+    }
+
+    /** 採掘の途中で洞窟から出られなくなっても、作業場へ戻って注文をやり遂げる。 */
+    @GameTest(template = EMPTY, timeoutTicks = 2400)
+    public static void minerLostInACaveReturnsAndFinishesTheOrder(GameTestHelper helper) {
+        var console = workshop(helper, 0);
+        BlockPos from = new BlockPos(0, 1, 5), to = new BlockPos(1, 1, 5);
+        var cobble = new ItemStack(net.minecraft.world.item.Items.COBBLESTONE);
+        helper.setBlock(from, net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(to, net.minecraft.world.level.block.Blocks.STONE);
+        procedureCard(helper, List.of(new io.github.genichimaruo.singulo.android.work.ProcedureStep(
+                io.github.genichimaruo.singulo.android.work.ProcedureStep.MINE, helper.absolutePos(from), helper.absolutePos(to), ItemStack.EMPTY)), cobble);
+        BladeAndroid a = worker(helper, true);
+        var error = console.start(io.github.genichimaruo.singulo.test.harness.TestScope.player(helper), cobble, 2,
+                List.of(a.getUUID()), helper.absolutePos(DELIVERY));
+        helper.assertTrue(error == null, "注文できない: " + (error == null ? "" : error.getString()));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(helper.getBlockState(from).isAir() != helper.getBlockState(to).isAir(), "1つ目を掘らない"))
+                .thenExecute(() -> intoCave(helper, a))
+                .thenWaitUntil(() -> helper.assertTrue(delivered(helper, net.minecraft.world.item.Items.COBBLESTONE) == 2 && console.orders().isEmpty(),
+                        "洞窟から戻らない: " + helper.relativeVec(a.position()) + " 届いた数 " + delivered(helper, net.minecraft.world.item.Items.COBBLESTONE)))
+                .thenExecute(a::discard).thenSucceed();
+    }
+
     /** 収穫: 育ちきった小麦を取って植え直し、小麦を納品口へ届ける。 */
     @GameTest(template = EMPTY, timeoutTicks = 2400)
     public static void androidHarvestsAndReplants(GameTestHelper helper) {

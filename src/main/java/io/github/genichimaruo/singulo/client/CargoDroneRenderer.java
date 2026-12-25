@@ -104,12 +104,9 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
         if (!crate.isEmpty()) {
             pose.pushPose();
             float body = Mth.rotLerp(partialTick, drone.yBodyRotO, drone.yBodyRot);
-            pose.translate(0, CRATE_HALF, 0);
             pose.mulPose(Axis.YP.rotationDegrees(180 - body));
-            // 機体と同じ傾き。箱は吊るしている高さを軸に揺れる
+            tilt(drone, partialTick, pose);
             pose.translate(0, CRATE_HALF, 0);
-            attitude(drone, partialTick, pose);
-            pose.translate(0, -CRATE_HALF, 0);
             items.renderStatic(crate, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
             pose.popPose();
         }
@@ -208,10 +205,16 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
     protected void setupRotations(CargoDrone drone, PoseStack pose, float bob, float yaw, float partialTick, float scale) {
         super.setupRotations(drone, pose, bob, yaw, partialTick, scale);
         if (drone.printProgress(partialTick) >= 1) {
-            pose.translate(0, 0.85F, 0);
-            attitude(drone, partialTick, pose);
-            pose.translate(0, -0.85F, 0);
+            tilt(drone, partialTick, pose);
         }
+    }
+
+    /** 運搬中は機体と荷物を同じ吊り点（箱の上面中央）で傾ける。空荷のときは機体の中心。 */
+    private static void tilt(CargoDrone drone, float partialTick, PoseStack pose) {
+        float pivot = drone.crateTier() > 0 ? CRATE_HALF * 2 : 0.85F;
+        pose.translate(0, pivot, 0);
+        attitude(drone, partialTick, pose);
+        pose.translate(0, -pivot, 0);
     }
 
     /** 飛んでいるか（印刷し終えて、解体していない）。羽根・炎・場はこの間だけ。 */

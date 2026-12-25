@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.Shapes;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -10,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +25,9 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** 設備のいちばん下をステーションと同じ高さ、手前の外周通路をその背面にそろえる。 */
 public final class ConstructionPlan {
@@ -155,7 +159,7 @@ public final class ConstructionPlan {
 
     /** 昇降口を地上から掘り始める場所。天井の上や足元のない穴からは入れない。 */
     public static boolean entranceStand(Level level, BlockPos feet) {
-        return level.isLoaded(feet) && level.isEmptyBlock(feet) && Double.isFinite(standHeight(level, feet));
+        return LoadedChunks.at(level, feet) && level.isEmptyBlock(feet) && Double.isFinite(standHeight(level, feet));
     }
 
     boolean hasEntranceStand(Level level, BlockPos base) {
@@ -167,13 +171,13 @@ public final class ConstructionPlan {
 
     /** 掘削の初手を判定する時点では、まだ正面の仮設床を張っていない。 */
     boolean canOpenApproach(Level level) {
-        return hasEntranceStand(level, approach) || level.isLoaded(stationFront) && level.isInWorldBounds(stationFront.below())
+        return hasEntranceStand(level, approach) || LoadedChunks.at(level, stationFront) && level.isInWorldBounds(stationFront.below())
                 && level.isEmptyBlock(stationFront.below()) && level.isEmptyBlock(stationFront) && level.isEmptyBlock(stationFront.above());
     }
 
     /** 横から入れる場合は正面の壁に触れない。開けるのは昇降口手前の足・頭だけ。 */
     boolean needsApproach(Level level) {
-        return level.isLoaded(approach) && (!level.isEmptyBlock(approach) || !level.isEmptyBlock(approach.above()))
+        return LoadedChunks.at(level, approach) && (!level.isEmptyBlock(approach) || !level.isEmptyBlock(approach.above()))
                 && !hasEntranceStand(level, shaft);
     }
 
@@ -235,7 +239,7 @@ public final class ConstructionPlan {
         var state = part(pos);
         if (state == null || !RecordedPlacement.paired(state)) return true;
         var other = RecordedPlacement.other(pos, state);
-        return level.isLoaded(other) && level.isEmptyBlock(other);
+        return LoadedChunks.at(level, other) && level.isEmptyBlock(other);
     }
 
     /** スケジューラでは池ごとに一度、設置直前には再度実地で確かめる。 */
@@ -269,27 +273,53 @@ public final class ConstructionPlan {
      * 下付きハーフは段の上下どちらでも半マスずれる。塀・柵など高い縁や細い足場は立ち位置にしない。
      */
     public static double standHeight(Level level, BlockPos cell) {
-        if (!level.isLoaded(cell)) return Double.NaN;
-        var support = level.isEmptyBlock(cell) ? cell.below() : cell;
-        return surface(level, support, level.getBlockState(support));
+        return standHeight(level, cell, null, new BlockPos.MutableBlockPos());
+    }
+
+    /** 立ち位置を選ぶ1回の間だけ、作業者の衝突条件と走査用の座標を共用する。床や頭上は毎回読み直す。 */
+    public static ToDoubleFunction<BlockPos> standHeights(Level level, CollisionContext worker) {
+        var cursor = new BlockPos.MutableBlockPos();
+        return cell -> standHeight(level, cell, worker, cursor);
+    }
+
+    private static double standHeight(Level level, BlockPos cell, @Nullable CollisionContext worker,
+                                      BlockPos.MutableBlockPos cursor) {
+        var chunk = LoadedChunks.get(level, cell);
+        if (chunk == null) return Double.NaN;
+        var state = chunk.getBlockState(cell);
+        boolean empty = state.isAir();
+        if (empty) state = chunk.getBlockState(cursor.setWithOffset(cell, Direction.DOWN));
+        return surface(level, chunk, cell, state, empty, worker, cursor);
     }
 
     /** 設置によって退路が変わるかを、ブロックを置く前に調べる。 */
     public static double surface(Level level, BlockPos support, BlockState state) {
-        if (state.isAir() || state.is(Blocks.MAGMA_BLOCK) || !state.getFluidState().isEmpty()
-                || !level.isInWorldBounds(support.above(2)) || !level.isEmptyBlock(support.above())
-                || !level.isEmptyBlock(support.above(2))) return Double.NaN;
+        var chunk = LoadedChunks.get(level, support);
+        return chunk == null ? Double.NaN
+                : surface(level, chunk, support, state, false, null, new BlockPos.MutableBlockPos());
+    }
+
+    private static double surface(Level level, LevelChunk chunk, BlockPos cell, BlockState state, boolean empty,
+                                  @Nullable CollisionContext worker, BlockPos.MutableBlockPos cursor) {
+        if (state.isAir() || state.is(Blocks.MAGMA_BLOCK) || !state.getFluidState().isEmpty()) return Double.NaN;
+        int y = cell.getY() - (empty ? 1 : 0);
+        cursor.set(cell.getX(), y + 2, cell.getZ());
+        if (!level.isInWorldBounds(cursor) || !chunk.getBlockState(cursor).isAir()) return Double.NaN;
+        // 空きマスなら足場の1つ上はすでに空気と確認済み。
+        if (!empty && !chunk.getBlockState(cursor.move(Direction.DOWN)).isAir()) return Double.NaN;
+        cursor.setY(y);
         if (!(state.getBlock() instanceof SlabBlock || state.getBlock() instanceof StairBlock)
-                && !state.isFaceSturdy(level, support, Direction.UP)) return Double.NaN;
-        var shape = state.getCollisionShape(level, support);
-        if (shape.isEmpty()) return Double.NaN;
+                && !state.isFaceSturdy(level, cursor, Direction.UP)) return Double.NaN;
+        var shape = state.getCollisionShape(level, cursor);
+        if (shape.isEmpty() || worker != null && state.getCollisionShape(level, cursor, worker).isEmpty()) return Double.NaN;
         double h = shape.max(Direction.Axis.Y);
-        return h >= 0.5 && h <= 1 ? support.getY() + h : Double.NaN;
+        return h >= 0.5 && h <= 1 ? y + h : Double.NaN;
     }
 
     /** 施工段の直上に既存の屋根などがあると、内側に立てないか、設置後に上を歩けない。 */
     public static boolean lowCeiling(Level level, BlockPos target) {
-        return !level.isEmptyBlock(target.above()) || !level.isEmptyBlock(target.above(2));
+        var chunk = LoadedChunks.get(level, target);
+        return chunk != null && (!chunk.getBlockState(target.above()).isAir() || !chunk.getBlockState(target.above(2)).isAir());
     }
 
     public boolean inReach(Level level, BlockPos from, BlockPos target) {
@@ -328,7 +358,7 @@ public final class ConstructionPlan {
     }
 
     boolean loaded(Level level) {
-        return level.hasChunksAt(low, high);
+        return LoadedChunks.between(level, low, high);
     }
 
     Iterable<BlockPos> floor(int layer) {

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.energy;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,13 +33,14 @@ public final class NeighborEnergyOutput {
             long offer = available.getAsLong();
             if (offer <= 0) return;
             BlockPos targetPos = pos.relative(face);
-            if (!level.isLoaded(targetPos) || !acceptsPosition.test(targetPos)) continue;
+            if (!LoadedChunks.at(level, targetPos) || !acceptsPosition.test(targetPos)) continue;
             var target = level.getCapability(Capabilities.Energy.BLOCK, targetPos, face.getOpposite());
             if (target instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
             } else if (target != null) {
-                send(target, offer);
+                // 窓口の取得中に送り手が撤去されることがある。
+                send(target, Math.min(offer, available.getAsLong()));
             }
         }
     }
@@ -53,6 +55,7 @@ public final class NeighborEnergyOutput {
     }
 
     private void send(EnergyHandler target, long offer) {
+        if (offer <= 0) return;
         try (var tx = Transaction.openRoot()) {
             long sent = LongEnergyHandler.insert(target, offer, tx);
             if (sent <= 0 || sent > offer) return;

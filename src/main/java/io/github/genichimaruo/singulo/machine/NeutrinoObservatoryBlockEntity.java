@@ -35,7 +35,7 @@ public class NeutrinoObservatoryBlockEntity extends io.github.genichimaruo.singu
     public static final int FE_PER_TICK = 1_000;
     public static final int MAX_MARKS = 1_500;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(400_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 400_000, 20_000, 0);
     private boolean display = true;
     /** 感度の段階（1〜3）。 */
     private int tier = 1;
@@ -78,9 +78,7 @@ public class NeutrinoObservatoryBlockEntity extends io.github.genichimaruo.singu
             scanLayer(level, pos);
         }
         boolean lit = powered && display;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 1層ぶん調べる。最後の層まで終わったら、見つけたものを近くのプレイヤーに送り、最初からやり直す。 */

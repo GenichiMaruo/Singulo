@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -288,7 +290,7 @@ final class DroneGridSearch {
         int cx = x >> 4, cz = z >> 4;
         long key = ChunkPos.pack(cx, cz);
         if (key != lastChunk) {
-            chunk = level.getChunkSource().getChunkNow(cx, cz);
+            chunk = LoadedChunks.get(level, cx, cz);
             lastChunk = key;
         }
         return chunk;

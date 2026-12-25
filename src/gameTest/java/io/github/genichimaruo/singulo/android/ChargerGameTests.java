@@ -1,14 +1,21 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.phys.Vec3;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
@@ -99,6 +106,97 @@ public final class ChargerGameTests {
         helper.assertTrue(a.charge() == a.maxCharge(), "満タンにならない");
         helper.assertTrue(spent <= RuinAndroid.CHARGER_FE_PER_TICK, "満タンを超える分まで充電器から取った: " + spent);
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void portableChargingPaysOnlyForWholeChargeUnits(GameTestHelper h) {
+        int old = ServerConfig.PORTABLE_CHARGE_PER_TICK.get();
+        try {
+            var guard = android(h, new BlockPos(2, 1, 2), null);
+            var charger = new ItemStack(SinguloItems.ANDROID_CHARGER_3.get());
+            var battery = AndroidChargerItem.energy(charger);
+            for (int rate : new int[]{0, 28, 1, 17, 100, 101, Integer.MAX_VALUE}) {
+                ServerConfig.PORTABLE_CHARGE_PER_TICK.set(rate);
+                for (int stored : new int[]{0, 1, 3, 4, 6, 13, 99, 100, 399, 400, 405, 1001}) {
+                    battery.extractEnergy(Integer.MAX_VALUE, false);
+                    battery.receiveEnergy(stored, false);
+                    int missing = Math.min(71, guard.maxCharge());
+                    int before = guard.maxCharge() - missing;
+                    guard.setCharge(before);
+                    // 0 FE から順に試し、同じ充電量なら最小の支払いを採る。
+                    int units = 0, cost = 0;
+                    for (int fe = 1; fe <= Math.min(stored, 400); fe++) {
+                        int gain = (int) Math.min(missing, (long) fe * rate / 100);
+                        if (gain > units) {
+                            cost = fe;
+                            units = gain;
+                        }
+                    }
+                    int gained = guard.receiveWireless(charger, 1, 4);
+                    h.assertTrue(gained == units && guard.charge() == before + units && battery.getEnergyStored() == stored - cost,
+                            "無線充電の端数が合わない rate=" + rate + " stored=" + stored + " 残量=" + battery.getEnergyStored());
+                }
+            }
+        } finally {
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(old);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void oneChargeUnitKeepsAHighTierOffhandChargerUsable(GameTestHelper h) {
+        int old = ServerConfig.PORTABLE_CHARGE_PER_TICK.get();
+        try {
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(28);
+            var player = TestScope.player(h);
+            var first = new ItemStack(SinguloItems.ANDROID_CHARGER.get());
+            var third = new ItemStack(SinguloItems.ANDROID_CHARGER_3.get());
+            AndroidChargerItem.energy(first).receiveEnergy(500, false);
+            var battery = AndroidChargerItem.energy(third);
+            battery.receiveEnergy(3, false);
+            player.getInventory().setItem(0, first);
+            player.setItemInHand(InteractionHand.OFF_HAND, third);
+            h.assertTrue(AndroidChargerItem.find(player) == first, "1単位に足りない充電器を選んだ");
+            battery.receiveEnergy(1, false);
+            h.assertTrue(AndroidChargerItem.find(player) == third, "1単位をまかなえる上位充電器を選べない");
+            var guard = android(h, new BlockPos(2, 1, 2), player);
+            guard.setCharge(0);
+            h.assertTrue(guard.receiveWireless(third, 1, 4) == 1 && battery.getEnergyStored() == 0
+                    && AndroidChargerItem.find(player) == first, "端数の使用後に次の充電器に戻らない");
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(0);
+            h.assertTrue(AndroidChargerItem.find(player).isEmpty(), "充電無効でも充電器を選んだ");
+        } finally {
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(old);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void wirelessTooltipCountsPartialFinalTicks(GameTestHelper h) {
+        int oldRate = ServerConfig.PORTABLE_CHARGE_PER_TICK.get();
+        int oldCapacity = ServerConfig.ANDROID_BATTERY_CAPACITY.get();
+        try {
+            // 100単位を毎tick 28ずつ入れる。最後の16単位は58 FEで足りる。
+            ServerConfig.ANDROID_BATTERY_CAPACITY.set(100);
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(28);
+            var stack = new ItemStack(SinguloItems.ANDROID_CHARGER.get());
+            var battery = AndroidChargerItem.energy(stack);
+            battery.receiveEnergy(358, false);
+            var lines = new ArrayList<Component>();
+            stack.getItem().appendHoverText(stack, Item.TooltipContext.of(h.getLevel()),
+                    net.minecraft.world.item.component.TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
+            h.assertTrue(lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents t
+                    && t.getKey().equals("tooltip.singulo.android_charger.charges")
+                    && t.getArgs()[0] instanceof Number count && count.longValue() == 1), "最後の端数を含めると1回分ある");
+            var guard = android(h, new BlockPos(2, 1, 2), null);
+            guard.setCharge(0);
+            for (int i = 0; i < 4; i++) guard.receiveWireless(stack, 1, 1);
+            h.assertTrue(guard.charge() == 100 && battery.getEnergyStored() == 0, "表示と実際の充電費用が違う");
+        } finally {
+            ServerConfig.ANDROID_BATTERY_CAPACITY.set(oldCapacity);
+            ServerConfig.PORTABLE_CHARGE_PER_TICK.set(oldRate);
+        }
+        h.succeed();
     }
 
     private static RuinAndroid android(GameTestHelper helper, BlockPos at, ServerPlayer owner) {

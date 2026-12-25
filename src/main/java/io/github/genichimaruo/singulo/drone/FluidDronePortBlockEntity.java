@@ -39,7 +39,7 @@ public class FluidDronePortBlockEntity extends DronePortBlockEntity {
             cargoChanged();
         }
     };
-    private final TransactionalFluidTank receive = new ConfiguredFluidTank(FluidDronePortBlockEntity::receiveCapacity, f -> true) {
+    private final ConfiguredFluidTank receive = new ConfiguredFluidTank(FluidDronePortBlockEntity::receiveCapacity, f -> true) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -150,10 +150,7 @@ public class FluidDronePortBlockEntity extends DronePortBlockEntity {
             return;
         }
         IFluidHandler dest = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, getBlockPos().relative(dir), dir.getOpposite());
-        if (dest != null && io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, receive.getFluid())) {
-            int moved = dest.fill(receive.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
-            if (moved > 0) receive.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-        }
+        if (dest != null) receive.pushTo(dest);
     }
 
     // ------------------------------------------------------------------ 液体の口

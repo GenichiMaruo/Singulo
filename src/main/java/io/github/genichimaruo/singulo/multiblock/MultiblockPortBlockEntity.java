@@ -1,6 +1,12 @@
 package io.github.genichimaruo.singulo.multiblock;
 
+import io.github.genichimaruo.singulo.energy.EnergyTransfers;
+import io.github.genichimaruo.singulo.energy.LongEnergyHandler;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,8 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -23,6 +30,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 public class MultiblockPortBlockEntity extends PortBlockEntity {
     /** アイテムを押し出す間隔（tick）。液体と電力は毎 tick。 */
     static final int ITEM_INTERVAL = 8;
+    private static final Direction[] SIDES = Direction.values();
+    @Nullable private AdjacentPositions ejectTargets;
 
     public MultiblockPortBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.MULTIBLOCK_PORT.get(), pos, state);
@@ -53,57 +62,74 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MultiblockPortBlockEntity port) {
-        BlockPos controller = port.controllerPos();
-        if (controller == null || !level.isLoaded(controller)) {
-            return;
-        }
-        net.neoforged.neoforge.transfer.energy.EnergyHandler energy = port.delegate(Capabilities.Energy.BLOCK);
+        BlockEntity owner = port.controllerEntity();
+        if (owner == null) return;
+        BlockPos controller = owner.getBlockPos();
+        EnergyHandler energy = port.delegate(owner, Capabilities.Energy.BLOCK);
         boolean slow = (level.getGameTime() + pos.asLong()) % ITEM_INTERVAL == 0;
-        Outputs outputs = level.getBlockEntity(controller) instanceof Outputs o ? o : null;
+        Outputs outputs = owner instanceof Outputs o ? o : null;
         IItemHandler items = slow && outputs != null ? outputs.ejectItems(pos) : null;
         IFluidHandler fluids = outputs == null ? null : outputs.ejectFluids(pos);
         if (fluids != null && !hasStoredFluid(fluids)) fluids = null;
-        if (energy == null && items == null && fluids == null) {
+        if (!hasPower(energy) && items == null && fluids == null) {
             return;
         }
-        for (Direction dir : Direction.values()) {
-            BlockPos target = pos.relative(dir);
-            if (target.equals(controller) || !level.isLoaded(target)) {
-                continue;
-            }
-            // A port of another formed structure is a valid destination. Only our
-            // own ports/structure parts must be excluded to avoid feeding ourselves.
-            if (level.getBlockState(target).getBlock() instanceof MultiblockPart
-                    && !(level.getBlockEntity(target) instanceof PortBlockEntity other
-                    && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
-                continue;
-            }
+        if (port.ejectTargets == null) port.ejectTargets = new AdjacentPositions(pos);
+        for (Direction dir : SIDES) {
+            BlockPos target = port.ejectTargets.at(dir);
+            if (target.equals(controller)) continue;
             Direction from = dir.getOpposite();
-            if (energy != null) {
-                pushEnergy(level, target, from, energy);
+            if (hasPower(energy)) {
+                pushEnergy(energy, destination(level, target, from, controller, Capabilities.Energy.BLOCK));
             }
             if (items != null) {
-                pushItems(level, target, from, items);
+                pushItems(items, io.github.genichimaruo.singulo.compat.ItemResourceView.of(destination(level, target, from, controller, Capabilities.Item.BLOCK)));
             }
             if (fluids != null) {
-                pushFluids(level, target, from, fluids);
+                pushFluids(fluids, io.github.genichimaruo.singulo.compat.FluidResourceView.of(destination(level, target, from, controller, Capabilities.Fluid.BLOCK)));
             }
         }
     }
 
-    private static void pushEnergy(Level level, BlockPos target, Direction from, net.neoforged.neoforge.transfer.energy.EnergyHandler source) {
-        var destination=level.getCapability(Capabilities.Energy.BLOCK,target,from);
-        if(destination!=null)io.github.genichimaruo.singulo.energy.EnergyTransfers.move(source,destination,Integer.MAX_VALUE);
+    /** 自分の部品への逆流を防ぐ。別の構造物のポートには送れる。転送中の交換に備え、次の種類を送る前に取り直す。 */
+    @Nullable
+    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, BlockCapability<T, Direction> type) {
+        var chunk = LoadedChunks.get(level, target);
+        if (chunk == null) return null;
+        var state = chunk.getBlockState(target);
+        var entity = state.hasBlockEntity() ? chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) : null;
+        if (state.getBlock() instanceof MultiblockPart
+                && !(entity instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
+            return null;
+        }
+        return level.getCapability(type, target, state, entity, from);
     }
 
-    private static void pushItems(Level level, BlockPos target, Direction from, IItemHandler source) {
-        IItemHandler dest = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, target, from);
+    /** 今の tick で送り出せる残量がなければ、受け手を探さない。 */
+    public interface EnergyOutput extends LongEnergyHandler {
+        boolean hasOutput();
+    }
+
+    private static boolean hasPower(@Nullable EnergyHandler energy) {
+        return energy != null && !(energy instanceof LongEnergyHandler own && !own.canExtract())
+                && !(energy instanceof EnergyOutput output && !output.hasOutput());
+    }
+
+    private static void pushEnergy(EnergyHandler source, @Nullable EnergyHandler dest) {
+        if (dest != null) EnergyTransfers.move(source, dest, Integer.MAX_VALUE);
+    }
+
+    private static void pushItems(IItemHandler source, @Nullable IItemHandler dest) {
         if (dest == null) {
             return;
         }
         for (int slot = 0; slot < source.getSlots(); slot++) {
             ItemStack offer = source.extractItem(slot, 64, true);
             if (offer.isEmpty()) {
+                continue;
+            }
+            if (source instanceof ItemOutlet outlet) {
+                outlet.deliver(slot, offer, dest);
                 continue;
             }
             ItemStack rest = ItemHandlerHelper.insertItem(dest, offer, false);
@@ -122,8 +148,15 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     public static void pushFluids(Level level, BlockPos target, Direction from, IFluidHandler source) {
-        IFluidHandler dest = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, target, from);
+        pushFluids(source, io.github.genichimaruo.singulo.compat.FluidResourceView.of(LoadedChunks.capability(level, target, Capabilities.Fluid.BLOCK, from)));
+    }
+
+    private static void pushFluids(IFluidHandler source, @Nullable IFluidHandler dest) {
         if (dest == null) {
+            return;
+        }
+        if (source instanceof FluidOutlet outlet) {
+            outlet.pushTo(dest);
             return;
         }
         for (int tank = 0; tank < source.getTanks(); tank++) {

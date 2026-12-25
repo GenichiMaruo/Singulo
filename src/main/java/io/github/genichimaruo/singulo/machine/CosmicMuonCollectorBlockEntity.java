@@ -82,9 +82,7 @@ public class CosmicMuonCollectorBlockEntity extends io.github.genichimaruo.singu
         }
         be.setChanged();
         boolean active = be.rate > 0;
-        if (state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
     }
 
     @Override

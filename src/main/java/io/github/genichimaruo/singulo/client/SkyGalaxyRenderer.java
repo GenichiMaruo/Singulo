@@ -38,7 +38,7 @@ final class SkyGalaxyRenderer {
     private record Galaxy(long seed, int traits, int slot, float appear) {}
 
     /** 描画に要る値だけを取り出す。頂点は、描くときに視野内の銀河の分だけ作る。 */
-    private record Sky(List<Galaxy> galaxies, Quaternionf rotation, float distance, float night, float time, float spin) {}
+    private record Sky(List<Galaxy> galaxies, Quaternionf rotation, float distance, float night, double time, float spin) {}
 
     private static final ContextKey<Sky> KEY = new ContextKey<>(Singulo.id("sky_galaxies"));
 
@@ -66,7 +66,7 @@ final class SkyGalaxyRenderer {
         // 視野判定の範囲内に収める。距離と半径を同じ比率で縮め、見かけの大きさを保つ。
         float dist = Math.min(12F, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16F * 0.1F);
         return new Sky(galaxies, new Quaternionf().rotationY(-Mth.HALF_PI).rotateX(state.starAngle), dist, night,
-                level.getGameTime() % 240000L + pt, GalaxyDraw.rotation(level.getGameTime(), pt, 0.0004));
+                AnimationTime.at(level.getGameTime(), pt), GalaxyDraw.rotation(level.getGameTime(), pt, 0.0004));
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {

@@ -46,7 +46,7 @@ final class GalaxyView {
         this.target = target;
     }
 
-    void draw(float time, float heat, int stride, float birth, float density) {
+    void draw(double time, float heat, int stride, float birth, float density) {
         float seconds = birth * 30;
         if (birth < 1) ignition(seconds);
         if (seconds <= 6) return;
@@ -181,7 +181,7 @@ final class GalaxyView {
         return Math.round(shape.stars().length * density / (stride * (shape.mosaic() ? 2 : 1)));
     }
 
-    private void stars(float time, float heat, int stride, float density, float arrival) {
+    private void stars(double time, float heat, int stride, float density, float arrival) {
         GalaxyDraw.Star[] stars = shape.stars();
         int count = starCount(stride, density);
         float scale = starScale() * Mth.sqrt(stride) * grain;
@@ -191,7 +191,7 @@ final class GalaxyView {
             if (swallowed(star)) continue;
             float visible = arrival >= 1 ? 1 : ramp(r * 0.7F, r * 0.7F + 0.25F, arrival);
             if (visible <= 0) continue;
-            float alpha = visible * (0.84F + 0.16F * Mth.sin(time * star.twinkle() + star.phase()));
+            float alpha = visible * (0.84F + 0.16F * AnimationTime.sin(time * star.twinkle() + star.phase()));
             int rgb = heat > 0 ? FxDraw.lerpRgb(star.rgb(), 0xFFFFFF, heat) : star.rgb();
             if (star.size() > 0.036F) rgb = FxDraw.lerpRgb(rgb, 0xFFFFFF, 0.49F);
             float size = star.size() * scale;

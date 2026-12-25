@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 電力の安い高さ5に戻ることはない）。
  */
 public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.singulo.compat.LegacyBlockEntity {
+    private static final Direction[] DIRECTIONS = Direction.values();
     private int height = ZeroGravity.DEFAULT_HEIGHT;
 
     public ZeroGravityControllerBlockEntity(BlockPos pos, BlockState state) {
@@ -59,6 +61,7 @@ public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.sin
 
     /** from（ボックスの位置）に接する無重力ブロックの集まりに付いた、すべてのボックス（from 自身を含む）。 */
     static java.util.List<ZeroGravityControllerBlockEntity> groupControllers(Level level, BlockPos from) {
+        if (!LoadedChunks.at(level, from)) return java.util.List.of();
         java.util.List<ZeroGravityControllerBlockEntity> out = new java.util.ArrayList<>();
         it.unimi.dsi.fastutil.longs.LongOpenHashSet seen = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
         it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue queue = new it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue();
@@ -74,13 +77,12 @@ public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.sin
             boolean fromController = p.asLong() == from.asLong();
             var current = level.getBlockState(p);
             boolean fromZero = current.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO;
-            for (Direction d : Direction.values()) {
+            for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
                 long key = n.asLong();
-                if (seen.contains(key) || !level.isLoaded(n)) {
-                    continue;
-                }
-                var state = level.getBlockState(n);
+                if (seen.contains(key)) continue;
+                var state = LoadedChunks.state(level, n);
+                if (state == null) continue;
                 // Match the receiver's power-group traversal, including mixed panel bridges.
                 // A controller itself still has to touch a zero-gravity block.
                 // 受電器の別の面につながった枝も同じ集まり。受電器どうしの隣接だけではつながらない。
@@ -90,7 +92,7 @@ public class ZeroGravityControllerBlockEntity extends io.github.genichimaruo.sin
                         || state.getBlock() instanceof GravityPanelBlock g && g.kind() == GravityPanelBlock.Kind.ZERO)) {
                     seen.add(key);
                     queue.enqueue(key);
-                } else if (fromZero && level.getBlockEntity(n) instanceof ZeroGravityControllerBlockEntity c) {
+                } else if (fromZero && state.hasBlockEntity() && level.getBlockEntity(n) instanceof ZeroGravityControllerBlockEntity c) {
                     seen.add(key);
                     out.add(c);                                       // ボックスからは先へたどらない（別の集まりをつながない）
                 }

@@ -5,7 +5,9 @@ import io.github.genichimaruo.singulo.item.ExoticCharge;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -107,14 +109,8 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         long now = level.getGameTime();
         if (droneGateAt == Long.MIN_VALUE || now - droneGateAt >= 40 || now < droneGateAt) {
             droneGateAt = now;
-            droneGate = false;
-            BlockPos pos = worldPosition;
-            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-GATE_RANGE, -GATE_RANGE, -GATE_RANGE), pos.offset(GATE_RANGE, GATE_RANGE, GATE_RANGE))) {
-                if (level.isLoaded(p) && level.getBlockState(p).is(io.github.genichimaruo.singulo.registry.SinguloBlocks.WORMHOLE_DRONE_BEACON.get())) {
-                    droneGate = true;
-                    break;
-                }
-            }
+            droneGate = LoadedChunks.count(level, worldPosition, GATE_RANGE,
+                    io.github.genichimaruo.singulo.registry.SinguloBlocks.WORMHOLE_DRONE_BEACON.get(), 1) != 0;
         }
         return droneGate;
     }
@@ -175,6 +171,8 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
     private List<WormholePortBlockEntity> ranked = List.of();
     private final Map<WormholePortBlockEntity, Integer> ranks = new IdentityHashMap<>();
     private long rankTick = -1;
+    /** 番号は0〜127。順位を数え直すたびに前の tick の接続先を破棄する。 */
+    private final Map<Integer, PortTargets> routes = new HashMap<>();
 
     public WormholeMouthBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.WORMHOLE_MOUTH.get(), pos, state);
@@ -239,10 +237,8 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
             return null;
         }
         ServerLevel other = server.getServer().getLevel(p.dimension());
-        if (other == null || !other.isLoaded(p.pos())) {
-            return null;
-        }
-        return other.getBlockEntity(p.pos()) instanceof WormholeMouthBlockEntity m && m.size > 0 ? m : null;
+        return other != null && LoadedChunks.blockEntity(other, p.pos()) instanceof WormholeMouthBlockEntity m
+                && m.size > 0 && !m.isRemoved() ? m : null;
     }
 
     /** 開いていて相手とつながっているか。 */
@@ -280,6 +276,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         long now = level == null ? 0 : level.getGameTime();
         if (now != rankTick && level != null) {
             rankTick = now;
+            routes.clear();
             List<WormholePortBlockEntity> list = WormholePortBlockEntity.portsFor(level, this);
             list.sort(java.util.Comparator.comparingDouble((WormholePortBlockEntity p) -> p.getBlockPos().distSqr(worldPosition))
                     .thenComparingLong(p -> p.getBlockPos().asLong()));
@@ -290,6 +287,21 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
             }
         }
         return ranked;
+    }
+
+    PortTargets targetsFor(ServerLevel server, int channel) {
+        List<WormholePortBlockEntity> ports = rankedPorts();
+        PortTargets cached = routes.get(channel);
+        if (cached != null && cached.valid()) return cached;
+        // 問い合わせ中の呼び返しには、作りかけの一覧を渡さない。
+        routes.put(channel, PortTargets.EMPTY);
+        PortTargets result = new PortTargets();
+        int limit = Math.min(portLimit(), ports.size());
+        for (int i = 0; i < limit; i++) {
+            ports.get(i).collectTargets(server, channel, result);
+        }
+        routes.put(channel, result);
+        return result.valid() ? result : PortTargets.EMPTY;
     }
 
     /** ポートの順位（1 から。この口を使っていなければ 0）。 */
@@ -396,7 +408,9 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
             WormholeNetwork.get(level.getServer()).register(data.pair(), GlobalPos.of(level.dimension(), pos));
             registered = true;
         }
-        LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
+        if (LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this)) {
+            PortTargets.routesChanged();
+        }
         if (level.getGameTime() % 20 == 0) {
             GlobalPos p = partnerPos();
             crossDimension = p != null && !p.dimension().equals(level.dimension());
@@ -417,9 +431,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         if (lit && level.getGameTime() % 20 == 0) {
             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, pos, 16, "wormhole_open");
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     /** 1 tick に使う「3×3 換算の tick」。喉の一辺（3・5・7）に比例する。 */
@@ -428,14 +440,13 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
     }
 
     private void upkeep(ServerLevel level) {
+        int oldGrace = grace, oldStarve = starve, oldGrow = grow;
+        double oldBurn = burn;
         boolean fed;
         if (grace > 0) {
             // 初めて置いたときの猶予（燃料を使わない）
             grace--;
             fed = true;
-            if (grace % 20 == 0) {
-                setChanged();
-            }
         } else {
             burn -= upkeepPerTick();
             if (burn <= 0 && !fuel.extractItem(0, 1, false).isEmpty()) {
@@ -461,11 +472,15 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
             }
         }
         if (size != before) {
+            PortTargets.routesChanged();
             setChanged();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
             if (size == 0) {
                 close(level);
             }
+        } else if (grace != oldGrace || burn != oldBurn || starve != oldStarve || grow != oldGrow) {
+            // 途中でチャンクが保存されても時間が巻き戻らないようにする。残り時間だけなら比較器の再計算は不要。
+            level.blockEntityChanged(worldPosition);
         }
     }
 
@@ -497,10 +512,13 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
             WormholeNetwork.get(server.getServer()).unregister(data.pair(), GlobalPos.of(level.dimension(), worldPosition));
         }
         registered = false;
+        detach(level);
+    }
+
+    private void detach(Level level) {
+        routes.clear();
         Set<WormholeMouthBlockEntity> set = LOADED.get(level);
-        if (set != null) {
-            set.remove(this);
-        }
+        if (set != null && set.remove(this)) PortTargets.routesChanged();
     }
 
     @Override
@@ -520,13 +538,14 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
     }
 
     @Override
+    public void onChunkUnloaded() {
+        if (level != null) detach(level);
+        super.onChunkUnloaded();
+    }
+
+    @Override
     public void setRemoved() {
-        if (level != null) {
-            Set<WormholeMouthBlockEntity> set = LOADED.get(level);
-            if (set != null) {
-                set.remove(this);
-            }
-        }
+        if (level != null) detach(level);
         super.setRemoved();
     }
 
@@ -635,6 +654,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         tag.putDouble("burn", burn);
         tag.putInt("grace", grace);
         tag.putInt("starve", starve);
+        tag.putInt("grow", grow);
         tag.put("fuel", io.github.genichimaruo.singulo.compat.NbtCompat.serialize(fuel, registries));
     }
 
@@ -654,6 +674,7 @@ public class WormholeMouthBlockEntity extends io.github.genichimaruo.singulo.com
         burn = tag.getDoubleOr("burn", 0.0D);
         grace = tag.getIntOr("grace", 0);
         starve = tag.getIntOr("starve", 0);
+        grow = Math.clamp(tag.getIntOr("grow", 0), 0, GROW_TICKS - 1);
         if (tag.contains("fuel")) {
             io.github.genichimaruo.singulo.storage.FixedInventory.load(fuel, registries, tag.getCompoundOrEmpty("fuel"));
         }

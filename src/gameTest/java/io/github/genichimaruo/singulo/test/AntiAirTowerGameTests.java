@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +21,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Blaze;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
@@ -62,6 +65,25 @@ public final class AntiAirTowerGameTests {
         h.getLevel().addFreshEntity(m);
         TestScope.of(h).defer(m::discard);
         return m;
+    }
+
+    /** 守りの設備はどれも、隣のケーブルから電力を受け取れる（26.1.2 では砲台とジャマー塔の登録が抜けていた）。 */
+    @GameTest(template = EMPTY, batch = BATCH + "_power")
+    public static void defenseDevicesAcceptPowerFromOutside(GameTestHelper h) {
+        for (var block : List.of(SinguloBlocks.BEAM_TURRET.get(), SinguloBlocks.JAMMER_TOWER.get(), SinguloBlocks.ANTI_AIR_LASER_TOWER.get())) {
+            h.setBlock(TOWER, block);
+            DefenseDeviceBlockEntity device = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, TOWER);
+            var energy = h.getLevel().getCapability(Capabilities.Energy.BLOCK, h.absolutePos(TOWER), Direction.DOWN);
+            h.assertTrue(energy != null, block + " に電力の窓口がない");
+            try (var tx = Transaction.openRoot()) {
+                int accepted = energy.insert(1_000, tx);
+                tx.commit();
+                h.assertTrue(accepted > 0 && device.energy().getEnergyStored() == accepted, block + " が電力を受け取らない");
+            }
+            device.energy().setEnergy(0);
+            h.setBlock(TOWER, Blocks.AIR);
+        }
+        h.succeed();
     }
 
     /** ドローンを先に撃ち、ドローンがいなくなると飛ぶ敵（ブレイズ）を撃つ。地上のアンドロイドは撃たない（射程が広いので組を分ける）。 */

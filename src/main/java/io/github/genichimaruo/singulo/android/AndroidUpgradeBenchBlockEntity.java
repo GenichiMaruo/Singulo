@@ -51,7 +51,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
     /** ボタン: 項目を選ぶ（SELECT + 項目の番号）・始める・やめる。 */
     public static final int BUTTON_SELECT = 0, BUTTON_START = 10, BUTTON_STOP = 11;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0);
     private final TransactionalItemStackHandler items = new TransactionalItemStackHandler(SLOTS) {
         @Override public void setSize(int ignored) { super.setSize(SLOTS); }
 
@@ -185,9 +185,7 @@ public class AndroidUpgradeBenchBlockEntity extends BlockEntity implements Abstr
                 }
             }
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, lit), 3);
-        }
+        AbstractMachineBlock.updateLit(this, lit, 3);
     }
 
     /** 進みがいっぱいになった: 材料を使い、メモリに1段の改良を記録する。 */

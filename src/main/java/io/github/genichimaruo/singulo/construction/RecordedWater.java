@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayDeque;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -94,7 +95,7 @@ final class RecordedWater {
     /** 足場や一時的な障害物を壁・底にしない。ひとつでも欠けている間は全体を乾いたままにする。 */
     boolean ready(Level level, ConstructionPlan plan) {
         for (var p : cells) {
-            if (!level.isLoaded(p) || level.environmentAttributes().getValue(
+            if (!LoadedChunks.at(level, p) || level.environmentAttributes().getValue(
                     net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, p)) return false;
             var want = plan.part(p);
             var have = level.getBlockState(p);
@@ -104,11 +105,11 @@ final class RecordedWater {
             for (var side : Direction.Plane.HORIZONTAL) {
                 var wall = p.relative(side);
                 if (cells.contains(wall)) continue;
-                if (!level.isLoaded(wall) || !plan.matches(level, wall)
+                if (!LoadedChunks.at(level, wall) || !plan.matches(level, wall)
                         || !solid(level, wall, side.getOpposite())) return false;
             }
             var down = p.below();
-            if (!level.isLoaded(down)) return false;
+            if (!LoadedChunks.at(level, down)) return false;
             if (p.getY() > plan.low.getY() && !plan.matches(level, down)) return false;
             if (!solid(level, down, Direction.UP)
                     && !(source(plan.part(down)) && source(level.getBlockState(down)))) return false;

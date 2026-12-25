@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.pipe;
 
-import io.github.genichimaruo.singulo.cable.CoveredConduitBlockEntity;
+import io.github.genichimaruo.singulo.cable.ConduitChunkBoundary;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import java.util.Collections;
 import java.util.List;
@@ -27,7 +29,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  * 見た目のための流れ（状態・入ってきた面・出ていった面・量・液体）だけを持つ。ネットワークが {@link FluidPipeNetwork#DISPLAY} tick ごとに
  * 決め、変わったときだけクライアントへ送る（量は桁の段階が変わったときと、測量メガネで見ているときに更新）。描くのは FluidPipeRenderer と測量メガネ。
  */
-public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
+public class FluidPipeBlockEntity extends MeteredConduitBlockEntity {
     /** 状態: 流れていない・流れている・詰まっている（出せる液体があるのに受け手がない。測量メガネをかけた人が近いときだけ）。 */
     public static final int IDLE = 0, FLOWING = 1, BLOCKED = 2;
 
@@ -86,7 +88,8 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
 
         int route(FluidResource fluid, int amount, TransactionContext tx, @Nullable FluidPumpBlockEntity.Outlet pump) {
             if (level == null || level.isClientSide() || isRemoved() || fluid.isEmpty() || amount <= 0
-                    || !level.isLoaded(worldPosition) || level.getBlockEntity(worldPosition) != FluidPipeBlockEntity.this) return 0;
+                    || LoadedChunks.blockEntity(level, worldPosition) != FluidPipeBlockEntity.this) return 0;
+            ConduitChunkBoundary.flush(level);
             if (!injectionPoint) {
                 injectionPoint = true;
                 if (network != null && !network.hasNode(worldPosition)) invalidateNetwork();
@@ -201,11 +204,10 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
 
     /** 隣が変わった。口が増えた・消えたときだけネットワークを作り直す。 */
     void neighborChanged(BlockPos from) {
-        if (level == null || network == null || !level.isLoaded(from)) {
+        if (level == null || network == null || !LoadedChunks.at(level, from)) {
             return;
         }
-        boolean pipe = level.getBlockEntity(from) instanceof FluidPipeBlockEntity;
-        if (pipe ? FluidPipeNetwork.of((FluidPipeBlockEntity) level.getBlockEntity(from)) != network
+        if (level.getBlockEntity(from) instanceof FluidPipeBlockEntity pipe ? FluidPipeNetwork.of(pipe) != network
                 : FluidPipeNetwork.mayBeEndpoint(level, from, FluidPipeNetwork.direction(from, worldPosition)) != network.hasEndpoint(from)) {
             network.invalidate();
         }
@@ -235,7 +237,7 @@ public class FluidPipeBlockEntity extends CoveredConduitBlockEntity {
             FluidPipeNetwork.schedule(this);
             for (Direction d : Direction.values()) {
                 BlockPos next = worldPosition.relative(d);
-                if (level.isLoaded(next) && level.getBlockEntity(next) instanceof FluidPipeBlockEntity pipe) {
+                if (LoadedChunks.at(level, next) && level.getBlockEntity(next) instanceof FluidPipeBlockEntity pipe) {
                     pipe.invalidateNetwork();
                 }
             }

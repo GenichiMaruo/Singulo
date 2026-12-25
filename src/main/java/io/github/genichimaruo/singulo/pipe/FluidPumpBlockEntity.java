@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -120,7 +121,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
         boolean take(TransactionContext tx) {
             ServerLevel level = key.level;
             BlockPos pos = key.pos;
-            if (!level.isLoaded(pos) || level.getBlockState(pos) != state) return false;
+            if (!LoadedChunks.at(level, pos) || level.getBlockState(pos) != state) return false;
             var claim = new SnapshotJournal<Boolean>() {
                 @Override protected Boolean createSnapshot() { return false; }
                 @Override protected void revertToSnapshot(Boolean before) { WORLD_CLAIMS.remove(key, this); }
@@ -129,7 +130,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                     try {
                         // Don't write to a changed or unloaded block; on ordinary server
                         // ticks no world mutation can interleave with the synchronous transfer.
-                        if (level.isLoaded(pos) && level.getBlockState(pos) == state) {
+                        if (LoadedChunks.at(level, pos) && level.getBlockState(pos) == state) {
                             level.setBlockAndUpdate(pos, replacement);
                         }
                     } finally {
@@ -147,7 +148,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(intake());
         WorldPosition key = new WorldPosition(server, pos);
-        if (WORLD_CLAIMS.containsKey(key) || !server.isLoaded(pos) || server.getBlockEntity(pos) != null) return null;
+        if (WORLD_CLAIMS.containsKey(key) || !LoadedChunks.at(server, pos) || server.getBlockEntity(pos) != null) return null;
         BlockState state = server.getBlockState(pos);
         var fluid = state.getFluidState();
         if (!fluid.isSource()) return null;
@@ -175,7 +176,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
     private @Nullable ResourceHandler<FluidResource> neighbour(Direction face) {
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
-        if (!server.isLoaded(pos)) return null;
+        if (!LoadedChunks.at(server, pos)) return null;
         if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         var cache = neighbours.get(face);
         if (cache == null) {
@@ -230,7 +231,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                 if (owner.equals(output.sourceOwner())) continue;
                 for (int tank = 0; tank < output.size() && work.remaining() > 0; tank++) {
                     FluidResource fluid = output.getResource(tank);
-                    if (!fluid.isEmpty() && output.sendTo(target, fluid, work.remaining(), tx) > 0) nextFace = (index + 1) % FACES.length;
+                    if (!fluid.isEmpty() && output.sendTo(target, fluid, work.remaining(), tx, () -> neighbour(face) == target) > 0) nextFace = (index + 1) % FACES.length;
                     if (!pending.isEmpty()) break;
                 }
             }
@@ -267,7 +268,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
 
         BlockPos sourceOwner() {
             BlockPos source = worldPosition.relative(intake());
-            return level.isLoaded(source) ? FluidPipeNetwork.ownerOf(level, source) : source;
+            return FluidPipeNetwork.ownerOf(level, source);
         }
 
         @Override public int size() {
@@ -321,7 +322,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                 for (Direction side : FACES) {
                     if (price.affordable((long) legacyFe + offered) >= requested) break;
                     BlockPos pos = worldPosition.relative(side);
-                    if (!level.isLoaded(pos)) continue;
+                    if (!LoadedChunks.at(level, pos)) continue;
                     var cap = level.getCapability(Capabilities.Energy.BLOCK, pos, side.getOpposite());
                     if (cap == null || cap instanceof PowerInput) continue;
                     int quote;
@@ -344,7 +345,9 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
             } finally { busy = false; }
         }
 
-        int sendTo(ResourceHandler<FluidResource> target, FluidResource fluid, int max, TransactionContext tx) {
+        /** 取水が隣接更新を起こして受け手が替わったら、取水ごと取り消す。 */
+        int sendTo(ResourceHandler<FluidResource> target, FluidResource fluid, int max, TransactionContext tx,
+                   java.util.function.BooleanSupplier connected) {
             if (!available() || transfer == null || !PipeFluidFilter.accepts(target, fluid.toStack(1))) return 0;
             int limit = Math.min(max, transfer.remaining());
             if (limit <= 0) return 0;
@@ -358,7 +361,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                 }
                 if (want <= 0 || want > limit) return 0;
                 try (var work = Transaction.open(tx)) {
-                    if (draw(fluid, want, work) != want || target.insert(fluid, want, work) != want) return 0;
+                    if (draw(fluid, want, work) != want || !connected.getAsBoolean() || target.insert(fluid, want, work) != want) return 0;
                     work.commit();
                     transfer.moved += want;
                     return want;

@@ -63,6 +63,27 @@ public final class RaidLog {
             this.key = key;
             this.name = name;
         }
+
+        CompoundTag save(HolderLookup.Provider registries) {
+            CompoundTag kt = new CompoundTag();
+            kt.putInt("kind", kind);
+            kt.putString("key", key);
+            kt.putString("name", io.github.genichimaruo.singulo.compat.JsonComponents.toJson(name, registries));
+            kt.putInt("kills", kills);
+            return kt;
+        }
+
+        static Killer load(CompoundTag kt, HolderLookup.Provider registries) {
+            Component name;
+            try {
+                name = io.github.genichimaruo.singulo.compat.JsonComponents.fromJson(kt.getStringOr("name", ""), registries);
+            } catch (RuntimeException ex) {
+                name = null;
+            }
+            Killer k = new Killer(kt.getIntOr("kind", 0), kt.getStringOr("key", ""), name == null ? Component.literal("?") : name);
+            k.kills = Math.max(0, kt.getIntOr("kills", 0));
+            return k;
+        }
     }
 
     public record Run(int stage, boolean threat, int wave, int end, long peakFe, int kills, boolean stellar) {
@@ -206,12 +227,7 @@ public final class RaidLog {
         t.put("waves", ws);
         ListTag ks = new ListTag();
         for (Killer k : killers) {
-            CompoundTag kt = new CompoundTag();
-            kt.putInt("kind", k.kind);
-            kt.putString("key", k.key);
-            kt.putString("name", io.github.genichimaruo.singulo.compat.JsonComponents.toJson(k.name, registries));
-            kt.putInt("kills", k.kills);
-            ks.add(kt);
+            ks.add(k.save(registries));
         }
         t.put("killers", ks);
         ListTag hs = new ListTag();
@@ -251,16 +267,7 @@ public final class RaidLog {
         killers.clear();
         for (Tag tag : t.getListOrEmpty("killers")) {
             if (killers.size() >= KILLERS) break;
-            if (!(tag instanceof CompoundTag kt)) continue;
-            Component name;
-            try {
-                name = io.github.genichimaruo.singulo.compat.JsonComponents.fromJson(kt.getStringOr("name", ""), registries);
-            } catch (RuntimeException ex) {
-                name = null;
-            }
-            Killer k = new Killer(kt.getIntOr("kind", 0), kt.getStringOr("key", ""), name == null ? Component.literal("?") : name);
-            k.kills = Math.max(0, kt.getIntOr("kills", 0));
-            killers.add(k);
+            if (tag instanceof CompoundTag kt) killers.add(Killer.load(kt, registries));
         }
         // Older saves only recorded the participants and waves still visible in the log.
         runPeakFe = Math.max(t.getLongOr("run_peak", 0L), waves.stream().mapToLong(w -> w.peakFe).max().orElse(0));

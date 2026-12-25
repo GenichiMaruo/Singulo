@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.network;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -38,18 +39,19 @@ public record MonitorRequestPayload(BlockPos monitor) implements CustomPacketPay
     /** モニターを使える所にいれば、まとめを送る（open なら画面を開かせる）。 */
     public static void send(ServerPlayer player, BlockPos monitor, boolean open) {
         var level = player.level();
-        if (!level.isLoaded(monitor) || !level.getBlockState(monitor).is(SinguloBlocks.DESK_MONITOR.get())
-                || player.isSpectator() || !player.isAlive()
+        if (player.isSpectator() || !player.isAlive()
                 || player.distanceToSqr(monitor.getCenter()) > FactoryMonitor.USE_DISTANCE * FactoryMonitor.USE_DISTANCE) {
             return;
         }
         long now = level.getGameTime();
         Long previous = LAST_SCAN.get(player);
         if (!open && previous != null && now >= previous && now - previous < 20) return;
+        var chunk = LoadedChunks.get(level, monitor);
+        if (chunk == null || !chunk.getBlockState(monitor).is(SinguloBlocks.DESK_MONITOR.get())) return;
         LAST_SCAN.put(player, now);
         var snapshot = FactoryMonitor.scan(level, monitor);
         // 記録（0.26.0）: 動いているモニターの輪の記録を添える。まだ何もなければ、今のまとめを最初の1回にする
-        if (level.getBlockEntity(monitor) instanceof io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity be && be.active()) {
+        if (chunk.getBlockEntity(monitor) instanceof io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity be && be.active()) {
             if (be.history().isEmpty()) be.record(snapshot);
             snapshot = snapshot.withHistory(be.history());
         }

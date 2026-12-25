@@ -17,6 +17,7 @@ import io.github.genichimaruo.singulo.registry.SinguloTriggers;
 import io.github.genichimaruo.singulo.ruin.AncientRecords;
 import io.github.genichimaruo.singulo.ruin.EchoSentinel;
 import io.github.genichimaruo.singulo.ruin.WardenSingularity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.ChatFormatting;
@@ -112,7 +113,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     /** 直近の消費の速さ（FE/t、ならした値）。 */
     private double intake;
     /** 種火に注いだ電力（FE）。 */
-    private double charge;
+    private long charge;
     /** 安定化の進み（tick）。 */
     private double progress;
     /** 不安定度（0〜100）。 */
@@ -133,6 +134,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     private ItemStack template = ItemStack.EMPTY;
     private double synthProgress;
     private ItemStack output = ItemStack.EMPTY;
+    private boolean pendingSync;
     private boolean dirtySync;
     private int syncTimer;
     private int clientTicks;
@@ -196,7 +198,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     }
 
     public float chargeFraction() {
-        return (float) Math.min(1, charge / Math.max(1, seedEnergy()));
+        return (float) Math.min(1, (double) charge / Math.max(1, seedEnergy()));
     }
 
     public float progressFraction() {
@@ -315,15 +317,20 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     public static boolean checkShape(Level level, BlockPos core) {
         Block frame = SinguloBlocks.SIMPLE.get("genesis_frame").get();
         Block pylon = SinguloBlocks.SIMPLE.get("genesis_pylon").get();
-        for (BlockPos p : FRAMES) {
-            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(frame)) {
-                return false;
+        var cursor = new BlockPos.MutableBlockPos();
+        return matches(level, core, cursor, FRAMES, frame) && matches(level, core, cursor, PYLONS, pylon);
+    }
+
+    private static boolean matches(Level level, BlockPos core, BlockPos.MutableBlockPos cursor, BlockPos[] parts, Block block) {
+        net.minecraft.world.level.chunk.LevelChunk chunk = null;
+        for (BlockPos part : parts) {
+            cursor.setWithOffset(core, part);
+            int x = cursor.getX() >> 4, z = cursor.getZ() >> 4;
+            if (chunk == null || chunk.getPos().x() != x || chunk.getPos().z() != z) {
+                chunk = LoadedChunks.get(level, x, z);
+                if (chunk == null) return false;
             }
-        }
-        for (BlockPos p : PYLONS) {
-            if (!level.isLoaded(core.offset(p)) || !level.getBlockState(core.offset(p)).is(pylon)) {
-                return false;
-            }
+            if (!chunk.getBlockState(cursor).is(block)) return false;
         }
         return true;
     }
@@ -362,6 +369,8 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
                 markSync();
             }
         }
+        boolean wasFeeding = feeding;
+        boolean advancing = stage == BIRTH || formed && stage == STABILIZING;
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
         stabilizationInput = formed && stage == STABILIZING ? receivedSinceTick : -1;
         receivedSinceTick = 0;
@@ -375,7 +384,11 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
             case COMPLETE -> movedThisTick = tickSynthesis(level);
             default -> { }
         }
+        double previousIntake = intake;
         intake = intake * 0.9 + movedThisTick * 0.1;
+        if (intake < 0.000001) intake = 0;
+        // 安定化の予告や誕生の時計は受電がなくても進む。形・段階・完成品の変更は markSync からも届く。
+        if (advancing || movedThisTick > 0 || feeding != wasFeeding || previousIntake != intake) changed();
         if (slamTicks > 0 && --slamTicks == 0) {
             slamNearby(level);
         }
@@ -390,25 +403,36 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         if (dirtySync || ++syncTimer >= SYNC_INTERVAL) {
             syncTimer = 0;
             dirtySync = false;
-            setChanged();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            if (pendingSync) {
+                pendingSync = false;
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
         }
     }
 
+    /** 保存は移動・変更の直後。画面への定期同期を待つと、その間のチャンク解放で巻き戻る。 */
+    private void changed() {
+        if (level == null || level.isClientSide() || isRemoved()) return;
+        pendingSync = true;
+        level.blockEntityChanged(worldPosition);
+    }
+
     private void markSync() {
+        changed();
         dirtySync = true;
     }
 
-    /** 種火: 蓄えをそのまま注ぐ。 */
+    /** 種火に足りない分だけ注ぎ、余った電力は次の安定化で使う。 */
     private double tickKindling(ServerLevel level) {
         if (!formed || !feeding) {
             return 0;
         }
-        long moved = buffer;
-        buffer = 0;
+        long target = seedEnergy();
+        long moved = Math.min(buffer, Math.max(0, target - charge));
+        buffer -= moved;
         charge += moved;
-        if (charge >= seedEnergy()) {
-            charge = seedEnergy();
+        if (charge >= target) {
+            charge = target;
             stage = STABILIZING;
             instability = 0;
             nextSurge = 600;
@@ -665,10 +689,12 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, template) || output.getCount() >= output.getMaxStackSize())) {
             return 0;
         }
-        long moved = buffer;
-        buffer = 0;
-        synthProgress += moved;
+        // 1 tick に作れるのは1個。余った整数 FE を次の見本に縛らず、端数と旧版の前払いだけ繰り越す。
         double cost = MassSynthesis.cost(e);
+        long needed = (long) Math.ceil(Math.max(0, cost - synthProgress));
+        long moved = Math.min(buffer, needed);
+        buffer -= moved;
+        synthProgress += moved;
         if (synthProgress >= cost) {
             synthProgress -= cost;
             if (output.isEmpty()) {
@@ -726,7 +752,6 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
-                setChanged();
                 level.playSound(null, worldPosition.above(5), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 1.2F);
                 level.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + LENS_Y, worldPosition.getZ() + 0.5,
                         24, 0.6, 0.6, 0.6, 0.02);
@@ -931,6 +956,9 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
 
     /** 近くの人の画面下に、今の様子を出す（種火・安定化の間）。 */
     private void showStatus(ServerLevel level) {
+        if (level.players().isEmpty()) return;
+        List<ServerPlayer> nearby = serverPlayers(level, 14);
+        if (nearby.isEmpty()) return;
         Component msg = stage == KINDLING
                 ? Component.translatable("gui.singulo.genesis.bar.kindling", percent(chargeFraction()), formatFe(intake))
                 : surgeTicks > 0
@@ -940,7 +968,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         if (!feeding && !(stage == STABILIZING && surgeTicks > 0)) {
             msg = Component.translatable("gui.singulo.genesis.bar.paused", msg);
         }
-        for (ServerPlayer p : serverPlayers(level, 14)) {
+        for (ServerPlayer p : nearby) {
             p.sendOverlayMessage(msg);
         }
     }
@@ -991,7 +1019,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
     /** 電力の口。種火・安定化・質量生成のときだけ、genesisMaxInput まで受け取る（投入を止めている間は受け取らない）。 */
     private final class Energy extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<long[]> implements io.github.genichimaruo.singulo.energy.LongEnergyHandler {
         private long capacity(){long max=maxInput();return max>Long.MAX_VALUE/4?Long.MAX_VALUE:max*4;}
-        private boolean accepting(){return formed&&feeding&&(stage==KINDLING||stage==STABILIZING||stage==COMPLETE);}
+        private boolean accepting(){return !isRemoved()&&formed&&feeding&&(stage==KINDLING||stage==STABILIZING||stage==COMPLETE);}
         @Override protected long[] createSnapshot(){return new long[]{buffer,receivedThisTick,receivedTick,receivedSinceTick};}
         @Override protected void revertToSnapshot(long[] s){buffer=s[0];receivedThisTick=s[1];receivedTick=s[2];receivedSinceTick=s[3];}
         @Override protected void onRootCommit(long[] s){setChanged();}
@@ -1020,7 +1048,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return output;
+            return isRemoved() || slot != 0 ? ItemStack.EMPTY : output;
         }
 
         @Override
@@ -1030,7 +1058,7 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (output.isEmpty() || amount <= 0) {
+            if (isRemoved() || slot != 0 || output.isEmpty() || amount <= 0) {
                 return ItemStack.EMPTY;
             }
             ItemStack out = output.copyWithCount(Math.min(amount, output.getCount()));
@@ -1064,7 +1092,9 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         tag.putBoolean("formed", formed);
         tag.putLong("buffer", buffer);
         tag.putDouble("intake", intake);
+        // 従来のキーはそのまま読み書きし、double の整数精度を超える設定だけ正確な FE も残す。
         tag.putDouble("charge", charge);
+        if (charge > (1L << 53)) tag.putLong("charge_fe", charge);
         tag.putDouble("progress", progress);
         tag.putFloat("instability", instability);
         tag.putInt("surge", surgeTicks);
@@ -1090,13 +1120,14 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
         super.loadAdditional(tag, registries);
         stage = tag.getIntOr("stage", 0);
         formed = tag.getBooleanOr("formed", false);
-        buffer = tag.getLongOr("buffer", 0L);
+        buffer = Math.max(0, tag.getLongOr("buffer", 0L));
         intake = tag.getDoubleOr("intake", 0.0D);
         receivedSinceTick = 0;
         stabilizationInput = tag.contains("stabilizationInput") ? tag.getLongOr("stabilizationInput", 0L) : -1;
         stabilizationPaid = tag.contains("stabilizationPaid") ? tag.getLongOr("stabilizationPaid", 0L) : -1;
         stabilizationSpeed = tag.getDoubleOr("stabilizationSpeed", 0.0D);
-        charge = tag.getDoubleOr("charge", 0.0D);
+        charge = Math.max(0, tag.contains("charge_fe")
+                ? tag.getLongOr("charge_fe", 0L) : (long) tag.getDoubleOr("charge", 0.0D));
         progress = tag.getDoubleOr("progress", 0.0D);
         instability = tag.getFloatOr("instability", 0.0F);
         surgeTicks = tag.getIntOr("surge", 0);
@@ -1142,6 +1173,11 @@ public class GenesisCoreBlockEntity extends io.github.genichimaruo.singulo.compa
                 net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
             net.neoforged.neoforge.transfer.TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
             return 0;
+        }
+        /** 撤去で中身を渡したあとも、窓口を握っている相手がいる。 */
+        @Override public int extract(int index, net.neoforged.neoforge.transfer.item.ItemResource resource, int amount,
+                net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
+            return isRemoved() ? 0 : super.extract(index, resource, amount, tx);
         }
     };
     public net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> transferItems() { return transferOutput; }

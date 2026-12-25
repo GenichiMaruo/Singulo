@@ -37,6 +37,209 @@ public final class GenesisGameTests {
         return io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper,CORE);
     }
 
+    @GameTest(template = LARGE)
+    public static void kindlingOnlyConsumesTheOutstandingSeedCost(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+        tag.putDouble("charge", GenesisCoreBlockEntity.seedEnergy() - 1);
+        tag.putLong("buffer", 100);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        var saved = core.saveCustomOnly(registries);
+        h.assertTrue(core.stage() == GenesisCoreBlockEntity.STABILIZING && saved.getLongOr("buffer", 0L) == 99,
+                "種火に残り1 FEしか必要ないのに蓄えを使い切った");
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, saved, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        h.assertTrue(core.stabilizationPaid() == 99 && core.energy().getEnergyStored() == 0,
+                "種火の余りを再読込後の安定化に使えない");
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE, batch = "genesis_exact_charge")
+    public static void kindlingKeepsOneFeStepsPastDoublePrecision(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var setting = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_SEED_ENERGY;
+        long previous = setting.get(), base = 1L << 53;
+        try {
+            setting.set(base + 3);
+            var tag = core.saveCustomOnly(registries);
+            tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+            tag.putDouble("charge", base);
+            for (int step = 1; step <= 3; step++) {
+                tag.putLong("buffer", 1);
+                io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+                GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+                tag = core.saveCustomOnly(registries);
+                h.assertTrue(core.stage() == (step < 3 ? GenesisCoreBlockEntity.KINDLING : GenesisCoreBlockEntity.STABILIZING)
+                        && tag.getLongOr("buffer", 0L) == 0, "大きな種火の進捗から1 FEが消えた " + step);
+            }
+        } finally {
+            setting.set(previous);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void synthesisPaysOnlyForTheNextItemAndKeepsTheRest(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var sample = new ItemStack(Items.DIRT);
+        double cost = MassSynthesis.cost(MassSynthesis.INSTANCE.entry(sample));
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+        tag.put("template", io.github.genichimaruo.singulo.compat.NbtCompat.save(sample, registries));
+        tag.putDouble("synth", cost - 1);
+        tag.putLong("buffer", 100);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        h.assertTrue(core.output().is(Items.DIRT) && core.output().getCount() == 1, "必要な電力に達しても1個できない");
+        core.clearTemplate();
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, core.saveCustomOnly(registries), registries);
+        h.assertTrue(core.energy().getEnergyStored() == 99, "生成し終わった直後に見本を外すと余剰電力が消えた");
+
+        // 既存のセーブには何個分もの前払いが残り得る。毎 tick の生成数は従来どおり1個まで。
+        tag.putBoolean("formed", true);
+        tag.putDouble("synth", cost * 2 + 0.5);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+        for (int i = 1; i <= 2; i++) {
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            var saved = core.saveCustomOnly(registries);
+            h.assertTrue(core.formed() && core.output().getCount() == i, "前払いから生成した個数が違う " + i);
+            h.assertTrue(saved.getLongOr("buffer", 0L) == 100 && saved.getDoubleOr("synth", 0.0D) == cost * (2 - i) + 0.5,
+                    "前払い済みの質量生成で追加の電力を消費した");
+            io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, saved, registries);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE, batch = "genesis_partial_synthesis")
+    public static void fractionalSynthesisCarriesTheRoundingCredit(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var setting = io.github.genichimaruo.singulo.generated.ServerConfig.GENESIS_BASE_COST;
+        long previous = setting.get();
+        try {
+            setting.set(101L);
+            var sample = new ItemStack(Items.DIRT);
+            h.assertTrue(MassSynthesis.cost(MassSynthesis.INSTANCE.entry(sample)) == 50.5, "試験の見本が変わった");
+            var tag = core.saveCustomOnly(registries);
+            tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+            tag.put("template", io.github.genichimaruo.singulo.compat.NbtCompat.save(sample, registries));
+            tag.putLong("buffer", 120);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+            for (int i = 1; i <= 2; i++) {
+                GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+                var saved = core.saveCustomOnly(registries);
+                h.assertTrue(core.output().getCount() == i && saved.getLongOr("buffer", 0L) == (i == 1 ? 69 : 19)
+                        && saved.getDoubleOr("synth", 0.0D) == (i == 1 ? 0.5 : 0), "端数を繰り越して2個を101 FEで生成できない");
+                io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, saved, registries);
+            }
+        } finally {
+            setting.set(previous);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void genesisInputAndProgressAreSavedBeforeTheNextSync(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        var tag = core.saveCustomOnly(registries);
+        tag.putInt("stage", GenesisCoreBlockEntity.KINDLING);
+        tag.putBoolean("formed", true);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, registries);
+        var chunk = level.getChunkAt(core.getBlockPos());
+        try {
+            chunk.tryMarkSaved();
+            h.assertTrue(core.energy().receiveLong(50, true) == 50 && !chunk.isUnsaved(), "受電の見積もりが保存を要求した");
+            h.assertTrue(core.energy().receiveLong(50, false) == 50 && chunk.isUnsaved(), "受電直後のチャンクを保存しない");
+            io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, core.saveCustomOnly(registries), registries);
+            chunk.tryMarkSaved();
+            GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            h.assertTrue(chunk.isUnsaved() && core.saveCustomOnly(registries).getDoubleOr("charge", 0.0D) == 50,
+                    "同期前に進めた種火を保存しない");
+        } finally {
+            chunk.markUnsaved();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void genesisExtractionIsSavedBeforeTheNextSync(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        core.outputContainer().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        var chunk = level.getChunkAt(core.getBlockPos());
+        try {
+            chunk.tryMarkSaved();
+            h.assertTrue(core.items().extractItem(0, 2, true).getCount() == 2 && !chunk.isUnsaved(), "搬出の見積もりが保存を要求した");
+            h.assertTrue(core.items().extractItem(0, 2, false).getCount() == 2 && chunk.isUnsaved(), "搬出直後のチャンクを保存しない");
+            io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, core.saveCustomOnly(registries), registries);
+            h.assertTrue(core.output().getCount() == 1, "搬出済みの成果物が再読込後に増えた");
+        } finally {
+            chunk.markUnsaved();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = LARGE)
+    public static void idleGenesisDoesNotDirtyAStableChunk(GameTestHelper h) {
+        var core = build(h, false);
+        var level = h.getLevel();
+        var chunk = level.getChunkAt(core.getBlockPos());
+        GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+        try {
+            chunk.tryMarkSaved();
+            for (int i = 0; i < 30; i++) GenesisCoreBlockEntity.serverTick(level, core.getBlockPos(), core.getBlockState(), core);
+            h.assertFalse(chunk.isUnsaved(), "待機中の炉が同期のたびにチャンクを保存した");
+        } finally {
+            chunk.markUnsaved();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void removedGenesisCoreCannotStillSupplyDrops(GameTestHelper h) {
+        var p = new BlockPos(2, 1, 2);
+        h.setBlock(p, SinguloBlocks.GENESIS_CORE.get());
+        GenesisCoreBlockEntity core = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, p);
+        var level = h.getLevel();
+        var tag = core.saveCustomOnly(level.registryAccess());
+        tag.putInt("stage", GenesisCoreBlockEntity.COMPLETE);
+        tag.putBoolean("formed", true);
+        tag.putBoolean("feeding", true);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(core, tag, level.registryAccess());
+        core.outputContainer().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        var output = core.items();
+        var energy = core.energy();
+        h.assertTrue(output.extractItem(0, 1, true).getCount() == 1 && energy.receiveLong(1, true) == 1, "検査前の核が動作しない");
+        h.setBlock(p, Blocks.AIR);
+        h.assertTrue(core.isRemoved() && output.extractItem(0, 1, false).isEmpty() && output.getStackInSlot(0).isEmpty(),
+                "撤去後の核からドロップ済みの成果物を再度取り出せる");
+        h.assertTrue(!energy.canReceive() && energy.receiveLong(1, false) == 0, "撤去後の核がまだ受電した");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void genesisFramesSkipPendingChunks(GameTestHelper h) throws ReflectiveOperationException {
+        var level = h.getLevel();
+        io.github.genichimaruo.singulo.test.harness.PendingChunks.check(h, 88_000, p -> {
+            h.assertFalse(GenesisCoreBlockEntity.checkShape(level, p), "生成中に創世炉が形成された");
+            h.assertTrue(level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null,
+                    "創世炉の判定で生成中のチャンクを読み込んだ");
+        });
+        h.succeed();
+    }
+
     /** 形ができると揺籃になり、原初の種で種火が始まる。種火は 1 tick に genesisMaxInput までしか受け取らない。 */
     @GameTest(template = LARGE, timeoutTicks = 120)
     public static void formsAndKindlesWithSeed(GameTestHelper helper) {

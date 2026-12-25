@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -189,7 +190,7 @@ public final class RuinSeeding extends SavedData {
         } else {
             at = b.getCenter();
         }
-        if (level.isLoaded(at)) {
+        if (LoadedChunks.at(level, at)) {
             return new BlockPos(at.getX(), level.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()), at.getZ());
         }
         return at;
@@ -205,7 +206,7 @@ public final class RuinSeeding extends SavedData {
 
     /** 読み込まれているチャンクで、始まりを持たない（作られて始まりを決めたあと）か。 */
     static boolean lacksStartLoaded(ServerLevel level, Site site) {
-        var chunk = level.getChunkSource().getChunkNow(site.chunk().x(), site.chunk().z());
+        var chunk = LoadedChunks.get(level, site.chunk().x(), site.chunk().z());
         return chunk != null && chunk.getStartForStructure(site.structure()) == null;
     }
 
@@ -224,7 +225,7 @@ public final class RuinSeeding extends SavedData {
         }
         List<CompletableFuture<Boolean>> checks = new ArrayList<>();
         for (Site s : sites) {
-            var loaded = level.getChunkSource().getChunkNow(s.chunk().x(), s.chunk().z());
+            var loaded = LoadedChunks.get(level, s.chunk().x(), s.chunk().z());
             if (loaded != null) {
                 checks.add(CompletableFuture.completedFuture(loaded.getStartForStructure(s.structure()) == null));
             } else {
@@ -261,12 +262,8 @@ public final class RuinSeeding extends SavedData {
                 || b.minY() < level.getMinY() || b.maxY() > level.getMaxY()
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(b.minX(), b.minY(), b.minZ()))
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(b.maxX(), b.maxY(), b.maxZ()))) return false;
-        for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) {
-            for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) {
-                if (level.getChunkSource().getChunkNow(x, z) == null) return false;
-            }
-        }
-        return level.getChunkSource().getChunkNow(site.chunk().x(), site.chunk().z()) != null;
+        return LoadedChunks.area(level, b.minX(), b.minZ(), b.maxX(), b.maxZ())
+                && LoadedChunks.ready(level, site.chunk().x(), site.chunk().z());
     }
 
     /**
@@ -302,14 +299,14 @@ public final class RuinSeeding extends SavedData {
     /** 始まりのチャンクに始まりを、範囲のチャンクに参照を登録し、構造物の有無の写し（StructureCheck）にも知らせる。 */
     static void register(ServerLevel level, Site site) {
         var start = site.start();
-        var origin = level.getChunkSource().getChunkNow(site.chunk().x(), site.chunk().z());
+        var origin = LoadedChunks.get(level, site.chunk().x(), site.chunk().z());
         if (origin == null) return;
         origin.setStartForStructure(site.structure(), start);
         origin.markUnsaved();
         var b = site.bounds();
         for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) {
             for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) {
-                var chunk = level.getChunkSource().getChunkNow(x, z);
+                var chunk = LoadedChunks.get(level, x, z);
                 if (chunk == null) continue;
                 chunk.addReferenceForStructure(site.structure(), site.chunk().pack());
                 chunk.markUnsaved();

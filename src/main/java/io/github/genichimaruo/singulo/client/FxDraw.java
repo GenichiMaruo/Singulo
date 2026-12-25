@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.Singulo;
@@ -9,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** 光る輪・黒い球・光の玉・ビームを描く小さな道具（すべて白いテクスチャに頂点の色を付けて描く）。 */
 final class FxDraw {
@@ -35,6 +37,34 @@ final class FxDraw {
 
     static final Identifier WHITE = Singulo.id("textures/misc/white.png");
     static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
+
+    // 変換結果はその場で数値として渡す。描画スレッドごとに作業用のベクトルを1本だけ持つ。
+    private static final ThreadLocal<Vector3f> TRANSFORM = ThreadLocal.withInitial(Vector3f::new);
+
+    // 向きや大きさによらない部分は毎フレーム作り直さない。
+    private static final Vec3 X_AXIS = new Vec3(1, 0, 0);
+    private static final Vec3 Y_AXIS = new Vec3(0, 1, 0);
+    private static final double[] BEAM_COS = new double[4];
+    private static final double[] BEAM_SIN = new double[4];
+    private static final float[] CRESCENT_WIDTH = new float[29];
+    private static final float[][] LIGHT_BANDS = {{0F, 0.32F, 1F, 0.55F}, {0.32F, 1F, 0.55F, 0F}};
+    private static final Quaternionf[] GYRO_TILTS = {
+            new Quaternionf().rotationAxis(50 * Mth.DEG_TO_RAD, 1, 0, 0),
+            new Quaternionf().rotationAxis(85 * Mth.DEG_TO_RAD, 0, 0, 1),
+            new Quaternionf().rotationAxis(120 * Mth.DEG_TO_RAD, 0.7F, 0, 0.7F)
+    };
+
+    static {
+        for (int k = 0; k < BEAM_COS.length; k++) {
+            double a = Math.PI / 4 * k;
+            BEAM_COS[k] = Math.cos(a);
+            BEAM_SIN[k] = Math.sin(a);
+        }
+        for (int k = 0; k < CRESCENT_WIDTH.length; k++) {
+            float u = (float) k / (CRESCENT_WIDTH.length - 1);
+            CRESCENT_WIDTH[k] = (float) Math.pow(Mth.sin(Mth.PI * u), 0.8);
+        }
+    }
 
     private FxDraw() {}
 
@@ -117,14 +147,14 @@ final class FxDraw {
      */
     static void crescent(PoseStack.Pose last, VertexConsumer vc, float fromDeg, float toDeg, float radius, float maxWidth,
                          int rgb, int alpha) {
-        int seg = 28;
+        int seg = CRESCENT_WIDTH.length - 1;
         for (int k = 0; k < seg; k++) {
             float u0 = (float) k / seg;
             float u1 = (float) (k + 1) / seg;
             float a0 = (fromDeg + (toDeg - fromDeg) * u0) * Mth.DEG_TO_RAD;
             float a1 = (fromDeg + (toDeg - fromDeg) * u1) * Mth.DEG_TO_RAD;
-            float w0 = maxWidth * (float) Math.pow(Mth.sin(Mth.PI * u0), 0.8);
-            float w1 = maxWidth * (float) Math.pow(Mth.sin(Mth.PI * u1), 0.8);
+            float w0 = maxWidth * CRESCENT_WIDTH[k];
+            float w1 = maxWidth * CRESCENT_WIDTH[k + 1];
             float i0 = radius - w0 / 2;
             float o0 = radius + w0 / 2;
             float i1 = radius - w1 / 2;
@@ -167,8 +197,7 @@ final class FxDraw {
         float r = size * 0.6F;
         int seg = 20;
         // 内側（芯: 明るさそのまま → 半分）と外側（半分 → 0）の2つの帯
-        float[][] bands = {{0F, 0.32F, 1F, 0.55F}, {0.32F, 1F, 0.55F, 0F}};
-        for (float[] b : bands) {
+        for (float[] b : LIGHT_BANDS) {
             for (int k = 0; k < seg; k++) {
                 float a0 = Mth.TWO_PI * k / seg;
                 float a1 = Mth.TWO_PI * (k + 1) / seg;
@@ -203,11 +232,10 @@ final class FxDraw {
 
     /** 中心を囲んで回る3本の光の輪（ジャイロスコープのように、それぞれ別の軸で傾いて回る）。 */
     static void gyroRings(PoseStack pose, VertexConsumer vc, float radius, float width, float time, int rgb, int alpha) {
-        float[][] axes = {{1, 0, 0}, {0, 0, 1}, {0.7F, 0, 0.7F}};
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < GYRO_TILTS.length; k++) {
             pose.pushPose();
             pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(time * (3 + k * 1.7F) + k * 60));
-            pose.mulPose(new org.joml.Quaternionf().rotationAxis((50 + k * 35) * Mth.DEG_TO_RAD, axes[k][0], axes[k][1], axes[k][2]));
+            pose.mulPose(GYRO_TILTS[k]);
             ring(pose.last(), vc, radius - width / 2, radius + width / 2, rgb, alpha, alpha);
             pose.popPose();
         }
@@ -241,7 +269,7 @@ final class FxDraw {
             return;
         }
         Vec3 dir = axis.normalize();
-        Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 up = Math.abs(dir.y) > 0.95 ? X_AXIS : Y_AXIS;
         Vec3 a = dir.cross(up).normalize().scale(width / 2);
         Vec3 b = dir.cross(a).normalize().scale(width / 2);
         // 断面の4つの角（順に回る）
@@ -274,29 +302,30 @@ final class FxDraw {
             return;
         }
         Vec3 dir = axis.normalize();
-        Vec3 up = Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 up = Math.abs(dir.y) > 0.95 ? X_AXIS : Y_AXIS;
         Vec3 side = dir.cross(up).normalize();
         Vec3 side2 = dir.cross(side).normalize();
-        for (int k = 0; k < 4; k++) {
-            double a = Math.PI / 4 * k;
-            Vec3 o = side.scale(Math.cos(a)).add(side2.scale(Math.sin(a))).scale(width / 2);
-            Vec3 n = side2.scale(Math.cos(a)).subtract(side.scale(Math.sin(a)));
-            if (n.y < 0) {
-                n = n.scale(-1);    // 上向きにそろえる（下向きの法線は暗く塗られる）
-            }
+        double half = width / 2;
+        for (int k = 0; k < BEAM_COS.length; k++) {
+            double c = BEAM_COS[k], s = BEAM_SIN[k];
+            double ox = (side.x * c + side2.x * s) * half;
+            double oy = (side.y * c + side2.y * s) * half;
+            double oz = (side.z * c + side2.z * s) * half;
+            double y = side2.y * c - side.y * s;
+            double sign = y < 0 ? -1 : 1; // 下向きの法線は暗く塗られるので上向きにそろえる
             // 表と裏は同じ位置の面なので、同じ法線にする。違う法線だと明るさが違い、遠い順の並べ替えで
             // どちらが上に来るかが視点で入れ替わって、明るい面と暗い面がちらつく（最後の記録者の翼の骨など）
-            float nx = (float) n.x;
-            float ny = (float) n.y;
-            float nz = (float) n.z;
-            vertex(vc, last, (float) (from.x - o.x), (float) (from.y - o.y), (float) (from.z - o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (from.x + o.x), (float) (from.y + o.y), (float) (from.z + o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (to.x + o.x), (float) (to.y + o.y), (float) (to.z + o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (to.x - o.x), (float) (to.y - o.y), (float) (to.z - o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (to.x - o.x), (float) (to.y - o.y), (float) (to.z - o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (to.x + o.x), (float) (to.y + o.y), (float) (to.z + o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (from.x + o.x), (float) (from.y + o.y), (float) (from.z + o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
-            vertex(vc, last, (float) (from.x - o.x), (float) (from.y - o.y), (float) (from.z - o.z), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            float nx = (float) ((side2.x * c - side.x * s) * sign);
+            float ny = (float) (y * sign);
+            float nz = (float) ((side2.z * c - side.z * s) * sign);
+            vertex(vc, last, (float) (from.x - ox), (float) (from.y - oy), (float) (from.z - oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (from.x + ox), (float) (from.y + oy), (float) (from.z + oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (to.x + ox), (float) (to.y + oy), (float) (to.z + oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (to.x - ox), (float) (to.y - oy), (float) (to.z - oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (to.x - ox), (float) (to.y - oy), (float) (to.z - oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (to.x + ox), (float) (to.y + oy), (float) (to.z + oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (from.x + ox), (float) (from.y + oy), (float) (from.z + oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
+            vertex(vc, last, (float) (from.x - ox), (float) (from.y - oy), (float) (from.z - oz), rgb, alpha, FULL_BRIGHT, nx, ny, nz);
         }
     }
 
@@ -488,6 +517,16 @@ final class FxDraw {
 
     static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
                          int red, int green, int blue, int alpha, float nx, float ny, float nz) {
+        // 標準バッファは頂点をまとめて書ける。ラッパーや別実装には従来どおり各属性を渡す。
+        if (vc.getClass() == BufferBuilder.class) {
+            Vector3f scratch = TRANSFORM.get();
+            p.pose().transformPosition(x, y, z, scratch);
+            float px = scratch.x, py = scratch.y, pz = scratch.z;
+            p.transformNormal(nx, ny, nz, scratch);
+            int color = alpha << 24 | (red & 255) << 16 | (green & 255) << 8 | (blue & 255);
+            vc.addVertex(px, py, pz, color, u, v, OverlayTexture.NO_OVERLAY, light, scratch.x, scratch.y, scratch.z);
+            return;
+        }
         vc.addVertex(p, x, y, z).setColor(red, green, blue, alpha).setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
     }

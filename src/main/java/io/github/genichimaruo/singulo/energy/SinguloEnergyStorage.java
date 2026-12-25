@@ -3,28 +3,48 @@ package io.github.genichimaruo.singulo.energy;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Native transactional storage with synchronous helpers for machine-owned tick logic. */
 @SuppressWarnings("removal")
 public class SinguloEnergyStorage extends SimpleEnergyHandler implements IEnergyStorage {
     private final Runnable onChange;
+    @Nullable private final BlockEntity owner;
     private final int baseCapacity, baseExtract;
     private double fraction;
+    private boolean pushing;
 
     public SinguloEnergyStorage(int capacity, int maxReceive, int maxExtract, Runnable onChange) {
+        this(capacity, maxReceive, maxExtract, onChange, null);
+    }
+
+    /** 外部の装置が窓口を覚えていても、撤去後は送受電しない。 */
+    public SinguloEnergyStorage(BlockEntity owner, int capacity, int maxReceive, int maxExtract) {
+        this(capacity, maxReceive, maxExtract, owner::setChanged, owner);
+    }
+
+    private SinguloEnergyStorage(int capacity, int maxReceive, int maxExtract, Runnable onChange, @Nullable BlockEntity owner) {
         super(capacity, maxReceive, maxExtract);
+        this.owner = owner;
         this.onChange = onChange;
         this.baseCapacity = capacity;
         this.baseExtract = maxExtract;
     }
 
+    private boolean available() { return owner == null || !owner.isRemoved(); }
+
     @Override protected void onEnergyChanged(int previousAmount) { onChange.run(); }
     @Override public int getEnergyStored() { return getAmountAsInt(); }
     @Override public int getMaxEnergyStored() { return getCapacityAsInt(); }
-    @Override public boolean canReceive() { return maxInsert > 0; }
-    @Override public boolean canExtract() { return maxExtract > 0; }
+    @Override public boolean canReceive() { return available() && maxInsert > 0; }
+    @Override public boolean canExtract() { return available() && maxExtract > 0; }
+
+    @Override public int insert(int amount, TransactionContext tx) { return available() ? super.insert(amount, tx) : 0; }
+    @Override public int extract(int amount, TransactionContext tx) { return available() && !pushing ? super.extract(amount, tx) : 0; }
 
     @Override public int receiveEnergy(int amount, boolean simulate) {
         if (amount <= 0) return 0;
@@ -97,10 +117,17 @@ public class SinguloEnergyStorage extends SimpleEnergyHandler implements IEnergy
     public void setReceiveLimit(int limit) { maxInsert = limit; }
 
     public void pushToNeighbors(Level level, BlockPos pos, int maxPerFace) {
-        if (energy <= 0 || maxPerFace <= 0) return;
-        var output = new NeighborEnergyOutput(level, () -> Math.min(energy, maxPerFace), sent -> consume((int) sent));
-        output.pushFrom(pos, neighbor -> true);
-        output.sendSurplusToPumps();
+        if (pushing || energy <= 0 || maxPerFace <= 0 || !available()) return;
+        // 受電先が別の面から引き出すことがある。受け取った量を差し引くまで同じ電力は渡さない。
+        pushing = true;
+        try {
+            var output = new NeighborEnergyOutput(level, () -> available() ? Math.min(energy, maxPerFace) : 0,
+                    sent -> consume((int) sent));
+            output.pushFrom(pos, neighbor -> true);
+            output.sendSurplusToPumps();
+        } finally {
+            pushing = false;
+        }
     }
 
     public int exportLimit() { return maxExtract; }

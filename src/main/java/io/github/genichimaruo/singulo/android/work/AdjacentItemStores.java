@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -16,7 +18,7 @@ final class AdjacentItemStores {
     private final BlockEntity owner;
     private final EnumMap<Direction, BlockCapabilityCache<IItemHandler, Direction>> sharedCaches = new EnumMap<>(Direction.class);
     private final EnumMap<Direction, BlockCapabilityCache<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource>, Direction>> nativeCaches = new EnumMap<>(Direction.class);
-    private final EnumMap<Direction, Object> seen = new EnumMap<>(Direction.class);
+    /** 通常の窓口の参照が同じでも、無効化通知でアンドロイド用の見え方を引き直す。 */
     private final EnumMap<Direction, IItemHandler> views = new EnumMap<>(Direction.class);
 
     AdjacentItemStores(BlockEntity owner) {
@@ -25,7 +27,6 @@ final class AdjacentItemStores {
 
     /** 覚えた入れ物を忘れる（持ち主が外された・戻ったとき）。 */
     void clear() {
-        seen.clear();
         views.clear();
         sharedCaches.clear();
         nativeCaches.clear();
@@ -39,24 +40,21 @@ final class AdjacentItemStores {
         var sharedCache = sharedCaches.get(direction);
         var nativeCache = nativeCaches.get(direction);
         if (sharedCache == null || sharedCache.level() != level) {
+            views.remove(direction);
+            BlockPos at = owner.getBlockPos().relative(direction);
             sharedCache = BlockCapabilityCache.create(io.github.genichimaruo.singulo.api.android.AndroidStorageCapabilities.SHARED_ITEMS,
-                level, owner.getBlockPos().relative(direction), direction.getOpposite(),
-                () -> !owner.isRemoved() && owner.getLevel() == level, () -> {});
-            nativeCache = BlockCapabilityCache.create(Capabilities.Item.BLOCK,
-                level, owner.getBlockPos().relative(direction), direction.getOpposite(),
-                () -> !owner.isRemoved() && owner.getLevel() == level, () -> {});
+                    level, at, direction.getOpposite(),
+                    () -> !owner.isRemoved() && owner.getLevel() == level, () -> views.remove(direction));
+            nativeCache = BlockCapabilityCache.create(Capabilities.Item.BLOCK, level, at, direction.getOpposite(),
+                    () -> !owner.isRemoved() && owner.getLevel() == level, () -> views.remove(direction));
             sharedCaches.put(direction, sharedCache);
             nativeCaches.put(direction, nativeCache);
-            seen.remove(direction);
-            views.remove(direction);
         }
-        var shared = sharedCache.getCapability();
-        var nativeHandler = shared == null ? nativeCache.getCapability() : null;
-        Object identity = shared != null ? shared : nativeHandler;
-        if (identity == null || identity != seen.get(direction)) {
-            seen.put(direction, identity);
-            IItemHandler handler = shared != null ? shared : io.github.genichimaruo.singulo.compat.ItemResourceView.of(nativeHandler);
-            views.put(direction, androidView(level, owner.getBlockPos().relative(direction), direction.getOpposite(), handler));
+        if (!LoadedChunks.at(level, sharedCache.pos())) return null;
+        if (!views.containsKey(direction)) {
+            var shared = sharedCache.getCapability();
+            IItemHandler handler = shared != null ? shared : io.github.genichimaruo.singulo.compat.ItemResourceView.of(nativeCache.getCapability());
+            views.put(direction, androidView(level, sharedCache.pos(), direction.getOpposite(), handler));
         }
         return views.get(direction);
     }

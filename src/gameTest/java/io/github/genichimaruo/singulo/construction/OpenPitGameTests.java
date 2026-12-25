@@ -735,6 +735,45 @@ public final class OpenPitGameTests {
         }).thenSucceed();
     }
 
+    /** 採掘場の壁の向こうの、天井がある洞窟。どこへも歩けず、上へも飛べない。 */
+    private static void intoCave(GameTestHelper h, RuinAndroid worker) {
+        for (var p : BlockPos.betweenClosed(13, 1, 6, 13, 2, 8)) h.setBlock(p, Blocks.AIR);
+        worker.getNavigation().stop();
+        worker.setDeltaMovement(Vec3.ZERO);
+        worker.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 1, 7))));
+    }
+
+    private static void returnsFromCave(GameTestHelper h, Site site) {
+        var be = site.be;
+        nothingSkipped(h, site);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() >= 10, site.state()))
+                .thenExecute(() -> intoCave(h, site.crew.getFirst()))
+                .thenWaitUntil(() -> h.assertTrue(site.finished() && be.mined() == 64, site.state())).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cave", timeoutTicks = 3000, skyAccess = true)
+    public static void guardLostInACaveReturnsToTheScaffolds(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0));
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cave_flight", timeoutTicks = 3000, skyAccess = true)
+    public static void flyingGuardLostInACaveReturnsToThePit(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0, Kind.ANTIGRAVITY));
+    }
+
+    /** 中止したときに洞窟にいても、担当だけ外して置き去りにしない。 */
+    @GameTest(template = "huge", batch = "open_pit_cave_cancel", timeoutTicks = 1500, skyAccess = true)
+    public static void cancelBringsBackAGuardFromACave(GameTestHelper h) {
+        var site = site(h, 1, 2, 0);
+        h.assertTrue(site.be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.be.mined() >= 10, site.state()))
+                .thenExecute(() -> {
+                    intoCave(h, site.crew.getFirst());
+                    h.assertTrue(site.be.cancel(), "Could not cancel");
+                }).thenWaitUntil(() -> h.assertTrue(site.released(), site.state())).thenSucceed();
+    }
+
     /** 担当でない生き物が乗っている床は、降りるまで外さない。 */
     @GameTest(template = "huge", batch = "open_pit_bystander", timeoutTicks = 4000, skyAccess = true)
     public static void scaffoldsUnderBystandersStayUntilTheyLeave(GameTestHelper h) {

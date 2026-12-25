@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -66,7 +67,8 @@ public final class IntrusionAlarm {
         PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
         if (!PressureRoomSeal.pressureRoom(level, core, room)) return;
         BlockPos gate = PressureRoomSeal.gate(level, core, room);
-        if (gate == null) return;
+        if (gate == null || !LoadedChunks.around(level, gate, 1)
+                || !lightsLoaded(level, core, room)) return;
         List<ServerPlayer> inside = intruders(level, core);
         if (!active) {
             if (!inside.isEmpty() && PressureRoomSeal.closed(level, gate) && RuinRelayBlockEntity.facilityLock(level, core) != null) {
@@ -140,7 +142,7 @@ public final class IntrusionAlarm {
         for (var entry : hull) {
             BlockPos at = core.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
                     entry.getKey(), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO));
-            if (!level.isLoaded(at)) return -1;
+            if (!LoadedChunks.at(level, at)) return -1;
         }
         int restored = 0;
         for (var entry : hull) {
@@ -190,17 +192,37 @@ public final class IntrusionAlarm {
                 new AABB(gate.offset(-1, 0, -1).getCenter(), gate.offset(1, 3, 1).getCenter()).inflate(0.5)).isEmpty();
     }
 
+    private static boolean lightsLoaded(ServerLevel level, BlockPos core, PressureRoomSeal.Room room) {
+        return LoadedChunks.around(level, core, room.lightRadius);
+    }
+
     /** 部屋の灯（遺構のランプ）を赤い警告灯に替える・戻す。 */
     static void setLights(ServerLevel level, BlockPos core, boolean alarm) {
         PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, core);
+        if (!lightsLoaded(level, core, room)) return;
         Block from = alarm ? SinguloBlocks.RUIN_LAMP.get() : SinguloBlocks.RUIN_LAMP_CRIMSON.get();
         BlockState to = (alarm ? SinguloBlocks.RUIN_LAMP_CRIMSON.get() : SinguloBlocks.RUIN_LAMP.get()).defaultBlockState();
         int r = room.lightRadius;
         int floor = PressureRoomSeal.floor(core, room);
-        for (BlockPos p : BlockPos.betweenClosed(core.getX() - r, floor - 1, core.getZ() - r, core.getX() + r, floor + room.lightTop,
-                core.getZ() + r)) {
-            if (level.getBlockState(p).is(from) && PressureRoomSeal.shell(core, room, p)) {
-                level.setBlock(p, to, Block.UPDATE_ALL);
+        int minX = core.getX() - r, maxX = core.getX() + r;
+        int minZ = core.getZ() - r, maxZ = core.getZ() + r;
+        int minY = Math.max(floor - 1, level.getMinY()), maxY = Math.min(floor + room.lightTop, level.getMaxY());
+        // 大きい部屋では約6万マスになる。対象の灯を含まないセクションはまとめて飛ばす。
+        for (int x = minX >> 4; x <= maxX >> 4; x++) {
+            for (int z = minZ >> 4; z <= maxZ >> 4; z++) {
+                var chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) continue;
+                int x0 = x << 4, z0 = z << 4;
+                for (int y = minY >> 4; y <= maxY >> 4; y++) {
+                    var section = chunk.getSection(level.getSectionIndexFromSectionY(y));
+                    if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(from))) continue;
+                    int y0 = y << 4;
+                    for (BlockPos p : BlockPos.betweenClosed(Math.max(minX, x0), Math.max(minY, y0), Math.max(minZ, z0),
+                            Math.min(maxX, x0 + 15), Math.min(maxY, y0 + 15), Math.min(maxZ, z0 + 15))) {
+                        if (section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15).is(from)
+                                && PressureRoomSeal.shell(core, room, p)) level.setBlock(p, to, Block.UPDATE_ALL);
+                    }
+                }
             }
         }
     }

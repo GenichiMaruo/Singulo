@@ -31,6 +31,20 @@ final class ScytheGear {
         return x * x * (3 - 2 * x);
     }
 
+    /**
+     * 大鎌の出し入れ。割合 out（1 で出しきった姿）だけで決まるので、途中で引き返してもつながる。
+     * しまうとき: 刃が三日月のように欠け、柄が両端から縮んで、手の中の小さな日食に吸われる。日食が閉じて腕が下りる。出すときは逆。
+     */
+    record Drawn(float out, float blade, float shaft, float eclipse, float arm, float gaze) {
+        private static final float BLADE_FROM = 0.46F, BLADE_SPAN = 0.42F, SHAFT_FROM = 0.2F, SHAFT_SPAN = 0.36F;
+
+        static Drawn at(float out) {
+            return new Drawn(out, ease((out - BLADE_FROM) / BLADE_SPAN), ease((out - SHAFT_FROM) / SHAFT_SPAN),
+                    ease((out - 0.04F) / 0.18F) * (1 - ease((out - 0.62F) / 0.24F)), ease((out - 0.01F) / 0.27F),
+                    ease((out - 0.08F) / 0.2F) * (1 - ease((out - 0.72F) / 0.24F)));
+        }
+    }
+
     /** 光輪・刃の縁の明るさ。 */
     private static float glow(ScytheAndroid a, float t, float age) {
         return switch (a.state()) {
@@ -48,15 +62,16 @@ final class ScytheGear {
         if (m.scytheGrip == null || !a.printed()) return;
         float t = a.stateTime(pt), glow = glow(a, t, age);
         halo(m, pose, buffers, light, a, glow, age);
-        if (!a.napping()) waistRings(m, pose, buffers, light, a, t, glow);
-        float out = ease(a.scytheOut(pt));
-        if (out > 0.01F) {
+        waistRings(m, pose, buffers, light, a, t, glow);
+        Drawn drawn = Drawn.at(a.scytheOut(pt));
+        if (drawn.out > 0.01F) {
             pose.pushPose();
             m.toBlade(pose);
             m.scytheGrip.translateAndRotate(pose);
-            float k = out / AndroidRenderer.SCALE;
+            float k = 1 / AndroidRenderer.SCALE;
             pose.scale(k, k, k);                       // ここからはブロックの長さで描く
-            scythe(pose, buffers, light, glow);
+            if (drawn.shaft > 0.01F) scythe(pose, buffers, light, glow, drawn.shaft, drawn.blade);
+            if (drawn.out < 1) drawing(pose, buffers, drawn, age);
             pose.popPose();
         }
         if (a.state() == ScytheAndroid.STATE_PLAY) {
@@ -69,6 +84,81 @@ final class ScytheGear {
                 pose.popPose();
             }
         }
+    }
+
+    // ------------------------------------------------------------------ 大鎌の出し入れ
+
+    /** 出し入れの光: 刃を走る輝き、欠けた所から手へ流れる光の筋、手の中の日食、閉じる（開く）瞬間のダイヤモンドリング。 */
+    private static void drawing(PoseStack pose, MultiBufferSource buffers, Drawn d, float age) {
+        VertexConsumer vc = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+        PoseStack.Pose p = pose.last();
+        float drop = TOP * (d.shaft - 1), slim = slim(d.blade);
+        // 刃を付け根から先へ走る輝き
+        float run = (d.out - 0.8F) / 0.2F;
+        if (run > 0) {
+            for (int i = 0; i < 10; i++) {
+                float u0 = Mth.clamp(run * 1.3F - 0.3F + i * 0.03F, 0, 1), u1 = Mth.clamp(run * 1.3F - 0.3F + (i + 1) * 0.03F, 0, 1);
+                if (u1 <= u0) continue;
+                int alpha = (int) (255 * Mth.sin(Mth.PI * (i + 0.5F) / 10) * Mth.sin(Mth.PI * Math.min(1, run)));
+                float x0 = backX(u0 * d.blade), x1 = backX(u1 * d.blade), y0 = backY(u0 * d.blade), y1 = backY(u1 * d.blade);
+                float i0 = y0 - width(u0) * slim, i1 = y1 - width(u1) * slim;
+                for (int side = -1; side <= 1; side += 2) {
+                    quad(p, vc, x0, y0, side * 0.02F, x1, y1, side * 0.02F, RIM, alpha / 2, x1, i1 - 0.05F, side * 0.02F, x0, i0 - 0.05F, side * 0.02F, WHITE, alpha);
+                }
+            }
+        }
+        // 欠けていく刃先と、縮む柄の両端の光
+        spark(pose, vc, backX(d.blade), backY(d.blade) + drop, between(d.blade));
+        spark(pose, vc, 0, TOP * d.shaft, 0.7F * between(d.shaft));
+        spark(pose, vc, 0, BUTT * d.shaft, 0.7F * between(d.shaft));
+        // 光の筋: 消えた所から、柄をめぐりながら手の中へ
+        int count = 26;
+        for (int i = 0; i < count; i++) {
+            boolean blade = i < 12;
+            float at = blade ? (i + 0.5F) / 12 : (i - 11.5F) / 14, leave = blade ? Drawn.BLADE_FROM + Drawn.BLADE_SPAN * at : Drawn.SHAFT_FROM + 0.04F + Drawn.SHAFT_SPAN * at;
+            float gone = (leave - d.out) / 0.26F;
+            if (gone <= 0 || gone >= 1) continue;
+            float x = blade ? backX(at) : 0, y = blade ? backY(at) - width(at) * 0.5F : (i % 3 == 0 ? BUTT : TOP) * at;
+            int alpha = (int) (230 * Mth.sin(Mth.PI * Math.min(1, gone * 1.05F)));
+            streak(p, vc, inward(x, y, i, gone - 0.16F), inward(x, y, i, gone), 0.013F, i % 3 == 0 ? WHITE : i % 3 == 1 ? GOLD : RIM, Math.max(0, alpha));
+        }
+        PoseStack facing = faceCamera(pose);
+        float flash = Mth.clamp((d.out - 0.03F) / 0.2F, 0, 1);
+        if (d.eclipse > 0.01F) eclipse(facing, buffers, new Quaternionf(), 0.092F * d.eclipse, d.eclipse, age, false);
+        if (flash > 0 && flash < 1) {
+            float k = Mth.sin(Mth.PI * flash);
+            VertexConsumer light = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
+            FxDraw.flare(facing, light, new Quaternionf(), 0.75F * k, 0.035F * k, 24, WHITE, (int) (230 * k));
+            FxDraw.flare(facing, light, new Quaternionf(), 0.4F * k, 0.03F * k, 114, GOLD, (int) (190 * k));
+            float r = 0.12F + 0.3F * (1 - flash);
+            band(facing.last(), light, r, r + 0.025F, 0, WHITE, (int) (150 * k), RIM, 0);
+        }
+    }
+
+    /** 0 と 1 で 0、途中で 1 に近い。 */
+    private static float between(float x) {
+        return Math.min(1, 5 * x * (1 - x));
+    }
+
+    /** 切り口の小さな光: 丸い光と、斜めの十字の光芒。 */
+    private static void spark(PoseStack pose, VertexConsumer vc, float x, float y, float k) {
+        if (k < 0.05F) return;
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        PoseStack facing = faceCamera(pose);
+        pose.popPose();
+        Quaternionf flat = new Quaternionf();
+        band(facing.last(), vc, 0, 0.022F * k, 0, WHITE, 255, WHITE, (int) (200 * k));
+        band(facing.last(), vc, 0.022F * k, 0.1F * k, 0, GOLD, (int) (150 * k), GOLD, 0);
+        FxDraw.flare(facing, vc, flat, 0.42F * k, 0.02F, 24, WHITE, (int) (230 * k));
+        FxDraw.flare(facing, vc, flat, 0.24F * k, 0.018F, 114, GOLD, (int) (200 * k));
+    }
+
+    /** 大鎌の (x, y) を離れた光が、gone（0〜1）だけ手（原点）へ巻き込まれた位置。 */
+    private static Vec3 inward(float x, float y, int i, float gone) {
+        gone = Mth.clamp(gone, 0, 1);
+        float left = 1 - gone * gone, swirl = 0.16F * Mth.sin(Mth.PI * gone), ang = i * 2.399F + 5 * gone;
+        return new Vec3(x * left * (1 - 0.35F * gone) + swirl * Mth.cos(ang), y * left, swirl * Mth.sin(ang));
     }
 
     // ------------------------------------------------------------------ 月輪（腰の後ろの一対の円刃）
@@ -401,25 +491,34 @@ final class ScytheGear {
         return 0.25F * (float) Math.pow(1 - u, 0.75) + 0.004F;
     }
 
-    private static void scythe(PoseStack pose, MultiBufferSource buffers, int light, float glow) {
+    /** 出し入れの途中の刃の細り方。 */
+    private static float slim(float blade) {
+        return 0.3F + 0.7F * blade;
+    }
+
+    /** shaft は柄の長さの割合（手から両端へ伸びる）、blade は付け根から出ている刃の割合。どちらも 1 で出しきった姿。 */
+    private static void scythe(PoseStack pose, MultiBufferSource buffers, int light, float glow, float shaft, float blade) {
+        float top = TOP * shaft, butt = BUTT * shaft, drop = top - TOP, cap = Math.min(1, shaft * 2.5F), slim = slim(blade);
         VertexConsumer body = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(FxDraw.WHITE));
         float r = 0.026F;
-        FxDraw.box(pose, body, -r, BUTT, -r, r, TOP, r, light, POLE);                                              // 柄
+        FxDraw.box(pose, body, -r, butt, -r, r, top, r, light, POLE);                                              // 柄
         for (float y : new float[] {-0.42F, -0.1F}) {
-            FxDraw.box(pose, body, -r - 0.007F, y, -r - 0.007F, r + 0.007F, y + 0.2F, r + 0.007F, light, WRAP);      // 両手の握りの革巻き
+            float from = Math.max(y, butt), to = Math.min(y + 0.2F, top);
+            if (to > from) FxDraw.box(pose, body, -r - 0.007F, from, -r - 0.007F, r + 0.007F, to, r + 0.007F, light, WRAP);      // 両手の握りの革巻き
         }
-        FxDraw.box(pose, body, -0.036F, BUTT - 0.05F, -0.036F, 0.036F, BUTT + 0.02F, 0.036F, light, STEEL);          // 石突き
-        FxDraw.box(pose, body, -0.02F, BUTT - 0.12F, -0.02F, 0.02F, BUTT - 0.05F, 0.02F, light, STEEL);
-        FxDraw.box(pose, body, -0.05F, TOP - 0.2F, -0.05F, 0.05F, TOP + 0.03F, 0.05F, light, BLADE_HI);              // 刃を受ける金具
-        FxDraw.box(pose, body, -0.056F, TOP - 0.23F, -0.056F, 0.056F, TOP - 0.2F, 0.056F, light, STEEL);
+        fitting(pose, body, light, 0.036F, butt - 0.05F * cap, butt + 0.02F * cap, cap, STEEL);                       // 石突き
+        fitting(pose, body, light, 0.02F, butt - 0.12F * cap, butt - 0.05F * cap, cap, STEEL);
+        fitting(pose, body, light, 0.05F, top - 0.2F * cap, top + 0.03F * cap, cap, BLADE_HI);                         // 刃を受ける金具
+        fitting(pose, body, light, 0.056F, top - 0.23F * cap, top - 0.2F * cap, cap, STEEL);
+        if (blade < 0.01F) return;
         // 刃: 背から刃先へ細くなる黒い三日月。背と両面を、暗い金属の板で張る
         PoseStack.Pose p = pose.last();
         int n = 16;
         float w = 0.016F, edge = 0.034F;
         for (int i = 0; i < n; i++) {
             float u0 = i / (float) n, u1 = (i + 1) / (float) n;
-            float x0 = backX(u0), y0 = backY(u0), x1 = backX(u1), y1 = backY(u1);
-            float i0 = y0 - width(u0), i1 = y1 - width(u1), m0 = y0 - 0.38F * width(u0), m1 = y1 - 0.38F * width(u1);
+            float x0 = backX(u0 * blade), y0 = backY(u0 * blade) + drop, x1 = backX(u1 * blade), y1 = backY(u1 * blade) + drop;
+            float w0 = width(u0) * slim, w1 = width(u1) * slim, i0 = y0 - w0, i1 = y1 - w1, m0 = y0 - 0.38F * w0, m1 = y1 - 0.38F * w1;
             for (int side = -1; side <= 1; side += 2) {
                 float z = side * w;
                 plate(p, body, light, BLADE_HI, side, x0, y0, z * 0.7F, x1, y1, z * 0.7F, x1, m1, z, x0, m0, z);
@@ -432,14 +531,15 @@ final class ScytheGear {
         }
         // 背の側の短い鉤
         for (int side = -1; side <= 1; side += 2) {
-            plate(p, body, light, BLADE_HI, side, -0.04F, TOP + 0.02F, side * w, -0.24F, TOP + 0.1F, 0, -0.24F, TOP + 0.09F, 0, -0.04F, TOP - 0.12F, side * w);
+            float hook = -0.04F - 0.2F * blade;
+            plate(p, body, light, BLADE_HI, side, -0.04F, top + 0.02F, side * w, hook, top + 0.02F + 0.08F * blade, 0, hook, top + 0.01F + 0.08F * blade, 0, -0.04F, top - 0.12F, side * w);
         }
         // 刃先（内側の縁）の白い光: 細い芯と、外へ消える光
         VertexConsumer shine = buffers.getBuffer(AndroidRenderer.Shine.TYPE);
         int core = scale(RIM, 0.3F + 0.7F * glow);
         for (int i = 0; i < n; i++) {
             float u0 = i / (float) n, u1 = (i + 1) / (float) n;
-            float x0 = backX(u0), x1 = backX(u1), i0 = backY(u0) - width(u0), i1 = backY(u1) - width(u1);
+            float x0 = backX(u0 * blade), x1 = backX(u1 * blade), i0 = backY(u0 * blade) + drop - width(u0) * slim, i1 = backY(u1 * blade) + drop - width(u1) * slim;
             float e0 = edge * (1 - 0.6F * u0), e1 = edge * (1 - 0.6F * u1);
             for (int side = -1; side <= 1; side += 2) {
                 quad(p, shine, x0, i0 + e0 * 0.4F, side * w, x1, i1 + e1 * 0.4F, side * w, core, 255,
@@ -450,10 +550,16 @@ final class ScytheGear {
         int alpha = (int) Math.min(210, 105 * glow);
         for (int i = 0; i < n; i++) {
             float u0 = i / (float) n, u1 = (i + 1) / (float) n;
-            float x0 = backX(u0), x1 = backX(u1), i0 = backY(u0) - width(u0) - 0.02F, i1 = backY(u1) - width(u1) - 0.02F;
+            float x0 = backX(u0 * blade), x1 = backX(u1 * blade), i0 = backY(u0 * blade) + drop - width(u0) * slim - 0.02F, i1 = backY(u1 * blade) + drop - width(u1) * slim - 0.02F;
             float h = 0.11F + 0.04F * glow;
             quad(p, fx, x0, i0, 0, x1, i1, 0, RIM, alpha, x1, i1 - h * (1 - 0.5F * u1), 0, x0, i0 - h * (1 - 0.5F * u0), 0, GOLD, 0);
         }
+    }
+
+    /** 柄に付く四角い金具（half は太さの半分）。 */
+    private static void fitting(PoseStack pose, VertexConsumer vc, int light, float half, float y0, float y1, float scale, int rgb) {
+        half *= scale;
+        FxDraw.box(pose, vc, -half, y0, -half, half, y1, half, light, rgb);
     }
 
     private static void plate(PoseStack.Pose p, VertexConsumer vc, int light, int rgb, int side, float x0, float y0, float z0, float x1, float y1, float z1,

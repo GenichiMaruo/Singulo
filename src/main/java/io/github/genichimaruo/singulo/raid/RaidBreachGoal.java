@@ -1,10 +1,11 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -98,6 +99,12 @@ public class RaidBreachGoal extends Goal {
         boolean near = RaidAssaultGoal.near(android, beacon.getBlockPos());
         int rise = beacon.getBlockPos().getY() - android.getBlockY();
         if (android.raidBuilder() && (rise > 1 || RaidBridgeGoal.flanking(android, beacon.getBlockPos()))) {
+            // 真下から登ってきて床につかえたら、頭の上を壊して上がる
+            BlockPos lid = android.blockPosition().above(2);
+            if (rise > 2 && Math.max(Math.abs(dx), Math.abs(dz)) < 1.5 && android.onGround() && ok(level, beacon, lid)) {
+                target = lid;
+                return true;
+            }
             return false;                              // 架橋係は、上のビーコンへは足場を架けて登る
         }
         if (near || android.horizontalCollision) {
@@ -182,6 +189,7 @@ public class RaidBreachGoal extends Goal {
         Vec3 eye = android.getEyePosition();
         Vec3 delta = destination.subtract(eye);
         Vec3 end = delta.lengthSqr() <= 16 ? destination : eye.add(delta.normalize().scale(4));
+        if (!RaidBreach.rayLoaded(level, eye, end)) return null;
         var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, android));
         return hit.getType() == HitResult.Type.BLOCK && android.distanceToSqr(Vec3.atCenterOf(hit.getBlockPos())) < 16
                 && ok(level, beacon, hit.getBlockPos()) ? hit.getBlockPos() : null;
@@ -196,7 +204,7 @@ public class RaidBreachGoal extends Goal {
 
     private boolean ok(ServerLevel level, LureBeaconBlockEntity beacon, BlockPos p) {
         if (skip.contains(p)) return false;
-        if (!level.isLoaded(p) || !RaidBreach.obstructs(level, p, android)) return false;
+        if (!LoadedChunks.at(level, p) || !RaidBreach.obstructs(level, p, android)) return false;
         if (RaidBreach.mayBreak(level, android, beacon, p)) return true;
         skip.add(p.immutable());
         return false;
@@ -211,7 +219,7 @@ public class RaidBreachGoal extends Goal {
         shrugging = false;
         if (android.level() instanceof ServerLevel level && target != null) {
             owner = LureBeaconBlockEntity.beaconOf(level, android, true);
-            if (owner == null) return;
+            if (owner == null || !LoadedChunks.at(level, target)) return;
             work = owner.beginWall(target, level.getBlockState(target));
             need = RaidBreach.breakTicks(level, target);
             needHits = RaidBreach.breakerHits(level, target);
@@ -221,7 +229,8 @@ public class RaidBreachGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return target != null && android.raider() && android.active()
-                && !android.level().getBlockState(target).isAir() && android.distanceToSqr(Vec3.atCenterOf(target)) < 16;
+                && android.distanceToSqr(Vec3.atCenterOf(target)) < 16
+                && LoadedChunks.at(android.level(), target) && !android.level().getBlockState(target).isAir();
     }
 
     @Override
@@ -270,7 +279,7 @@ public class RaidBreachGoal extends Goal {
             return;
         }
         LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null || work == null || work.state != level.getBlockState(target)) {
+        if (beacon == null || work == null || !LoadedChunks.at(level, target) || work.state != level.getBlockState(target)) {
             stop();
             return;
         }

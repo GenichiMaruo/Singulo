@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.item.UsesHelper;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class AndroidAssembly {
 
     @Nullable
     public static MachineBlockEntity table(Level level, BlockPos at) {
-        return level.getBlockEntity(at) instanceof MachineBlockEntity m && m.type() == MachineType.PRECISION_ASSEMBLER ? m : null;
+        return LoadedChunks.blockEntity(level, at) instanceof MachineBlockEntity m && m.type() == MachineType.PRECISION_ASSEMBLER ? m : null;
     }
 
     /** 作業位置カードに記録したブロックが精密組立台か（遠くのチャンクは見ない）。 */

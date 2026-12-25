@@ -39,7 +39,7 @@ public class StandbyDockBlockEntity extends io.github.genichimaruo.singulo.compa
     private boolean occupied;
 
     private final io.github.genichimaruo.singulo.energy.LongEnergyHandler energy = new io.github.genichimaruo.singulo.energy.MachineEnergyInput(
-            () -> stored, value -> stored = value, this::setChanged, () -> true, CAPACITY, MAX_INTAKE);
+            () -> stored, value -> stored = value, this::setChanged, () -> !isRemoved(), CAPACITY, MAX_INTAKE);
 
     public StandbyDockBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.STANDBY_DOCK.get(), pos, state);

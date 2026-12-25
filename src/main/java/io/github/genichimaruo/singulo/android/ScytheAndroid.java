@@ -106,8 +106,10 @@ public class ScytheAndroid extends RuinAndroid {
     /** 円刃が横へふくらむ割合（狭い所では、壁に当たらないように細くなる）。 */
     private static final EntityDataAccessor<Float> RINGS_OPEN = SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.FLOAT);
 
-    /** 手元だけ: 大鎌を出している割合（しまうと手の中へ光がたたまれるように縮む）。 */
+    /** 手元だけ: 大鎌を出している割合（各部の動きへの割り振りは ScytheGear.Drawn）。 */
     private float scytheOut = 1, scytheOutO = 1;
+    /** 大鎌を出し入れする速さ（1 tick の割合）: 接敵・取り出す・作業や休憩の前にしまう・眠る前にしまう。 */
+    private static final float DRAW_COMBAT = 0.2F, DRAW = 0.065F, STOW = 0.08F, STOW_NAP = 0.045F;
     /** 合技に力を貸している仲間（エンティティの番号。いなければ -1）。 */
     private static final List<EntityDataAccessor<Integer>> PARTNER_IDS = List.of(
             SynchedEntityData.defineId(ScytheAndroid.class, EntityDataSerializers.INT),
@@ -225,6 +227,28 @@ public class ScytheAndroid extends RuinAndroid {
     /** 大鎌を出している割合（0〜1。クライアント）。 */
     public float scytheOut(float partialTick) {
         return Mth.lerp(partialTick, scytheOutO, scytheOut);
+    }
+
+    /** 大鎌をしまい終えてから眠り込む。 */
+    @Override
+    public boolean dozing() {
+        return super.dozing() && scytheOut < 0.1F;
+    }
+
+    /** クライアント: 大鎌の出し入れを進める。 */
+    private void tickStow() {
+        boolean held = scytheHeld(), fighting = combat(state());
+        float scythe = held ? 1 : 0;
+        if (tickCount <= 1) {                           // 見え始めたときにもう寝ている個体は、しまう動きを見せない
+            scytheOutO = scytheOut = scythe;
+            return;
+        }
+        if (!fighting && !isSilent() && scytheOut == 1 - scythe) {
+            level().playLocalSound(getX(), getY() + 1, getZ(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("android.scythe_play"),
+                    getSoundSource(), 0.35F, held ? 1.15F : 0.85F, false);
+        }
+        scytheOutO = scytheOut;
+        scytheOut = Mth.approach(scytheOut, scythe, fighting ? DRAW_COMBAT : held ? DRAW : state() == STATE_IDLE ? STOW_NAP : STOW);
     }
 
     // ------------------------------------------------------------------ 技
@@ -625,12 +649,9 @@ public class ScytheAndroid extends RuinAndroid {
 
     @Override
     public void tick() {
+        if (level().isClientSide()) tickStow();           // まぶたが dozing() を見るので、先に進める
         super.tick();
-        if (!(level() instanceof ServerLevel)) {
-            scytheOutO = scytheOut;
-            scytheOut = Mth.approach(scytheOut, scytheHeld() ? 1 : 0, 0.2F);
-            return;
-        }
+        if (!(level() instanceof ServerLevel)) return;
         int s = state();
         if (s == STATE_PLAY) {
             if (stateTicks == 16) sound("scythe_play", 0.6F, 1.0F);

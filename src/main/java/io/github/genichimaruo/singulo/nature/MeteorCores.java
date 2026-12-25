@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.nature;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -24,7 +25,8 @@ public class MeteorCores extends SavedData {
         if (get(level).mined.contains(core.asLong())) {
             return true;
         }
-        return level.isLoaded(core) && !level.getBlockState(core).is(io.github.genichimaruo.singulo.registry.SinguloBlocks.METEORITE_CORE.get());
+        var state = LoadedChunks.state(level, core);
+        return state != null && !state.is(io.github.genichimaruo.singulo.registry.SinguloBlocks.METEORITE_CORE.get());
     }
 
     public void markMined(BlockPos core) {

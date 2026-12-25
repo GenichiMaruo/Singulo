@@ -813,11 +813,20 @@ def models(write_json, assets):
     def box(a, b, tex, cull=()):
         return {'from': a, 'to': b, 'faces': {d: ({'texture': tex, 'cullface': d} if d in cull else {'texture': tex})
                                               for d in ('north', 'south', 'east', 'west', 'up', 'down')}}
+    # 下半分の腰を胴の底まで延ばす。側面は素体の水色の点を避け、灰色の関節の帯を等倍で使う。
+    waist = box([6, 12, 7], [10, 16, 9], '#body')
+    for face in ('north', 'south', 'east', 'west'):
+        u = 6 if face in ('north', 'south') else 7
+        waist['faces'][face]['uv'] = [u, 8, 16 - u, 12]
+    waist['faces'].pop('up')  # 上半分の胴に隠れる
+    neck = box([7, 7, 7], [9, 7.5, 9], '#body')
+    neck['faces'].pop('up')
+    neck['faces'].pop('down')
     lower = [box([1, 0, 1], [15, 2, 15], '#base', ('down',)),
-             box([6, 2, 7], [7.5, 12, 9], '#body'), box([8.5, 2, 7], [10, 12, 9], '#body'),
+             box([6, 2, 7], [7.5, 12, 9], '#body'), box([8.5, 2, 7], [10, 12, 9], '#body'), waist,
              box([2, 2, 2], [14, 16, 14], '#glass')]
     upper = [box([5.5, 0, 6.5], [10.5, 7, 9.5], '#body'), box([4.5, 1, 7], [5.5, 6, 9], '#body'), box([10.5, 1, 7], [11.5, 6, 9], '#body'),
-             box([6.5, 7.5, 6.5], [9.5, 11, 9.5], '#body'),
+             neck, box([6.5, 7.5, 6.5], [9.5, 11, 9.5], '#body'),
              box([2, 0, 2], [14, 13, 14], '#glass'), box([1, 13, 1], [15, 16, 15], '#base', ('up',))]
     # ガラスの上下の蓋は台座・天蓋で隠れ、中央の継ぎ目にも不要。素体の足・胴と同じ面を重ねない。
     for glass in (lower[-1], upper[-2]):

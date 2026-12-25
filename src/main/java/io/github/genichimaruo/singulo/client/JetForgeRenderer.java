@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.forge.JetForgeBlockEntity;
 import io.github.genichimaruo.singulo.forge.JetForgeLayout;
+import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.WeakHashMap;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * 降着ジェット鍛造炉の演出。座標はすべて制御核のブロックの角からの位置（{@link JetForgeLayout} の形の座標を変換したもの）。
@@ -1402,7 +1404,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
     }
 
     /** 色（と透明度）を掛けて渡す頂点の受け口（熱の光で素材の絵を加算で重ねる・次の段階の絵を半透明で重ねるため）。 */
-    private static final class Tinted implements VertexConsumer {
+    static final class Tinted implements VertexConsumer {
         private final VertexConsumer inner;
         private final float r, g, b, a;
 

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.reactor;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -15,15 +16,17 @@ public final class EventHorizonTargets {
      */
     public static boolean edibleBlock(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
                                       net.minecraft.world.level.block.state.BlockState state, boolean fluids) {
-        return !state.isAir() && (fluids || state.getFluidState().isEmpty()) && state.getDestroySpeed(level, pos) >= 0
-                && !io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock.isSealed(state)
-                && level.getBlockEntity(pos) == null;
+        if (state.isAir() || state.hasBlockEntity() || !fluids && !state.getFluidState().isEmpty()
+                || io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock.isSealed(state)) return false;
+        var chunk = LoadedChunks.get(level, pos);
+        return chunk != null && chunk.getBlockState(pos) == state && state.getDestroySpeed(level, pos) >= 0
+                && chunk.getBlockEntity(pos) == null;
     }
 
     public static boolean mayLeaveRemnant(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-        return level.isLoaded(pos)
-                && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)
-                && (level.getBlockState(pos).isAir() || edibleBlock(level, pos, level.getBlockState(pos), true));
+        var state = LoadedChunks.state(level, pos);
+        return state != null && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 4)
+                && (state.isAir() || edibleBlock(level, pos, state, true));
     }
 
     /** ボスの落とし物（アイテム・経験値オーブ）の印。ブラックホールに引き寄せられず、飲み込まれない（倒した報酬が失われないように）。 */

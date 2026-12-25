@@ -93,7 +93,8 @@ public class EchoSentinelRenderer extends SnapshotEntityRenderer<EchoSentinel> {
         float bob = Mth.sin(t * 0.08F) * 0.06F;
         pose.translate(jitter, bob, 0);
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
-        Quaternionf body = Axis.YP.rotationDegrees(180 - bodyYaw);
+        // 目と胸の結晶を置いた +Z は向き0度の正面。光輪はその背面に残す。
+        Quaternionf body = Axis.YP.rotationDegrees(-bodyYaw);
         pose.mulPose(body);
         if (alpha > 4 && floor < 2.4F) {
             body(pose, vc, full, alpha, Math.min(255, alpha + 60), built, floor, t, e.strikeTicks(), e.isMinion(), death);

@@ -331,7 +331,7 @@ public final class HologramRenderer {
         }
         if (complete) showLiningCounts(level.getGameTime(), open, lined);
         if (!anyVisible) return;
-        float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * 0.15);
+        float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + (double) event.getDeltaTracker().getGameTimeDeltaPartialTick(false)) * 0.15);
         // Fabulous model and line layers may bind their own targets when submitted.
         {
             if (excavationBounds != null) {

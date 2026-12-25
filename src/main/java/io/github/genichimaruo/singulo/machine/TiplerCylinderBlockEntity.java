@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -17,7 +18,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BambooSaplingBlock;
@@ -189,23 +189,23 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         int ticks = (int) extraTickCarry;
         extraTickCarry -= ticks;
         if (ticks > 0) {
-            List<BlockEntity> targets = new ArrayList<>();
-            ChunkPos min = ChunkPos.containing(c.offset(-r, 0, -r));
-            ChunkPos max = ChunkPos.containing(c.offset(r, 0, r));
-            for (int cx = min.x(); cx <= max.x(); cx++) {
-                for (int cz = min.z(); cz <= max.z(); cz++) {
-                    if (!level.hasChunk(cx, cz)) {
-                        continue;
-                    }
-                    for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+            List<BlockEntity> targets = null;
+            int minX = (c.getX() - r) >> 4, maxX = (c.getX() + r) >> 4;
+            int minZ = (c.getZ() - r) >> 4, maxZ = (c.getZ() + r) >> 4;
+            for (int cx = minX; cx <= maxX; cx++) {
+                for (int cz = minZ; cz <= maxZ; cz++) {
+                    var chunk = LoadedChunks.get(level, cx, cz);
+                    if (chunk == null) continue;
+                    for (BlockEntity be : chunk.getBlockEntities().values()) {
                         if ((be instanceof AbstractFurnaceBlockEntity || be instanceof BrewingStandBlockEntity)
-                                && TimeFields.state(level, be.getBlockPos()) == 1) {
+                                && TimeFields.drivesVanilla(level, worldPosition, be.getBlockPos())) {
+                            if (targets == null) targets = new ArrayList<>();
                             targets.add(be);
                         }
                     }
                 }
             }
-            for (int i = 0; i < ticks; i++) {
+            for (int i = 0; targets != null && i < ticks; i++) {
                 for (BlockEntity be : targets) {
                     if (be.isRemoved()) {
                         continue;
@@ -225,11 +225,9 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         randomTickCarry -= count;
         for (int i = 0; i < count; i++) {
             BlockPos p = c.offset(level.getRandom().nextInt(side) - r, level.getRandom().nextInt(side) - r, level.getRandom().nextInt(side) - r);
-            if (!level.isLoaded(p) || c.distSqr(p) > (double) r * r) {
-                continue;
-            }
-            BlockState s = level.getBlockState(p);
-            if (s.isRandomlyTicking() && isGrowing(s) && TimeFields.state(level, p) == 1) {
+            if (c.distSqr(p) > (double) r * r) continue;
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && s.isRandomlyTicking() && isGrowing(s) && TimeFields.drivesVanilla(level, worldPosition, p)) {
                 s.randomTick(level, p, level.getRandom());
             }
         }
@@ -273,7 +271,7 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, TiplerCylinderBlockEntity be) {
         be.spin = be.running ? Math.min(1, be.spin + 0.01F) : Math.max(0, be.spin - 0.005F);
-        be.angle += be.spin * 24;
+        be.spinTicks += be.spin;
         if (be.spin > 0.2F && level.getRandom().nextFloat() < be.spin * 0.6F) {
             double a = level.getRandom().nextDouble() * Math.PI * 2;
             double d = 1.5 + level.getRandom().nextDouble() * 4;
@@ -286,14 +284,19 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
         }
     }
 
-    private float angle;
+    // 回転速度を積算し、加減速時にも円柱と周囲の光が連続して動くようにする。
+    private double spinTicks;
+
+    public double spinTicks(float partialTick) {
+        return spinTicks + spin * partialTick;
+    }
 
     public float spin() {
         return spin;
     }
 
     public float angle(float partialTick) {
-        return angle + spin * 24 * partialTick;
+        return (float) (spinTicks(partialTick) * 24 % 360);
     }
 
     @Override

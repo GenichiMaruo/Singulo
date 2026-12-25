@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -105,6 +107,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         protected void onRootCommit(Long previous) { if (stored != previous) setChanged(); }
         public long insertLong(long amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) {
             if (amount < 0) throw new IllegalArgumentException("Negative energy insertion");
+            if (!canReceive()) return 0;
             long room = buffered() ? capacity() - stored : groupDemand - groupInbox();
             long take = Math.max(0, Math.min(amount, room));
             if (take > 0) { updateSnapshots(tx); stored += take; }
@@ -117,7 +120,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         public long getAmountAsLong() { return stored; }
         public long getCapacityAsLong() { return capacity(); }
         public boolean canExtract() { return false; }
-        public boolean canReceive() { return true; }
+        public boolean canReceive() { return !isRemoved(); }
     };
 
     public GravityReceiverBlockEntity(BlockPos pos, BlockState state) {
@@ -149,7 +152,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         }
         long sum = 0;
         for (BlockPos r : receivers) {
-            if (level.isLoaded(r) && level.getBlockEntity(r) instanceof GravityReceiverBlockEntity other && !other.buffered()) {
+            if (LoadedChunks.blockEntity(level, r) instanceof GravityReceiverBlockEntity other && !other.buffered()) {
                 sum = ZeroGravity.saturatedAdd(sum, other.stored);
             }
         }
@@ -204,9 +207,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         }
         be.afterDistribute(level);
         boolean lit = be.supplying > 0;
-        if (state.hasProperty(GravityReceiverBlock.LIT) && state.getValue(GravityReceiverBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(GravityReceiverBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
     }
 
     /** 配ったあと（衝撃発電パネルは、余った電力をケーブルへ送る）。 */
@@ -233,6 +234,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
      * パネルごとのいちばん近い受電器・近い順の並びがわかる。無重力の高さは、無重力ブロックに付いたコントロールボックスの高さ（いちばん高いもの）。
      */
     boolean scan(Level level) {
+        if (!LoadedChunks.at(level, worldPosition)) return false;
         // 1回目: 自分から広げて、集まりにつながっている受電器を見つける
         LongOpenHashSet seen = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
@@ -253,7 +255,8 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
             if (isPanel(state)) panelCount++;
             for (Direction d : DIRECTIONS) {
                 n.setWithOffset(p, d);
-                if (level.isLoaded(n) && level.getBlockEntity(n) instanceof GravityReceiverBlockEntity receiver && foundReceivers.add(n.asLong())) {
+                if (!foundReceivers.contains(n.asLong()) && LoadedChunks.blockEntity(level, n) instanceof GravityReceiverBlockEntity receiver) {
+                    foundReceivers.add(n.asLong());
                     found.add(receiver.getBlockPos());
                     // 2回目は受電器の全方向へ給電する。別の面に延びた枝の受電器も同じ集まりに入れる。
                     if (found.size() <= MAX_RECEIVERS && seen.size() < MAX_PANELS) {
@@ -324,7 +327,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
                 anyZero = true;
                 for (Direction d : DIRECTIONS) {
                     n.setWithOffset(p, d);
-                    if (level.isLoaded(n) && level.getBlockEntity(n) instanceof ZeroGravityControllerBlockEntity c) {
+                    if (LoadedChunks.blockEntity(level, n) instanceof ZeroGravityControllerBlockEntity c) {
                         height = Math.max(height, c.height());
                     }
                 }
@@ -349,7 +352,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         BitSet moved = new BitSet(count);
         for (int i = 0; i < count; i++) {
             p.set(sorted.getLong(i));
-            BlockState actual = level.isLoaded(p) ? level.getBlockState(p) : null;
+            BlockState actual = LoadedChunks.state(level, p);
             if (actual == null || !isPanel(actual)) {
                 completeDiscovery = false;
                 requestScan();
@@ -400,7 +403,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
             // regardless of ticker order. An explicit topology change always wins.
             long deadline = level.getGameTime() + scanInterval(count) + 1;
             for (BlockPos pos : receivers) {
-                if (level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity other
+                if (LoadedChunks.blockEntity(level, pos) instanceof GravityReceiverBlockEntity other
                         && !other.leader && other.nextScan > 0 && other.completeDiscovery && receivers.equals(other.receivers)) {
                     other.receivers = receivers;
                     other.nextScan = deadline;
@@ -433,7 +436,9 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         for (Direction d : DIRECTIONS) {
             n.setWithOffset(from, d);
             long key = n.asLong();
-            if (!seen.contains(key) && level.isLoaded(n) && canTraverse(state, level.getBlockState(n))) {
+            if (seen.contains(key)) continue;
+            BlockState next = LoadedChunks.state(level, n);
+            if (next != null && canTraverse(state, next)) {
                 seen.add(key);
                 queue.enqueue(key);
             }
@@ -455,7 +460,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         boolean anyEnergy = false;
         for (int r = 0; r < rc; r++) {
             BlockPos pos = receivers.get(r);
-            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity other && !other.isRemoved()) {
+            if (LoadedChunks.blockEntity(level, pos) instanceof GravityReceiverBlockEntity other && !other.isRemoved()) {
                 group[r] = other;
                 budget[r] = other.stored;
                 if (budget[r] > 0) anyEnergy = true;
@@ -535,10 +540,8 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
 
     /** パネルを働かせる・止める。そこにパネルがあれば true。無重力ブロックは、無重力の場所の一覧も書き換える。 */
     private static boolean setPowered(Level level, BlockPos p, boolean on, int zeroHeight) {
-        if (!level.isLoaded(p)) {
-            return false;
-        }
-        BlockState s = level.getBlockState(p);
+        BlockState s = LoadedChunks.state(level, p);
+        if (s == null) return false;
         if (s.getBlock() instanceof GravityPanelBlock g) {
             if (s.getValue(GravityPanelBlock.POWERED) != on) {
                 level.setBlock(p, s.setValue(GravityPanelBlock.POWERED, on), SET_FLAGS);
@@ -577,7 +580,7 @@ public class GravityReceiverBlockEntity extends io.github.genichimaruo.singulo.c
         allOn = false;
         // 同じ集まりのほかの受電器は、すぐに調べ直して引き継ぐ
         for (BlockPos r : receivers) {
-            if (!r.equals(worldPosition) && level.isLoaded(r) && level.getBlockEntity(r) instanceof GravityReceiverBlockEntity other) {
+            if (!r.equals(worldPosition) && LoadedChunks.blockEntity(level, r) instanceof GravityReceiverBlockEntity other) {
                 other.requestScan();
             }
         }

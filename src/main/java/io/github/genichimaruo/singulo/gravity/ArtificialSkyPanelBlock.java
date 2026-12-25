@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PanelDaylight;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighSky;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Locale;
@@ -118,9 +119,8 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock implements io
     }
 
     private static boolean faces(BlockGetter level, BlockPos pos, Direction facing) {
-        if (level instanceof Level world && !world.isLoaded(pos)) return false;
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof ArtificialSkyPanelBlock && state.getValue(FACING) == facing;
+        BlockState state = level instanceof Level world ? LoadedChunks.state(world, pos) : level.getBlockState(pos);
+        return state != null && state.getBlock() instanceof ArtificialSkyPanelBlock && state.getValue(FACING) == facing;
     }
 
     /** 入り隅では2枚の投影面が同じ空間の隣り合う2面を囲む。ブロックの位置は斜めになる。 */
@@ -193,12 +193,15 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock implements io
     /** ケーブルの片端を延ばしただけなら探索せず、両端がつながったときに既設の空に揃える。 */
     static void joinSkies(Level level, BlockPos pos, @Nullable LivingEntity placer) {
         if (level.isClientSide()) return;
-        boolean panel = level.getBlockState(pos).getBlock() instanceof ArtificialSkyPanelBlock;
+        BlockState origin = LoadedChunks.state(level, pos);
+        if (origin == null) return;
+        boolean panel = origin.getBlock() instanceof ArtificialSkyPanelBlock;
         int links = 0;
         for (Direction side : DIRECTIONS) {
             BlockPos next = pos.relative(side);
-            if (!level.isLoaded(next)) continue;
-            Block block = level.getBlockState(next).getBlock();
+            BlockState state = LoadedChunks.state(level, next);
+            if (state == null) continue;
+            Block block = state.getBlock();
             if (block instanceof SkyPanelCableBlock || !panel && block instanceof ArtificialSkyPanelBlock) links++;
         }
         if (links >= (panel ? 1 : 2)) {
@@ -220,17 +223,20 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock implements io
 
     /** 投影面の辺と専用ケーブルをたどる。設置時は最寄りの既設パネルの空を選び、受電器は経由しない。 */
     private static Surface changeSurface(Level level, BlockPos start, @Nullable Player player, @Nullable Sky sky) {
+        BlockState origin = LoadedChunks.state(level, start);
+        if (origin == null) return new Surface(0, 0);
         int panels = 0, lit = 0;
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         LongOpenHashSet visited = new LongOpenHashSet();
         queue.enqueue(start.asLong());
         visited.add(start.asLong());
-        boolean placingPanel = sky == null && level.getBlockState(start).getBlock() instanceof ArtificialSkyPanelBlock;
+        boolean placingPanel = sky == null && origin.getBlock() instanceof ArtificialSkyPanelBlock;
         while (!queue.isEmpty()) {
             BlockPos pos = BlockPos.of(queue.dequeueLong());
             if (player != null ? (!level.mayInteract(player, pos) || ShieldTowerBlockEntity.locked(level, pos, player))
                     : ShieldTowerBlockEntity.shielded(level, pos.getCenter(), 0)) continue;
-            BlockState state = level.getBlockState(pos);
+            BlockState state = LoadedChunks.state(level, pos);
+            if (state == null) continue;
             boolean cable = state.getBlock() instanceof SkyPanelCableBlock;
             if (!cable && !(state.getBlock() instanceof ArtificialSkyPanelBlock)) continue;
             if (!cable && !(placingPanel && pos.equals(start))) {
@@ -242,15 +248,19 @@ public final class ArtificialSkyPanelBlock extends BaseEntityBlock implements io
             }
             for (Direction side : DIRECTIONS) {
                 BlockPos next = pos.relative(side);
-                if (visited.contains(next.asLong()) || !level.isLoaded(next)) continue;
-                if (sharesSky(state, side, level.getBlockState(next))) {
+                if (visited.contains(next.asLong())) continue;
+                BlockState neighbor = LoadedChunks.state(level, next);
+                if (neighbor != null && sharesSky(state, side, neighbor)) {
                     visited.add(next.asLong());
                     queue.enqueue(next.asLong());
                 }
             }
             enqueueCorners(level, pos, state, visited, queue);
         }
-        if (placingPanel && sky != null) setSky(level, start, level.getBlockState(start), sky);
+        if (placingPanel && sky != null) {
+            BlockState current = LoadedChunks.state(level, start);
+            if (current != null && current.is(origin.getBlock())) setSky(level, start, current, sky);
+        }
         return new Surface(panels, lit);
     }
 

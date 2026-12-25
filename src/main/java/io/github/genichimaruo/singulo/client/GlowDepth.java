@@ -41,6 +41,18 @@ import org.joml.Matrix4fStack;
  * ジェットと消えかけのビームなどはワールドの終わりに足す（{@link #additive}・{@link #late}）。
  * 一般の後段の光には固体の奥行きと雲だけを合わせる。ジェットをレンズの前後で描く経路には、その時点の奥行きを使い続ける。
  * シェーダーパック使用時は深度の扱いが違うので何もしない。
+ *
+ * <h2>雲との前後（0.27.0 でまとめた）</h2>
+ * {@link #of} は明るい所しか深度を書かないので、淡い光（消えかけのビーム・光の縁・リフトの道など）はあとから描く雲に上書きされる
+ * （雲が光より奥にあっても、雲が手前に見える）。淡い光や、すぐ消える光は「あとで描く光」（{@link #late}・{@link #additive}）にする。
+ * あとで描く光は、雲と天気を描き終えてから、固体の奥行きに雲の奥行きだけを重ねた奥行き（{@code late_depth} のシェーダー）と比べて描く:
+ * 手前の雲は光を隠し、奥の雲は光に重ならない。ガラスや水の奥行きは入れない（窓の奥の光が消えないように）。
+ * <ul>
+ *   <li>{@link #late}: ふつうの半透明の光（白い絵に頂点の色。面を遠い順に並べ替える）。昼の空の前でも見える芯の色に</li>
+ *   <li>{@link #additive}: 足し合わせの光（{@link JetForgeRenderTypes#GLOW}・{@link JetForgeRenderTypes#BEAM_TYPE}）。光の暈に。
+ *       アンドロイドの装甲板の殻（{@link #ARMOR_HEX}・{@link #ARMOR_COLLAPSAR}）も</li>
+ * </ul>
+ * ワールドの半透明の光を {@code RenderType.entityTranslucentEmissive} などで直接描かない（ブロックエンティティの時点で描かれ、雲が上に重なる）。
  */
 final class GlowDepth {
     private static final RenderPipeline DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
@@ -82,6 +94,14 @@ final class GlowDepth {
         if (far) builder.withVertexShader(Singulo.id("core/sky_far"));
         return builder.build();
     }
+    /** バニラの ENERGY_SWIRL から、奥行きの書き込みとテクスチャ行列を除いたもの。 */
+    private static final RenderPipeline ARMOR_SHELL_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Singulo.id("pipeline/armor_shell")).withVertexShader("core/entity").withFragmentShader("core/entity")
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F).withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler0")
+            .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE)).withCull(false)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)).build();
     private static final RenderPipeline SKY_PIPELINE = skyPipeline(false), SKY_FAR_PIPELINE = skyPipeline(true);
     static final RenderType SKY_COLOR = RenderType.create("singulo_galaxy_sky",
             RenderSetup.builder(SKY_PIPELINE).sortOnUpload().createRenderSetup());
@@ -100,6 +120,19 @@ final class GlowDepth {
     }
     private static final RenderType FLUID_COLOR=fluidType("singulo_pipe_fluid",FLUID_COLOR_PIPELINE,true);
     private static final RenderType FLUID_DEPTH=fluidType("singulo_pipe_fluid_depth",FLUID_DEPTH_PIPELINE,false);
+
+    /**
+     * アンドロイドの装甲板の、六角の殻と重力場の殻。バニラの energySwirl は足し合わせの光なのに奥行きも書くので、殻の奥にいる
+     * アンドロイドが、あとから描かれるときに消える。奥行きを書かずに、固体をすべて描いたあとで足す。模様は頂点の UV をずらして流す
+     * （描き方ごとに入れ物が1つなので、流れの位置は描き方に持たせない）。
+     */
+    static final RenderType ARMOR_HEX = armorShell("hex", Singulo.id("textures/entity/android_shield_hex.png"));
+    static final RenderType ARMOR_COLLAPSAR = armorShell("collapsar", Singulo.id("textures/entity/android_shield_collapsar.png"));
+
+    private static RenderType armorShell(String name, Identifier texture) {
+        return RenderType.create("singulo_armor_shell_" + name, RenderSetup.builder(ARMOR_SHELL_PIPELINE)
+                .withTexture("Sampler0", texture).useLightmap().useOverlay().createRenderSetup());
+    }
 
     private static final MultiBufferSource.BufferSource FLUID_SOURCE = fluidSource();
 
@@ -167,6 +200,8 @@ final class GlowDepth {
         buffers.put(LATE_COLOR, new ByteBufferBuilder(Math.min(size, 1 << 16)));
         buffers.put(JetForgeRenderTypes.GLOW, new ByteBufferBuilder(size));
         buffers.put(JetForgeRenderTypes.BEAM_TYPE, new ByteBufferBuilder(size));
+        buffers.put(ARMOR_HEX, new ByteBufferBuilder(1 << 12));
+        buffers.put(ARMOR_COLLAPSAR, new ByteBufferBuilder(1 << 12));
         var fallback = new ByteBufferBuilder(1 << 10);
         if (owned != null) {
             owned.addAll(buffers.values());
@@ -221,7 +256,8 @@ final class GlowDepth {
     }
 
     private static boolean lateType(RenderType type) {
-        return type == LATE_COLOR || type == JetForgeRenderTypes.GLOW || type == JetForgeRenderTypes.BEAM_TYPE;
+        return type == LATE_COLOR || type == JetForgeRenderTypes.GLOW || type == JetForgeRenderTypes.BEAM_TYPE
+                || type == ARMOR_HEX || type == ARMOR_COLLAPSAR;
     }
 
     static VertexConsumer late(MultiBufferSource buffers) {
@@ -437,6 +473,7 @@ final class GlowDepth {
         event.registerPipeline(DEPTH_PIPELINE);event.registerPipeline(COLOR_PIPELINE);event.registerPipeline(GLAZED_PIPELINE);
         event.registerPipeline(FLUID_COLOR_PIPELINE);event.registerPipeline(FLUID_DEPTH_PIPELINE);
         event.registerPipeline(CLOUD_DEPTH_PIPELINE);event.registerPipeline(SKY_PIPELINE);event.registerPipeline(SKY_FAR_PIPELINE);
+        event.registerPipeline(ARMOR_SHELL_PIPELINE);
     }
 
     static void resetCloudDepth() {

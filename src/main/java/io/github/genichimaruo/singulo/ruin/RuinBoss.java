@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.generated.ServerConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -492,22 +493,28 @@ public abstract class RuinBoss extends Monster {
 
     /** 挑戦者がいなくなって戻るとき（このあと消える）。核に知らせ、覚醒戦なら呼び出しに使った覚醒核を返す。 */
     protected void onAbandoned(ServerLevel level) {
-        GuardianCoreBlockEntity core = core(level);
-        if (core != null) {
-            core.onBossReset(level, awakened());
+        endFight(level, PendingRuinFights.End.ABANDONED, awakened() ? GuardianCoreBlockEntity.awakeningCoreFor(getType()) : null);
+    }
+
+    private boolean notified;
+
+    protected final void endFight(ServerLevel level, PendingRuinFights.End end, net.minecraft.world.item.@Nullable Item refund) {
+        if (notified || home == null || isMinion()) return;
+        notified = true;
+        PendingRuinFights.send(level, home, getUUID(), end, refund);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            endFight(level, PendingRuinFights.End.REMOVED, null);
         }
-        if (awakened() && home != null) {
-            // 覚醒戦をやめたときは、呼び出しに使った覚醒核を返す（やり直しが重くなりすぎないように）
-            net.minecraft.world.item.Item item = GuardianCoreBlockEntity.awakeningCoreFor(getType());
-            if (item != null) {
-                net.minecraft.world.level.block.Block.popResource(level, home.above(), new net.minecraft.world.item.ItemStack(item));
-            }
-        }
+        super.remove(reason);
     }
 
     @Nullable
     protected GuardianCoreBlockEntity core(ServerLevel level) {
-        return home != null && level.getBlockEntity(home) instanceof GuardianCoreBlockEntity c ? c : null;
+        return home != null && LoadedChunks.blockEntity(level, home) instanceof GuardianCoreBlockEntity c && c.manages(getUUID()) ? c : null;
     }
 
     /** 挑戦者（創造・観戦モードでない、生きたプレイヤー）。 */
@@ -551,10 +558,7 @@ public abstract class RuinBoss extends Monster {
                     io.github.genichimaruo.singulo.registry.SinguloTriggers.milestone(player, "defeat/" + bossId);
                 }
             }
-            GuardianCoreBlockEntity core = core(level);
-            if (core != null) {
-                core.onBossDefeated(level);
-            }
+            endFight(level, PendingRuinFights.End.DEFEATED, null);
             if (awakened()) {
                 dropAwakenedRewards(level);
             }

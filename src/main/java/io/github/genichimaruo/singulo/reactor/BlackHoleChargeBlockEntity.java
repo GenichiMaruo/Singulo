@@ -299,7 +299,8 @@ public class BlackHoleChargeBlockEntity extends io.github.genichimaruo.singulo.c
     /** 輪の角度を speed（度/tick）で進める。速さが変わっても角度は飛ばない。 */
     public float spin(double time, float speed) {
         if (!Double.isNaN(spunAt)) {
-            spin = (spin + speed * (float) Math.clamp(time - spunAt, 0, 5)) % 3600;
+            // 外輪の二軸は 1 倍・0.7 倍、内輪は -1.6 倍・-1.12 倍。4軸とも元の角度に戻る50周で折り返す。
+            spin = (spin + speed * (float) Math.clamp(time - spunAt, 0, 5)) % 18_000;
         }
         spunAt = time;
         return spin;

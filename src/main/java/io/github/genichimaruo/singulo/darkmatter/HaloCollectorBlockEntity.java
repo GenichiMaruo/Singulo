@@ -7,6 +7,8 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -35,7 +37,7 @@ public class HaloCollectorBlockEntity extends io.github.genichimaruo.singulo.com
     public static final int BUFFER = 4000;
     static final int INTERVAL = 20;
 
-    private final TransactionalFluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(BUFFER), ContainmentTankBlockEntity::isDarkMatter) {
+    private final ConfiguredFluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(BUFFER), ContainmentTankBlockEntity::isDarkMatter) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -81,7 +83,7 @@ public class HaloCollectorBlockEntity extends io.github.genichimaruo.singulo.com
             return tank.drain(maxDrain, action);
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(200_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 200_000, 20_000, 0);
     private double carry;
     private int rate;
 
@@ -127,24 +129,22 @@ public class HaloCollectorBlockEntity extends io.github.genichimaruo.singulo.com
             tank.fill(ContainmentTankBlockEntity.darkMatter(rate), IFluidHandler.FluidAction.EXECUTE);
         }
         boolean lit = rate > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
+    private static final Direction[] SIDES = Direction.values();
+    private AdjacentPositions ejectTargets;
+
     private void pushOut(Level level, BlockPos pos) {
-        for (Direction dir : Direction.values()) {
+        if (ejectTargets == null) ejectTargets = new AdjacentPositions(pos);
+        for (Direction dir : SIDES) {
             if (tank.isEmpty()) {
                 return;
             }
-            if (!level.isLoaded(pos.relative(dir))) continue;
-            IFluidHandler target = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, pos.relative(dir), dir.getOpposite());
-            if (target != null && io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(target, tank.getFluid())) {
-                int moved = target.fill(tank.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
-                if (moved > 0) {
-                    tank.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-                }
-            }
+            BlockPos next = ejectTargets.at(dir);
+            IFluidHandler target = io.github.genichimaruo.singulo.compat.FluidResourceView.of(
+                    LoadedChunks.capability(level, next, Capabilities.Fluid.BLOCK, dir.getOpposite()));
+            if (target != null) tank.pushTo(target);
         }
     }
 

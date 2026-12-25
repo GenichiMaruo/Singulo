@@ -233,9 +233,15 @@ def models(write, assets):
     rim = box((0, 14, 0), (16, 16, 1), 'trim', faces=('north',), glow=True)
     rim['faces']['north']['cullface'] = 'north'
     top = box((0, 15.5, 0), (15, 16, 1), 'trim', faces=('up',), glow=True)
+    corner = box((15, 15.5, 0), (16, 16, 1), 'trim', faces=('up',), glow=True)
     write(blocks / 'construction_scaffold.json', scaffold([floor]))
     write(blocks / 'construction_scaffold_edge.json', scaffold([rim, top]))
+    write(blocks / 'construction_scaffold_corner.json', scaffold([corner]))
     multipart = [{'apply': {'model': f'{MODID}:block/construction_scaffold'}}]
-    for face, angle in FACINGS:
+    for index, (face, angle) in enumerate(FACINGS):
         multipart.append({'when': {face: 'false'}, 'apply': {'model': f'{MODID}:block/construction_scaffold_edge', 'y': angle}})
+        # 上縁の最後の1ドットは時計回りに次の辺が担当。そちらの縁がない時だけ角を補う。
+        clockwise = FACINGS[(index + 1) % len(FACINGS)][0]
+        multipart.append({'when': {face: 'false', clockwise: 'true'},
+                          'apply': {'model': f'{MODID}:block/construction_scaffold_corner', 'y': angle}})
     write(assets / 'blockstates' / 'construction_scaffold.json', {'multipart': multipart})
