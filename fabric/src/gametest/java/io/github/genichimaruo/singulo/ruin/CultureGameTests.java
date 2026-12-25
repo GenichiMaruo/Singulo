@@ -33,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -78,7 +79,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
     static Block block(String path) { return BuiltInRegistries.BLOCK.getOptional(SinguloFabric.id(path)).orElseThrow(); }
     private static Item item(String path) { return BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(path)).orElseThrow(); }
 
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 4200)
+    @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 22_000)
     public void cultureGuardianUnsealsAndRestoresOnce(GameTestHelper h) {
         new Arena(h).run();
     }
@@ -86,7 +87,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
     private static final class Arena {
         final GameTestHelper h;
         final ServerLevel level;
-        final BlockPos home, vault, spare, glass;
+        final BlockPos home, vault, spare, glass, barrel;
         final Item degraded = item("degraded_time_crystal_seed");
         ServerPlayer player;
         Tag rolled;
@@ -101,6 +102,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
             vault = home.offset(10, 2, 0); // tools/ruins.py, core at y=0
             spare = home.offset(11, 2, 2);
             glass = home.offset(2, 3, 0);
+            barrel = home.offset(12, 1, -3);
         }
 
         GuardianCoreBlockEntity core() { return (GuardianCoreBlockEntity) level.getBlockEntity(home); }
@@ -157,6 +159,43 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
         int drops(String path) {
             return level.getEntitiesOfClass(ItemEntity.class, new AABB(home).inflate(3)).stream()
                     .map(ItemEntity::getItem).filter(s -> s.is(item(path))).mapToInt(ItemStack::getCount).sum();
+        }
+
+        Container stock() { return (Container) level.getBlockEntity(barrel); }
+
+        // Move the dropped stacks themselves through a Survival inventory to a saved vanilla barrel.
+        void collect() {
+            var inv = player.getInventory();
+            var nucleus = item("degenerate_nucleus");
+            var pressure = item("pressure_crystal");
+            int crystals = drops("pressure_crystal");
+            h.assertTrue(crystals >= 2 && crystals <= 4 && inv.countItem(nucleus) == 0 && inv.countItem(pressure) == 0,
+                    "Unexpected stock before pickup");
+            player.setPos(home.getX() + .5, home.getY() + 1, home.getZ() + .5);
+            for (var drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(home).inflate(3))) {
+                if (drop.getItem().is(nucleus) || drop.getItem().is(pressure)) drop.playerTouch(player);
+            }
+            h.assertTrue(inv.countItem(nucleus) == 3 && inv.countItem(pressure) == crystals
+                    && level.isEmptyBlock(barrel) && level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState()),
+                    "Direct rewards did not reach the player");
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                var stack = inv.getItem(i);
+                if (stack.is(nucleus) || stack.is(pressure)) {
+                    int slot = stack.is(nucleus) ? 0 : 1;
+                    h.assertTrue(stock().getItem(slot).isEmpty(), "Unexpected second reward stack");
+                    stock().setItem(slot, inv.removeItem(i, stack.getCount()));
+                }
+            }
+            approachVault();
+            h.assertTrue(inv.countItem(nucleus) == 0 && inv.countItem(pressure) == 0 && stock().countItem(nucleus) == 3
+                    && stock().countItem(pressure) == crystals, "Rewards duplicated in transit");
+        }
+
+        ItemStack withdraw(int slot, String path, int amount) {
+            var stack = stock().removeItem(slot, amount);
+            h.assertTrue(stack.is(item(path)) && stack.getCount() == amount && stack.getComponentsPatch().isEmpty(),
+                    "Missing original " + path);
+            return stack;
         }
 
         void checkRoll() {
@@ -226,6 +265,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
                 verifyVictory();
                 h.assertTrue(rolled.equals(snapshot(vault).get("Items")) && drops("degenerate_nucleus") == 3,
                         "Victory rerolled the vault or repeated the direct drop");
+                collect();
                 compareSnapshot();
                 System.out.println("SINGULO_CULTURE_VICTORY_OK " + PHASE + " sealed wrong-actor tank reload reset drops vault=" + quantity);
             });
@@ -241,6 +281,9 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
         void compareSnapshot() {
             var file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("singulo-culture.nbt");
             var current = new CompoundTag();
+            h.assertTrue(drops("degenerate_nucleus") == 0 && drops("pressure_crystal") == 0,
+                    "Ground rewards survived pickup");
+            current.put("stock", snapshot(barrel));
             current.put("core", snapshot(home));
             current.put("vault", snapshot(vault));
             current.put("spare", snapshot(spare));
@@ -290,11 +333,19 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
             });
             else encounter(seq);
             if (!PHASE.equals("seed")) {
-                CultureRestoration.append(h, seq, this::claim);
+                CultureRestoration.append(h, seq, this::claim,
+                        () -> withdraw(0, "degenerate_nucleus", 1),
+                        () -> withdraw(1, "pressure_crystal", stock().getItem(1).getCount()));
                 seq.thenExecute(() -> {
                     verifyVictory();
                     h.assertTrue(player.getInventory().countItem(degraded) == quantity - 1 && cache(vault).countItem(degraded) == 0,
                             "Seed duplicated after restoration");
+                    reload(barrel);
+                    h.assertTrue(stock().countItem(item("degenerate_nucleus")) == 1 && stock().getItem(1).isEmpty()
+                            && drops("degenerate_nucleus") == 0 && drops("pressure_crystal") == 0
+                            && player.getInventory().countItem(item("degenerate_nucleus")) == 0,
+                            "Two boards must spend exactly two of the three saved nuclei");
+                    System.out.println("SINGULO_CULTURE_INGOT_OK " + PHASE + " nuclei=3 spent=2 left=1 seed_left=7 ingot=1");
                     System.out.println("SINGULO_CULTURE_RESTORE_OK " + PHASE + " claim=" + quantity + " paid=24000000 uses=8");
                 });
             }

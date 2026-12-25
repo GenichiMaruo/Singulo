@@ -969,7 +969,7 @@ new nucleus. The seed has five uses left, the catalyst 13,500 and the
 board stock two modules. The original independent billet test still
 supplies those three inputs to keep its own timing and restart checks.
 
-Fixtures supply the first nucleus, worn seed, three Bose catalysts,
+The worn-seed control supplies the first nucleus, worn seed, three Bose catalysts,
 frames, substrates, elements, coils, clock, echo shard, amethyst, phase
 plates, steel, quantum modules, reactor shell, exotic matter, compressed
 blocks, pressure crystal, equipment for assembly and compaction, and FE.
@@ -1093,9 +1093,24 @@ both loot tables from pinned inputs. It uses the existing isolated core and
 cache binding. A supplied arena models the original tank and vault offset.
 The test accelerates the retreat grace period and player damage. It checks
 ownership, emergence, retreat, victory, direct loot and the unclaimed cache
-across the seed/reopen runs. A menu transfer feeds one untouched original
-into a supplied incubator with supplied secondary materials, catalyst and FE.
-The earlier assembly fixture keeps its independent bootstrap inputs.
+across the seed/reopen runs. The challenger collects the drops into a
+vanilla barrel. The restart check compares the live barrel, core and vault
+with a snapshot that never supplies inventory.
+
+On reopen, one earned nucleus goes into the assembled incubator. The
+challenger quick-moves the cache stock and passes one untouched original
+to restoration. Growth leaves seven of eight uses. The shared module
+board spends 36,000 catalyst uses. The second earned nucleus and two
+modules go into the encapsulator, leaving one nucleus, two modules and
+18,000 catalyst uses. The independent worn-seed control still covers
+reconstructing a nucleus. The same cooled-shell, billet and forge checks
+carry the actual station and manufactured shell through to one ingot.
+
+The pressure roll goes into the four-precursor batch with only the shortfall
+supplied. Fixtures supply the processing equipment outside the two assembled
+stations, structure parts, starting compressed stock, secondary board and
+growth materials, three Bose catalysts, netherite, condensate, exotic matter,
+plates, ignition seed, mass pellets, helium containers and fluid, and FE.
 
 This covers the default encounter only. Natural placement, client assets,
 awakened rematches, secondary record uses, non-default configuration and

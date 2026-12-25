@@ -175,17 +175,9 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
     // Continue the real cooled-shell sequence. Only the shell comes from the preceding chain.
     static void makeBillet(GameTestHelper h, GameTestSequence sequence, BlockPos boardPos, SimpleContainer shell) {
         var level = h.getLevel();
-        var pos = boardPos.east(2);
-        var billet = new SimpleContainer(1);
+        var made = new SimpleContainer(1);
         var machine = new ProcessingMachine[1];
-        var budget = new int[1];
-        h.onEachTick(() -> {
-            if (budget[0] > 0 && machine[0].energy().getAmount() == 0) {
-                int amount = Math.min(budget[0], Math.min(machine[0].capacity(), 4_000_000));
-                AcceleratorGameTests.supply(h, machine[0].getBlockPos(), amount);
-                budget[0] -= amount;
-            }
-        });
+        var budget = powerBudget(h, machine);
         sequence.thenExecute(() -> {
             level.setBlockAndUpdate(boardPos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
             var assembler = machine[0] = (ProcessingMachine) level.getBlockEntity(boardPos);
@@ -210,8 +202,33 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             AcceleratorGameTests.supply(h, boardPos, 1);
         }).thenWaitUntil(() -> h.assertTrue(machine[0].inventory().getItem(machine[0].outputSlot())
                 .is(VesselAssembly.ENCAPSULATOR.asItem()), "No assembled encapsulator")).thenExecute(() -> {
-            var made = AcceleratorGameTests.take(h, boardPos, VesselAssembly.ENCAPSULATOR.asItem());
+            made.setItem(0, AcceleratorGameTests.take(h, boardPos, VesselAssembly.ENCAPSULATOR.asItem()));
             h.assertTrue(machine[0].inventory().isEmpty() && machine[0].energy().getAmount() == 0, "Board residue");
+        });
+        encapsulate(h, sequence, boardPos.east(2), shell, made);
+    }
+
+    private static int[] powerBudget(GameTestHelper h, ProcessingMachine[] machine) {
+        var budget = new int[1];
+        h.onEachTick(() -> {
+            if (budget[0] > 0 && machine[0].energy().getAmount() == 0) {
+                int amount = Math.min(budget[0], Math.min(machine[0].capacity(), 4_000_000));
+                AcceleratorGameTests.supply(h, machine[0].getBlockPos(), amount);
+                budget[0] -= amount;
+            }
+        });
+        return budget;
+    }
+
+    static void encapsulate(GameTestHelper h, GameTestSequence sequence, BlockPos pos, SimpleContainer shell,
+                            SimpleContainer assembled) {
+        var level = h.getLevel();
+        var billet = new SimpleContainer(1);
+        var machine = new ProcessingMachine[1];
+        var budget = powerBudget(h, machine);
+        sequence.thenExecute(() -> {
+            var made = assembled.removeItem(0, 1);
+            h.assertTrue(made.is(VesselAssembly.ENCAPSULATOR.asItem()) && assembled.isEmpty(), "Missing assembled station");
             var block = ((BlockItem) made.getItem()).getBlock();
             h.assertTrue(level.isEmptyBlock(pos) && level.setBlockAndUpdate(pos, block.defaultBlockState()), "Placement failed");
             made.shrink(1);

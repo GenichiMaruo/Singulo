@@ -1128,6 +1128,14 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
 
     // Real compressor and tower outputs. The alternate route starts with supplied matter and an element.
     private static void cooledShell(GameTestHelper h, boolean strange) {
+        var sequence = h.startSequence();
+        var shell = appendShell(h, sequence, strange, () -> new ItemStack(item("pressure_crystal"), 4));
+        if (!strange) VesselAssemblyGameTests.makeBillet(h, sequence, h.absolutePos(new BlockPos(33, 1, 15)), shell);
+        sequence.thenSucceed();
+    }
+
+    static SimpleContainer appendShell(GameTestHelper h, GameTestSequence sequence, boolean strange,
+                                       java.util.function.Supplier<ItemStack> pressure) {
         var level = h.getLevel();
         var pos = compactorShell(h, Direction.SOUTH, null);
         var machine = new DegenerateCompactor[]{(DegenerateCompactor) level.getBlockEntity(pos)};
@@ -1144,7 +1152,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var stone = strange ? null : compressor(h, pos.north(7), "compressed_block_2", 36);
         if (!strange) {
             machine[0].slots.setItem(0, new ItemStack(item("compressed_block_2"), 24));
-            machine[0].slots.setItem(1, new ItemStack(item("pressure_crystal"), 4));
+            sequence.thenExecute(() -> machine[0].slots.setItem(1, pressure.get()));
         }
         var product = item("degenerate_matter_shell");
         int[] batches = {coolant / 100 * 14};
@@ -1167,7 +1175,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             }
         });
         var shell = new SimpleContainer(1);
-        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == coolant * mb
+        sequence.thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == coolant * mb
                 && metal.inventory().countItem(item("compressed_metal_block_2")) == 1 && machine[0].formed()
                 && (strange || stone.inventory().countItem(item("compressed_block_3")) == 4
                         && machine[0].slots.countItem(item("degenerate_precursor")) == 4), "Missing manufactured inputs"))
@@ -1242,8 +1250,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                             + " LN2_mB=" + coolant + " metal_FE=800 tower_FE=" + (coolant / 100 * 14 * 1786)
                             + " pause=1 reload=3 lastFE=1 extracted=1");
                 });
-        if (!strange) VesselAssemblyGameTests.makeBillet(h, sequence, pos.east(8), shell);
-        sequence.thenSucceed();
+        return shell;
     }
 
     @GameTest(template = "singulo:accelerator_bay")
