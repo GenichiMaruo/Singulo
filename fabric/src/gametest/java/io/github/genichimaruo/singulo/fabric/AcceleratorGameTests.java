@@ -152,15 +152,19 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     }
 
     static ItemStack take(GameTestHelper h, BlockPos pos, Item product) {
+        return take(h, pos, ItemVariant.of(product));
+    }
+
+    static ItemStack take(GameTestHelper h, BlockPos pos, ItemVariant variant) {
         var bag = new SimpleContainer(1);
         var sink = InventoryStorage.of(bag, null);
         var out = ItemStorage.SIDED.find(h.getLevel(), pos, Direction.SOUTH);
-        var variant = ItemVariant.of(product);
         try (var tx = Transaction.openOuter()) {
-            h.assertTrue(StorageUtil.move(out, sink, variant::equals, 2, tx) == 1, "Collision transfer probe");
+            h.assertTrue(StorageUtil.move(out, sink, variant::equals, 2, tx) == 1, "Transfer probe for " + variant.getItem());
         }
         h.assertTrue(bag.isEmpty() && StorageUtil.move(out, sink, variant::equals, 2, null) == 1
-                && bag.getItem(0).is(product) && bag.getItem(0).getCount() == 1
+                && bag.getItem(0).is(variant.getItem()) && bag.getItem(0).getCount() == 1
+                && variant.equals(ItemVariant.of(bag.getItem(0)))
                 && StorageUtil.move(out, sink, variant::equals, 1, null) == 0, "Collision output duplicated or lost");
         return bag.removeItem(0, 1);
     }

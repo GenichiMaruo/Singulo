@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.UsesData;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -143,7 +144,10 @@ final class TimeCrystalSupply {
             vatFE = 1;
         }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("time_crystal_seed").getItem()),
                 "Missing restored seed")).thenExecute(() -> {
-            var seed = take(h, vat, item("time_crystal_seed").getItem());
+            // A restored seed is a distinct transfer variant. Predict it independently of the output slot.
+            var expected = item("time_crystal_seed");
+            expected.set(SinguloFabric.USES, new UsesData(0, 6, 1));
+            var seed = take(h, vat, ItemVariant.of(expected));
             h.assertTrue(new UsesData(0, 6, 1).equals(seed.get(SinguloFabric.USES))
                     && incubator.inventory().isEmpty() && incubator.power().getAmount() == 0, "Seed wear or inputs");
             incubator.inventory().setItem(0, seed);
