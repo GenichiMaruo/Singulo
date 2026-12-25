@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.fabric.RecoveredColdChain;
 import io.github.genichimaruo.singulo.fabric.RuinCaches;
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -17,6 +18,8 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -187,13 +190,40 @@ public final class GuardianCoreGameTests implements FabricGameTest {
             level.setChunkForced(arena.home().getX() >> 4, arena.home().getZ() >> 4, false);
         }).thenSucceed();
     }
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 350)
+
+    private static RuinCacheBlockEntity reloadVault(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        var saved = cache(h, pos).saveWithoutMetadata(level.registryAccess());
+        level.removeBlockEntity(pos);
+        var restored = new RuinCacheBlockEntity(pos, level.getBlockState(pos));
+        level.setBlockEntity(restored);
+        restored.loadWithComponents(saved, level.registryAccess());
+        return restored;
+    }
+
+    private static ItemStack takeOne(ServerPlayer player, Item item) {
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).is(item)) return inventory.removeItem(i, 1);
+        }
+        throw new AssertionError("Missing earned component " + item);
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 1700)
     public void guardianRealDeathOpensOriginalQuantumVault(GameTestHelper h) {
         var level = h.getLevel();
         var arena = place(h, "core-quantum-player");
         arena.player().setGameMode(GameType.SURVIVAL);
-        int[] initial = {0};
-        h.startSequence().thenWaitUntil(() -> {
+        var chain = new RecoveredColdChain(h);
+        var player = arena.player();
+        var inventory = player.getInventory();
+        var drop = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id("sentinel_core")).orElseThrow();
+        var trap = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id("degraded_cold_atom_trap")).orElseThrow();
+        var fragment = BuiltInRegistries.ITEM.getOptional(SinguloFabric.id("quantum_data_fragment")).orElseThrow();
+        h.assertTrue(inventory.countItem(drop) + inventory.countItem(trap) + inventory.countItem(fragment) == 0,
+                "Challenger brought a reward");
+        int[] initial = {0}, traps = {0};
+        var sequence = h.startSequence().thenWaitUntil(() -> {
             var boss = core(h, arena).activeBoss(level);
             h.assertTrue(boss != null && boss.emergeTicks() == 0, "Core did not spawn the fully emerged original Echo");
         }).thenExecute(() -> {
@@ -205,11 +235,25 @@ public final class GuardianCoreGameTests implements FabricGameTest {
                     && arena.vault().equals(core.linkedVault()), "Expected original sealed quantum loot");
             h.assertTrue(arena.player().gameMode.getGameModeForPlayer() == GameType.SURVIVAL,
                     "Challenger was not in Survival");
+            traps[0] = vault.countItem(trap);
+            var restored = reloadVault(h, arena.vault());
+            h.assertTrue(traps[0] >= 2 && traps[0] <= 3 && restored.isSealed()
+                    && restored.countItem(trap) == traps[0] && countQuantumFragments(restored) == initial[0],
+                    "Original sealed loot changed on load");
             // Fixture accelerates damage; invoke the real damage pipeline, not the completion callback.
             h.assertTrue(boss.hurt(level.damageSources().playerAttack(arena.player()), 100_000),
                     "Real player attack was rejected by the emerged boss");
         }).thenWaitUntil(() -> h.assertTrue(!cache(h, arena.vault()).isSealed(),
-                "Real damage/death did not release the linked vault")).thenExecute(() -> {
+                "Real damage/death did not release the linked vault")).thenIdle(12).thenExecute(() -> {
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(arena.home()).inflate(5),
+                    entity -> entity.getItem().is(drop));
+            h.assertTrue(inventory.countItem(drop) + drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2,
+                    "Expected exactly one solo death roll");
+            for (var entity : drops) {
+                player.setPos(entity.getX(), entity.getY(), entity.getZ());
+                entity.playerTouch(player);
+            }
+            h.assertTrue(inventory.countItem(drop) == 2, "Could not collect both original drops");
             var vault = cache(h, arena.vault());
             h.assertTrue(cache(h, arena.spare()).isSealed() && core(h, arena).encounterId() == null,
                     "Victory opened the wrong vault or left an active encounter");
@@ -219,15 +263,26 @@ public final class GuardianCoreGameTests implements FabricGameTest {
             h.assertTrue(arena.player().containerMenu != arena.player().inventoryMenu && vault.stillValid(arena.player()),
                     "Survival challenger could not open the released vault");
             for (int i = 0; i < vault.getContainerSize(); i++) {
-                if (!BuiltInRegistries.ITEM.getKey(vault.getItem(i).getItem()).equals(SinguloFabric.id("quantum_data_fragment"))) continue;
+                if (!vault.getItem(i).is(fragment) && !vault.getItem(i).is(trap)) continue;
                 arena.player().containerMenu.quickMoveStack(arena.player(), i);
             }
-            var fragment = BuiltInRegistries.ITEM.get(SinguloFabric.id("quantum_data_fragment"));
             h.assertTrue(countQuantumFragments(vault) == 0 && arena.player().getInventory().countItem(fragment) == initial[0],
                     "Released fragments failed to transfer exactly once to the Survival inventory");
-            arena.player().closeContainer();
+            player.closeContainer();
+            var restored = reloadVault(h, arena.vault());
+            ((RuinCacheBlock) RuinCaches.CACHE).useWithoutItem(restored.getBlockState(), level,
+                    arena.vault(), player, hit(arena.vault()));
+            h.assertTrue(h.getTick() < 350 && player.containerMenu != player.inventoryMenu && restored.stillValid(player)
+                    && !restored.isSealed() && restored.countItem(trap) == 0 && countQuantumFragments(restored) == 0
+                    && inventory.countItem(trap) == traps[0] && inventory.countItem(fragment) == initial[0]
+                    && cache(h, arena.spare()).isSealed(), "Rewards rolled again or changed when reopened");
+            player.closeContainer();
+            chain.load(takeOne(player, drop), takeOne(player, trap), takeOne(player, fragment));
+            h.assertTrue(inventory.countItem(drop) == 1 && inventory.countItem(fragment) == initial[0] - 1
+                    && inventory.countItem(trap) == traps[0] - 1, "Wrong share taken from earned inventory");
             level.setChunkForced(arena.home().getX() >> 4, arena.home().getZ() >> 4, false);
-        }).thenSucceed();
+        });
+        chain.finish(sequence);
     }
 
 }

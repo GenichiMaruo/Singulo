@@ -1167,6 +1167,12 @@ that only the original restored cache can receive the saved release receipt,
 with its pre-existing loot counts unchanged. A separate isolated regression drives the linked actor through the real
 player-damage and death path (accelerated damage fixture) and quick-moves the
 original quantum fragments from the released cache into the Survival inventory.
+The same arena now follows one set of earned parts through two parallel
+production lines and a final precision assembly (RC1 80836c95). It reloads
+the cache before and after claim, resumes a half-paid repair and checks
+the missing-card gate and single extraction. The fixture supplies the
+workstations except the manufactured cooler, a fresh catalyst, other
+crafting materials, blank media, coolants and power.
 It is not a normal combat playthrough, natural find, or full server restart.
 The remapped normal JAR still omits the guarded Research loot and all natural
 Research structure definitions. Other rooms, relays, commands and special
