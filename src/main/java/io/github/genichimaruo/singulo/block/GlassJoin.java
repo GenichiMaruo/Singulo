@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -249,6 +250,8 @@ public final class GlassJoin {
 
         @Override
         protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
+            // 氷と薄氷は上面を描くので、同じ高さに重なる塀の底面（表裏）だけを隠す。
+            if (direction == Direction.DOWN && adjacent.getBlock() instanceof IceBlock) return true;
             Boolean skip = skipShaped(base.get(), state, adjacent, direction);
             return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
