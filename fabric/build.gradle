@@ -127,6 +127,8 @@ sourceSets {
 // Compile just the controller, port and shared menu into the disposable client mod.
 // Do not put the server GameTest mod or its data on the client classpath.
 tasks.named('compileClientprobeJava') {
+    dependsOn tasks.named('stageJetForgeTest')
+    source(forgeTest.map { it.dir('java') })
     source(fileTree('src/gametest/java') {
         include 'io/github/genichimaruo/singulo/fabric/Accelerator.java'
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorMenu.java'
@@ -134,6 +136,8 @@ tasks.named('compileClientprobeJava') {
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorRates.java'
         include 'io/github/genichimaruo/singulo/fabric/DegenerateCompactor.java'
         include 'io/github/genichimaruo/singulo/fabric/CompactorShell.java'
+        include 'io/github/genichimaruo/singulo/fabric/JetForge.java'
+        include 'io/github/genichimaruo/singulo/fabric/JetForgeMenu.java'
     })
 }
 def launchAccelerator = providers.gradlePropertiesPrefixedBy('probe').get().isEmpty()

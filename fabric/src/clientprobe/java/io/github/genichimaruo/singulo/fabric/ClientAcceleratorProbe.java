@@ -36,9 +36,10 @@ import org.slf4j.LoggerFactory;
 public final class ClientAcceleratorProbe {
     private static final String WORLD = "singulo-accelerator-probe";
     private static final BlockPos CONTROL = new BlockPos(0, 80, 0), PORT = CONTROL.east();
-    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, COOLER, COMPACTOR, LEAVING }
+    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, COOLER, COMPACTOR, FORGE, LEAVING }
     private final ClientLaserCoolerProbe cooler = new ClientLaserCoolerProbe();
     private final ClientCompactorProbe compactor;
+    private final ClientJetForgeProbe forge;
     private Stage stage = Stage.JOIN;
     private int age, held;
     private boolean runningFrame, pausedFrame;
@@ -47,6 +48,7 @@ public final class ClientAcceleratorProbe {
     public ClientAcceleratorProbe() {
         Accelerator.register();
         compactor = new ClientCompactorProbe();
+        forge = new ClientJetForgeProbe();
         MenuScreens.register(AcceleratorMenu.type, AcceleratorScreen::new);
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AcceleratorScreen panel)) return;
@@ -232,6 +234,11 @@ public final class ClientAcceleratorProbe {
             }
             case COMPACTOR -> {
                 if (!compactor.tick(client)) return;
+                next(Stage.FORGE);
+                client.player.closeContainer();
+            }
+            case FORGE -> {
+                if (!forge.tick(client)) return;
                 next(Stage.LEAVING);
                 client.player.closeContainer();
                 client.level.disconnect();

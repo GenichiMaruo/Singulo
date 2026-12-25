@@ -14,6 +14,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +63,26 @@ final class JetForgeProbe {
         disconnected();
     }
 
+    private void ignitionMenu() {
+        var cookie = CommonListenerCookie.createInitial(
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "ForgeMenu"), false);
+        var actor = new ServerPlayer(world.getServer(), world, cookie.gameProfile(), cookie.clientInformation());
+        actor.setPos(p.getX() + .5, p.getY(), p.getZ() + 1.5);
+        var menu = forge.createMenu(13, actor.getInventory(), actor);
+        h.assertTrue(menu != null && !menu.clickMenuButton(actor, 0), "Inactive menu ignited");
+        actor.containerMenu = menu;
+        actor.setPos(p.getX() + JetForgeLayout.W + 10, p.getY(), p.getZ());
+        h.assertTrue(!menu.stillValid(actor) && !menu.clickMenuButton(actor, 0), "Out-of-range ignition");
+        actor.setPos(p.getX() + .5, p.getY(), p.getZ() + 1.5);
+        h.assertTrue(!menu.clickMenuButton(actor, 1) && menu.clickMenuButton(actor, 0)
+                && !menu.clickMenuButton(actor, 0) && !menu.getSlot(0).mayPickup(actor)
+                && menu.quickMoveStack(actor, 0).isEmpty() && forge.items.getItem(0).getCount() == 1,
+                "Invalid button, double ignition or unlocked seed");
+        h.assertTrue(menu.value(JetForgeMenu.Forge.BH) == IGNITING
+                && menu.value(JetForgeMenu.Forge.IGNITION_GFE) == 25, "Ignition data");
+        actor.containerMenu = actor.inventoryMenu;
+    }
+
     private void appendIgnition(GameTestSequence seq) {
         seq.thenExecute(() -> {
             h.assertTrue(world.getBlockState(coil).is(CONFINEMENT_COIL) && world.isEmptyBlock(p),
@@ -104,7 +126,8 @@ final class JetForgeProbe {
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(power.insert(1, tx) == 0 && power.getCapacity() == 4_000_000_000L, "Dormant power");
             }
-            h.assertTrue(forge.ignite() && !forge.ignite(), "Repeated ignition");
+            ignitionMenu();
+            h.assertTrue(forge.bh == IGNITING && !forge.ignite(), "Repeated ignition");
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(power.insert(MAX_INPUT + 1, tx) == MAX_INPUT && power.insert(1, tx) == 0
                         && EnergyStorage.SIDED.find(world, outlet, Direction.EAST).insert(1, tx) == 0, "Receipt cap");
@@ -285,6 +308,7 @@ final class JetForgeProbe {
             h.assertTrue(forge.tank.getAmount() == 16 * FluidConstants.BUCKET - dose + 1
                     && forge.items.getItem(5).isEmpty() && ItemVariant.of(forge.items.getItem(1)).equals(canister),
                     "Partial drain at tank limit");
+            System.out.println("SINGULO_JET_FORGE_MENU_OK active=1 distance=1 bad_id=1 repeat=1 locked_seed=1");
             System.out.println("SINGULO_JET_FORGE_PORTS_OK panels=2 cartridge=2 canister=1 barrel_returns=3"
                     + " partial_reload=1 tank_mB=16000 blocked_drain=1");
             System.out.println("SINGULO_JET_FORGE_OK parts=726 timeout=200 ignition_FE=25000000000 sequence=320"

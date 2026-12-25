@@ -1750,9 +1750,12 @@ Two foundation panels relay the controller's energy, items and coolant.
 For the batch, two cartridges and a partially filled canister contribute
 750 mB, with 250 mB piped in. The test reloads with the return slot blocked,
 then collects the three empties in a barrel. A separate capacity check uses
-additional fixture coolant. Ignition is a server action. No ordinary registration,
-component acquisition, remnant, gravity, hazards, menu, effects, parallel upgrade,
-second recipe or pack tuning is enabled by this fixture.
+additional fixture coolant. The isolated client opens the six-slot controller,
+uses the actual ignition button and displays the 26 RC1 values. A redstone signal
+blocks starting a batch. Lost power or an incomplete structure holds paid work.
+The graphical probe supplies its own billet, seed, pellets, helium, structure
+and FE. No ordinary registration, component acquisition, remnant, gravity,
+hazards, world effects, parallel cassette, second recipe or pack tuning is enabled.
 
 ### Isolated Stage-5 key and Assembler Mk1 buffer
 The original key uses the original board, all three genuine item IDs, and

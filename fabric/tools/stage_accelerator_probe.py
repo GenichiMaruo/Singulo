@@ -68,12 +68,38 @@ def load(key):
 
 # The fixture has lit, but no track visual or boost states. Select just the corresponding
 # original models. Never load a state definition referencing absent block properties.
+forge = tuple("jet_forge_" + part for part in
+              ("core", "truss", "foundation", "heat_sink", "confinement_coil", "collimator", "levitator", "collector"))
+forge_items = ("singularity_seed", "singularity_core", "spent_singularity_core", "collapsar_billet", "collapsar_ingot")
+# RC1 80836c95 changes the demand line and adds efficiency.
+forge_overrides = {
+    "en_us": {
+        "gui.singulo.curve.efficiency": "Energy efficiency %s",
+        "gui.singulo.device.forge.demand": "Rated %s/t (%s per run at full power)"
+    },
+    "ja_jp": {
+        "gui.singulo.curve.efficiency": "電力効率 %s",
+        "gui.singulo.device.forge.demand": "定格 %s/t（全工程を定格で加工すると %s）"
+    },
+    "ko_kr": {
+        "gui.singulo.curve.efficiency": "전력 효율 %s",
+        "gui.singulo.device.forge.demand": "정격 %s/t (전 공정을 정격으로 가동하면 %s)"
+    },
+    "zh_cn": {
+        "gui.singulo.curve.efficiency": "能效 %s",
+        "gui.singulo.device.forge.demand": "额定 %s/t（全程满功率消耗 %s）"
+    },
+    "zh_tw": {
+        "gui.singulo.curve.efficiency": "能效 %s",
+        "gui.singulo.device.forge.demand": "額定 %s/t（全程滿功率消耗 %s）"
+    }
+}
 compactor = tuple("degenerate_compactor_" + part for part in
                   ("controller", "frame", "plate", "vent", "window", "ram", "anvil"))
-for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet", *compactor, "compressed_block_2", "collapsar_lining"):
+for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet", *forge, "reactor_stabilizer", *compactor, "compressed_block_2", "collapsar_lining"):
     key = assets / f"blockstates/{part}.json"
     original = load(key)
-    if part.endswith("_controller"):
+    if part.endswith("_controller") or part == "jet_forge_core":
         variants = {"lit=" + entry["when"]["lit"]: entry["apply"] for entry in original["multipart"]
                     if entry["when"].get("facing") == "north"}
         assert set(variants) == {"lit=true", "lit=false"}
@@ -90,6 +116,15 @@ for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing
             if texture.startswith("singulo:"):
                 copy(assets / ("textures/" + texture.removeprefix("singulo:") + ".png"))
 
+copy(assets / "textures/block/jet_forge_core_front_on.png.mcmeta")
+copy(assets / "textures/item/collapsar_ingot.png.mcmeta")
+for item in forge_items:
+    key = assets / f"models/item/{item}.json"
+    copy(key)
+    for texture in load(key)["textures"].values():
+        if texture.startswith("singulo:"):
+            copy(assets / ("textures/" + texture.removeprefix("singulo:") + ".png"))
+copy(Path("data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json"))
 copy(assets / "textures/block/degenerate_compactor_controller_front_on.png.mcmeta")
 copy(assets / "models/item/degenerate_precursor.json")
 copy(assets / "textures/item/degenerate_precursor.png")
@@ -127,4 +162,12 @@ for locale, extra in curve.items():
         labels["block.singulo." + name] = translations["block.singulo." + name]
     for name in ("item.singulo.degenerate_precursor", "gui.singulo.structure.degenerate_compactor", "gui.singulo.lining.count"):
         labels[name] = translations[name]
+    for name in (*forge, "reactor_stabilizer"):
+        labels["block.singulo." + name] = translations["block.singulo." + name]
+    for name in forge_items:
+        labels["item.singulo." + name] = translations["item.singulo." + name]
+    labels.update({k: v for k, v in translations.items()
+                   if k == "gui.singulo.device.not_formed" or k.startswith("gui.singulo.device.forge.")
+                   and k not in {"gui.singulo.device.forge.cassette", "gui.singulo.device.forge.batch"}})
+    labels.update(forge_overrides[locale])
     save(key, labels | extra)
