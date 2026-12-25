@@ -66,7 +66,8 @@ with zipfile.ZipFile(path) as jar:
                          "data/singulo/loot_table/blocks/accelerator_"))
         or name.startswith("assets/singulo/blockstates/accelerator_")
         or name.endswith("/accelerator_bay.nbt") or "/fabric/Accelerator" in name
-        or "/fabric/ClientAcceleratorProbe" in name or "/client/AcceleratorScreen" in name for name in names),
+        or "/fabric/ClientAcceleratorProbe" in name or "/fabric/ClientLaserCoolerProbe" in name
+        or "/client/AcceleratorScreen" in name for name in names),
         "The isolated accelerator or its test assets escaped into the normal jar")
     require(not any(name.endswith(("/jet_collector.json", "/jet_collector.png")) for name in names)
             and not any(b".singulo.jet_collector" in jar.read(name) for name in names

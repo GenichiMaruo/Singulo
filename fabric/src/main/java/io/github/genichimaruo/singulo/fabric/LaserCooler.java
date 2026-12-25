@@ -25,6 +25,8 @@ import team.reborn.energy.api.EnergyStorage;
 
 /** Normal-profile laser cooling and original, finite cold-atom traps. */
 final class LaserCooler {
+    // Enabled exclusively by the disposable client probe and the GameTest initializer.
+    static boolean menuEnabled;
     static BlockEntityType<ProcessingMachine> TYPE;
     static Fluid HELIUM, LIQUID_HELIUM;
     private static final int TRAP_USES = 32, MAX_REPAIRS = 3;

@@ -34,6 +34,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 public final class AcceleratorGameTests implements ModInitializer, FabricGameTest {
     @Override public void onInitialize() {
+        LaserCooler.menuEnabled = true;
         Accelerator.register();
         AcceleratorContainment.register();
         DegenerateCompactor.register();

@@ -26,7 +26,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
 
     @Override protected boolean railUsed(int row) {
         return menu.hasVerticalGauges() && row == GuiFrame.RAIL_UPGRADE
-                || menu.supportsMassMode() && row == GuiFrame.RAIL_AUTOMATION;
+                || menu.hasCapacityRail() && row == GuiFrame.RAIL_AUTOMATION;
     }
 
     @Override protected boolean railConnected(int row) { return railUsed(row); }
@@ -122,16 +122,24 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         };
     }
 
-    private int tankX() { return leftPos + (menu.supportsMassMode() ? HELIUM_X : OXYGEN_X); }
+    private int tankX() { return leftPos + (menu.isLaserCooler() ? 32 : menu.supportsMassMode() ? HELIUM_X : OXYGEN_X); }
 
     private void verticalGauges(GuiGraphics g, int energy) {
         int y = topPos + BAR_Y, x = tankX();
         Panel.gauge(g, skin, leftPos + ENERGY_X, y, 8, BAR_HEIGHT, (double) energy / menu.capacity(), Panel.GLOW);
-        g.renderOutline(x - 2, y - 2, TANK_WIDTH + 4, BAR_HEIGHT + 4, 0xFF3F8FE6);
-        int amount = menu.gasAmountMb();
+        if (menu.isLaserCooler()) {
+            tank(g, x, y, menu.value(ProcessingMachineMenu.NITROGEN_MB), 0xBFEFFF, false, 0xFF3F8FE6);
+            tank(g, x + 16, y, menu.value(ProcessingMachineMenu.HELIUM_MB), 0xE6D2FF, false, 0xFFE8962E);
+        } else {
+            tank(g, x, y, menu.gasAmountMb(), menu.supportsMassMode() ? 0xF5F0C8 : 0xF5E1E1, true, 0xFF3F8FE6);
+        }
+    }
+
+    private void tank(GuiGraphics g, int x, int y, int amount, int color, boolean gas, int outline) {
+        g.renderOutline(x - 2, y - 2, TANK_WIDTH + 4, BAR_HEIGHT + 4, outline);
         if (amount > 0) {
             double fraction = (double) amount / menu.waterCapacityMb();
-            FluidGauge.draw(g, x, y, TANK_WIDTH, BAR_HEIGHT, fraction, menu.supportsMassMode() ? 0xF5F0C8 : 0xF5E1E1, true);
+            FluidGauge.draw(g, x, y, TANK_WIDTH, BAR_HEIGHT, fraction, color, gas);
             int filled = (int) Math.round(BAR_HEIGHT * Math.min(1, fraction));
             Panel.glass(g, x, y + BAR_HEIGHT - filled, TANK_WIDTH, filled);
         } else {
@@ -147,14 +155,54 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             g.renderComponentTooltip(font, lines, mx, my);
             return true;
         }
-        if (Panel.inside(mx, my, tankX(), topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT)) {
-            int amount = menu.gasAmountMb();
-            String gas = menu.supportsMassMode() ? "fluid_type.singulo.helium" : "fluid_type.singulo.oxygen";
-            var name = Component.translatable(amount == 0 ? "gui.singulo.empty_tank" : gas);
+        boolean helium = menu.isLaserCooler() && Panel.inside(mx, my, tankX() + 16, topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT);
+        if (helium || Panel.inside(mx, my, tankX(), topPos + BAR_Y, TANK_WIDTH, BAR_HEIGHT)) {
+            int amount = helium ? menu.value(ProcessingMachineMenu.HELIUM_MB) : menu.gasAmountMb();
+            String fluid = helium ? "liquid_helium" : menu.isLaserCooler() ? "liquid_nitrogen"
+                    : menu.supportsMassMode() ? "helium" : "oxygen";
+            var name = Component.translatable(amount == 0 ? "gui.singulo.empty_tank" : "fluid_type.singulo." + fluid);
             g.renderTooltip(font, Component.translatable("gui.singulo.fluid", name, amount, menu.waterCapacityMb()), mx, my);
             return true;
         }
         return false;
+    }
+
+    private void drawCatalyst(GuiGraphics g) {
+        Slot slot = menu.laserCatalystSlot();
+        int x = leftPos + slot.x, y = topPos + slot.y;
+        g.renderOutline(x - 2, y - 2, 20, 20, Panel.AMBER);
+        Panel.slot(g, skin, x, y);
+        drawLoadedCatalyst(g, x, y, menu.value(ProcessingMachineMenu.LOADED_ITEM),
+                menu.value(ProcessingMachineMenu.LOADED_FILL), !slot.hasItem());
+    }
+
+    private boolean catalystUnder(double x, double y, int height) {
+        if (!menu.isLaserCooler()) return false;
+        Slot slot = menu.laserCatalystSlot();
+        return Panel.inside(x, y, leftPos + slot.x, topPos + slot.y, 16, height);
+    }
+
+    private Component lifetime(int ticks) {
+        int seconds = Math.max(0, ticks) / 20;
+        if (seconds < 60) return Component.translatable("tooltip.singulo.seconds", seconds);
+        return seconds % 60 == 0 ? Component.translatable("tooltip.singulo.minutes", seconds / 60)
+                : Component.translatable("tooltip.singulo.min_sec", seconds / 60, seconds % 60);
+    }
+
+    private void catalystTooltip(GuiGraphics g, int x, int y) {
+        var item = loadedCatalyst(menu.value(ProcessingMachineMenu.LOADED_ITEM));
+        if (item.isEmpty()) {
+            g.renderTooltip(font, Component.translatable("gui.singulo.slot.catalyst"), x, y);
+            return;
+        }
+        // This port consumes a whole catalyst. Do not promise reserve pooling.
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable("gui.singulo.catalyst.loaded", item.getHoverName(),
+                Math.round(menu.value(ProcessingMachineMenu.LOADED_FILL) / 10F)));
+        lines.add(Component.translatable("gui.singulo.catalyst.remaining", lifetime(menu.value(ProcessingMachineMenu.LOADED_USES))));
+        if (!menu.laserCatalystSlot().hasItem()) lines.add(Component.translatable("gui.singulo.catalyst.eject_hint")
+                .withStyle(st -> st.withColor(0xFF8A949E)));
+        g.renderComponentTooltip(font, lines, x, y);
     }
 
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
@@ -162,7 +210,9 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         renderTooltip(graphics, x, y);
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
             if (menu.hasVerticalGauges() && gaugeTooltip(graphics, x, y)) return;
-            if (freeUnder(x, y)) {
+            if (catalystUnder(x, y, 22)) {
+                catalystTooltip(graphics, x, y);
+            } else if (freeUnder(x, y)) {
                 graphics.renderTooltip(font, Component.translatable(menu.makesFree()
                         ? "gui.singulo.make_free.on" : "gui.singulo.make_free.off"), x, y);
             } else if (modeUnder(x, y)) {
@@ -184,6 +234,11 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
+        if (catalystUnder(x, y, 16) && !menu.laserCatalystSlot().hasItem() && menu.getCarried().isEmpty()
+                && menu.value(ProcessingMachineMenu.LOADED_ITEM) >= 0 && minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.EJECT_CATALYST);
+            return true;
+        }
         if (freeUnder(x, y) && minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.TOGGLE_MAKE_FREE);
             return true;
@@ -200,13 +255,14 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         drawFrame(g, x, y);
         drawFreeSwitch(g, x, y);
         int energy = menu.value(ProcessingMachineMenu.ENERGY);
-        if (menu.hasOxygenInput()) {
+        if (menu.hasOxygenInput() || menu.isLaserCooler()) {
             verticalGauges(g, energy);
             for (int i = 0; i <= menu.outputSlot(); i++) {
                 var slot = menu.getSlot(i);
                 Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
             }
-            Panel.arrow(g, skin, leftPos + 100, topPos + 44,
+            if (menu.isLaserCooler()) drawCatalyst(g);
+            Panel.arrow(g, skin, leftPos + (menu.isLaserCooler() ? 108 : 100), topPos + 44,
                     (double) menu.value(ProcessingMachineMenu.PROGRESS) / Math.max(1, menu.value(ProcessingMachineMenu.DURATION)));
             return;
         }

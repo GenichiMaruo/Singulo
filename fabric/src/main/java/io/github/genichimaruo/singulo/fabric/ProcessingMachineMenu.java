@@ -18,8 +18,11 @@ import net.minecraft.world.item.Items;
 public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176, HEIGHT = 176;
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
-    // These two stations have no hydrogen output. The compressor's only product tank holds helium.
+    // Vertical-gauge stations have no hydrogen output. The compressor's only product tank holds helium.
     public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
+    // Only in the isolated cooler. Keep the existing word count and opening codec.
+    public static final int NITROGEN_MB = WATER_MB, LOADED_ITEM = MASS, LOADED_FILL = MASS_TARGET, LOADED_USES = MASS_OUTPUT;
+    public static final int EJECT_CATALYST = 4;
     public static final int CYCLE_MASS = 0, TOGGLE_POWER = 1, TOGGLE_MAKE_FREE = 2;
     // The tower has no mass buffer. Reuse its unused word without shifting other menu data.
     static final int TOWER_FLAGS = MASS_TARGET, MAKE_FREE = 2, HAS_FREE = 4;
@@ -63,6 +66,12 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 addSlot(new Slot(items, i, 13 + square % 5 * 18, 44 + square / 5 * 18));
                 continue;
             }
+            if (isLaserCooler()) {
+                addSlot(new Slot(items, i, 68 + 18 * (i % 2), 35 + 18 * (i / 2)) {
+                    @Override public boolean mayPlace(ItemStack stack) { return items.canPlaceItem(getContainerSlot(), stack); }
+                });
+                continue;
+            }
             int x = hasOxygenInput() ? 60 + i * 18 : supportsMassMode() ? 50 : (station == ProcessingStation.ARCHIVE_TERMINAL || station.coolingTower() || station.catalyticReactor()
                     || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1);
             addSlot(new Slot(items, i, x, rowY) {
@@ -75,9 +84,15 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             });
         }
         for (int i = 0; i < station.outputCount(); i++) {
-            int x = hasOxygenInput() ? 128 : station.assembly() ? 139 : supportsMassMode() ? 100 : 121 + i * 21;
+            int x = isLaserCooler() ? 136 : hasOxygenInput() ? 128 : station.assembly() ? 139 : supportsMassMode() ? 100 : 121 + i * 21;
             addSlot(new Slot(items, outputSlot() + i, x, station.assembly() ? 80 : rowY) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
+            });
+        }
+        if (isLaserCooler()) {
+            addSlot(new Slot(items, station.catalystSlot(), 111, 66) {
+                @Override public boolean mayPlace(ItemStack stack) { return LaserCooler.activeMuon(stack); }
+                @Override public int getMaxStackSize() { return PortCatalystMagazine.SUPPLY_LIMIT; }
             });
         }
         addSlot(new Slot(items, station.upgradeSlot(),
@@ -87,11 +102,11 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 1; }
         });
         capacitySlot = station.capacitySlot() < 0 ? null : new Slot(items, station.capacitySlot(),
-                supportsMassMode() ? GuiFrame.railSlotX(WIDTH) : 151,
-                supportsMassMode() ? GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION) : 44) {
+                hasCapacityRail() ? GuiFrame.railSlotX(WIDTH) : 151,
+                hasCapacityRail() ? GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION) : 44) {
             @Override public boolean mayPlace(ItemStack stack) { return station.acceptsCapacity(stack); }
             @Override public boolean mayPickup(Player player) {
-                return supportsMassMode() || source == null || source.energy().getAmount() <= station.capacity();
+                return hasCapacityRail() || source == null || source.energy().getAmount() <= station.capacity();
             }
             @Override public int getMaxStackSize() { return 1; }
         };
@@ -105,6 +120,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
         }
+        if (isLaserCooler()) addSlot(capacitySlot);
         playerStart = slots.size();
         int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(screenHeight());
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) {
@@ -131,7 +147,10 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public boolean hasOxygenInput() { return station == ProcessingStation.KILN; }
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
-    public boolean hasVerticalGauges() { return supportsMassMode() || hasOxygenInput(); }
+    public boolean isLaserCooler() { return station.laserMenu(); }
+    public Slot laserCatalystSlot() { return getSlot(station.catalystSlot()); }
+    public boolean hasCapacityRail() { return supportsMassMode() || isLaserCooler(); }
+    public boolean hasVerticalGauges() { return hasCapacityRail() || hasOxygenInput(); }
     public int gasAmountMb() { return value(supportsMassMode() ? HELIUM_MB : WATER_MB); }
     public ItemStack modeIcon() {
         int output = value(MASS_OUTPUT);
@@ -145,6 +164,11 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
 
     @Override public boolean clickMenuButton(Player player, int id) {
         if (source == null || !stillValid(player)) return false;
+        if (isLaserCooler()) {
+            if (player.containerMenu != this) return false;
+            if (id == EJECT_CATALYST) return getCarried().isEmpty() && source.ejectLaserCatalyst(player);
+            return id == TOGGLE_POWER && source.togglePower();
+        }
         return switch (id) {
             case CYCLE_MASS -> source.cycleMassMode();
             case TOGGLE_POWER -> source.togglePower();
@@ -174,12 +198,13 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= slots.size()) return ItemStack.EMPTY;
+        if (isLaserCooler() && (player.containerMenu != this || !stillValid(player))) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), copy = stack.copy();
         int playerEnd = playerStart + 36;
         boolean moved = index < playerStart || index >= playerEnd ? moveItemStackTo(stack, playerStart, playerEnd, true)
-                : station.assembly() && PortCatalystMagazine.accepts(stack)
+                : (station.assembly() && PortCatalystMagazine.accepts(stack) || isLaserCooler() && LaserCooler.activeMuon(stack))
                         ? moveItemStackTo(stack, station.catalystSlot(), station.catalystSlot()+1, false)
                 : station.acceptsCapacity(stack) ? moveItemStackTo(stack, capacitySlot.index, capacitySlot.index + 1, false)
                         || supportsMassMode() && moveItemStackTo(stack, 0, outputSlot(), false)

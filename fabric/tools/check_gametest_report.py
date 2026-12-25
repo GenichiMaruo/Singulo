@@ -121,6 +121,7 @@ expected = {
     "originalincubatorgrowspureadjustedcatalystandreturnsspentshell",
     "originalentanglementarchivewireandnitrogenproducepair",
     "ordinarydryrecipesuseoriginalcostswithoutnitrogen",
+    "lasercoolermenuguardsandresumes",
     "originallasercoolerresumesatomicdualfluidbose", "normallasercoolerrepairsandreusesoriginaltrap",
     "originaldeepstonethroughgasliquidandlaser",
     "fillsoriginalcartridgewithoutconsumingblockedinputs",

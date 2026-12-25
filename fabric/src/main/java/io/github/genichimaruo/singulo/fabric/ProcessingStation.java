@@ -32,12 +32,13 @@ enum ProcessingStation implements StringRepresentable {
     }
 
     @Override public String getSerializedName() { return id; }
-    boolean supportsPowerSwitch() { return this == COMPRESSOR || this == KILN; }
+    boolean supportsPowerSwitch() { return this == COMPRESSOR || this == KILN || laserMenu(); }
     boolean catalyticReactor() { return this == CATALYTIC_REACTOR; }
     boolean coolingTower() { return this == COOLING_TOWER; }
     boolean assembly() { return this == PRECISION_ASSEMBLER; }
     boolean entanglement() { return this == ENTANGLEMENT; }
     boolean laserCooler() { return this == LASER_COOLER; }
+    boolean laserMenu() { return laserCooler() && LaserCooler.menuEnabled; }
     boolean isolatedMenu() { return laserCooler() || this == ENCAPSULATOR; }
     // Machine stage sets the base buffer, even when higher-stage recipes are enabled.
     int capacity() {
@@ -69,7 +70,7 @@ enum ProcessingStation implements StringRepresentable {
     int spentSlot() { return assembly() ? catalystSlot() + 1 : -1; }
     int upgradeSlot() { return inputs + outputCount() + (laserCooler() ? 1 : 0); }
     static final int MK1_CAPACITY = 1_000_000;
-    int capacitySlot() { return assembly() || this == COMPRESSOR ? upgradeSlot() + 1 : -1; }
+    int capacitySlot() { return assembly() || this == COMPRESSOR || laserMenu() ? upgradeSlot() + 1 : -1; }
     int slots() {
         if (this == COMPRESSOR) return capacitySlot() + 1;
         return assembly() ? spentSlot() + 1 : upgradeSlot() + (isolatedMenu() || entanglement() ? 2 : 1);

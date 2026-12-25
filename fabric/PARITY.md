@@ -2370,3 +2370,19 @@ uses two entangled elements, two cold atoms, one encoded card and 200 ticks
 at 2,000 FE/t. Research-building fragment acquisition and the sealed tier-two
 container remain gated; the key still needs supplied authentic ingredients
 until a complete fresh Survival route exists.
+
+### Laser Cooler interaction in the isolated profiles
+
+RC1 (80836c95) opens the shared machine screen. Only the GameTest and
+disposable accelerator client initializers enable this cooler menu. Its
+four inputs, output, Muon reserve, overclock and Mk1 capacity rails use the
+existing eight inventory cells. The two gauges show the port's fixed liquid
+nitrogen and liquid helium tanks. The charged item can be returned by clicking
+its dim icon with an empty cursor and reserve. The server checks the live menu,
+distance and block entity. The tests cover paused repair, reload, resume and
+return of the same partial charge. The client probe uses the same integrated
+world for the Japanese and English display checks.
+
+This does not enable the assembly recipe in the normal profile. The Sentinel
+core and fragments remain supplied. Generic catalyst pooling, other catalyst
+tiers, the empty-slot time-crystal hint and side tabs are outside this slice.

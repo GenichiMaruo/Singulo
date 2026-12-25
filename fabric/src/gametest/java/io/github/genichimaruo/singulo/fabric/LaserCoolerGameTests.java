@@ -45,6 +45,88 @@ public final class LaserCoolerGameTests implements FabricGameTest {
         }
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void laserCoolerMenuGuardsAndResumes(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        var level = h.getLevel();
+        h.setBlock(pos, cooler());
+        ProcessingMachine machine = h.getBlockEntity(pos);
+        var target = h.absolutePos(pos);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var bag = player.getInventory();
+        player.setPos(target.getX() + .5, target.getY(), target.getZ() + 1.5);
+        var menu = (ProcessingMachineMenu) machine.createMenu(1, bag, player);
+        int power = ProcessingMachineMenu.TOGGLE_POWER, eject = ProcessingMachineMenu.EJECT_CATALYST;
+        h.assertTrue(menu.isLaserCooler() && menu.stillValid(player) && !menu.clickMenuButton(player, power),
+                "An unopened cooler accepted a button");
+        player.containerMenu = menu;
+        h.assertTrue(menu.screenHeight() == 184 && menu.slots.size() == 44
+                && menu.getSlot(0).x == 68 && menu.getSlot(0).y == 35 && menu.getSlot(3).x == 86 && menu.getSlot(3).y == 53
+                && menu.getSlot(4).x == 136 && menu.getSlot(4).y == 44 && !menu.getSlot(4).mayPlace(new ItemStack(Items.DIRT))
+                && menu.laserCatalystSlot().index == 5 && menu.upgradeSlot().index == 6 && menu.capacitySlot().index == 7
+                && !menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS) && menu.clickMenuButton(player, power),
+                "Unexpected cooler layout or command");
+        var muon = item("muon_catalyst", 1);
+        muon.set(SinguloFabric.USES, new UsesData(6_000, 24_000, 0));
+        h.assertTrue(!menu.getSlot(1).mayPlace(muon) && !menu.getSlot(5).mayPlace(item("spent_muon_catalyst", 1))
+                && !menu.getSlot(5).mayPlace(item("bose_condensate_catalyst", 1)), "Wrong catalyst routing");
+        bag.setItem(9, muon.copy());
+        bag.setItem(10, new ItemStack(SinguloFabric.OVERCLOCK_CHIP));
+        bag.setItem(11, new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
+        for (int i = 8; i <= 10; i++) h.assertTrue(!menu.quickMoveStack(player, i).isEmpty(), "Shift insertion failed");
+        h.assertTrue(menu.getSlot(5).hasItem() && menu.getSlot(6).hasItem() && menu.getSlot(7).hasItem()
+                && menu.capacity() == ProcessingStation.MK1_CAPACITY && !menu.clickMenuButton(player, eject),
+                "Reserve, upgrade or capacity slot misrouted");
+        menu.quickMoveStack(player, 6);
+        menu.quickMoveStack(player, 7);
+        insert(machine.fluidPort(), FluidVariant.of(SinguloFabric.NITROGEN), 2000 * MB, h);
+        insert(machine.fluidPort(), FluidVariant.of(LaserCooler.LIQUID_HELIUM), 3000 * MB, h);
+        feed(machine.energy(), 12_000, h);
+        var worn = item("degraded_cold_atom_trap", 1);
+        worn.set(SinguloFabric.USES, new UsesData(0, 0, 2));
+        bag.setItem(9, worn);
+        bag.setItem(10, item("steel_plate", 2));
+        bag.setItem(11, new ItemStack(Items.DIAMOND));
+        for (int i = 8; i <= 10; i++) h.assertTrue(!menu.quickMoveStack(player, i).isEmpty(), "Missing repair input");
+        ProcessingMachine.tick(level, target, level.getBlockState(target), machine);
+        h.assertTrue(!menu.powered() && menu.capacity() == 400_000 && machine.energy().getAmount() == 12_000
+                && menu.value(ProcessingMachineMenu.NITROGEN_MB) == 2000 && menu.value(ProcessingMachineMenu.HELIUM_MB) == 3000
+                && menu.value(ProcessingMachineMenu.LOADED_FILL) == 750 && menu.value(ProcessingMachineMenu.LOADED_USES) == 18_000
+                && !menu.getSlot(5).hasItem(), "Paused cooler lost charge or liquids");
+        menu.setCarried(new ItemStack(Items.DIRT));
+        h.assertTrue(!menu.clickMenuButton(player, eject), "Ejected onto occupied cursor");
+        menu.setCarried(ItemStack.EMPTY);
+        player.setPos(target.getX() + 10, target.getY(), target.getZ());
+        h.assertTrue(!menu.clickMenuButton(player, power) && !menu.clickMenuButton(player, eject), "Remote interaction");
+        player.setPos(target.getX() + .5, target.getY(), target.getZ() + 1.5);
+        h.assertTrue(menu.clickMenuButton(player, power), "Could not start repair");
+        ProcessingMachine.tick(level, target, level.getBlockState(target), machine);
+        h.assertTrue(machine.progress() == 1 && menu.value(ProcessingMachineMenu.POWER_USAGE) == 4000
+                && menu.clickMenuButton(player, power), "Wrong paid tick");
+        var snapshot = machine.saveWithoutMetadata(level.registryAccess());
+        h.setBlock(pos, Blocks.AIR);
+        for (var drop : level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1))) drop.discard();
+        h.setBlock(pos, cooler());
+        ProcessingMachine restored = h.getBlockEntity(pos);
+        restored.loadWithComponents(snapshot, level.registryAccess());
+        ProcessingMachine.tick(level, target, level.getBlockState(target), restored);
+        h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, eject)
+                && !menu.clickMenuButton(player, power), "Replaced cooler left stale controls active");
+        var reopened = (ProcessingMachineMenu) restored.createMenu(2, bag, player);
+        player.containerMenu = reopened;
+        h.assertTrue(!reopened.powered() && restored.progress() == 1 && restored.energy().getAmount() == 8000
+                && ItemStack.matches(restored.loadedCatalyst(), muon) && reopened.clickMenuButton(player, eject)
+                && !reopened.clickMenuButton(player, eject) && bag.countItem(muon.getItem()) == 1
+                && bag.items.stream().anyMatch(s -> ItemStack.matches(s, muon))
+                && reopened.clickMenuButton(player, power), "Pause, ejection or restored charge mismatch");
+        ProcessingMachine.tick(level, target, level.getBlockState(target), restored);
+        h.assertTrue(restored.progress() == 2 && restored.energy().getAmount() == 4000
+                && restored.heliumAmount() == 3000 * MB && restored.loadedCatalyst().isEmpty(),
+                "Repair failed to resume after returning an unrelated catalyst");
+        System.out.println("SINGULO_LASER_MENU_OK partial=18000/24000 paid=2x4000 tanks=2000/3000 returned=1 stale=blocked");
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 950)
     public void normalLaserCoolerRepairsAndReusesOriginalTrap(GameTestHelper h) {
         var pos = new BlockPos(1, 1, 1);

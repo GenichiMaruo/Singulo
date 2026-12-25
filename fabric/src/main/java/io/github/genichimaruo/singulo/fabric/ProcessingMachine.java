@@ -190,6 +190,16 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         slots.setItem(slot, reserve.copyWithCount(reserve.getCount() - 1));
     }
 
+    boolean ejectLaserCatalyst(Player player) {
+        if (!station.laserMenu() || loadedCatalyst.isEmpty() || !slots.getItem(station.catalystSlot()).isEmpty()) return false;
+        var out = loadedCatalyst;
+        loadedCatalyst = ItemStack.EMPTY;
+        dirty = true; // A pending Bose plan must recheck its whole-catalyst ingredient.
+        setChanged();
+        if (!player.getInventory().add(out)) player.drop(out, false);
+        return true;
+    }
+
     private void ejectProducts() {
         if (hydrogen == null || hydrogen.getAmount() == 0 && oxygenProduct.getAmount() == 0) return;
         for (Direction side : Direction.values()) {
@@ -585,8 +595,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
-        // As in NeoForge, removing the compressor upgrade blocks further input until the surplus is spent.
-        int savedLimit = station == ProcessingStation.COMPRESSOR ? ProcessingStation.MK1_CAPACITY : capacity();
+        // As in NeoForge, removing a rail upgrade blocks further input until the surplus is spent.
+        int savedLimit = station == ProcessingStation.COMPRESSOR || station.laserMenu() ? ProcessingStation.MK1_CAPACITY : capacity();
         stored = Math.clamp(tag.getInt("energy"), 0, savedLimit);
         if (water != null) {
             water.restore(tag.getLong(station == ProcessingStation.KILN ? "oxygen_input_droplets" : "water_droplets"));
@@ -656,15 +666,28 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return recipe == null ? 0 : BuiltInRegistries.ITEM.getId(recipe.value().result().getItem());
     }
 
+    private int laserDisplay(int word) {
+        if (word == ProcessingMachineMenu.NITROGEN_MB) return mb(nitrogen);
+        if (word == ProcessingMachineMenu.HELIUM_MB) return mb(liquidHelium);
+        if (word == ProcessingMachineMenu.LOADED_ITEM)
+            return loadedCatalyst.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(loadedCatalyst.getItem());
+        if (!(loadedCatalyst.getItem() instanceof PortCatalystItem catalyst)) return 0;
+        var data = catalyst.data(loadedCatalyst);
+        return word == ProcessingMachineMenu.LOADED_USES ? data.remaining()
+                : Math.round(1000F * data.remaining() / Math.max(1, data.max()));
+    }
+
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
-        return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i -> switch (i) {
+        return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i ->
+                station.laserMenu() && i >= ProcessingMachineMenu.WATER_MB && i != ProcessingMachineMenu.POWER_USAGE
+                        ? laserDisplay(i) : switch (i) {
             case ProcessingMachineMenu.ENERGY -> stored;
             case ProcessingMachineMenu.PROGRESS -> progress;
             case ProcessingMachineMenu.DURATION -> state == OFF ? paidDuration : active == null ? 0 : duration(active.value());
             case ProcessingMachineMenu.STATUS -> state;
             case ProcessingMachineMenu.WATER_MB -> mb(water);
             case ProcessingMachineMenu.HYDROGEN_MB -> {
-                if (station != ProcessingStation.KILN && station != ProcessingStation.COMPRESSOR)
+                if (station != ProcessingStation.KILN && station != ProcessingStation.COMPRESSOR && !station.laserMenu())
                     yield mb(nitrogen != null ? nitrogen : hydrogen);
                 yield state == OFF || active == null ? 0 : (int) Math.min(Integer.MAX_VALUE, usage(active.value(), duration(active.value())));
             }

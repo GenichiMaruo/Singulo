@@ -93,6 +93,14 @@ copy(assets / "textures/item/monopole_upgrade.png")
 copy(assets / "blockstates/multiblock_port.json")
 # The port model/texture already ship as Handbook artwork.
 copy(Path("data/singulo/recipe/particle_accelerator/muon_bundle.json"))
+# Only the isolated screen needs the charged catalyst tooltip. RC1 added the lifetime line.
+remaining = {
+    "ja_jp": "残り寿命　%s",
+    "en_us": "Remaining lifetime · %s",
+    "ko_kr": "남은 수명　%s",
+    "zh_cn": "剩余寿命　%s",
+    "zh_tw": "剩餘壽命　%s",
+}
 for locale, extra in curve.items():
     key = assets / f"lang/{locale}.json"
     translations = load(key)
@@ -103,4 +111,8 @@ for locale, extra in curve.items():
               "gui.singulo.reason.not_formed", "gui.singulo.reason.output_full",
               "tooltip.singulo.seconds", "tooltip.singulo.min_sec"}}
     assert len(extra) == 6 and "block.singulo.accelerator_controller" in labels
+    for name in ("gui.singulo.catalyst.loaded", "gui.singulo.catalyst.eject_hint",
+                 "gui.singulo.slot.catalyst", "tooltip.singulo.minutes"):
+        labels[name] = translations[name]
+    labels["gui.singulo.catalyst.remaining"] = remaining[locale]
     save(key, labels | extra)

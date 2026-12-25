@@ -86,7 +86,8 @@ final class ProcessingMachineBlock extends BaseEntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!station.isolatedMenu() && player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
+        if ((!station.isolatedMenu() || station.laserMenu()) && player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof ProcessingMachine machine) {
             serverPlayer.openMenu(machine);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

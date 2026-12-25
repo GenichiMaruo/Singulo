@@ -36,7 +36,8 @@ import org.slf4j.LoggerFactory;
 public final class ClientAcceleratorProbe {
     private static final String WORLD = "singulo-accelerator-probe";
     private static final BlockPos CONTROL = new BlockPos(0, 80, 0), PORT = CONTROL.east();
-    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, LEAVING }
+    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, COOLER, LEAVING }
+    private final ClientLaserCoolerProbe cooler = new ClientLaserCoolerProbe();
     private Stage stage = Stage.JOIN;
     private int age, held;
     private boolean runningFrame, pausedFrame;
@@ -219,6 +220,11 @@ public final class ClientAcceleratorProbe {
                 LoggerFactory.getLogger(ClientAcceleratorProbe.class).info(
                         "SINGULO_FABRIC_ACCELERATOR_SCREEN_OK port=1 side=8 clicks=3 held={} resumed={} FE={} gas=4000",
                         held, menu.value(0), menu.value(2));
+                next(Stage.COOLER);
+                client.player.closeContainer();
+            }
+            case COOLER -> {
+                if (!cooler.tick(client)) return;
                 next(Stage.LEAVING);
                 client.player.closeContainer();
                 client.level.disconnect();
@@ -231,7 +237,7 @@ public final class ClientAcceleratorProbe {
 
     private static String file(String phase) { return "singulo-accelerator-" + phase + ".png"; }
 
-    private static void capture(Minecraft client, String phase) {
+    static void capture(Minecraft client, String phase) {
         var name = file(phase);
         require(!Files.exists(client.gameDirectory.toPath().resolve("screenshots").resolve(name)), "Old screen evidence");
         Screenshot.grab(client.gameDirectory, name, client.getMainRenderTarget(),
@@ -239,7 +245,7 @@ public final class ClientAcceleratorProbe {
     }
 
     // Check the actual saved pixels at RC1's power and status rectangles, separately from menu data.
-    private static boolean pixels(Minecraft client, String phase, int power, int status) {
+    static boolean pixels(Minecraft client, String phase, int power, int status) {
         var path = client.gameDirectory.toPath().resolve("screenshots").resolve(file(phase));
         if (!Files.isRegularFile(path)) return false;
         try {
@@ -256,9 +262,15 @@ public final class ClientAcceleratorProbe {
                 if (x < 157 && rgb == status) chip++;
             }
             require(button >= 10 && chip >= 6, "Missing power glyph or status LED in " + phase);
+            if (phase.startsWith("cooler-")) {
+                int blue = image.getRGB((left + 30) * scale + scale / 2, (top + 40) * scale + scale / 2);
+                int orange = image.getRGB((left + 46) * scale + scale / 2, (top + 40) * scale + scale / 2);
+                require((blue & 0xFFFFFF) == 0x3F8FE6 && (orange & 0xFFFFFF) == 0xE8962E, "Missing cooler tank outlines");
+            }
             LoggerFactory.getLogger(ClientAcceleratorProbe.class).info(
                     "SINGULO_ACCELERATOR_PIXELS_OK {} {}x{} scale={} lang={} button={} chip={}", phase,
-                    image.getWidth(), image.getHeight(), scale, client.getLanguageManager().getSelected(), button, chip);
+                    image.getWidth(), image.getHeight(), scale, phase.startsWith("cooler-")
+                            ? phase.substring("cooler-".length()) : client.getLanguageManager().getSelected(), button, chip);
             return true;
         } catch (IOException incomplete) {
             return false;
