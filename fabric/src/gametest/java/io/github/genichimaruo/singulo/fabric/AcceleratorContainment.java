@@ -30,7 +30,7 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
 
     static void register() {
         DegenerateCompactor.registerPrecursor();
-        // Supplied board parts only. No acquisition path is implicit in these two registrations.
+        // The first nucleus is supplied. Subsequent nuclei can use the RC1 reconstruction board.
         for (String id : List.of("time_crystal_module", "degenerate_nucleus"))
             Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id), new SinguloItem(new Item.Properties().rarity(Rarity.RARE), 4, false));
         var billet = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("collapsar_billet"),
@@ -69,9 +69,40 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
                 && r.result().getComponentsPatch().isEmpty();
     }
 
+    public static boolean crystalOutput(Object candidate) {
+        if (!(candidate instanceof ProcessingMachineRecipe r)) return false;
+        var id = BuiltInRegistries.ITEM.getKey(r.result().getItem());
+        return id.getNamespace().equals("singulo") && switch (id.getPath()) {
+            case "time_crystal_incubator", "time_crystal_module", "degenerate_nucleus" -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean crystalBoard(ProcessingMachineRecipe r) {
+        if (r.stage() != 4) return false;
+        if (EntanglementSynthesizer.matches(r.result(), "time_crystal_incubator", 1))
+            return r.time() == 200 && r.energy() == 20_000
+                    && r.shape().equals(List.of(" B B ", " CEC ", " DAD ", " BFB ", "     "))
+                    && DegenerateCompactor.matchesParts(r, List.of("singulo:nihonium_frame",
+                    "singulo:optical_lattice_substrate", "singulo:entangled_element", "singulo:superconducting_coil",
+                    "minecraft:clock", "singulo:degenerate_nucleus", "singulo:bose_condensate_catalyst"),
+                    new int[]{1,4,2,2,1,1,1}, 36_000);
+        if (EntanglementSynthesizer.matches(r.result(), "time_crystal_module", 4))
+            return r.time() == 200 && r.energy() == 2_000
+                    && r.shape().equals(List.of("     ", "     ", " CBC ", "     ", "     "))
+                    && DegenerateCompactor.matchesParts(r, List.of("singulo:time_crystal_catalyst",
+                    "singulo:optical_lattice_substrate", "c:plates/steel"), new int[]{1,1,2}, 36_000);
+        return EntanglementSynthesizer.matches(r.result(), "degenerate_nucleus", 1)
+                && r.time() == 1800 && r.energy() == 50_000
+                && r.shape().equals(List.of("     ", "  C  ", " BAB ", "     ", "     "))
+                && DegenerateCompactor.matchesParts(r, List.of("singulo:degenerate_precursor", "singulo:phase_sync_plate",
+                "singulo:quantum_computing_module", "singulo:time_crystal_catalyst"), new int[]{1,2,1,1}, 4500);
+    }
+
     public static boolean matchesBoard(Object candidate) {
         if (!(candidate instanceof ProcessingMachineRecipe r) || !r.station().equals("precision_assembler")
                 || !plain(r)) return false;
+        if (crystalOutput(r)) return crystalBoard(r);
         if (compactorOutput(r)) return DegenerateCompactor.matchesBoard(r);
         if (r.result().getCount() != 1) return false;
         if (encapsulatorOutput(r)) return r.stage() == 5 && r.time() == 180 && r.energy() == 100_000

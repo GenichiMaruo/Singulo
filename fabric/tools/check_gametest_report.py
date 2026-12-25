@@ -123,7 +123,7 @@ expected = {
     "originalscaffoldcarriesrealworkerandrecoversonlyitsanchor",
     "stationmenuauthorizespauseresumecancelwithoutrefund",
     "shieldtowerpowerprotectsexactareauntilexpiryorcrownbreak",
-    "originalincubatorgrowspureadjustedcatalystandreturnsspentshell",
+    "originalincubatorgrowspureadjustedcatalystandreturnsspentshell", "incubatorsuppliesoriginalencapsulator",
     "originalentanglementarchivewireandnitrogenproducepair",
     "ordinarydryrecipesuseoriginalcostswithoutnitrogen",
     "lasercoolermenuguardsandresumes",

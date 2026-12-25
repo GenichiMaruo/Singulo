@@ -942,7 +942,7 @@ original time-crystal catalyst recipe (9,600 ticks, 30,000 FE/t before
 purity variation) uses the actual charged seed, echo shard, entangled
 elements, phase-sync plate and minimum-tier Bose catalyst. The loaded
 catalyst and same-kind reserve use actual remaining charges, never a
-substitute stack. Growth pauses at zero FE; ticks below the original
+substitute stack. Growth pauses at zero FE. In this Fabric fixture ticks below the
 80% threshold shorten output lifetime by their proportion. Completion
 pays the seed and catalyst once, returns an exhausted seed in its input
 and queues the exhausted catalyst casing for the original output.
@@ -950,11 +950,28 @@ The machine persists paid progress, impure ticks, loaded catalyst, FE
 and output returns, without simulating unloaded time. The catalyst item
 implementation is shared with the isolated Shield Tower.
 
-Only this original growth recipe is in the isolated pack. Other original
-incubator transformations, seed restoration/acquisition, the Bose
-production line, advanced magazine merge/exchange, capacity/clock
-upgrades, client visuals, UI and normal Survival registration remain
-gated. The distribution artifact must not contain the isolated recipe.
+The server fixture also stages the RC1 incubator board at 200 × 20,000 FE,
+seed restoration at 2,400 × 10,000 FE, the four-module board and the
+repeat nucleus board. The new restoration path carries partial FE and
+preserves the repair count. Default seed life is floor(8 × 0.75^repairs)
+and the limit is three repairs. The growth test above retains Fabric's
+older impurity behavior. RC1 slows underpowered growth instead. The new
+supply chain tests growth at full power only.
+
+The supply test assembles and places the incubator, restores a once-worn
+seed, grows a 54,000-use catalyst and spends 36,000 uses on four modules.
+It spends 4,500 more to reconstruct a nucleus from an actual compactor
+precursor. The encapsulator board consumes two of those modules and the
+new nucleus. The seed has five uses left, the catalyst 13,500 and the
+board stock two modules. The original independent billet test still
+supplies those three inputs to keep its own timing and restart checks.
+
+Fixtures supply the first nucleus, worn seed, three Bose catalysts,
+frames, substrates, elements, coils, clock, echo shard, amethyst, phase
+plates, steel, quantum modules, reactor shell, exotic matter, compressed
+blocks, pressure crystal, equipment for assembly and compaction, and FE.
+Reconstruction cannot bootstrap the first nucleus. No loot, advancement,
+upgrades, other transformations, UI or normal registration are added.
 
 ### Entanglement Synthesizer and its original quantum inputs (isolated)
 

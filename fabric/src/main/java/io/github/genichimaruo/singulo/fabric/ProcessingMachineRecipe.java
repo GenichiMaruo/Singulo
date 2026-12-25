@@ -64,6 +64,9 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         if (recipe.minSize != 0 && !(recipe.station.equals("cryogenic_cooling_tower") && recipe.onlyFluid("singulo:helium")))
             return DataResult.error(() -> "Minimum-size gating is only implemented for isolated helium liquefaction");
         if (recipe.station.equals("time_crystal_incubator")) {
+            if (recipe.restore.isPresent())
+                return TimeCrystalIncubator.restorationRecipe(recipe) ? DataResult.success(recipe)
+                        : DataResult.error(() -> "Unsupported isolated seed restoration");
             return recipe.stage == 4 && recipe.ingredients.size() == 5 && recipe.ingredients.stream().filter(part -> part.tier() == 3 && part.uses() > 0).count() == 1
                     && recipe.ingredients.stream().filter(part -> part.tier() == 0 && part.uses() > 0).count() == 1
                     && recipe.result.getItem() instanceof PortCatalystItem catalyst && catalyst.stage == 4 && recipe.result.getCount() == 1
@@ -471,13 +474,14 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     }
 
     @Override public boolean matches(Input input, Level level) { return plan(input) != null; }
-    private int restorationSlot(Input input) {
+    int restorationSlot(Input input) {
         if (restore.isEmpty()) return -1;
         for (int i = 0; i < input.size(); i++) {
             var stack = input.getItem(i);
             if (restore.get().test(stack)
                     && (result.is(SinguloFabric.CONTROL_UNIT) && ControlUnitItem.canRestore(stack)
                         || result.is(RuinCaches.OBSERVATION_LOG) && RuinCaches.canRepairLog(stack)
+                        || station.equals("time_crystal_incubator") && TimeCrystalIncubator.canRestore(stack, result)
                         || LaserCooler.isTrap(result) && LaserCooler.canRestoreTrap(stack))) return i;
         }
         return -1;
@@ -487,6 +491,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         int slot = restorationSlot(input);
         if (slot < 0) return ItemStack.EMPTY;
         if (result.is(RuinCaches.OBSERVATION_LOG)) return RuinCaches.repairLog(input.getItem(slot), result);
+        if (station.equals("time_crystal_incubator")) return TimeCrystalIncubator.restore(input.getItem(slot), result);
         if (LaserCooler.isTrap(result)) return LaserCooler.restoreTrap(input.getItem(slot), result);
         return ControlUnitItem.restore(input.getItem(slot), result);
     }

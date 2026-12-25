@@ -173,6 +173,8 @@ with zipfile.ZipFile(path) as jar:
             "Isolated Echo encounter rewards or incomplete research worldgen escaped their profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
+        "precision_assembler/time_crystal_incubator", "time_crystal_incubator/restore_degraded_time_crystal_seed",
+        "precision_assembler/degenerate_nucleus_reconstructed", "precision_assembler/time_crystal_module",
         "time_crystal_incubator/time_crystal_catalyst", "precision_assembler/frost_module",
         "singularity_encapsulator/micro_black_hole_vessel", "precision_assembler/singularity_key",
         "precision_assembler/singularity_encapsulator", "singularity_encapsulator/collapsar_billet",

@@ -177,6 +177,9 @@ tasks.named('processGametestResources') {
         include 'data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json'
         include 'data/singulo/recipe/accretion_jet_forge/nuclear_pasta.json'
         include 'data/singulo/recipe/precision_assembler/collapsar_parallel_cassette.json'
+        include 'data/singulo/recipe/time_crystal_incubator/restore_degraded_time_crystal_seed.json'
+        include 'data/singulo/recipe/precision_assembler/time_crystal_module.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_nucleus_reconstructed.json'
         include 'data/singulo/loot_table/blocks/singularity_encapsulator.json'
         // The controller board in gametest/resources pins RC1's higher energy cost.
         include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'

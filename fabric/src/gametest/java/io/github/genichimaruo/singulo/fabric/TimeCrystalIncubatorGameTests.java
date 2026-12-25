@@ -16,6 +16,11 @@ public final class TimeCrystalIncubatorGameTests implements FabricGameTest, ModI
 
     @Override public void onInitialize() { block = TimeCrystalIncubator.registerIsolated(); }
 
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 15_000)
+    public void incubatorSuppliesOriginalEncapsulator(GameTestHelper h) {
+        new TimeCrystalSupply(h).run();
+    }
+
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 10_100)
     public void originalIncubatorGrowsPureAdjustedCatalystAndReturnsSpentShell(GameTestHelper h) {
         var level = h.getLevel();

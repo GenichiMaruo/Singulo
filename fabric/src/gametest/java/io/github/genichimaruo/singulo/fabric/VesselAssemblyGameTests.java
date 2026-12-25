@@ -28,12 +28,12 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
         return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)), count);
     }
 
-    private static ProcessingMachineRecipe recipe(GameTestHelper h,String key) {
+    static ProcessingMachineRecipe recipe(GameTestHelper h,String key) {
         return h.getLevel().getRecipeManager().getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
                 .filter(r->r.id().equals(SinguloFabric.id(key))).findFirst().orElseThrow().value();
     }
 
-    private static void arrange(ProcessingMachine machine,ProcessingMachineRecipe recipe,IntFunction<ItemStack> supply) {
+    static void arrange(ProcessingMachine machine,ProcessingMachineRecipe recipe,IntFunction<ItemStack> supply) {
         for(int i=0;i<21;i++){
             int square=ProcessingStation.assemblySquare(i);
             char cell=recipe.shape().get(square/5).charAt(square%5);

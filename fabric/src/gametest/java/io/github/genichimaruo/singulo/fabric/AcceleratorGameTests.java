@@ -742,7 +742,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     }
 
     // Independently lay out the RC1 horizontal slices, front to back, from floor to roof.
-    private static BlockPos compactorShell(GameTestHelper h, Direction back, CompactorAssembly parts) {
+    static BlockPos compactorShell(GameTestHelper h, Direction back, CompactorAssembly parts) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(25, parts == null ? 1 : 2, 15));
         CompactorShell.build(pos, back, (part, target) -> {

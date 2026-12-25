@@ -1,0 +1,223 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import io.github.genichimaruo.singulo.item.UsesData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import static io.github.genichimaruo.singulo.fabric.AcceleratorGameTests.supply;
+import static io.github.genichimaruo.singulo.fabric.AcceleratorGameTests.take;
+import static io.github.genichimaruo.singulo.fabric.TimeCrystalIncubator.CATALYST;
+import static io.github.genichimaruo.singulo.fabric.TimeCrystalIncubator.OUTPUT;
+import static io.github.genichimaruo.singulo.fabric.VesselAssemblyGameTests.arrange;
+import static io.github.genichimaruo.singulo.fabric.VesselAssemblyGameTests.recipe;
+
+/** RC1 default rates. The bootstrap nucleus, worn seed, three Bose catalysts and raw stock are supplied. */
+final class TimeCrystalSupply {
+    private static final ProcessingStation ASSEMBLER = ProcessingStation.PRECISION_ASSEMBLER;
+    private final GameTestHelper h;
+    private final ServerLevel world;
+    private final BlockPos bench, vat, press;
+    private ProcessingMachine board;
+    private TimeCrystalIncubator.Controller incubator;
+    private int boardFE, vatFE, pressFE = 4_000_000;
+    private ItemStack modules, nucleus;
+
+    TimeCrystalSupply(GameTestHelper h) {
+        this.h = h;
+        world = h.getLevel();
+        bench = h.absolutePos(new BlockPos(3, 2, 3));
+        vat = bench.east(2);
+        press = AcceleratorGameTests.compactorShell(h, Direction.SOUTH, null);
+    }
+
+    private static ItemStack item(String id) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(id)));
+    }
+
+    private void power() {
+        if (boardFE > 0 && board.energy().getAmount() == 0) {
+            int n = Math.min(boardFE, 100_000);
+            supply(h, bench, n);
+            boardFE -= n;
+        }
+        if (vatFE > 0 && incubator.power().getAmount() == 0) {
+            int n = Math.min(vatFE, 300_000);
+            supply(h, vat, n);
+            vatFE -= n;
+        }
+        if (pressFE > 0 && ((DegenerateCompactor) world.getBlockEntity(press)).powerPort().getAmount() == 0) {
+            supply(h, press, 100_000);
+            pressFE -= 100_000;
+        }
+    }
+
+    private void charge(int expected) {
+        var saved = board.saveWithoutMetadata(world.registryAccess());
+        var loaded = ItemStack.parseOptional(world.registryAccess(), saved.getCompound("magazine").getCompound("loaded"));
+        h.assertTrue(loaded.is(item("time_crystal_catalyst").getItem())
+                && ((PortCatalystItem) loaded.getItem()).data(loaded).remaining() == expected, "Time crystal payment");
+    }
+
+    private void checkBoard(String product, int count) {
+        var grid = board.inventory();
+        h.assertTrue(EntanglementSynthesizer.matches(grid.getItem(board.outputSlot()), product, count)
+                && boardFE == 0 && board.energy().getAmount() == 0
+                && java.util.stream.IntStream.range(0, 21).allMatch(i -> grid.getItem(i).isEmpty()), "Incomplete " + product);
+    }
+
+    void run() {
+        var compact = (DegenerateCompactor) world.getBlockEntity(press);
+        compact.slots.setItem(0, item("compressed_block_2").copyWithCount(6));
+        compact.slots.setItem(1, item("pressure_crystal"));
+        world.setBlockAndUpdate(bench, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        board = (ProcessingMachine) world.getBlockEntity(bench);
+        h.onEachTick(this::power);
+        var seq = h.startSequence();
+        assembleIncubator(seq);
+        restoreAndGrow(seq);
+        finishBoards(seq);
+        seq.thenSucceed();
+    }
+
+    private void assembleIncubator(GameTestSequence seq) {
+        var grid = board.inventory();
+        arrange(board, recipe(h, "precision_assembler/time_crystal_incubator"), ch -> switch (ch) {
+            case 'A' -> item("nihonium_frame");
+            case 'B' -> item("optical_lattice_substrate");
+            case 'C' -> item("entangled_element");
+            case 'D' -> item("superconducting_coil");
+            case 'E' -> new ItemStack(Items.CLOCK);
+            case 'F' -> ItemStack.EMPTY;
+            default -> throw new IllegalStateException("Incubator shape");
+        });
+        grid.setItem(ASSEMBLER.catalystSlot(), item("bose_condensate_catalyst"));
+        boardFE = 4_000_000;
+        seq.thenIdle(6).thenExecute(() -> {
+            h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 100_000, "Missing bootstrap nucleus charged");
+            grid.setItem(15, item("degenerate_nucleus"));
+        }).thenWaitUntil(() -> checkBoard("time_crystal_incubator", 1)).thenExecute(() -> {
+            var made = take(h, bench, item("time_crystal_incubator").getItem());
+            h.assertTrue(grid.removeItem(ASSEMBLER.spentSlot(), 1).is(item("spent_bose_condensate_catalyst").getItem())
+                    && grid.isEmpty(), "Incubator board charge or residue");
+            h.assertTrue(world.isEmptyBlock(vat)
+                    && world.setBlockAndUpdate(vat, ((BlockItem) made.getItem()).getBlock().defaultBlockState()), "Incubator placement");
+            made.shrink(1);
+            incubator = (TimeCrystalIncubator.Controller) world.getBlockEntity(vat);
+        });
+    }
+
+    private static ItemStack worn(int repairs) {
+        var stack = item("degraded_time_crystal_seed");
+        stack.set(SinguloFabric.USES, new UsesData(0, 0, repairs));
+        return stack;
+    }
+
+    private void restoreAndGrow(GameTestSequence seq) {
+        seq.thenExecute(() -> {
+            var slots = incubator.inventory();
+            slots.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 4));
+            slots.setItem(1, item("entangled_element"));
+            slots.setItem(3, worn(4));
+            slots.setItem(CATALYST, item("bose_condensate_catalyst"));
+            vatFE = 24_000_000 - 1;
+        }).thenIdle(6).thenExecute(() -> {
+            h.assertTrue(incubator.progress() == 0 && incubator.power().getAmount() == 300_000, "Over-worn seed accepted");
+            incubator.inventory().setItem(3, worn(1));
+        }).thenWaitUntil(() -> h.assertTrue(vatFE == 0 && incubator.progress() == 2399
+                && incubator.power().getAmount() == 0, "Restoration did not stop one FE short")).thenExecute(() -> {
+            var saved = incubator.saveWithoutMetadata(world.registryAccess());
+            h.assertTrue(saved.getInt("restoration_credit") == 9999 && incubator.inventory().getItem(OUTPUT).isEmpty()
+                    && incubator.inventory().getItem(0).getCount() == 4, "Premature restoration");
+            world.removeBlockEntity(vat);
+            var state = world.getBlockState(vat);
+            incubator = (TimeCrystalIncubator.Controller) ((TimeCrystalIncubator) state.getBlock()).newBlockEntity(vat, state);
+            world.setBlockEntity(incubator);
+            incubator.loadWithComponents(saved, world.registryAccess());
+            vatFE = 1;
+        }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("time_crystal_seed").getItem()),
+                "Missing restored seed")).thenExecute(() -> {
+            var seed = take(h, vat, item("time_crystal_seed").getItem());
+            h.assertTrue(new UsesData(0, 6, 1).equals(seed.get(SinguloFabric.USES))
+                    && incubator.inventory().isEmpty() && incubator.power().getAmount() == 0, "Seed wear or inputs");
+            incubator.inventory().setItem(0, seed);
+        }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("spent_bose_condensate_catalyst").getItem()),
+                "Restoration casing")).thenExecute(() -> {
+            take(h, vat, item("spent_bose_condensate_catalyst").getItem());
+            var slots = incubator.inventory();
+            slots.setItem(1, new ItemStack(Items.ECHO_SHARD));
+            slots.setItem(2, item("entangled_element").copyWithCount(2));
+            slots.setItem(3, item("phase_sync_plate"));
+            slots.setItem(CATALYST, item("bose_condensate_catalyst"));
+            vatFE = 288_000_000;
+        }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("time_crystal_catalyst").getItem()),
+                "Missing grown catalyst")).thenExecute(() -> {
+            var catalyst = take(h, vat, item("time_crystal_catalyst").getItem());
+            h.assertTrue(vatFE == 0 && incubator.power().getAmount() == 0 && incubator.underpoweredTicks() == 0
+                    && ((PortCatalystItem) catalyst.getItem()).data(catalyst).remaining() == 54_000
+                    && new UsesData(1, 6, 1).equals(incubator.inventory().getItem(0).get(SinguloFabric.USES)),
+                    "Growth cost, lifespan or seed");
+            board.inventory().setItem(ASSEMBLER.catalystSlot(), catalyst);
+        }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("spent_bose_condensate_catalyst").getItem()),
+                "Growth casing")).thenExecute(() -> take(h, vat, item("spent_bose_condensate_catalyst").getItem()));
+    }
+
+    private void finishBoards(GameTestSequence seq) {
+        seq.thenExecute(() -> {
+            arrange(board, recipe(h, "precision_assembler/time_crystal_module"), ch -> switch (ch) {
+                case 'B' -> item("optical_lattice_substrate");
+                case 'C' -> item("steel_plate");
+                default -> throw new IllegalStateException("Module shape");
+            });
+            boardFE = 400_000;
+        }).thenWaitUntil(() -> checkBoard("time_crystal_module", 4)).thenExecute(() -> {
+            modules = board.inventory().removeItem(board.outputSlot(), 4);
+            charge(18_000);
+            var precursor = take(h, press, item("degenerate_precursor").getItem());
+            var compact = (DegenerateCompactor) world.getBlockEntity(press);
+            h.assertTrue(pressFE == 0 && compact.slots.isEmpty() && compact.powerPort().getAmount() == 0, "Precursor stock");
+            arrange(board, recipe(h, "precision_assembler/degenerate_nucleus_reconstructed"), ch -> switch (ch) {
+                case 'A' -> precursor;
+                case 'B' -> item("phase_sync_plate");
+                case 'C' -> item("quantum_computing_module");
+                default -> throw new IllegalStateException("Nucleus shape");
+            });
+            boardFE = 90_000_000 - 1;
+        }).thenWaitUntil(() -> h.assertTrue(board.progress() == 1799 && board.energy().getAmount() == 49_999,
+                "Reconstruction final tick")).thenExecute(() -> {
+            board = AcceleratorGameTests.reloadProcessor(h, bench);
+            charge(18_000);
+            h.assertTrue(boardFE == 0 && board.inventory().getItem(board.outputSlot()).isEmpty()
+                    && board.inventory().getItem(10).is(item("degenerate_precursor").getItem()), "Early nucleus");
+            supply(h, bench, 1);
+        }).thenWaitUntil(() -> checkBoard("degenerate_nucleus", 1)).thenExecute(() -> {
+            nucleus = take(h, bench, item("degenerate_nucleus").getItem());
+            charge(13_500);
+            arrange(board, recipe(h, "precision_assembler/singularity_encapsulator"), ch -> switch (ch) {
+                case 'A' -> item("nihonium_frame");
+                case 'B' -> item("exotic_matter");
+                case 'C' -> item("quantum_computing_module");
+                case 'D' -> modules.split(1);
+                case 'E' -> item("reactor_shell");
+                case 'F' -> nucleus;
+                default -> throw new IllegalStateException("Encapsulator shape");
+            });
+            boardFE = 18_000_000;
+        }).thenWaitUntil(() -> checkBoard("singularity_encapsulator", 1)).thenExecute(() -> {
+            take(h, bench, VesselAssembly.ENCAPSULATOR.asItem());
+            board = AcceleratorGameTests.reloadProcessor(h, bench);
+            charge(13_500);
+            h.assertTrue(modules.getCount() == 2 && board.inventory().isEmpty() && incubator.pendingReturns() == 0,
+                    "Encapsulator or catalyst replay");
+            System.out.println("SINGULO_CRYSTAL_SUPPLY_OK incubator_FE=4000000 repair_FE=24000000 wear=1 uses=6"
+                    + " growth_FE=288000000 precursor_FE=4000000 modules=4 module_FE=400000 nucleus=1 nucleus_FE=90000000"
+                    + " catalyst_left=13500 modules_left=2 encapsulator=1 board_FE=18000000 reload=3");
+        });
+    }
+}

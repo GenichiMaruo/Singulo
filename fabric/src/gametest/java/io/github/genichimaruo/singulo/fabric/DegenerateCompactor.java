@@ -172,8 +172,12 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         // Compare the declared item/tag itself. Tags may still be pending during datapack reload.
         for (int i = 0; i < parts.size(); i++) {
             var part = r.ingredients().get(i);
-            boolean catalyst = parts.get(i).equals("singulo:bose_condensate_catalyst");
-            if (part.uses() != (catalyst ? uses : 0) || part.tier() != (catalyst ? 3 : 0)
+            int tier = switch (parts.get(i)) {
+                case "singulo:bose_condensate_catalyst" -> 3;
+                case "singulo:time_crystal_catalyst" -> 4;
+                default -> 0;
+            };
+            if (part.uses() != (tier == 0 ? 0 : uses) || part.tier() != tier
                     || part.count() != counts[i]) return false;
             var json = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, part.ingredient()).result().orElse(null);
             if (json != null && json.isJsonArray() && json.getAsJsonArray().size() == 1)

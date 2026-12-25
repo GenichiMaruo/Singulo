@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.SinguloItem;
 import io.github.genichimaruo.singulo.item.UsesData;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.world.item.crafting.Ingredient;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -107,10 +109,50 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
         return Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(name), new SinguloItem(new Item.Properties(), stage, false));
     }
 
+    private static boolean exact(Ingredient ingredient, Item item) {
+        var encoded = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, ingredient).result();
+        return encoded.isPresent() && encoded.equals(Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, Ingredient.of(item)).result());
+    }
+
+    // The isolated initializer is the only place the seed and its degraded form exist.
+    static boolean restorationRecipe(ProcessingMachineRecipe r) {
+        if (seed == null || r.stage() != 4 || r.time() != 2400 || r.energy() != 10_000 || r.priority() != 0
+                || !r.shape().isEmpty() || r.mass().isPresent() || !r.fluidIngredients().isEmpty() || !r.fluidResults().isEmpty()
+                || !r.byproduct().isEmpty() || !r.result().is(seed) || r.result().getCount() != 1
+                || !r.result().getComponentsPatch().isEmpty() || !exact(r.restore().orElseThrow(), seed.degraded)
+                || r.ingredients().size() != 3) return false;
+        var a = r.ingredients().get(0);
+        var b = r.ingredients().get(1);
+        var c = r.ingredients().get(2);
+        return a.count() == 4 && a.uses() == 0 && exact(a.ingredient(), net.minecraft.world.item.Items.AMETHYST_SHARD)
+                && b.count() == 1 && b.uses() == 0 && exact(b.ingredient(), BuiltInRegistries.ITEM.get(SinguloFabric.id("entangled_element")))
+                && c.uses() == 36_000 && c.tier() == 3
+                && exact(c.ingredient(), BuiltInRegistries.ITEM.get(SinguloFabric.id("bose_condensate_catalyst")));
+    }
+
+    static boolean canRestore(ItemStack worn, ItemStack result) {
+        int repairs = ControlUnitItem.repairs(worn);
+        return seed != null && worn.is(seed.degraded) && result.is(seed) && repairs >= 0 && repairs <= 3;
+    }
+
+    static ItemStack restore(ItemStack worn, ItemStack result) {
+        if (!canRestore(worn, result)) return ItemStack.EMPTY;
+        int repairs = ControlUnitItem.repairs(worn);
+        var restored = result.copyWithCount(1);
+        int max = Math.max(1, (int) Math.floor(8 * Math.pow(0.75, repairs)));
+        restored.set(SinguloFabric.USES, new UsesData(0, max, repairs));
+        return restored;
+    }
+
     static @Nullable ProcessingMachineRecipe.Plan plan(ProcessingMachineRecipe recipe, ProcessingMachineRecipe.Input input) {
         if (input.size() != INPUTS + 1 || seed == null) return null;
         var used = new int[input.size()];
         var count = new int[input.size()];
+        int worn = recipe.restorationSlot(input);
+        if (recipe.restore().isPresent()) {
+            if (worn < 0 || worn >= INPUTS) return null;
+            count[worn] = 1;
+        }
         for (var ingredient : recipe.ingredients()) {
             if (ingredient.tier() > 0) {
                 var stack = input.getItem(INPUTS);
@@ -131,7 +173,7 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                 int stillNeeded = ingredient.count();
                 for (int index = 0; index < INPUTS && stillNeeded > 0; index++) {
                     var stack = input.getItem(index);
-                    if (used[index] != 0 || stack.isEmpty() || stack.getItem().hasCraftingRemainingItem() || !ingredient.ingredient().test(stack)) continue;
+                    if (index == worn || used[index] != 0 || stack.isEmpty() || stack.getItem().hasCraftingRemainingItem() || !ingredient.ingredient().test(stack)) continue;
                     int take = Math.min(stillNeeded, stack.getCount() - count[index]);
                     count[index] += take;
                     stillNeeded -= take;
@@ -173,7 +215,7 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
         private final List<ItemStack> returns = new ArrayList<>();
         private ItemStack loaded = ItemStack.EMPTY;
         private @Nullable ResourceLocation recipeId;
-        private int progress, paidDuration, underpowered;
+        private int progress, paidDuration, underpowered, restorationCredit;
         private boolean mutating;
         private @Nullable RecipeHolder<ProcessingMachineRecipe> active;
         private @Nullable ProcessingMachineRecipe.Plan plan;
@@ -234,7 +276,7 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             recipeId = active == null ? null : active.id();
         }
 
-        private void reset() { progress = paidDuration = underpowered = 0; }
+        private void reset() { progress = paidDuration = underpowered = restorationCredit = 0; }
 
         private boolean fits(ItemStack result) {
             var old = inventory.getItem(OUTPUT);
@@ -270,10 +312,21 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                 var type = (PortCatalystItem) loaded.getItem();
                 int duration = paidDuration > 0 ? paidDuration : Math.max(1,
                         (int) Math.round(recipe.time() / (1.0 + 0.25 * Math.min(type.stage - 3, 2))));
-                int draw = (int) Math.min(power.getAmount(), recipe.energy());
-                int impurities = underpowered + (draw < recipe.energy() * 0.8 ? 1 : 0);
-                boolean finishing = progress + 1 >= duration;
+                boolean restoring = recipe.restore().isPresent();
+                // RC1 keeps fractional paid work. Only the new restoration job uses this credit.
+                int credit = restoring ? restorationCredit : 0;
+                long due = (long) (duration - progress) * recipe.energy() - credit;
+                int draw = (int) Math.min(power.getAmount(), Math.min(recipe.energy(), due));
+                int impurities = underpowered + (!restoring && draw < recipe.energy() * 0.8 ? 1 : 0);
+                boolean fullTick = !restoring || draw + credit >= recipe.energy();
+                boolean finishing = fullTick && progress + 1 >= duration;
                 ItemStack result = recipe.result().copy();
+                if (restoring && finishing) {
+                    var input = new ProcessingMachineRecipe.Input(java.util.stream.IntStream.range(0, INPUTS)
+                            .mapToObj(inventory::getItem).toList());
+                    result = recipe.assemble(input, world.registryAccess());
+                    if (result.isEmpty()) { reset(); dirty = true; return; }
+                }
                 if (finishing && impurities > 0 && result.getItem() instanceof PortCatalystItem outputType) {
                     int life = Math.max(1, (int) Math.round(outputType.lifetime * (1.0 - Math.min(1, impurities / (double) duration))));
                     result.set(SinguloFabric.USES, new UsesData(0, life, 0));
@@ -282,7 +335,8 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                 if (finishing ? fits(result) : existing.isEmpty() || existing.is(result.getItem()) && existing.getCount() < existing.getMaxStackSize()) {
                     power.pay(draw);
                     paidDuration = duration;
-                    progress++;
+                    if (fullTick) progress++;
+                    if (restoring) restorationCredit = (draw + credit) % recipe.energy();
                     underpowered = impurities;
                     running = true;
                     if (finishing) {
@@ -321,6 +375,7 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             tag.putInt("completed_duration", paidDuration);
             tag.putInt("fabric_paid_duration", paidDuration);
             tag.putInt("underpowered_ticks", underpowered);
+            if (restorationCredit > 0) tag.putInt("restoration_credit", restorationCredit);
             if (recipeId != null) tag.putString("recipe", recipeId.toString());
             var magazine = new CompoundTag();
             if (!loaded.isEmpty()) magazine.put("loaded", loaded.save(registries));
@@ -342,6 +397,8 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             progress = Math.clamp(tag.getInt("progress"), 0, Math.max(0, paidDuration - 1));
             underpowered = Math.clamp(tag.getInt("underpowered_ticks"), 0, progress);
             recipeId = ResourceLocation.tryParse(tag.getString("recipe"));
+            restorationCredit = SinguloFabric.id("time_crystal_incubator/restore_degraded_time_crystal_seed").equals(recipeId)
+                    ? Math.clamp(tag.getInt("restoration_credit"), 0, 9_999) : 0;
             var magazine = tag.getCompound("magazine");
             loaded = ItemStack.parse(registries, magazine.getCompound("loaded")).orElse(ItemStack.EMPTY);
             if (!(loaded.getItem() instanceof PortCatalystItem type) || type.data(loaded).remaining() <= 0) loaded = ItemStack.EMPTY;
