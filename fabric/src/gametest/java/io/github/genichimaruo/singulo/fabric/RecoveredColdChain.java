@@ -74,7 +74,8 @@ public final class RecoveredColdChain {
         archive = place("archive_terminal", 3);
         archive.inventory().setItem(0, original);
         archive.inventory().setItem(1, item("blank_data_card").copyWithCount(2));
-        archiveTicks = 400;
+        // At 399 consumed ticks the first card already occupies the output. Reserve the final payment.
+        archiveTicks = 399;
     }
 
     private ItemStack pull(ProcessingMachine machine, String id, int count) {
@@ -156,7 +157,18 @@ public final class RecoveredColdChain {
     public void finish(GameTestSequence sequence) {
         sequence.thenWaitUntil(() -> h.assertTrue(done(board, boardTicks), "Cooler assembly"))
                 .thenExecute(this::installCooler)
-                .thenWaitUntil(() -> h.assertTrue(done(archive, archiveTicks), "Second archive copy"))
+                .thenWaitUntil(() -> h.assertTrue(archiveTicks == 0 && archive.energy().getAmount() == 0,
+                        "First 399 archive payments"))
+                .thenExecute(() -> {
+                    var cells = archive.inventory();
+                    h.assertTrue(archive.progress() == 199 && matches(cells.getItem(archive.outputSlot()), "data_card_quantum_fragment", 1)
+                            && matches(cells.getItem(1), "blank_data_card", 1)
+                            && new UsesData(1, 16, 0).equals(cells.getItem(0).get(SinguloFabric.USES)),
+                            "Expected one settled card and one pending copy at 399 ticks");
+                    archiveTicks = 1;
+                }).thenWaitUntil(() -> h.assertTrue(archiveTicks == 0
+                        && matches(archive.inventory().getItem(archive.outputSlot()), "data_card_quantum_fragment", 2),
+                        "Second archive copy"))
                 .thenExecute(this::pair)
                 .thenWaitUntil(() -> h.assertTrue(laserTicks == 0 && laser.progress() == 300, "Half-paid repair"))
                 .thenExecute(() -> {
@@ -181,7 +193,7 @@ public final class RecoveredColdChain {
                     h.assertTrue(matches(key, "quantum_key", 1) && board.inventory().isEmpty() && board.progress() == 0
                             && board.energy().getAmount() == 0 && paid == 6_496_000, "Key replay or wrong total cost");
                     System.out.println("SINGULO_EARNED_COLD_CHAIN_OK solo=2 reopened=1 cooler=1 repair=300+300"
-                            + " trapRemaining=31 cards=2 usesRemaining=14 heliumMB=60 nitrogenMB=10 atoms=2 pair=2"
+                            + " trapRemaining=31 archive=399+1 cards=2 usesRemaining=14 heliumMB=60 nitrogenMB=10 atoms=2 pair=2"
                             + " missingCard=blocked key=1 replay=0 FE=" + paid);
                 }).thenSucceed();
     }
