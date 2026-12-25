@@ -129,8 +129,15 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
             h.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
         }
-        h.runAfterDelay(10, () -> {
-            h.assertTrue(!level.canSeeSky(blade.blockPosition().above()), "Indoor fixture has not received roof lighting");
+        // Sky light propagates asynchronously. Keep the original timeout and start the
+        // charge experiment only after the roof is both present and effective.
+        var head = h.absolutePos(new BlockPos(2, 3, 2));
+        h.startSequence().thenIdle(10).thenWaitUntil(() -> {
+            h.assertTrue(!level.canSeeSky(head), "Indoor fixture has not received roof lighting");
+        }).thenExecute(() -> {
+            h.assertTrue(level.getBlockState(head.above()).is(Blocks.STONE)
+                    && head.equals(blade.blockPosition().above()) && !level.canSeeSky(blade.blockPosition().above()),
+                    "Blade must be under the original stone roof");
             blade.setNoAi(false);
             blade.setCharge(0);
             for (int i = 0; i < 8 && blade.state() != RuinAndroid.STATE_RESTING; i++) level.tickNonPassenger(blade);
@@ -140,9 +147,9 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
             h.assertTrue(blade.charge() == 2790 && !blade.active(), "Indoor charge did not cost 280 actual ticks");
             level.tickNonPassenger(blade);
             h.assertTrue(blade.charge() == 2800 && blade.active(), "Blade did not return to action at full charge");
+            System.out.println("SINGULO_BLADE_INDOOR_OK setup=" + h.getTick() + " ticks=280 charge=" + blade.charge());
             blade.discard();
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
