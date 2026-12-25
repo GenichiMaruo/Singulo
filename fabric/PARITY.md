@@ -1094,8 +1094,8 @@ cache binding. A supplied arena models the original tank and vault offset.
 The test accelerates the retreat grace period and player damage. It checks
 ownership, emergence, retreat, victory, direct loot and the unclaimed cache
 across the seed/reopen runs. The challenger collects the drops into a
-vanilla barrel. The restart check compares the live barrel, core and vault
-with a snapshot that never supplies inventory.
+vanilla barrel. The restart check compares the live barrel, collector, core and
+vault with a snapshot that never supplies inventory.
 
 On reopen, one earned nucleus goes into the assembled incubator. The
 challenger quick-moves the cache stock and passes one untouched original
@@ -1106,11 +1106,28 @@ modules go into the encapsulator, leaving one nucleus, two modules and
 reconstructing a nucleus. The same cooled-shell, billet and forge checks
 carry the actual station and manufactured shell through to one ingot.
 
-The pressure roll goes into the four-precursor batch with only the shortfall
-supplied. Fixtures supply the processing equipment outside the two assembled
-stations, structure parts, starting compressed stock, secondary board and
-growth materials, three Bose catalysts, netherite, condensate, exotic matter,
-plates, ignition seed, mass pellets, helium containers and fluid, and FE.
+The shared collector board spends 400,000 FE and one Muon Catalyst.
+The passive collector retains one crystal and 30 of the next 60 samples
+at insufficient depth across restart. Restoring the column finishes the
+second crystal in 30 samples. A rolled-back extraction and a committed
+transfer feed exactly two renewable crystals and two collected drops into
+four precursors. Surplus drops stay in the barrel.
+
+The shared electronics batch uses 20,266,592 FE. It produces nitrogen,
+coils, wires, coolant, six encoded cards, twelve entangled elements, a
+Laser Cooler, six optical substrates and one quantum computing module.
+The barrel carries the remaining nine coils, five elements, six substrates
+and module across restart. After incubation, restoration, growth and
+assembly it retains seven coils and one substrate.
+
+The fixture provides the water column, red sand and lightning events,
+a Sentinel Core, a fragment with six uses, blank cards, a control unit
+with three uses, a capacity chip, two Muon and three Bose catalysts,
+basic board materials, Nihonium frames, a clock, a phase sync plate,
+amethyst, an echo shard, steel, exotic matter and a reactor shell.
+It also provides the upstream machines and structures, compressed stock,
+netherite, condensate, plates, ignition seed, mass pellets, helium
+containers and fluid, and FE.
 
 This covers the default encounter only. Natural placement, client assets,
 awakened rematches, secondary record uses, non-default configuration and

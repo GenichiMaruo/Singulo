@@ -44,6 +44,10 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
     }
 
     private static GameTestSequence assembleAndCollect(GameTestHelper h, BlockPos at, BlockPos site) {
+        return assembleAndCollect(h, at, site, h.startSequence());
+    }
+
+    private static GameTestSequence assembleAndCollect(GameTestHelper h, BlockPos at, BlockPos site, GameTestSequence seq) {
         var level = h.getLevel();
         h.setBlock(at, SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine board = h.getBlockEntity(at);
@@ -81,7 +85,7 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
         }
 
         long[] firstSample = new long[1];
-        return h.startSequence().thenIdle(4).thenExecute(() -> {
+        return seq.thenIdle(4).thenExecute(() -> {
             h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 400_000,
                     "Board started without the required Muon Catalyst");
             slots.setItem(station.catalystSlot(), muon);
@@ -142,6 +146,53 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
             h.assertTrue(output.is(kind.product) && output.getCount() == 1, "Lost collected crystal on reload");
             System.out.println("SINGULO_PRESSURE_CRYSTAL_OK shallow=15 threshold=16 capped=48 samples=60 saved=30 output=1");
         });
+    }
+
+    // The collector itself stays in the encounter's persistent chunk. Stop the column after
+    // 90 samples so neither server shutdown nor chunk loading can add another sample.
+    public static void pauseForRestart(GameTestHelper h, GameTestSequence seq, BlockPos site) {
+        var world = h.getLevel();
+        assembleAndCollect(h, new BlockPos(34, 2, 26), site, seq).thenIdle(30 * 20 + 5).thenExecute(() -> {
+            h.assertTrue(Math.abs(progress(h, site) - 0.5) < 1e-9, "Second crystal half sample");
+            world.setBlockAndUpdate(site.above(16), Blocks.GLASS.defaultBlockState());
+        }).thenIdle(25).thenExecute(() -> checkPaused(h, site));
+    }
+
+    private static void checkPaused(GameTestHelper h, BlockPos site) {
+        var world = h.getLevel();
+        var output = ((VoidCollector) world.getBlockEntity(site)).getItem(0);
+        h.assertTrue(VoidCollector.waterDepth(world, site) == 15 && !world.getBlockState(site).getValue(VoidCollector.LIT)
+                && output.is(VoidCollector.Kind.DEEP_SEA.product) && output.getCount() == 1
+                && Math.abs(progress(h, site) - 0.5) < 1e-9, "Lost or advanced interrupted pressure collection");
+    }
+
+    static SimpleContainer resumeForShell(GameTestHelper h, GameTestSequence seq, BlockPos site) {
+        var world = h.getLevel();
+        var bag = new SimpleContainer(1);
+        var crystal = ItemVariant.of(VoidCollector.Kind.DEEP_SEA.product);
+        long[] start = new long[1];
+        seq.thenExecute(() -> {
+            checkPaused(h, site);
+            water(h, site.above(16));
+            h.assertTrue(VoidCollector.waterDepth(world, site) == 48, "Column not restored");
+        }).thenWaitUntil(() -> h.assertTrue(world.getBlockState(site).getValue(VoidCollector.LIT), "No pressure"))
+        .thenExecute(() -> start[0] = world.getGameTime())
+        .thenWaitUntil(() -> h.assertTrue(((VoidCollector) world.getBlockEntity(site)).getItem(0).getCount() == 2,
+                "Missing second renewable crystal")).thenExecute(() -> {
+            h.assertTrue(world.getGameTime() - start[0] == 29 * 20 && Math.abs(progress(h, site)) < 1e-9,
+                    "Expected exactly 30 remaining samples");
+            world.setBlockAndUpdate(site.above(16), Blocks.GLASS.defaultBlockState());
+            var source = ItemStorage.SIDED.find(world, site, Direction.DOWN);
+            var sink = InventoryStorage.of(bag, null);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(StorageUtil.move(source, sink, crystal::equals, 3, tx) == 2, "Collector rollback probe");
+            }
+            h.assertTrue(bag.isEmpty() && StorageUtil.move(source, sink, crystal::equals, 3, null) == 2
+                    && reload(h, site).isEmpty()
+                    && StorageUtil.move(ItemStorage.SIDED.find(world, site, Direction.DOWN), sink, crystal::equals, 1, null) == 0,
+                    "Lost or duplicated renewable crystals");
+        });
+        return bag;
     }
 
     private static VoidCollector reload(GameTestHelper h, BlockPos pos) {

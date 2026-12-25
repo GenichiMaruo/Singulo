@@ -79,7 +79,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
     static Block block(String path) { return BuiltInRegistries.BLOCK.getOptional(SinguloFabric.id(path)).orElseThrow(); }
     private static Item item(String path) { return BuiltInRegistries.ITEM.getOptional(SinguloFabric.id(path)).orElseThrow(); }
 
-    @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 22_000)
+    @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 29_000)
     public void cultureGuardianUnsealsAndRestoresOnce(GameTestHelper h) {
         new Arena(h).run();
     }
@@ -92,7 +92,8 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
         ServerPlayer player;
         Tag rolled;
         GravityRemnant boss;
-        int quantity;
+        int quantity, pressureLeft;
+        long downstreamStart;
 
         Arena(GameTestHelper h) {
             this.h = h;
@@ -266,7 +267,6 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
                 h.assertTrue(rolled.equals(snapshot(vault).get("Items")) && drops("degenerate_nucleus") == 3,
                         "Victory rerolled the vault or repeated the direct drop");
                 collect();
-                compareSnapshot();
                 System.out.println("SINGULO_CULTURE_VICTORY_OK " + PHASE + " sealed wrong-actor tank reload reset drops vault=" + quantity);
             });
         }
@@ -284,6 +284,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
             h.assertTrue(drops("degenerate_nucleus") == 0 && drops("pressure_crystal") == 0,
                     "Ground rewards survived pickup");
             current.put("stock", snapshot(barrel));
+            current.put("collector", snapshot(collector()));
             current.put("core", snapshot(home));
             current.put("vault", snapshot(vault));
             current.put("spare", snapshot(spare));
@@ -320,6 +321,9 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
             throw new AssertionError("No seed transferred");
         }
 
+        // Outside the tank, chest interaction and entry radius, within the same persistent chunk.
+        BlockPos collector() { return home.offset(12, 1, 5); }
+
         void run() {
             int cx = home.getX() >> 4, cz = home.getZ() >> 4;
             level.setChunkForced(cx, cz, true);
@@ -331,17 +335,30 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
                 compareSnapshot();
                 join();
             });
-            else encounter(seq);
+            else {
+                encounter(seq);
+                CultureRestoration.prepare(h, seq, collector(), this::stock);
+                seq.thenExecute(() -> {
+                    h.assertTrue(h.getTick() <= 7_000, "Upstream batch exceeded its tick budget");
+                    compareSnapshot();
+                });
+            }
             if (!PHASE.equals("seed")) {
-                CultureRestoration.append(h, seq, this::claim,
-                        () -> withdraw(0, "degenerate_nucleus", 1),
-                        () -> withdraw(1, "pressure_crystal", stock().getItem(1).getCount()));
+                seq.thenExecute(() -> {
+                    downstreamStart = h.getTick();
+                    pressureLeft = stock().countItem(item("pressure_crystal")) - 2;
+                });
+                CultureRestoration.append(h, seq, collector(), this::stock, this::claim,
+                        () -> withdraw(0, "degenerate_nucleus", 1));
                 seq.thenExecute(() -> {
                     verifyVictory();
                     h.assertTrue(player.getInventory().countItem(degraded) == quantity - 1 && cache(vault).countItem(degraded) == 0,
                             "Seed duplicated after restoration");
                     reload(barrel);
-                    h.assertTrue(stock().countItem(item("degenerate_nucleus")) == 1 && stock().getItem(1).isEmpty()
+                    h.assertTrue(h.getTick() - downstreamStart <= 22_000, "Original downstream tick budget exceeded");
+                    CultureRestoration.verifySpent(h, stock(), collector());
+                    h.assertTrue(stock().countItem(item("degenerate_nucleus")) == 1
+                            && stock().countItem(item("pressure_crystal")) == pressureLeft
                             && drops("degenerate_nucleus") == 0 && drops("pressure_crystal") == 0
                             && player.getInventory().countItem(item("degenerate_nucleus")) == 0,
                             "Two boards must spend exactly two of the three saved nuclei");
