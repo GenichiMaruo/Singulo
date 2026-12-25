@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.item.SinguloItem;
-import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
@@ -293,11 +292,7 @@ final class Accelerator extends BlockEntity implements AcceleratorPort.Host {
     // Until another debit is possible keep the old payment basis (even across reload).
     // Swapping chips while stalled must not round away FE or advance the collision.
     private long converted(int ticks, int rate) {
-        if (credit == 0 || duration == ticks && workRate == rate) return credit;
-        long before = (long) duration * unitsPerTick();
-        long after = (long) ticks * Math.max(1, rate);
-        return BigInteger.valueOf(credit).multiply(BigInteger.valueOf(after))
-                .divide(BigInteger.valueOf(before)).longValueExact();
+        return AcceleratorRates.convert(credit, duration, workRate, ticks, rate);
     }
 
     private long displayedCredit() { return shownDuration == 0 ? credit : converted(shownDuration, usage); }

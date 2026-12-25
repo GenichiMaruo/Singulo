@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.util.Map;
 import java.util.Properties;
@@ -72,10 +73,22 @@ record AcceleratorRates(double energy, double buffer, double chipSpeed, double c
     int receive() { return (int) (10_000 * buffer); }
 
     int duration(int time, int side, ItemStack upgrade) {
-        double speed = side / (double) Accelerator.MIN;
+        return duration(time, side / (double) Accelerator.MIN, upgrade);
+    }
+
+    int duration(int time, double speed, ItemStack upgrade) {
         if (upgrade.is(Accelerator.upgrade)) speed *= 2;
         if (upgrade.is(SinguloFabric.OVERCLOCK_CHIP)) speed *= chipSpeed;
         return Math.clamp(Math.round(time / speed), 1, Integer.MAX_VALUE);
+    }
+
+    // Keep paid proportions exact until a new debit. Only then discard a sub-FE remainder.
+    static long convert(long credit, int duration, int workRate, int ticks, int rate) {
+        if (credit == 0 || duration == ticks && workRate == rate) return credit;
+        long before = (long) duration * Math.max(1, workRate);
+        long after = (long) ticks * Math.max(1, rate);
+        return BigInteger.valueOf(credit).multiply(BigInteger.valueOf(after))
+                .divide(BigInteger.valueOf(before)).longValueExact();
     }
 
     int usage(int cost, ItemStack upgrade) {

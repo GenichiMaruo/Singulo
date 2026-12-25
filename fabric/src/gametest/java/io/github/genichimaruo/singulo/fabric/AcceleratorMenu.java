@@ -25,8 +25,12 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
     static final int WORDS = 24, PLAYER_START = 6;
     public static final int UPGRADE = Accelerator.UPGRADE, BUFFER = Accelerator.BUFFER;
 
-    public static ItemStack hint(int index) {
-        return new ItemStack(index == UPGRADE ? Accelerator.upgrade : SinguloFabric.CAPACITY_UPGRADE_1);
+    public int upgradeIndex() { return compactor() ? DegenerateCompactor.UPGRADE : UPGRADE; }
+    public int bufferIndex() { return compactor() ? DegenerateCompactor.BUFFER : BUFFER; }
+    public double liningFactor() { return DegenerateCompactor.liningFactor(value(15)); }
+
+    public ItemStack hint(int index) {
+        return new ItemStack(index == upgradeIndex() ? Accelerator.upgrade : SinguloFabric.CAPACITY_UPGRADE_1);
     }
 
     private final SyncedInts data;
@@ -98,12 +102,13 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
         if (compactor()) {
             var c = (DegenerateCompactor) be;
             data = c == null ? SyncedInts.client(WORDS) : SyncedInts.server(WORDS, c::menuValue);
-            var process = c == null ? new SimpleContainer(5) : c.slots;
+            var process = c == null ? new SimpleContainer(DegenerateCompactor.BUFFER + 1) : c.slots;
             for (int i = 0; i < 4; i++)
                 addSlot(new Slot(process, i, 60 + 18 * (i % 2), 35 + 18 * (i / 2)));
             addSlot(new Slot(process, 4, 128, 44) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
+            upgradeSlots(process);
         } else {
             var a = (Accelerator) be;
             data = a == null ? SyncedInts.client(WORDS) : SyncedInts.server(WORDS, a::menuValue);
@@ -120,12 +125,16 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
         for (int i = 0; i < 2; i++) addSlot(new Slot(process, 2 + i, 128, 35 + 18 * i) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
+        upgradeSlots(process);
+    }
+
+    private void upgradeSlots(SimpleContainer process) {
         int rail = GuiFrame.railSlotX(176);
-        addSlot(new Slot(process, UPGRADE, rail, GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE)) {
+        addSlot(new Slot(process, upgradeIndex(), rail, GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE)) {
             @Override public boolean mayPlace(ItemStack stack) { return Accelerator.acceptsUpgrade(stack); }
             @Override public int getMaxStackSize() { return 1; }
         });
-        addSlot(new Slot(process, BUFFER, rail, GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION)) {
+        addSlot(new Slot(process, bufferIndex(), rail, GuiFrame.railSlotY(GuiFrame.RAIL_AUTOMATION)) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(SinguloFabric.CAPACITY_UPGRADE_1); }
             @Override public int getMaxStackSize() { return 1; }
         });
@@ -164,14 +173,14 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
         var before = stack.copy();
         if (index < playerStart) {
             if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
-        } else if (compactor()) {
-            if (!moveItemStackTo(stack, 0, 4, false)) return ItemStack.EMPTY;
         } else if (Accelerator.acceptsUpgrade(stack)) {
-            if (getSlot(UPGRADE).hasItem() || !moveItemStackTo(stack, UPGRADE, UPGRADE + 1, false))
-                return ItemStack.EMPTY;
-        } else if (!stack.is(SinguloFabric.CAPACITY_UPGRADE_1) || getSlot(BUFFER).hasItem()
-                || !moveItemStackTo(stack, BUFFER, BUFFER + 1, false)) {
-            if (!moveItemStackTo(stack, 0, 2, false)) return ItemStack.EMPTY;
+            int target = upgradeIndex();
+            if (getSlot(target).hasItem() || !moveItemStackTo(stack, target, target + 1, false)) return ItemStack.EMPTY;
+        } else {
+            int target = bufferIndex();
+            boolean equipped = stack.is(SinguloFabric.CAPACITY_UPGRADE_1) && !getSlot(target).hasItem()
+                    && moveItemStackTo(stack, target, target + 1, false);
+            if (!equipped && !moveItemStackTo(stack, 0, compactor() ? 4 : 2, false)) return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

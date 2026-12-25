@@ -74,6 +74,7 @@ expected = {
     "realnihoniumplatebecomeshawkingcollector",
     "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
     "compactorportpaymentandejection", "compactorportrotatesanddisconnects",
+    "compactorliningboard", "compactorupgradesandcredit",
     "compactorcooledshell", "compactorstrangeshell",
     "compactormenuandpaidfraction",
     "compactorpaymentandrestart", "compactorrotatedshell", "compactorcontrollerboard",

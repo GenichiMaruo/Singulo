@@ -159,6 +159,7 @@ tasks.named('processGametestResources') {
         include 'data/singulo/recipe/compressor/compressed_block_3.json'
         include 'data/singulo/recipe/compressor/compressed_metal_block_2.json'
         include 'data/singulo/loot_table/blocks/compressed_block_3.json'
+        include 'data/singulo/loot_table/blocks/collapsar_lining.json'
         include 'data/singulo/loot_table/blocks/compressed_metal_block_2.json'
         // The mixed variant uses Fabric's components ingredient in gametest/resources.
         include 'data/singulo/recipe/compressor/compressed_block_2.json'

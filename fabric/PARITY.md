@@ -1543,7 +1543,25 @@ Nihonium Plates. Natural core and fragment acquisition and ordinary
 cooler and module assembly remain outside this chain. The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
-or the upstream isolated machines. Lining and upgrades remain out of scope.
+or the upstream isolated machines.
+
+The isolated compactor accepts Collapsar Lining only in plate positions.
+RC1 80836c95 counts these on each 40-tick shape check. The speed bonus
+is 5% per plate up to 20. The guide describes constant total energy, but
+FixedShapeControllerBlockEntity.Compactor inherits the non-fixed branch
+of MachineBlockEntity.fixedEnergyPerCraft. The fixture follows that code:
+20 plates reduce the precursor to 100 ticks at 20,000 FE/t. Four plates
+come from RC1's stage-five precision board (160 × 100 FE). The test makes
+the Nihonium Frame and supplies plates, wires, frame base and the original
+Collapsar Ingot. The billet, forge chain and additional boundary-test
+panels are outside that production proof.
+
+Slots 5 and 6 are manual only. The first accepts a Monopole Upgrade
+(2× speed, divide FE/t by 1.5 and round up) or Overclock Chip (defaults
+3× speed, 4× FE/t). The Mk1 buffer minimum is below the 4M FE base and
+does not increase it. The controller uses the isolated accelerator's
+shared rate settings. Progress keeps its paid proportion until the next
+debit, including across reloads. Mk2, Mk3 and projection remain absent.
 
 The server fixture also loads the RC1 stage-four shell recipes. Four Lv3
 blocks, four precursors, a Lv2 metal block and 1,200 mB of liquid nitrogen
@@ -1572,11 +1590,13 @@ inputs, one product, a power switch and the same display words as the
 accelerator. The RC1 structure indicator shows 5 while formed. Its menu
 reach is 14 blocks. The controller validates its viewer, active menu and
 block entity. The fixed-position stock slots retain their RC1 locations,
-and the input gauge shows the shared tank. Upgrade rails are omitted. Linked ports open the
-same menu. No lining or projector action is advertised. The Japanese/English probe uses
+and the input gauge shows the shared tank. Linked ports open the same menu.
+The size tooltip reports the lining count and capped speed factor. The Japanese/English probe uses
 supplied Lv2 blocks, a pressure crystal, FE and 4,000 mB of liquid nitrogen.
 It checks the half-full gauge, pauses, resumes, removes
-and reinstalls the ram while the menu stays open. The server tests cover
+and reinstalls the ram while the menu stays open. It then equips both
+rails and checks a single lined panel at 95 ticks and 13,334 FE/t.
+The server tests cover
 fractional paid work across reload. Compactor assembly boards remain
 server-fixture only. The normal jar contains neither controller nor menu.
 

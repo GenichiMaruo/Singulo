@@ -940,6 +940,168 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 }).thenSucceed();
     }
 
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 950)
+    public void compactorLiningBoard(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = compactor(h, Direction.SOUTH);
+        var be = (DegenerateCompactor) level.getBlockEntity(pos);
+        var panels = new java.util.ArrayList<BlockPos>();
+        CompactorShell.build(pos, Direction.SOUTH, (block, at) -> {
+            if (block == DegenerateCompactor.plate) panels.add(at);
+        });
+        var ram = pos.south(2).above(3);
+        var lining = DegenerateCompactor.lining;
+        var bench = pos.north(5);
+        level.setBlockAndUpdate(bench, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var board = (ProcessingMachine) level.getBlockEntity(bench);
+        var grid = board.inventory();
+        var stock = new SimpleContainer(new ItemStack(HawkingAssembly.PLATE, 6));
+        arrangeFrame(grid, stock, 5);
+        supply(h, bench, 80_000);
+        int[] budget = {0};
+        h.onEachTick(() -> {
+            if (budget[0] > 0) {
+                int amount = Math.min(400_000, budget[0]);
+                supply(h, pos, amount);
+                budget[0] -= amount;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(grid.getItem(board.outputSlot()).is(item("nihonium_frame")),
+                "Missing manufactured frame")).thenExecute(() -> {
+            var frame = take(h, bench, item("nihonium_frame"));
+            h.assertTrue(grid.isEmpty() && board.energy().getAmount() == 0, "Frame settlement");
+            for (int cell : new int[]{4, 6, 14, 16}) grid.setItem(cell, stock.removeItem(0, 1));
+            for (int cell : new int[]{5, 9, 11}) grid.setItem(cell, new ItemStack(item("steel_plate")));
+            grid.setItem(15, frame);
+            supply(h, bench, 15_999);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 15_999 && stock.isEmpty(),
+                    "Incomplete lining board charged");
+            // The jet forge is unavailable. Supply the original stage-five ingot only here.
+            grid.setItem(10, new ItemStack(item("collapsar_ingot")));
+        }).thenWaitUntil(() -> h.assertTrue(board.progress() == 159, "Lining cost")).thenExecute(() -> {
+            h.assertTrue(board.energy().getAmount() == 99 && grid.getItem(board.outputSlot()).isEmpty(), "Early lining");
+            supply(h, bench, 1);
+        }).thenWaitUntil(() -> h.assertTrue(grid.getItem(board.outputSlot()).getCount() == 4, "Four linings"))
+                .thenExecute(() -> {
+                    var made = grid.removeItem(board.outputSlot(), 4);
+                    h.assertTrue(made.is(lining.asItem()) && grid.isEmpty() && board.energy().getAmount() == 0
+                            && be.menuValue(15) == 0 && be.menuValue(1) == 200, "Unlined or ingredient mismatch");
+                    for (int i = 0; i < 4; i++) {
+                        h.assertTrue(made.split(1).is(lining.asItem()), "Missing panel");
+                        level.setBlockAndUpdate(panels.get(i), lining.defaultBlockState());
+                    }
+                    h.assertTrue(made.isEmpty(), "Unspent panel");
+                }).thenWaitUntil(() -> h.assertTrue(be.menuValue(15) == 4, "Panel count"))
+                .thenExecute(() -> {
+                    h.assertTrue(be.menuValue(1) == 167 && be.menuValue(4) == 20_000, "RC1 1.2x rounding");
+                    level.setBlockAndUpdate(ram, lining.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(!be.formed() && be.menuValue(15) == 0, "Lining replaced a ram"))
+                .thenExecute(() -> {
+                    level.setBlockAndUpdate(ram, DegenerateCompactor.ram.defaultBlockState());
+                    // Supply the extra plates only for the independent saturation boundary.
+                    for (int i = 4; i < 21; i++) level.setBlockAndUpdate(panels.get(i), lining.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(be.menuValue(15) == 21 && be.menuValue(1) == 100, "Cap above 20"))
+                .thenExecute(() -> {
+                    install(h, panels.get(20));
+                    h.assertTrue(DegenerateCompactor.liningFactor(20) == 2, "20 panels must double speed");
+                }).thenWaitUntil(() -> h.assertTrue(be.menuValue(15) == 20 && be.menuValue(1) == 100, "Port counts as lining"))
+                .thenExecute(() -> budget[0] = 1_999_999)
+                .thenWaitUntil(() -> h.assertTrue(be.paid() == 1_999_999 && be.slots.getItem(4).isEmpty(), "Lined debit"))
+                .thenExecute(() -> supply(h, panels.get(20), 1))
+                .thenWaitUntil(() -> h.assertTrue(be.slots.getItem(4).getCount() == 1, "No lined product"))
+                .thenExecute(() -> {
+                    take(h, panels.get(20), item("degenerate_precursor"));
+                    h.assertTrue(be.paid() == 0 && be.powerPort().getAmount() == 0 && be.slots.isEmpty(), "Lined residual");
+                    System.out.println("SINGULO_COMPACTOR_LINING_OK frame=80000 board=16000 made=4 ticks=200/167/100 cap=20+ FE=2000000");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 350)
+    public void compactorUpgradesAndCredit(GameTestHelper h) {
+        var pos = compactor(h, Direction.SOUTH);
+        var level = h.getLevel();
+        var machine = new DegenerateCompactor[]{(DegenerateCompactor) level.getBlockEntity(pos)};
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() - 1);
+        var bag = player.getInventory();
+        var menu = machine[0].createMenu(1, bag, player);
+        player.containerMenu = menu;
+        var chip = new ItemStack(SinguloFabric.OVERCLOCK_CHIP);
+        var plate = new ItemStack(item("steel_plate"));
+        var coil = new ItemStack(item("superconducting_coil"));
+        var red = new ItemStack(Items.REDSTONE);
+        var buffer = craft(h, "capacity_upgrade_1", 1, coil, plate, coil, red, new ItemStack(item("basic_circuit")),
+                red, coil, plate, coil);
+        var mono = craft(h, "monopole_upgrade", 1, plate, new ItemStack(Accelerator.monopole), plate,
+                ItemStack.EMPTY, coil, ItemStack.EMPTY);
+        bag.setItem(9, chip.copyWithCount(2));
+        bag.setItem(10, buffer);
+        bag.setItem(11, mono);
+        h.assertTrue(!menu.getSlot(5).mayPlace(buffer) && !menu.getSlot(6).mayPlace(chip)
+                && !menu.getSlot(5).mayPlace(new ItemStack(DegenerateCompactor.lining))
+                && !menu.getSlot(6).mayPlace(new ItemStack(Items.STICK)), "Rail roles");
+        supply(h, pos, 30_001);
+        int[] budget = {0};
+        h.onEachTick(() -> {
+            if (budget[0] > 0) {
+                int n = Math.min(400_000, budget[0]);
+                supply(h, pos, n);
+                budget[0] -= n;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(machine[0].paid() == 30_001, "Unmodified debit"))
+                .thenExecute(() -> {
+                    h.assertTrue(!menu.quickMoveStack(player, 9).isEmpty() && !menu.quickMoveStack(player, 8).isEmpty()
+                            && menu.quickMoveStack(player, 7).isEmpty(), "Upgrade priority");
+                }).thenWaitUntil(() -> h.assertTrue(menu.value(1) == 100 && menu.value(4) == 13_334, "Monopole rounding"))
+                .thenExecute(() -> {
+                    h.assertTrue(menu.value(3) == 4_000_000 && !menu.quickMoveStack(player, 5).isEmpty()
+                            && !menu.quickMoveStack(player, 7).isEmpty() && bag.getItem(9).getCount() == 1
+                            && menu.quickMoveStack(player, 7).isEmpty(), "Mk1 floor or duplicate chip");
+                }).thenWaitUntil(() -> h.assertTrue(menu.value(1) == 67 && menu.value(4) == 80_000, "Overclock terms"))
+                .thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(be.paid() == 30_001 && be.powerPort().getAmount() == 0, "Stalled swaps rounded work");
+                    be.togglePower();
+                    machine[0] = reloadCompactor(h, pos);
+                    supply(h, pos, 80_000);
+                }).thenIdle(5).thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(!be.enabled() && be.paid() == 30_001 && be.powerPort().getAmount() == 80_000
+                            && be.slots.getItem(5).is(chip.getItem()) && be.slots.getItem(6).is(SinguloFabric.CAPACITY_UPGRADE_1)
+                            && menu.quickMoveStack(player, 6).isEmpty(), "Paused slots, payment or stale menu");
+                    try (var tx = Transaction.openOuter()) {
+                        for (var side : Direction.values()) {
+                            var port = ItemStorage.SIDED.find(level, pos, side);
+                            h.assertTrue(port.extract(ItemVariant.of(chip), 1, tx) == 0
+                                    && port.extract(ItemVariant.of(SinguloFabric.CAPACITY_UPGRADE_1), 1, tx) == 0,
+                                    "Automation extracted a manual upgrade");
+                        }
+                    }
+                    be.togglePower();
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].paid() == 120_201, "Debit after exact ratio conversion"))
+                .thenExecute(() -> {
+                    machine[0] = reloadCompactor(h, pos);
+                    budget[0] = 5_360_000 - 120_201 - 1;
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].paid() == 5_359_999, "Final upgraded FE"))
+                .thenExecute(() -> {
+                    h.assertTrue(machine[0].slots.getItem(4).isEmpty(), "Early output");
+                    supply(h, pos, 1);
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].slots.getItem(4).getCount() == 1, "No product"))
+                .thenExecute(() -> {
+                    take(h, pos, item("degenerate_precursor"));
+                    var be = machine[0] = reloadCompactor(h, pos);
+                    var reopened = be.createMenu(2, bag, player);
+                    player.containerMenu = reopened;
+                    h.assertTrue(!reopened.quickMoveStack(player, 5).isEmpty() && !reopened.quickMoveStack(player, 6).isEmpty()
+                            && bag.countItem(chip.getItem()) == 2 && bag.countItem(Accelerator.upgrade) == 1
+                            && bag.countItem(SinguloFabric.CAPACITY_UPGRADE_1) == 1 && be.slots.isEmpty()
+                            && be.powerPort().getAmount() == 0 && be.paid() == 0, "Duplicate output or upgrade");
+                    System.out.println("SINGULO_COMPACTOR_UPGRADE_OK base=30001 mono=100x13334 chip=67x80000 converted=40201 debit=5319799 reload=3");
+                }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 2150)
     public void compactorCooledShell(GameTestHelper h) { cooledShell(h, false); }
 
@@ -1081,7 +1243,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         other.setPos(player.getX(), player.getY(), player.getZ());
         var menu = machine.createMenu(1, bag, player);
         int power = ProcessingMachineMenu.TOGGLE_POWER;
-        h.assertTrue(menu != null && menu.compactor() && menu.slots.size() == 41 && menu.stillValid(player)
+        h.assertTrue(menu != null && menu.compactor() && menu.slots.size() == 43 && menu.stillValid(player)
                 && !menu.clickMenuButton(player, power) && !menu.stillValid(other)
                 && menu.getSlot(0).x == 60 && menu.getSlot(0).y == 35 && menu.getSlot(3).x == 78
                 && menu.getSlot(3).y == 53 && menu.getSlot(4).x == 128 && menu.getSlot(4).y == 44
@@ -1094,10 +1256,10 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 "Controller reach boundary or unsupported button");
         player.setPos(pos.getX() + 14.51, pos.getY() + .5, pos.getZ() + .5);
         h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, power)
-                && menu.quickMoveStack(player, 5).isEmpty() && machine.slots.isEmpty(), "Distant menu modified machine");
+                && menu.quickMoveStack(player, 7).isEmpty() && machine.slots.isEmpty(), "Distant menu modified machine");
         player.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() - 1.5);
-        h.assertTrue(menu.quickMoveStack(player, 5).getCount() == 6
-                && menu.quickMoveStack(player, 6).getCount() == 1 && machine.slots.getItem(4).isEmpty(),
+        h.assertTrue(menu.quickMoveStack(player, 7).getCount() == 6
+                && menu.quickMoveStack(player, 8).getCount() == 1 && machine.slots.getItem(4).isEmpty(),
                 "Shift did not feed real materials");
         supply(h, pos, 30_000);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(menu.value(20) == 10_000, "Short payment"))
@@ -1155,6 +1317,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 "Expected 50 ticks of work")).thenExecute(() -> {
             var old = machines[0].saveWithoutMetadata(level.registryAccess());
             old.remove("work_recipe");
+            old.remove("work_rate");
             old.remove("nitrogen_droplets");
             var legacy = new DegenerateCompactor(pos, level.getBlockState(pos));
             legacy.loadWithComponents(old, level.registryAccess());

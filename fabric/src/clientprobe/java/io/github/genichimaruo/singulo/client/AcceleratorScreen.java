@@ -19,13 +19,13 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
     }
 
     @Override protected boolean railUsed(int row) {
-        return !menu.compactor() && (row == GuiFrame.RAIL_UPGRADE || row == GuiFrame.RAIL_AUTOMATION);
+        return row == GuiFrame.RAIL_UPGRADE || row == GuiFrame.RAIL_AUTOMATION;
     }
 
     @Override protected boolean railConnected(int row) { return railUsed(row); }
 
-    private static int index(int row) {
-        return row == GuiFrame.RAIL_UPGRADE ? AcceleratorMenu.UPGRADE : AcceleratorMenu.BUFFER;
+    private int index(int row) {
+        return row == GuiFrame.RAIL_UPGRADE ? menu.upgradeIndex() : menu.bufferIndex();
     }
 
     @Override protected void drawRail(GuiGraphics g, int row, int x, int y, boolean hover) {
@@ -34,7 +34,7 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         Panel.slot(g, skin, sx, sy);
         if (slot.hasItem()) return;
         g.pose().pushPose();
-        g.renderItem(AcceleratorMenu.hint(index(row)), sx, sy);
+        g.renderItem(menu.hint(index(row)), sx, sy);
         g.pose().translate(0, 0, 225);
         g.fill(sx, sy, sx + 16, sy + 16, 0xA0000000 | (skin.fill() & 0xFFFFFF));
         g.pose().popPose();
@@ -44,7 +44,7 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         if (menu.getSlot(index(row)).hasItem()) return null;
         // RC1 names Mk2/Mk3 in the general tooltip. Only Mk1 exists in this fixture.
         return row == GuiFrame.RAIL_UPGRADE ? Component.translatable("gui.singulo.slot.upgrade")
-                : AcceleratorMenu.hint(AcceleratorMenu.BUFFER).getHoverName();
+                : menu.hint(menu.bufferIndex()).getHoverName();
     }
 
     @Override protected Boolean powered() { return (menu.value(10) & 1) != 0; }
@@ -169,8 +169,13 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         if (renderFrameTooltips(g, mx, my)) return;
         if (menu.value(9) > 0 && Panel.inside(mx, my, leftPos + imageWidth - 8 - sizeWidth(),
                 topPos + inventoryLabelY - 1, sizeWidth(), 10)) {
-            g.renderTooltip(font, Component.translatable(menu.compactor() ? "gui.singulo.structure.degenerate_compactor"
-                    : "gui.singulo.structure.particle_accelerator", menu.value(9)), mx, my);
+            var title = Component.translatable(menu.compactor() ? "gui.singulo.structure.degenerate_compactor"
+                    : "gui.singulo.structure.particle_accelerator", menu.value(9));
+            if (menu.compactor()) {
+                var count = Component.translatable("gui.singulo.lining.count", menu.value(15),
+                        String.format(Locale.ROOT, "%.2f", menu.liningFactor()));
+                Panel.tooltip(g, font, List.of(title, count), 230, mx, my);
+            } else g.renderTooltip(font, title, mx, my);
         } else if (Panel.inside(mx, my, leftPos + 8, topPos + 22, 8, 60)) {
             var lines = new ArrayList<>(Panel.energyLines(menu.value(2), menu.value(3)));
             lines.addAll(details());

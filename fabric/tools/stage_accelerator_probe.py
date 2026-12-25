@@ -70,7 +70,7 @@ def load(key):
 # original models. Never load a state definition referencing absent block properties.
 compactor = tuple("degenerate_compactor_" + part for part in
                   ("controller", "frame", "plate", "vent", "window", "ram", "anvil"))
-for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet", *compactor, "compressed_block_2"):
+for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet", *compactor, "compressed_block_2", "collapsar_lining"):
     key = assets / f"blockstates/{part}.json"
     original = load(key)
     if part.endswith("_controller"):
@@ -123,8 +123,8 @@ for locale, extra in curve.items():
                  "gui.singulo.slot.catalyst", "tooltip.singulo.minutes"):
         labels[name] = translations[name]
     labels["gui.singulo.catalyst.remaining"] = remaining[locale]
-    for name in (*compactor, "compressed_block_2"):
+    for name in (*compactor, "compressed_block_2", "collapsar_lining"):
         labels["block.singulo." + name] = translations["block.singulo." + name]
-    for name in ("item.singulo.degenerate_precursor", "gui.singulo.structure.degenerate_compactor"):
+    for name in ("item.singulo.degenerate_precursor", "gui.singulo.structure.degenerate_compactor", "gui.singulo.lining.count"):
         labels[name] = translations[name]
     save(key, labels | extra)

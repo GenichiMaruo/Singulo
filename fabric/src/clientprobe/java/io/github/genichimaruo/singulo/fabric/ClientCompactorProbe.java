@@ -29,13 +29,13 @@ import team.reborn.energy.api.EnergyStorage;
 final class ClientCompactorProbe {
     private static final BlockPos POS = new BlockPos(10, 80, 0), RAM = POS.south(2).above(3);
     private static final String RUN = "compactor-running-ja_jp", OFF = "compactor-off-en_us",
-            BROKEN = "compactor-broken-ja_jp";
-    private enum Step { PLACE, OPEN, LOAD, RUNNING, PAUSE, RESUME, BREAK, REPAIR, FINISH }
+            BROKEN = "compactor-broken-ja_jp", LINED = "compactor-lined-ja_jp";
+    private enum Step { PLACE, OPEN, LOAD, RUNNING, PAUSE, RESUME, BREAK, REPAIR, FINISH, RAILS, LINED }
     private Step step = Step.PLACE;
     private CompletableFuture<Void> check;
     private Language original;
     private int held, pauseTicks;
-    private boolean running, paused, broken;
+    private boolean running, paused, broken, lined, fed;
 
     ClientCompactorProbe() {
         DegenerateCompactor.registerPrecursor();
@@ -52,6 +52,15 @@ final class ClientCompactorProbe {
                     graphics.flush();
                     ClientAcceleratorProbe.capture(client, RUN);
                     running = true;
+                }
+                if (step == Step.LINED && !lined && state == ProcessingMachine.RUNNING
+                        && menu.value(20) == 13_334 && menu.value(15) == 1 && menu.value(1) == 95) {
+                    require(menu.getSlot(5).getItem().is(Accelerator.upgrade)
+                            && menu.getSlot(6).getItem().is(SinguloFabric.CAPACITY_UPGRADE_1)
+                            && panel.getTitle().getString().equals("縮退圧縮炉コントローラー"), "Lined controller and rails");
+                    graphics.flush();
+                    ClientAcceleratorProbe.capture(client, LINED);
+                    lined = true;
                 }
                 if (step == Step.PAUSE && !paused && state == ProcessingMachine.OFF && (menu.value(10) & 1) == 0) {
                     require(panel.getTitle().getString().equals("Degenerate Compactor Controller"), "English compactor title");
@@ -129,11 +138,11 @@ final class ClientCompactorProbe {
                 step = Step.LOAD;
             }
             case LOAD -> {
-                if (menu == null || menu.value(9) != 5 || !menu.getSlot(5).hasItem() || !menu.getSlot(6).hasItem()) return false;
+                if (menu == null || menu.value(9) != 5 || !menu.getSlot(7).hasItem() || !menu.getSlot(8).hasItem()) return false;
                 require(menu.value(5) == ProcessingMachine.IDLE && menu.value(2) == 400_000 && menu.value(3) == 4_000_000
                         && menu.value(16) == BuiltInRegistries.FLUID.getId(SinguloFabric.NITROGEN) + 1
-                        && menu.value(17) == 4000 && menu.slots.size() == 41 && menu.value(10) == 3, "Initial compactor state");
-                for (int i : new int[]{5, 6})
+                        && menu.value(17) == 4000 && menu.slots.size() == 43 && menu.value(10) == 3, "Initial compactor state");
+                for (int i : new int[]{7, 8})
                     client.gameMode.handleInventoryMouseClick(menu.containerId, i, 0, ClickType.QUICK_MOVE, client.player);
                 step = Step.RUNNING;
             }
@@ -186,6 +195,37 @@ final class ClientCompactorProbe {
                 LoggerFactory.getLogger(ClientCompactorProbe.class).info(
                         "SINGULO_COMPACTOR_SCREEN_OK open=empty_hand quick_moves=2 power_clicks=2 held={} size=5/0/5 FE_per_tick=20000 LN2_mB=4000",
                         held);
+                check = server.submit(() -> {
+                    var world = server.overworld();
+                    var bag = world.players().getFirst().getInventory();
+                    require(bag.getItem(9).isEmpty() && bag.getItem(10).isEmpty(), "Shift input not consumed");
+                    bag.setItem(9, new ItemStack(Accelerator.upgrade));
+                    bag.setItem(10, new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
+                    require(world.getBlockState(POS.west()).is(DegenerateCompactor.plate), "Expected a panel");
+                    world.setBlockAndUpdate(POS.west(), DegenerateCompactor.lining.defaultBlockState());
+                });
+                step = Step.RAILS;
+            }
+            case RAILS -> {
+                if (!ready() || menu == null || menu.value(15) != 1 || menu.value(2) != 0
+                        || !menu.getSlot(7).getItem().is(Accelerator.upgrade)
+                        || !menu.getSlot(8).getItem().is(SinguloFabric.CAPACITY_UPGRADE_1)) return false;
+                require(menu.value(1) == 190 && menu.value(4) == 20_000, "Lining rate");
+                for (int i : new int[]{7, 8})
+                    client.gameMode.handleInventoryMouseClick(menu.containerId, i, 0, ClickType.QUICK_MOVE, client.player);
+                step = Step.LINED;
+            }
+            case LINED -> {
+                if (!ready() || menu == null || menu.value(1) != 95 || menu.value(4) != 13_334) return false;
+                if (!fed && menu.value(2) == 0 && menu.value(5) == ProcessingMachine.NO_POWER) {
+                    fed = true;
+                    check = server.submit(() -> feed(server.overworld()));
+                    return false;
+                }
+                if (!lined || !ClientAcceleratorProbe.pixels(client, LINED, 0x3DBE66, 0x5BD07E)) return false;
+                require(menu.value(3) == 4_000_000 && menu.value(17) == 4000, "Lined compactor buffer");
+                LoggerFactory.getLogger(ClientCompactorProbe.class).info(
+                        "SINGULO_COMPACTOR_LINED_UI_OK lining=1 rails=5/6 ticks=95 FE_per_tick=13334 Mk1=4000000");
                 return true;
             }
         }
