@@ -60,7 +60,9 @@ public final class ClientCameraControllerProbe {
 
     public ClientCameraControllerProbe() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof CameraControlScreen) ScreenEvents.afterRender(screen).register((s, g, x, y, tick) -> {
+            if (!(screen instanceof CameraControlScreen)) return;
+            if (stage == Stage.SCREEN || stage == Stage.REOPEN) checkSnapshotClock(client);
+            ScreenEvents.afterRender(screen).register((s, g, x, y, tick) -> {
                 if (stage == Stage.AIMED && !captured) {
                     g.flush();
                     Screenshot.grab(client.gameDirectory, IMAGE, client.getMainRenderTarget(),
@@ -69,6 +71,23 @@ public final class ClientCameraControllerProbe {
                 }
             });
         });
+    }
+
+    // OPEN initializes the real screen synchronously. Check the actual reply before
+    // any client tick can mask a one-tick correction. Never change the server clock.
+    private void checkSnapshotClock(Minecraft client) {
+        var level = client.level;
+        var opened = CameraTransportClient.controller();
+        require(opened != null && opened.snapshot() != null, "Missing OPEN snapshot at screen init");
+        long now = level.getGameTime();
+        try {
+            level.setGameTime(now - 1);
+            require(level.getGameTime() == now - 1 && opened.equals(CameraTransportClient.controller()),
+                    "A one-tick time correction hid the controller snapshot");
+        } finally {
+            level.setGameTime(now);
+        }
+        LOG.info("SINGULO_CONTROL_CLOCK_OK stage={} correction=-1 linked={}", stage, opened.snapshot().linked());
     }
 
     public void tick(Minecraft client) {

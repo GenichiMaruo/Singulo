@@ -19,7 +19,7 @@ public final class CameraTransportClient {
 
     private static ClientLevel world;
     private static final MonitorCaptureSession VIEW = new MonitorCaptureSession();
-    private static long controlToken, lastSnapshot;
+    private static long controlToken, controlTick, lastSnapshot;
     private static Controller controller;
 
     public static void register() {
@@ -34,7 +34,7 @@ public final class CameraTransportClient {
             if (!inWorld(context.client())) return;
             if (reply.status() == ControlStatus.OPEN) {
                 controlToken = reply.token();
-                lastSnapshot = world.getGameTime();
+                lastSnapshot = controlTick;
                 controller = new Controller(reply.device(), reply.snapshot(), false);
                 if (!reply.snapshot().panoramic()) {
                     context.client().setScreen(new io.github.genichimaruo.singulo.client.CameraControlScreen(
@@ -43,7 +43,7 @@ public final class CameraTransportClient {
             } else if (controlToken == reply.token() && controller != null) {
                 switch (reply.status()) {
                     case SNAPSHOT -> {
-                        lastSnapshot = world.getGameTime();
+                        lastSnapshot = controlTick;
                         controller = new Controller(controller.position(), reply.snapshot(), false);
                     }
                     case REJECTED -> controller = new Controller(controller.position(), null, true);
@@ -56,7 +56,11 @@ public final class CameraTransportClient {
             if (inWorld(context.client())) VIEW.receive(world, reply);
         });
         ClientTickEvents.END_WORLD_TICK.register(level -> {
-            if (level == world) VIEW.tick();
+            if (level != world) return;
+            // Server time can step back between OPEN and the first screen tick.
+            // Age snapshots once per client world tick, never on a read or render.
+            if (controller != null) controlTick++;
+            VIEW.tick();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (inWorld(client)) sendView(VIEW.refresh(world, false));
@@ -70,7 +74,7 @@ public final class CameraTransportClient {
 
     public static Controller controller() {
         if (!inWorld(Minecraft.getInstance()) || controller == null) return null;
-        long age = world.getGameTime() - lastSnapshot;
+        long age = controlTick - lastSnapshot;
         return age < 0 || age >= CameraControlSession.MIN_QUERY_TICKS * 2L
                 ? new Controller(controller.position(), null, controller.rejected()) : controller;
     }
@@ -133,7 +137,7 @@ public final class CameraTransportClient {
         return world != null;
     }
 
-    private static void clearControl() { controller = null; controlToken = 0; lastSnapshot = 0; }
+    private static void clearControl() { controller = null; controlToken = 0; controlTick = lastSnapshot = 0; }
 
     private CameraTransportClient() {}
 }
