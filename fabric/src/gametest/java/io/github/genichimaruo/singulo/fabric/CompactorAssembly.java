@@ -30,6 +30,7 @@ final class CompactorAssembly {
     private int rate, budget, total, placed;
     final BlockPos site;
     boolean ready;
+    ItemStack recoveryCoils = ItemStack.EMPTY;
 
     CompactorAssembly(GameTestHelper h) {
         this.h = h;
@@ -44,12 +45,10 @@ final class CompactorAssembly {
         add(new ItemStack(item("basic_frame"), 16));
         add(new ItemStack(Items.GLASS, 6));
         add(new ItemStack(Items.PISTON, 2));
-        add(new ItemStack(item("superconducting_coil"), 5));
         add(new ItemStack(Items.COPPER_INGOT, 3));
-        add(new ItemStack(item("quantum_computing_module")));
-        add(new ItemStack(item("optical_lattice_substrate"), 2));
         add(new ItemStack(item("topological_wire")));
         site = DeepSeaCollectorGameTests.collectForAssembly(h, stock);
+        CompactorElectronics.start(h, this);
         h.onEachTick(() -> {
             if (budget > 0 && board.energy().getAmount() == 0) {
                 AcceleratorGameTests.supply(h, pos, rate);
@@ -64,12 +63,15 @@ final class CompactorAssembly {
         batch(seq, "plate", 9);
         batch(seq, "window", 2);
         batch(seq, "vent", 3);
+        seq.thenWaitUntil(() -> h.assertTrue(stock.countItem(item("superconducting_coil")) == 5,
+                "Missing manufactured coils for ram and controller"));
         batch(seq, "ram", 1);
         seq.thenWaitUntil(() -> h.assertTrue(stock.countItem(VoidCollector.Kind.DEEP_SEA.product) == 2,
                 "No harvested crystals for the anvil"));
         batch(seq, "anvil", 1);
-        seq.thenWaitUntil(() -> h.assertTrue(stock.countItem(item("nihonium_frame")) == 1,
-                "Missing controller frame"));
+        seq.thenWaitUntil(() -> h.assertTrue(stock.countItem(item("nihonium_frame")) == 1
+                && stock.countItem(item("quantum_computing_module")) == 1
+                && stock.countItem(item("optical_lattice_substrate")) == 2, "Missing controller inputs"));
         batch(seq, "controller", 1);
         seq.thenExecute(() -> {
             board = AcceleratorGameTests.reloadProcessor(h, pos);
@@ -83,6 +85,9 @@ final class CompactorAssembly {
                     && cells.getItem(STATION.spentSlot()).getCount() == 1
                     && cells.getItem(STATION.catalystSlot()).isEmpty() && cells.getItem(board.outputSlot()).isEmpty(),
                     "Wrong shell power, catalyst settlement or replayed controller");
+            h.assertTrue(stock.countItem(item("quantum_computing_module")) == 0
+                    && stock.countItem(item("optical_lattice_substrate")) == 0
+                    && stock.countItem(item("superconducting_coil")) == 0, "Controller inputs replayed");
             ready = true;
         });
     }

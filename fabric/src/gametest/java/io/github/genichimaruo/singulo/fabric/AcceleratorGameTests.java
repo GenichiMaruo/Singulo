@@ -1140,7 +1140,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             var reloaded = reloadCompactor(h, furnace);
             h.assertTrue(furnaceBudget[0] == 0 && reloaded.slots.isEmpty() && reloaded.paid() == 0
                     && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 0, "Unsettled compactor");
-            arrangeCollector(board[0].inventory(), bag.removeItem(0, 1), precursor);
+            arrangeCollector(board[0].inventory(), bag.removeItem(0, 1), precursor, parts.recoveryCoils);
+            h.assertTrue(parts.recoveryCoils.isEmpty(), "Recovery board left a coil");
             collectorBudget[0] = 4_800_000;
         }).thenWaitUntil(() -> h.assertTrue(board[0].inventory().getItem(board[0].outputSlot())
                 .is(AcceleratorCollector.block.asItem()), "Live products did not assemble")).thenExecute(() -> {
@@ -1151,18 +1152,18 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     && board[0].inventory().isEmpty() && board[0].progress() == 0 && bag.isEmpty(),
                     "Collector duplicated or not fully paid");
             h.assertTrue(((DegenerateCompactor) level.getBlockEntity(furnace)).slots.isEmpty(), "Replayed precursor");
-            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frames=2 precursor=1 collector=1 crystal=3 FE=14028400 repeat=0");
+            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frames=2 precursor=1 collector=1 crystal=3 FE=23233692 repeat=0");
         }).thenSucceed();
     }
 
-    private static void arrangeCollector(Container inv, ItemStack frame, ItemStack precursor) {
+    private static void arrangeCollector(Container inv, ItemStack frame, ItemStack precursor, ItemStack coils) {
         var pattern = List.of("     ", " CBC ", " AFA ", " EDE ", "     ");
         for (int cell = 0; cell < 21; cell++) {
             int square = ProcessingStation.assemblySquare(cell);
             char symbol = pattern.get(square / 5).charAt(square % 5);
             if (symbol == ' ') continue;
             ItemStack part = switch (symbol) {
-                case 'A' -> new ItemStack(item("superconducting_coil"));
+                case 'A' -> coils.split(1);
                 case 'B' -> new ItemStack(Accelerator.magnet.asItem());
                 case 'C' -> new ItemStack(Items.GLASS);
                 case 'D' -> precursor;
@@ -1183,7 +1184,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 .byKey(SinguloFabric.id("precision_assembler/strange_matter_collector")).orElseThrow().value();
         h.assertTrue(AcceleratorContainment.matchesBoard(recipe), "Wrong RC1 collector board");
         var inv = assembler.inventory();
-        arrangeCollector(inv, new ItemStack(item("nihonium_frame")), new ItemStack(item("degenerate_precursor")));
+        arrangeCollector(inv, new ItemStack(item("nihonium_frame")), new ItemStack(item("degenerate_precursor")),
+                new ItemStack(item("superconducting_coil"), 2));
         int out = assembler.outputSlot();
         var power = assembler.energy();
         long[] sent = {0};

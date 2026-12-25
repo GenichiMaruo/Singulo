@@ -1512,10 +1512,26 @@ Placing the 98 blocks leaves three frames and one plate. The test checks
 that a missing anvil prevents work and reloads block entities halfway
 through anvil assembly and precursor production.
 
-The precursor and second Nihonium Frame go to the recovery board. The
-chain costs 14,028,400 FE with the supplied machines, water, raw materials,
-catalysts, power and other board inputs (including the quantum module,
-optical substrates, coils, wiring, magnet and two extra Nihonium Plates).
+The controller now takes a manufactured Quantum Computing Module and
+both Optical Lattice Substrates. A seven-level tower produces 300 mB of
+nitrogen, eight coils, three wires from one coil and a filled cartridge.
+Two control-unit uses and 80 mB pay for the coils. Filling costs 100 mB
+and three synthesizer runs use 30 mB, leaving 90 mB. The Archive Terminal
+spends the last three uses of a supplied fragment and three blank cards.
+The synthesizer makes six elements. The module uses four, one basic circuit
+and the filled cartridge (200 × 100 FE). The Laser Cooler uses one element,
+quartz and real lightning loot (400 × 4,000 FE, dry). One element remains.
+Neither job takes a catalyst. The test checks incomplete inputs, reloads
+both paid jobs and verifies single withdrawal before controller assembly.
+
+One coil goes to the ram, four to the controller and two to recovery with
+the precursor and second Nihonium Frame. The chain costs 23,233,692 FE at
+Fabric defaults, including 9,205,292 FE for these new inputs. Fixtures
+supply machines (including the Laser Cooler and tower), water, raw
+materials, fragment, blank cards, circuit, control unit, external power,
+catalysts, frame wiring, topological wire, magnet and two extra Nihonium
+Plates. Natural fragment and Sentinel loot acquisition, Laser Cooler
+assembly and ordinary module admission remain outside this chain.
 The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression

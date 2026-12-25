@@ -68,32 +68,14 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 "Original steel-and-glass grid did not make four empty cartridges");
 
         var towerPos = h.absolutePos(new BlockPos(4, 2, 5));
-        var back = Direction.EAST;
-        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
-        level.setBlockAndUpdate(towerPos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
-        for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
-            var part = CoolingTower.expected(x, y, z, 7, block);
-            if (part != null && part != block)
-                level.setBlockAndUpdate(CoolingTower.position(towerPos, back, x, y, z), part.defaultBlockState());
-        }
-        var tower = (ProcessingMachine) level.getBlockEntity(towerPos);
+        var tower = sevenLevelTower(h, towerPos);
         ProcessingMachine laser;
         if (scanner) {
-            var sand = h.absolutePos(new BlockPos(1, 2, 3));
-            level.setBlockAndUpdate(sand, Blocks.RED_SAND.defaultBlockState());
-            level.setBlockAndUpdate(sand.above(), Blocks.LIGHTNING_ROD.defaultBlockState());
-            OpticalSubstrateGameTests.strike(h, sand.above(2));
-            h.assertTrue(level.getBlockState(sand).is(BuiltInRegistries.BLOCK.get(SinguloFabric.id("fulgurite_block"))),
-                    "Lightning did not turn ordinary red sand into Fulgurite");
-            h.assertTrue(level.destroyBlock(sand, true), "Fulgurite could not be harvested");
-            var chunks = level.getEntitiesOfClass(ItemEntity.class, new AABB(sand).inflate(1),
-                    drop -> drop.getItem().is(item("fulgurite").getItem()));
-            h.assertTrue(chunks.size() == 1 && chunks.getFirst().getItem().getCount() >= 2,
-                    "Ordinary Fulgurite loot not found");
+            var shard = strikeSand(h, h.absolutePos(new BlockPos(1, 2, 3)));
             var optics = new BlockPos(1, 2, 1);
             h.setBlock(optics, BuiltInRegistries.BLOCK.get(SinguloFabric.id("laser_cooler")));
             laser = h.getBlockEntity(optics);
-            laser.inventory().setItem(0, chunks.getFirst().getItem().split(1));
+            laser.inventory().setItem(0, shard);
             laser.inventory().setItem(1, new ItemStack(Items.QUARTZ));
             laser.inventory().setItem(2, item("entangled_element"));
         } else laser = null;
@@ -208,15 +190,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
         h.setBlock(workbench, SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine board = h.getBlockEntity(workbench);
         var towerPos = h.absolutePos(new BlockPos(4, 2, 5));
-        var back = Direction.EAST;
-        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
-        level.setBlockAndUpdate(towerPos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
-        for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
-            var part = CoolingTower.expected(x, y, z, 7, block);
-            if (part != null && part != block)
-                level.setBlockAndUpdate(CoolingTower.position(towerPos, back, x, y, z), part.defaultBlockState());
-        }
-        var tower = (ProcessingMachine) level.getBlockEntity(towerPos);
+        var tower = sevenLevelTower(h, towerPos);
         var air = ItemStack.EMPTY;
         var steel = item("steel_plate");
         var glass = new ItemStack(Items.GLASS);
@@ -466,7 +440,35 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 }).thenSucceed();
     }
 
-    private static ItemStack craft(GameTestHelper h, String id, int count, ItemStack... slots) {
+    static ProcessingMachine sevenLevelTower(GameTestHelper h, BlockPos towerPos) {
+        var level = h.getLevel();
+        var back = Direction.EAST;
+        var block = SinguloFabric.COOLING_TOWER_CONTROLLER;
+        level.setBlockAndUpdate(towerPos, block.defaultBlockState().setValue(ProcessingMachineBlock.FACING, back.getOpposite()));
+        for (int y = 0; y < 7; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            var part = CoolingTower.expected(x, y, z, 7, block);
+            if (part != null && part != block)
+                level.setBlockAndUpdate(CoolingTower.position(towerPos, back, x, y, z), part.defaultBlockState());
+        }
+        return (ProcessingMachine) level.getBlockEntity(towerPos);
+    }
+
+    static ItemStack strikeSand(GameTestHelper h, BlockPos sand) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(sand, Blocks.RED_SAND.defaultBlockState());
+        level.setBlockAndUpdate(sand.above(), Blocks.LIGHTNING_ROD.defaultBlockState());
+        OpticalSubstrateGameTests.strike(h, sand.above(2));
+        h.assertTrue(level.getBlockState(sand).is(BuiltInRegistries.BLOCK.get(SinguloFabric.id("fulgurite_block"))),
+                "Lightning did not turn ordinary red sand into Fulgurite");
+        h.assertTrue(level.destroyBlock(sand, true), "Fulgurite could not be harvested");
+        var chunks = level.getEntitiesOfClass(ItemEntity.class, new AABB(sand).inflate(1),
+                drop -> drop.getItem().is(item("fulgurite").getItem()));
+        h.assertTrue(chunks.size() == 1 && chunks.getFirst().getItem().getCount() >= 2,
+                "Ordinary Fulgurite loot not found");
+        return chunks.getFirst().getItem().split(1);
+    }
+
+    static ItemStack craft(GameTestHelper h, String id, int count, ItemStack... slots) {
         var level = h.getLevel();
         var input = CraftingInput.of(3, 3, List.of(slots));
         var result = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
@@ -480,17 +482,17 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 "Output mismatch: " + id);
     }
 
-    private static ProcessingMachineRecipe recipe(GameTestHelper h, String key) {
+    static ProcessingMachineRecipe recipe(GameTestHelper h, String key) {
         return h.getLevel().getRecipeManager().getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
                 .filter(r -> r.id().equals(SinguloFabric.id("precision_assembler/" + key)))
                 .findFirst().orElseThrow().value();
     }
 
-    private static ItemStack item(String key) {
+    static ItemStack item(String key) {
         return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(key)));
     }
 
-    private static void arrange(ProcessingMachine assembler, ProcessingMachineRecipe recipe,
+    static void arrange(ProcessingMachine assembler, ProcessingMachineRecipe recipe,
             IntFunction<ItemStack> ingredient) {
         for (int i = 0; i < 21; i++) {
             int square = ProcessingStation.assemblySquare(i);

@@ -39,6 +39,10 @@ with zipfile.ZipFile(path) as jar:
                     or b"item.singulo.nihonium_frame" in jar.read(name) for name in names
                     if name.startswith("assets/singulo/lang/") and name.endswith(".json")),
         "Isolated accelerator containment escaped into the normal jar")
+    require("data/singulo/recipe/precision_assembler/quantum_computing_module.json" not in names
+            and "data/singulo/recipe/precision_assembler/laser_cooler.json" not in names
+            and not any("/fabric/CompactorElectronics" in name for name in names),
+            "Isolated controller supply chain escaped into the normal jar")
     require(not any("/fabric/DegenerateCompactor" in name
                     or "/fabric/CompactorAssembly" in name
                     or name.startswith(("data/singulo/recipe/degenerate_compactor/",
