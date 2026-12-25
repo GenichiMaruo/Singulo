@@ -775,6 +775,153 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         return next;
     }
 
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 340)
+    public void compactorPortPaymentAndEjection(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = compactorShell(h, Direction.SOUTH, null);
+        var machine = (DegenerateCompactor) level.getBlockEntity(pos);
+        var p = pos.west();
+        var a = install(h, p);
+        var b = install(h, p.above());
+        var port = ItemStorage.SIDED.find(level, p, Direction.NORTH);
+        var energy = EnergyStorage.SIDED.find(level, p, Direction.NORTH);
+        var second = EnergyStorage.SIDED.find(level, p.above(), Direction.SOUTH);
+        var mass = ItemVariant.of(item("compressed_block_2"));
+        var crystal = ItemVariant.of(item("pressure_crystal"));
+        var result = item("degenerate_precursor");
+        var product = ItemVariant.of(result);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(p.getX() + .5, p.getY(), p.getZ() - 1);
+        h.assertTrue(energy.getCapacity() == 0 && AcceleratorMenu.at(1, player, p) == null, "Port opened before formation");
+        long[] budget = {0};
+        h.onEachTick(() -> {
+            if (budget[0] <= 0) return;
+            supply(h, p, 400_000);
+            budget[0] -= 400_000;
+        });
+        // The existing output stack is a partial-acceptance fixture. Manufacture exactly one more.
+        machine.slots.setItem(4, new ItemStack(result, 63));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(a.owner() == machine && b.owner() == machine, "Panel links"))
+                .thenExecute(() -> {
+                    var menu = AcceleratorMenu.at(2, player, p);
+                    h.assertTrue(menu != null && menu.compactor() && menu.value(9) == 5, "Wrong controller from port");
+                    for (var face : Direction.values()) {
+                        var items = ItemStorage.SIDED.find(level, p, face);
+                        var fe = EnergyStorage.SIDED.find(level, p, face);
+                        var fluid = FluidStorage.SIDED.find(level, p, face);
+                        var nitrogen = FluidVariant.of(SinguloFabric.NITROGEN);
+                        try (var tx = Transaction.openOuter()) {
+                            h.assertTrue(items.insert(mass, 6, tx) == 6 && items.extract(mass, 1, tx) == 0
+                                    && items.extract(product, 64, tx) == 63 && fe.insert(500_000, tx) == 400_000
+                                    && fe.extract(1, tx) == 0 && second.insert(1, tx) == 0
+                                    && machine.powerPort().insert(1, tx) == 0
+                                    && !fluid.supportsInsertion() && !fluid.supportsExtraction()
+                                    && fluid.insert(nitrogen, 1, tx) == 0 && fluid.extract(nitrogen, 1, tx) == 0
+                                    && !fluid.iterator().hasNext(), "Wrong compactor port roles: " + face);
+                        }
+                    }
+                    h.assertTrue(energy.getAmount() == 0 && energy.getCapacity() == 4_000_000
+                            && machine.slots.getItem(0).isEmpty() && machine.slots.getItem(4).getCount() == 63,
+                            "Rollback altered stock or power");
+                    try (var tx = Transaction.openOuter()) {
+                        var upper = ItemStorage.SIDED.find(level, p.above(), Direction.UP);
+                        h.assertTrue(port.insert(mass, 6, tx) == 6 && upper.insert(crystal, 1, tx) == 1, "Port feed");
+                        tx.commit();
+                    }
+                    budget[0] = 4_000_000;
+                }).thenWaitUntil(() -> h.assertTrue(machine.slots.getItem(4).getCount() == 64, "Missing paid product"))
+                .thenExecute(() -> {
+                    h.assertTrue(machine.slots.countItem(result) == 64 && machine.slots.getItem(0).isEmpty()
+                            && machine.slots.getItem(1).isEmpty() && budget[0] == 0 && energy.getAmount() == 0
+                            && machine.paid() == 0, "Incorrect payment or feedback through the other port");
+                    var held = port.nonEmptyViews().iterator().next();
+                    var next = reloadCompactor(h, pos);
+                    h.assertTrue(energy.getCapacity() == 0 && held.getAmount() == 0 && !next.formed()
+                            && !a.saveWithoutMetadata(level.registryAccess()).contains("controller"), "Link survived reload");
+                    try (var tx = Transaction.openOuter()) {
+                        h.assertTrue(held.extract(product, 1, tx) == 0 && port.extract(product, 1, tx) == 0,
+                                "Stale extraction");
+                        tx.commit();
+                    }
+                }).thenWaitUntil(() -> h.assertTrue(energy.getCapacity() == 4_000_000, "Port failed to reconnect"))
+                .thenExecute(() -> {
+                    var next = (DegenerateCompactor) level.getBlockEntity(pos);
+                    next.togglePower();
+                    h.assertTrue(a.owner() == next && b.owner() == next && next.slots.getItem(4).getCount() == 64,
+                            "Reconnected stock missing");
+                    level.setBlockAndUpdate(p.north(), Blocks.BARREL.defaultBlockState());
+                    var barrel = (Container) level.getBlockEntity(p.north());
+                    for (int i = 1; i < barrel.getContainerSize(); i++) barrel.setItem(i, new ItemStack(Items.STICK, 64));
+                    barrel.setItem(0, new ItemStack(result, 63));
+                    boolean phase = (level.getGameTime() + p.asLong()) % 8 == 0;
+                    a.tick();
+                    h.assertTrue(barrel.countItem(result) == (phase ? 64 : 63), "Wrong port interval");
+                }).thenIdle(10).thenExecute(() -> {
+                    var barrel = (Container) level.getBlockEntity(p.north());
+                    var next = (DegenerateCompactor) level.getBlockEntity(pos);
+                    h.assertTrue(!next.enabled() && barrel.countItem(result) == 64 && next.slots.getItem(4).getCount() == 63
+                            && next.slots.countItem(result) == 63, "Failed partial transfer or self-feed");
+                    barrel.removeItem(1, 64);
+                }).thenIdle(10).thenExecute(() -> {
+                    var barrel = (Container) level.getBlockEntity(p.north());
+                    var next = (DegenerateCompactor) level.getBlockEntity(pos);
+                    h.assertTrue(barrel.countItem(result) == 127 && next.slots.isEmpty() && energy.getAmount() == 0
+                            && second.getAmount() == 0 && next.paid() == 0, "Unexpected duplicate output");
+                    System.out.println("SINGULO_COMPACTOR_PORT_OK faces=6 shared=400000 FE=4000000 made=1 initial=126 total=127 reload=1 stopped=1");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 290)
+    public void compactorPortRotatesAndDisconnects(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = compactorShell(h, Direction.SOUTH, null);
+        var machine = (DegenerateCompactor) level.getBlockEntity(pos);
+        var old = pos.west();
+        var port = install(h, old);
+        var cached = EnergyStorage.SIDED.find(level, old, Direction.NORTH);
+        var ram = pos.south(2).above(3);
+        var wrong = install(h, ram);
+        var rotated = pos.east(2).north().below();
+        h.startSequence().thenIdle(43).thenExecute(() -> {
+            h.assertTrue(!machine.formed() && port.owner() == null && wrong.owner() == null
+                    && cached.getCapacity() == 0, "Port substituted for ram or partial shell linked");
+            level.setBlockAndUpdate(ram, DegenerateCompactor.ram.defaultBlockState());
+        }).thenWaitUntil(() -> h.assertTrue(port.owner() == machine, "Repair did not connect"))
+                .thenExecute(() -> {
+                    supply(h, old, 12_345);
+                    level.setBlockAndUpdate(ram, Blocks.AIR.defaultBlockState());
+                }).thenWaitUntil(() -> h.assertTrue(!machine.formed() && port.owner() == null, "Broken shell still linked"))
+                .thenExecute(() -> {
+                    try (var tx = Transaction.openOuter()) {
+                        h.assertTrue(cached.getCapacity() == 0 && cached.insert(1, tx) == 0
+                                && machine.powerPort().getAmount() == 12_345, "Cached port accessed broken controller");
+                        tx.commit();
+                    }
+                    CompactorShell.build(pos, Direction.EAST, (part, target) -> {
+                        if (!target.equals(pos)) level.setBlockAndUpdate(target, part.defaultBlockState());
+                    });
+                    install(h, rotated);
+                }).thenWaitUntil(() -> h.assertTrue(machine.formed(), "Rotated shell not recognized"))
+                .thenExecute(() -> {
+                    var current = (AcceleratorPort) level.getBlockEntity(rotated);
+                    var held = EnergyStorage.SIDED.find(level, rotated, Direction.DOWN);
+                    h.assertTrue(current.owner() == machine && port.owner() == null && cached.getCapacity() == 0
+                            && held.getAmount() == 12_345, "Wrong orientation or stale side");
+                    level.setBlockAndUpdate(rotated, Blocks.AIR.defaultBlockState());
+                    var replacement = install(h, rotated);
+                    h.assertTrue(current.owner() == null && held.getCapacity() == 0 && replacement.owner() == null,
+                            "Replaced port retained stale access");
+                }).thenWaitUntil(() -> h.assertTrue(((AcceleratorPort) level.getBlockEntity(rotated)).owner() == machine,
+                        "Port at unchanged coordinates did not reconnect"))
+                .thenExecute(() -> {
+                    var current = (AcceleratorPort) level.getBlockEntity(rotated);
+                    var live = EnergyStorage.SIDED.find(level, rotated, Direction.DOWN);
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                    h.assertTrue(current.owner() == null && live.getCapacity() == 0, "Removed controller still accessible");
+                    System.out.println("SINGULO_COMPACTOR_PORT_RELINK_OK invalid=ram break=1 repaired=1 south_to_east=1 replaced=1 removed=1");
+                }).thenSucceed();
+    }
+
     @GameTest(template = "singulo:accelerator_bay")
     public void compactorMenuAndPaidFraction(GameTestHelper h) {
         var pos = compactorShell(h, Direction.SOUTH, null);

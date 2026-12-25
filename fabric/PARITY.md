@@ -1543,8 +1543,19 @@ Nihonium Plates. Natural core and fragment acquisition and ordinary
 cooler and module assembly remain outside this chain. The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
-or the upstream isolated machines. No alternate recipes, auxiliary ports,
-lining, upgrades or other compactor operations are enabled here.
+or the upstream isolated machines. No alternate recipes, lining, upgrades
+or other compactor operations are enabled here.
+
+In the isolated profiles, RC1 multiblock ports can replace exterior plates
+only. A complete shape check binds all of them to the controller. The six
+faces share its 400,000 FE/t intake, four item inputs and one output.
+Links are transient. Revalidation handles rotated shells and replacement
+ports. As in RC1, switching off pauses shape checks and leaves already
+linked ports usable. They push products every eight ticks, including when
+stopped, skipping the same controller and its other ports. The precursor
+is dry. Its relay refuses fluids rather than accepting fluid into an
+unimplemented tank. RC1 has an input tank for other jobs, including two
+liquid nitrogen recipes. That tank and those jobs are still absent here.
 
 The disposable accelerator client also opens this controller through the
 shared multiblock menu and frame. The direct-feed precursor uses four stock
@@ -1552,8 +1563,8 @@ inputs, one product, a power switch and the same display words as the
 accelerator. The RC1 structure indicator shows 5 while formed. Its menu
 reach is 14 blocks. The controller validates its viewer, active menu and
 block entity. The fixed-position stock slots retain their RC1 locations,
-but the unsupported fluid tank and upgrade rails are omitted. No lining,
-port or projector action is advertised. The Japanese/English probe uses
+but the unsupported fluid tank and upgrade rails are omitted. Linked ports open the
+same menu. No lining or projector action is advertised. The Japanese/English probe uses
 supplied Lv2 blocks, a pressure crystal and FE. It pauses, resumes, removes
 and reinstalls the ram while the menu stays open. The server tests cover
 fractional paid work across reload. Compactor assembly boards remain

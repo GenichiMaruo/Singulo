@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -31,8 +32,16 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Disposable accelerator binding of RC1's multiblock_port. No local inventory or saved link. */
+/** Disposable controller binding of RC1's multiblock_port. No local inventory or saved link. */
 final class AcceleratorPort extends BlockEntity {
+    interface Host extends ExtendedScreenHandlerFactory<BlockPos> {
+        boolean acceptsPort(BlockPos pos);
+        EnergyStorage powerPort();
+        Storage<ItemVariant> itemPort();
+        default Storage<FluidVariant> fluidPort() { return null; }
+        boolean hasPortOutput();
+    }
+
     static Block block;
     private static BlockEntityType<AcceleratorPort> type;
     private BlockPos controller;
@@ -71,22 +80,26 @@ final class AcceleratorPort extends BlockEntity {
 
     private AcceleratorPort(BlockPos pos, BlockState state) { super(type, pos, state); }
 
+    void unlink(BlockPos previous) {
+        if (previous.equals(controller)) link(null);
+    }
+
     void link(BlockPos pos) {
-        if (pos.equals(controller)) return;
-        controller = pos.immutable();
+        if (java.util.Objects.equals(pos, controller)) return;
+        controller = pos == null ? null : pos.immutable();
         int x = worldPosition.getX(), z = worldPosition.getZ();
         if (level.hasChunksAt(x - 1, z - 1, x + 1, z + 1)) level.updateNeighborsAt(worldPosition, block);
     }
 
-    Accelerator owner() {
+    Host owner() {
         if (isRemoved() || controller == null || level == null || !level.hasChunkAt(controller)
                 || !level.hasChunkAt(worldPosition) || level.getBlockEntity(worldPosition) != this) return null;
-        return level.getBlockEntity(controller) instanceof Accelerator a && a.acceptsPort(worldPosition) ? a : null;
+        return level.getBlockEntity(controller) instanceof Host a && a.acceptsPort(worldPosition) ? a : null;
     }
 
     // Cached lookups remain valid across formation changes. Never hand out a raw controller view.
-    private final Storage<ItemVariant> items = new Relay<>(Accelerator::itemPort, ItemVariant.blank());
-    private final Storage<FluidVariant> fluid = new Relay<>(Accelerator::fluidPort, FluidVariant.blank());
+    private final Storage<ItemVariant> items = new Relay<>(Host::itemPort, ItemVariant.blank());
+    private final Storage<FluidVariant> fluid = new Relay<>(Host::fluidPort, FluidVariant.blank());
     private final EnergyStorage energy = new EnergyStorage() {
         @Override public boolean supportsInsertion() { return owner() != null; }
         @Override public boolean supportsExtraction() { return false; }
@@ -100,28 +113,37 @@ final class AcceleratorPort extends BlockEntity {
     };
 
     private final class Relay<T> implements Storage<T> {
-        private final Function<Accelerator, Storage<T>> storage;
+        private final Function<Host, Storage<T>> storage;
         private final T blank;
-        Relay(Function<Accelerator, Storage<T>> storage, T blank) { this.storage = storage; this.blank = blank; }
+        Relay(Function<Host, Storage<T>> storage, T blank) { this.storage = storage; this.blank = blank; }
 
-        @Override public boolean supportsInsertion() { return owner() != null; }
-        @Override public boolean supportsExtraction() {
+        private Storage<T> delegate() {
             var a = owner();
-            return a != null && storage.apply(a).supportsExtraction();
+            return a == null ? null : storage.apply(a);
+        }
+
+        @Override public boolean supportsInsertion() {
+            var source = delegate();
+            return source != null && source.supportsInsertion();
+        }
+        @Override public boolean supportsExtraction() {
+            var source = delegate();
+            return source != null && source.supportsExtraction();
         }
         @Override public long insert(T v, long max, TransactionContext tx) {
-            var a = owner();
-            return a == null ? 0 : storage.apply(a).insert(v, max, tx);
+            var source = delegate();
+            return source == null ? 0 : source.insert(v, max, tx);
         }
         @Override public long extract(T v, long max, TransactionContext tx) {
-            var a = owner();
-            return a == null ? 0 : storage.apply(a).extract(v, max, tx);
+            var source = delegate();
+            return source == null ? 0 : source.extract(v, max, tx);
         }
         @Override public Iterator<StorageView<T>> iterator() {
             var a = owner();
-            if (a == null) return Collections.emptyIterator();
+            var source = a == null ? null : storage.apply(a);
+            if (source == null) return Collections.emptyIterator();
             var views = new ArrayList<StorageView<T>>();
-            for (var view : storage.apply(a)) views.add(new StorageView<>() {
+            for (var view : source) views.add(new StorageView<>() {
                 @Override public boolean isResourceBlank() { return owner() != a || view.isResourceBlank(); }
                 @Override public T getResource() { return owner() == a ? view.getResource() : blank; }
                 @Override public long getAmount() { return owner() == a ? view.getAmount() : 0; }
@@ -137,8 +159,8 @@ final class AcceleratorPort extends BlockEntity {
     void tick() {
         if ((level.getGameTime() + worldPosition.asLong()) % 8 != 0) return;
         var a = owner();
-        if (a == null || a.slots.getItem(2).isEmpty() && a.slots.getItem(3).isEmpty()) return;
-        // Only the two product stacks can be extracted. Hydrogen and FE are input-only.
+        if (a == null || !a.hasPortOutput()) return;
+        // The controller's sided stock allows extraction only from its product slots.
         for (var dir : Direction.values()) {
             var target = worldPosition.relative(dir);
             if (target.equals(controller) || !level.hasChunkAt(target)) continue;

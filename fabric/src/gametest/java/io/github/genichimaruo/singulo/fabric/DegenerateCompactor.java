@@ -2,12 +2,14 @@ package io.github.genichimaruo.singulo.fabric;
 
 import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.item.SinguloItem;
+import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -46,7 +48,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import team.reborn.energy.api.EnergyStorage;
 
 /** RC1 unlined, direct-feed variant. Only isolated tests load this station. Boards stay server-only. */
-final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
+final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.Host {
     private static final String PREFIX = "degenerate_compactor_";
     private static final String CATALYST = "singulo:bose_condensate_catalyst";
     private static final ResourceLocation RECIPE = SinguloFabric.id("degenerate_compactor/degenerate_precursor");
@@ -189,8 +191,10 @@ final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHan
             return !l.isClientSide && t == type ? (world, p, state, be) -> ((DegenerateCompactor) be).tick() : null;
         }
         @Override protected void onRemove(BlockState s, Level world, BlockPos p, BlockState next, boolean moving) {
-            if (!world.isClientSide && !next.is(this) && world.getBlockEntity(p) instanceof DegenerateCompactor be)
+            if (!world.isClientSide && !next.is(this) && world.getBlockEntity(p) instanceof DegenerateCompactor be) {
+                be.updatePorts(null, List.of());
                 Containers.dropContents(world, p, be.slots);
+            }
             super.onRemove(s, world, p, next, moving);
         }
     }
@@ -201,6 +205,8 @@ final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHan
     private long receiptTick = Long.MIN_VALUE, nextCheck;
     private ProcessingMachineRecipe verified;
     private boolean enabled = true, formed;
+    private List<BlockPos> ports = List.of();
+    private BlockPos shellCenter;
     private int status = ProcessingMachine.UNFORMED, lastPayment;
     private double estimatedSpeed;
 
@@ -253,13 +259,53 @@ final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHan
         return y == 1 && x == 2 && z == 0 ? controller : plate;
     }
 
-    private boolean matches(Direction back) {
+    @Override public EnergyStorage powerPort() { return power; }
+    @Override public Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
+    @Override public boolean hasPortOutput() { return !slots.getItem(4).isEmpty(); }
+
+    @Override public boolean acceptsPort(BlockPos pos) {
+        if (isRemoved() || !formed || !ports.contains(pos)) return false;
+        int x = shellCenter.getX(), z = shellCenter.getZ();
+        return level.hasChunksAt(x - 2, z - 2, x + 2, z + 2);
+    }
+
+    // Like RC1 PortLinks, rebuild only on shape checks. Never persist a port's owner
+    // or touch a neighboring chunk on unload. Rebind replacements at unchanged positions.
+    private void updatePorts(Direction back, List<BlockPos> found) {
+        formed = back != null;
+        shellCenter = formed ? worldPosition.relative(back, 2) : null;
+        var previous = ports;
+        ports = List.copyOf(found);
+        for (var pos : previous) {
+            if (!ports.contains(pos) && level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof AcceleratorPort port)
+                port.unlink(worldPosition);
+        }
+        for (var pos : ports) {
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof AcceleratorPort port)
+                port.link(worldPosition);
+        }
+    }
+
+    private void checkShell() {
+        var found = new ArrayList<BlockPos>();
+        for (var back : Direction.Plane.HORIZONTAL) {
+            if (matches(back, found)) {
+                updatePorts(back, found);
+                return;
+            }
+            found.clear();
+        }
+        updatePorts(null, List.of());
+    }
+
+    private boolean matches(Direction back, List<BlockPos> found) {
         for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) {
             var pos = worldPosition.relative(back.getClockWise(), x - 2).above(y - 1).relative(back, z);
             if (!level.hasChunkAt(pos)) return false;
             var actual = level.getBlockState(pos);
             var wanted = expected(x, y, z);
-            if (wanted == Blocks.AIR ? !actual.isAir() : !actual.is(wanted)) return false;
+            if (wanted == plate && actual.is(AcceleratorPort.block)) found.add(pos.immutable());
+            else if (wanted == Blocks.AIR ? !actual.isAir() : !actual.is(wanted)) return false;
         }
         return true;
     }
@@ -268,11 +314,7 @@ final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHan
         if (!enabled) return ProcessingMachine.OFF;
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + 40;
-            formed = false;
-            for (var back : Direction.Plane.HORIZONTAL) if (matches(back)) {
-                formed = true;
-                break;
-            }
+            checkShell();
         }
         if (!formed) { paid = 0; return ProcessingMachine.UNFORMED; }
         var holder = level.getRecipeManager().byKey(RECIPE).orElse(null);
@@ -389,6 +431,8 @@ final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHan
         receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;
         received = Math.max(0, tag.getInt("received"));
         formed = false;
+        shellCenter = null;
+        ports = List.of();
         status = ProcessingMachine.UNFORMED;
         lastPayment = 0;
         estimatedSpeed = 0;

@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.function.DoubleSupplier;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -53,7 +52,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
 /** RC1 default-profile collision path. Only the disposable server and UI probes register this machine. */
-final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
+final class Accelerator extends BlockEntity implements AcceleratorPort.Host {
     static final int MIN = 8, MAX = 32;
     static final int UPGRADE = 4, BUFFER = 5;
     private static final List<ResourceLocation> COLLISIONS = List.of("gold_ingot_from_bismuth", "nihonium", "muon_bundle")
@@ -248,7 +247,7 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
 
     void invalidateRing() { nextCheck = 0; }
 
-    boolean acceptsPort(BlockPos p) {
+    @Override public boolean acceptsPort(BlockPos p) {
         return !isRemoved() && nextCheck != 0 && ring != null && ring.loaded(level)
                 && (worldPosition.relative(toRing.getClockWise()).equals(p)
                 || worldPosition.relative(toRing.getCounterClockWise()).equals(p));
@@ -259,9 +258,10 @@ final class Accelerator extends BlockEntity implements ExtendedScreenHandlerFact
         if (level.hasChunkAt(p) && level.getBlockEntity(p) instanceof AcceleratorPort port) port.link(worldPosition);
     }
 
-    EnergyStorage powerPort() { return power; }
-    Storage<FluidVariant> fluidPort() { return tank; }
-    Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
+    @Override public boolean hasPortOutput() { return !slots.getItem(2).isEmpty() || !slots.getItem(3).isEmpty(); }
+    @Override public EnergyStorage powerPort() { return power; }
+    @Override public Storage<FluidVariant> fluidPort() { return tank; }
+    @Override public Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
     @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
