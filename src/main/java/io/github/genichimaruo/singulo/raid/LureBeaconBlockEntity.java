@@ -208,6 +208,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 架橋係が置いたホログラムの足場（保存する。防衛戦が終わると消す）。 */
     private final Set<BlockPos> holograms = new java.util.LinkedHashSet<>();
 
+    /** 進めずに取り残された部隊を引き上げるまで（tick。登れないほど下にいるとき）。 */
+    static final int STRANDED_BELOW = 600;
+    /** 部隊ごとの、いちばんビーコンに近づいた距離と、そのときの時刻（保存しない。読み込み直すと数え直す）。 */
+    private final java.util.Map<UUID, Approach> approaches = new java.util.HashMap<>();
+
+    private record Approach(double best, long since) {}
+
     @Nullable
     private ServerBossEvent bar;
     /** テスト用: 降下ポッドを出さない（数えるだけ）と、波の間隔。保存しない。 */
@@ -688,6 +695,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         integrity = MAX_INTEGRITY;
         raiders.clear();
         pending.clear();
+        approaches.clear();
         state = ACTIVE;
         track(true);
         medicGiven = false;
@@ -775,6 +783,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (!active() || isRemoved()) return;
         if (now % 100 == 0) {
             prune(level);
+            recallStranded(level, now);
+            if (!active() || isRemoved()) return;
         }
         if (now % 10 == 0) {
             updateBar(level, now);
@@ -1086,6 +1096,48 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         }
     }
 
+    /**
+     * 進めずに取り残された部隊を引き上げ、同時に出る数の枠を空ける。対象は、ビーコンへ登れないほど低い所で止まった
+     * 個体。倒したことにはならず、持ち去った物は報酬の枠へ戻る。指揮官だけは、改めて降りてくる。
+     */
+    private void recallStranded(ServerLevel level, long now) {
+        approaches.keySet().retainAll(raiders);
+        long expected = session;
+        Vec3 center = Vec3.atCenterOf(worldPosition);
+        for (UUID id : List.copyOf(raiders)) {
+            if (!(level.getEntity(id) instanceof Raider r) || !r.raidSelf().isAlive()) continue;
+            var body = r.raidSelf();
+            double dist = Math.sqrt(body.distanceToSqr(center));
+            int patience = patience(body);
+            Approach seen = approaches.get(id);
+            // 運ばれている・妨害されている・戦っている・目標を削ったばかりのあいだは数えない
+            boolean busy = body.isPassenger() || body.getTarget() != null || (r instanceof RuinAndroid a
+                    ? a.jammed() || !a.active() || now - a.raidProgressAt() < 200
+                    : r instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone d && (d.jammed() || d.carrying()));
+            if (seen == null || dist < seen.best - 1 || patience < 0 || busy) {
+                approaches.put(id, new Approach(seen == null ? dist : Math.min(seen.best, dist), now));
+                continue;
+            }
+            if (now - seen.since < patience) continue;
+            approaches.remove(id);
+            AndroidKind commander = r.raidCommander() && r instanceof RuinAndroid a ? a.kind() : null;
+            withdraw(level, r);
+            if (!inSession(expected)) return;
+            if (commander != null) {
+                float dir = directions.isEmpty() ? level.random.nextFloat() * 360 : directions.get(level.random.nextInt(directions.size()));
+                pending.add(new PendingDrop(commanderLanding(level, dir), now + WARN_TICKS, commander,
+                        RaidWaves.ROLE_COMMANDER, Math.max(1, wave), new boolean[1]));
+                setChanged();
+            }
+        }
+    }
+
+    /** 取り残されうる所にいる個体を、引き上げるまで待つ長さ。ふつうに攻めている個体は -1。 */
+    private int patience(Entity a) {
+        if (RaidAssaultGoal.near(a, worldPosition)) return -1;
+        return RaidBridgeGoal.tooLow(worldPosition, a.getY()) ? STRANDED_BELOW : -1;
+    }
+
     /** 部隊の1体がビーコンを叩いた。 */
     public void strike(ServerLevel level, Raider a) {
         if (state == IDLE || a.raidSession() != session) {
@@ -1311,6 +1363,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (e instanceof Raider r && r.raider()) withdraw(level, r);
         }
         pending.clear();
+        approaches.clear();
         walls.clear();
         clearHolograms(level);
         tell(level, Component.translatable(won ? "gui.singulo.lure_beacon.retreat" : "gui.singulo.lure_beacon.lost", Math.max(0, wave - 1)), false);
@@ -1748,6 +1801,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         stellar = tag.getBoolean("stellar");
         wave = Math.max(0, tag.getInt("wave"));
         session = tag.getLong("session");
+        approaches.clear();
         recoveryId = tag.hasUUID("recovery_id") ? tag.getUUID("recovery_id") : null;
         integrity = tag.contains("integrity") ? Mth.clamp(tag.getInt("integrity"), 0, MAX_INTEGRITY) : MAX_INTEGRITY;
         nextWaveAt = tag.getLong("next_wave_at");

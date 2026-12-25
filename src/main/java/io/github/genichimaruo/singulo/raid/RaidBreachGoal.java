@@ -99,6 +99,12 @@ public class RaidBreachGoal extends Goal {
         boolean near = RaidAssaultGoal.near(android, beacon.getBlockPos());
         int rise = beacon.getBlockPos().getY() - android.getBlockY();
         if (android.raidBuilder() && (rise > 1 || RaidBridgeGoal.flanking(android, beacon.getBlockPos()))) {
+            // 真下から登ってきて床につかえたら、頭の上を壊して上がる
+            BlockPos lid = android.blockPosition().above(2);
+            if (rise > 2 && Math.max(Math.abs(dx), Math.abs(dz)) < 1.5 && android.onGround() && ok(level, beacon, lid)) {
+                target = lid;
+                return true;
+            }
             return false;                              // 架橋係は、上のビーコンへは足場を架けて登る
         }
         if (near || android.horizontalCollision) {

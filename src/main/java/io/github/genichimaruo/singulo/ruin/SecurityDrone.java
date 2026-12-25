@@ -481,7 +481,12 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             return groundBelow() + (rider == null ? 0 : rider.getBbHeight()) + CARRY_CLEARANCE;
         }
         double height = crippled() ? LOW_FLIGHT : MAX_FLIGHT;
-        double ceiling = groundBelow() + height;
+        double ground = groundBelow(), ceiling = ground + height;
+        // 高い所のビーコンへ攻めるときは、足もとに地面がない・はるか下でも、ビーコンを撃てる高さまで上がれる
+        if (raidBeacon != null && !crippled() && (ground <= getY() - GROUND_SEARCH
+                || io.github.genichimaruo.singulo.raid.RaidBridgeGoal.tooLow(raidBeacon.pos(), ground))) {
+            ceiling = Math.max(ceiling, raidBeacon.pos().getY() + 0.5 + RAID_HOVER + 0.5);
+        }
         LivingEntity target = getTarget();
         return target != null && target.isAlive() ? Math.min(ceiling, target.getY() + height) : ceiling;
     }

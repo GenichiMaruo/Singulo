@@ -4198,7 +4198,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (constructionStation() != null && constructionStation().equals(peer.constructionStation())) return;
             if (miningStation() != null && miningStation().equals(peer.miningStation())) return;
         }
+        // 防衛戦の橋は1マス幅。後から来る部隊が、前の仲間を空中の足場から押し落とさない。
+        if (raidBeacon != null && other instanceof RuinAndroid peer && peer.raidSession == raidSession && raidBeacon.equals(peer.raidBeacon)
+                && (onHologram() || peer.onHologram())) return;
         super.push(other);
+    }
+
+    private boolean onHologram() {
+        return level().getBlockState(getOnPos()).is(io.github.genichimaruo.singulo.registry.SinguloBlocks.RAID_HOLOGRAM.get());
     }
 
     private boolean walking() {
