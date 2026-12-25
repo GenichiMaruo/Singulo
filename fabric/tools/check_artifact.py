@@ -33,7 +33,8 @@ with zipfile.ZipFile(path) as jar:
     require(not any(name.startswith(("io/github/genichimaruo/singulo/ruin/GravityRemnant",
                                      "io/github/genichimaruo/singulo/ruin/GravityDebris",
                                      "io/github/genichimaruo/singulo/ruin/Culture",
-                                     "io/github/genichimaruo/singulo/fabric/CultureRestoration"))
+                                     "io/github/genichimaruo/singulo/fabric/CultureRestoration",
+                                     "io/github/genichimaruo/singulo/fabric/CultureColdSupply"))
                     or name in {"data/singulo/loot_table/entities/gravity_remnant.json",
                                 "data/singulo/loot_table/ruins/culture_facility.json"} for name in names),
             "The isolated culture encounter or its loot escaped into the normal jar")

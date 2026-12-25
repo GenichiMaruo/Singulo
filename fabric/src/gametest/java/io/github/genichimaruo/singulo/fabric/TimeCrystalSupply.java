@@ -28,7 +28,7 @@ final class TimeCrystalSupply {
     private final GameTestHelper h;
     private final ServerLevel world;
     private final BlockPos bench, vat;
-    private final BiFunction<String, Integer, ItemStack> electronics;
+    private final BiFunction<String, Integer, ItemStack> materials;
     private BlockPos press;
     private ProcessingMachine board;
     private TimeCrystalIncubator.Controller incubator;
@@ -39,8 +39,8 @@ final class TimeCrystalSupply {
         this(h, (id, count) -> item(id).copyWithCount(count));
     }
 
-    TimeCrystalSupply(GameTestHelper h, BiFunction<String, Integer, ItemStack> electronics) {
-        this.electronics = electronics;
+    TimeCrystalSupply(GameTestHelper h, BiFunction<String, Integer, ItemStack> materials) {
+        this.materials = materials;
         this.h = h;
         world = h.getLevel();
         bench = h.absolutePos(new BlockPos(3, 2, 3));
@@ -131,14 +131,14 @@ final class TimeCrystalSupply {
         seq.thenExecute(() -> {
             arrange(board, recipe(h, "precision_assembler/time_crystal_incubator"), ch -> switch (ch) {
                 case 'A' -> item("nihonium_frame");
-                case 'B' -> electronics.apply("optical_lattice_substrate", 1);
-                case 'C' -> electronics.apply("entangled_element", 1);
-                case 'D' -> electronics.apply("superconducting_coil", 1);
+                case 'B' -> materials.apply("optical_lattice_substrate", 1);
+                case 'C' -> materials.apply("entangled_element", 1);
+                case 'D' -> materials.apply("superconducting_coil", 1);
                 case 'E' -> new ItemStack(Items.CLOCK);
                 case 'F' -> ItemStack.EMPTY;
                 default -> throw new IllegalStateException("Incubator shape");
             });
-            grid.setItem(ASSEMBLER.catalystSlot(), item("bose_condensate_catalyst"));
+            grid.setItem(ASSEMBLER.catalystSlot(), materials.apply("bose_condensate_catalyst", 1));
             boardFE = 4_000_000;
         }).thenIdle(6).thenExecute(() -> {
             h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 100_000, "Missing bootstrap nucleus charged");
@@ -164,9 +164,9 @@ final class TimeCrystalSupply {
         seq.thenExecute(() -> {
             var slots = incubator.inventory();
             slots.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 4));
-            slots.setItem(1, electronics.apply("entangled_element", 1));
+            slots.setItem(1, materials.apply("entangled_element", 1));
             slots.setItem(3, worn(4));
-            slots.setItem(CATALYST, item("bose_condensate_catalyst"));
+            slots.setItem(CATALYST, materials.apply("bose_condensate_catalyst", 1));
             vatFE = 24_000_000 - 1;
         }).thenIdle(6).thenExecute(() -> {
             h.assertTrue(incubator.progress() == 0 && incubator.power().getAmount() == 300_000
@@ -197,9 +197,9 @@ final class TimeCrystalSupply {
             take(h, vat, item("spent_bose_condensate_catalyst").getItem());
             var slots = incubator.inventory();
             slots.setItem(1, new ItemStack(Items.ECHO_SHARD));
-            slots.setItem(2, electronics.apply("entangled_element", 2));
-            slots.setItem(3, item("phase_sync_plate"));
-            slots.setItem(CATALYST, item("bose_condensate_catalyst"));
+            slots.setItem(2, materials.apply("entangled_element", 2));
+            slots.setItem(3, materials.apply("phase_sync_plate", 1));
+            slots.setItem(CATALYST, materials.apply("bose_condensate_catalyst", 1));
             vatFE = 288_000_000;
         }).thenWaitUntil(() -> h.assertTrue(incubator.inventory().getItem(OUTPUT).is(item("time_crystal_catalyst").getItem()),
                 "Missing grown catalyst")).thenExecute(() -> {
@@ -216,7 +216,7 @@ final class TimeCrystalSupply {
     private void makeModules(GameTestSequence seq) {
         seq.thenExecute(() -> {
             arrange(board, recipe(h, "precision_assembler/time_crystal_module"), ch -> switch (ch) {
-                case 'B' -> electronics.apply("optical_lattice_substrate", 1);
+                case 'B' -> materials.apply("optical_lattice_substrate", 1);
                 case 'C' -> item("steel_plate");
                 default -> throw new IllegalStateException("Module shape");
             });
@@ -234,8 +234,8 @@ final class TimeCrystalSupply {
             h.assertTrue(pressFE == 0 && compact.slots.isEmpty() && compact.powerPort().getAmount() == 0, "Precursor stock");
             arrange(board, recipe(h, "precision_assembler/degenerate_nucleus_reconstructed"), ch -> switch (ch) {
                 case 'A' -> precursor;
-                case 'B' -> item("phase_sync_plate");
-                case 'C' -> electronics.apply("quantum_computing_module", 1);
+                case 'B' -> materials.apply("phase_sync_plate", 1);
+                case 'C' -> materials.apply("quantum_computing_module", 1);
                 default -> throw new IllegalStateException("Nucleus shape");
             });
             boardFE = 90_000_000 - 1;
@@ -257,7 +257,7 @@ final class TimeCrystalSupply {
             arrange(board, recipe(h, "precision_assembler/singularity_encapsulator"), ch -> switch (ch) {
                 case 'A' -> item("nihonium_frame");
                 case 'B' -> item("exotic_matter");
-                case 'C' -> electronics.apply("quantum_computing_module", 1);
+                case 'C' -> materials.apply("quantum_computing_module", 1);
                 case 'D' -> modules.split(1);
                 case 'E' -> item("reactor_shell");
                 case 'F' -> ItemStack.EMPTY;

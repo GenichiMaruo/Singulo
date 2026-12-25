@@ -285,6 +285,7 @@ public final class CultureGameTests implements ModInitializer, FabricGameTest {
                     "Ground rewards survived pickup");
             current.put("stock", snapshot(barrel));
             current.put("collector", snapshot(collector()));
+            current.put("cooler", snapshot(CultureRestoration.coolerSite(collector())));
             current.put("core", snapshot(home));
             current.put("vault", snapshot(vault));
             current.put("spare", snapshot(spare));

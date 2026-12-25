@@ -29,6 +29,7 @@ final class CompactorElectronics {
     private final GameTestHelper h;
     private final Consumer<ItemStack> stock, recovery;
     private final boolean culture;
+    private final BlockPos coolerSite;
     private final int wires, pairs, lenses;
     private final ProcessingMachine tower, archive, synth;
     private ProcessingMachine laser, board;
@@ -37,22 +38,23 @@ final class CompactorElectronics {
     private int coolerBudget;
 
     static void start(GameTestHelper h, CompactorAssembly parts) {
-        new CompactorElectronics(h, parts::add, stack -> parts.recoveryCoils = stack, false).run();
+        new CompactorElectronics(h, parts::add, stack -> parts.recoveryCoils = stack, null).run();
     }
 
-    static SimpleContainer forCulture(GameTestHelper h) {
+    static SimpleContainer forCulture(GameTestHelper h, BlockPos coolerSite) {
         var bag = new SimpleContainer(4);
         Consumer<ItemStack> store = stack -> h.assertTrue(!stack.isEmpty() && bag.addItem(stack).isEmpty(),
                 "Unexpected electronics stock");
-        new CompactorElectronics(h, store, store, true).run();
+        new CompactorElectronics(h, store, store, coolerSite).run();
         return bag;
     }
 
-    private CompactorElectronics(GameTestHelper h, Consumer<ItemStack> stock, Consumer<ItemStack> recovery, boolean culture) {
+    private CompactorElectronics(GameTestHelper h, Consumer<ItemStack> stock, Consumer<ItemStack> recovery, BlockPos coolerSite) {
         this.h = h;
         this.stock = stock;
         this.recovery = recovery;
-        this.culture = culture;
+        culture = coolerSite != null;
+        this.coolerSite = culture ? coolerSite : h.absolutePos(new BlockPos(20, 2, 29));
         wires = culture ? 2 : 1;
         pairs = wires * 3;
         lenses = culture ? 3 : 1;
@@ -215,8 +217,9 @@ final class CompactorElectronics {
                 && board.progress() == 0 && board.energy().getAmount() == 0
                 && !board.saveWithoutMetadata(level.registryAccess()).getCompound("magazine").contains("loaded")
                 && EntanglementSynthesizer.matches(spareCoils, "superconducting_coil", 4 - wires), "Cooler settlement or replay");
-        var pos = h.absolutePos(new BlockPos(20, 2, 29));
+        var pos = coolerSite;
         var builder = h.makeMockPlayer(GameType.SURVIVAL);
+        if (culture) builder.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
         builder.setItemInHand(InteractionHand.MAIN_HAND, made);
         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
         h.assertTrue(level.getBlockState(pos).isAir() && made.getItem() instanceof BlockItem block

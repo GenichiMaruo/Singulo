@@ -1094,8 +1094,8 @@ cache binding. A supplied arena models the original tank and vault offset.
 The test accelerates the retreat grace period and player damage. It checks
 ownership, emergence, retreat, victory, direct loot and the unclaimed cache
 across the seed/reopen runs. The challenger collects the drops into a
-vanilla barrel. The restart check compares the live barrel, collector, core and
-vault with a snapshot that never supplies inventory.
+vanilla barrel. The restart check compares the live barrel, collector, cooler,
+core and vault with a snapshot that never supplies inventory.
 
 On reopen, one earned nucleus goes into the assembled incubator. The
 challenger quick-moves the cache stock and passes one untouched original
@@ -1117,13 +1117,24 @@ The shared electronics batch uses 20,266,592 FE. It produces nitrogen,
 coils, wires, coolant, six encoded cards, twelve entangled elements, a
 Laser Cooler, six optical substrates and one quantum computing module.
 The barrel carries the remaining nine coils, five elements, six substrates
-and module across restart. After incubation, restoration, growth and
-assembly it retains seven coils and one substrate.
+and module across restart.
+
+On reopen the same assembled Laser Cooler produces fourteen cold atoms
+while the compactor makes the shell. The Synthesizer spends one atom,
+one saved substrate and two amethyst shards on a Phase Sync Plate.
+The cooler spends twelve atoms, six wires made from two saved coils
+and three Muon Catalysts on three full Bose Catalysts. Together these
+jobs and the tower consume 28,082,204 FE, 145 mB of liquid helium and
+60 of 100 mB of nitrogen. The test checks a one-mB shortfall, a reload
+at 400 paid ticks and a rolled-back withdrawal. The incubator board,
+seed restoration and growth each spend one 36,000-use catalyst. Growth
+also consumes the plate. Five coils, a cold atom and the worn trap remain.
 
 The fixture provides the water column, red sand and lightning events,
-a Sentinel Core, a fragment with six uses, blank cards, a control unit
-with three uses, a capacity chip, two Muon and three Bose catalysts,
-basic board materials, Nihonium frames, a clock, a phase sync plate,
+a Sentinel Core (distinct from the earned nuclei), a fragment with six
+uses, blank cards, a control unit with three uses, a capacity chip, five
+Muon Catalysts, stardust, quartz, a trap with seven uses, liquid helium,
+basic board materials, Nihonium frames, a clock,
 amethyst, an echo shard, steel, exotic matter and a reactor shell.
 It also provides the upstream machines and structures, compressed stock,
 netherite, condensate, plates, ignition seed, mass pellets, helium
