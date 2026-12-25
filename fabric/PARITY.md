@@ -233,6 +233,13 @@ using stored nitrogen or other materials can still run. As in RC1, a recipe
 change on the next tick cancels unfinished work without refunding spent FE.
 Switching during an unchanged material job keeps its progress.
 
+The separate controller power button pauses both kinds of work. The tower
+saves `enabled` independently of `make_free` and defaults to on for old saves.
+It can still accept FE while paused. As in RC1 (80836c95), turning it back
+on with a fully loaded but incomplete structure cancels unfinished progress without a refund
+or ingredient charge. Fabric checks the structure immediately on resume,
+even within the normal 20-tick recheck interval.
+
 The tower makes 100 mB of nitrogen at the original fixed FE-per-batch rate
 (25,004 FE at height 7 after tick rounding). Its extract-only tank can supply
 a canister or a compatible pipe. The original coil recipe pays 40 mB from

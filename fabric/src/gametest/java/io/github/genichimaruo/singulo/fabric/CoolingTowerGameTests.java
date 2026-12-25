@@ -128,6 +128,123 @@ public final class CoolingTowerGameTests implements FabricGameTest {
     }
 
     @GameTest(template = "singulo:cold_chain")
+    public void towerPowerPausesPaidWorkAcrossReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        CoolingTower.blueprint(pos, Direction.EAST, 10).forEach(level::setBlockAndUpdate);
+        var tower = (ProcessingMachine) level.getBlockEntity(pos);
+        var legacy = tower.saveWithoutMetadata(level.registryAccess());
+        legacy.remove("enabled");
+        tower.loadWithComponents(legacy, level.registryAccess());
+        var power = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        processPaidTicks(h, pos, tower, power, 10, 2_500, () -> h.runAfterDelay(2, () -> {
+            var server = level.getServer();
+            var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "TowerPower"), false);
+            var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+            var connection = new Connection(PacketFlow.SERVERBOUND);
+            var channel = new EmbeddedChannel(connection);
+            server.getPlayerList().placeNewPlayer(connection, player, cookie);
+            try {
+                player.setGameMode(GameType.SURVIVAL);
+                player.teleportTo(pos.getX() - 1.5, pos.getY(), pos.getZ() + .5);
+                player.getInventory().selected = 8;
+                var menu = openTower(h, pos, player);
+                int button = ProcessingMachineMenu.TOGGLE_POWER;
+                h.assertTrue(menu.supportsPowerSwitch() && menu.powered() && menu.makesFree()
+                        && tower.nitrogenAmount() == mb(100), "Legacy tower did not start enabled");
+                player.setPos(pos.getX() - 10, pos.getY(), pos.getZ());
+                h.assertTrue(!menu.clickMenuButton(player, button), "Distant power change");
+                player.setPos(pos.getX() - 1.5, pos.getY(), pos.getZ() + .5);
+                h.assertTrue(menu.clickMenuButton(player, button), "Could not pause automatic nitrogen");
+                supply(h, tower, power, 2_500);
+                ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+                h.assertTrue(menu.makesFree() && !menu.powered() && tower.progress() == 0 && power.getAmount() == 2_500
+                        && tower.nitrogenAmount() == mb(100) && menu.clickMenuButton(player, button),
+                        "Paused tower ran the automatic recipe or lost its setting");
+                h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_MAKE_FREE)
+                        && menu.powered() && !menu.makesFree(), "Automatic production and power are independent");
+                tower.inventory().setItem(0, new ItemStack(Items.BONE));
+                for (int i = 0; i < 4; i++) ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+                h.assertTrue(tower.progress() == 4 && menu.clickMenuButton(player, button), "Could not pause milling");
+                supply(h, tower, power, 1_600);
+                ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+                var saved = tower.saveWithoutMetadata(level.registryAccess());
+                h.assertTrue(saved.contains("enabled") && !saved.getBoolean("enabled") && !saved.getBoolean("make_free")
+                        && !level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT), "Tower power not saved or still lit");
+                player.closeContainer();
+                h.assertTrue(!menu.clickMenuButton(player, button), "Closed tower menu changed power");
+                var restored = AcceleratorGameTests.reloadProcessor(h, pos);
+                var reopened = openTower(h, pos, player);
+                var client = ProcessingMachineMenu.client(reopened.containerId, player.getInventory(),
+                        restored.getScreenOpeningData(player));
+                // Opening the server menu already sent its initial values. Attach the mirror before
+                // its own first broadcast, and keep all button actions on the player's live menu.
+                var mirror = restored.createMenu(reopened.containerId, player.getInventory(), player);
+                mirror.addSlotListener(new ContainerListener() {
+                    @Override public void slotChanged(AbstractContainerMenu m, int i, ItemStack stack) {}
+                    @Override public void dataChanged(AbstractContainerMenu m, int i, int value) {
+                        client.setData(i, (short) value);
+                    }
+                });
+                Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), restored);
+                tick.run();
+                mirror.broadcastChanges();
+                h.assertTrue(client.supportsPowerSwitch() && !client.powered() && !client.makesFree()
+                        && !client.clickMenuButton(player, button) && client.statusKey().equals("gui.singulo.status.off")
+                        && client.value(ProcessingMachineMenu.PROGRESS) == 4 && client.value(ProcessingMachineMenu.DURATION) == 10
+                        && client.value(ProcessingMachineMenu.ENERGY) == 3_700 && restored.nitrogenAmount() == mb(100)
+                        && restored.inventory().getItem(0).is(Items.BONE), "Paused work changed on reload");
+                h.assertTrue(reopened.clickMenuButton(player, button), "Could not resume milling");
+                for (int i = 0; i < 6; i++) tick.run();
+                mirror.broadcastChanges();
+                var output = restored.inventory().removeItem(restored.outputSlot(), 64);
+                h.assertTrue(client.powered() && client.showsFreeSwitch() && !client.makesFree()
+                        && output.is(Items.BONE_MEAL) && output.getCount() == 6 && restored.inventory().isEmpty()
+                        && restored.energy().getAmount() == 3_100 && restored.nitrogenAmount() == mb(90),
+                        "Resume charged the wrong work or changed the nitrogen switch");
+
+                restored.inventory().setItem(0, new ItemStack(Items.BONE));
+                tick.run();
+                h.assertTrue(restored.progress() == 1 && reopened.clickMenuButton(player, button), "Second pause");
+                level.setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
+                tick.run();
+                h.assertTrue(restored.state() == ProcessingMachine.OFF && restored.progress() == 1
+                        && reopened.clickMenuButton(player, button), "Frame check overrode OFF");
+                tick.run();
+                h.assertTrue(restored.state() == ProcessingMachine.UNFORMED && restored.progress() == 0
+                        && restored.energy().getAmount() == 3_000 && restored.nitrogenAmount() == mb(90)
+                        && restored.inventory().getItem(0).is(Items.BONE), "Broken tower continued or refunded milling");
+                level.setBlockAndUpdate(pos.below(), CoolingTower.BASE.defaultBlockState());
+                h.assertTrue(reopened.clickMenuButton(player, button) && reopened.clickMenuButton(player, button),
+                        "Repaired controller did not switch");
+                for (int i = 0; i < 9; i++) tick.run();
+                h.assertTrue(restored.progress() == 9 && restored.energy().getAmount() == 2_100
+                        && restored.inventory().getItem(restored.outputSlot()).isEmpty(), "Reused canceled work");
+                tick.run();
+                var second = restored.inventory().removeItem(restored.outputSlot(), 64);
+                h.assertTrue(second.is(Items.BONE_MEAL) && second.getCount() == 6 && restored.inventory().isEmpty()
+                        && restored.nitrogenAmount() == mb(80) && restored.energy().getAmount() == 2_000, "Repair settlement");
+                System.out.println("SINGULO_TOWER_POWER_OK legacy=on free=off saved=4+6 chargeOff=4100"
+                        + " broken=cancelled repair=10 millingFE=2100 coolant=20mB output=12");
+            } finally {
+                player.closeContainer();
+                server.getPlayerList().remove(player);
+                channel.finishAndReleaseAll();
+            }
+            h.succeed();
+        }));
+    }
+
+    private static ProcessingMachineMenu openTower(GameTestHelper h, BlockPos pos, ServerPlayer player) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-.5, 0, 0), Direction.WEST, pos, false);
+        h.assertTrue(player.getMainHandItem().isEmpty(), "Expected empty-hand interaction");
+        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(player.containerMenu instanceof ProcessingMachineMenu menu && menu.isCoolingTower()
+                && menu.stillValid(player), "Controller did not open");
+        return (ProcessingMachineMenu) player.containerMenu;
+    }
+
+    @GameTest(template = "singulo:cold_chain")
     public void towerQuenchesBothHandFedBuckets(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(4, 2, 5));

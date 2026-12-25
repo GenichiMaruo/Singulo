@@ -164,6 +164,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
 
     @Override public boolean clickMenuButton(Player player, int id) {
         if (source == null || !stillValid(player)) return false;
+        if (station.coolingTower() && id == TOGGLE_POWER && player.containerMenu != this) return false;
         if (isLaserCooler()) {
             if (player.containerMenu != this) return false;
             if (id == EJECT_CATALYST) return getCarried().isEmpty() && source.ejectLaserCatalyst(player);

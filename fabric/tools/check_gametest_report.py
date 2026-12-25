@@ -262,6 +262,7 @@ expected = {
     "smescablepumpfeedscoolerandpersistsafterrestart",
     "tenleveltowerrunsconsecutivenitrogenbatches",
     "towercanstopnitrogenandstillmill",
+    "towerpowerpausespaidworkacrossreload",
     "towerquenchesbothhandfedbuckets",
     "quencheswaterinoriginaltower",
     "quencheslavainoriginaltower",

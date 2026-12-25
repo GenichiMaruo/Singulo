@@ -147,14 +147,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         machine.loadLaserCatalyst();
         if (machine.station.assembly()) machine.assemblyMagazine.tick(machine.slots, machine.station.catalystSlot(), machine::returnAssemblyCatalyst);
         machine.ejectProducts();
-        if (machine.station.coolingTower()) {
-            if (level.getGameTime() >= machine.nextStructureCheck) {
+        // As in RC1, OFF takes precedence over formation and recipe selection.
+        if (machine.state != OFF) {
+            if (machine.station.coolingTower() && level.getGameTime() >= machine.nextStructureCheck) {
                 machine.nextStructureCheck = level.getGameTime() + 20;
                 machine.refreshTowerHeight();
             }
-            if (machine.towerHeight == 0) machine.state = UNFORMED;
+            if (machine.station.coolingTower() && machine.towerHeight == 0) machine.state = UNFORMED;
             else machine.process(index(level));
-        } else if (machine.state != OFF) machine.process(index(level));
+        }
         boolean lit = machine.state == RUNNING;
         if (state.getValue(ProcessingMachineBlock.LIT) != lit) {
             level.setBlock(pos, state.setValue(ProcessingMachineBlock.LIT, lit), Block.UPDATE_ALL);
@@ -217,6 +218,16 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         int height = CoolingTower.recognize(level, worldPosition, getBlockState().getBlock());
         if (height != towerHeight) dirty = true;
         towerHeight = height;
+        // An unformed tower cancels work without refund or ingredient loss. Wait for all
+        // possible footprints to load before treating an unavailable cell as a broken one.
+        if (height == 0 && progress > 0
+                && level.hasChunksAt(worldPosition.offset(-4, 0, -4), worldPosition.offset(4, 0, 4))) {
+            setChanged();
+            resetProgress();
+            recipeId = null;
+            active = null;
+            dirty = true;
+        }
     }
     long nitrogenAmount() { return nitrogen == null ? 0 : nitrogen.getAmount(); }
     long heliumAmount() { return liquidHelium == null ? 0 : liquidHelium.getAmount(); }
@@ -285,6 +296,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         if (!station.supportsPowerSwitch() || level == null || level.isClientSide) return false;
         // OFF is both the processing gate and the existing menu's synchronized status.
         state = state == OFF ? IDLE : OFF;
+        // Recheck even a short pause before spending another tick on a potentially dismantled tower.
+        if (station.coolingTower() && state != OFF) nextStructureCheck = Long.MIN_VALUE;
         setChanged();
         return true;
     }
