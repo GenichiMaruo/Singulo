@@ -980,7 +980,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         });
     }
 
-    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 2100)
+    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 2100)
     public void acceleratorNihoniumFrameChain(GameTestHelper h) {
         var level = h.getLevel();
         var control = build(h, 2, 16);
@@ -1016,11 +1016,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var bag = new SimpleContainer(1);
         var board = new ProcessingMachine[]{(ProcessingMachine) level.getBlockEntity(boardPos)};
         var furnace = compactorShell(h, Direction.SOUTH);
-        try (var tx = Transaction.openOuter()) {
-            var inlet = ItemStorage.SIDED.find(level, furnace, Direction.UP);
-            h.assertTrue(inlet.insert(ItemVariant.of(item("pressure_crystal")), 1, tx) == 1, "Crystal input");
-            tx.commit();
-        }
+        // Both lines run in this test's own bay. The furnace waits for the collector's real output.
+        DeepSeaCollectorGameTests.feedFurnace(h, furnace);
         long[] furnaceBudget = {4_000_000};
         long[] collectorBudget = {0};
         h.onEachTick(() -> {
@@ -1034,8 +1031,6 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             }
         });
         compressForFurnace(h, furnace).thenWaitUntil(() -> h.assertTrue(
-                ((DegenerateCompactor) level.getBlockEntity(furnace)).slots.countItem(item("degenerate_precursor")) == 1,
-                "Manufactured Lv2 did not yield a precursor")).thenWaitUntil(() -> h.assertTrue(
                 ring.slots.countItem(HawkingAssembly.RAW) == 4,
                 "Expected four actual zinc/bismuth collisions")).thenExecute(() -> {
             h.assertTrue(ring.side() == 16 && remaining[0] == 0 && power[0].getAmount() == 0
@@ -1104,6 +1099,9 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     "Reload replayed the finished frame");
             System.out.println("SINGULO_NH_FRAME_CHAIN_OK side=16 raw=4 ingots=2 plates=2 frames=1 upstreamFE=566400"
                     + " boardFE=80000 saved=97 stalled=199 held=399 blocked=1 repeat=0");
+        }).thenWaitUntil(() -> h.assertTrue(
+                ((DegenerateCompactor) level.getBlockEntity(furnace)).slots.countItem(item("degenerate_precursor")) == 1,
+                "Manufactured Lv2 and collected crystal did not yield a precursor")).thenExecute(() -> {
             var precursor = take(h, furnace, item("degenerate_precursor"));
             var reloaded = reloadCompactor(h, furnace);
             h.assertTrue(furnaceBudget[0] == 0 && reloaded.slots.isEmpty() && reloaded.paid() == 0
@@ -1119,7 +1117,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     && board[0].inventory().isEmpty() && board[0].progress() == 0 && bag.isEmpty(),
                     "Collector duplicated or not fully paid");
             h.assertTrue(((DegenerateCompactor) level.getBlockEntity(furnace)).slots.isEmpty(), "Replayed precursor");
-            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frame=1 precursor=1 collector=1 FE=9462000 repeat=0");
+            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frame=1 precursor=1 collector=1 crystal=1 FE=9862000 repeat=0");
         }).thenSucceed();
     }
 

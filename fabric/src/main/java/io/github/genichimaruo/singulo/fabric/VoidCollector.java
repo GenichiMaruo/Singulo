@@ -117,7 +117,9 @@ public final class VoidCollector extends BlockEntity implements WorldlyContainer
         double rate = kind.rate(level, pos);
         boolean active = rate > 0;
         double previous = progress;
-        if (active) {
+        // RC1 retries the fully earned crystal after a blocked output, even if pressure fell.
+        // A dry collector adds zero progress and stays unlit. Keep the End collector unchanged.
+        if (active || (kind == Kind.DEEP_SEA && progress == 1)) {
             progress += rate * CHECK_INTERVAL / MAX_TICKS;
             while (progress>=1) {
                 if (!output.isEmpty() && (!output.is(kind.product) || output.getCount()>=output.getMaxStackSize())) {

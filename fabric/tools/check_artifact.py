@@ -280,8 +280,8 @@ with zipfile.ZipFile(path) as jar:
     sea_sound = "deep_sea_collector.collect"
     require(json.loads(jar.read(sound_defs)).get(sea_sound) == json.loads((upstream / sound_defs).read_bytes())[sea_sound],
             "Missing or altered original deep-sea collector sound event")
-    require("data/singulo/structure/deep_sea_column.nbt" not in names,
-            "Deep-sea testing tank must not be included in the production jar")
+    require(names.isdisjoint({"data/singulo/structure/deep_sea_column.nbt", "data/singulo/structure/pressure_chain.nbt"}),
+            "Deep-sea testing tanks must not be included in the production jar")
     pressure_palette = b"io/github/genichimaruo/singulo/ruin/PressurePalette"
     require(pressure_palette.decode() + ".class" in names
             and all(any(pressure_palette in entry for entry in entrypoints[kind]) for kind in ("main", "client")),

@@ -1382,15 +1382,18 @@ boosts, full-world restart and the active appearance/audio in a client are not
 verified or claimed here.
 
 ### Deep-Sea Pressure Collector and Pressure Crystal (normal profile)
-The original stage-three Precision Assembler board costs 20,000 FE and
+The RC1 stage-three Precision Assembler board costs 400,000 FE and
 24,000 Muon Catalyst uses, with its stock basic frame, steel, pistons,
 diamond and clear glass. The assembled collector is the actual production
 block, not a fixture. It makes Pressure Crystals without FE at water depths
 of 16–48 blocks, at one per 1,200 ticks at maximum depth. It shares the
 Void Collector's saved output, manual retrieval and extraction-only item port.
-Pressure Crystal is an authentic Stage-4 input for the Degenerate Compactor,
-which remains gated. Nothing creates Nihonium or exposes the Void Collector's
-assembly recipe. No client visual/audio or whole-Survival run is claimed.
+At each staggered 20-tick check, a continuous column of at least 16 water
+sources contributes depth / 48 of the maximum rate, capped at 48. There is
+no random roll. A completed crystal blocked by full output can settle after
+pressure falls, without earning new progress. Manual overflow stays in the
+collector on Fabric. The normal jar excludes the compactor and both test
+tanks. No client visual/audio or whole-Survival run is claimed.
 
 ### Isolated stage-five Gravity Field Stabilizer
 The exact original 21-cell board recipe uses three Exotic Matter, two Optical
@@ -1500,11 +1503,15 @@ ingredient checks the original mixed-source flag without requiring exact
 stack components. The mixed test makes marked blocks from three sources.
 
 The chain compresses 486 cobblestone into 54 Lv1 and six Lv2 (15,600 FE),
-then feeds the actual output to the furnace. The resulting precursor and
-the manufactured Nihonium Frame go to the collector board (9,462,000 FE
-including both supply lines). The focused shape and payment tests still
-supply Lv2. Fixtures supply the shell, pressure crystal, other board parts
-and power. This does not establish survival access to Lv2 compression
+then feeds the actual output to the furnace. A second assembler builds the
+Deep-Sea Pressure Collector for 400,000 FE and 24,000 Muon Catalyst uses.
+The test places that block, collects one crystal at full depth, reloads and
+transfers it to the furnace. The resulting precursor and manufactured
+Nihonium Frame go to the collector board (9,862,000 FE including the three
+supply lines). Fixtures provide the machines, shell, board inputs other
+than the manufactured products, water, raw materials and power. The focused
+shape and payment tests still supply Lv2 and a crystal directly. This does
+not establish survival access to Lv2 compression
 or the upstream isolated machines. No alternate recipes, auxiliary ports,
 lining, upgrades, other compactor operations or client UI are enabled here.
 

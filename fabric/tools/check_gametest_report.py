@@ -86,6 +86,7 @@ expected = {
     "gravitystabilizerusesdustfromactualendcollectors",
     "originalendvoidcollectorproducesandrestoresdust",
     "originaldeepseaassemblymakespressurecrystal",
+    "deepseasettlesblockedcrystalafterpressureloss",
     "voidcollectorusekeepsoutputthatdoesnotfit",
     "singularitysealconsumescorrectkeyandpreservesstoreditems",
     "singularitysealusesoriginalitemdefaultsandlampplacement",
