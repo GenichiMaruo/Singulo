@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
@@ -64,7 +65,7 @@ final class JetForge extends BlockEntity implements AcceleratorPort.Endpoint {
                 FabricBlockEntityTypeBuilder.create(JetForge::new, controller).build());
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
         FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
-        ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : InventoryStorage.of(be.items, face), type);
+        ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : be.items.transfer(face), type);
         ProcessingMachineRecipe.acceptsForge = r -> r.stage() == 5 && r.time() == 1200 && r.energy() == 250_000_000
                 && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty() && r.mass().isEmpty() && r.restore().isEmpty()
                 && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getComponentsPatch().isEmpty()
@@ -155,7 +156,7 @@ final class JetForge extends BlockEntity implements AcceleratorPort.Endpoint {
 
     @Override public EnergyStorage powerPort() { return power; }
     @Override public Storage<FluidVariant> fluidPort() { return tank; }
-    @Override public Storage<ItemVariant> itemPort() { return InventoryStorage.of(items, Direction.UP); }
+    @Override public Storage<ItemVariant> itemPort() { return items.transfer(Direction.UP); }
     @Override public boolean hasPortOutput() { return !items.getItem(OUTPUT).isEmpty() || !items.getItem(EMPTY).isEmpty(); }
     @Override public boolean acceptsPort(BlockPos pos) {
         return formed && !unloaded && !isRemoved() && ports.contains(pos) && shapeLoaded();
@@ -397,11 +398,23 @@ final class JetForge extends BlockEntity implements AcceleratorPort.Endpoint {
 
     final class Slots extends SimpleContainer implements WorldlyContainer {
         Slots() { super(SLOTS); }
+
+        // InventorySlotWrapper uses Container.getMaxStackSize() without the stack.
+        // Limit bulk offers here and reject repeated offers in canPlaceItem.
+        Storage<ItemVariant> transfer(Direction side) {
+            return new FilteringStorage<>(InventoryStorage.of(this, side)) {
+                @Override public long insert(ItemVariant resource, long amount, TransactionContext tx) {
+                    return super.insert(resource, core(resource.toStack()) ? Math.min(amount, 1) : amount, tx);
+                }
+            };
+        }
+
+
         @Override public int getMaxStackSize(ItemStack stack) { return core(stack) ? 1 : super.getMaxStackSize(stack); }
         @Override public int[] getSlotsForFace(Direction side) { return new int[]{0,1,2,3,4,5}; }
         @Override public boolean canPlaceItem(int i, ItemStack stack) {
             if (isRemoved()) return false;
-            if (i == SEED) return core(stack);
+            if (i == SEED) return getItem(SEED).isEmpty() && core(stack);
             return i >= INPUT && i < OUTPUT && (ingredient(stack) || coolant(unit(stack).find(FluidStorage.ITEM)) > 0);
         }
         @Override public boolean canPlaceItemThroughFace(int i, ItemStack s, Direction d) { return canPlaceItem(i,s); }

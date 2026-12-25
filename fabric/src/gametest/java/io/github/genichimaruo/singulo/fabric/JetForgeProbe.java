@@ -90,6 +90,12 @@ final class JetForgeProbe {
             var seed = ItemVariant.of(PenroseIgnition.SEED);
             var input = ItemStorage.SIDED.find(world, feed, Direction.UP);
             try (var tx = Transaction.openOuter()) {
+                var direct = ItemStorage.SIDED.find(world, p, Direction.DOWN);
+                h.assertTrue(direct.insert(seed, 64, tx) == 1 && input.insert(seed, 1, tx) == 0
+                        && forge.items.countItem(PenroseIgnition.SEED) == 1, "Bulk core limit");
+            }
+            h.assertTrue(forge.items.isEmpty(), "Aborted core offer persisted");
+            try (var tx = Transaction.openOuter()) {
                 h.assertTrue(input.insert(seed, 1, tx) == 1 && input.insert(seed, 1, tx) == 0
                         && input.extract(seed, 1, tx) == 0, "Seed slot not shared");
                 tx.commit();
