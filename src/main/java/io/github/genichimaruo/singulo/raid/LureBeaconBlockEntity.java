@@ -896,7 +896,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         List<PendingDrop> due = null;
         for (PendingDrop d : pending) {
             if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
-                if (!LoadedChunks.at(level, BlockPos.containing(d.at))) continue;
+                // 高さの上限にある足場へ降りる部隊は、足もとの座標が範囲の外に出る。チャンクだけを確かめる。
+                if (!LoadedChunks.ready(level, Mth.floor(d.at.x) >> 4, Mth.floor(d.at.z) >> 4)) continue;
                 if (due == null) due = new ArrayList<>();
                 due.add(d);
             }
