@@ -1045,7 +1045,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         int[] budget = {0};
         h.onEachTick(() -> {
             if (budget[0] > 0) {
-                int n = Math.min(400_000, budget[0]);
+                int n = Math.min(80_000, budget[0]); // Supply only the per-tick draw to avoid saturating the 4M buffer.
                 supply(h, pos, n);
                 budget[0] -= n;
             }
