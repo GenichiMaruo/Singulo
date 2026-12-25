@@ -25,11 +25,13 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
@@ -219,10 +221,8 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
         // A separate chunk survives GameTest structure removal between dedicated servers.
         var pos = persistent ? new BlockPos(98_312, world.getMinBuildHeight() + 12, -98_312) : h.absolutePos(CENTER);
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
-        if (persistent) {
-            world.setChunkForced(cx, cz, true);
-            world.getChunk(cx, cz);
-        }
+        if (persistent) world.setChunkForced(cx, cz, true);
+        var initial = persistent ? world.getChunk(cx, cz).getFullStatus() : null;
         long pending = 123_456_789L;
         var sequence = h.startSequence();
         if (!PHASE.equals("reopen")) {
@@ -235,6 +235,21 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
                 h.assertTrue(pay(h, pos, pending) == pending, "Pending deposit failed");
                 at(h, pos).toggleFeed();
             });
+        } else {
+            // Seed waits for a live CRADLE tick. On reopen the saved flags already look ready,
+            // even when getChunk returned a readable chunk whose block entities cannot tick yet.
+            long key = ChunkPos.asLong(pos);
+            long requested = h.getTick();
+            boolean entities = world.areEntitiesLoaded(key);
+            boolean inRange = world.shouldTickBlocksAt(key);
+            sequence.thenWaitUntil(() -> {
+                var chunk = world.getChunkSource().getChunkNow(cx, cz);
+                h.assertTrue(chunk != null && chunk.getFullStatus().isOrAfter(FullChunkStatus.BLOCK_TICKING)
+                        && world.areEntitiesLoaded(key) && world.shouldTickBlocksAt(key),
+                        "Genesis chunk not ticking: status=" + (chunk == null ? "absent" : chunk.getFullStatus())
+                                + " entities=" + world.areEntitiesLoaded(key) + " inRange=" + world.shouldTickBlocksAt(key));
+            }).thenExecute(() -> System.out.println("SINGULO_GENESIS_CHUNK reopen initial=" + initial
+                    + " entities=" + entities + " inRange=" + inRange + " readyAfter=" + (h.getTick() - requested)));
         }
         sequence.thenIdle(5).thenExecute(() -> {
             var tag = saved(h, pos);
@@ -252,18 +267,33 @@ public final class GenesisKindlingGameTests implements ModInitializer, FabricGam
                 var tag = saved(h, pos);
                 h.assertTrue(!tag.getBoolean("manual_stop") && !tag.getBoolean("feeding") && pay(h, pos, RATE) == 0
                         && tag.getLong("buffer") == pending, "Manual resume bypassed redstone");
-                world.setBlockAndUpdate(pos.north(3), Blocks.AIR.defaultBlockState());
+                h.assertTrue(world.setBlockAndUpdate(pos.north(3), Blocks.AIR.defaultBlockState()), "Frame not removed");
             }).thenIdle(42).thenExecute(() -> {
+                var blocked = saved(h, pos);
+                System.out.println("SINGULO_GENESIS_BEFORE_RELEASE formed=" + blocked.getBoolean("formed")
+                        + " feeding=" + blocked.getBoolean("feeding") + " charge=" + blocked.getDouble("charge")
+                        + " buffer=" + blocked.getLong("buffer"));
                 world.setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
             }).thenIdle(3).thenExecute(() -> {
                 var tag = saved(h, pos);
-                h.assertTrue(!tag.getBoolean("formed") && tag.getInt("stage") == KINDLING && pay(h, pos, 1) == 0
-                        && tag.getDouble("charge") == RATE && tag.getLong("buffer") == pending, "Broken frame lost FE");
+                long accepted = pay(h, pos, 1);
+                String state = "formed=" + tag.getBoolean("formed") + " stage=" + tag.getInt("stage")
+                        + " feeding=" + tag.getBoolean("feeding") + " accepted=" + accepted
+                        + " charge=" + tag.getDouble("charge") + " buffer=" + tag.getLong("buffer");
+                System.out.println("SINGULO_GENESIS_BROKEN " + state);
+                h.assertTrue(!tag.getBoolean("formed"), "Broken frame still formed: " + state);
+                h.assertTrue(tag.getInt("stage") == KINDLING, "Broken frame changed stage: " + state);
+                h.assertTrue(tag.getBoolean("feeding"), "Redstone still masks the broken frame: " + state);
+                h.assertTrue(accepted == 0, "Broken frame accepted FE: " + state);
+                h.assertTrue(tag.getDouble("charge") == RATE, "Broken frame changed charge: " + state);
+                h.assertTrue(tag.getLong("buffer") == pending, "Broken frame changed buffer: " + state);
                 world.setBlockAndUpdate(pos.north(3), frame.defaultBlockState());
             }).thenIdle(42).thenExecute(() -> {
                 var tag = saved(h, pos);
-                h.assertTrue(tag.getDouble("charge") == RATE + pending && tag.getLong("buffer") == 0
+                h.assertTrue(tag.getBoolean("formed") && tag.getDouble("charge") == RATE + pending && tag.getLong("buffer") == 0
                         && tag.getBoolean("feeding") && pay(h, pos, 1) == 1, "Repair failed to resume exactly once");
+                System.out.println("SINGULO_GENESIS_REPAIRED charge=" + tag.getDouble("charge")
+                        + " buffer=" + tag.getLong("buffer") + " accepted=1");
             });
         }
         sequence.thenExecute(() -> {
