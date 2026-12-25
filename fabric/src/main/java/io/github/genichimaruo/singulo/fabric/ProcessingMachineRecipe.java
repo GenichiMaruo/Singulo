@@ -47,6 +47,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             PortRecipeNumbers.NONNEGATIVE.optionalFieldOf("min_size", 0).forGetter(ProcessingMachineRecipe::minSize)
     ).apply(i, ProcessingMachineRecipe::new)), Set.of("type", "station", "stage", "time", "energy", "ingredients", "result", "priority",
             "fluid_ingredients", "mass", "fluid_results", "restore", "shape", "byproduct", "min_size")).validate(recipe -> {
+        if (recipe.station.equals("degenerate_compactor") && !recipe.fluidIngredients.isEmpty()) {
+            return ProcessingMachineRecipe.acceptsCooledShell.test(recipe) ? DataResult.success(recipe)
+                    : DataResult.error(() -> "Unsupported fluid compactor recipe");
+        }
         if (recipe.station.equals("particle_accelerator")) {
             return ProcessingMachineRecipe.acceptsCollision.test(recipe) ? DataResult.success(recipe)
                     : DataResult.error(() -> "Unsupported accelerator collision");
@@ -226,6 +230,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
 
     // No accelerator station or recipes in the normal profile. Only the GameTest initializer opts in.
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCollision = recipe -> false;
+    static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCooledShell = recipe -> false;
 
     boolean rc1CatalystBoard() {
         if (!station.equals("precision_assembler") || stage != 3 || energy != 2_000) return false;

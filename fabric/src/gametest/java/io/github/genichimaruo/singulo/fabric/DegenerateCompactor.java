@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -51,10 +55,46 @@ import team.reborn.energy.api.EnergyStorage;
 final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.Host {
     private static final String PREFIX = "degenerate_compactor_";
     private static final String CATALYST = "singulo:bose_condensate_catalyst";
-    private static final ResourceLocation RECIPE = SinguloFabric.id("degenerate_compactor/degenerate_precursor");
-    private static final int RATE = 20_000, DURATION = 200, CAPACITY = 4_000_000, RECEIVE = 400_000;
+    private static final int CAPACITY = 4_000_000, RECEIVE = 400_000;
+    static final int TANK_MB = 8_000;
+    private static final long MB = FluidConstants.BUCKET / 1_000;
+    private enum Job {
+        DRY("degenerate_precursor", 200, 20_000, 0,
+                List.of("singulo:compressed_block_2", "singulo:pressure_crystal"), 6, 1),
+        SHELL("degenerate_matter_shell", 900, 50_000, 1200,
+                List.of("singulo:compressed_block_3", "singulo:degenerate_precursor", "singulo:compressed_metal_block_2"), 4, 4, 1),
+        STRANGE("degenerate_matter_shell_from_strange_matter", 800, 50_000, 600,
+                List.of("singulo:strange_matter", "singulo:compressed_metal_block_2", "singulo:entangled_element"), 32, 1, 1);
+
+        final ResourceLocation id, output;
+        final int ticks, rate, coolant;
+        final List<String> parts;
+        final int[] counts;
+        Job(String path, int ticks, int rate, int coolant, List<String> parts, int... counts) {
+            this.id = SinguloFabric.id("degenerate_compactor/" + path);
+            this.output = SinguloFabric.id(coolant == 0 ? path : "degenerate_matter_shell");
+            this.ticks = ticks;
+            this.rate = rate;
+            this.coolant = coolant;
+            this.parts = parts;
+            this.counts = counts;
+        }
+
+        boolean matches(ProcessingMachineRecipe r) {
+            return r.station().equals("degenerate_compactor") && r.stage() == 4 && r.time() == ticks
+                    && r.energy() == rate && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty()
+                    && r.mass().isEmpty() && r.restore().isEmpty()
+                    && (coolant == 0 ? r.fluidIngredients().isEmpty() : r.fluidIngredients().equals(
+                            List.of(new ProcessingMachineRecipe.FluidInput("singulo:liquid_nitrogen", coolant))))
+                    && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == 1
+                    && r.result().getComponentsPatch().isEmpty()
+                    && output.equals(BuiltInRegistries.ITEM.getKey(r.result().getItem()))
+                    && matchesParts(r, parts, counts, 0);
+        }
+    }
+    private static final List<Job> JOBS = List.of(Job.values());
     private static BlockEntityType<DegenerateCompactor> type;
-    private static Block levelTwo;
+    private static Block levelTwo, levelThree, metalTwo;
     static Block controller, frame, plate, ram, anvil, window, vent;
 
     private static Block part(String name) {
@@ -65,6 +105,15 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
     static void registerPrecursor() {
         Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("degenerate_precursor"),
                 new SinguloItem(new Item.Properties(), 4, false));
+    }
+
+    // Server fixture only. The client gauge does not need synthetic ingredients.
+    static void registerShells() {
+        levelThree = part("compressed_block_3");
+        metalTwo = part("compressed_metal_block_2");
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("degenerate_matter_shell"),
+                new SinguloItem(new Item.Properties(), 4, false));
+        ProcessingMachineRecipe.acceptsCooledShell = r -> Job.SHELL.matches(r) || Job.STRANGE.matches(r);
     }
 
     static void register() {
@@ -80,23 +129,29 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id(PREFIX + "controller"),
                 FabricBlockEntityTypeBuilder.create(DegenerateCompactor::new, controller).build());
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
+        FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
         ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : InventoryStorage.of(be.slots, face), type);
     }
 
-    // Only these two dry RC1 recipes may cross the compressor's normal stage ceiling.
+    // Only these four dry RC1 recipes may cross the compressor's normal stage ceiling.
     static boolean compression(RecipeHolder<ProcessingMachineRecipe> holder) {
         var r = holder.value();
         boolean mixed = holder.id().equals(SinguloFabric.id("compressor/compressed_block_2_mixed"));
-        if (!mixed && !holder.id().equals(SinguloFabric.id("compressor/compressed_block_2"))) return false;
-        if (!r.station().equals("compressor") || r.stage() != 4 || r.time() != 20 || r.energy() != 40
+        boolean third = holder.id().equals(SinguloFabric.id("compressor/compressed_block_3"));
+        boolean metal = holder.id().equals(SinguloFabric.id("compressor/compressed_metal_block_2"));
+        if (!mixed && !third && !metal && !holder.id().equals(SinguloFabric.id("compressor/compressed_block_2"))) return false;
+        var product = third ? levelThree : metal ? metalTwo : levelTwo;
+        if (product == null || !r.station().equals("compressor") || r.stage() != 4
+                || r.time() != (third ? 40 : 20) || r.energy() != (third ? 80 : 40)
                 || r.priority() != (mixed ? 1 : 0) || r.minSize() != 0 || !r.shape().isEmpty()
                 || r.mass().isPresent() || r.restore().isPresent() || !r.fluidIngredients().isEmpty()
                 || !r.fluidResults().isEmpty() || !r.byproduct().isEmpty() || r.ingredients().size() != 1
-                || !r.result().is(levelTwo.asItem()) || r.result().getCount() != 1
+                || !r.result().is(product.asItem()) || r.result().getCount() != 1
                 || !r.result().getComponentsPatch().isEmpty()) return false;
         var part = r.ingredients().getFirst();
         if (part.count() != (mixed ? 8 : 9) || part.tier() != 0 || part.uses() != 0) return false;
-        var base = Ingredient.of(SinguloFabric.COMPRESSED_BLOCK_1.asItem());
+        var base = Ingredient.of(third ? levelTwo.asItem() : metal ? SinguloFabric.COMPRESSED_METAL_BLOCK_1.asItem()
+                : SinguloFabric.COMPRESSED_BLOCK_1.asItem());
         var expected = mixed ? DefaultCustomIngredients.components(base,
                 patch -> patch.set(SinguloFabric.MIXED_SOURCE, true)) : base;
         var codec = Ingredient.CODEC_NONEMPTY;
@@ -165,7 +220,7 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
 
     static boolean partOutput(ProcessingMachineRecipe r) {
         var key = BuiltInRegistries.ITEM.getKey(r.result().getItem());
-        return key.getNamespace().equals(RECIPE.getNamespace()) && key.getPath().startsWith(PREFIX);
+        return key.getNamespace().equals(Job.DRY.id.getNamespace()) && key.getPath().startsWith(PREFIX);
     }
 
     static boolean matchesBoard(ProcessingMachineRecipe r) {
@@ -203,7 +258,9 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
     final Slots slots = new Slots();
     private int stored, received, paid;
     private long receiptTick = Long.MIN_VALUE, nextCheck;
-    private ProcessingMachineRecipe verified;
+    private final ProcessingMachineRecipe[] verified = new ProcessingMachineRecipe[JOBS.size()];
+    private Job job = Job.DRY;
+    private final Nitrogen tank = new Nitrogen();
     private boolean enabled = true, formed;
     private List<BlockPos> ports = List.of();
     private BlockPos shellCenter;
@@ -219,22 +276,23 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
     }
 
     // Both RC1 controllers reserve one fluid pair, so their power fields start at word 20.
-    // The precursor uses no fluid. Never synthesize a tank or a lining count.
     int menuValue(int word) {
         return switch (word) {
-            case 0 -> paid / RATE;
-            case 1 -> paid > 0 || enabled && hasJob() ? DURATION : 0;
+            case 0 -> paid / job.rate;
+            case 1 -> paid > 0 || enabled && hasJob() ? job.ticks : 0;
             case 2 -> stored;
             case 3 -> CAPACITY;
-            case 4 -> enabled && hasJob() ? RATE : 0;
+            case 4 -> enabled && hasJob() ? job.rate : 0;
             case 5 -> enabled ? status : ProcessingMachine.OFF;
             case 9 -> formed ? 5 : 0;
             case 10 -> (enabled ? 1 : 0) | 2;
+            case 16 -> tank.getAmount() == 0 ? 0 : BuiltInRegistries.FLUID.getId(SinguloFabric.NITROGEN) + 1;
+            case 17 -> (int) (tank.getAmount() / MB);
             case 20 -> enabled ? lastPayment : 0;
-            case 21 -> Float.floatToRawIntBits(enabled ? (float) lastPayment / RATE : 0);
-            case 22 -> Float.floatToRawIntBits((float) (paid % RATE) / RATE);
+            case 21 -> Float.floatToRawIntBits(enabled ? (float) lastPayment / job.rate : 0);
+            case 22 -> Float.floatToRawIntBits((float) (paid % job.rate) / job.rate);
             case 23 -> !enabled || estimatedSpeed <= 0 ? 0
-                    : (int) Math.ceil((DURATION - (double) paid / RATE) / (20 * estimatedSpeed));
+                    : (int) Math.ceil((job.ticks - (double) paid / job.rate) / (20 * estimatedSpeed));
             default -> 0;
         };
     }
@@ -260,6 +318,7 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
     }
 
     @Override public EnergyStorage powerPort() { return power; }
+    @Override public Storage<FluidVariant> fluidPort() { return tank; }
     @Override public Storage<ItemVariant> itemPort() { return InventoryStorage.of(slots, Direction.UP); }
     @Override public boolean hasPortOutput() { return !slots.getItem(4).isEmpty(); }
 
@@ -317,25 +376,41 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
             checkShell();
         }
         if (!formed) { paid = 0; return ProcessingMachine.UNFORMED; }
-        var holder = level.getRecipeManager().byKey(RECIPE).orElse(null);
-        if (holder == null || !(holder.value() instanceof ProcessingMachineRecipe r) || (verified != r && !supported(r))) {
-            paid = 0;
-            return ProcessingMachine.IDLE;
+        var input = new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1),
+                slots.getItem(2), slots.getItem(3)), 0, tank.getAmount(), 0, 0, 0, 0);
+        for (var candidate : JOBS) {
+            if (tank.getAmount() < MB * candidate.coolant) continue;
+            var holder = level.getRecipeManager().byKey(candidate.id).orElse(null);
+            if (holder == null || !(holder.value() instanceof ProcessingMachineRecipe r)) continue;
+            if (verified[candidate.ordinal()] != r) {
+                if (!candidate.matches(r)) continue;
+                verified[candidate.ordinal()] = r;
+            }
+            var plan = r.plan(input);
+            if (plan == null) continue;
+            if (job != candidate) {
+                paid = 0;
+                estimatedSpeed = 0;
+                job = candidate;
+            }
+            return process(r, plan);
         }
-        verified = r;
-        var plan = r.plan(new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1),
-                slots.getItem(2), slots.getItem(3))));
-        if (plan == null) { paid = 0; return ProcessingMachine.IDLE; }
+        paid = 0;
+        return ProcessingMachine.IDLE;
+    }
+
+    private int process(ProcessingMachineRecipe r, ProcessingMachineRecipe.Plan plan) {
         var out = slots.getItem(4);
         if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, r.result())
                 || out.getCount() >= out.getMaxStackSize())) return ProcessingMachine.OUTPUT_FULL;
         if (stored == 0) return ProcessingMachine.NO_POWER;
-        int amount = Math.min(stored, Math.min(RATE, RATE * DURATION - paid));
+        int amount = Math.min(stored, Math.min(job.rate, job.rate * job.ticks - paid));
         lastPayment = amount;
         stored -= amount;
         paid += amount;
-        if (paid == RATE * DURATION) {
+        if (paid == job.rate * job.ticks) {
             for (int i = 0; i < 4; i++) if (plan.consumed()[i] > 0) slots.removeItem(i, plan.consumed()[i]);
+            if (job.coolant > 0) tank.restore(tank.getAmount() - job.coolant * MB);
             if (out.isEmpty()) slots.setItem(4, r.result().copy());
             else out.grow(1);
             paid = 0;
@@ -343,15 +418,19 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         return ProcessingMachine.RUNNING;
     }
 
-    private static boolean supported(ProcessingMachineRecipe r) {
-        return r.station().equals("degenerate_compactor") && r.stage() == 4 && r.time() == DURATION
-                && r.energy() == RATE && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty()
-                && r.mass().isEmpty() && r.restore().isEmpty() && r.fluidIngredients().isEmpty()
-                && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == 1
-                && r.result().getComponentsPatch().isEmpty()
-                && r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id("degenerate_precursor")))
-                && matchesParts(r, List.of("singulo:compressed_block_2",
-                        "singulo:pressure_crystal"), new int[]{6, 1}, 0);
+    // All faces share one recipe-filtered inlet. No output tank or separate inventory on the proxy.
+    private final class Nitrogen extends SingleFluidStorage {
+        @Override protected long getCapacity(FluidVariant v) { return TANK_MB * MB; }
+        @Override protected boolean canInsert(FluidVariant v) {
+            return !isRemoved() && v.equals(FluidVariant.of(SinguloFabric.NITROGEN));
+        }
+        @Override protected boolean canExtract(FluidVariant v) { return false; }
+        @Override public boolean supportsExtraction() { return false; }
+        @Override protected void onFinalCommit() { setChanged(); }
+        void restore(long n) {
+            amount = Math.clamp(n, 0L, TANK_MB * MB);
+            variant = amount == 0 ? FluidVariant.blank() : FluidVariant.of(SinguloFabric.NITROGEN);
+        }
     }
 
     private void tick() {
@@ -359,7 +438,7 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         lastPayment = 0;
         status = run();
         boolean active = status == ProcessingMachine.RUNNING;
-        double speed = (double) lastPayment / RATE;
+        double speed = (double) lastPayment / job.rate;
         estimatedSpeed = !active ? 0 : estimatedSpeed == 0 ? speed : estimatedSpeed + .1 * (speed - estimatedSpeed);
         if (active || before != paid) setChanged();
         var state = getBlockState();
@@ -414,10 +493,12 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         tag.putInt("energy", stored);
         tag.putLong("receipt_tick", receiptTick);
         tag.putInt("received", received);
-        tag.putInt("progress", paid / RATE);
+        tag.putLong("nitrogen_droplets", tank.getAmount());
+        tag.putInt("progress", paid / job.rate);
         if (paid > 0) {
-            tag.putDouble("work_fraction", (double) (paid % RATE) / RATE);
-            tag.putInt("work_duration", DURATION);
+            tag.putDouble("work_fraction", (double) (paid % job.rate) / job.rate);
+            tag.putInt("work_duration", job.ticks);
+            tag.putString("work_recipe", job.id.toString());
         }
     }
 
@@ -437,9 +518,13 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         lastPayment = 0;
         estimatedSpeed = 0;
         nextCheck = 0;
+        tank.restore(tag.getLong("nitrogen_droplets"));
+        // Older isolated saves contain only the dry 200-tick job.
+        String id = tag.contains("work_recipe") ? tag.getString("work_recipe") : Job.DRY.id.toString();
+        job = JOBS.stream().filter(j -> j.id.toString().equals(id)).findFirst().orElse(Job.DRY);
         int progress = tag.getInt("progress");
         double fraction = tag.getDouble("work_fraction");
-        paid = tag.getInt("work_duration") == DURATION && progress >= 0 && progress < DURATION
-                && fraction >= 0 && fraction < 1 ? progress * RATE + Math.min(RATE - 1, (int) (fraction * RATE + 1.0e-6)) : 0;
+        paid = job.id.toString().equals(id) && tag.getInt("work_duration") == job.ticks && progress >= 0 && progress < job.ticks
+                && fraction >= 0 && fraction < 1 ? progress * job.rate + Math.min(job.rate - 1, (int) (fraction * job.rate + 1.0e-6)) : 0;
     }
 }

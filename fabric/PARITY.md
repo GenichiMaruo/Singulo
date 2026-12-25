@@ -1496,7 +1496,7 @@ reload. The default 4,000,000 FE buffer accepts 400,000 FE/t in total.
 Six Lv2 compressed blocks and a pressure crystal produce one precursor
 in 200 ticks at 20,000 FE/t. A short payment advances fractional work.
 
-Only the server fixture admits the two RC1 Lv2 recipes in normal compressor
+Only the server fixture admits the two RC1 nonmetal Lv2 recipes in normal compressor
 mode (20 ticks at 40 FE/t). Nine ordinary Lv1 blocks yield one Lv2. The
 priority-one variant requires eight marked Lv1 blocks. Its Fabric components
 ingredient checks the original mixed-source flag without requiring exact
@@ -1543,8 +1543,17 @@ Nihonium Plates. Natural core and fragment acquisition and ordinary
 cooler and module assembly remain outside this chain. The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
-or the upstream isolated machines. No alternate recipes, lining, upgrades
-or other compactor operations are enabled here.
+or the upstream isolated machines. Lining and upgrades remain out of scope.
+
+The server fixture also loads the RC1 stage-four shell recipes. Four Lv3
+blocks, four precursors, a Lv2 metal block and 1,200 mB of liquid nitrogen
+take 900 ticks at 50,000 FE/t. The alternative consumes 32 strange matter,
+a Lv2 metal block, an entangled element and 600 mB in 800 ticks at the same
+rate. The tests run the seven-level tower and normal-mode compressor (nine
+Lv2 blocks per Lv3 at 40 × 80 FE and nine Lv1 metal blocks per Lv2 metal
+at 20 × 40 FE). They supply the lower blocks, crystals, strange matter,
+element, structures and power. They check final settlement after a paused
+reload and a one-FE shortfall. Old work without a recipe ID is dry only.
 
 In the isolated profiles, RC1 multiblock ports can replace exterior plates
 only. A complete shape check binds all of them to the controller. The six
@@ -1553,9 +1562,9 @@ Links are transient. Revalidation handles rotated shells and replacement
 ports. As in RC1, switching off pauses shape checks and leaves already
 linked ports usable. They push products every eight ticks, including when
 stopped, skipping the same controller and its other ports. The precursor
-is dry. Its relay refuses fluids rather than accepting fluid into an
-unimplemented tank. RC1 has an input tank for other jobs, including two
-liquid nitrogen recipes. That tank and those jobs are still absent here.
+is dry. All six faces share the controller's 8,000 mB input tank. This
+fixture accepts only liquid nitrogen, mirroring the pipe recipe filter.
+It has no fluid output or configurable sides.
 
 The disposable accelerator client also opens this controller through the
 shared multiblock menu and frame. The direct-feed precursor uses four stock
@@ -1563,9 +1572,10 @@ inputs, one product, a power switch and the same display words as the
 accelerator. The RC1 structure indicator shows 5 while formed. Its menu
 reach is 14 blocks. The controller validates its viewer, active menu and
 block entity. The fixed-position stock slots retain their RC1 locations,
-but the unsupported fluid tank and upgrade rails are omitted. Linked ports open the
+and the input gauge shows the shared tank. Upgrade rails are omitted. Linked ports open the
 same menu. No lining or projector action is advertised. The Japanese/English probe uses
-supplied Lv2 blocks, a pressure crystal and FE. It pauses, resumes, removes
+supplied Lv2 blocks, a pressure crystal, FE and 4,000 mB of liquid nitrogen.
+It checks the half-full gauge, pauses, resumes, removes
 and reinstalls the ram while the menu stays open. The server tests cover
 fractional paid work across reload. Compactor assembly boards remain
 server-fixture only. The normal jar contains neither controller nor menu.

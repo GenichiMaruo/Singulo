@@ -4,6 +4,9 @@ import io.github.genichimaruo.singulo.client.AcceleratorScreen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -89,6 +92,12 @@ final class ClientCompactorProbe {
         require(bag.getItem(9).isEmpty() && bag.getItem(10).isEmpty(), "Expected free test slots");
         bag.setItem(9, stack("compressed_block_2", 6));
         bag.setItem(10, stack("pressure_crystal", 1));
+        try (var tx = Transaction.openOuter()) {
+            var inlet = FluidStorage.SIDED.find(level, POS, Direction.NORTH);
+            long half = 4 * FluidConstants.BUCKET;
+            require(inlet.insert(FluidVariant.of(SinguloFabric.NITROGEN), half, tx) == half, "Test nitrogen rejected");
+            tx.commit();
+        }
         player.teleportTo(10.5, 80, -1.5);
         feed(level);
     }
@@ -122,7 +131,8 @@ final class ClientCompactorProbe {
             case LOAD -> {
                 if (menu == null || menu.value(9) != 5 || !menu.getSlot(5).hasItem() || !menu.getSlot(6).hasItem()) return false;
                 require(menu.value(5) == ProcessingMachine.IDLE && menu.value(2) == 400_000 && menu.value(3) == 4_000_000
-                        && menu.slots.size() == 41 && menu.value(10) == 3, "Initial compactor state");
+                        && menu.value(16) == BuiltInRegistries.FLUID.getId(SinguloFabric.NITROGEN) + 1
+                        && menu.value(17) == 4000 && menu.slots.size() == 41 && menu.value(10) == 3, "Initial compactor state");
                 for (int i : new int[]{5, 6})
                     client.gameMode.handleInventoryMouseClick(menu.containerId, i, 0, ClickType.QUICK_MOVE, client.player);
                 step = Step.RUNNING;
@@ -172,9 +182,9 @@ final class ClientCompactorProbe {
             }
             case FINISH -> {
                 if (!ready() || menu == null || menu.value(9) != 5 || menu.value(5) != ProcessingMachine.RUNNING) return false;
-                require(menu.value(20) == 20_000 && menu.value(0) > 0 && (menu.value(10) & 1) == 1, "Repair did not resume");
+                require(menu.value(20) == 20_000 && menu.value(0) > 0 && (menu.value(10) & 1) == 1 && menu.value(17) == 4000, "Repair did not resume");
                 LoggerFactory.getLogger(ClientCompactorProbe.class).info(
-                        "SINGULO_COMPACTOR_SCREEN_OK open=empty_hand quick_moves=2 power_clicks=2 held={} size=5/0/5 FE_per_tick=20000",
+                        "SINGULO_COMPACTOR_SCREEN_OK open=empty_hand quick_moves=2 power_clicks=2 held={} size=5/0/5 FE_per_tick=20000 LN2_mB=4000",
                         held);
                 return true;
             }

@@ -84,11 +84,12 @@ public final class CompressorGameTests implements FabricGameTest {
         var metalId = SinguloFabric.id("compressor/compressed_metal_block_1");
         helper.assertTrue(lateIds.equals(java.util.Set.of(SinguloFabric.id("compressor/helium"),
                 SinguloFabric.id("compressor/nihonium_plate"), metalId, SinguloFabric.id("compressor/compressed_block_2"),
-                SinguloFabric.id("compressor/compressed_block_2_mixed")))
+                SinguloFabric.id("compressor/compressed_block_2_mixed"), SinguloFabric.id("compressor/compressed_block_3"),
+                SinguloFabric.id("compressor/compressed_metal_block_2")))
                 && late.stream().allMatch(r -> r.id().equals(metalId) ? r.value().metalCompression()
                         : r.value().stage() == 3 || DegenerateCompactor.compression(r))
-                && late.stream().filter(DegenerateCompactor::compression).count() == 2,
-                "Expected metal Lv1, helium, Nihonium Plate and the two isolated Lv2 routes");
+                && late.stream().filter(DegenerateCompactor::compression).count() == 4,
+                "Expected metal Lv1, helium, Nihonium Plate and the four isolated compression routes");
         var metal = late.stream().filter(r -> r.id().equals(metalId)).findFirst().orElseThrow().value();
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         try {

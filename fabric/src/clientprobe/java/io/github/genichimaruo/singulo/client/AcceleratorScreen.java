@@ -133,7 +133,7 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         drawFrame(g, mx, my);
         int y = topPos + 22;
         Panel.gauge(g, skin, leftPos + 8, y, 8, 60, (double) menu.value(2) / Math.max(1, menu.value(3)), Panel.GLOW);
-        if (!menu.compactor()) hydrogen(g, y);
+        tank(g, y);
         int count = menu.compactor() ? 5 : 4;
         for (int i = 0; i < count; i++) {
             var slot = menu.getSlot(i);
@@ -143,11 +143,11 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
                 (menu.value(0) + (double) Float.intBitsToFloat(menu.value(22))) / Math.max(1, menu.value(1)));
     }
 
-    private void hydrogen(GuiGraphics g, int y) {
+    private void tank(GuiGraphics g, int y) {
         int tx = leftPos + 40;
         if (menu.value(16) > 0) {
             double fraction = (double) menu.value(17) / TANK_MB;
-            FluidGauge.draw(g, tx, y, 12, 60, fraction, 0xE6F5FF, true);
+            FluidGauge.draw(g, tx, y, 12, 60, fraction, menu.compactor() ? 0xBFEFFF : 0xE6F5FF, !menu.compactor());
             int filled = (int) Math.round(60 * Math.min(1, fraction));
             Panel.glass(g, tx, y + 60 - filled, 12, filled);
         } else Panel.well(g, skin, tx, y, 12, 60);
@@ -175,8 +175,9 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
             var lines = new ArrayList<>(Panel.energyLines(menu.value(2), menu.value(3)));
             lines.addAll(details());
             Panel.tooltip(g, font, lines, 230, mx, my);
-        } else if (!menu.compactor() && Panel.inside(mx, my, leftPos + 40, topPos + 22, 12, 60)) {
-            var name = Component.translatable(menu.value(16) == 0 ? "gui.singulo.empty_tank" : "fluid_type.singulo.hydrogen");
+        } else if (Panel.inside(mx, my, leftPos + 40, topPos + 22, 12, 60)) {
+            var name = Component.translatable(menu.value(16) == 0 ? "gui.singulo.empty_tank"
+                    : menu.compactor() ? "fluid_type.singulo.liquid_nitrogen" : "fluid_type.singulo.hydrogen");
             g.renderTooltip(font, Component.translatable("gui.singulo.fluid", name, menu.value(17), TANK_MB), mx, my);
         }
     }

@@ -269,6 +269,19 @@ public final class ClientAcceleratorProbe {
                 if (x < 157 && rgb == status) chip++;
             }
             require(button >= 10 && chip >= 6, "Missing power glyph or status LED in " + phase);
+            if (phase.startsWith("compactor-")) {
+                int upper = 0, lower = 0;
+                for (int y = 26; y < 78; y++) for (int x = 42; x < 50; x++) {
+                    int rgb = image.getRGB((left + x) * scale + scale / 2, (top + y) * scale + scale / 2);
+                    int r = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+                    if (blue > 210 && green - r > 32 && blue > green) {
+                        if (y < 52) upper++; else lower++;
+                    }
+                }
+                require(upper < 16 && lower >= 170, "Missing half-full nitrogen gauge in " + phase);
+                LoggerFactory.getLogger(ClientAcceleratorProbe.class).info(
+                        "SINGULO_COMPACTOR_LN2_PIXELS_OK {} upper={} lower={}", phase, upper, lower);
+            }
             if (phase.startsWith("cooler-")) {
                 int blue = image.getRGB((left + 30) * scale + scale / 2, (top + 40) * scale + scale / 2);
                 int orange = image.getRGB((left + 46) * scale + scale / 2, (top + 40) * scale + scale / 2);

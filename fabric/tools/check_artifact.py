@@ -56,6 +56,10 @@ with zipfile.ZipFile(path) as jar:
                                         "assets/singulo/blockstates/degenerate_compactor_",
                                         "assets/singulo/blockstates/compressed_block_2.")) for name in names),
             "The test compactor or its parts escaped into the normal jar")
+    for gated in ("compressed_block_3", "compressed_metal_block_2", "degenerate_matter_shell"):
+        require(not any(name.endswith("/" + gated + ".json") and name.startswith(
+            ("data/singulo/recipe/", "data/singulo/loot_table/blocks/", "assets/singulo/blockstates/"))
+            for name in names), f"Isolated compactor ingredient or product leaked: {gated}")
     # The existing Handbook illustration uses the model and texture, never the blockstate or board.
     require(names.isdisjoint({"data/singulo/recipe/crafting/multiblock_port.json",
                               "data/singulo/recipe/crafting/monopole_upgrade.json",

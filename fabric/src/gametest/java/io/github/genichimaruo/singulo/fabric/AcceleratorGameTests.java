@@ -38,6 +38,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         Accelerator.register();
         AcceleratorContainment.register();
         DegenerateCompactor.register();
+        DegenerateCompactor.registerShells();
         ProcessingMachine.extraCompression = DegenerateCompactor::compression;
     }
 
@@ -815,13 +816,19 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                                     && items.extract(product, 64, tx) == 63 && fe.insert(500_000, tx) == 400_000
                                     && fe.extract(1, tx) == 0 && second.insert(1, tx) == 0
                                     && machine.powerPort().insert(1, tx) == 0
-                                    && !fluid.supportsInsertion() && !fluid.supportsExtraction()
-                                    && fluid.insert(nitrogen, 1, tx) == 0 && fluid.extract(nitrogen, 1, tx) == 0
-                                    && !fluid.iterator().hasNext(), "Wrong compactor port roles: " + face);
+                                    && fluid.supportsInsertion() && !fluid.supportsExtraction()
+                                    && fluid.insert(FluidVariant.of(Fluids.WATER), 1, tx) == 0
+                                    && fluid.insert(FluidVariant.of(SinguloFabric.HYDROGEN), 1, tx) == 0
+                                    && fluid.insert(nitrogen, 9 * FluidConstants.BUCKET, tx) == 8 * FluidConstants.BUCKET
+                                    && fluid.extract(nitrogen, 1, tx) == 0
+                                    && FluidStorage.SIDED.find(level, pos, face).insert(nitrogen, 1, tx) == 0
+                                    && FluidStorage.SIDED.find(level, p.above(), face).insert(nitrogen, 1, tx) == 0,
+                                    "Wrong compactor port roles: " + face);
                         }
                     }
                     h.assertTrue(energy.getAmount() == 0 && energy.getCapacity() == 4_000_000
-                            && machine.slots.getItem(0).isEmpty() && machine.slots.getItem(4).getCount() == 63,
+                            && machine.slots.getItem(0).isEmpty() && machine.slots.getItem(4).getCount() == 63
+                            && menu.value(16) == 0 && menu.value(17) == 0,
                             "Rollback altered stock or power");
                     try (var tx = Transaction.openOuter()) {
                         var upper = ItemStorage.SIDED.find(level, p.above(), Direction.UP);
@@ -879,6 +886,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var old = pos.west();
         var port = install(h, old);
         var cached = EnergyStorage.SIDED.find(level, old, Direction.NORTH);
+        var inlet = FluidStorage.SIDED.find(level, old, Direction.SOUTH);
+        var nitrogen = FluidVariant.of(SinguloFabric.NITROGEN);
         var ram = pos.south(2).above(3);
         var wrong = install(h, ram);
         var rotated = pos.east(2).north().below();
@@ -889,11 +898,16 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }).thenWaitUntil(() -> h.assertTrue(port.owner() == machine, "Repair did not connect"))
                 .thenExecute(() -> {
                     supply(h, old, 12_345);
+                    try (var tx = Transaction.openOuter()) {
+                        h.assertTrue(inlet.insert(nitrogen, 91, tx) == 91, "Initial coolant");
+                        tx.commit();
+                    }
                     level.setBlockAndUpdate(ram, Blocks.AIR.defaultBlockState());
                 }).thenWaitUntil(() -> h.assertTrue(!machine.formed() && port.owner() == null, "Broken shell still linked"))
                 .thenExecute(() -> {
                     try (var tx = Transaction.openOuter()) {
                         h.assertTrue(cached.getCapacity() == 0 && cached.insert(1, tx) == 0
+                                && !inlet.supportsInsertion() && inlet.insert(nitrogen, 1, tx) == 0
                                 && machine.powerPort().getAmount() == 12_345, "Cached port accessed broken controller");
                         tx.commit();
                     }
@@ -905,11 +919,15 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 .thenExecute(() -> {
                     var current = (AcceleratorPort) level.getBlockEntity(rotated);
                     var held = EnergyStorage.SIDED.find(level, rotated, Direction.DOWN);
+                    var rotatedTank = FluidStorage.SIDED.find(level, rotated, Direction.DOWN);
+                    h.assertTrue(!inlet.supportsInsertion() && rotatedTank.iterator().next().getAmount() == 91,
+                            "Rotating lost fractional coolant or kept a stale inlet");
                     h.assertTrue(current.owner() == machine && port.owner() == null && cached.getCapacity() == 0
                             && held.getAmount() == 12_345, "Wrong orientation or stale side");
                     level.setBlockAndUpdate(rotated, Blocks.AIR.defaultBlockState());
                     var replacement = install(h, rotated);
-                    h.assertTrue(current.owner() == null && held.getCapacity() == 0 && replacement.owner() == null,
+                    h.assertTrue(current.owner() == null && held.getCapacity() == 0 && replacement.owner() == null
+                            && !rotatedTank.supportsInsertion(),
                             "Replaced port retained stale access");
                 }).thenWaitUntil(() -> h.assertTrue(((AcceleratorPort) level.getBlockEntity(rotated)).owner() == machine,
                         "Port at unchanged coordinates did not reconnect"))
@@ -919,6 +937,136 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                     h.assertTrue(current.owner() == null && live.getCapacity() == 0, "Removed controller still accessible");
                     System.out.println("SINGULO_COMPACTOR_PORT_RELINK_OK invalid=ram break=1 repaired=1 south_to_east=1 replaced=1 removed=1");
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 2150)
+    public void compactorCooledShell(GameTestHelper h) { cooledShell(h, false); }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 1200)
+    public void compactorStrangeShell(GameTestHelper h) { cooledShell(h, true); }
+
+    private static ProcessingMachine compressor(GameTestHelper h, BlockPos p, String input, int count) {
+        h.getLevel().setBlockAndUpdate(p, SinguloFabric.COMPRESSOR.defaultBlockState());
+        var machine = (ProcessingMachine) h.getLevel().getBlockEntity(p);
+        machine.inventory().setItem(0, new ItemStack(item(input), count));
+        return machine;
+    }
+
+    // Real compressor and tower outputs. The alternate route starts with supplied matter and an element.
+    private static void cooledShell(GameTestHelper h, boolean strange) {
+        var level = h.getLevel();
+        var pos = compactorShell(h, Direction.SOUTH, null);
+        var machine = new DegenerateCompactor[]{(DegenerateCompactor) level.getBlockEntity(pos)};
+        var port = pos.west();
+        install(h, port);
+        var inlet = FluidStorage.SIDED.find(level, port, Direction.WEST);
+        var tower = BlueprintBoardGameTests.sevenLevelTower(h, h.absolutePos(new BlockPos(24, 2, 31)));
+        var src = FluidStorage.SIDED.find(level, tower.getBlockPos(), Direction.DOWN);
+        var nitrogen = FluidVariant.of(SinguloFabric.NITROGEN);
+        long mb = FluidConstants.BUCKET / 1000;
+        int coolant = strange ? 600 : 1200, ticks = strange ? 800 : 900;
+        int cost = ticks * 50_000;
+        var metal = compressor(h, pos.north(5), "compressed_metal_block_1", 9);
+        var stone = strange ? null : compressor(h, pos.north(7), "compressed_block_2", 36);
+        if (!strange) {
+            machine[0].slots.setItem(0, new ItemStack(item("compressed_block_2"), 24));
+            machine[0].slots.setItem(1, new ItemStack(item("pressure_crystal"), 4));
+        }
+        var product = item("degenerate_matter_shell");
+        int[] batches = {coolant / 100 * 14};
+        int[] budget = {strange ? 0 : 16_000_000, 800, strange ? 0 : 12_800};
+        h.onEachTick(() -> {
+            if (batches[0] > 0 && tower.towerHeight() == 7 && tower.energy().getAmount() == 0) {
+                supply(h, tower.getBlockPos(), 1786);
+                batches[0]--;
+            }
+            if (budget[0] > 0 && machine[0].powerPort().getAmount() == 0 && machine[0].enabled()) {
+                int amount = Math.min(budget[0], 100_000);
+                supply(h, pos, amount);
+                budget[0] -= amount;
+            }
+            if (budget[1] > 0) { supply(h, metal.getBlockPos(), budget[1]); budget[1] = 0; }
+            if (budget[2] > 0) {
+                int amount = Math.min(2_000, budget[2]);
+                supply(h, stone.getBlockPos(), amount);
+                budget[2] -= amount;
+            }
+        });
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.nitrogenAmount() == coolant * mb
+                && metal.inventory().countItem(item("compressed_metal_block_2")) == 1 && machine[0].formed()
+                && (strange || stone.inventory().countItem(item("compressed_block_3")) == 4
+                        && machine[0].slots.countItem(item("degenerate_precursor")) == 4), "Missing manufactured inputs"))
+                .thenExecute(() -> {
+                    var slots = machine[0].slots;
+                    h.assertTrue(batches[0] == 0 && tower.energy().getAmount() == 0 && budget[0] == 0
+                            && machine[0].powerPort().getAmount() == 0 && metal.energy().getAmount() == 0
+                            && (strange || stone.energy().getAmount() == 0), "Component charge mismatch");
+                    var plate = take(h, metal.getBlockPos(), item("compressed_metal_block_2"));
+                    if (strange) {
+                        slots.setItem(0, new ItemStack(item("strange_matter"), 32));
+                        slots.setItem(1, new ItemStack(item("entangled_element")));
+                    } else {
+                        var four = slots.removeItem(4, 4);
+                        h.assertTrue(slots.isEmpty(), "Dry cost or output");
+                        slots.setItem(0, stone.inventory().removeItem(stone.outputSlot(), 4));
+                        slots.setItem(1, four);
+                    }
+                    slots.setItem(2, plate);
+                    h.assertTrue(metal.inventory().isEmpty() && (strange || stone.inventory().isEmpty()),
+                            "Unused compression inputs");
+                    long shortByOne = coolant * mb - 1;
+                    h.assertTrue(StorageUtil.move(src, inlet, nitrogen::equals, shortByOne, null) == shortByOne,
+                            "Tower output did not reach the port");
+                    supply(h, pos, 75_001);
+                }).thenIdle(4).thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(be.menuValue(5) == ProcessingMachine.IDLE && be.paid() == 0
+                            && be.powerPort().getAmount() == 75_001 && be.menuValue(17) == coolant - 1
+                            && tower.nitrogenAmount() == 1, "Short fluid drew FE or rounded up");
+                    h.assertTrue(StorageUtil.move(src, inlet, nitrogen::equals, 1, null) == 1 && tower.nitrogenAmount() == 0,
+                            "Last droplet missing");
+                    be.slots.setItem(4, new ItemStack(Items.STICK, 64));
+                }).thenIdle(3).thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(be.menuValue(5) == ProcessingMachine.OUTPUT_FULL && be.paid() == 0
+                            && be.powerPort().getAmount() == 75_001 && be.menuValue(17) == coolant, "Blocked output charged");
+                    be.slots.removeItem(4, 64);
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].paid() == 75_001, "No fractional shell work"))
+                .thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(be.menuValue(4) == 50_000 && be.menuValue(1) == ticks && be.menuValue(0) == 1,
+                            "Wrong shell price or time");
+                    be.togglePower();
+                    machine[0] = reloadCompactor(h, pos);
+                }).thenIdle(5).thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(!be.enabled() && be.paid() == 75_001 && be.menuValue(17) == coolant
+                            && !inlet.supportsInsertion(), "Paused reload changed payment, tank or link");
+                    be.togglePower();
+                    budget[0] = cost - 75_002;
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].paid() == cost - 1, "Final FE boundary"))
+                .thenExecute(() -> {
+                    var be = machine[0] = reloadCompactor(h, pos);
+                    h.assertTrue(be.paid() == cost - 1 && be.menuValue(17) == coolant && be.slots.getItem(4).isEmpty()
+                            && be.slots.getItem(0).getCount() == (strange ? 32 : 4)
+                            && be.slots.getItem(1).getCount() == (strange ? 1 : 4)
+                            && be.slots.getItem(2).getCount() == 1 && budget[0] == 0, "Early settlement");
+                }).thenWaitUntil(() -> h.assertTrue(machine[0].menuValue(5) == ProcessingMachine.NO_POWER
+                        && inlet.supportsInsertion(), "No link after reload"))
+                .thenExecute(() -> supply(h, port, 1))
+                .thenWaitUntil(() -> h.assertTrue(machine[0].slots.getItem(4).is(product), "Missing shell"))
+                .thenExecute(() -> {
+                    take(h, port, product);
+                    machine[0] = reloadCompactor(h, pos);
+                }).thenIdle(5).thenExecute(() -> {
+                    var be = machine[0];
+                    h.assertTrue(be.paid() == 0 && be.powerPort().getAmount() == 0 && be.slots.isEmpty()
+                            && be.menuValue(16) == 0 && be.menuValue(17) == 0
+                            && !inlet.nonEmptyViews().iterator().hasNext(), "Leftover or duplicated shell resources");
+                    System.out.println("SINGULO_COMPACTOR_LN2_OK strange=" + strange + " FE=" + cost + " ticks=" + ticks
+                            + " LN2_mB=" + coolant + " metal_FE=800 tower_FE=" + (coolant / 100 * 14 * 1786)
+                            + " pause=1 reload=3 lastFE=1 extracted=1");
                 }).thenSucceed();
     }
 
@@ -1005,6 +1153,15 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var result = item("degenerate_precursor");
         h.startSequence().thenWaitUntil(() -> h.assertTrue(machines[0].paid() == 1_000_000,
                 "Expected 50 ticks of work")).thenExecute(() -> {
+            var old = machines[0].saveWithoutMetadata(level.registryAccess());
+            old.remove("work_recipe");
+            old.remove("nitrogen_droplets");
+            var legacy = new DegenerateCompactor(pos, level.getBlockState(pos));
+            legacy.loadWithComponents(old, level.registryAccess());
+            h.assertTrue(legacy.paid() == 1_000_000 && legacy.menuValue(17) == 0, "Legacy precursor payment");
+            old.putString("work_recipe", "singulo:degenerate_compactor/degenerate_matter_shell");
+            legacy.loadWithComponents(old, level.registryAccess());
+            h.assertTrue(legacy.paid() == 0, "Dry work carried over to a different job duration");
             machines[0].togglePower();
             machines[0] = reloadCompactor(h, pos);
             try (var tx = Transaction.openOuter()) {
