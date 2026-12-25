@@ -130,7 +130,7 @@ def check(directory, world):
         if {sample['id'] for sample in samples} != data.keys():
             raise ValueError('world/atlas id mismatch')
         pages = {f"world-{int(s['page']):03}" for s in samples} | {'detail', 'walls', 'pipes'}
-        for extra in ('barrier', 'gate'):
+        for extra in ('barrier', 'gate', 'ice'):
             if (world / f'{extra}-0.png').exists():
                 pages.add(extra)
         for prefix in pages:

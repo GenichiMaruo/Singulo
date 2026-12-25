@@ -14,8 +14,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -26,11 +29,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.model.IQuadTransformer;
 
 /** 空中に24個ずつ仮置きし、チャンクの面、透過、液体、ブロックエンティティをまとめて実機で確認する。 */
 @EventBusSubscriber(modid = "singulo", value = Dist.CLIENT)
@@ -46,7 +51,7 @@ public final class BlockStage {
     private static ArmorStand camera;
     private static Path output;
     private static volatile boolean loaded;
-    private static int ticks, page = -5, view, hold;
+    private static int ticks, page = -6, view, hold;
     private static boolean ready, done;
 
     @SubscribeEvent
@@ -121,10 +126,47 @@ public final class BlockStage {
         placed.add(at);
     }
 
+    /** 斜め上から奥のガラス越しに見える氷の端。面の中心が近いとガラスより後に描かれ、黒い影になる。 */
+    private static void checkIceTop(ClientLevel level, BlockPos pos, boolean underWall) {
+        var state = level.getBlockState(pos);
+        var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        var data = model.getModelData(level, pos, state, level.getModelData(pos));
+        var top = model.getQuads(state, Direction.UP, RandomSource.create(0), data, RenderType.translucent());
+        if (!underWall && top.size() != 1) throw new AssertionError("塀のない氷の上面が変わった");
+        // 氷の上面を y=0 とする。奥の腕の端は x=12..16, y=0..14, z=5（単位は 1/16 ブロック）。
+        var eye = new Vec3(-0.604, 1.62, 1.905);
+        double glass = eye.distanceToSqr(14.0 / 16, 7.0 / 16, 5.0 / 16);
+        int hits = 0;
+        for (var quad : top) {
+            int[] v = quad.getVertices();
+            int a = IQuadTransformer.POSITION, b = a + 2 * IQuadTransformer.STRIDE;
+            float x0 = Float.intBitsToFloat(v[a]), x1 = Float.intBitsToFloat(v[b]);
+            float z0 = Float.intBitsToFloat(v[a + 2]), z1 = Float.intBitsToFloat(v[b + 2]);
+            // 視線はガラスの下枠のすぐ上を通って、氷の (15.5, 1.5) に届く。
+            if ((x0 - 15.5 / 16) * (x1 - 15.5 / 16) > 0 || (z0 - 1.5 / 16) * (z1 - 1.5 / 16) > 0) continue;
+            hits++;
+            if (underWall && eye.distanceToSqr((x0 + x1) / 2, 0, (z0 + z1) / 2) <= glass) {
+                throw new AssertionError("奥のガラスが氷の上面を隠す " + state);
+            }
+        }
+        if (hits != 1) throw new AssertionError("氷の上面に欠けか重複がある " + state);
+    }
+
     private static void arrange(ClientLevel level) {
         for (BlockPos at : placed) level.setBlock(at, Blocks.AIR.defaultBlockState(), FLAGS);
         placed.clear();
-        if (page < -3) {
+        if (page == -6) {
+            var wall = BuiltInRegistries.BLOCK.get(Singulo.id("collapsar_reinforced_glass_wall")).defaultBlockState();
+            for (int x = -2; x <= 1; x++) {
+                BlockPos pos = BASE.offset(x, 0, 0);
+                put(level, pos, (x < 0 ? Blocks.ICE : Blocks.FROSTED_ICE).defaultBlockState());
+                checkIceTop(level, pos, false);
+                put(level, pos.above(), wall.setValue(WallBlock.UP, x == -2 || x == 1)
+                        .setValue(WallBlock.WEST_WALL, x == -2 ? WallSide.NONE : WallSide.LOW)
+                        .setValue(WallBlock.EAST_WALL, x == 1 ? WallSide.NONE : WallSide.LOW));
+                if (x == -1 || x == 0) checkIceTop(level, pos, true);
+            }
+        } else if (page < -3) {
             // 周囲を参照して内側の枠を省くため、ガラスを実際に2×2で置く。
             var glass = BuiltInRegistries.BLOCK.get(Singulo.id(page == -5 ? "android_barrier_glass" : "android_gate_glass"));
             for (int x = 0; x < 2; x++) {
@@ -196,6 +238,7 @@ public final class BlockStage {
         if (!ready || done) return;
         var mc = Minecraft.getInstance();
         String prefix = switch (page) {
+            case -6 -> "ice";
             case -5 -> "barrier";
             case -4 -> "gate";
             case -3 -> "walls";
