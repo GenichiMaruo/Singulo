@@ -1746,10 +1746,13 @@ the structure, seed, 16 mass pellets, 1,000 mB liquid helium and FE. The default
 25 GFE ignition is separate from processing. At full power processing costs
 316.25 GFE including ignition and focus phases. A quarter-power first payment
 tests fractional progress and final rounding, taking the run to 316,257,812,500 FE.
-Only the solid foundation, direct controller ports and server ignition action
-are covered. No ordinary registration, component acquisition, remnant, gravity,
-hazards, menu, effects, proxy ports, coolant containers, parallel upgrade, second
-recipe or pack tuning is enabled by this fixture.
+Two foundation panels relay the controller's energy, items and coolant.
+For the batch, two cartridges and a partially filled canister contribute
+750 mB, with 250 mB piped in. The test reloads with the return slot blocked,
+then collects the three empties in a barrel. A separate capacity check uses
+additional fixture coolant. Ignition is a server action. No ordinary registration,
+component acquisition, remnant, gravity, hazards, menu, effects, parallel upgrade,
+second recipe or pack tuning is enabled by this fixture.
 
 ### Isolated Stage-5 key and Assembler Mk1 buffer
 The original key uses the original board, all three genuine item IDs, and

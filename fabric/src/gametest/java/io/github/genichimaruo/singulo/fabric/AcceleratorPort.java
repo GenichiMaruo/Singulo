@@ -34,7 +34,9 @@ import team.reborn.energy.api.EnergyStorage;
 
 /** Disposable controller binding of RC1's multiblock_port. No local inventory or saved link. */
 final class AcceleratorPort extends BlockEntity {
-    interface Host extends ExtendedScreenHandlerFactory<BlockPos> {
+    interface Host extends Endpoint, ExtendedScreenHandlerFactory<BlockPos> {}
+
+    interface Endpoint {
         boolean acceptsPort(BlockPos pos);
         EnergyStorage powerPort();
         Storage<ItemVariant> itemPort();
@@ -91,15 +93,15 @@ final class AcceleratorPort extends BlockEntity {
         if (level.hasChunksAt(x - 1, z - 1, x + 1, z + 1)) level.updateNeighborsAt(worldPosition, block);
     }
 
-    Host owner() {
+    Endpoint owner() {
         if (isRemoved() || controller == null || level == null || !level.hasChunkAt(controller)
                 || !level.hasChunkAt(worldPosition) || level.getBlockEntity(worldPosition) != this) return null;
-        return level.getBlockEntity(controller) instanceof Host a && a.acceptsPort(worldPosition) ? a : null;
+        return level.getBlockEntity(controller) instanceof Endpoint a && a.acceptsPort(worldPosition) ? a : null;
     }
 
     // Cached lookups remain valid across formation changes. Never hand out a raw controller view.
-    private final Storage<ItemVariant> items = new Relay<>(Host::itemPort, ItemVariant.blank());
-    private final Storage<FluidVariant> fluid = new Relay<>(Host::fluidPort, FluidVariant.blank());
+    private final Storage<ItemVariant> items = new Relay<>(Endpoint::itemPort, ItemVariant.blank());
+    private final Storage<FluidVariant> fluid = new Relay<>(Endpoint::fluidPort, FluidVariant.blank());
     private final EnergyStorage energy = new EnergyStorage() {
         @Override public boolean supportsInsertion() { return owner() != null; }
         @Override public boolean supportsExtraction() { return false; }
@@ -113,9 +115,9 @@ final class AcceleratorPort extends BlockEntity {
     };
 
     private final class Relay<T> implements Storage<T> {
-        private final Function<Host, Storage<T>> storage;
+        private final Function<Endpoint, Storage<T>> storage;
         private final T blank;
-        Relay(Function<Host, Storage<T>> storage, T blank) { this.storage = storage; this.blank = blank; }
+        Relay(Function<Endpoint, Storage<T>> storage, T blank) { this.storage = storage; this.blank = blank; }
 
         private Storage<T> delegate() {
             var a = owner();

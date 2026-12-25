@@ -3,12 +3,16 @@ package io.github.genichimaruo.singulo.fabric;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.core.BlockPos;
@@ -35,13 +39,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import team.reborn.energy.api.EnergyStorage;
 
-/** RC1 server fixture: solid foundations, direct controller, default rates, single billet. */
-final class JetForge extends BlockEntity {
+/** RC1 server fixture: foundation ports, default rates, single billet. */
+final class JetForge extends BlockEntity implements AcceleratorPort.Endpoint {
     static Block controller, FOUNDATION, TRUSS, HEAT_SINK, CONFINEMENT_COIL, COLLIMATOR, LEVITATOR, COLLECTOR;
     private static BlockEntityType<JetForge> type;
     static final long MAX_INPUT = 1_000_000_000L, IGNITION = 25_000_000_000L;
     private static final String RECIPE = "accretion_jet_forge/collapsar_ingot";
-    private static final int SEED = 0, INPUT = 1, OUTPUT = 4, SLOTS = 6;
+    private static final int SEED = 0, INPUT = 1, OUTPUT = 4, EMPTY = 5, SLOTS = 6;
     // The isolated recipe validator below pins these terms, including on a resumed batch.
     private static final int[] DURATION = {0, 60, 80, 90, 1200, 40, 100};
     static final int IDLE = 0, PRIME = 1, IGNITE = 2, FOCUS = 3, IRRADIATE = 4, FINISH = 5, COOL = 6;
@@ -88,6 +92,7 @@ final class JetForge extends BlockEntity {
         }
         @Override protected void onRemove(BlockState s, Level world, BlockPos p, BlockState next, boolean moving) {
             if (!world.isClientSide && !next.is(this) && world.getBlockEntity(p) instanceof JetForge forge) {
+                forge.bindPorts(List.of());
                 Containers.dropContents(world, p, forge.items);
                 if (forge.phase >= FINISH) Block.popResource(world, p, forge.result);
                 else Containers.dropContents(world, p, forge.charged);
@@ -96,11 +101,11 @@ final class JetForge extends BlockEntity {
         }
     }
 
-    // Adapter for JetForgeLayout.slot. Do not recognize proxy ports until they can transfer.
-    record Slot(Block block) {
-        static final Slot IGNORE = new Slot(null), AIR = new Slot(null), CONTROLLER = new Slot(controller);
-        static Slot part(Block b) { return new Slot(b); }
-        static Slot panel(Block b) { return part(b); }
+    // RC1 ShapeSpec allows auxiliary ports only at PANEL cells.
+    record Slot(Block block, boolean allowsPort) {
+        static final Slot IGNORE = part(null), AIR = part(null), CONTROLLER = part(controller);
+        static Slot part(Block b) { return new Slot(b, false); }
+        static Slot panel(Block b) { return new Slot(b, true); }
     }
     private record Cell(int x, int y, int z, Slot slot) {}
     private static final class Shape {
@@ -126,6 +131,10 @@ final class JetForge extends BlockEntity {
             BlockPos p = at(d, c.x, c.y, c.z);
             if (!level.hasChunkAt(p)) return Match.UNLOADED;
             BlockState state = level.getBlockState(p);
+            if (c.slot.allowsPort && state.is(AcceleratorPort.block)) {
+                sweep.add(p.immutable());
+                continue;
+            }
             if (c.slot == Slot.AIR ? !state.isAir() : !state.is(c.slot.block)) return Match.BROKEN;
         }
         if (from == 0) {
@@ -141,6 +150,38 @@ final class JetForge extends BlockEntity {
     private int cursor;
     private long nextFind, nextStart;
 
+    private final List<BlockPos> sweep = new ArrayList<>();
+    private List<BlockPos> ports = List.of();
+
+    @Override public EnergyStorage powerPort() { return power; }
+    @Override public Storage<FluidVariant> fluidPort() { return tank; }
+    @Override public Storage<ItemVariant> itemPort() { return InventoryStorage.of(items, Direction.UP); }
+    @Override public boolean hasPortOutput() { return !items.getItem(OUTPUT).isEmpty() || !items.getItem(EMPTY).isEmpty(); }
+    @Override public boolean acceptsPort(BlockPos pos) {
+        return formed && !unloaded && !isRemoved() && ports.contains(pos) && shapeLoaded();
+    }
+
+    // Publish only complete sweeps. Rebind replaced port entities even at unchanged positions.
+    private void bindPorts(List<BlockPos> found) {
+        var previous = ports;
+        ports = List.copyOf(found);
+        for (var pos : previous) {
+            if (!ports.contains(pos) && level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof AcceleratorPort port)
+                port.unlink(worldPosition);
+        }
+        for (var pos : ports) {
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof AcceleratorPort port)
+                port.link(worldPosition);
+        }
+    }
+
+    private boolean shapeLoaded() {
+        var a = at(back, 0, 0, 0);
+        var b = at(back, JetForgeLayout.W - 1, 0, JetForgeLayout.D - 1);
+        return level.hasChunksAt(Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()));
+    }
+
     private void inspect() {
         if (!formed) {
             if (level.getGameTime() < nextFind) return;
@@ -148,6 +189,7 @@ final class JetForge extends BlockEntity {
             unloaded = false;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 if (bh == ACTIVE && back != null && d != back) continue;
+                sweep.clear();
                 var match = check(d, 0, Shape.cells.size());
                 if (match == Match.UNLOADED) unloaded = true;
                 if (match == Match.VALID) {
@@ -155,27 +197,28 @@ final class JetForge extends BlockEntity {
                     formed = true;
                     unloaded = false;
                     cursor = 0;
+                    bindPorts(sweep);
                     setChanged();
                     return;
                 }
             }
             return;
         }
-        var a = at(back, 0, 0, 0);
-        var b = at(back, JetForgeLayout.W - 1, 0, JetForgeLayout.D - 1);
-        if (!level.hasChunksAt(Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
-                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()))) {
+        if (!shapeLoaded()) {
             unloaded = true;
             cursor = 0;
             return;
         }
+        if (cursor == 0) sweep.clear();
         var match = check(back, cursor, cursor + 256);
         unloaded = match == Match.UNLOADED;
         if (match == Match.BROKEN) {
             formed = false;
+            bindPorts(List.of());
             nextFind = level.getGameTime() + 40;
         }
         cursor = match == Match.VALID && cursor + 256 < Shape.cells.size() ? cursor + 256 : 0;
+        if (match == Match.VALID && cursor == 0) bindPorts(sweep);
     }
 
     final Slots items = new Slots();
@@ -222,6 +265,7 @@ final class JetForge extends BlockEntity {
 
     private void tick() {
         inspect();
+        if ((level.getGameTime() + worldPosition.asLong()) % 5 == 0) drainContainer();
         if (!formed || unloaded) {
             if (bh == IGNITING && !unloaded) abort();
             return;
@@ -309,6 +353,48 @@ final class JetForge extends BlockEntity {
         setChanged();
     }
 
+    private boolean ingredient(ItemStack stack) {
+        var r = recipe();
+        return r != null && r.ingredients().stream().anyMatch(p -> p.ingredient().test(stack));
+    }
+
+    // Work on a detached single unit. A stack of filled cartridges needs only one return slot.
+    private static ContainerItemContext unit(ItemStack stack) {
+        return ContainerItemContext.ofSingleSlot(InventoryStorage.of(new SimpleContainer(stack.copyWithCount(1)), null).getSlot(0));
+    }
+
+    private long coolant(Storage<FluidVariant> source) {
+        if (source == null) return 0;
+        for (var view : source) {
+            if (!view.isResourceBlank() && tank.canInsert(view.getResource())) return view.getAmount();
+        }
+        return 0;
+    }
+
+    private void drainContainer() {
+        for (int i = INPUT; i < OUTPUT; i++) {
+            var stack = items.getItem(i);
+            if (stack.isEmpty() || ingredient(stack)) continue;
+            var context = unit(stack);
+            var source = context.find(FluidStorage.ITEM);
+            long amount = coolant(source);
+            if (amount <= 0 || amount > tank.getCapacity() - tank.getAmount()) continue;
+            var helium = FluidVariant.of(LaserCooler.LIQUID_HELIUM);
+            try (var tx = Transaction.openOuter()) {
+                if (source.extract(helium, amount, tx) != amount) continue;
+                var empty = context.getItemVariant().toStack();
+                var held = items.getItem(EMPTY);
+                if (!empty.isEmpty() && !held.isEmpty() && (!ItemStack.isSameItemSameComponents(empty, held)
+                        || held.getCount() >= held.getMaxStackSize())) continue;
+                if (tank.insert(helium, amount, tx) != amount) continue;
+                items.removeItem(i, 1);
+                if (!empty.isEmpty()) items.setItem(EMPTY, empty.copyWithCount(held.getCount() + 1));
+                tx.commit();
+                return;
+            }
+        }
+    }
+
     final class Slots extends SimpleContainer implements WorldlyContainer {
         Slots() { super(SLOTS); }
         @Override public int getMaxStackSize(ItemStack stack) { return core(stack) ? 1 : super.getMaxStackSize(stack); }
@@ -316,8 +402,7 @@ final class JetForge extends BlockEntity {
         @Override public boolean canPlaceItem(int i, ItemStack stack) {
             if (isRemoved()) return false;
             if (i == SEED) return core(stack);
-            var r = recipe();
-            return i >= INPUT && i < OUTPUT && r != null && r.ingredients().stream().anyMatch(p -> p.ingredient().test(stack));
+            return i >= INPUT && i < OUTPUT && (ingredient(stack) || coolant(unit(stack).find(FluidStorage.ITEM)) > 0);
         }
         @Override public boolean canPlaceItemThroughFace(int i, ItemStack s, Direction d) { return canPlaceItem(i,s); }
         @Override public boolean canTakeItemThroughFace(int i, ItemStack s, Direction d) { return !isRemoved() && i >= OUTPUT; }
@@ -326,7 +411,7 @@ final class JetForge extends BlockEntity {
     final class Coolant extends SingleFluidStorage {
         @Override protected long getCapacity(FluidVariant v) { return 16 * FluidConstants.BUCKET; }
         @Override protected boolean canInsert(FluidVariant v) {
-            return !isRemoved() && v.equals(FluidVariant.of(LaserCooler.LIQUID_HELIUM));
+            return !isRemoved() && v.equals(FluidVariant.of(LaserCooler.LIQUID_HELIUM)) && recipe() != null;
         }
         @Override protected boolean canExtract(FluidVariant v) { return false; }
         @Override public boolean supportsExtraction() { return false; }
@@ -417,6 +502,8 @@ final class JetForge extends BlockEntity {
         load(charged, tag.getCompound("charged"), registries);
         result = ItemStack.parseOptional(registries, tag.getCompound("result"));
         formed = unloaded = false;
+        ports = List.of();
+        sweep.clear();
         cursor = 0;
         nextFind = nextStart = 0;
     }

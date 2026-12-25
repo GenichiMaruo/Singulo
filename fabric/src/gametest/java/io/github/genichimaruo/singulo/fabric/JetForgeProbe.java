@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
@@ -26,7 +27,7 @@ import static io.github.genichimaruo.singulo.fabric.JetForge.*;
 final class JetForgeProbe {
     private final GameTestHelper h;
     private final ServerLevel world;
-    private final BlockPos p, coil;
+    private final BlockPos p, coil, feed, outlet;
     private JetForge forge;
     private long remaining;
 
@@ -37,12 +38,14 @@ final class JetForgeProbe {
         var origin = h.<net.minecraft.world.level.block.entity.StructureBlockEntity>getBlockEntity(BlockPos.ZERO)
                 .getStructurePos();
         p = h.absolutePos(origin.offset(16, 10, 15));
+        feed = p.east();
+        outlet = p.west();
         coil = h.absolutePos(origin.offset(13, 25, 10));
         h.onEachTick(() -> {
             if (remaining == 0) return;
             long payment = Math.min(remaining, Math.min(MAX_INPUT, forge.power.getCapacity() - forge.buffer));
             if (payment > 0) {
-                AcceleratorGameTests.supply(h, p, payment);
+                AcceleratorGameTests.supply(h, feed, payment);
                 remaining -= payment;
             }
         });
@@ -55,6 +58,7 @@ final class JetForgeProbe {
         world.setBlockEntity(forge);
         forge.loadWithComponents(data, world.registryAccess());
         h.assertTrue(!forge.formed, "Cached forge validity survived reload");
+        disconnected();
     }
 
     private void appendIgnition(GameTestSequence seq) {
@@ -62,28 +66,45 @@ final class JetForgeProbe {
             h.assertTrue(world.getBlockState(coil).is(CONFINEMENT_COIL) && world.isEmptyBlock(p),
                     "Unexpected RC1 forge template");
             world.setBlockAndUpdate(coil, Blocks.AIR.defaultBlockState());
+            for (var pos : new BlockPos[]{feed, outlet}) {
+                h.assertTrue(world.getBlockState(pos).is(FOUNDATION), "Port outside plinth");
+                world.setBlockAndUpdate(pos, AcceleratorPort.block.defaultBlockState());
+            }
             world.setBlockAndUpdate(p, controller.defaultBlockState());
             forge = (JetForge) world.getBlockEntity(p);
             var in = ItemStorage.SIDED.find(world, p, Direction.UP);
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(in.insert(ItemVariant.of(PenroseIgnition.SEED), 1, tx) == 1
                         && in.insert(ItemVariant.of(Items.STICK), 1, tx) == 0, "Seed or invalid input");
-                tx.commit();
+                h.assertTrue(!forge.ignite(), "Incomplete coil allowed ignition with seed");
             }
         }).thenIdle(43).thenExecute(() -> {
             h.assertTrue(!forge.formed && !forge.ignite(), "Incomplete coil allowed ignition");
+            disconnected();
+            world.setBlockAndUpdate(coil, AcceleratorPort.block.defaultBlockState());
+        }).thenIdle(42).thenExecute(() -> {
+            h.assertTrue(!forge.formed, "A port replaced a non-panel");
+            disconnected();
             world.setBlockAndUpdate(coil, CONFINEMENT_COIL.defaultBlockState());
         }).thenWaitUntil(() -> h.assertTrue(forge.formed, "Original RC1 template not recognized")).thenExecute(() -> {
+            var seed = ItemVariant.of(PenroseIgnition.SEED);
+            var input = ItemStorage.SIDED.find(world, feed, Direction.UP);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(input.insert(seed, 1, tx) == 1 && input.insert(seed, 1, tx) == 0
+                        && input.extract(seed, 1, tx) == 0, "Seed slot not shared");
+                tx.commit();
+            }
             var power = EnergyStorage.SIDED.find(world, p, Direction.NORTH);
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(power.insert(1, tx) == 0 && power.getCapacity() == 4_000_000_000L, "Dormant power");
             }
             h.assertTrue(forge.ignite() && !forge.ignite(), "Repeated ignition");
             try (var tx = Transaction.openOuter()) {
-                h.assertTrue(power.insert(MAX_INPUT + 1, tx) == MAX_INPUT && power.insert(1, tx) == 0, "Receipt cap");
+                h.assertTrue(power.insert(MAX_INPUT + 1, tx) == MAX_INPUT && power.insert(1, tx) == 0
+                        && EnergyStorage.SIDED.find(world, outlet, Direction.EAST).insert(1, tx) == 0, "Receipt cap");
             }
             h.assertTrue(forge.ignition == 0, "Aborted ignition payment committed");
-            AcceleratorGameTests.supply(h, p, MAX_INPUT);
+            AcceleratorGameTests.supply(h, feed, MAX_INPUT);
         }).thenWaitUntil(() -> h.assertTrue(forge.elapsed == 199, "Missing ignition deadline")).thenExecute(() ->
                 h.assertTrue(forge.ignition == MAX_INPUT && forge.left == 1, "Wrong ignition window"))
                 .thenWaitUntil(() -> h.assertTrue(forge.bh == NONE, "Unpaid ignition persisted")).thenExecute(() -> {
@@ -99,7 +120,7 @@ final class JetForgeProbe {
             h.assertTrue(remaining == 0 && forge.ignition == IGNITION - 1 && forge.left == 150
                     && forge.bh == IGNITING && forge.elapsed == 50, "Ignition reload");
         }).thenWaitUntil(() -> h.assertTrue(forge.formed && forge.elapsed == 180, "Ignition not resumed"))
-                .thenExecute(() -> AcceleratorGameTests.supply(h, p, 1))
+                .thenExecute(() -> AcceleratorGameTests.supply(h, feed, 1))
                 .thenWaitUntil(() -> h.assertTrue(forge.elapsed == 319, "Missing charged sequence"))
                 .thenExecute(() -> h.assertTrue(forge.bh == IGNITING && forge.ignition == IGNITION
                         && forge.items.getItem(0).getCount() == 1, "Seed consumed early"))
@@ -108,30 +129,96 @@ final class JetForgeProbe {
                         && forge.buffer == 0, "Ignition did not settle exactly once"));
     }
 
+    private void disconnected() {
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(ItemStorage.SIDED.find(world, feed, Direction.UP).insert(ItemVariant.of(PenroseIgnition.SEED), 1, tx) == 0
+                    && EnergyStorage.SIDED.find(world, outlet, Direction.SOUTH).getCapacity() == 0
+                    && FluidStorage.SIDED.find(world, feed, Direction.DOWN)
+                            .insert(FluidVariant.of(LaserCooler.LIQUID_HELIUM), 1, tx) == 0, "Detached ports accessible");
+        }
+    }
+
+    private ItemVariant filledCanister(FluidVariant helium, long amount) {
+        var bag = new SimpleContainer(new ItemStack(SinguloFabric.FLUID_CANISTER));
+        var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(bag, null).getSlot(0));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(context.find(FluidStorage.ITEM).insert(helium, amount, tx) == amount, "Canister fill");
+            tx.commit();
+        }
+        return context.getItemVariant();
+    }
+
     void append(GameTestSequence seq, SimpleContainer billet) {
         appendIgnition(seq);
         var helium = FluidVariant.of(LaserCooler.LIQUID_HELIUM);
         var pellets = ItemVariant.of(BuiltInRegistries.ITEM.get(SinguloFabric.id("mass_pellet")));
         var ingot = BuiltInRegistries.ITEM.get(SinguloFabric.id("collapsar_ingot"));
+        var cartridge = ItemVariant.of(BuiltInRegistries.ITEM.get(SinguloFabric.id("helium_cartridge")));
+        var spent = BuiltInRegistries.ITEM.get(SinguloFabric.id("empty_coolant_cartridge"));
+        var wrong = ItemVariant.of(BuiltInRegistries.ITEM.get(SinguloFabric.id("coolant_cartridge")));
+        long dose = FluidConstants.BUCKET / 4;
+        var canister = filledCanister(helium, dose);
+
         seq.thenExecute(() -> {
-            var in = ItemStorage.SIDED.find(world, p, Direction.UP);
+            var in = ItemStorage.SIDED.find(world, feed, Direction.UP);
             h.assertTrue(StorageUtil.move(InventoryStorage.of(billet, null), in, any -> true, 1, null) == 1
                     && billet.isEmpty(), "Billet did not transfer");
-            var fluid = FluidStorage.SIDED.find(world, p, Direction.DOWN);
+            var fluid = FluidStorage.SIDED.find(world, outlet, Direction.DOWN);
             try (var tx = Transaction.openOuter()) {
-                h.assertTrue(in.insert(pellets, 16, tx) == 16 && in.extract(pellets, 1, tx) == 0
+                h.assertTrue(fluid.insert(helium, 17 * FluidConstants.BUCKET, tx) == 16 * FluidConstants.BUCKET
+                        && FluidStorage.SIDED.find(world, feed, Direction.SOUTH).insert(helium, 1, tx) == 0
+                        && forge.tank.insert(helium, 1, tx) == 0, "Tank limit was not shared");
+            }
+            h.assertTrue(forge.tank.getAmount() == 0, "Tank rollback");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(in.insert(wrong, 1, tx) == 0 && in.insert(ItemVariant.of(ingot), 1, tx) == 0
+                        && in.insert(ItemVariant.of(spent), 1, tx) == 0 && in.insert(cartridge, 2, tx) == 2
+                        && in.insert(canister, 1, tx) == 1 && in.insert(pellets, 16, tx) == 0
+                        && in.extract(cartridge, 1, tx) == 0
                         && fluid.insert(FluidVariant.of(SinguloFabric.NITROGEN), 1, tx) == 0
-                        && fluid.insert(helium, FluidConstants.BUCKET - 1, tx) == FluidConstants.BUCKET - 1
+                        && fluid.insert(helium, dose - 1, tx) == dose - 1
                         && fluid.extract(helium, 1, tx) == 0, "Incorrect feed ports");
                 tx.commit();
             }
-            AcceleratorGameTests.supply(h, p, 15_625_000);
+        }).thenWaitUntil(() -> h.assertTrue(forge.items.countItem(spent) == 1, "First cartridge"))
+                .thenExecute(() -> {
+            h.assertTrue(forge.tank.getAmount() == 2 * dose - 1 && forge.items.countItem(cartridge.getItem()) == 1,
+                    "More than one container drained");
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertTrue(forge.items.countItem(spent) == 2 && forge.tank.getAmount() == 3 * dose - 1
+                    && forge.items.countItem(SinguloFabric.FLUID_CANISTER) == 1, "Blocked return consumed coolant");
+            var in = ItemStorage.SIDED.find(world, feed, Direction.UP);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(in.insert(pellets, 16, tx) == 16 && in.extract(pellets, 1, tx) == 0, "Pellet feed");
+                tx.commit();
+            }
+            var held = in.nonEmptyViews().iterator().next();
+            reload();
+            h.assertTrue(held.getAmount() == 0, "Stale item view");
+        }).thenWaitUntil(() -> h.assertTrue(forge.formed, "Feed reconnect")).thenExecute(() -> {
+            h.assertTrue(forge.items.countItem(spent) == 2 && forge.tank.getAmount() == 3 * dose - 1
+                    && forge.items.countItem(pellets.getItem()) == 16, "Partial transfer reload");
+            world.setBlockAndUpdate(outlet.south(), Blocks.BARREL.defaultBlockState());
+        }).thenIdle(25).thenExecute(() -> {
+            var barrel = (net.minecraft.world.Container) world.getBlockEntity(outlet.south());
+            h.assertTrue(barrel.countItem(spent) == 2 && barrel.countItem(SinguloFabric.FLUID_CANISTER) == 1
+                    && forge.items.getItem(5).isEmpty() && forge.tank.getAmount() == FluidConstants.BUCKET - 1,
+                    "Returns or coolant lost after unblocking");
+            for (int i = 0; i < barrel.getContainerSize(); i++) {
+                var returned = barrel.getItem(i);
+                if (returned.is(SinguloFabric.FLUID_CANISTER))
+                    h.assertTrue(FluidCanister.contents(returned).amount() == 0, "Returned full canister");
+            }
+            barrel.clearContent();
+            world.setBlockAndUpdate(outlet.south(), Blocks.AIR.defaultBlockState());
+            AcceleratorGameTests.supply(h, feed, 15_625_000);
         }).thenIdle(12).thenExecute(() -> {
             h.assertTrue(forge.phase == IDLE && forge.buffer == 15_625_000
                     && forge.items.countItem(pellets.getItem()) == 16, "Started one droplet short");
             world.setBlockAndUpdate(p.south(), Blocks.REDSTONE_BLOCK.defaultBlockState());
             try (var tx = Transaction.openOuter()) {
-                h.assertTrue(forge.tank.insert(helium, 1, tx) == 1, "Last droplet");
+                h.assertTrue(FluidStorage.SIDED.find(world, feed, Direction.WEST).insert(helium, 1, tx) == 1,
+                        "Last droplet");
                 tx.commit();
             }
         }).thenIdle(12).thenExecute(() -> {
@@ -156,6 +243,7 @@ final class JetForgeProbe {
             h.assertTrue(remaining == 0 && forge.buffer == 0 && forge.consumed == 166_257_812_500L, "Wrong half debit");
             world.setBlockAndUpdate(coil, Blocks.AIR.defaultBlockState());
         }).thenWaitUntil(() -> h.assertTrue(!forge.formed, "Broken coil not detected")).thenExecute(() -> {
+            disconnected();
             try (var tx = Transaction.openOuter()) {
                 h.assertTrue(forge.power.insert(1, tx) == 0, "Broken forge took power");
             }
@@ -174,15 +262,28 @@ final class JetForgeProbe {
             h.assertTrue(forge.items.removeItem(4, 64).getCount() == 64, "Blocked stack lost");
         }).thenWaitUntil(() -> h.assertTrue(forge.items.getItem(4).is(ingot), "Missing cooled ingot"))
                 .thenExecute(() -> {
-            AcceleratorGameTests.take(h, p, ingot);
+            AcceleratorGameTests.take(h, outlet, ingot);
             reload();
         }).thenIdle(12).thenExecute(() -> {
             h.assertTrue(forge.formed && forge.phase == IDLE && forge.bh == ACTIVE && forge.items.isEmpty()
                     && forge.buffer == 0 && forge.tank.getAmount() == 0 && forge.consumed == 316_257_812_500L,
                     "Duplicate result, seed or coolant");
+            long almostFull = 16 * FluidConstants.BUCKET - dose + 1;
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(FluidStorage.SIDED.find(world, feed, Direction.NORTH).insert(helium, almostFull, tx) == almostFull
+                        && ItemStorage.SIDED.find(world, outlet, Direction.SOUTH).insert(canister, 1, tx) == 1,
+                        "Capacity fixture");
+                tx.commit();
+            }
+        }).thenIdle(12).thenExecute(() -> {
+            h.assertTrue(forge.tank.getAmount() == 16 * FluidConstants.BUCKET - dose + 1
+                    && forge.items.getItem(5).isEmpty() && ItemVariant.of(forge.items.getItem(1)).equals(canister),
+                    "Partial drain at tank limit");
+            System.out.println("SINGULO_JET_FORGE_PORTS_OK panels=2 cartridge=2 canister=1 barrel_returns=3"
+                    + " partial_reload=1 tank_mB=16000 blocked_drain=1");
             System.out.println("SINGULO_JET_FORGE_OK parts=726 timeout=200 ignition_FE=25000000000 sequence=320"
                     + " billet=1 pellets=16 helium_mB=1000 first_speed=0.125 process_FE=316257812500"
-                    + " broken=1 reload=5 blocked=1 ingot=1");
+                    + " broken=1 reload=6 blocked=1 ingot=1");
         });
     }
 }

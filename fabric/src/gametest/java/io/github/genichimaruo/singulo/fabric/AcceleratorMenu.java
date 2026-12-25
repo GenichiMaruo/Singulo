@@ -83,7 +83,8 @@ public final class AcceleratorMenu extends AbstractContainerMenu {
     private static AcceleratorPort.Host controller(Level level, BlockPos part) {
         if (!level.hasChunkAt(part)) return null;
         var be = level.getBlockEntity(part);
-        return be instanceof AcceleratorPort port ? port.owner() : be instanceof AcceleratorPort.Host c ? c : null;
+        var target = be instanceof AcceleratorPort port ? port.owner() : be;
+        return target instanceof AcceleratorPort.Host c ? c : null;
     }
 
     static AcceleratorMenu at(int id, Player player, BlockPos part) {
