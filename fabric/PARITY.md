@@ -1791,6 +1791,29 @@ record before ticking the copies. Two extra test fixtures cover a pending
 distinct seed and a post-registration seed no longer in the list. No GUI
 or item acquisition is involved in these recovery fixtures.
 
+### Accelerator to Penrose rings (isolated server GameTest, RC1 80836c95)
+
+The original stage-five reactor_shell recipe uses one Degenerate Matter
+Shell, one Nihonium Frame, three Superconducting Coils and one Time
+Crystal Module. The formed compactor consumes 50,000 FE/t for 1,200 ticks
+at default settings, with no coolant. All 24 blocks must fit. At 48 blocks
+the next batch waits without charging. Removing eight allows an exact fit.
+
+The test feeds 20 supplied zinc/bismuth pairs to a side-16 accelerator.
+The kiln, compressor and assembler turn all 20 Nihonium into ten ingots,
+ten plates and five frames. Those steps including collisions cost 3,232,000 FE.
+Five compactor batches cost 300 MFE and supply all 120 plain shell positions.
+The test recreates the compactor after 30 MFE and after withdrawal, checks
+the last FE and rolls back trial transfers. One misplaced drive prevents
+formation. The final shell restores the rings and allows 50 GFE ignition.
+The controller is reloaded before ignition and after entering the running state.
+
+This fixture supplies equipment, FE, five Basic Frames, ten Superconducting
+Wires, five Degenerate Matter Shells, fifteen Superconducting Coils, five
+Time Crystal Modules, the controller, six installed drives, twelve stabilizers
+and a seed. It covers plain rings only. The test recipe stays out of the
+normal jar.
+
 ### Isolated Penrose ignition, pellet generation and Hawking collection
 
 The original all-shell layout and vacuum gate permit default-profile ignition

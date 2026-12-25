@@ -59,20 +59,25 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
     static final int TANK_MB = 8_000;
     private static final long MB = FluidConstants.BUCKET / 1_000;
     private enum Job {
-        DRY("degenerate_precursor", 200, 20_000, 0,
+        DRY("degenerate_precursor", 4, 1, 200, 20_000, 0,
                 List.of("singulo:compressed_block_2", "singulo:pressure_crystal"), 6, 1),
-        SHELL("degenerate_matter_shell", 900, 50_000, 1200,
+        SHELL("degenerate_matter_shell", 4, 1, 900, 50_000, 1200,
                 List.of("singulo:compressed_block_3", "singulo:degenerate_precursor", "singulo:compressed_metal_block_2"), 4, 4, 1),
-        STRANGE("degenerate_matter_shell_from_strange_matter", 800, 50_000, 600,
-                List.of("singulo:strange_matter", "singulo:compressed_metal_block_2", "singulo:entangled_element"), 32, 1, 1);
+        STRANGE("degenerate_matter_shell_from_strange_matter", 4, 1, 800, 50_000, 600,
+                List.of("singulo:strange_matter", "singulo:compressed_metal_block_2", "singulo:entangled_element"), 32, 1, 1),
+        REACTOR("reactor_shell", 5, 24, 1200, 50_000, 0,
+                List.of("singulo:degenerate_matter_shell", "singulo:nihonium_frame",
+                        "singulo:superconducting_coil", "singulo:time_crystal_module"), 1, 1, 3, 1);
 
         final ResourceLocation id, output;
-        final int ticks, rate, coolant;
+        final int stage, yieldCount, ticks, rate, coolant;
         final List<String> parts;
         final int[] counts;
-        Job(String path, int ticks, int rate, int coolant, List<String> parts, int... counts) {
+        Job(String path, int stage, int yieldCount, int ticks, int rate, int coolant, List<String> parts, int... counts) {
             this.id = SinguloFabric.id("degenerate_compactor/" + path);
             this.output = SinguloFabric.id(coolant == 0 ? path : "degenerate_matter_shell");
+            this.stage = stage;
+            this.yieldCount = yieldCount;
             this.ticks = ticks;
             this.rate = rate;
             this.coolant = coolant;
@@ -81,12 +86,12 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         }
 
         boolean matches(ProcessingMachineRecipe r) {
-            return r.station().equals("degenerate_compactor") && r.stage() == 4 && r.time() == ticks
+            return r.station().equals("degenerate_compactor") && r.stage() == stage && r.time() == ticks
                     && r.energy() == rate && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty()
                     && r.mass().isEmpty() && r.restore().isEmpty()
                     && (coolant == 0 ? r.fluidIngredients().isEmpty() : r.fluidIngredients().equals(
                             List.of(new ProcessingMachineRecipe.FluidInput("singulo:liquid_nitrogen", coolant))))
-                    && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == 1
+                    && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == yieldCount
                     && r.result().getComponentsPatch().isEmpty()
                     && output.equals(BuiltInRegistries.ITEM.getKey(r.result().getItem()))
                     && matchesParts(r, parts, counts, 0);
@@ -452,7 +457,7 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
         usage = settings.usage(job.rate, chip);
         var out = slots.getItem(4);
         if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, r.result())
-                || out.getCount() >= out.getMaxStackSize())) return ProcessingMachine.OUTPUT_FULL;
+                || r.result().getCount() > out.getMaxStackSize() - out.getCount())) return ProcessingMachine.OUTPUT_FULL;
         if (usage > capacity() || usage > 0 && stored == 0) return ProcessingMachine.NO_POWER;
         if (duration != shownDuration) estimatedSpeed = 0;
         paid = AcceleratorRates.convert(paid, duration, workRate, shownDuration, usage);
@@ -469,7 +474,7 @@ final class DegenerateCompactor extends BlockEntity implements AcceleratorPort.H
             for (int i = 0; i < 4; i++) if (plan.consumed()[i] > 0) slots.removeItem(i, plan.consumed()[i]);
             if (job.coolant > 0) tank.restore(tank.getAmount() - job.coolant * MB);
             if (out.isEmpty()) slots.setItem(4, r.result().copy());
-            else out.grow(1);
+            else out.grow(r.result().getCount());
             paid = 0;
         }
         return ProcessingMachine.RUNNING;

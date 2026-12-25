@@ -40,7 +40,7 @@ public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitial
         return home;
     }
 
-    private static PenroseIgnition reload(GameTestHelper h, BlockPos home, CompoundTag saved) {
+    static PenroseIgnition reload(GameTestHelper h, BlockPos home, CompoundTag saved) {
         var level = h.getLevel();
         level.removeBlockEntity(home);
         var restored = (PenroseIgnition) PenroseIgnition.CONTROLLER.newBlockEntity(home, level.getBlockState(home));

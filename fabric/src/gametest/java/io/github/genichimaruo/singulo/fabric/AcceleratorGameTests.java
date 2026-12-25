@@ -55,7 +55,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     }
 
     // Fixture supplies the exact minimum number of magnets, including all four corners.
-    private static BlockPos build(GameTestHelper h, int y, int side) {
+    static BlockPos build(GameTestHelper h, int y, int side) {
         var level = h.getLevel();
         var origin = h.absolutePos(new BlockPos(2, y, 2));
         int last = side - 1;
@@ -140,7 +140,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }
     }
 
-    private static void pair(GameTestHelper h, BlockPos pos, String second) {
+    static void pair(GameTestHelper h, BlockPos pos, String second) {
         var port = ItemStorage.SIDED.find(h.getLevel(), pos, Direction.UP);
         var bismuth = ItemVariant.of(item("bismuth_ingot"));
         try (var tx = Transaction.openOuter()) {
@@ -167,6 +167,11 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 && variant.equals(ItemVariant.of(bag.getItem(0)))
                 && StorageUtil.move(out, sink, variant::equals, 1, null) == 0, "Collision output duplicated or lost");
         return bag.removeItem(0, 1);
+    }
+
+    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 11600)
+    public void acceleratorBuildsReactorShells(GameTestHelper h) {
+        new ReactorShellProduction(h).run();
     }
 
     @GameTest(template = "singulo:pressure_chain", timeoutTicks = 8100)
@@ -776,7 +781,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         return pos;
     }
 
-    private static DegenerateCompactor reloadCompactor(GameTestHelper h, BlockPos p) {
+    static DegenerateCompactor reloadCompactor(GameTestHelper h, BlockPos p) {
         var level = h.getLevel();
         var saved = level.getBlockEntity(p).saveWithoutMetadata(level.registryAccess());
         level.removeBlockEntity(p);
@@ -1521,7 +1526,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         System.out.println("SINGULO_COMPACTOR_LV2_OK cobble=486 lv1=54 lv2=6 FE=15600 short=8 saved=11 repeat=0");
     }
 
-    private static void arrangeFrame(Container cells, SimpleContainer bag, int wireSlot) {
+    static void arrangeFrame(Container cells, SimpleContainer bag, int wireSlot) {
         cells.setItem(10, new ItemStack(item("basic_frame")));
         cells.setItem(9, bag.removeItem(0, 1));
         cells.setItem(11, bag.removeItem(0, 1));
