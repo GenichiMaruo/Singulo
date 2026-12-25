@@ -1989,10 +1989,20 @@ monitor, with their original recipes and block-entity IDs. Nearby empty-hand
 controller interaction opens the real selection screen; users can select an
 authorized camera, change yaw and pitch, apply the result or unlink. A linked
 monitor can confirm that the same route is authorized, but it does not yet show
-live pixels. Preview, access editing, sky-panel controller, surveillance server,
+live pixels. Preview, sky-panel controller, surveillance server,
 split and portable displays remain gated. The game test covers the original
 monitor-to-controller recipe. Real controller UI interaction and live feed
 rendering are separate verification gates.
+
+Empty-hand use on a directional or motion camera, or sneaking empty-hand
+use on the directional controller, opens single-device settings for its
+owner. Applying to an unclaimed device claims it. The server checks the
+live device and editor again on apply. Viewing and operation are separate.
+Name, camera range, public, team and private access use the saved device
+settings. Existing permit restrictions and rosters survive unrelated edits.
+New permit selections, roster editing, panoramic settings and controller-screen
+shortcuts are not included. Camera GameTests cover revocation, team changes,
+device replacement and saving the private camera across a server restart.
 
 The ordinary client now requests metadata for the clicked directional monitor
 after the server opens a session. Refreshes and captures each have a five-tick

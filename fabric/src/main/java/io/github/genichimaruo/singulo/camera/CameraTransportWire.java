@@ -15,6 +15,35 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public final class CameraTransportWire {
     private static final int MAX_NAME = 24;
 
+    public record AccessOpen(long token, BlockPos device) implements CustomPacketPayload {
+        public static final Type<AccessOpen> TYPE = new Type<>(SinguloFabric.id("fabric_camera_access_open"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, AccessOpen> CODEC = codec((buf, packet) -> {
+            buf.writeLong(packet.token());
+            buf.writeBlockPos(packet.device());
+        }, buf -> new AccessOpen(readToken(buf), buf.readBlockPos()));
+        @Override public Type<AccessOpen> type() { return TYPE; }
+    }
+
+    public record Settings(String name, int range, CameraBlockEntity.Access view, CameraBlockEntity.Access operate) {}
+
+    /** A null edit cancels the pending screen. The server already knows the exact device. */
+    public record AccessRequest(long token, Settings edit) implements CustomPacketPayload {
+        public static final Type<AccessRequest> TYPE = new Type<>(SinguloFabric.id("fabric_camera_access"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, AccessRequest> CODEC = codec((buf, request) -> {
+            buf.writeLong(request.token());
+            var edit = request.edit();
+            buf.writeBoolean(edit != null);
+            if (edit == null) return;
+            buf.writeUtf(edit.name(), MAX_NAME);
+            buf.writeVarInt(edit.range());
+            buf.writeByte(edit.view().ordinal());
+            buf.writeByte(edit.operate().ordinal());
+        }, buf -> new AccessRequest(readToken(buf), !buf.readBoolean() ? null : new Settings(
+                buf.readUtf(MAX_NAME), buf.readVarInt(), readEnum(buf, CameraBlockEntity.Access.values()),
+                readEnum(buf, CameraBlockEntity.Access.values()))));
+        @Override public Type<AccessRequest> type() { return TYPE; }
+    }
+
     public enum ControlAction { QUERY, APPLY, CLOSE }
     public enum ViewAction { REFRESH, CLOSE }
     public enum ControlStatus { OPEN, SNAPSHOT, APPLIED, REJECTED, CLOSED }

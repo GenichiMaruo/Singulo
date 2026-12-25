@@ -58,6 +58,11 @@ public class CameraBlockEntity extends BlockEntity {
     public int pitch() { return pitch; }
     public int range() { return range; }
     public String displayName() { return displayName; }
+    public String ownerName() { return ownerName; }
+    public Access viewing() { return viewing; }
+    public Access operating() { return operating; }
+    public int memberCount() { return memberCount; }
+    public boolean canManage(Player player) { return owner == null || owns(player); }
     public boolean owns(Player player) { return player != null && player.getUUID().equals(owner); }
 
     public boolean canView(Player player) { return allows(viewing, player); }
@@ -96,9 +101,21 @@ public class CameraBlockEntity extends BlockEntity {
         sync();
     }
 
+    boolean canEditAccess(ServerPlayer actor) {
+        return !panoramic() && canManage(actor) && editableBy(actor);
+    }
+
+    boolean applyAccess(ServerPlayer actor, CameraTransportWire.Settings edit) {
+        if (!canEditAccess(actor) || this instanceof CameraControllerBlockEntity && edit.range() != range) return false;
+        // Keep old restrictions on unrelated edits. This screen cannot grant new permits or change a roster.
+        if (edit.view() == Access.PERMIT && viewing != Access.PERMIT
+                || edit.operate() == Access.PERMIT && operating != Access.PERMIT) return false;
+        return configure(actor, edit.name(), edit.range(), edit.view(), edit.operate(), members);
+    }
+
     /** The permit UUIDs must come from trusted server state, never unvalidated client data. */
     public boolean configure(ServerPlayer player, String name, int distance, Access view, Access operate, Set<UUID> permit) {
-        if (!editableBy(player) || owner != null && !owns(player) || !RANGES.contains(distance)
+        if (!editableBy(player) || !canManage(player) || !RANGES.contains(distance)
                 || name.length() > 24 || name.codePoints().anyMatch(c -> Character.isISOControl(c) || c == 167)) return false;
         owner = player.getUUID();
         ownerName = player.getGameProfile().getName();

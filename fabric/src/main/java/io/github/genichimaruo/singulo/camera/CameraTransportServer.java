@@ -15,10 +15,12 @@ final class CameraTransportServer {
     private static final int MIN_APPLY_TICKS = 5;
     private static final long NEVER = Long.MIN_VALUE;
 
+    private record Editor(long token, CameraBlockEntity device) {}
     private record Control(long token, CameraControlSession session) {}
     private record View(long token, CameraViewSession session) {}
 
     private static final class State {
+        private Editor editor;
         private Control control;
         private View view;
         private long controlOpened = NEVER, viewOpened = NEVER, lastApply = NEVER;
@@ -26,6 +28,21 @@ final class CameraTransportServer {
 
     private final Map<ServerPlayer, State> players = new IdentityHashMap<>();
     private long nextToken = 1;
+
+    AccessOpen openAccess(ServerPlayer actor, CameraBlockEntity device) {
+        if (device == null || !device.canEditAccess(actor)) return null;
+        var state = players.computeIfAbsent(actor, ignored -> new State());
+        state.editor = new Editor(nextToken++, device);
+        return new AccessOpen(state.editor.token(), device.getBlockPos());
+    }
+
+    boolean access(ServerPlayer actor, AccessRequest request) {
+        var state = players.get(actor);
+        var editor = state == null ? null : state.editor;
+        if (editor == null || request.token() != editor.token()) return false;
+        state.editor = null;
+        return request.edit() == null || editor.device().applyAccess(actor, request.edit());
+    }
 
     ControlReply openControl(ServerPlayer actor, CameraControllerBlockEntity device) {
         long now = now(actor);
@@ -122,7 +139,8 @@ final class CameraTransportServer {
                 delivery.accept(actor, viewClosed(view.token));
             }
             long now = now(actor);
-            if (state.control == null && state.view == null
+            if (state.editor != null && !state.editor.device().canEditAccess(actor)) state.editor = null;
+            if (state.editor == null && state.control == null && state.view == null
                     && !throttled(now, state.controlOpened, MIN_OPEN_TICKS)
                     && !throttled(now, state.viewOpened, MIN_OPEN_TICKS)) iterator.remove();
         }

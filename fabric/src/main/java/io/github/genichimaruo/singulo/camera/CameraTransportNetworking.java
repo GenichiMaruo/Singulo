@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,6 +19,15 @@ public final class CameraTransportNetworking {
     private static final CameraTransportServer SESSIONS = new CameraTransportServer();
 
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(AccessOpen.TYPE, AccessOpen.CODEC);
+        PayloadTypeRegistry.playC2S().register(AccessRequest.TYPE, AccessRequest.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(AccessRequest.TYPE, (packet, context) -> {
+            var actor = context.player();
+            boolean accepted = SESSIONS.access(actor, packet);
+            if (packet.edit() != null) actor.displayClientMessage(accepted
+                    ? Component.translatable("gui.singulo.camera.saved", 1)
+                    : Component.translatable("gui.singulo.camera.rejected"), true);
+        });
         PayloadTypeRegistry.playC2S().register(ControlRequest.TYPE, ControlRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(ViewRequest.TYPE, ViewRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(ControlReply.TYPE, ControlReply.CODEC);
@@ -31,6 +41,13 @@ public final class CameraTransportNetworking {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 5 == 0) SESSIONS.tick(server, CameraTransportNetworking::send);
         });
+    }
+
+    static void openAccess(ServerPlayer actor, CameraBlockEntity device) {
+        if (!ServerPlayNetworking.canSend(actor, AccessOpen.TYPE)) return;
+        var open = SESSIONS.openAccess(actor, device);
+        if (open == null) actor.displayClientMessage(Component.translatable("gui.singulo.camera.owner_only"), true);
+        else send(actor, open);
     }
 
     public static boolean openControl(ServerPlayer actor, CameraControllerBlockEntity controller) {

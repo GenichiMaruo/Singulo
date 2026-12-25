@@ -5,6 +5,9 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +57,14 @@ public class CameraBlock extends CameraFacingBlock implements WiredVideoTerminal
         if (placer instanceof Player player && level.getBlockEntity(pos) instanceof CameraBlockEntity camera) {
             camera.assignOwner(player);
         }
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (panoramic || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer actor && level.getBlockEntity(pos) instanceof CameraBlockEntity camera)
+            CameraTransportNetworking.openAccess(actor, camera);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

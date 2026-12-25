@@ -578,6 +578,158 @@ public final class CameraSessionGameTests implements FabricGameTest {
         h.succeed();
     }
 
+    private static net.minecraft.server.level.ServerPlayer accessPlayer(GameTestHelper h, String name, BlockPos pos) {
+        var world = h.getLevel();
+        var profile = new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(
+                name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name);
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        var player = new net.minecraft.server.level.ServerPlayer(world.getServer(), world, profile, cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        world.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(pos.getCenter());
+        return player;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cameraOwnerSettingsSurviveReopen(GameTestHelper h) {
+        var world = h.getLevel();
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var pos = phase.equals("standard") ? h.absolutePos(new BlockPos(3, 2, 3)) : new BlockPos(188, -57, 188);
+        var control = pos.west(2);
+        var display = control.south();
+        world.getChunkAt(pos);
+        var owner = accessPlayer(h, "CameraOwner", pos.west());
+        var guest = accessPlayer(h, "CameraGuest", pos.west().south());
+        var transport = new CameraTransportServer();
+        var everyone = CameraBlockEntity.Access.PUBLIC;
+        var locked = CameraBlockEntity.Access.PRIVATE;
+        try {
+            if (!phase.equals("reopen")) {
+                world.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                world.setBlockAndUpdate(pos, SinguloFabric.SECURITY_CAMERA.defaultBlockState()
+                        .setValue(CameraBlock.FACING, Direction.UP));
+                world.setBlockAndUpdate(control, CameraControllerRegistration.CONTROLLER.defaultBlockState());
+                world.setBlockAndUpdate(display, CameraControllerRegistration.MONITOR.defaultBlockState());
+                for (var p : List.of(pos, control)) {
+                    var state = world.getBlockState(p);
+                    state.getBlock().setPlacedBy(world, p, state, owner, new ItemStack(state.getBlock()));
+                }
+            }
+            var camera = (CameraBlockEntity) world.getBlockEntity(pos);
+            var panel = (CameraControllerBlockEntity) world.getBlockEntity(control);
+            var monitor = (CameraMonitorBlockEntity) world.getBlockEntity(display);
+            h.assertTrue(camera.owns(owner) && panel.owns(owner) && transport.openAccess(guest, camera) == null
+                    && transport.openAccess(guest, panel) == null, "Only the placer can edit owned endpoints");
+            if (!phase.equals("reopen")) {
+                h.assertTrue(panel.select(owner, pos, 45, 0), "Owner could not select the camera");
+                var active = transport.openView(guest, monitor);
+                h.assertTrue(active != null && !camera.canOperate(guest), "A placed camera permits viewing only");
+                var board = world.getScoreboard();
+                var team = board.addPlayerTeam("cam_access");
+                try {
+                    board.addPlayerToTeam(owner.getScoreboardName(), team);
+                    var access = transport.openAccess(owner, camera);
+                    h.assertTrue(transport.access(owner, new CameraTransportWire.AccessRequest(access.token(),
+                            new CameraTransportWire.Settings("Lens", 32, CameraBlockEntity.Access.TEAM, locked)))
+                            && !camera.canView(guest), "Outsider viewed a team-only lens");
+                    board.addPlayerToTeam(guest.getScoreboardName(), team);
+                    h.assertTrue(CameraViewSession.open(guest, monitor) != null && !camera.canOperate(guest),
+                            "Team membership did not grant viewing alone");
+                } finally {
+                    board.removePlayerTeam(team);
+                }
+                var old = transport.openAccess(owner, camera);
+                var open = roundTrip(h, CameraTransportWire.AccessOpen.CODEC, transport.openAccess(owner, camera));
+                h.assertTrue(open.device().equals(pos), "Opened the wrong camera");
+                var request = roundTrip(h, CameraTransportWire.AccessRequest.CODEC,
+                        new CameraTransportWire.AccessRequest(open.token(),
+                                new CameraTransportWire.Settings("  入口  ", 16, locked, locked)));
+                h.assertTrue(!transport.access(guest, request)
+                        && !transport.access(owner, new CameraTransportWire.AccessRequest(old.token(), request.edit()))
+                        && transport.access(owner, request) && !transport.access(owner, request),
+                        "Edit was not owner-bound, current and single-use");
+                var closed = new java.util.ArrayList<CameraTransportWire.ViewReply>();
+                transport.tick(world.getServer(), (recipient, packet) -> {
+                    if (recipient == guest && packet instanceof CameraTransportWire.ViewReply reply) closed.add(reply);
+                });
+                h.assertTrue(closed.size() == 1 && closed.getFirst().token() == active.token()
+                        && closed.getFirst().status() == CameraTransportWire.ViewStatus.CLOSED
+                        && transport.view(guest, new CameraTransportWire.ViewRequest(active.token(),
+                                CameraTransportWire.ViewAction.REFRESH)) == null,
+                        "Revocation did not close the guest monitor subscription");
+            }
+            h.assertTrue(camera.displayName().equals("入口") && camera.range() == 16
+                    && camera.viewing() == locked && camera.operating() == locked
+                    && CameraViewSession.open(guest, monitor) == null && CameraViewSession.open(owner, monitor) != null,
+                    "Private viewing or the selected route did not survive save and reopen");
+            if (!phase.equals("seed")) {
+                var reopen = transport.openAccess(owner, camera);
+                h.assertTrue(transport.access(owner, new CameraTransportWire.AccessRequest(reopen.token(),
+                        new CameraTransportWire.Settings("入口", 16, everyone, locked)))
+                        && CameraViewSession.open(guest, monitor) != null && !camera.steerLocally(guest, 30, 0),
+                        "Public viewing also granted steering");
+                var panelEdit = transport.openAccess(owner, panel);
+                h.assertTrue(transport.access(owner, new CameraTransportWire.AccessRequest(panelEdit.token(),
+                        new CameraTransportWire.Settings("Panel", panel.range(), locked, locked)))
+                        && CameraViewSession.open(guest, monitor) == null && CameraViewSession.open(owner, monitor) != null,
+                        "Controller view permission did not gate the linked monitor");
+            }
+        } finally {
+            world.getServer().getPlayerList().remove(guest);
+            world.getServer().getPlayerList().remove(owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cameraEditsRequireLiveOwnerAndPreserveRoster(GameTestHelper h) {
+        var pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos.below(), Blocks.STONE);
+        var state = SinguloFabric.MOTION_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP);
+        h.setBlock(pos, state);
+        CameraBlockEntity camera = h.getBlockEntity(pos);
+        var actor = h.makeMockServerPlayerInLevel();
+        var other = h.makeMockServerPlayerInLevel();
+        actor.setGameMode(GameType.SURVIVAL);
+        actor.setPos(h.absolutePos(pos).getCenter());
+        var transport = new CameraTransportServer();
+        var list = CameraBlockEntity.Access.PERMIT;
+        var locked = CameraBlockEntity.Access.PRIVATE;
+        var settings = new CameraTransportWire.Settings("Lens", 32, list, locked);
+        var claim = transport.openAccess(actor, camera);
+        h.assertTrue(!transport.access(actor, new CameraTransportWire.AccessRequest(claim.token(), settings))
+                && !camera.owns(actor), "Created a permit list from a client choice");
+        h.assertTrue(camera.configure(actor, "Old", 64, locked, locked, Set.of(other.getUUID())), "Missing saved roster");
+        var blocked = transport.openAccess(actor, camera);
+        h.assertTrue(!transport.access(actor, new CameraTransportWire.AccessRequest(blocked.token(), settings))
+                && !camera.canView(other), "A saved roster enabled a new permit choice");
+        h.assertTrue(camera.configure(actor, "Old", 64, list, locked, Set.of(other.getUUID())), "Missing old restriction");
+        var edit = transport.openAccess(actor, camera);
+        h.assertTrue(transport.access(actor, new CameraTransportWire.AccessRequest(edit.token(), settings))
+                && camera.canView(other) && !camera.canOperate(other) && camera.memberCount() == 1
+                && !camera.getUpdateTag(h.getLevel().registryAccess()).contains("CameraMembers"),
+                "Saved permit was lost or disclosed");
+        var cancel = transport.openAccess(actor, camera);
+        h.assertTrue(transport.access(actor, roundTrip(h, CameraTransportWire.AccessRequest.CODEC,
+                new CameraTransportWire.AccessRequest(cancel.token(), null)))
+                && !transport.access(actor, new CameraTransportWire.AccessRequest(cancel.token(), settings)), "Cancel kept an editor");
+        var away = transport.openAccess(actor, camera);
+        actor.setPos(h.absolutePos(pos.east(20)).getCenter());
+        h.assertTrue(!transport.access(actor, new CameraTransportWire.AccessRequest(away.token(), settings)),
+                "Out-of-range edit succeeded");
+        actor.setPos(h.absolutePos(pos).getCenter());
+        var stale = transport.openAccess(actor, camera);
+        h.setBlock(pos, Blocks.AIR);
+        h.setBlock(pos, state);
+        h.assertTrue(!transport.access(actor, new CameraTransportWire.AccessRequest(stale.token(), settings))
+                && !((CameraBlockEntity) h.getBlockEntity(pos)).owns(actor), "Replaced block accepted an old edit");
+        actor.discard();
+        other.discard();
+        h.succeed();
+    }
+
     private static <T> T roundTrip(GameTestHelper h,
             net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, T> codec, T data) {
         var raw = io.netty.buffer.Unpooled.buffer();

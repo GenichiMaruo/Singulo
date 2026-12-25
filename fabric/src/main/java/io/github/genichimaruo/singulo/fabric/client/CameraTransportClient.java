@@ -23,6 +23,13 @@ public final class CameraTransportClient {
     private static Controller controller;
 
     public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(AccessOpen.TYPE, (open, context) -> {
+            if (!inWorld(context.client()) || !ClientPlayNetworking.canSend(AccessRequest.TYPE)) return;
+            if (world.isLoaded(open.device()) && world.getBlockEntity(open.device())
+                    instanceof io.github.genichimaruo.singulo.camera.CameraBlockEntity device) {
+                context.client().setScreen(new io.github.genichimaruo.singulo.client.CameraAccessScreen(open.token(), device));
+            } else ClientPlayNetworking.send(new AccessRequest(open.token(), null));
+        });
         ClientPlayNetworking.registerGlobalReceiver(ControlReply.TYPE, (reply, context) -> {
             if (!inWorld(context.client())) return;
             if (reply.status() == ControlStatus.OPEN) {

@@ -61,11 +61,15 @@ public final class CameraControllerBlock extends HorizontalDirectionalBlock impl
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (panoramic || player.isSecondaryUseActive() || !player.getMainHandItem().isEmpty()
+        if (panoramic || !player.getMainHandItem().isEmpty()
                 || player.isSpectator() || !player.isAlive() || !player.mayBuild()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer actor) || !(level.getBlockEntity(pos) instanceof CameraControllerBlockEntity control))
             return InteractionResult.PASS;
+        if (player.isSecondaryUseActive()) {
+            CameraTransportNetworking.openAccess(actor, control);
+            return InteractionResult.CONSUME;
+        }
         if (!control.canControl(actor)) {
             actor.displayClientMessage(Component.translatable("gui.singulo.camera.denied"), true);
             return InteractionResult.CONSUME;
