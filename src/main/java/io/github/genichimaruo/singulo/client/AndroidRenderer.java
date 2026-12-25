@@ -2621,8 +2621,6 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
      * 装甲の部品は Mk1 のまま。
      */
     final class ArmorShield extends RenderLayer<RuinAndroid, AndroidModel> {
-        private static final ResourceLocation HEX = Singulo.id("textures/entity/android_shield_hex.png");
-        private static final ResourceLocation COLLAPSAR = Singulo.id("textures/entity/android_shield_collapsar.png");
         /** 殻を部位の箱からどれだけ外へ出すか（画素）。 */
         private static final float GAP = 0.7F;
 
@@ -2661,7 +2659,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             int shade = (int) (((rgb >> 16) & 0xFF) * strength) << 16 | (int) (((rgb >> 8) & 0xFF) * strength) << 8
                     | (int) ((rgb & 0xFF) * strength);
             float scroll = age * (collapsar ? 0.012F : 0.006F);
-            var vc = buffers.getBuffer(RenderType.energySwirl(collapsar ? COLLAPSAR : HEX, scroll % 1F, (collapsar ? scroll * 0.35F : scroll) % 1F));
+            var vc = new ScrolledUv(GlowDepth.additive(buffers).getBuffer(collapsar ? GlowDepth.ARMOR_COLLAPSAR : GlowDepth.ARMOR_HEX),
+                    scroll % 1F, (collapsar ? scroll * 0.35F : scroll) % 1F);
             AndroidModel m = getParentModel();
             for (Plate plate : PLATES) {
                 if (plate.collapsarOnly() && !collapsar) continue;
@@ -2672,6 +2671,45 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         (plate.x1() + g) / 16F, (plate.y1() + g) / 16F, (plate.z1() + g) / 16F, light, shade, 255);
                 pose.popPose();
             }
+        }
+    }
+
+    /** 絵の位置を (u, v) だけずらして書く入れ物。 */
+    private record ScrolledUv(VertexConsumer inner, float u, float v) implements VertexConsumer {
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            inner.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            inner.setColor(red, green, blue, alpha);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float x, float y) {
+            inner.setUv(x + u, y + v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int x, int y) {
+            inner.setUv1(x, y);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int x, int y) {
+            inner.setUv2(x, y);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            inner.setNormal(x, y, z);
+            return this;
         }
     }
 
