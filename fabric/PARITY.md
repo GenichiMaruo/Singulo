@@ -155,6 +155,12 @@ The archive now copies one observation log use onto a blank data card (200
 ticks at 40 FE/t) without destroying the original. A worn-out original can be
 repaired with the original ingredients (400 ticks at 40 FE/t); the first
 repair restores 12 uses. Blank cards have the original shaped recipe.
+Following RC1 (80836c95), the archive returns exhausted logs and fragments,
+and the cooling tower returns degraded control units. The product goes first.
+While blocked, the spent item stays visible and extractable in its input slot
+and cannot be processed again. The saved `pending_returns` indices distinguish
+these items from repair inputs. Old saves without that tag keep their contents
+in place. Reinsert a returned original to repair it.
 The archive also decodes crystal memories (300 ticks at 60 FE/t). The
 decoded item learns the next public record and keeps the learned sequence in
 a persistent, owner-synced attachment copied on death. The handbook history

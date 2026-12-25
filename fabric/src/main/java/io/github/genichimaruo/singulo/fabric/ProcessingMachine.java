@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.fabric;
 import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -144,6 +145,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     }
 
     static void tick(Level level, BlockPos pos, BlockState state, ProcessingMachine machine) {
+        machine.flushReturns();
         machine.loadLaserCatalyst();
         if (machine.station.assembly()) machine.assemblyMagazine.tick(machine.slots, machine.station.catalystSlot(), machine::returnAssemblyCatalyst);
         machine.ejectProducts();
@@ -425,10 +427,12 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                     slots.setItem(i, stack.copyWithCount(stack.getCount() - count));
                 } else if (uses > 0) {
                     var stack = slots.getItem(i);
-                    slots.setItem(i, station.coolingTower() ? ControlUnitItem.spend(stack, uses)
+                    var used = station.coolingTower() ? ControlUnitItem.spend(stack, uses)
                             : EntanglementSynthesizer.isFragment(stack) ? EntanglementSynthesizer.spendFragment(stack, uses)
                             : LaserCooler.isTrap(stack) ? LaserCooler.spendTrap(stack, uses)
-                            : RuinCaches.spendLog(stack, uses));
+                            : RuinCaches.spendLog(stack, uses);
+                    slots.setItem(i, used);
+                    if (slots.exhausted(used)) slots.pendingReturns.set(i);
                 }
             }
             if (station.laserCooler() && inputPlan.consumed()[outputSlot()] > 0) {
@@ -437,6 +441,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
             if (!result.isEmpty()) putOutput(outputSlot(), result);
             if (!byproduct.isEmpty()) putOutput(outputSlot() + 1, byproduct);
+            flushReturns();
             resetProgress();
         }
         setChanged();
@@ -453,7 +458,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private void select(List<RecipeHolder<ProcessingMachineRecipe>> recipes, RecipeHolder<ProcessingMachineRecipe> selectedMass,
                         ProcessingMachineRecipe paid) {
         var inputs = new ArrayList<ItemStack>(outputSlot());
-        for (int i = 0; i < outputSlot(); i++) inputs.add(slots.getItem(i));
+        for (int i = 0; i < outputSlot(); i++)
+            inputs.add(slots.pendingReturns.get(i) ? ItemStack.EMPTY : slots.getItem(i));
         if (station.laserCooler()) inputs.add(loadedCatalyst);
         if (station.assembly()) inputs.add(assemblyMagazine.pooled(slots, station.catalystSlot()));
         var input = new ProcessingMachineRecipe.Input(inputs, station.coolingTower() ? feedAmount(WATER) : waterAmount(),
@@ -549,6 +555,18 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return stack.copyWithCount(stack.getCount() - moved);
     }
 
+    // The archive and tower each have one output. Products take priority over spent originals.
+    private void flushReturns() {
+        for (int i = slots.pendingReturns.nextSetBit(0); i >= 0; i = slots.pendingReturns.nextSetBit(i + 1)) {
+            var item = slots.getItem(i);
+            if (item.isEmpty()) slots.pendingReturns.clear(i);
+            else if (canFit(outputSlot(), item)) {
+                slots.setItem(i, ItemStack.EMPTY);
+                putOutput(outputSlot(), item);
+            }
+        }
+    }
+
     private void putOutput(int slot, ItemStack output) {
         slots.setItem(slot, output.copyWithCount(slots.getItem(slot).getCount() + output.getCount()));
     }
@@ -570,6 +588,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         for (int i = 0; i < station.slots(); i++) stacks.set(i, slots.getItem(i));
         tag.put("items", ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries));
+        if (!slots.pendingReturns.isEmpty()) tag.putIntArray("pending_returns", slots.pendingReturns.stream().toArray());
         tag.putIntArray("slot_layout", new int[]{outputSlot(), station.outputCount()});
         tag.putInt("energy", stored);
         if (station.supportsPowerSwitch()) tag.putBoolean("enabled", state != OFF);
@@ -615,6 +634,10 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         var stacks = NonNullList.withSize(station.slots(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
         for (int i = 0; i < station.slots(); i++) slots.setItem(i, stacks.get(i));
+        slots.pendingReturns.clear();
+        for (int i : tag.getIntArray("pending_returns")) {
+            if (i >= 0 && i < outputSlot() && slots.exhausted(slots.getItem(i))) slots.pendingReturns.set(i);
+        }
         // As in NeoForge, removing a rail upgrade blocks further input until the surplus is spent.
         int savedLimit = station == ProcessingStation.COMPRESSOR || station.laserMenu() ? ProcessingStation.MK1_CAPACITY : capacity();
         stored = Math.clamp(tag.getInt("energy"), 0, savedLimit);
@@ -800,6 +823,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         private final int outputs;
         private final ProcessingStation station;
         private final int[] sided;
+        private final BitSet pendingReturns = new BitSet(0);
         Slots(ProcessingStation station, ProcessingMachine owner) {
             super(station.slots());
             this.owner = owner;
@@ -814,6 +838,27 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 sided[upgrade] = station.catalystSlot();
                 sided[upgrade + 1] = station.spentSlot();
             }
+        }
+
+        // Only the last use creates a return. Inserting the very same item for repair must not.
+        private boolean exhausted(ItemStack stack) {
+            if (stack.getCount() != 1 || !(archiveOriginal(stack)
+                    || station.coolingTower() && stack.is(SinguloFabric.DEGRADED_CONTROL_UNIT))) return false;
+            var data = stack.get(SinguloFabric.USES);
+            return data != null && data.remaining() == 0;
+        }
+
+        boolean returning(int slot) { return pendingReturns.get(slot); }
+
+        @Override public void setItem(int slot, ItemStack stack) {
+            if (returning(slot) && !Transaction.isOpen()) pendingReturns.clear(slot);
+            super.setItem(slot, stack);
+        }
+
+        @Override public ItemStack removeItemNoUpdate(int slot) {
+            var taken = super.removeItemNoUpdate(slot);
+            if (!taken.isEmpty()) pendingReturns.clear(slot);
+            return taken;
         }
 
         boolean archiveOriginal(ItemStack stack) {
@@ -834,6 +879,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
 
         @Override public int[] getSlotsForFace(Direction side) { return sided.clone(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+            if (returning(slot)) return false;
             if (archiveOriginal(stack)) {
                 // Shift-click and automation retry across every empty input. Leave room for the card.
                 for (int i = 0; i < output; i++) if (getItem(i).is(stack.getItem())) return false;
@@ -854,10 +900,17 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                     && (!assembly || slot == station.catalystSlot()) && canPlaceItem(slot, stack);
         }
         @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
-            return slot >= output && slot - output < outputs || assembly && slot == station.spentSlot()
+            return returning(slot) || slot >= output && slot - output < outputs || assembly && slot == station.spentSlot()
                     || station.laserCooler() && slot < output && LaserCooler.isWornTrap(stack);
         }
         @Override public void setChanged() {
+            // InventoryStorage edits the slot speculatively and marks it changed again on final
+            // commit. A simulated or aborted extraction must not erase the return marker.
+            if (!pendingReturns.isEmpty() && (!Transaction.isOpen() || Transaction.getLifecycle() == Transaction.Lifecycle.OUTER_CLOSING)) {
+                for (int i = pendingReturns.nextSetBit(0); i >= 0; i = pendingReturns.nextSetBit(i + 1)) {
+                    if (getItem(i).isEmpty()) pendingReturns.clear(i);
+                }
+            }
             super.setChanged();
             if (owner != null) {
                 owner.dirty = true;

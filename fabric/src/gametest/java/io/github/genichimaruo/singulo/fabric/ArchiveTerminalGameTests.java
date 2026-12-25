@@ -250,10 +250,25 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
                     && slots.getItem(1).isEmpty() && spent.is(RuinCaches.OBSERVATION_LOG)
                     && new UsesData(16, 16, 0).equals(spent.get(SinguloFabric.USES))
                     && spent.getMaxStackSize() == 1, "Expected one card and an exhausted, retained original");
-            slots.setItem(4, ItemStack.EMPTY);
+            var saved = machine.saveWithoutMetadata(h.getLevel().registryAccess());
+            h.assertTrue(java.util.Arrays.equals(saved.getIntArray("pending_returns"), new int[]{0}),
+                    "Only the exhausted original may be returned");
+            machine.loadWithComponents(saved, h.getLevel().registryAccess());
+            var card = slots.removeItem(4, 64);
+            h.assertTrue(EntanglementSynthesizer.matches(card, "data_card_observation_log", 1), "Lost the paid card");
             slots.setItem(1, new ItemStack(Items.REDSTONE, 4));
             slots.setItem(2, new ItemStack(Items.GLOWSTONE_DUST, 2));
             slots.setItem(3, item("ceramic_substrate"));
+            tick(h.getLevel(), pos, machine, 1);
+            h.assertTrue(slots.getItem(0).isEmpty() && ItemStack.matches(slots.getItem(4), spent)
+                    && machine.progress() == 0 && machine.energy().getAmount() == 0,
+                    "Cleared output must receive the same original before any repair");
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            var menu = machine.createMenu(1, player.getInventory(), player);
+            menu.clicked(4, 0, ClickType.PICKUP, player);
+            menu.clicked(0, 0, ClickType.PICKUP, player);
+            h.assertTrue(menu.getCarried().isEmpty() && ItemStack.matches(slots.getItem(0), spent)
+                    && slots.getItem(4).isEmpty(), "Could not put the returned log back for repair");
             h.runAfterDelay(2, () -> processTicks(h, pos, machine, 400, 40, () -> {
                 var repaired = slots.getItem(4);
                 h.assertTrue(repaired.is(RuinCaches.OBSERVATION_LOG)
@@ -261,9 +276,58 @@ public final class ArchiveTerminalGameTests implements FabricGameTest {
                         && slots.getItem(0).isEmpty() && slots.getItem(1).isEmpty()
                         && slots.getItem(2).isEmpty() && slots.getItem(3).isEmpty(),
                         "Original restoration should consume materials and return one 12-use repaired log");
+                System.out.println("SINGULO_ARCHIVE_LOG_RETURN_OK card=1 pending=reload output=1 reinsert=menu restored=12");
                 h.succeed();
             }));
         }));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveReturnsOnlyItsOwnExhaustedFragment(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(CENTER);
+        var machine = place(level, pos);
+        var slots = machine.inventory();
+        var port = ItemStorage.SIDED.find(level, pos, Direction.DOWN);
+        var fragment = item("quantum_data_fragment");
+        fragment.set(SinguloFabric.USES, new UsesData(15, 16, 0));
+        slots.setItem(2, fragment);
+        slots.setItem(1, item("blank_data_card"));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.extract(ItemVariant.of(fragment), 1, tx) == 0, "Automation removed an active original");
+        }
+        processTicks(h, pos, machine, 200, 40, () -> {
+            var spent = slots.getItem(2).copy();
+            var variant = ItemVariant.of(spent);
+            var card = slots.getItem(4).copy();
+            h.assertTrue(EntanglementSynthesizer.matches(card, "data_card_quantum_fragment", 1)
+                    && slots.getItem(1).isEmpty() && new UsesData(16, 16, 0).equals(spent.get(SinguloFabric.USES))
+                    && !slots.canPlaceItem(2, item("blank_data_card")), "Last use did not reserve the spent original");
+            var saved = machine.saveWithoutMetadata(level.registryAccess());
+            var legacy = saved.copy();
+            legacy.remove("pending_returns");
+            machine.loadWithComponents(legacy, level.registryAccess());
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.extract(variant, 1, tx) == 0, "Legacy input was reclassified as a return");
+            }
+            machine.loadWithComponents(saved, level.registryAccess());
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.extract(variant, 1, tx) == 1 && slots.getItem(2).isEmpty(), "Blocked return unavailable");
+            }
+            h.assertTrue(ItemStack.matches(slots.getItem(2), spent) && ItemStack.matches(slots.getItem(4), card),
+                    "Aborted extraction changed items");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.extract(variant, 2, tx) == 1, "Return lost on rollback or extracted twice");
+                tx.commit();
+            }
+            h.assertTrue(slots.getItem(2).isEmpty() && slots.canPlaceItem(2, fragment)
+                    && ItemStack.matches(slots.removeItem(4, 64), card), "Committed return did not free the input");
+            machine.loadWithComponents(machine.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            tick(level, pos, machine, 2);
+            h.assertTrue(slots.isEmpty() && machine.energy().getAmount() == 0, "Return replayed across save");
+            System.out.println("SINGULO_ARCHIVE_FRAGMENT_RETURN_OK paid=8000 legacy=input rollback=1 extract=1 replay=0");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY_STRUCTURE)

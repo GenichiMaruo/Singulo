@@ -76,7 +76,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
                     || station.entanglement() ? 99 : 61) - 21 * (outputSlot() - i - 1);
             addSlot(new Slot(items, i, x, rowY) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return !items.archiveOriginal(stack) || items.canPlaceItem(getContainerSlot(), stack);
+                    return !items.returning(getContainerSlot())
+                            && (!items.archiveOriginal(stack) || items.canPlaceItem(getContainerSlot(), stack));
                 }
                 @Override public int getMaxStackSize(ItemStack stack) {
                     return items.archiveOriginal(stack) ? 1 : super.getMaxStackSize(stack);

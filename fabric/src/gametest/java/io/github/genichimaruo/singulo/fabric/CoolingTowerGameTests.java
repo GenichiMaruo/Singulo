@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -440,6 +442,15 @@ public final class CoolingTowerGameTests implements FabricGameTest {
                                     && bag.getItem(0).isEmpty() && bag.getItem(1).isEmpty() && bag.getItem(2).isEmpty() && bag.getItem(3).isEmpty()
                                     && bag.getItem(4).is(SinguloFabric.DEGRADED_CONTROL_UNIT) && consumed != null && consumed.repairs() == 1
                                     && energy.getAmount() == 0, "Coil recipe changed the item, fluid, use-count or energy cost");
+                            var port = ItemStorage.SIDED.find(level, pos, Direction.DOWN);
+                            var spent = ItemVariant.of(bag.getItem(4));
+                            try (var tx = Transaction.openOuter()) {
+                                h.assertTrue(port.extract(spent, 2, tx) == 1, "Cannot collect a blocked control unit");
+                                tx.commit();
+                            }
+                            h.assertTrue(bag.getItem(4).isEmpty() && bag.getItem(machine.outputSlot()).getCount() == 4,
+                                    "Extracting the degraded unit touched the coil output");
+                            System.out.println("SINGULO_TOWER_RETURN_OK degraded=1 repairs=1 coils=4 nitrogen=60");
                             var coils = bag.removeItem(machine.outputSlot(), 4);
                             var plate = item("steel_plate", 1);
                             // The same four coils have two alternative uses; looking up a grid does not consume them.

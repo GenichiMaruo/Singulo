@@ -180,6 +180,7 @@ expected = {
     "archivelimitsautomatedoriginals",
     "archiverecoversstackedoriginals",
     "archivespendsandrepairsobservationlog",
+    "archivereturnsonlyitsownexhaustedfragment",
     "archivedecodesmemoryandlearnsrecord",
     "sealedrecordresumesownerhistoryandstack",
     "sealedrecordfillsfirstgapwithoutchargingcreative",
