@@ -978,7 +978,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }).thenIdle(4).thenExecute(() -> {
             h.assertTrue(board.progress() == 0 && board.energy().getAmount() == 15_999 && stock.isEmpty(),
                     "Incomplete lining board charged");
-            // The jet forge is unavailable. Supply the original stage-five ingot only here.
+            // This independent lining board test supplies the original stage-five ingot.
             grid.setItem(10, new ItemStack(item("collapsar_ingot")));
         }).thenWaitUntil(() -> h.assertTrue(board.progress() == 159, "Lining cost")).thenExecute(() -> {
             h.assertTrue(board.energy().getAmount() == 99 && grid.getItem(board.outputSlot()).isEmpty(), "Early lining");
@@ -1101,6 +1101,12 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                             && be.powerPort().getAmount() == 0 && be.paid() == 0, "Duplicate output or upgrade");
                     System.out.println("SINGULO_COMPACTOR_UPGRADE_OK base=30001 mono=100x13334 chip=67x80000 converted=40201 debit=5319799 reload=3");
                 }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 5600)
+    public void jetForgeParallelPasta(GameTestHelper h) {
+        var pos = compactorShell(h, Direction.SOUTH, null);
+        new JetForgeProbe(h).parallel(pos);
     }
 
     @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 6300)

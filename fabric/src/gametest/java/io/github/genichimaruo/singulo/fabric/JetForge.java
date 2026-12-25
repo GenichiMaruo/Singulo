@@ -1,6 +1,11 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.fabric.JetForgeMenu.Forge;
+import io.github.genichimaruo.singulo.item.SinguloItem;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -47,7 +52,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import team.reborn.energy.api.EnergyStorage;
 
-/** RC1 server fixture: foundation ports, default rates, single billet. */
+/** RC1 server fixture: foundation ports, default rates, both authored recipes. */
 public final class JetForge extends BlockEntity implements AcceleratorPort.Host {
     public static final int OK = 0, NO_POWER = 1, BROKEN = 2, OUTPUT_FULL = 3, NO_CORE = 4, UNLOADED = 5, HELD = 6, STARTING = 7;
     public static final double POWER_EXPONENT = 1.5;
@@ -60,10 +65,24 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
     static Block controller, FOUNDATION, TRUSS, HEAT_SINK, CONFINEMENT_COIL, COLLIMATOR, LEVITATOR, COLLECTOR;
     private static BlockEntityType<JetForge> type;
     static final long MAX_INPUT = 1_000_000_000L, IGNITION = 25_000_000_000L;
-    private static final String RECIPE = "accretion_jet_forge/collapsar_ingot";
-    private static final int SEED = 0, INPUT = 1, OUTPUT = 4, EMPTY = 5, SLOTS = 6;
-    // The isolated recipe validator below pins these terms, including on a resumed batch.
-    private static final int[] DURATION = {0, 60, 80, 90, 1200, 40, 100};
+    static final String CASSETTE_ID = "collapsar_parallel_cassette";
+    static Item cassette;
+    private static final String INGOT = "accretion_jet_forge/collapsar_ingot", PASTA = "accretion_jet_forge/nuclear_pasta";
+    private String activeRecipe = INGOT;
+    private int batch = 1, irradiateTicks = 1200;
+    private int limit() { return items.getItem(Forge.SLOT_CASSETTE).is(cassette) ? 4 : 1; }
+    private static final int SEED = 0, INPUT = 1, OUTPUT = 4, EMPTY = 5, SLOTS = 7;
+    private int duration(int p) {
+        return switch (p) {
+            case PRIME -> 60;
+            case IGNITE -> 80;
+            case FOCUS -> 90;
+            case IRRADIATE -> irradiateTicks;
+            case FINISH -> 40;
+            case COOL -> 100;
+            default -> 0;
+        };
+    }
     static final int IDLE = 0, PRIME = 1, IGNITE = 2, FOCUS = 3, IRRADIATE = 4, FINISH = 5, COOL = 6;
     public static final int NONE = 0, IGNITING = 1, ACTIVE = 2;
 
@@ -82,12 +101,30 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
         FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
         ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : be.items.transfer(face), type);
-        ProcessingMachineRecipe.acceptsForge = r -> r.stage() == 5 && r.time() == 1200 && r.energy() == 250_000_000
-                && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty() && r.mass().isEmpty() && r.restore().isEmpty()
-                && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getComponentsPatch().isEmpty()
-                && EntanglementSynthesizer.matches(r.result(), "collapsar_ingot", 1)
-                && r.fluidIngredients().equals(List.of(new ProcessingMachineRecipe.FluidInput("singulo:liquid_helium", 1000)))
-                && DegenerateCompactor.matchesParts(r, List.of("singulo:collapsar_billet", "singulo:mass_pellet"), new int[]{1,16}, 0);
+        cassette = material(CASSETTE_ID);
+        material("nuclear_pasta");
+        ProcessingMachineRecipe.acceptsForgeBoard = r -> r.stage() == 5 && r.time() == 400 && r.energy() == 200_000
+                && r.priority() == 0 && r.byproduct().isEmpty() && r.result().getComponentsPatch().isEmpty()
+                && EntanglementSynthesizer.matches(r.result(), CASSETTE_ID, 1)
+                && r.shape().equals(List.of("  A  ", " DAD ", "BC CB", " DAD ", "  A  "))
+                && DegenerateCompactor.matchesParts(r, List.of("singulo:collapsar_ingot", "singulo:superconducting_coil",
+                        "singulo:entangled_element", "singulo:nihonium_plate"), new int[]{4,2,2,4}, 0);
+        ProcessingMachineRecipe.acceptsForge = r -> r.stage() == 5 && r.priority() == 0 && r.minSize() == 0
+                && r.shape().isEmpty() && r.mass().isEmpty() && r.restore().isEmpty() && r.fluidResults().isEmpty()
+                && r.byproduct().isEmpty() && r.result().getComponentsPatch().isEmpty()
+                && (matches(r, "collapsar_ingot", "collapsar_billet", 16, 1000, 1200, 250_000_000)
+                    || matches(r, "nuclear_pasta", "degenerate_matter_shell", 32, 2000, 1800, 125_000_000));
+    }
+
+    private static Item material(String id) {
+        return Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
+                new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
+    }
+
+    private static boolean matches(ProcessingMachineRecipe r, String product, String input, int pellets, int mb, int ticks, int fe) {
+        return r.time() == ticks && r.energy() == fe && EntanglementSynthesizer.matches(r.result(), product, 1)
+                && r.fluidIngredients().equals(List.of(new ProcessingMachineRecipe.FluidInput("singulo:liquid_helium", mb)))
+                && DegenerateCompactor.matchesParts(r, List.of("singulo:" + input, "singulo:mass_pellet"), new int[]{1,pellets}, 0);
     }
 
     private static Block part(String name) {
@@ -102,6 +139,18 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(BlockStateProperties.LIT);
+        }
+        @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos,
+                                                               Player player, InteractionHand hand, BlockHitResult hit) {
+            if (stack.is(cassette) && world.getBlockEntity(pos) instanceof JetForge forge
+                    && forge.items.getItem(Forge.SLOT_CASSETTE).isEmpty()) {
+                if (!world.isClientSide) {
+                    forge.items.setItem(Forge.SLOT_CASSETTE, stack.copyWithCount(1));
+                    if (!player.isCreative()) stack.shrink(1);
+                }
+                return ItemInteractionResult.sidedSuccess(world.isClientSide);
+            }
+            return super.useItemOn(stack, state, world, pos, player, hand, hit);
         }
         @Override protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos,
                                                               Player player, BlockHitResult hit) {
@@ -183,7 +232,7 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
 
     private int elapsed(int until) {
         int time = 0;
-        for (int p = PRIME; p < until; p++) time += DURATION[p];
+        for (int p = PRIME; p < until; p++) time += duration(p);
         return time;
     }
 
@@ -205,11 +254,11 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
             case Forge.IGNITION_PCT -> chargedCore ? 100 : (int) (100 * ignition / IGNITION);
             case Forge.IGNITION_SECS -> bh != IGNITING ? 0 : Math.max(0, chargedCore ? 320 - elapsed : left) / 20;
             case Forge.IGNITION_GFE -> (int) (IGNITION / 1_000_000_000L);
-            case Forge.BATCH -> 1;
+            case Forge.BATCH -> phase == IDLE ? limit() : batch;
             case Forge.PHASE_TICK -> ticks;
             case Forge.IRRADIATE_FE -> rated;
             case Forge.PAYMENT_FE -> payment;
-            default -> DURATION[index - Forge.FIRST_DURATION + PRIME];
+            default -> duration(index - Forge.FIRST_DURATION + PRIME);
         };
     }
 
@@ -296,11 +345,17 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         items.addListener(c -> setChanged());
     }
 
-    private static ProcessingMachineRecipe recipe(Level level) {
-        if (level == null) return null;
-        var holder = level.getRecipeManager().byKey(SinguloFabric.id(RECIPE)).orElse(null);
-        return holder != null && holder.value() instanceof ProcessingMachineRecipe r
-                && r.station().equals("accretion_jet_forge") ? r : null;
+    private static boolean authored(net.minecraft.world.item.crafting.RecipeHolder<ProcessingMachineRecipe> holder) {
+        var r = holder.value();
+        if (!r.station().equals("accretion_jet_forge")) return false;
+        return holder.id().equals(SinguloFabric.id(INGOT)) && EntanglementSynthesizer.matches(r.result(), "collapsar_ingot", 1)
+                || holder.id().equals(SinguloFabric.id(PASTA)) && EntanglementSynthesizer.matches(r.result(), "nuclear_pasta", 1);
+    }
+
+    private static java.util.stream.Stream<ProcessingMachineRecipe> recipes(Level level) {
+        if (level == null) return java.util.stream.Stream.empty();
+        return level.getRecipeManager().getAllRecipesFor(SinguloFabric.MACHINE_RECIPE).stream()
+                .filter(JetForge::authored).map(h -> h.value());
     }
 
     static boolean core(ItemStack s) { return s.is(PenroseIgnition.SEED) || s.is(PenroseIgnition.CORE); }
@@ -364,17 +419,46 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
     }
 
     private void start() {
-        var r = recipe(level);
-        if (r == null || buffer == 0 || !fits(r.result()) || tank.getAmount() < r.fluidIngredients().getFirst().droplets()) return;
-        var plan = r.plan(new ProcessingMachineRecipe.Input(List.of(items.getItem(1), items.getItem(2), items.getItem(3)),
-                0, 0, 0, tank.getAmount(), 0, 0));
-        if (plan == null) return;
-        for (int i = 0; i < 3; i++) charged.setItem(i, items.removeItem(INPUT + i, plan.consumed()[i]));
-        tank.restore(tank.getAmount() - r.fluidIngredients().getFirst().droplets());
-        result = r.result().copy();
-        rated = r.energy();
-        phase = PRIME;
-        setChanged();
+        if (buffer == 0) return;
+        for (var holder : level.getRecipeManager().getAllRecipesFor(SinguloFabric.MACHINE_RECIPE)) {
+            if (authored(holder) && reserve(holder.value())) return;
+        }
+    }
+
+    private boolean reserve(ProcessingMachineRecipe r) {
+        var out = items.getItem(OUTPUT);
+        int room = r.result().getMaxStackSize() - out.getCount();
+        long dose = r.fluidIngredients().getFirst().droplets();
+        batches:
+        for (int n = Math.min(limit(), room / r.result().getCount()); n > 0; n--) {
+            if (dose * n > tank.getAmount() || (long) n * r.energy() > Integer.MAX_VALUE) continue;
+            var product = r.result().copyWithCount(n * r.result().getCount());
+            if (!fits(product)) continue;
+            int[] take = new int[3];
+            for (var part : r.ingredients()) {
+                int need = n * part.count();
+                for (int i = 0; i < take.length && need > 0; i++) {
+                    var stack = items.getItem(INPUT + i);
+                    if (!part.ingredient().test(stack)) continue;
+                    int used = Math.min(stack.getCount() - take[i], need);
+                    take[i] += used;
+                    need -= used;
+                }
+                if (need != 0) continue batches;
+            }
+            // Commit the complete reservation once. Removing the cassette only affects later work.
+            for (int i = 0; i < take.length; i++) charged.setItem(i, items.removeItem(INPUT + i, take[i]));
+            tank.restore(tank.getAmount() - dose * n);
+            result = product;
+            batch = n;
+            rated = n * r.energy();
+            irradiateTicks = r.time();
+            activeRecipe = EntanglementSynthesizer.matches(r.result(), "nuclear_pasta", 1) ? PASTA : INGOT;
+            phase = PRIME;
+            setChanged();
+            return true;
+        }
+        return false;
     }
 
     public static long phaseDemand(int phase, long full) {
@@ -388,13 +472,13 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
 
     private void advance() {
         long demand = phaseDemand(phase, rated);
-        if (ticks < DURATION[phase]) {
+        if (ticks < duration(phase)) {
             double speed = 1;
             if (demand > 0) {
                 if (buffer == 0) { hold = NO_POWER; return; }
                 long payment = Math.min(buffer, demand);
                 speed = Math.pow((double) payment / demand, POWER_EXPONENT);
-                if (ticks == DURATION[phase] - 1 && fraction > 0 && fraction + speed >= 1)
+                if (ticks == duration(phase) - 1 && fraction > 0 && fraction + speed >= 1)
                     payment = Math.clamp((long) Math.ceil(payment * ((1 - fraction) / speed) - 1e-7), 1L, payment);
                 buffer -= payment;
                 consumed += payment;
@@ -408,7 +492,7 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
             }
             ticks++;
         }
-        if (ticks < DURATION[phase]) return;
+        if (ticks < duration(phase)) return;
         if (phase == COOL) {
             if (!fits(result)) { hold = OUTPUT_FULL; return; }
             var out = items.getItem(OUTPUT);
@@ -426,8 +510,7 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
     }
 
     private static boolean ingredient(Level level, ItemStack stack) {
-        var r = recipe(level);
-        return r != null && r.ingredients().stream().anyMatch(p -> p.ingredient().test(stack));
+        return recipes(level).anyMatch(r -> r.ingredients().stream().anyMatch(p -> p.ingredient().test(stack)));
     }
 
     // Work on a detached single unit. A stack of filled cartridges needs only one return slot.
@@ -436,7 +519,7 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
     }
 
     static boolean feed(Level level, ItemStack stack) {
-        return ingredient(level, stack) || recipe(level) != null && coolant(unit(stack).find(FluidStorage.ITEM)) > 0;
+        return ingredient(level, stack) || recipes(level).findAny().isPresent() && coolant(unit(stack).find(FluidStorage.ITEM)) > 0;
     }
 
     private static long coolant(Storage<FluidVariant> source) {
@@ -493,13 +576,13 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
             return i >= INPUT && i < OUTPUT && feed(level, stack);
         }
         @Override public boolean canPlaceItemThroughFace(int i, ItemStack s, Direction d) { return canPlaceItem(i,s); }
-        @Override public boolean canTakeItemThroughFace(int i, ItemStack s, Direction d) { return !isRemoved() && i >= OUTPUT; }
+        @Override public boolean canTakeItemThroughFace(int i, ItemStack s, Direction d) { return !isRemoved() && (i == OUTPUT || i == EMPTY); }
     }
 
     final class Coolant extends SingleFluidStorage {
         @Override protected long getCapacity(FluidVariant v) { return TANK_MB * MB; }
         @Override protected boolean canInsert(FluidVariant v) {
-            return !isRemoved() && v.equals(FluidVariant.of(LaserCooler.LIQUID_HELIUM)) && recipe(level) != null;
+            return !isRemoved() && v.equals(FluidVariant.of(LaserCooler.LIQUID_HELIUM)) && recipes(level).findAny().isPresent();
         }
         @Override protected boolean canExtract(FluidVariant v) { return false; }
         @Override public boolean supportsExtraction() { return false; }
@@ -559,6 +642,8 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         tag.putLong("buffer", buffer);
         tag.putLong("consumed", consumed);
         tag.putInt("energy_per_tick", rated);
+        tag.putInt("batch_size", batch);
+        tag.putInt("irradiate_ticks", irradiateTicks);
         tag.putInt("bh", bh);
         tag.putLong("ignition_stored", ignition);
         tag.putInt("ignition_elapsed", elapsed);
@@ -566,7 +651,7 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         tag.putBoolean("ignition_charged", chargedCore);
         tag.putInt("back", back == null ? -1 : back.get3DDataValue());
         if (phase != IDLE) {
-            tag.putString("recipe", SinguloFabric.id(RECIPE).toString());
+            tag.putString("recipe", SinguloFabric.id(activeRecipe).toString());
             tag.putInt("phase", phase);
             tag.putInt("phase_ticks", ticks);
             tag.putDouble("phase_fraction", fraction);
@@ -588,8 +673,12 @@ public final class JetForge extends BlockEntity implements AcceleratorPort.Host 
         chargedCore = tag.getBoolean("ignition_charged");
         back = tag.getInt("back") < 0 ? null : Direction.from3DDataValue(tag.getInt("back"));
         phase = tag.getInt("phase");
-        // Old test saves have no rate tag. The only admitted forge recipe has this fixed rate.
-        rated = phase != IDLE || tag.getInt("energy_per_tick") == 250_000_000 ? 250_000_000 : 0;
+        // Before the cassette, every active save was a single 1200-tick billet.
+        activeRecipe = SinguloFabric.id(PASTA).toString().equals(tag.getString("recipe")) ? PASTA : INGOT;
+        batch = Math.clamp(tag.getInt("batch_size"), 1, 4);
+        irradiateTicks = tag.contains("irradiate_ticks") ? Math.max(1, tag.getInt("irradiate_ticks")) : 1200;
+        rated = tag.getInt("energy_per_tick");
+        if (phase != IDLE && rated <= 0) rated = (activeRecipe.equals(PASTA) ? 125_000_000 : 250_000_000) * batch;
         payment = 0;
         receivedSinceTick = 0;
         intake = 0;

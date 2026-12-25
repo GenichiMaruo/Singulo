@@ -67,6 +67,8 @@ with zipfile.ZipFile(path) as jar:
         "Isolated encapsulator assets escaped into the normal jar")
     require(not any("/fabric/JetForge" in name or "/fabric/ClientJetForgeProbe" in name
                     or "/client/JetForgeScreen" in name or name.endswith("/jet_forge_bay.nbt")
+                    or name == "data/singulo/recipe/precision_assembler/collapsar_parallel_cassette.json"
+                    or "collapsar_parallel_cassette" in name or name.endswith("/nuclear_pasta.png")
                     or name.startswith(("data/singulo/recipe/accretion_jet_forge/", "assets/singulo/blockstates/jet_forge_"))
                     for name in names), "Isolated accretion jet forge leaked into the normal jar")
     # The existing Handbook illustration uses the model and texture, never the blockstate or board.

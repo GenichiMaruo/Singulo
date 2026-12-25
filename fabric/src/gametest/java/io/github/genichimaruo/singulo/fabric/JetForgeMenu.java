@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Isolated RC1 DeviceMenu.Forge. Only the six implemented slots travel on this test menu. */
+/** Isolated RC1 DeviceMenu.Forge. The manual cassette rail follows the six port-accessible slots. */
 public final class JetForgeMenu extends AbstractContainerMenu {
     public static MenuType<JetForgeMenu> type;
     public static final class Forge {
@@ -26,7 +26,7 @@ public final class JetForgeMenu extends AbstractContainerMenu {
                 PAYMENT_FE = FIRST_DURATION + 6, COUNT = PAYMENT_FE + 1;
         /** 画面のボタン: 点火。 */
         public static final int BUTTON_IGNITE = 0;
-        public static final int SLOT_CORE = 0, SLOT_OUT = 4, SLOT_EMPTY = 5;
+        public static final int SLOT_CORE = 0, SLOT_OUT = 4, SLOT_EMPTY = 5, SLOT_CASSETTE = 6;
     }
     public static final int WIDTH = 212;
     public static final int HEIGHT = 206;
@@ -38,13 +38,14 @@ public final class JetForgeMenu extends AbstractContainerMenu {
 
     public static int[][] slotPos() {
         return new int[][]{{CONTENT_X + 54, 84}, {CONTENT_X + 12, 30}, {CONTENT_X + 12, 50},
-                {CONTENT_X + 12, 70}, {CONTENT_X + 160, 36}, {CONTENT_X + 160, 68}};
+                {CONTENT_X + 12, 70}, {CONTENT_X + 160, 36}, {CONTENT_X + 160, 68},
+                {GuiFrame.railSlotX(WIDTH), GuiFrame.railSlotY(GuiFrame.RAIL_UPGRADE)}};
     }
 
     private final JetForge machine;
     private final Player viewer;
     private final SyncedInts data;
-    private static final int PLAYER = Forge.SLOT_EMPTY + 1;
+    private static final int PLAYER = Forge.SLOT_CASSETTE + 1;
 
     static void register() {
         type = Registry.register(BuiltInRegistries.MENU, ResourceLocation.fromNamespaceAndPath("singulo-fabric-test", "jet_forge"),
@@ -64,11 +65,12 @@ public final class JetForgeMenu extends AbstractContainerMenu {
                 @Override public boolean mayPickup(Player player) { return !locked() && super.mayPickup(player); }
                 @Override public boolean mayPlace(ItemStack stack) {
                     int index = getContainerSlot();
+                    if (index == Forge.SLOT_CASSETTE) return stack.is(JetForge.cassette);
                     if (index == Forge.SLOT_CORE) return !locked() && JetForge.core(stack);
                     return index < Forge.SLOT_OUT && JetForge.feed(viewer.level(), stack);
                 }
                 @Override public int getMaxStackSize() {
-                    return getContainerSlot() == Forge.SLOT_CORE ? 1 : super.getMaxStackSize();
+                    return getContainerSlot() == Forge.SLOT_CORE || getContainerSlot() == Forge.SLOT_CASSETTE ? 1 : super.getMaxStackSize();
                 }
             });
         }
@@ -103,6 +105,9 @@ public final class JetForgeMenu extends AbstractContainerMenu {
         var before = stack.copy();
         if (index < PLAYER) {
             if (!moveItemStackTo(stack, PLAYER, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (stack.is(JetForge.cassette)) {
+            if (getSlot(Forge.SLOT_CASSETTE).hasItem()
+                    || !moveItemStackTo(stack, Forge.SLOT_CASSETTE, PLAYER, false)) return ItemStack.EMPTY;
         } else if (JetForge.core(stack)) {
             if (getSlot(0).hasItem() || !getSlot(0).mayPlace(stack) || !moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
         } else if (!getSlot(1).mayPlace(stack) || !moveItemStackTo(stack, 1, Forge.SLOT_OUT, false)) return ItemStack.EMPTY;

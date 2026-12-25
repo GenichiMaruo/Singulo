@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
-/** RC1 DeviceScreen forge panel. The isolated machine supports one batch and no cassette. */
+/** RC1 DeviceScreen forge panel. The rail and batch indicator use the live controller. */
 public final class JetForgeScreen extends FramedScreen<JetForgeMenu> {
     private static final int CYAN = 0xFF64DCFF;
     private static final int MAGENTA = 0xFFE070FF;
@@ -20,6 +20,12 @@ public final class JetForgeScreen extends FramedScreen<JetForgeMenu> {
         super(menu, inventory, title, JetForgeMenu.WIDTH, JetForgeMenu.HEIGHT);
         skin = GuiSkin.COSMIC;
     }
+
+    @Override protected boolean railUsed(int row) {
+        return row == io.github.genichimaruo.singulo.machine.GuiFrame.RAIL_UPGRADE;
+    }
+
+    @Override protected boolean railConnected(int row) { return railUsed(row); }
 
     private int v(int i) {
         return menu.value(i);
@@ -189,6 +195,19 @@ public final class JetForgeScreen extends FramedScreen<JetForgeMenu> {
         int[] ringH = {12, 9, 6};
         Panel.well(g, skin, cx(32), cy(22), 122, 48);
         g.fill(cx(32), cy(22), cx(154), cy(70), 0xFF080A12);
+        int batch = Math.max(1, v(JetForgeMenu.Forge.BATCH));
+        // 並列カセットが効いているときだけ、照射室の上に受け口の数を灯す
+        if (batch > 1) {
+            if (batch > 4) {
+                String quantity = "×" + io.github.genichimaruo.singulo.energy.EnergyText.shortForm(batch);
+                g.drawString(font, quantity, cx(152) - font.width(quantity), cy(23), 0xFFBFE6FF, false);
+            } else {
+                for (int i = 0; i < 4; i++) {
+                    g.fill(cx(131 + i * 5), cy(25), cx(134 + i * 5), cy(29), i < batch ? 0xFFBFE6FF : 0xFF2A3048);
+                }
+            }
+            hint(129, 23, 24, 8, tr("forge.batch", batch));
+        }
         // 排熱側の杯とビーム止め
         int heat = phase >= 2 && phase <= 5 ? 0xFFFF7A30 : 0xFF5A3420;
         g.fill(cx(sink), cy(ay - 9), cx(sink + 2), cy(ay + 10), heat);
@@ -260,7 +279,11 @@ public final class JetForgeScreen extends FramedScreen<JetForgeMenu> {
         g.renderOutline(leftPos + at[4][0] - 2, topPos + at[4][1] - 2, 20, 20, CYAN);
         // スロットの説明は空のときだけ（物が入っていれば、その物の説明と重ならないように出さない）
         Component[] slotHints = {tr("forge.core"), tr("forge.inputs"), tr("forge.inputs"), tr("forge.inputs"), tr("forge.output"),
-                tr("forge.empties")};
+                tr("forge.empties"), tr("forge.cassette")};
+        if (menu.slots.get(JetForgeMenu.Forge.SLOT_CASSETTE).getItem().isEmpty()) {
+            int[] c = at[JetForgeMenu.Forge.SLOT_CASSETTE];
+            Panel.ghost(g, leftPos + c[0], topPos + c[1], "collapsar_parallel_cassette");
+        }
         for (int i = 0; i < at.length; i++) {
             if (!menu.slots.get(i).hasItem() && menu.getCarried().isEmpty()) {
                 hint(at[i][0] - OX, at[i][1], 16, 16, slotHints[i]);

@@ -59,6 +59,8 @@ final class ClientJetForgeProbe {
         billet = Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("collapsar_billet"),
                 new SinguloItem(new Item.Properties().rarity(Rarity.EPIC), 5, false));
         Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("collapsar_ingot"), new SinguloItem(new Item.Properties(), 5, false));
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("degenerate_matter_shell"),
+                new SinguloItem(new Item.Properties().rarity(Rarity.RARE), 4, false));
         JetForge.register();
         MenuScreens.register(JetForgeMenu.type, JetForgeScreen::new);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -78,7 +80,7 @@ final class ClientJetForgeProbe {
                 var m = panel.getMenu();
                 boolean capture = switch (step) {
                     case INCOMPLETE -> m.value(HOLD) == JetForge.BROKEN && m.value(FORMED) == 0;
-                    case READY -> m.value(FORMED) == 1 && m.value(SEED) == 1 && m.value(COOLANT) == 1000;
+                    case READY -> m.value(BATCH) == 4 && m.value(FORMED) == 1 && m.value(SEED) == 1 && m.value(COOLANT) == 1000;
                     case LIGHT -> m.value(BH) == JetForge.IGNITING && m.value(IGNITION_PCT) == 100;
                     case HOLD -> m.value(HOLD) == JetForge.HELD && m.value(BUFFER_MFE) == 2000;
                     case RUN -> m.value(PHASE) == JetForge.IGNITE && m.value(PAYMENT_FE) == 62_500_000;
@@ -122,10 +124,11 @@ final class ClientJetForgeProbe {
         world.setBlockAndUpdate(POS.south(2).below(), Blocks.STONE.defaultBlockState());
         var player = world.players().getFirst();
         var bag = player.getInventory();
-        for (int i = 9; i <= 11; i++) require(bag.getItem(i).isEmpty(), "Test inventory not empty");
+        for (int i = 9; i <= 12; i++) require(bag.getItem(i).isEmpty(), "Test inventory not empty");
         bag.setItem(9, new ItemStack(PenroseIgnition.SEED, 2));
         bag.setItem(10, new ItemStack(billet));
         bag.setItem(11, new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id("mass_pellet")), 16));
+        bag.setItem(12, new ItemStack(JetForge.cassette, 2));
         player.teleportTo(.5, 112, 2.5);
         machine = (JetForge) world.getBlockEntity(POS);
     }
@@ -155,16 +158,21 @@ final class ClientJetForgeProbe {
             int scale = (int) window.getGuiScale();
             int left = (window.getGuiScaledWidth() - JetForgeMenu.WIDTH) / 2;
             int top = (window.getGuiScaledHeight() - JetForgeMenu.HEIGHT) / 2;
-            int led = 0, star = 0;
+            int led = 0, star = 0, bars = 0;
             for (int y = 4; y < 15; y++) for (int x = 187; x < 206; x++) {
                 if ((image.getRGB((left + x) * scale + scale / 2, (top + y) * scale + scale / 2) & 0xFFFFFF) == color) led++;
             }
             for (int y = 86; y < 99; y++) for (int x = 85; x < 98; x++) {
                 if ((image.getRGB((left + x) * scale + scale / 2, (top + y) * scale + scale / 2) & 0xFFFFFF) == 0xFFB070) star++;
             }
+            for (int i = 0; i < 4; i++) {
+                int x = left + JetForgeMenu.CONTENT_X + 132 + 5 * i;
+                if ((image.getRGB(x * scale + scale / 2, (top + 26) * scale + scale / 2) & 0xFFFFFF) == 0xBFE6FF) bars++;
+            }
+            if (step == Step.READY) require(bars == 4, "Default parallel indicator");
             require(led >= 6 && (step == Step.READY ? star >= 4 : star == 0), "Status or ignition icon: " + shot);
-            LoggerFactory.getLogger(ClientJetForgeProbe.class).info("SINGULO_JET_FORGE_PIXELS_OK {} {}x{} scale={} led={} star={}",
-                    shot, image.getWidth(), image.getHeight(), scale, led, star);
+            LoggerFactory.getLogger(ClientJetForgeProbe.class).info("SINGULO_JET_FORGE_PIXELS_OK {} {}x{} scale={} led={} star={} bars={}",
+                    shot, image.getWidth(), image.getHeight(), scale, led, star, bars);
             shot = null;
             return true;
         } catch (IOException e) {
@@ -190,7 +198,7 @@ final class ClientJetForgeProbe {
             }
             case INCOMPLETE -> {
                 if (!pixels(client, BAD)) return false;
-                require(menu != null && menu.slots.size() == 42, "Initial menu");
+                require(menu != null && menu.slots.size() == 43 && menu.value(BATCH) == 1, "Initial menu");
                 client.player.closeContainer();
                 check = server.submit(() -> { server.overworld().setBlockAndUpdate(COIL, JetForge.CONFINEMENT_COIL.defaultBlockState()); });
                 step = Step.LINK;
@@ -218,17 +226,20 @@ final class ClientJetForgeProbe {
                 step = Step.READY;
             }
             case READY -> {
-                if (menu == null || !menu.getSlot(6).hasItem() || menu.value(FORMED) == 0) return false;
+                if (menu == null || !menu.getSlot(7).hasItem() || menu.value(FORMED) == 0) return false;
                 if (!loaded) {
-                    require(menu.getSlot(6).getItem().getCount() == 2 && menu.value(IGNITION_GFE) == 25, "Seed and cost");
-                    for (int slot : new int[]{6, 6, 7, 8})
+                    require(menu.getSlot(7).getItem().getCount() == 2 && menu.value(IGNITION_GFE) == 25, "Seed and cost");
+                    for (int slot : new int[]{7, 7, 8, 9, 10, 10})
                         client.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, ClickType.QUICK_MOVE, client.player);
                     loaded = true;
                     return false;
                 }
                 if (!pixels(client, WARN)) return false;
-                require(menu.getSlot(0).getItem().getCount() == 1 && menu.getSlot(6).getItem().getCount() == 1
+                require(menu.getSlot(0).getItem().getCount() == 1 && menu.getSlot(7).getItem().getCount() == 1
                         && menu.getSlot(1).getItem().is(billet) && menu.getSlot(2).getItem().getCount() == 16, "Shift feed");
+                require(menu.getSlot(SLOT_CASSETTE).getItem().is(JetForge.cassette)
+                        && menu.getSlot(SLOT_CASSETTE).getItem().getCount() == 1
+                        && menu.getSlot(10).getItem().getCount() == 1, "Cassette rail limit");
                 double x = (panel.width - JetForgeMenu.WIDTH) / 2 + JetForgeMenu.CONTENT_X + 85;
                 double y = (panel.height - JetForgeMenu.HEIGHT) / 2 + 92;
                 require(panel.mouseClicked(x, y, 0), "Ignition click");
@@ -247,26 +258,30 @@ final class ClientJetForgeProbe {
             case HOLD -> {
                 if (!ready() || !pixels(client, WARN)) return false;
                 require(menu.value(PHASE) == JetForge.IDLE && menu.value(CORE) == 1 && !menu.getSlot(0).hasItem()
-                        && menu.getSlot(6).getItem().getCount() == 1 && menu.value(COOLANT) == 1000, "Redstone did not hold");
+                        && menu.getSlot(7).getItem().getCount() == 1 && menu.value(COOLANT) == 1000, "Redstone did not hold");
                 Language.inject(original);
                 check = server.submit(() -> { server.overworld().setBlockAndUpdate(POS.south(), Blocks.AIR.defaultBlockState()); });
                 step = Step.RUN;
             }
             case RUN -> {
                 if (!ready() || !pixels(client, OK)) return false;
-                require(menu.value(TOTAL) == 1570 && menu.value(IRRADIATE_FE) == 250_000_000 && menu.value(COOLANT) == 0
+                require(menu.value(BATCH) == 1 && menu.value(TOTAL) == 1570 && menu.value(IRRADIATE_FE) == 250_000_000 && menu.value(COOLANT) == 0
                         && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem(), "Reservation or timing");
                 step = Step.STOP;
             }
             case STOP -> {
                 if (!pixels(client, WARN)) return false;
                 require(menu.value(ELAPSED) == 92 && menu.value(BUFFER_MFE) == 0 && menu.value(PAYMENT_FE) == 0, "Unpaid work");
+                client.gameMode.handleInventoryMouseClick(menu.containerId, SLOT_CASSETTE, 0, ClickType.QUICK_MOVE, client.player);
                 check = server.submit(() -> { server.overworld().setBlockAndUpdate(COIL, Blocks.AIR.defaultBlockState()); });
                 step = Step.BREAK;
             }
             case BREAK -> {
                 if (!ready() || !pixels(client, BAD)) return false;
                 check = server.submit(() -> {
+                    require(machine.items.getItem(SLOT_CASSETTE).isEmpty()
+                            && server.overworld().players().getFirst().getInventory().countItem(JetForge.cassette) == 2,
+                            "Cassette removal or duplicate");
                     require(!machine.formed && machine.consumed == 2_000_000_000L && machine.ticks == 32, "Lost payment");
                     server.overworld().setBlockAndUpdate(COIL, JetForge.CONFINEMENT_COIL.defaultBlockState());
                 });
@@ -281,7 +296,7 @@ final class ClientJetForgeProbe {
                 if (!ready() || menu == null || menu.value(PHASE_TICK) != 33 || menu.value(HOLD) != JetForge.NO_POWER) return false;
                 require(menu.value(ELAPSED) == 93 && menu.value(BUFFER_MFE) == 0 && !menu.getSlot(4).hasItem(), "Resume");
                 LoggerFactory.getLogger(ClientJetForgeProbe.class).info(
-                        "SINGULO_JET_FORGE_SCREEN_OK controller=1 port=1 ignition=1 redstone=1 paid=32 repaired=33 screens=7");
+                        "SINGULO_JET_FORGE_SCREEN_OK controller=1 port=1 ignition=1 redstone=1 paid=32 repaired=33 screens=7 cassette=1 removed=1");
                 return true;
             }
         }

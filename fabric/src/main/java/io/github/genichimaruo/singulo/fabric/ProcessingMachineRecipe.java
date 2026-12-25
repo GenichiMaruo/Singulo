@@ -238,6 +238,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCooledShell = recipe -> false;
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsBillet = recipe -> false;
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsForge = recipe -> false;
+    static java.util.function.Predicate<ProcessingMachineRecipe> acceptsForgeBoard = recipe -> false;
 
     boolean rc1CatalystBoard() {
         if (!station.equals("precision_assembler") || stage != 3 || energy != 2_000) return false;
@@ -278,7 +279,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
                 && charges.getFirst().uses() == 24_000
                 && rc1CatalystBoard();
-        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !reactorAttachment) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
+        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !reactorAttachment
+                && !acceptsForgeBoard.test(this)) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");
         }

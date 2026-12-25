@@ -18,6 +18,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import io.github.genichimaruo.singulo.fabric.JetForgeMenu.Forge;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -25,7 +30,7 @@ import team.reborn.energy.api.EnergyStorage;
 
 import static io.github.genichimaruo.singulo.fabric.JetForge.*;
 
-/** Last leg of the cooled-shell test. The billet must come out of the actual assembled encapsulator. */
+/** The original billet chain and a separate parallel run with compactor and assembler outputs. */
 final class JetForgeProbe {
     private final GameTestHelper h;
     private final ServerLevel world;
@@ -63,11 +68,16 @@ final class JetForgeProbe {
         disconnected();
     }
 
-    private void ignitionMenu() {
+    private ServerPlayer operator() {
         var cookie = CommonListenerCookie.createInitial(
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "ForgeMenu"), false);
         var actor = new ServerPlayer(world.getServer(), world, cookie.gameProfile(), cookie.clientInformation());
         actor.setPos(p.getX() + .5, p.getY(), p.getZ() + 1.5);
+        return actor;
+    }
+
+    private void ignitionMenu() {
+        var actor = operator();
         var menu = forge.createMenu(13, actor.getInventory(), actor);
         h.assertTrue(menu != null && !menu.clickMenuButton(actor, 0), "Inactive menu ignited");
         actor.containerMenu = menu;
@@ -156,6 +166,137 @@ final class JetForgeProbe {
                 .thenWaitUntil(() -> h.assertTrue(forge.bh == ACTIVE, "Core did not form"))
                 .thenExecute(() -> h.assertTrue(forge.elapsed == 320 && forge.ignition == 0 && forge.items.isEmpty()
                         && forge.buffer == 0, "Ignition did not settle exactly once"));
+    }
+
+    private static Item item(String path) {
+        return BuiltInRegistries.ITEM.get(SinguloFabric.id(path));
+    }
+
+    // Supply the unlined compactor's ingredients and the board's stock, not their products.
+    void parallel(BlockPos pressPos) {
+        var press = (DegenerateCompactor) world.getBlockEntity(pressPos);
+        press.slots.setItem(0, new ItemStack(item("compressed_block_3"), 12));
+        press.slots.setItem(1, new ItemStack(item("degenerate_precursor"), 12));
+        press.slots.setItem(2, new ItemStack(item("compressed_metal_block_2"), 3));
+        try (var tx = Transaction.openOuter()) {
+            long required = 3600 * (FluidConstants.BUCKET / 1000);
+            var nitrogen = FluidStorage.SIDED.find(world, pressPos, Direction.UP);
+            h.assertTrue(nitrogen.insert(FluidVariant.of(SinguloFabric.NITROGEN), required, tx) == required, "Shell nitrogen");
+            tx.commit();
+        }
+        var boardPos = pressPos.north(5);
+        world.setBlockAndUpdate(boardPos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var board = (ProcessingMachine) world.getBlockEntity(boardPos);
+        var grid = board.inventory();
+        var pattern = java.util.List.of("  A  ", " DAD ", "BC CB", " DAD ", "  A  ");
+        for (int i = 0; i < 21; i++) {
+            int cell = ProcessingStation.assemblySquare(i);
+            var part = switch (pattern.get(cell / 5).charAt(cell % 5)) {
+                case 'A' -> "collapsar_ingot";
+                case 'B' -> "superconducting_coil";
+                case 'C' -> "entangled_element";
+                case 'D' -> "nihonium_plate";
+                default -> null;
+            };
+            if (part != null) grid.setItem(i, new ItemStack(item(part)));
+        }
+        grid.setItem(ProcessingStation.PRECISION_ASSEMBLER.capacitySlot(), new ItemStack(SinguloFabric.CAPACITY_UPGRADE_1));
+        long[] budget = {80_000_000L, 135_000_000L};
+        h.onEachTick(() -> {
+            if (budget[0] > 0 && board.energy().getAmount() == 0) {
+                AcceleratorGameTests.supply(h, boardPos, 200_000);
+                budget[0] -= 200_000;
+            }
+            if (budget[1] > 0 && press.powerPort().getAmount() == 0) {
+                AcceleratorGameTests.supply(h, pressPos, 100_000);
+                budget[1] -= 100_000;
+            }
+        });
+
+        var seq = h.startSequence();
+        appendIgnition(seq);
+        var shells = ItemVariant.of(item("degenerate_matter_shell"));
+        var pellets = ItemVariant.of(item("mass_pellet"));
+        var pasta = ItemVariant.of(item("nuclear_pasta"));
+        var helium = FluidVariant.of(LaserCooler.LIQUID_HELIUM);
+        var operator = operator();
+        long dose = 6 * FluidConstants.BUCKET;
+        seq.thenWaitUntil(() -> h.assertTrue(press.slots.countItem(shells.getItem()) == 3
+                && grid.getItem(board.outputSlot()).is(cassette), "Missing manufactured shells or cassette")).thenExecute(() -> {
+            h.assertTrue(budget[0] == 0 && board.energy().getAmount() == 0 && grid.countItem(cassette) == 1
+                    && java.util.stream.IntStream.range(0, 21).allMatch(i -> grid.getItem(i).isEmpty())
+                    && budget[1] == 0 && press.powerPort().getAmount() == 0 && press.menuValue(17) == 0, "Upstream cost");
+            operator.getInventory().setItem(0, grid.removeItem(board.outputSlot(), 1));
+            var hand = InteractionHand.MAIN_HAND;
+            var hit = new BlockHitResult(Vec3.atCenterOf(p), Direction.SOUTH, p, false);
+            h.assertTrue(world.getBlockState(p).useItemOn(operator.getItemInHand(hand), world, operator, hand, hit).consumesAction()
+                    && operator.getItemInHand(hand).isEmpty() && grid.countItem(cassette) == 0
+                    && forge.menuValue(Forge.BATCH) == 4, "Hand install");
+            var input = ItemStorage.SIDED.find(world, feed, Direction.UP);
+            var source = ItemStorage.SIDED.find(world, pressPos, Direction.DOWN);
+            h.assertTrue(StorageUtil.move(source, input, shells::equals, 3, null) == 3 && press.slots.isEmpty(), "Shell delivery");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(input.insert(ItemVariant.of(cassette), 1, tx) == 0 && input.extract(ItemVariant.of(cassette), 1, tx) == 0
+                        && input.insert(pellets, 96, tx) == 96
+                        && FluidStorage.SIDED.find(world, feed, Direction.UP).insert(helium, dose, tx) == dose,
+                        "Manual rail or split pellet feed");
+                tx.commit();
+            }
+            forge.items.setItem(4, new ItemStack(Items.STICK, 64));
+            remaining = 375_000_000;
+        }).thenIdle(16).thenExecute(() -> {
+            h.assertTrue(forge.phase == IDLE && forge.items.countItem(shells.getItem()) == 3
+                    && forge.items.countItem(pellets.getItem()) == 96 && forge.tank.getAmount() == dose
+                    && forge.buffer == 375_000_000 && forge.consumed == 0, "Full output consumed inputs");
+            forge.items.removeItem(4, 64);
+        }).thenWaitUntil(() -> h.assertTrue(forge.phase == PRIME, "No parallel pasta")).thenExecute(() -> {
+            h.assertTrue(forge.menuValue(Forge.BATCH) == 3 && forge.menuValue(Forge.TOTAL) == 2170
+                    && forge.menuValue(Forge.IRRADIATE_FE) == 375_000_000 && forge.tank.getAmount() == 0
+                    && forge.items.countItem(shells.getItem()) == 0 && forge.items.countItem(pellets.getItem()) == 0,
+                    "Parallel reservation");
+        }).thenWaitUntil(() -> h.assertTrue(forge.menuValue(Forge.HOLD) == NO_POWER, "No FE hold")).thenExecute(() -> {
+            h.assertTrue(forge.ticks == 4 && forge.consumed == 375_000_000 && forge.buffer == 0, "Ignition debit");
+            reload();
+        }).thenWaitUntil(() -> h.assertTrue(forge.formed && forge.menuValue(Forge.HOLD) == NO_POWER, "Reopen paused batch"))
+                .thenExecute(() -> {
+            var menu = forge.createMenu(14, operator.getInventory(), operator);
+            operator.containerMenu = menu;
+            h.assertTrue(menu.value(Forge.BATCH) == 3 && forge.ticks == 4 && menu.getSlot(Forge.SLOT_CASSETTE).hasItem()
+                    && !menu.getSlot(Forge.SLOT_CASSETTE).mayPlace(pellets.toStack())
+                    && menu.quickMoveStack(operator, Forge.SLOT_CASSETTE).is(cassette)
+                    && menu.quickMoveStack(operator, Forge.SLOT_CASSETTE).isEmpty()
+                    && operator.getInventory().countItem(cassette) == 1 && menu.value(Forge.BATCH) == 3, "Cassette removal");
+            operator.containerMenu = operator.inventoryMenu;
+            // 3 * 125 MFE * (80/4 + 90/2 + 900), including the four paid ticks.
+            remaining = 361_875_000_000L - 375_000_000L;
+        }).thenWaitUntil(() -> h.assertTrue(forge.phase == IRRADIATE && forge.ticks == 900, "Half pasta")).thenExecute(() -> {
+            h.assertTrue(forge.consumed == 361_875_000_000L && forge.buffer == 0 && remaining == 0, "Half debit");
+            reload();
+        }).thenWaitUntil(() -> h.assertTrue(forge.formed && forge.menuValue(Forge.HOLD) == NO_POWER, "No mid-cycle hold"))
+                .thenExecute(() -> {
+            h.assertTrue(forge.menuValue(Forge.BATCH) == 3 && forge.menuValue(Forge.IRRADIATE_FE) == 375_000_000
+                    && forge.ticks == 900 && forge.items.isEmpty() && forge.tank.getAmount() == 0, "Lost charge or batch");
+            remaining = 337_500_000_000L;
+        }).thenWaitUntil(() -> h.assertTrue(forge.phase == FINISH, "No pasta finish")).thenExecute(() -> {
+            forge.items.setItem(4, new ItemStack(Items.STICK, 64));
+        }).thenWaitUntil(() -> h.assertTrue(forge.menuValue(Forge.HOLD) == OUTPUT_FULL, "Missing full-output hold"))
+                .thenExecute(() -> {
+            reload();
+            h.assertTrue(forge.items.removeItem(4, 64).getCount() == 64, "Blocker lost");
+        }).thenWaitUntil(() -> h.assertTrue(forge.items.countItem(pasta.getItem()) == 3, "Missing pasta")).thenExecute(() -> {
+            var out = ItemStorage.SIDED.find(world, outlet, Direction.SOUTH);
+            var bag = new SimpleContainer(1);
+            var sink = InventoryStorage.of(bag, null);
+            h.assertTrue(StorageUtil.move(out, sink, pasta::equals, 4, null) == 3 && bag.countItem(pasta.getItem()) == 3
+                    && StorageUtil.move(out, sink, pasta::equals, 1, null) == 0, "Output duplicated or lost");
+            reload();
+        }).thenWaitUntil(() -> h.assertTrue(forge.formed, "Final reformation")).thenExecute(() -> {
+            h.assertTrue(forge.items.isEmpty() && forge.phase == IDLE && forge.menuValue(Forge.BATCH) == 1
+                    && operator.getInventory().countItem(cassette) == 1 && forge.buffer == 0 && remaining == 0
+                    && forge.consumed == 699_375_000_000L && forge.tank.getAmount() == 0, "Final settlement");
+            System.out.println("SINGULO_JET_FORGE_PARALLEL_OK board_FE=80000000 compactor_FE=135000000 shells=3 pellets=96"
+                    + " helium_mB=6000 batch=3 cassette_removed=1 paused=1 blocked=2 reload=4 FE=699375000000 pasta=3");
+        }).thenSucceed();
     }
 
     private void disconnected() {

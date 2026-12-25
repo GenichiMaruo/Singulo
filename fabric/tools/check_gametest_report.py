@@ -75,7 +75,7 @@ expected = {
     "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
     "compactorportpaymentandejection", "compactorportrotatesanddisconnects",
     "compactorliningboard", "compactorupgradesandcredit",
-    "compactorcooledshell", "compactorstrangeshell",
+    "compactorcooledshell", "compactorstrangeshell", "jetforgeparallelpasta",
     "compactormenuandpaidfraction",
     "compactorpaymentandrestart", "compactorrotatedshell", "compactorcontrollerboard",
     "acceleratornihoniumframeboard", "acceleratornihoniumframechain",

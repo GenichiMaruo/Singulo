@@ -1739,8 +1739,8 @@ netherite, jet condensate, exotic matter and nihonium plates. One billet costs
 1,200 × 200,000 FE. Both recipes are test-only.
 
 ### Isolated accretion jet forge
-The same server fixture passes the manufactured billet to a single-batch RC1
-forge. The original Python layout places 726 parts, and the original Java
+The same server fixture passes the manufactured billet to an RC1 forge
+without a cassette. The original Python layout places 726 parts, and the original Java
 layout checks the rotated 44×16×17 structure and air gaps. The fixture supplies
 the structure, seed, 16 mass pellets, 1,000 mB liquid helium and FE. The default
 25 GFE ignition is separate from processing. At full power processing costs
@@ -1750,12 +1750,25 @@ Two foundation panels relay the controller's energy, items and coolant.
 For the batch, two cartridges and a partially filled canister contribute
 750 mB, with 250 mB piped in. The test reloads with the return slot blocked,
 then collects the three empties in a barrel. A separate capacity check uses
-additional fixture coolant. The isolated client opens the six-slot controller,
-uses the actual ignition button and displays the 26 RC1 values. A redstone signal
-blocks starting a batch. Lost power or an incomplete structure holds paid work.
-The graphical probe supplies its own billet, seed, pellets, helium, structure
-and FE. No ordinary registration, component acquisition, remnant, gravity,
-hazards, world effects, parallel cassette, second recipe or pack tuning is enabled.
+additional fixture coolant. A redstone signal blocks starting a batch.
+Lost power or an incomplete structure holds paid work.
+
+A separate test assembles the cassette on a Mk1-equipped precision assembler
+(400 × 200,000 FE) from supplied ingots, coils, entangled elements and plates.
+The unlined compactor uses supplied compressed blocks, precursors, compressed
+metal, 3,600 mB nitrogen and 135 MFE to make three shells. The forge receives
+these shells through a port, plus 96 supplied pellets and 6,000 mB liquid helium.
+The default four-way limit yields three nuclear pasta for 699,375,000,000 FE
+after ignition. The test removes the cassette during a power hold and reloads
+during irradiation, with output blocked and after extraction. FE, structure
+parts and seed are supplied. No continuous survival chain is implied.
+
+The isolated client opens the seven-slot menu and uses its manual cassette
+rail and ignition button. It checks the four indicators before starting a
+single billet and removing the cassette during the power hold. It supplies
+the cassette, billet, seed, pellets, helium, structure and FE. No ordinary
+registration, component acquisition, remnant, gravity,
+hazards, world effects or pack tuning is enabled.
 
 ### Isolated Stage-5 key and Assembler Mk1 buffer
 The original key uses the original board, all three genuine item IDs, and

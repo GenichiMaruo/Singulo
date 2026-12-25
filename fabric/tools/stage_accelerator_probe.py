@@ -70,7 +70,8 @@ def load(key):
 # original models. Never load a state definition referencing absent block properties.
 forge = tuple("jet_forge_" + part for part in
               ("core", "truss", "foundation", "heat_sink", "confinement_coil", "collimator", "levitator", "collector"))
-forge_items = ("singularity_seed", "singularity_core", "spent_singularity_core", "collapsar_billet", "collapsar_ingot")
+forge_items = ("singularity_seed", "singularity_core", "spent_singularity_core", "collapsar_billet", "collapsar_ingot",
+               "collapsar_parallel_cassette", "degenerate_matter_shell", "nuclear_pasta")
 # RC1 80836c95 changes the demand line and adds efficiency.
 forge_overrides = {
     "en_us": {
@@ -125,6 +126,8 @@ for item in forge_items:
         if texture.startswith("singulo:"):
             copy(assets / ("textures/" + texture.removeprefix("singulo:") + ".png"))
 copy(Path("data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json"))
+copy(Path("data/singulo/recipe/accretion_jet_forge/nuclear_pasta.json"))
+copy(assets / "textures/gui/ghost/collapsar_parallel_cassette.png")
 copy(assets / "textures/block/degenerate_compactor_controller_front_on.png.mcmeta")
 copy(assets / "models/item/degenerate_precursor.json")
 copy(assets / "textures/item/degenerate_precursor.png")
@@ -167,7 +170,6 @@ for locale, extra in curve.items():
     for name in forge_items:
         labels["item.singulo." + name] = translations["item.singulo." + name]
     labels.update({k: v for k, v in translations.items()
-                   if k == "gui.singulo.device.not_formed" or k.startswith("gui.singulo.device.forge.")
-                   and k not in {"gui.singulo.device.forge.cassette", "gui.singulo.device.forge.batch"}})
+                   if k == "gui.singulo.device.not_formed" or k.startswith("gui.singulo.device.forge.")})
     labels.update(forge_overrides[locale])
     save(key, labels | extra)

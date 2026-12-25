@@ -175,6 +175,8 @@ tasks.named('processGametestResources') {
         // The RC1 billet is unchanged. Its machine's RC1 board lives in gametest/resources.
         include 'data/singulo/recipe/singularity_encapsulator/collapsar_billet.json'
         include 'data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json'
+        include 'data/singulo/recipe/accretion_jet_forge/nuclear_pasta.json'
+        include 'data/singulo/recipe/precision_assembler/collapsar_parallel_cassette.json'
         include 'data/singulo/loot_table/blocks/singularity_encapsulator.json'
         // The controller board in gametest/resources pins RC1's higher energy cost.
         include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'
