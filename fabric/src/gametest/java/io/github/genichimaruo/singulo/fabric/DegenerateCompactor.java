@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.serialization.JsonOps;
 import java.util.List;
+import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -19,6 +21,8 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,6 +43,7 @@ final class DegenerateCompactor extends BlockEntity {
     private static final ResourceLocation RECIPE = SinguloFabric.id("degenerate_compactor/degenerate_precursor");
     private static final int RATE = 20_000, DURATION = 200, CAPACITY = 4_000_000, RECEIVE = 400_000;
     private static BlockEntityType<DegenerateCompactor> type;
+    private static Block levelTwo;
     static Block controller, frame, plate, ram, anvil, window, vent;
 
     private static Block part(String name) {
@@ -47,7 +52,8 @@ final class DegenerateCompactor extends BlockEntity {
     }
 
     static void register() {
-        part("compressed_block_2"); // Supplied in tests. Do not grant an alternative compression route.
+        levelTwo = part("compressed_block_2");
+        ProcessingMachine.extraCompression = DegenerateCompactor::compression;
         frame = part(PREFIX + "frame");
         plate = part(PREFIX + "plate");
         ram = part(PREFIX + "ram");
@@ -59,6 +65,27 @@ final class DegenerateCompactor extends BlockEntity {
                 FabricBlockEntityTypeBuilder.create(DegenerateCompactor::new, controller).build());
         EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
         ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : InventoryStorage.of(be.slots, face), type);
+    }
+
+    // Only these two dry RC1 recipes may cross the compressor's normal stage ceiling.
+    static boolean compression(RecipeHolder<ProcessingMachineRecipe> holder) {
+        var r = holder.value();
+        boolean mixed = holder.id().equals(SinguloFabric.id("compressor/compressed_block_2_mixed"));
+        if (!mixed && !holder.id().equals(SinguloFabric.id("compressor/compressed_block_2"))) return false;
+        if (!r.station().equals("compressor") || r.stage() != 4 || r.time() != 20 || r.energy() != 40
+                || r.priority() != (mixed ? 1 : 0) || r.minSize() != 0 || !r.shape().isEmpty()
+                || r.mass().isPresent() || r.restore().isPresent() || !r.fluidIngredients().isEmpty()
+                || !r.fluidResults().isEmpty() || !r.byproduct().isEmpty() || r.ingredients().size() != 1
+                || !r.result().is(levelTwo.asItem()) || r.result().getCount() != 1
+                || !r.result().getComponentsPatch().isEmpty()) return false;
+        var part = r.ingredients().getFirst();
+        if (part.count() != (mixed ? 8 : 9) || part.tier() != 0 || part.uses() != 0) return false;
+        var base = Ingredient.of(SinguloFabric.COMPRESSED_BLOCK_1.asItem());
+        var expected = mixed ? DefaultCustomIngredients.components(base,
+                patch -> patch.set(SinguloFabric.MIXED_SOURCE, true)) : base;
+        var codec = Ingredient.CODEC_NONEMPTY;
+        var actual = codec.encodeStart(JsonOps.INSTANCE, part.ingredient()).result();
+        return actual.isPresent() && actual.equals(codec.encodeStart(JsonOps.INSTANCE, expected).result());
     }
 
     private record Board(String output, int count, int time, int energy, int uses,

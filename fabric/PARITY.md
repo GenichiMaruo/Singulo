@@ -63,8 +63,9 @@ The compressor can switch between normal processing, compressed block Lv1
 Material values use the original reloadable `data/<namespace>/mass_values/*.json`
 table. The machine keeps the mass buffer, selected recipe, and source material
 IDs across saves; a Lv1 block made with at least three different source items
-carries the original `mixed_source` component. Higher compression and the
-server-side settings for the mixed bonus have not been ported.
+carries the original `mixed_source` component. Lv2 is restricted to the
+compactor server fixture below. Higher levels and the server-side settings
+for the mixed bonus have not been ported.
 
 
 ### Electrolysis and oxygen steel
@@ -1492,10 +1493,18 @@ reload. The default 4,000,000 FE buffer accepts 400,000 FE/t in total.
 Six Lv2 compressed blocks and a pressure crystal produce one precursor
 in 200 ticks at 20,000 FE/t. A short payment advances fractional work.
 
-Fixtures supply the shell, Lv2 blocks and crystal. The controller test
-supplies the original board materials. The extended frame test feeds
-its actual frame and precursor to the collector board, with the other
-parts supplied. This does not establish survival access to Lv2 compression
+Only the server fixture admits the two RC1 Lv2 recipes in normal compressor
+mode (20 ticks at 40 FE/t). Nine ordinary Lv1 blocks yield one Lv2. The
+priority-one variant requires eight marked Lv1 blocks. Its Fabric components
+ingredient checks the original mixed-source flag without requiring exact
+stack components. The mixed test makes marked blocks from three sources.
+
+The chain compresses 486 cobblestone into 54 Lv1 and six Lv2 (15,600 FE),
+then feeds the actual output to the furnace. The resulting precursor and
+the manufactured Nihonium Frame go to the collector board (9,462,000 FE
+including both supply lines). The focused shape and payment tests still
+supply Lv2. Fixtures supply the shell, pressure crystal, other board parts
+and power. This does not establish survival access to Lv2 compression
 or the upstream isolated machines. No alternate recipes, auxiliary ports,
 lining, upgrades, other compactor operations or client UI are enabled here.
 

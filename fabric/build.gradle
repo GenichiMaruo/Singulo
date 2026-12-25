@@ -152,6 +152,8 @@ tasks.named('processGametestResources') {
         include 'data/singulo/recipe/precision_assembler/nihonium_frame.json'
         // The controller board in gametest/resources pins RC1's higher energy cost.
         include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'
+        // The mixed variant uses Fabric's components ingredient in gametest/resources.
+        include 'data/singulo/recipe/compressor/compressed_block_2.json'
         include 'data/singulo/recipe/precision_assembler/degenerate_compactor_frame.json'
         include 'data/singulo/recipe/precision_assembler/degenerate_compactor_frame_pair.json'
         include 'data/singulo/recipe/precision_assembler/degenerate_compactor_plate.json'

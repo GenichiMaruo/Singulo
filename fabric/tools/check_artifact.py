@@ -35,12 +35,14 @@ with zipfile.ZipFile(path) as jar:
                        "/degenerate_precursor.json", "/nihonium_frame.json", "/nihonium_frame.png",
                        "/strangelet.json")) for name in names)
         and not any(b"block.singulo.strange_matter_collector" in jar.read(name)
+                    or b"block.singulo.compressed_block_2" in jar.read(name)
                     or b"item.singulo.nihonium_frame" in jar.read(name) for name in names
                     if name.startswith("assets/singulo/lang/") and name.endswith(".json")),
         "Isolated accelerator containment escaped into the normal jar")
     require(not any("/fabric/DegenerateCompactor" in name
                     or name.startswith(("data/singulo/recipe/degenerate_compactor/",
                                         "data/singulo/recipe/precision_assembler/degenerate_compactor_",
+                                        "data/singulo/recipe/compressor/compressed_block_2",
                                         "data/singulo/loot_table/blocks/degenerate_compactor_",
                                         "data/singulo/loot_table/blocks/compressed_block_2.",
                                         "assets/singulo/blockstates/degenerate_compactor_",

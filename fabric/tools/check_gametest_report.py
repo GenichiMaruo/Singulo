@@ -218,6 +218,7 @@ expected = {
     "canisterretainsexactcontentsondiskandovernetwork",
     "electrolyzerblocksatomicallyandresumesgasproductionafterrestart",
     "compressorloadsoriginalstageoneandisolatedheliumrecipes",
+    "compressormixedleveltwousesrealprovenance",
     "pelletpressusescompressorrecipeandcarriesremainder",
     "compressormassmodeconsumesonlyrecognizedmassandpaysexactcost",
     "compressormassmoderesumesmixedinputsafterrestart",

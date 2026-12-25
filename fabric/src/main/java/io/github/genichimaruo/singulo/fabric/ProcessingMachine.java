@@ -72,6 +72,9 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                             + (holder.value().restore().isPresent() ? 1 : 0)).reversed())
             .thenComparing(RecipeHolder::id);
 
+    // No extra recipes in the normal profile. The isolated server checks both recipe IDs and content.
+    static java.util.function.Predicate<RecipeHolder<ProcessingMachineRecipe>> extraCompression = holder -> false;
+
     private static synchronized Index index(Level level) {
         RecipeManager manager = level.getRecipeManager();
         var snapshot = manager.getRecipes();
@@ -82,7 +85,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         for (ProcessingStation station : ProcessingStation.values()) {
             stations.put(station, available.stream()
                     .filter(holder -> holder.value().station().equals(station.getSerializedName())
-                            && (holder.value().stage() <= station.recipeStageCeiling() || holder.value().metalCompression()))
+                            && (holder.value().stage() <= station.recipeStageCeiling() || holder.value().metalCompression()
+                                    || station == ProcessingStation.COMPRESSOR && extraCompression.test(holder)))
                     .sorted(ORDER).toList());
         }
         boolean towerHasFree = stations.get(ProcessingStation.COOLING_TOWER).stream().anyMatch(r -> r.value().free());

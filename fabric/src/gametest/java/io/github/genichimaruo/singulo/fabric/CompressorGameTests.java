@@ -83,9 +83,12 @@ public final class CompressorGameTests implements FabricGameTest {
         var lateIds = late.stream().map(r -> r.id()).collect(java.util.stream.Collectors.toSet());
         var metalId = SinguloFabric.id("compressor/compressed_metal_block_1");
         helper.assertTrue(lateIds.equals(java.util.Set.of(SinguloFabric.id("compressor/helium"),
-                SinguloFabric.id("compressor/nihonium_plate"), metalId))
-                && late.stream().allMatch(r -> r.id().equals(metalId) ? r.value().metalCompression() : r.value().stage() == 3),
-                "Only the original metal Lv1 and the two isolated stage-three compressor recipes are expected");
+                SinguloFabric.id("compressor/nihonium_plate"), metalId, SinguloFabric.id("compressor/compressed_block_2"),
+                SinguloFabric.id("compressor/compressed_block_2_mixed")))
+                && late.stream().allMatch(r -> r.id().equals(metalId) ? r.value().metalCompression()
+                        : r.value().stage() == 3 || DegenerateCompactor.compression(r))
+                && late.stream().filter(DegenerateCompactor::compression).count() == 2,
+                "Expected metal Lv1, helium, Nihonium Plate and the two isolated Lv2 routes");
         var metal = late.stream().filter(r -> r.id().equals(metalId)).findFirst().orElseThrow().value();
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         try {
@@ -714,6 +717,71 @@ public final class CompressorGameTests implements FabricGameTest {
                     && machine.energy().getAmount() == 0, "Reload lost provenance or charged an incorrect amount");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void compressorMixedLevelTwoUsesRealProvenance(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(COMPRESSOR);
+        var source = place(h, COMPRESSOR);
+        var dry = place(h, COMPRESSOR.east());
+        var dest = pos.east();
+        h.assertTrue(source.cycleMassMode() && setEnergy(source.energy(), 1_800, true) == 1_800
+                && setEnergy(dry.energy(), 799, true) == 799, "Mixed Lv2 setup");
+        for (int i = 0; i < 9; i++) {
+            source.inventory().setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+            step(level, pos, source, 1);
+            source.inventory().setItem(0, new ItemStack(Items.GRANITE, 2));
+            step(level, pos, source, 1);
+            source.inventory().setItem(0, new ItemStack(Items.DIRT, 4));
+            step(level, pos, source, 10);
+            var product = source.inventory().getItem(1);
+            h.assertTrue(source.inventory().getItem(0).isEmpty() && product.is(item("compressed_block_1"))
+                    && product.getCount() == i + 1 && product.getOrDefault(SinguloFabric.MIXED_SOURCE, false),
+                    "Three actual source materials must yield marked Lv1");
+        }
+        var marked = source.inventory().getItem(1);
+        h.assertTrue(source.energy().getAmount() == 0, "Lv1 charge");
+        var mixedId = SinguloFabric.id("compressor/compressed_block_2_mixed");
+        var mixed = (ProcessingMachineRecipe) level.getRecipeManager().byKey(mixedId).orElseThrow().value();
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        try {
+            var codec = SinguloFabric.MACHINE_SERIALIZER.streamCodec();
+            codec.encode(buf, mixed);
+            var copy = codec.decode(buf);
+            var plain = new ItemStack(item("compressed_block_1"), 8);
+            var plan = copy.plan(new ProcessingMachineRecipe.Input(java.util.List.of(marked.copyWithCount(8))));
+            h.assertTrue(buf.readableBytes() == 0 && plan != null && plan.consumed()[0] == 8
+                    && copy.plan(new ProcessingMachineRecipe.Input(java.util.List.of(plain))) == null,
+                    "Mixed-only component requirement lost in recipe sync");
+        } finally {
+            buf.release();
+        }
+        dry.inventory().setItem(0, source.inventory().removeItem(1, 7));
+        step(level, dest, dry, 3);
+        h.assertTrue(dry.progress() == 0 && dry.energy().getAmount() == 799
+                && dry.inventory().getItem(0).getCount() == 7, "Seven mixed blocks were enough");
+        // With nine present both recipes match. RC1 priority 1 must still consume just eight.
+        h.assertTrue(dry.inventory().addItem(source.inventory().removeItem(1, 2)).isEmpty()
+                && source.inventory().isEmpty(), "Could not merge remaining marked inputs");
+        step(level, dest, dry, 21);
+        var saved = dry.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(saved.getString("recipe").equals(mixedId.toString()) && !saved.contains("mass_recipe")
+                && dry.progress() == 19 && dry.energy().getAmount() == 39 && dry.inventory().getItem(1).isEmpty(),
+                "Mixed priority or last FE");
+        dry.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(setEnergy(dry.energy(), 1, true) == 1, "Missing final FE");
+        step(level, dest, dry, 1);
+        var output = dry.inventory().removeItem(1, 64);
+        dry.loadWithComponents(dry.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+        step(level, dest, dry, 3);
+        h.assertTrue(output.is(item("compressed_block_2")) && output.getCount() == 1
+                && !output.has(SinguloFabric.MIXED_SOURCE) && dry.energy().getAmount() == 0 && dry.progress() == 0
+                && dry.inventory().getItem(1).isEmpty() && dry.inventory().getItem(0).getCount() == 1
+                && dry.inventory().getItem(0).getOrDefault(SinguloFabric.MIXED_SOURCE, false),
+                "Mixed route lost the remainder or replayed the output");
+        System.out.println("SINGULO_LV2_MIXED_OK marked=9 used=8 remainder=1 lv1FE=1800 lv2FE=800 missing=1 repeat=0");
+        h.succeed();
     }
 
     private static void step(net.minecraft.world.level.Level level, BlockPos pos, ProcessingMachine machine, int count) {
