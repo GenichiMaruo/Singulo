@@ -66,6 +66,7 @@ expected = {
     "tieredassemblyresumesatoriginalcost",
     "tieredassemblyrequiresfulldiscountedcharge",
     "assemblyrecheckstierwhenloadedcatalystchanges",
+    "assemblerreturnsloadedcatalystwithoutreplay",
     "wholemuoningredientrejectstiersubstitution",
     "synthesizerpaysacrossmatchingcatalystreserve",
     "originalsingularitykeyneedsrealcapacityupgrade",

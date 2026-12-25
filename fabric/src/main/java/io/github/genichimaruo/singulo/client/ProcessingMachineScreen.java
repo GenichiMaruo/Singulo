@@ -168,7 +168,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     private void drawCatalyst(GuiGraphics g) {
-        Slot slot = menu.laserCatalystSlot();
+        Slot slot = menu.catalystSlot();
         int x = leftPos + slot.x, y = topPos + slot.y;
         g.renderOutline(x - 2, y - 2, 20, 20, Panel.AMBER);
         Panel.slot(g, skin, x, y);
@@ -177,12 +177,13 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     private boolean catalystUnder(double x, double y, int height) {
-        if (!menu.isLaserCooler()) return false;
-        Slot slot = menu.laserCatalystSlot();
+        if (!menu.isLaserCooler() && !menu.hasAssemblyBoard()) return false;
+        Slot slot = menu.catalystSlot();
         return Panel.inside(x, y, leftPos + slot.x, topPos + slot.y, 16, height);
     }
 
     private Component lifetime(int ticks) {
+        if (ticks > 0 && ticks < 20) return Component.translatable("tooltip.singulo.ticks", ticks);
         int seconds = Math.max(0, ticks) / 20;
         if (seconds < 60) return Component.translatable("tooltip.singulo.seconds", seconds);
         return seconds % 60 == 0 ? Component.translatable("tooltip.singulo.minutes", seconds / 60)
@@ -195,12 +196,22 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
             g.renderTooltip(font, Component.translatable("gui.singulo.slot.catalyst"), x, y);
             return;
         }
-        // This port consumes a whole catalyst. Do not promise reserve pooling.
+        if (menu.hasAssemblyBoard()) {
+            var lines = loadedCatalystLines(menu.value(ProcessingMachineMenu.LOADED_ITEM),
+                    menu.value(ProcessingMachineMenu.LOADED_FILL), !menu.catalystSlot().hasItem());
+            if (lines != null) {
+                lines.add(1, Component.translatable("gui.singulo.catalyst.remaining",
+                        lifetime(menu.value(ProcessingMachineMenu.LOADED_USES))));
+                g.renderComponentTooltip(font, lines, x, y);
+            }
+            return;
+        }
+        // The cooler consumes a whole catalyst. Do not promise reserve pooling.
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable("gui.singulo.catalyst.loaded", item.getHoverName(),
                 Math.round(menu.value(ProcessingMachineMenu.LOADED_FILL) / 10F)));
         lines.add(Component.translatable("gui.singulo.catalyst.remaining", lifetime(menu.value(ProcessingMachineMenu.LOADED_USES))));
-        if (!menu.laserCatalystSlot().hasItem()) lines.add(Component.translatable("gui.singulo.catalyst.eject_hint")
+        if (!menu.catalystSlot().hasItem()) lines.add(Component.translatable("gui.singulo.catalyst.eject_hint")
                 .withStyle(st -> st.withColor(0xFF8A949E)));
         g.renderComponentTooltip(font, lines, x, y);
     }
@@ -234,7 +245,7 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (catalystUnder(x, y, 16) && !menu.laserCatalystSlot().hasItem() && menu.getCarried().isEmpty()
+        if (catalystUnder(x, y, 16) && !menu.catalystSlot().hasItem() && menu.getCarried().isEmpty()
                 && menu.value(ProcessingMachineMenu.LOADED_ITEM) >= 0 && minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProcessingMachineMenu.EJECT_CATALYST);
             return true;
@@ -278,7 +289,8 @@ public final class ProcessingMachineScreen extends FramedScreen<ProcessingMachin
         if (menu.hasAssemblyBoard()) {
             for (int i = menu.assemblyCatalystSlot() - 1; i <= menu.assemblySpentSlot(); i++) {
                 var slot = menu.getSlot(i);
-                Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+                if (slot == menu.catalystSlot()) drawCatalyst(g);
+                else Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
             }
         }
         int tankY = GuiFrame.contentBottom(imageHeight) - font.lineHeight;

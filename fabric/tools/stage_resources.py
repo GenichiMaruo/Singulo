@@ -190,6 +190,14 @@ station_module_lang = json.loads(Path(__file__).with_name("station_module_lang.j
 food_labels = json.loads(Path(__file__).with_name("food_resources.json").read_text(encoding="utf-8"))
 camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))
 soundproof_resources = json.loads(Path(__file__).with_name("soundproof_resources.json").read_text(encoding="utf-8"))
+# RC1 80836c95 texts absent from the older generated snapshot.
+catalyst_times = {
+    "ja_jp": ("残り寿命　%s", "%s tick"),
+    "en_us": ("Remaining lifetime · %s", "%s tick(s)"),
+    "ko_kr": ("남은 수명　%s", "%s틱"),
+    "zh_cn": ("剩余寿命　%s", "%s tick"),
+    "zh_tw": ("剩餘壽命　%s", "%s tick"),
+}
 for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
     filename = assets / "lang" / f"{locale}.json"
     orbital_keys = {key for key in read(filename) if key.startswith(("tooltip.singulo.program_card.",
@@ -217,6 +225,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         "subtitles.singulo.horizon_warden.bolt_hit", "death.attack.singulo.tidal", "death.attack.singulo.tidal.player",
     }
     names.update({"gui.singulo.make_free.on", "gui.singulo.make_free.off"})
+    names.update({"gui.singulo.catalyst.loaded", "gui.singulo.catalyst.loaded_hint", "gui.singulo.catalyst.eject_hint",
+                  "gui.singulo.slot.catalyst", "tooltip.singulo.seconds", "tooltip.singulo.minutes", "tooltip.singulo.min_sec"})
     names.update({"gui.singulo.power.on", "gui.singulo.power.off", "gui.singulo.reason.off"})
     names.update({"gui.singulo.empty_tank", "gui.singulo.fluid", "gui.singulo.reason.no_power"})
     names.update({"summary.singulo.compressor", "desc.singulo.compressor",
@@ -237,7 +247,8 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "desc.singulo.void_collector", "subtitles.singulo.void_collector.collect", "desc.singulo.deep_sea_collector", "subtitles.singulo.deep_sea_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.phase_sync_plate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
-    write(filename, {"program.singulo.error.cannot_attack": ORBITAL_ATTACK_ERROR[locale],
+    write(filename, {"gui.singulo.catalyst.remaining": catalyst_times[locale][0], "tooltip.singulo.ticks": catalyst_times[locale][1],
+                     "program.singulo.error.cannot_attack": ORBITAL_ATTACK_ERROR[locale],
                      "block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
                      if key in names or key.startswith(("entity.singulo.echo_sentinel", "entity.singulo.ergosphere_leviathan", "subtitles.singulo.ergosphere_leviathan.", "subtitles.singulo.echo_projector.", "subtitles.singulo.echo_sentinel.", "gui.singulo.muon_collector.", "gui.singulo.device.muon.", "gui.singulo.guardian.", "gui.singulo.relay.", "gui.singulo.brake.", "message.singulo.void_collector.", "message.singulo.deep_sea_collector.",
                                                 "item.singulo.shield_permit.", "gui.singulo.thermo.", "gui.singulo.smes.", "gui.singulo.charge.", "gui.singulo.device.pump.", "gui.singulo.sides.face.",

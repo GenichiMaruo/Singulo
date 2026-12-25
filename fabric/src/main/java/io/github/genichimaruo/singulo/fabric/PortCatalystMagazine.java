@@ -132,6 +132,13 @@ final class PortCatalystMagazine {
         if (!loaded.isEmpty()) out.add(loaded);
         return out;
     }
+    ItemStack eject() {
+        if (loaded.isEmpty()) return ItemStack.EMPTY;
+        var out = loaded;
+        loaded = ItemStack.EMPTY;
+        changed.run();
+        return out;
+    }
     void clear() { loaded = ItemStack.EMPTY; returns.clear(); }
     CompoundTag save(HolderLookup.Provider registries) {
         var tag = new CompoundTag();

@@ -191,12 +191,19 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         slots.setItem(slot, reserve.copyWithCount(reserve.getCount() - 1));
     }
 
-    boolean ejectLaserCatalyst(Player player) {
-        if (!station.laserMenu() || loadedCatalyst.isEmpty() || !slots.getItem(station.catalystSlot()).isEmpty()) return false;
-        var out = loadedCatalyst;
-        loadedCatalyst = ItemStack.EMPTY;
-        dirty = true; // A pending Bose plan must recheck its whole-catalyst ingredient.
-        setChanged();
+    boolean ejectCatalyst(Player player) {
+        if (!(station.assembly() || station.laserMenu()) || !slots.getItem(station.catalystSlot()).isEmpty()) return false;
+        ItemStack out;
+        if (station.assembly()) {
+            out = assemblyMagazine.eject();
+            if (out.isEmpty()) return false;
+        } else {
+            if (loadedCatalyst.isEmpty()) return false;
+            out = loadedCatalyst;
+            loadedCatalyst = ItemStack.EMPTY;
+            dirty = true; // A pending Bose plan must recheck its whole-catalyst ingredient.
+            setChanged();
+        }
         if (!player.getInventory().add(out)) player.drop(out, false);
         return true;
     }
@@ -235,7 +242,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private long feedAmount(FluidVariant kind) {
         return heliumGas != null && kind.equals(heliumGas.getResource()) ? heliumGas.getAmount() : 0;
     }
-    ItemStack loadedCatalyst() { return loadedCatalyst.copy(); }
+    ItemStack loadedCatalyst() { return station.assembly() ? assemblyMagazine.loaded() : loadedCatalyst.copy(); }
     int towerHeight() { return towerHeight; }
     int outputSlot() { return station.outputSlot(); }
     int capacity() {
@@ -679,21 +686,23 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         return recipe == null ? 0 : BuiltInRegistries.ITEM.getId(recipe.value().result().getItem());
     }
 
-    private int laserDisplay(int word) {
+    private int catalystDisplay(int word) {
         if (word == ProcessingMachineMenu.NITROGEN_MB) return mb(nitrogen);
         if (word == ProcessingMachineMenu.HELIUM_MB) return mb(liquidHelium);
+        var loaded = loadedCatalyst();
         if (word == ProcessingMachineMenu.LOADED_ITEM)
-            return loadedCatalyst.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(loadedCatalyst.getItem());
-        if (!(loadedCatalyst.getItem() instanceof PortCatalystItem catalyst)) return 0;
-        var data = catalyst.data(loadedCatalyst);
+            return loaded.isEmpty() ? -1 : BuiltInRegistries.ITEM.getId(loaded.getItem());
+        if (!(loaded.getItem() instanceof PortCatalystItem catalyst)) return 0;
+        var data = catalyst.data(loaded);
         return word == ProcessingMachineMenu.LOADED_USES ? data.remaining()
                 : Math.round(1000F * data.remaining() / Math.max(1, data.max()));
     }
 
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) {
         return new ProcessingMachineMenu(id, playerInventory, worldPosition, station, this, slots, SyncedInts.server(ProcessingMachineMenu.COUNT, i ->
-                station.laserMenu() && i >= ProcessingMachineMenu.WATER_MB && i != ProcessingMachineMenu.POWER_USAGE
-                        ? laserDisplay(i) : switch (i) {
+                (station.laserMenu() && i >= ProcessingMachineMenu.WATER_MB && i != ProcessingMachineMenu.POWER_USAGE
+                        || station.assembly() && i >= ProcessingMachineMenu.LOADED_ITEM && i <= ProcessingMachineMenu.LOADED_USES)
+                        ? catalystDisplay(i) : switch (i) {
             case ProcessingMachineMenu.ENERGY -> stored;
             case ProcessingMachineMenu.PROGRESS -> progress;
             case ProcessingMachineMenu.DURATION -> state == OFF ? paidDuration : active == null ? 0 : duration(active.value());

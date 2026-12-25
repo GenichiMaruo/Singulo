@@ -209,6 +209,74 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void assemblerReturnsLoadedCatalystWithoutReplay(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var level = h.getLevel();
+        var muon = item("muon_catalyst", 1);
+        var kind = (PortCatalystItem) muon.getItem();
+        var machine = chargedBoard(h, pos, "deep_sea_collector", muon.copyWithCount(2));
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var bag = player.getInventory();
+        var menu = (ProcessingMachineMenu) machine.createMenu(1, bag, player);
+        player.containerMenu = menu;
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        int eject = ProcessingMachineMenu.EJECT_CATALYST;
+        tick(h, pos, machine);
+        h.assertTrue(machine.progress() == 1 && menu.catalystSlot().hasItem()
+                && !menu.clickMenuButton(player, eject), "Ejected through an occupied reserve");
+        var spare = machine.inventory().removeItem(ASSEMBLER.catalystSlot(), 1);
+        menu.setCarried(spare);
+        h.assertTrue(!menu.clickMenuButton(player, eject), "Ejected through a held stack");
+        menu.setCarried(ItemStack.EMPTY);
+        player.setPos(pos.getX() + 10, pos.getY(), pos.getZ());
+        h.assertTrue(!menu.clickMenuButton(player, eject), "Remote ejection");
+        player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
+        player.containerMenu = player.inventoryMenu;
+        h.assertTrue(!menu.clickMenuButton(player, eject), "Closed menu ejection");
+        player.containerMenu = menu;
+        h.assertTrue(menu.clickMenuButton(player, eject) && !menu.clickMenuButton(player, eject)
+                && bag.countItem(kind) == 1 && ItemStack.matches(spare, muon), "Did not recover exactly one loaded unit");
+        tick(h, pos, machine);
+        h.assertTrue(machine.progress() == 0 && machine.energy().getAmount() == 398_000
+                && machine.inventory().getItem(machine.outputSlot()).isEmpty()
+                && !machine.inventory().getItem(10).isEmpty(), "Missing catalyst paid, refunded or consumed the board");
+        machine = reload(h, pos, machine.saveWithoutMetadata(level.registryAccess()));
+        h.assertTrue(!menu.clickMenuButton(player, eject) && machine.loadedCatalyst().isEmpty(),
+                "Replaced machine retained an ejected unit");
+        var reopened = (ProcessingMachineMenu) machine.createMenu(2, bag, player);
+        player.containerMenu = reopened;
+        int slot = reopened.slots.stream().filter(s -> s.container == bag && s.getItem().is(kind))
+                .findFirst().orElseThrow().index;
+        h.assertTrue(!reopened.quickMoveStack(player, slot).isEmpty() && reopened.catalystSlot().hasItem()
+                && bag.countItem(kind) == 0, "Recovered unit did not transfer back to reserve");
+        supply(h, machine, 2_000);
+        for (int t = 0; t < 200; ++t) tick(h, pos, machine);
+        var cells = machine.inventory();
+        h.assertTrue(EntanglementSynthesizer.matches(cells.removeItem(machine.outputSlot(), 64), "deep_sea_collector", 1)
+                && EntanglementSynthesizer.matches(cells.removeItem(ASSEMBLER.spentSlot(), 64), "spent_muon_catalyst", 1)
+                && machine.energy().getAmount() == 0 && !reopened.clickMenuButton(player, eject),
+                "Reinserted catalyst didn't settle once at the full cost");
+
+        var last = kind.spend(spare, 23_993);
+        cells.setItem(ASSEMBLER.catalystSlot(), last.copy());
+        tick(h, pos, machine);
+        machine = reload(h, pos, machine.saveWithoutMetadata(level.registryAccess()));
+        var partial = (ProcessingMachineMenu) machine.createMenu(3, bag, player);
+        player.containerMenu = partial;
+        h.assertTrue(partial.value(ProcessingMachineMenu.LOADED_USES) == 7 && partial.clickMenuButton(player, eject)
+                && partial.value(ProcessingMachineMenu.LOADED_ITEM) == -1 && bag.countItem(kind) == 1
+                && bag.items.stream().anyMatch(stack -> ItemStack.matches(stack, last)),
+                "Reload or ejection changed remaining charge or components");
+        machine = reload(h, pos, machine.saveWithoutMetadata(level.registryAccess()));
+        tick(h, pos, machine);
+        h.assertTrue(machine.loadedCatalyst().isEmpty() && machine.inventory().getItem(ASSEMBLER.spentSlot()).isEmpty()
+                && bag.countItem(kind) == 1, "Reload replayed a catalyst");
+        System.out.println("SINGULO_ASSEMBLER_EJECT_OK reserve=blocked carried=blocked stale=blocked remote=blocked"
+                + " interruptedFE=2000 craftFE=400000 returned=7ticks spent=1 replay=0");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void assemblyRechecksTierWhenLoadedCatalystChanges(GameTestHelper h) {
         var pos = h.absolutePos(new BlockPos(2, 2, 2));
         var machine = chargedBoard(h, pos, "deep_sea_collector", item("muon_catalyst", 1));

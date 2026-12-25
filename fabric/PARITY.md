@@ -1958,6 +1958,11 @@ the tower, other ingredients and power are supplied, not player-acquired.
 ### Precision Assembler off-board catalyst, isolated machine recipes
 
 The reserve and spent-return slots are appended after the existing Mk1 slot.
+As in RC1 (80836c95), the normal precision assembler shows the loaded
+catalyst and its remaining life at the reserve slot. With an empty cursor
+and no reserve, click there to retrieve the actual loaded item. Removing a
+required catalyst invalidates the recipe on the next processing tick.
+The existing magazine save data, menu indices and recipe gates are unchanged.
 A loaded finite catalyst can draw charges from matching reserve units; the
 assembler checks the dedicated return slot before consuming inputs or FE.
 The 24,000-use Laser Cooler board stays in the isolated profile.

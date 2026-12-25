@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
 final class ClientLaserCoolerProbe {
     private static final BlockPos POS = new BlockPos(0, 80, -2);
     private static final String JA = "cooler-ja_jp", EN = "cooler-en_us";
-    private enum Step { PLACE, OPEN, INSERT, PAUSED, EJECT, VERIFY, DONE }
+    private enum Step { PLACE, OPEN, INSERT, PAUSED, EJECT, VERIFY, DONE, BOARD, BOARD_INSERT, BOARD_EJECT, BOARD_RETURN, BOARD_DONE }
     private Step step = Step.PLACE;
     private CompletableFuture<Void> check;
     private boolean paused, enabled;
@@ -86,7 +86,7 @@ final class ClientLaserCoolerProbe {
 
     private static void click(ProcessingMachineScreen panel, int x, int y) {
         x += (panel.width - 176) / 2;
-        y += (panel.height - 184) / 2;
+        y += (panel.height - panel.getMenu().screenHeight()) / 2;
         require(panel.mouseClicked(x, y, 0), "Missed cooler control");
         panel.mouseReleased(x, y, 0);
     }
@@ -150,6 +150,59 @@ final class ClientLaserCoolerProbe {
                 check.join();
                 LoggerFactory.getLogger(ClientLaserCoolerProbe.class).info(
                         "SINGULO_LASER_SCREEN_OK open=empty_hand quick_move=1 paused=ja_jp idle=en_us FE=40000 liquids=2000/3000 returned=1");
+                client.player.closeContainer();
+                check = server.submit(() -> {
+                    server.overworld().setBlockAndUpdate(POS, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+                });
+                step = Step.BOARD;
+            }
+            case BOARD -> {
+                if (!check.isDone() || client.screen != null) return false;
+                check.join();
+                if (!client.level.getBlockState(POS).is(SinguloFabric.PRECISION_ASSEMBLER)) return false;
+                int empty = client.player.getInventory().getFreeSlot();
+                require(empty >= 0 && empty < 9, "Missing empty hand for the assembler");
+                client.player.getInventory().selected = empty;
+                client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(POS).add(.49, 0, 0), Direction.EAST, POS, false));
+                step = Step.BOARD_INSERT;
+            }
+            case BOARD_INSERT -> {
+                if (menu == null || !menu.hasAssemblyBoard()) return false;
+                var bag = client.player.getInventory();
+                var slot = menu.slots.stream().filter(s -> s.container == bag && LaserCooler.activeMuon(s.getItem()))
+                        .findFirst().orElse(null);
+                if (slot == null) return false;
+                client.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, client.player);
+                step = Step.BOARD_EJECT;
+            }
+            case BOARD_EJECT -> {
+                if (menu == null || menu.value(ProcessingMachineMenu.LOADED_USES) != 24_000 || menu.catalystSlot().hasItem()) return false;
+                var muon = BuiltInRegistries.ITEM.get(SinguloFabric.id("muon_catalyst"));
+                require(menu.value(ProcessingMachineMenu.LOADED_ITEM) == BuiltInRegistries.ITEM.getId(muon)
+                        && menu.value(ProcessingMachineMenu.LOADED_FILL) == 1000
+                        && client.player.getInventory().countItem(muon) == 0
+                        && Language.getInstance().has("gui.singulo.catalyst.loaded_hint"), "Assembler load mismatch");
+                click(panel, menu.catalystSlot().x + 8, menu.catalystSlot().y + 8);
+                step = Step.BOARD_RETURN;
+            }
+            case BOARD_RETURN -> {
+                var muon = BuiltInRegistries.ITEM.get(SinguloFabric.id("muon_catalyst"));
+                if (menu == null || menu.value(ProcessingMachineMenu.LOADED_ITEM) != -1
+                        || client.player.getInventory().countItem(muon) != 1) return false;
+                check = server.submit(() -> {
+                    var world = server.overworld();
+                    var machine = (ProcessingMachine) world.getBlockEntity(POS);
+                    require(machine.loadedCatalyst().isEmpty() && machine.inventory().isEmpty()
+                            && world.players().getFirst().getInventory().countItem(muon) == 1, "Assembler return mismatch");
+                });
+                step = Step.BOARD_DONE;
+            }
+            case BOARD_DONE -> {
+                if (!check.isDone()) return false;
+                check.join();
+                LoggerFactory.getLogger(ClientLaserCoolerProbe.class).info(
+                        "SINGULO_ASSEMBLER_SCREEN_OK open=empty_hand shift=1 remaining=24000 click=reserve returned=1");
                 return true;
             }
         }

@@ -20,7 +20,7 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public static final int ENERGY = 0, PROGRESS = 1, DURATION = 2, STATUS = 3, WATER_MB = 4, MASS = 5, MASS_TARGET = 6, MASS_OUTPUT = 7, HYDROGEN_MB = 8, OXYGEN_MB = 9, COUNT = 10;
     // Vertical-gauge stations have no hydrogen output. The compressor's only product tank holds helium.
     public static final int POWER_USAGE = HYDROGEN_MB, KILN_USAGE = POWER_USAGE, HELIUM_MB = OXYGEN_MB;
-    // Only in the isolated cooler. Keep the existing word count and opening codec.
+    // The assembler and isolated cooler have no mass buffer. Reuse those three words for the loaded catalyst.
     public static final int NITROGEN_MB = WATER_MB, LOADED_ITEM = MASS, LOADED_FILL = MASS_TARGET, LOADED_USES = MASS_OUTPUT;
     public static final int EJECT_CATALYST = 4;
     public static final int CYCLE_MASS = 0, TOGGLE_POWER = 1, TOGGLE_MAKE_FREE = 2;
@@ -148,7 +148,8 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     public boolean isElectrolyzer() { return station == ProcessingStation.ELECTROLYZER; }
     public boolean supportsMassMode() { return station == ProcessingStation.COMPRESSOR; }
     public boolean isLaserCooler() { return station.laserMenu(); }
-    public Slot laserCatalystSlot() { return getSlot(station.catalystSlot()); }
+    public Slot catalystSlot() { return getSlot(station.catalystSlot()); }
+    public Slot laserCatalystSlot() { return catalystSlot(); }
     public boolean hasCapacityRail() { return supportsMassMode() || isLaserCooler(); }
     public boolean hasVerticalGauges() { return hasCapacityRail() || hasOxygenInput(); }
     public int gasAmountMb() { return value(supportsMassMode() ? HELIUM_MB : WATER_MB); }
@@ -165,11 +166,9 @@ public final class ProcessingMachineMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player player, int id) {
         if (source == null || !stillValid(player)) return false;
         if (station.coolingTower() && id == TOGGLE_POWER && player.containerMenu != this) return false;
-        if (isLaserCooler()) {
-            if (player.containerMenu != this) return false;
-            if (id == EJECT_CATALYST) return getCarried().isEmpty() && source.ejectLaserCatalyst(player);
-            return id == TOGGLE_POWER && source.togglePower();
-        }
+        if (id == EJECT_CATALYST)
+            return player.containerMenu == this && getCarried().isEmpty() && source.ejectCatalyst(player);
+        if (isLaserCooler()) return player.containerMenu == this && id == TOGGLE_POWER && source.togglePower();
         return switch (id) {
             case CYCLE_MASS -> source.cycleMassMode();
             case TOGGLE_POWER -> source.togglePower();
