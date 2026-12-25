@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import io.github.genichimaruo.singulo.ruin.BombDeflector;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -104,7 +105,7 @@ public class ChargeBlackHole extends MicroBlackHole {
                 double turn = base + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.PI / 8, up = Math.toRadians(rise);
                 Vec3 to = c.add(Math.cos(turn) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(turn) * Math.cos(up) * far);
                 BlockPos at = BlockPos.containing(to);
-                if (at.getY() < level.getMaxBuildHeight() && level.isLoaded(at) && level.isPositionEntityTicking(at)
+                if (LoadedChunks.at(level, at) && level.isPositionEntityTicking(at)
                         && BombDeflector.nearest(level, to, harm) == null) {
                     return to;
                 }

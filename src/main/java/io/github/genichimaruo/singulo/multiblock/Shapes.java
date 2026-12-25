@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.multiblock;
 
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec.Slot;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -306,7 +307,8 @@ public final class Shapes {
     @Nullable
     public static Found find(Blueprints.Kind kind, Level level, BlockPos controller) {
         Block block = Blueprints.controllerBlock(kind);
-        if (!level.getBlockState(controller).is(block)) {
+        var state = LoadedChunks.state(level, controller);
+        if (state == null || !state.is(block)) {
             return null;
         }
         if (kind == Blueprints.Kind.COOLING_TOWER) {
@@ -316,7 +318,8 @@ public final class Shapes {
                 for (Direction back : Direction.Plane.HORIZONTAL) {
                     // The top-center grate is mandatory. Reject a wrong height before checking the shared base.
                     BlockPos grate = spec.pos(controller, back, 2, h - 1, 2);
-                    if (level.isLoaded(grate) && level.getBlockState(grate).is(SinguloBlocks.COOLING_TOWER_GRATE.get())
+                    var top = LoadedChunks.state(level, grate);
+                    if (top != null && top.is(SinguloBlocks.COOLING_TOWER_GRATE.get())
                             && spec.matches(level, controller, back, block, ports)) {
                         return new Found(spec, back, h, List.copyOf(ports));
                     }

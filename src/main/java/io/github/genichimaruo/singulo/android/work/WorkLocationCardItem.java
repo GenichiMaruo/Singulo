@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -77,7 +78,8 @@ public class WorkLocationCardItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isSecondaryUseActive() || pos(stack) == null) {
+        var custom = stack.getTag();
+        if (!player.isSecondaryUseActive() || custom == null || !custom.contains(KEY)) {
             return InteractionResultHolder.pass(stack);
         }
         if (!level.isClientSide) {
@@ -112,11 +114,10 @@ public class WorkLocationCardItem extends Item {
     @Nullable
     private static CompoundTag data(ItemStack card) {
         CompoundTag data = card.getTag();
-        if (data == null) {
-            return null;
-        }
-        CompoundTag tag = data.copy();
-        return tag.contains(KEY) ? tag.getCompound(KEY) : null;
+        if (data == null || !data.contains(KEY)) return null;
+        CompoundTag location = data.getCompound(KEY).copy();
+        // 欠けた座標を getLong の既定値 0（原点）として使わない。
+        return location.contains("pos", Tag.TAG_LONG) ? location : null;
     }
 
     /** 記録した位置（記録がなければ null）。 */
@@ -146,10 +147,10 @@ public class WorkLocationCardItem extends Item {
         return stack.getItem() instanceof WorkLocationCardItem;
     }
 
-    /** Decode the dimension and position together without opening the recorded world. */
+    /** 記録したワールドを開かずに次元と座標を読み取る。 */
     public static java.util.Optional<net.minecraft.core.GlobalPos> recordedLocation(ItemStack card) {
         CompoundTag t = isCard(card) ? data(card) : null;
-        if (t == null || !t.contains("pos", net.minecraft.nbt.Tag.TAG_LONG)) return java.util.Optional.empty();
+        if (t == null) return java.util.Optional.empty();
         var id = ResourceLocation.tryParse(t.getString("dim"));
         if (id == null || id.getPath().isEmpty()) return java.util.Optional.empty();
         var dimension = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id);

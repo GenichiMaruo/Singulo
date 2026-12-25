@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.api.machine.MachineReports;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,10 +40,10 @@ public final class MachineWatch {
     /** The controller behind a linked multiblock port owns the recipe selection and timing. */
     @javax.annotation.Nullable
     public static BlockEntity controller(Level level, BlockPos at) {
-        var machine = level.getBlockEntity(at);
+        var machine = LoadedChunks.blockEntity(level, at);
         if (machine instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port) {
             var pos = port.controllerPos();
-            return pos != null && level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
+            return pos == null ? null : LoadedChunks.blockEntity(level, pos);
         }
         return machine;
     }
@@ -53,7 +54,7 @@ public final class MachineWatch {
      */
     static void watch(Level level, WorkOrder.StepState s, long now, boolean fuelInStock) {
         BlockPos at = s.location;
-        if (!level.isLoaded(at)) {
+        if (!LoadedChunks.at(level, at)) {
             s.collectReady = false;
             return;
         }
@@ -109,7 +110,7 @@ public final class MachineWatch {
 
     /** かまどの燃料が切れて、焼く物が残ったまま止まっている（燃料を記録したレシピだけ。アンドロイドが足しに行く）。 */
     public static boolean outOfFuel(Level level, BlockPos at, RecipeData r) {
-        if (r.fuel().isEmpty() || !(level.getBlockEntity(at) instanceof AbstractFurnaceBlockEntity f)) {
+        if (r.fuel().isEmpty() || !(LoadedChunks.blockEntity(level, at) instanceof AbstractFurnaceBlockEntity f)) {
             return false;
         }
         BlockState state = level.getBlockState(at);
@@ -173,15 +174,16 @@ public final class MachineWatch {
      * どの欄にも入らない。欄が埋まっているだけ（加工中）なら false。
      */
     public static boolean refuses(IItemHandler in, ItemStack item) {
-        if (in.getSlots() == 0) {
+        int slots = in.getSlots();
+        if (slots == 0) {
             return true;
         }
-        for (int i = 0; i < in.getSlots(); i++) {
+        for (int i = 0; i < slots; i++) {
             if (!in.getStackInSlot(i).isEmpty()) {
                 return false;
             }
         }
-        for (int i = 0; i < in.getSlots(); i++) {
+        for (int i = 0; i < slots; i++) {
             if (in.insertItem(i, item.copyWithCount(1), true).isEmpty()) {
                 return false;
             }
@@ -228,6 +230,7 @@ public final class MachineWatch {
 
     /** 自動時は製品ごとの出口を調べる。かまどは下から製品と使用済みの燃料容器を取り出す。 */
     public static List<Direction> outputFaces(Level level, BlockPos at, RecipeData r) {
+        if (!LoadedChunks.at(level, at)) return List.of();
         if (!r.outputAuto()) return List.of(r.outputFace(level.getBlockState(at)));
         return level.getBlockEntity(at) instanceof AbstractFurnaceBlockEntity ? List.of(Direction.DOWN) : OUT_ORDER;
     }
@@ -239,6 +242,7 @@ public final class MachineWatch {
 
     /** 素材を入れる面のどれかから、物か流体を出し入れできるか（装置として使えるか）。 */
     public static boolean handlesInput(Level level, BlockPos at, RecipeData r) {
+        if (!LoadedChunks.at(level, at)) return false;
         if (AndroidAssembly.table(level, at) != null) return AndroidAssembly.find(level, r) != null;
         for (net.minecraft.core.Direction d : inputFaces(level, at, r)) {
             if (Capabilities.get(level, Capabilities.ItemHandler.BLOCK, at, d) != null || LiquidStores.handles(level, at, d)) {
@@ -254,6 +258,7 @@ public final class MachineWatch {
      */
     @javax.annotation.Nullable
     public static net.minecraft.core.Direction inputFace(Level level, BlockPos at, RecipeData r, ItemStack item) {
+        if (!LoadedChunks.at(level, at)) return null;
         if (!r.inputAuto()) {
             return r.inputFace(level.getBlockState(at));
         }
@@ -277,7 +282,7 @@ public final class MachineWatch {
         if (h == null) {
             return false;
         }
-        for (int i = 0; i < h.getSlots(); i++) {
+        for (int i = 0, slots = h.getSlots(); i < slots; i++) {
             if (h.insertItem(i, item.copyWithCount(1), true).isEmpty()) {
                 return true;
             }
@@ -300,6 +305,7 @@ public final class MachineWatch {
      * 装置は、中身に関わらず、その面の欄に置けるかで見る。ほかの装置は {@link #refuses}（欄が埋まっているだけなら受け付ける扱い）。
      */
     public static ItemStack refusedInput(Level level, BlockPos at, RecipeData r) {
+        if (!LoadedChunks.at(level, at)) return ItemStack.EMPTY;
         if (AndroidAssembly.table(level, at) != null) return AndroidAssembly.find(level, r) == null ? r.output() : ItemStack.EMPTY;
         for (ItemCount need : r.inputs()) {
             if (FluidSamples.liquid(need.item)) {
@@ -308,13 +314,14 @@ public final class MachineWatch {
             boolean ok = false;
             for (net.minecraft.core.Direction face : inputFaces(level, at, r)) {
                 if (level.getBlockEntity(at) instanceof net.minecraft.world.WorldlyContainer wc) {
-                    ok |= placeable(wc, face, need.item);
+                    ok = placeable(wc, face, need.item);
                 } else {
                     IItemHandler in = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.ItemHandler.BLOCK, at, face);
-                    ok |= in != null && (!refuses(in, need.item)
+                    ok = in != null && (!refuses(in, need.item)
                             || need.item.getItem() instanceof io.github.genichimaruo.singulo.wormhole.UnstableMouthItem
                             && WormholeOrders.pattern(need.item) && controller(level, at) instanceof io.github.genichimaruo.singulo.wormhole.WormholeStabilizerBlockEntity);
                 }
+                if (ok) break;
             }
             if (!ok) {
                 return need.item;
@@ -328,6 +335,7 @@ public final class MachineWatch {
      * （同じ欄を2つの面から数えないように）。
      */
     public static long held(Level level, BlockPos at, RecipeData r) {
+        if (!LoadedChunks.at(level, at)) return 0;
         long n = 0;
         var table = AndroidAssembly.table(level, at);
         if (table != null) {
@@ -358,7 +366,7 @@ public final class MachineWatch {
     /** 出口にある、取り出せる主な物の数（物だけ。液体・化学物質は {@link LiquidStores#machine}。同じ物でも入れる欄の分は数えない）。 */
     private static long output(IItemHandler out, ItemStack main) {
         long n = 0;
-        for (int i = 0; out != null && i < out.getSlots(); i++) {
+        for (int i = 0, slots = out == null ? 0 : out.getSlots(); i < slots; i++) {
             if (WormholeOrders.matches(main, out.getStackInSlot(i)) && !out.extractItem(i, 1, true).isEmpty()) {
                 n += out.getStackInSlot(i).getCount();
             }
@@ -368,7 +376,7 @@ public final class MachineWatch {
 
     /** 出口の欄に、主な物でいっぱいになった欄がある（それ以上できない）。 */
     private static boolean outputFull(IItemHandler out, ItemStack main) {
-        for (int i = 0; out != null && i < out.getSlots(); i++) {
+        for (int i = 0, slots = out == null ? 0 : out.getSlots(); i < slots; i++) {
             ItemStack s = out.getStackInSlot(i);
             if (WormholeOrders.matches(main, s) && s.getCount() >= Math.min(s.getMaxStackSize(), out.getSlotLimit(i))) {
                 return true;
@@ -380,7 +388,7 @@ public final class MachineWatch {
     /** 装置（入れる面）に残っている、入れた素材の数。 */
     private static long heldInputs(IItemHandler h, List<ItemCount> inputs) {
         long n = 0;
-        for (int i = 0; i < h.getSlots(); i++) {
+        for (int i = 0, slots = h.getSlots(); i < slots; i++) {
             ItemStack s = h.getStackInSlot(i);
             for (ItemCount in : inputs) {
                 if (!s.isEmpty() && !FluidSamples.liquid(in.item) && WormholeOrders.matchesInput(in, s)) {

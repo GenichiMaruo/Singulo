@@ -104,7 +104,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
         drawFrame(g, mouseX, mouseY);
         int x = leftPos + OX;
         int y = topPos;
-        float t = (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + partialTick;
+        double t = AnimationTime.at(minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0, partialTick);
         wormhole(g, x + CX, y + CY, t);
         conduits(g, x, y, t);
         for (int i = 0; i < 2; i++) {
@@ -146,14 +146,15 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
     }
 
     /** 真ん中のワームホール: 黒い喉と、回る渦の腕（動いている間は速く明るい）。 */
-    private void wormhole(GuiGraphics g, int cx, int cy, float t) {
+    private void wormhole(GuiGraphics g, int cx, int cy, double t) {
         boolean on = working();
-        float speed = on ? 0.12F : 0.025F;
+        // 縁は半分の速度で逆回転するので、渦を2周させてから折り返す。
+        float rotation = (float) (t * (on ? 0.12 : 0.025) % (2 * (2 * Math.PI)));
         int arms = 4;
         for (int a = 0; a < arms; a++) {
             for (int k = 0; k < 46; k++) {
                 float r = 4 + k * 0.52F;
-                float ang = a * Mth.TWO_PI / arms + k * 0.2F + t * speed;
+                float ang = a * Mth.TWO_PI / arms + k * 0.2F + rotation;
                 int px = cx + Math.round(Mth.cos(ang) * r);
                 int py = cy + Math.round(Mth.sin(ang) * r * 0.82F);
                 float fade = 1 - k / 46F;
@@ -165,7 +166,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
         }
         // 縁の光の輪
         for (int i = 0; i < 48; i++) {
-            float ang = i * Mth.TWO_PI / 48 - t * speed * 0.5F;
+            float ang = i * Mth.TWO_PI / 48 - rotation * 0.5F;
             int px = cx + Math.round(Mth.cos(ang) * 6);
             int py = cy + Math.round(Mth.sin(ang) * 6 * 0.82F);
             g.fill(px, py, px + 1, py + 1, on ? 0xFFFFFFFF : 0xFFB8C4FF);
@@ -178,7 +179,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
     }
 
     /** 左右の喉から真ん中へ流れる光（動いている喉だけ）。x は中身の左端。 */
-    private void conduits(GuiGraphics g, int x, int y, float t) {
+    private void conduits(GuiGraphics g, int x, int y, double t) {
         for (int i = 0; i < 2; i++) {
             if (menu.progress(i) <= 0) {
                 continue;
@@ -189,7 +190,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
             int from = Math.min(sx, ex);
             int to = Math.max(sx, ex);
             for (int px = from; px < to; px++) {
-                float k = (px * 0.35F + (i == 0 ? -t : t) * 0.6F) % 4;
+                double k = (px * 0.35 + (i == 0 ? -t : t) * 0.6) % 4;
                 if (k < 0) {
                     k += 4;
                 }
@@ -201,7 +202,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
     }
 
     /** 喉の周りの、固定化の進みに合わせて灯る16個の光点。 */
-    private static void chamber(GuiGraphics g, int sx, int sy, float progress, int color, float t) {
+    private static void chamber(GuiGraphics g, int sx, int sy, float progress, int color, double t) {
         int cx = sx + 8;
         int cy = sy + 8;
         int lit = Math.round(progress * 16);
@@ -212,7 +213,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
             boolean on = i < lit;
             int c = on ? color : 0xFF262C48;
             if (on && i == lit - 1) {
-                float pulse = 0.5F + 0.5F * Mth.sin(t * 0.5F);
+                float pulse = 0.5F + 0.5F * AnimationTime.sin(t * 0.5);
                 c = GuiSkin.mix(color, 0xFFFFFFFF, pulse);
             }
             g.fill(px, py, px + 2, py + 2, c);
@@ -220,7 +221,7 @@ public class WormholeStabilizerScreen extends FramedScreen<WormholeStabilizerMen
     }
 
     /** 電力: 下から満ちる縦の光（赤紫→水色）。 */
-    private void energyBar(GuiGraphics g, int x, int y, float t) {
+    private void energyBar(GuiGraphics g, int x, int y, double t) {
         Panel.well(g, skin, x, y, 6, BAR_H);
         int cap = Math.max(1, menu.value(WormholeStabilizerMenu.D_CAPACITY));
         int filled = Math.round(BAR_H * Math.min(1F, menu.value(WormholeStabilizerMenu.D_ENERGY) / (float) cap));

@@ -41,10 +41,15 @@ public record MachineReport(State state, Component label, List<Component> detail
     public MachineReport {
         details = List.copyOf(details);
         catalyst = catalyst.copy();
-        missing = missing.stream().map(ItemStack::copy).toList();
+        missing = copyMissing(missing);
     }
     @Override public ItemStack catalyst() { return catalyst.copy(); }
-    @Override public List<ItemStack> missing() { return missing.stream().map(ItemStack::copy).toList(); }
+    @Override public List<ItemStack> missing() { return copyMissing(missing); }
+
+    private static List<ItemStack> copyMissing(List<ItemStack> missing) {
+        return missing.isEmpty() ? List.of() : missing.stream().map(ItemStack::copy).toList();
+    }
+
     /** 状態（画面の状態の記号 Panel.Status と同じ並び）。 */
     public enum State {
         RUN(ChatFormatting.GREEN), IDLE(ChatFormatting.GRAY), WARN(ChatFormatting.YELLOW), NO_POWER(ChatFormatting.GOLD),

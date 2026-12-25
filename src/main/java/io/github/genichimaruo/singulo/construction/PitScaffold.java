@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -309,7 +310,7 @@ public final class PitScaffold {
         for (int n = 0; n < SWEEP && !stale.isEmpty(); n++) {
             long cell = stale.removeLong(stale.size() - 1);
             if (wanted.contains(cell) || !owned.contains(cell)) continue;
-            if (!server.isLoaded(BlockPos.of(cell)) || busy.contains(cell)) kept.add(cell);
+            if (!LoadedChunks.at(server, BlockPos.of(cell)) || busy.contains(cell)) kept.add(cell);
             else remove(server, cell);
         }
         station.setChanged();
@@ -327,7 +328,7 @@ public final class PitScaffold {
     void dismantle(ServerLevel server) {
         LongSet busy = occupied(server, Set.of());
         for (long cell : owned.toLongArray()) {
-            if (server.isLoaded(BlockPos.of(cell)) && !busy.contains(cell)) remove(server, cell);
+            if (LoadedChunks.at(server, BlockPos.of(cell)) && !busy.contains(cell)) remove(server, cell);
         }
         load(new long[0]);
     }

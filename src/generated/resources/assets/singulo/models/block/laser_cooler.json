@@ -156,10 +156,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#glass"
+          "texture": "#glass",
+          "uv": [
+            4,
+            4,
+            10,
+            10
+          ]
         },
         "south": {
-          "texture": "#glass"
+          "texture": "#glass",
+          "uv": [
+            4,
+            4,
+            10,
+            10
+          ]
         }
       }
     },

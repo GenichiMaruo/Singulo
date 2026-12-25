@@ -36,7 +36,7 @@ public class WormholeGeneratorRenderer implements BlockEntityRenderer<WormholeGe
         }
         BlockPos core = be.core();
         Vec3 offset = Vec3.atLowerCornerOf(core.subtract(be.getBlockPos())).add(0.5, 0.5, 0.5);
-        float time = level.getGameTime() + partialTick;
+        double time = AnimationTime.at(level.getGameTime(), partialTick);
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         var camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         float size = 0.25F + 1.05F * p;
@@ -46,7 +46,7 @@ public class WormholeGeneratorRenderer implements BlockEntityRenderer<WormholeGe
         if (!ready) {
             for (int s = -1; s <= 1; s += 2) {
                 FxDraw.beam(pose.last(), glow, new Vec3(0, s * 1.5, 0), Vec3.ZERO, 0.04F + 0.1F * p, 0xE0B0FF, (int) (80 + 140 * p));
-                float f = (time * 0.08F) % 1F;
+                float f = (float) ((time * 0.08) % 1F);
                 pose.pushPose();
                 pose.translate(0, s * 1.5F * (1 - f), 0);
                 FxDraw.billboard(pose, glow, camera, 0.18F, 0xFFFFFF, (int) (200 * (1 - f)));
@@ -56,7 +56,7 @@ public class WormholeGeneratorRenderer implements BlockEntityRenderer<WormholeGe
         // 渦の腕（傾いた円盤の上を回る三日月）
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(18));
-        float spin = time * (ready ? 4F : 6F + 14F * p);
+        float spin = be.armAngle(time, ready ? 4F : 6F + 14F * p);
         for (int arm = 0; arm < 3; arm++) {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(spin + arm * 120));

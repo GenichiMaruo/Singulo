@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +26,17 @@ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGame
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class ConstructionBoundaryGameTests {
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void constructionWaitsForReadableChunks(GameTestHelper h) throws ReflectiveOperationException {
+        PendingChunks.check(h, 78_000, p -> {
+            var card = new ItemStack(SinguloItems.CONSTRUCTION_BLUEPRINT.get());
+            SinguloComponents.set(card, SinguloComponents.CONSTRUCTION_KIND.get(), Blueprints.Kind.GENESIS_ENGINE.id());
+            var plan = new ConstructionPlan(p, Direction.SOUTH, card);
+            h.assertFalse(plan.loaded(h.getLevel()), "準備中の現場を着工可能と判定した");
+        });
+        h.succeed();
+    }
+
     @GameTest(template = "huge", batch = "construction_boundary", timeoutTicks = 400)
     public static void airborneGuardStaysInsideAllEdgesAndCorners(GameTestHelper h) {
         io.github.genichimaruo.singulo.test.harness.TestFixtures.snapshotBounds(h);

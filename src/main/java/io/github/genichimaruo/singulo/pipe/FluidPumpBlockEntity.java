@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraftforge.energy.IEnergyStorage;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
@@ -8,6 +9,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,8 +33,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMenu.Host {
     private static final Direction[] FACES = Direction.values();
     private final PowerInput energy = new PowerInput();
-    // Only populated when loading a pump saved by the buffered implementation.
-    private int legacyFe;
+    // 旧版の蓄電と、外部電源へ返し切れなかった支払い。通常の受電で蓄電はしない。
+    private int reserveFe;
     @Nullable private Transfer transfer;
     private final EnumMap<Direction, Outlet> outlets = new EnumMap<>(Direction.class);
     // An external tank can accept less during execution than it advertised. Keep the balance until delivered.
@@ -102,7 +104,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
     private IFluidHandler neighbour(Direction face) {
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
-        if (!server.isLoaded(pos)) return null;
+        if (!LoadedChunks.at(server, pos)) return null;
         if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         IFluidHandler handler = Capabilities.get(server, Capabilities.FluidHandler.BLOCK, pos, face.getOpposite());
         if (handler == null && face == intake()) {
@@ -114,7 +116,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, FluidPumpBlockEntity pump) {
-        if (pump.legacyFe > 0 || pump.prepaidMilliFe > 0 && pump.price().affordable(0) > 0)
+        if (pump.reserveFe > 0 || pump.prepaidMilliFe > 0 && pump.price().affordable(0) > 0)
             pump.pump(0, FluidAction.EXECUTE);
     }
 
@@ -129,7 +131,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
         tickCredit = price.fixedPrice() ? -1 : remainder;
         movedThisTick += amount;
         spentThisTick += charged;
-        legacyFe -= Math.min(legacyFe, charged);
+        reserveFe -= Math.min(reserveFe, charged);
         lastDelivery = now;
         setChanged();
     }
@@ -137,7 +139,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
     private int pump(int offered, FluidAction action) {
         if (transfer != null || busy || isRemoved() || !(level instanceof ServerLevel)) return 0;
         PumpPowerCost price = price();
-        long limit = price.affordable((long) offered + legacyFe);
+        long limit = price.affordable((long) offered + reserveFe);
         if (limit == 0 || pending.isEmpty() && neighbour(intake()) == null) return 0;
         Transfer work = new Transfer(limit, action);
         transfer = work;
@@ -155,13 +157,15 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 int tanks = output.getTanks();
                 for (int tank = 0; tank < tanks && work.remaining() > 0; tank++) {
                     FluidStack fluid = output.getFluidInTank(tank);
-                    if (!fluid.isEmpty() && output.sendTo(owner, target, fluid, work.remaining()) > 0 && action.execute())
-                        nextFace = (index + 1) % FACES.length;
+                    if (!fluid.isEmpty()) {
+                        int sent = output.sendTo(owner, target, fluid, work.remaining(), () -> neighbour(face) == target);
+                        if (sent > 0 && action.execute()) nextFace = (index + 1) % FACES.length;
+                    }
                     if (!pending.isEmpty()) break;
                 }
             }
             int charged = price.charge(work.moved);
-            int fromOffer = Math.max(0, charged - legacyFe);
+            int fromOffer = Math.max(0, charged - reserveFe);
             if (work.moved > 0 && action.execute()) settle(work.moved, price, charged);
             return fromOffer;
         } finally { transfer = null; }
@@ -188,7 +192,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
         BlockPos sourceOwner() {
             BlockPos source = worldPosition.relative(intake());
-            return level.isLoaded(source) ? FluidPipeNetwork.ownerOf(level, source) : source;
+            return FluidPipeNetwork.ownerOf(level, source);
         }
 
         @Override public int getTanks() {
@@ -237,15 +241,15 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 IEnergyStorage supplier = null;
                 int offered = 0;
                 for (Direction side : FACES) {
-                    if (price.affordable((long) legacyFe + offered) >= requested.getAmount()) break;
+                    if (price.affordable((long) reserveFe + offered) >= requested.getAmount()) break;
                     BlockPos pos = worldPosition.relative(side);
-                    if (!level.isLoaded(pos)) continue;
+                    if (!LoadedChunks.at(level, pos)) continue;
                     var cap = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, pos, side.getOpposite());
                     if (cap == null || !cap.canExtract()) continue;
                     int quote = cap.extractEnergy(Integer.MAX_VALUE, true);
                     if (quote > offered) { supplier = cap; offered = quote; }
                 }
-                long limit = price.affordable((long) legacyFe + offered);
+                long limit = price.affordable((long) reserveFe + offered);
                 FluidStack result = draw(requested, (int) Math.min(limit, requested.getAmount()), FluidAction.SIMULATE);
                 if (action.simulate() || result.isEmpty()) return result;
                 if (pending.isEmpty()) {
@@ -254,13 +258,17 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                     setChanged();
                 }
                 int deliver = Math.min(result.getAmount(), pending.getAmount());
-                int due = Math.max(0, price.charge(deliver) - legacyFe);
+                int due = Math.max(0, price.charge(deliver) - reserveFe);
                 if (due > 0) {
-                    int paid = supplier.extractEnergy(due, false);
+                    int paid = io.github.genichimaruo.singulo.compat.Legacy.clamp(supplier.extractEnergy(due, false), 0, due);
                     if (paid < due) {
-                        deliver = (int) Math.min(deliver, price.affordable((long) legacyFe + paid));
-                        int unused = paid - Math.max(0, price.charge(deliver) - legacyFe);
-                        if (unused > 0 && supplier.canReceive()) supplier.receiveEnergy(unused, false);
+                        deliver = (int) Math.min(deliver, price.affordable((long) reserveFe + paid));
+                        int unused = paid - Math.max(0, price.charge(deliver) - reserveFe);
+                        int refunded = unused > 0 && supplier.canReceive()
+                                ? io.github.genichimaruo.singulo.compat.Legacy.clamp(supplier.receiveEnergy(unused, false), 0, unused) : 0;
+                        // 既存分 + 支払いは最大でも今回の請求額。settle が実際に渡した分をここから引く。
+                        reserveFe += paid - refunded;
+                        if (deliver == 0 && paid > refunded) setChanged();
                     }
                 }
                 if (deliver <= 0) return FluidStack.EMPTY;
@@ -272,7 +280,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
         Map<Object, Long> pipeReservations() { return transfer.pipeUsage; }
 
-        int sendTo(BlockPos owner, IFluidHandler target, FluidStack fluid, int max) {
+        int sendTo(BlockPos owner, IFluidHandler target, FluidStack fluid, int max, BooleanSupplier connected) {
             if (!available() || transfer == null || !PipeFluidFilter.accepts(target, fluid)) return 0;
             if (target instanceof FluidPipeBlockEntity.Inlet inlet) {
                 return inlet.route(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, Math.min(max, transfer.remaining())), transfer.action, this);
@@ -280,15 +288,17 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             busy = true;
             try {
                 int limit = Math.min(max, transfer.remaining());
-                if (transfer.action.simulate()) return simulateDelivery(owner, target, fluid, limit);
+                if (transfer.action.simulate()) return simulateDelivery(owner, target, fluid, limit, connected);
                 FluidStack offer = draw(fluid, limit, FluidAction.SIMULATE);
                 if (offer.isEmpty()) return 0;
                 int want = Math.min(offer.getAmount(), target.fill(offer, FluidAction.SIMULATE));
-                if (want <= 0) return 0;
+                if (want <= 0 || !connected.getAsBoolean()) return 0;
                 if (pending.isEmpty()) {
                     pending = draw(fluid, want, FluidAction.EXECUTE).copy();
                     if (pending.isEmpty()) return 0;
                     setChanged();
+                    // 取水による隣接更新で配管や受け側が替わったら、液体を保持し、届くまで課金しない。
+                    if (!connected.getAsBoolean()) return 0;
                 }
                 FluidStack batch = io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(pending, Math.min(want, pending.getAmount()));
                 int sent = io.github.genichimaruo.singulo.compat.Legacy.clamp(target.fill(batch, FluidAction.EXECUTE), 0, batch.getAmount());
@@ -298,7 +308,8 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             } finally { busy = false; }
         }
 
-        private int simulateDelivery(BlockPos owner, IFluidHandler target, FluidStack fluid, int limit) {
+        private int simulateDelivery(BlockPos owner, IFluidHandler target, FluidStack fluid, int limit,
+                                     BooleanSupplier connected) {
             FluidStack filled = transfer.filled.get(owner);
             if (filled != null && !io.github.genichimaruo.singulo.compat.Legacy.sameFluid(filled, fluid)) return 0;
             int filledAmount = filled == null ? 0 : filled.getAmount();
@@ -310,6 +321,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
             int total = draw(fluid, request, FluidAction.SIMULATE).getAmount();
             int sent = io.github.genichimaruo.singulo.compat.Legacy.clamp(total - alreadyDrawn, 0, Math.min(limit, room));
             if (sent > 0) {
+                if (!connected.getAsBoolean()) return 0;
                 transfer.drawn.put(key, alreadyDrawn + sent);
                 transfer.filled.put(owner, io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, filledAmount + sent));
                 transfer.moved += sent;
@@ -376,7 +388,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
 
     private void savePumpContents(CompoundTag tag) {
         super.saveAdditional(tag);
-        if (legacyFe > 0) tag.putInt("energy", legacyFe);
+        if (reserveFe > 0) tag.putInt("energy", reserveFe);
         tag.putInt("prepaidMilliFe", prepaidMilliFe);
         tag.putInt("closed", closedMask);
         if (!pending.isEmpty()) tag.put("pending", pending.writeToNBT(new CompoundTag()));
@@ -388,7 +400,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
         movedThisTick = Math.max(0L, tag.getLong("movedThisTick"));
         spentThisTick = Math.max(0L, tag.getLong("spentThisTick"));
         tickCredit = io.github.genichimaruo.singulo.compat.Legacy.clamp(tag.getInt("tickCredit"), -1, PumpPowerCost.FLOW_SPAN - 1);
-        legacyFe = Math.max(0, tag.getInt("energy"));
+        reserveFe = Math.max(0, tag.getInt("energy"));
         prepaidMilliFe = io.github.genichimaruo.singulo.compat.Legacy.clamp(tag.getInt("prepaidMilliFe"), 0, PumpPowerCost.MILLI_FE - 1);
         pending = FluidStack.loadFluidStackFromNBT(tag.getCompound("pending"));
         int savedMask = tag.getInt("closed") & 63;
@@ -399,7 +411,7 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
     }
 
     public void copyContentsToItem(net.minecraft.world.item.ItemStack stack) {
-        if (legacyFe == 0 && prepaidMilliFe == 0 && closedMask == 0 && pending.isEmpty()) return;
+        if (reserveFe == 0 && prepaidMilliFe == 0 && closedMask == 0 && pending.isEmpty()) return;
         var data = new CompoundTag();
         savePumpContents(data);
         net.minecraft.world.item.BlockItem.setBlockEntityData(stack, getType(), data);

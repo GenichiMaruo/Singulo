@@ -40,7 +40,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
             setChanged();
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(100_000, 20_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 100_000, 20_000, 0);
     private boolean contained = true;
     private boolean autoEject;
 
@@ -77,7 +77,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
         if (be.autoEject && !be.tank.isEmpty()) {
             var front = state.getValue(AbstractMachineBlock.FACING);
             BlockPos target = pos.relative(front);
-            if (level.isLoaded(target)) MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
+            MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
         }
         if (level.getGameTime() % INTERVAL != 0) {
             return;
@@ -87,9 +87,7 @@ public class ContainmentTankBlockEntity extends BlockEntity implements AbstractM
             be.tank.drain(Math.max(1, be.amount() / 100), FluidTank.FluidAction.EXECUTE);
         }
         boolean lit = be.amount() > 0 && be.contained;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_ALL);
     }
 
     @Override

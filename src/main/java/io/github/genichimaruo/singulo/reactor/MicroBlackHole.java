@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.reactor;
 
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -120,21 +121,24 @@ public class MicroBlackHole extends Entity {
         if (age >= 3 && age < LIFE - 15 && !ShieldTowerBlockEntity.shielded(level, c, 4)) {
             BlockPos at = BlockPos.containing(c);
             int r = (int) Math.ceil(EAT_RADIUS);
-            java.util.List<BlockPos> near = new java.util.ArrayList<>();
+            // 近い順に最大4個だけを残す。同距離なら先に見つけた方を優先する。
+            Target[] near = new Target[EAT_PER_TICK];
+            int count = 0;
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r))) {
-                if (!level.isLoaded(p) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(p), 4)
-                        || Vec3.atCenterOf(p).distanceToSqr(c) > EAT_RADIUS * EAT_RADIUS) {
-                    continue;
+                double distance = p.distToCenterSqr(c);
+                if (distance > EAT_RADIUS * EAT_RADIUS || count == near.length && distance >= near[count - 1].distance) continue;
+                BlockState state = LoadedChunks.state(level, p);
+                if (state == null || !EventHorizonTargets.edibleBlock(level, p, state, true)
+                        || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(p), 4)) continue;
+                int i = count;
+                while (i > 0 && distance < near[i - 1].distance) {
+                    if (i < near.length) near[i] = near[i - 1];
+                    i--;
                 }
-                if (!EventHorizonTargets.edibleBlock(level, p, level.getBlockState(p), true)) {
-                    continue;
-                }
-                near.add(p.immutable());
+                near[i] = new Target(p.immutable(), state, distance);
+                if (count < near.length) count++;
             }
-            near.sort(java.util.Comparator.comparingDouble(p -> Vec3.atCenterOf(p).distanceToSqr(c)));
-            for (int i = 0; i < Math.min(EAT_PER_TICK, near.size()); i++) {
-                swallow(level, near.get(i));
-            }
+            for (int i = 0; i < count; i++) swallow(level, near[i]);
         }
     }
 
@@ -239,9 +243,14 @@ public class MicroBlackHole extends Entity {
         WATCHED.removeIf(h -> level == null || h.level() == level);
     }
 
+    private record Target(BlockPos pos, BlockState state, double distance) {}
+
     /** ブロックを飲み込む。液体は消し、水に浸かったブロックは水を抜いてから飲み込む。 */
-    private static void swallow(ServerLevel level, BlockPos p) {
-        BlockState s = level.getBlockState(p);
+    private static void swallow(ServerLevel level, Target target) {
+        BlockPos p = target.pos;
+        BlockState s = target.state;
+        // 先に飲み込んだブロックの隣接更新で、次の候補が収納などに替わることがある。
+        if (!EventHorizonTargets.edibleBlock(level, p, s, true) || ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) return;
         if (s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
             level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.sendParticles(ParticleTypes.SPLASH, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.1);
@@ -249,11 +258,16 @@ public class MicroBlackHole extends Entity {
         }
         if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)
                 && s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
-            level.setBlock(p, s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false), 3);
+            var dry = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
+            if (!level.setBlock(p, dry, 3) || !EventHorizonTargets.edibleBlock(level, p, dry, true)
+                    || ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) return;
         }
-        level.destroyBlock(p, false);
-        // 壊した跡に液体が残ったら（流れ込んだものなど）それも消す
-        if (!level.getFluidState(p).isEmpty()) {
+        if (!level.destroyBlock(p, false)) return;
+        // 壊した跡に流れ込んだ液体だけを消す。水没した別のブロックは残す。
+        var remaining = LoadedChunks.state(level, p);
+        if (remaining != null && remaining.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                && EventHorizonTargets.edibleBlock(level, p, remaining, true)
+                && !ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) {
             level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         }
     }

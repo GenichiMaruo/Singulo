@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.api.machine;
 
 import io.github.genichimaruo.singulo.machine.MachineReport;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -27,8 +28,7 @@ public final class MachineReports {
     /** Read a report at the machine itself. The position must already be loaded. */
     public static Optional<MachineReport> read(ServerLevel level, BlockPos pos) {
         if (!level.getServer().isSameThread()) throw new IllegalStateException("MachineReports.read requires the server thread");
-        if (!level.isLoaded(pos)) return Optional.empty();
-        var provider = source(level.getBlockEntity(pos));
+        var provider = source(LoadedChunks.blockEntity(level, pos));
         return provider == null ? Optional.empty() : Optional.of(provider.report());
     }
 }

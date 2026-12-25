@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -54,9 +56,12 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     @Nullable
     private UUID boss;
     private boolean scanned;
+    /** 戦闘が終わる瞬間に隣のチャンクが離れても、次に部屋がそろった時に一度だけ処理する。 */
+    private boolean pendingUnseal, pendingRestore;
     /** 中継器がそろう前に入り込まれたときの警報（前室のある沈んだ炉心区画の封印核だけ）。 */
     private final IntrusionAlarm alarm = new IntrusionAlarm();
-    /** 前室のあるボス部屋の封印核か（読み込んでから最初の tick で決める）。 */
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
+    /** 前室のあるボス部屋の封印核か（部屋がそろった時に決める）。 */
     @Nullable
     private Boolean antechamber;
     /** 残響投影器の位置。 */
@@ -197,7 +202,14 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         be.tick((ServerLevel) level);
     }
 
+    private boolean roomLoaded(ServerLevel level) {
+        return LoadedChunks.around(level, worldPosition, Math.max(PROP_RADIUS, VAULT_SEARCH_RADIUS));
+    }
+
     private void tick(ServerLevel level) {
+        if ((antechamber == null || !scanned || pendingUnseal || pendingRestore) && !roomLoaded(level)) return;
+        if (pendingUnseal) unsealVault(level);
+        if (pendingRestore) restoreProps(level);
         if (antechamber == null) {
             RuinCacheBlockEntity vault = vault(level);
             PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, worldPosition);
@@ -208,15 +220,20 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         }
         if (!scanned) {
             scan(level);
+            if (!scanned) return;
         }
         RuinBoss active = activeBoss(level);
+        if (boss != null && level.getGameTime() % 20 == 0
+                && summon.lost(level, worldPosition, RuinBoss.ARENA_RADIUS, active == null)) {
+            forgetBoss();
+        }
         if (active != null) {
             if (active instanceof GravityRemnant && active.emergeTicks() > 0) {
                 shatterTank(level, active.emergeProgress(0));
             }
             return;
         }
-        if (level.getGameTime() % 10 != 0) {
+        if (boss != null || level.getGameTime() % 10 != 0) {
             return;
         }
         AABB room = new AABB(worldPosition).inflate(TRIGGER_RADIUS, 0, TRIGGER_RADIUS).expandTowards(0, TRIGGER_HEIGHT, 0);
@@ -227,6 +244,19 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
 
     /** 部屋の仕掛けを覚える（最初の1回だけ）。 */
     public void scan(ServerLevel level) {
+        // チャンクが1つでも欠けていれば、保存済みの仕掛けには触れない。
+        int r = PROP_RADIUS;
+        int x0 = (worldPosition.getX() - r) >> 4, z0 = (worldPosition.getZ() - r) >> 4;
+        int width = ((worldPosition.getX() + r) >> 4) - x0 + 1;
+        int depth = ((worldPosition.getZ() + r) >> 4) - z0 + 1;
+        var source = level.getChunkSource();
+        LevelChunk[] chunks = new LevelChunk[width * depth];
+        for (int i = 0; i < chunks.length; i++) {
+            int x = x0 + i % width, z = z0 + i / width;
+            if (!source.hasChunk(x, z)) return;
+            chunks[i] = source.getChunkNow(x, z);
+            if (chunks[i] == null) return;
+        }
         scanned = true;
         projectors.clear();
         tankPos.clear();
@@ -235,9 +265,10 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         lineState.clear();
         conveyorPos.clear();
         conveyorState.clear();
-        int r = PROP_RADIUS;
         for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-r, -2, -r), worldPosition.offset(r, 10, r))) {
-            BlockState s = level.getBlockState(p);
+            int x = (p.getX() >> 4) - x0, z = (p.getZ() >> 4) - z0;
+            BlockState s = chunks[z * width + x].getBlockState(p);
+            if (s.isAir()) continue;
             if (s.is(SinguloBlocks.ECHO_PROJECTOR.get())) {
                 projectors.add(p.immutable());
             } else if (s.is(SinguloBlocks.FACTORY_LINE.get())) {
@@ -248,13 +279,9 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
                 // 覚えるのは止まった形（戦いの途中で読み込み直しても、動いたままにしない）
                 conveyorState.add(s.setValue(FactoryConveyorBlock.RUNNING, false).setValue(FactoryConveyorBlock.WARN, false));
             }
-        }
-        int t = (int) Math.ceil(TANK_RADIUS);
-        for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-t, 1, -t), worldPosition.offset(t, TANK_HEIGHT, t))) {
-            double dx = p.getX() - worldPosition.getX();
-            double dz = p.getZ() - worldPosition.getZ();
-            BlockState s = level.getBlockState(p);
-            if (dx * dx + dz * dz <= TANK_RADIUS * TANK_RADIUS && glassLike(s)) {
+            int dx = p.getX() - worldPosition.getX(), dz = p.getZ() - worldPosition.getZ();
+            int dy = p.getY() - worldPosition.getY();
+            if (dy >= 1 && dy <= TANK_HEIGHT && dx * dx + dz * dz <= TANK_RADIUS * TANK_RADIUS && glassLike(s)) {
                 tankPos.add(p.immutable());
                 tankState.add(s);
             }
@@ -270,24 +297,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     /** いちばん近い、番人に守られた保管庫。 */
     @Nullable
     public RuinCacheBlockEntity vault(ServerLevel level) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int r = VAULT_SEARCH_RADIUS;
-        RuinCacheBlockEntity best = null;
-        double bestDist = Double.MAX_VALUE;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -4; dy <= 8; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
-                    double d = dx * dx + dy * dy + dz * dz;
-                    if (d < bestDist && level.getBlockEntity(p) instanceof RuinCacheBlockEntity cache && cache.guarded()
-                            && bossFor(cache.ruin()) != null) {
-                        best = cache;
-                        bestDist = d;
-                    }
-                }
-            }
-        }
-        return best;
+        return RuinCacheBlockEntity.findGuardedVault(level, worldPosition, VAULT_SEARCH_RADIUS, false);
     }
 
     @Nullable
@@ -307,7 +317,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     /** 番人を起こす（保管庫が封鎖されていて、まだ起きていないときだけ）。起こしたらそれを返す。 */
     @Nullable
     public RuinBoss awaken(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeBoss(level) != null) {
+        if (!RuinGuards.canSummon(level, null) || boss != null) {
             return null;
         }
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, null)) {
@@ -336,7 +346,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     public RuinBoss awakenAwakened(ServerLevel level, @Nullable ServerPlayer player, net.minecraft.world.item.ItemStack core) {
         if (!RuinGuards.canSummon(level, player)) return null;
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, player)) return null;
-        if (activeBoss(level) != null) {
+        if (boss != null) {
             tell(player, "gui.singulo.guardian.active");
             return null;
         }
@@ -366,13 +376,15 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
 
     @Nullable
     private RuinBoss spawn(ServerLevel level, RuinCacheBlockEntity vault, boolean awakened, boolean intruderGuard) {
+        if (pendingUnseal || !roomLoaded(level)) return null;
+        if (!scanned) {
+            scan(level);
+            if (!scanned) return null;
+        }
         EntityType<? extends RuinBoss> type = bossFor(vault.ruin());
         RuinBoss b = type == null ? null : type.create(level);
         if (b == null) {
             return null;
-        }
-        if (!scanned) {
-            scan(level);
         }
         restoreProps(level);
         tankStage = 0;
@@ -392,7 +404,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             f.setConveyors(conveyorPos);
         }
         b.startEmerging();
-        if (!level.addFreshEntity(b)) return null;
+        if (!summon.add(level, this, b)) return null;
         boss = b.getUUID();
         setChanged();
         level.playSound(null, worldPosition, io.github.genichimaruo.singulo.registry.SinguloSounds.get("guardian_core.awaken"), SoundSource.HOSTILE, 2.0F,
@@ -402,17 +414,19 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
 
     /** 部屋の仕掛けを元の形へ直す。 */
     public void restoreProps(ServerLevel level) {
+        boolean wait = !roomLoaded(level);
+        if (pendingRestore != wait) {
+            pendingRestore = wait;
+            setChanged();
+        }
+        if (wait) return;
         BlockState projector = SinguloBlocks.ECHO_PROJECTOR.get().defaultBlockState();
         for (BlockPos p : projectors) {
             if (!level.getBlockState(p).is(projector.getBlock())) {
                 level.setBlock(p, projector, Block.UPDATE_ALL);
             }
         }
-        for (int i = 0; i < tankPos.size(); i++) {
-            if (level.getBlockState(tankPos.get(i)) != tankState.get(i)) {
-                level.setBlock(tankPos.get(i), tankState.get(i), Block.UPDATE_ALL);
-            }
-        }
+        restore(level, tankPos, tankState);
         restore(level, linePos, lineState);
         restore(level, conveyorPos, conveyorState);
     }
@@ -427,6 +441,9 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
 
     /** 重力の澱の出現: 35% で槽のガラスにひびが走り、75% で砕け散る。 */
     private void shatterTank(ServerLevel level, float progress) {
+        if (tankStage == 2 || progress < 0.35F) return;
+        int r = (int) Math.ceil(TANK_RADIUS);
+        if (!LoadedChunks.around(level, worldPosition, r)) return;
         if (tankStage == 0 && progress >= 0.35F) {
             tankStage = 1;
             BlockState cracked = SinguloBlocks.RUIN_GLASS.get().defaultBlockState();
@@ -451,7 +468,7 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
     @Override
     @Nullable
     public RuinBoss spawnIntruderGuard(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeBoss(level) != null) {
+        if (!RuinGuards.canSummon(level, null) || boss != null) {
             return null;
         }
         RuinCacheBlockEntity vault = vault(level);
@@ -480,15 +497,31 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         return alarm;
     }
 
-    void onBossDefeated(ServerLevel level) {
-        EntityType<?> type = bossType(level);
-        boss = null;
+    private void unsealVault(ServerLevel level) {
+        pendingUnseal = false;
         setChanged();
         RuinCacheBlockEntity vault = vault(level);
         if (vault != null) {
             vault.setSealed(false);
             level.playSound(null, vault.getBlockPos(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("vault.unseal"), SoundSource.BLOCKS, 1.5F, 1.0F);
         }
+    }
+
+    boolean manages(UUID id) {
+        return id.equals(boss);
+    }
+
+    void forgetBoss() {
+        boss = null;
+        setChanged();
+    }
+
+    void onBossDefeated(ServerLevel level) {
+        EntityType<?> type = bossType(level);
+        boss = null;
+        pendingUnseal = !roomLoaded(level);
+        if (pendingUnseal) setChanged();
+        else unsealVault(level);
         if (facility != null) {
             // 研究所: 耐圧殻の封じが解ける（黒曜石より硬いが、掘れるようになる）
             io.github.genichimaruo.singulo.ruin.lab.LabPower.unseal(level, facility);
@@ -548,6 +581,8 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
             tag.putUUID("boss", boss);
         }
         tag.putBoolean("scanned", scanned);
+        if (pendingUnseal) tag.putBoolean("pending_unseal", true);
+        if (pendingRestore) tag.putBoolean("pending_restore", true);
         alarm.save(tag);
         ListTag props = new ListTag();
         for (BlockPos p : projectors) {
@@ -602,6 +637,9 @@ public class GuardianCoreBlockEntity extends BlockEntity implements IntrusionAla
         super.load(tag);
         boss = tag.hasUUID("boss") ? tag.getUUID("boss") : null;
         scanned = tag.getBoolean("scanned");
+        pendingUnseal = tag.getBoolean("pending_unseal");
+        pendingRestore = tag.getBoolean("pending_restore");
+        antechamber = null;
         alarm.load(tag);
         projectors.clear();
         for (Tag t : tag.getList("projectors", Tag.TAG_COMPOUND)) {

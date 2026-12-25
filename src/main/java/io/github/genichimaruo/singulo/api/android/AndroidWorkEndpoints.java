@@ -26,7 +26,6 @@ public final class AndroidWorkEndpoints {
     }
     private static WorkConsoleBlockEntity console(ServerLevel level, BlockPos pos, UUID actor, BlockPos endpoint) {
         Objects.requireNonNull(level); Objects.requireNonNull(pos); Objects.requireNonNull(actor); Objects.requireNonNull(endpoint);
-        if (!level.getServer().isSameThread()) throw new IllegalStateException("AndroidWorkEndpoints requires the server thread");
-        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WorkConsoleBlockEntity c && !c.isRemoved() ? c : null;
+        return AndroidOrders.console(level, pos);
     }
 }

@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.construction;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +87,8 @@ public final class RecordedPlacement {
         if (!torch(material) && !state.is(Blocks.REDSTONE_WIRE) && !(state.getBlock() instanceof DoorBlock)) return true;
         var support = material == state.getBlock() ? pos.below()
                 : pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite());
-        return level.isLoaded(support) && !(level.getBlockState(support).getBlock() instanceof ConstructionScaffoldBlock)
+        var base = LoadedChunks.state(level, support);
+        return base != null && !(base.getBlock() instanceof ConstructionScaffoldBlock)
                 && state.canSurvive(level, pos);
     }
 
@@ -216,7 +218,7 @@ public final class RecordedPlacement {
     }
 
     static boolean matches(BlockState want, BlockState have) {
-        if (!want.is(have.getBlock())) return false;
+        if (want == null || have == null || !want.is(have.getBlock())) return false;
         if (want.is(Blocks.REDSTONE_WIRE)) return true; // 通電と接続は設置先で変化する。
         if (RecordedStructure.matches(want, have)) return true;
         var target = placement(want);
@@ -225,14 +227,14 @@ public final class RecordedPlacement {
 
     static boolean matches(Level level, Map<BlockPos, BlockState> layout, BlockPos pos) {
         var want = layout.get(pos);
-        if (!matches(want, level.getBlockState(pos))) return false;
+        if (!matches(want, LoadedChunks.state(level, pos))) return false;
         if (!paired(want) || manual(layout, pos)) return true;
         var other = other(pos, want);
-        return level.isLoaded(other) && matches(layout.get(other), level.getBlockState(other));
+        return matches(layout.get(other), LoadedChunks.state(level, other));
     }
 
     private static boolean available(ServerLevel level, BlockPos pos, Player actor) {
-        return level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos) && level.isLoaded(pos)
+        return level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos) && LoadedChunks.at(level, pos)
                 && level.mayInteract(actor, pos) && !ShieldTowerBlockEntity.locked(level, pos, actor) && level.isEmptyBlock(pos);
     }
 

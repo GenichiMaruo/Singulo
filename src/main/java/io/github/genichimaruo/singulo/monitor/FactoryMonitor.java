@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.api.machine.MachineReports;
 import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -108,21 +109,15 @@ public final class FactoryMonitor {
 
     /** モニターのそばのサーバーラックの数（{@link #MAX_RACKS} まで。読み込まれている場所だけ数え、チャンクを読み込まない）。 */
     public static int racks(ServerLevel level, BlockPos monitor) {
-        int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(monitor.offset(-RACK_REACH, -RACK_REACH, -RACK_REACH),
-                monitor.offset(RACK_REACH, RACK_REACH, RACK_REACH))) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.SERVER_RACK.get()) && ++n >= MAX_RACKS) {
-                break;
-            }
-        }
-        return n;
+        return LoadedChunks.count(level, monitor, RACK_REACH, SinguloBlocks.SERVER_RACK.get(), MAX_RACKS);
     }
 
     public static Snapshot scan(ServerLevel level, BlockPos monitor) {
         int racks = racks(level, monitor);
         int range = BASE_RANGE + racks * RACK_RANGE;
         int machines = 0, running = 0;
-        long produce = 0, consume = 0, stored = 0, capacity = 0;
+        long produce = 0, consume = 0;
+        var power = new FactoryPower();
         Comparator<BlockPos> near = Comparator.comparingDouble((BlockPos p) -> p.distSqr(monitor)).thenComparing(BlockPos::compareTo);
         Comparator<Stalled> stalledOrder = Comparator.comparing(Stalled::pos, near);
         Comparator<Drones> droneOrder = Comparator.comparing(Drones::pos, near);
@@ -131,7 +126,7 @@ public final class FactoryMonitor {
         int stations = 0, flying = 0, idle = 0, trouble = 0;
         for (int cx = (monitor.getX() - range) >> 4; cx <= (monitor.getX() + range) >> 4; cx++) {
             for (int cz = (monitor.getZ() - range) >> 4; cz <= (monitor.getZ() + range) >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -149,8 +144,7 @@ public final class FactoryMonitor {
                         idle += detail.idle();
                         trouble += detail.trouble();
                         machines++;
-                        stored += station.energy().getEnergyStored();
-                        capacity += station.energy().getMaxEnergyStored();
+                        power.add(station.energy().getEnergyStored(), station.energy().getMaxEnergyStored());
                         continue;
                     }
                     MachineReport r = report(level, be);
@@ -161,8 +155,7 @@ public final class FactoryMonitor {
                         }
                         produce += r.produce();
                         consume += r.consume();
-                        stored += r.energy();
-                        capacity += r.capacity();
+                        power.add(r.energy(), r.capacity());
                         if (r.state().stalled()) {
                             stalled.add(new Stalled(new ItemStack(be.getBlockState().getBlock().asItem()), p.immutable(), r.state(), r.label()));
                         }
@@ -170,7 +163,7 @@ public final class FactoryMonitor {
                 }
             }
         }
-        return new Snapshot(monitor.immutable(), range, racks, machines, running, produce, consume, stored, capacity,
+        return new Snapshot(monitor.immutable(), range, racks, machines, running, produce, consume, power.stored(), power.capacity(),
                 stalled.stream().sorted(stalledOrder).toList(), new DroneTotals(stations, flying, idle, trouble),
                 drones.stream().sorted(droneOrder).toList(), List.of());
     }

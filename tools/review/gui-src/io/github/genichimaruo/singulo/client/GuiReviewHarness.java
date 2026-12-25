@@ -9,8 +9,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +28,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.ToastAddEvent;
 
 /** Development-only GUI smoke harness. Included only through tools/review/gui.gradle. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
@@ -60,6 +63,46 @@ public final class GuiReviewHarness {
             }
             reloads++;
         }
+    }
+
+    // 小さい画面では進捗の達成通知が装置の状態アイコンを覆う。撮影用クライアントでのみ除外する。
+    @SubscribeEvent
+    public static void skipAdvancementToast(ToastAddEvent event) {
+        if (event.getToast() instanceof AdvancementToast) event.setCanceled(true);
+    }
+
+    // 通信やリサイズの途中で撮らない。1フレームで複数のtickが進むこともある。
+    private static int rendered;
+
+    @SubscribeEvent
+    public static void rendered(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (phase < 2 || phase == 29 || phase == 99) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getOverlay() != null || !readyForFrame(mc)) {
+            rendered = 0;
+        } else {
+            rendered++;
+        }
+    }
+
+    private static boolean readyForFrame(Minecraft mc) {
+        var menu = mc.player.containerMenu;
+        return switch (phase) {
+            case 2, 3, 4, 19, 20, 24, 25 -> mc.screen instanceof AndroidScreen;
+            case 5, 16, 18, 21 -> mc.screen instanceof AndroidStationScreen;
+            case 6, 13 -> mc.screen instanceof WorkConsoleScreen && menu instanceof WorkConsoleMenu c && c.view() != null;
+            case 8 -> menu instanceof WorkConsoleMenu c && (assemblyShown ? c.processing() : c.assembly());
+            case 9 -> menu instanceof WorkConsoleMenu c && c.mode() == WorkConsoleBlockEntity.MODE_PROCEDURE;
+            case 11 -> mc.screen instanceof RecipeRackScreen;
+            case 12 -> mc.screen instanceof DeliveryPortScreen;
+            case 17 -> mc.getWindow().getWidth() == 854 && mc.getWindow().getHeight() == 480;
+            case 22 -> menu instanceof AndroidStationMenu station && station.patrolling();
+            case 23 -> menu instanceof AndroidStationMenu station && station.ruleView();
+            case 26 -> menu instanceof AndroidStationMenu station && !station.patrolling();
+            case 28 -> mc.getWindow().getWidth() == 1280 && mc.getWindow().getHeight() == 800;
+            default -> true;
+        };
     }
 
     @SubscribeEvent
@@ -102,13 +145,25 @@ public final class GuiReviewHarness {
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 20, 20);
         if (phase == 0) {
             ConfigReloadReview.uiActive = true;
+            // プレイヤーに進捗を付与せず、通知が撮影用の画面に残らないことを確かめる。
+            var probe = new AdvancementToast(Advancement.Builder.advancement().build(Singulo.id("gui_review")));
+            mc.getToasts().addToast(probe);
+            if (mc.getToasts().getToast(AdvancementToast.class, probe.getToken()) != null) {
+                throw new IllegalStateException("Advancement toast can cover the GUI review");
+            }
             phase = 1;
             mc.getSingleplayerServer().execute(() -> prepare(mc));
             return;
         }
-        if (!prepared || mc.getOverlay() != null || ++ready % 30 != 0) {
+        if (!prepared || mc.getOverlay() != null || phase == 99) return;
+        ready++;
+        if (phase == 1) {
+            // サーバーで用意した個体と設備をクライアントが受け取ってから最初のメニューを開く。
+            if (ready < 30) return;
+        } else if (rendered < 2) {
             return;
         }
+        rendered = 0;
         switch (phase) {
             case 1 -> {
                 org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 20, 20);
@@ -410,7 +465,7 @@ public final class GuiReviewHarness {
                     return;
                 }
                 if (ConfigReloadReview.reloads <= reloadBaseline) {
-                    if (++reloadWait > 10) throw new IllegalStateException("Client config watcher did not reload an external edit");
+                    if (++reloadWait > 300) throw new IllegalStateException("Client config watcher did not reload an external edit");
                     return;
                 }
                 if (!externalSort.equals(io.github.genichimaruo.singulo.generated.ClientConfig.WORK_ORDER_SORT.get())) {

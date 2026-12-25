@@ -53,7 +53,7 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
             return;
         }
         boolean large = be.large();
-        float time = be.getLevel().getGameTime() % 240000L + pt;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), pt);
         Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         // 奥の重力レンズ（創世炉やリアクター）に、手前の像まで歪められないよう、そのレンズのあとで描く
@@ -66,7 +66,7 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         }
         VertexConsumer vc = late.getBuffer(GlowDepth.LATE_COLOR);
         float top = large ? 9 / 16F : 7 / 16F;
-        float flicker = 0.9F + 0.06F * Mth.sin(time * 0.31F) + 0.04F * Mth.sin(time * 1.7F);
+        float flicker = 0.9F + 0.06F * AnimationTime.sin(time * 0.31) + 0.04F * AnimationTime.sin(time * 1.7);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         // 台の光の口（銀河を覚えていなければ、これだけがかすかに光る）
@@ -87,7 +87,7 @@ public class GalaxyProjectorRenderer implements BlockEntityRenderer<GalaxyProjec
         // 台から像へ広がる淡い光（4本の細い光と、像の下の輪）
         Vec3 from = new Vec3(0, top, 0);
         for (int i = 0; i < 4; i++) {
-            float a = Mth.HALF_PI * i + time * 0.01F;
+            float a = Mth.HALF_PI * i + AnimationTime.radians(time * 0.01);
             Vec3 to = new Vec3(Mth.cos(a) * radius * 0.7F, cy - radius * 0.15F, Mth.sin(a) * radius * 0.7F);
             beam(pose.last(), vc, from, to, large ? 0.03F : 0.012F, BRIGHT, (int) (190 * flicker));
         }

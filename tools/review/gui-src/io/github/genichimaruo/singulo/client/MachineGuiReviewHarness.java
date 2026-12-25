@@ -26,7 +26,7 @@ public final class MachineGuiReviewHarness {
     private static final List<String> metrics = new ArrayList<>();
     private static int language, screen;
     private static long renderedFrames, shownFrame;
-    private static boolean shown, complete;
+    private static boolean complete;
     private static net.minecraft.client.gui.screens.Screen fixture;
     private static int hoverX = -1, hoverY;
 
@@ -45,14 +45,16 @@ public final class MachineGuiReviewHarness {
         mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
     }
 
+    private static void showFixture(Minecraft mc) throws Exception {
+        show(mc);
+        shownFrame = renderedFrames;
+        fixture = mc.screen;
+    }
+
     static void tick(Minecraft mc) throws Exception {
         if (complete || mc.getOverlay() != null) return;
-        if (!shown) {
-            show(mc);
-            renderedFrames = 0;
-            shown = true;
-            shownFrame = renderedFrames;
-            fixture = mc.screen;
+        if (fixture == null) {
+            showFixture(mc);
             return;
         }
         // Capture after actual completed renders, not an arbitrary twelve-tick delay.
@@ -66,8 +68,12 @@ public final class MachineGuiReviewHarness {
         }
         Singulo.LOGGER.info("SINGULO_MACHINE_GUI_CAPTURE {}", name);
         if (COSMIC) checkCosmicRegions();
-        shown = false;
-        if (++screen < SCREENS) return;
+        fixture = null;
+        if (++screen < SCREENS) {
+            // 同じ言語の次の画面はすぐに開く。撮影後の余分な描画を挟まず、各画面の2フレームは確保する。
+            showFixture(mc);
+            return;
+        }
         screen = 0;
         if (++language < LANGUAGES.length) {selectLanguage(mc); return;}
         String prefix = SELECTOR ? "selector" : SIDES ? "sides" : "machine";
@@ -464,8 +470,8 @@ public final class MachineGuiReviewHarness {
      * Virtual displays need not dispatch native cursor motion, so do not depend on OS focus. */
     @net.minecraftforge.eventbus.api.SubscribeEvent
     public static void renderTooltips(net.minecraftforge.client.event.ScreenEvent.Render.Post event) throws Exception {
-        if (shown) renderedFrames++;
-        if (!shown || hoverX < 0) return;
+        if (fixture != null) renderedFrames++;
+        if (fixture == null || hoverX < 0) return;
         if(event.getScreen() instanceof CosmicScreen screen){
             screen.renderStatTooltips(event.getGuiGraphics(),hoverX,hoverY);
             return;

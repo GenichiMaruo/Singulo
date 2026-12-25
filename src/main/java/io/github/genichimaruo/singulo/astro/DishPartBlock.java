@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.astro;
 
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -75,9 +76,8 @@ public class DishPartBlock extends PartBlock {
 
     /** 組み上がり（{@code formed}）を変える。変わったときだけ書き、組み上がったら見直しを予約する。 */
     static void set(ServerLevel level, BlockPos pos, boolean formed) {
-        if (!level.isLoaded(pos)) return;
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof DishPartBlock block) || state.getValue(FORMED) == formed) return;
+        BlockState state = LoadedChunks.state(level, pos);
+        if (state == null || !(state.getBlock() instanceof DishPartBlock block) || state.getValue(FORMED) == formed) return;
         level.setBlock(pos, state.setValue(FORMED, formed), Block.UPDATE_CLIENTS);
         if (formed) level.scheduleTick(pos, block, RECHECK);
     }

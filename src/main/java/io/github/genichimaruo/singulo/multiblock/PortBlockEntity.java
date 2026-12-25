@@ -2,8 +2,10 @@ package io.github.genichimaruo.singulo.multiblock;
 
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -24,7 +26,7 @@ public class PortBlockEntity extends BlockEntity {
 
     public void link(@Nullable BlockPos controller) {
         if (!java.util.Objects.equals(this.controller, controller)) {
-            this.controller = controller;
+            this.controller = controller == null ? null : controller.immutable();
             if (level != null) {
                 // 先に敷いてあったケーブルにつなぎ直させる
                 level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
@@ -86,15 +88,25 @@ public class PortBlockEntity extends BlockEntity {
     /** コントローラの能力をそのまま返す（未形成なら null）。 */
     @Nullable
     public <T> T delegate(net.minecraftforge.common.capabilities.Capability<T> capability) {
-        if (controller == null || level == null || controller.equals(worldPosition) || !level.isLoaded(controller)) {
-            return null;
-        }
-        if (level.getBlockEntity(controller) instanceof MachineBlockEntity machine && machine.structureSize() <= 0) {
-            return null;
-        }
-        if (level.getBlockEntity(controller) instanceof PortAccess access) {
-            return access.portCapability(worldPosition, capability);
-        }
-        return io.github.genichimaruo.singulo.compat.Capabilities.get(level, capability, controller, null);
+        var owner = controllerEntity();
+        return owner == null ? null : delegate(owner, capability);
+    }
+
+    /** 接続先は呼び出しごとに確かめる。撤去済みの口と、別のポートへ戻る循環には渡さない。 */
+    @Nullable
+    final BlockEntity controllerEntity() {
+        if (isRemoved() || controller == null || level == null || controller.equals(worldPosition)
+                || level.isOutsideBuildHeight(controller)) return null;
+        var chunk = LoadedChunks.get(level, controller.getX() >> 4, controller.getZ() >> 4);
+        if (chunk == null) return null;
+        BlockEntity owner = chunk.getBlockEntity(controller);
+        return owner == null || owner.isRemoved() || owner instanceof PortBlockEntity ? null : owner;
+    }
+
+    @Nullable
+    final <T> T delegate(BlockEntity owner, net.minecraftforge.common.capabilities.Capability<T> capability) {
+        if (owner instanceof MachineBlockEntity machine && machine.structureSize() <= 0) return null;
+        if (owner instanceof PortAccess access) return access.portCapability(worldPosition, capability);
+        return io.github.genichimaruo.singulo.compat.Capabilities.get(level, capability, owner.getBlockPos(), owner.getBlockState(), owner, null);
     }
 }

@@ -35,6 +35,7 @@ public final class AndroidAnimationReview {
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_RISE, ScytheAndroid.RISE);
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_RINGS, ScytheAndroid.RINGS);
         measure(mc, AndroidRenderer.Variant.SCYTHE, SinguloEntities.SCYTHE_ANDROID.get(), ScytheAndroid.STATE_GRAND, ScytheAndroid.GRAND);
+        verifyScytheStow(mc);
         checkLidsAndFlight(mc);
         renderShiftWithOneBuffer(mc);
         var gunner = SinguloEntities.GUNNER_ANDROID.get().create(mc.level);
@@ -62,6 +63,45 @@ public final class AndroidAnimationReview {
                 throw new AssertionError("Android snapped upright after floating rest");
         }
         if (Math.abs(gunner.bodyPitch(1)) > .001F) throw new AssertionError("Android did not finish standing up");
+    }
+
+    /** 眠る前に大鎌をしまい、腕を下ろしてから眠る。途中で起きても、出し入れのどの tick でも姿勢が飛ばない。 */
+    public static void verifyScytheStow(Minecraft mc) {
+        var scythe = SinguloEntities.SCYTHE_ANDROID.get().create(mc.level);
+        scythe.setNoGravity(true);
+        scythe.setSilent(true);
+        var model = new AndroidModel(AndroidModel.createLayer(AndroidRenderer.Variant.SCYTHE).bakeRoot());
+        ModelPart[] parts = model.root().getAllParts().toArray(ModelPart[]::new);
+        float[] channels = new float[parts.length * 6];
+        float worst = 0, held = 0;
+        for (int tick = 1; tick <= 160; tick++) {
+            if (tick == 20) scythe.setNapping(true);
+            if (tick == 70) scythe.setNapping(false);
+            if (tick == 110) scythe.setNapping(true);
+            if (tick == 120) scythe.setNapping(false);          // しまう途中で起きる
+            if (tick > 1) {
+                model.setupAnim(scythe, 0, 0, scythe.tickCount + .999F, 7, -5);
+                save(parts, channels);
+            }
+            scythe.tickCount++;
+            scythe.tick();
+            model.setupAnim(scythe, 0, 0, scythe.tickCount + .001F, 7, -5);
+            if (tick > 1) worst = Math.max(worst, difference(parts, channels));
+            float arm = raised(model);
+            if (tick == 19) held = arm;
+            if (tick == 69 && (scythe.scytheOut(1) != 0 || !scythe.dozing() || arm < held + .5F))
+                throw new AssertionError("Scythe android fell asleep with its arm raised: " + held + " -> " + arm);
+            if ((tick == 100 || tick == 160) && (scythe.scytheOut(1) != 1 || Math.abs(arm - held) > .1F))
+                throw new AssertionError("Scythe android did not take its scythe back at tick " + tick + ": " + held + " -> " + arm);
+        }
+        if (worst > .05F) throw new AssertionError("Scythe android snaps while stowing its scythe: " + worst);
+        Singulo.LOGGER.info("ANDROID_ANIMATION scythe stow: arm {} held, maximum joint change across a tick boundary = {}", held, worst);
+    }
+
+    /** 右腕のひじの曲がり（0 で伸ばして下ろし、負に大きいほど上げている）。 */
+    private static float raised(AndroidModel model) {
+        var arm = model.root().getChild("hips").getChild("torso").getChild("arm_r");
+        return arm.xRot + arm.getChild("forearm_r").xRot;
     }
 
     private static void verifyBitTurning(Minecraft mc) {

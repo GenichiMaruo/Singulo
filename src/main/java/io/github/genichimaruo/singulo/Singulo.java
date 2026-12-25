@@ -79,6 +79,10 @@ public final class Singulo {
                 }));
         MinecraftForge.EVENT_BUS.addListener(SinguloReloadListeners::register);
         MinecraftForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);
+        io.github.genichimaruo.singulo.android.PendingAndroidLosses.register();
+        io.github.genichimaruo.singulo.ruin.PendingRuinFights.register();
+        io.github.genichimaruo.singulo.ruin.PendingBrakeStops.register();
+        io.github.genichimaruo.singulo.raid.PendingRaidReturns.register();
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionStart);
         MinecraftForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionDetonate);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.reactor.ChargeBlast::protectLoot);
@@ -114,8 +118,7 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Load e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ChunkEvent.Unload e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
+        io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.register();
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onLevelUnload);

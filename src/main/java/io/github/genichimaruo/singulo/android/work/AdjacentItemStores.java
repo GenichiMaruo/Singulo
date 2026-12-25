@@ -28,7 +28,7 @@ final class AdjacentItemStores {
     IItemHandler get(Direction direction) {
         if (!(owner.getLevel() instanceof ServerLevel level) || owner.isRemoved()) return null;
         var pos = owner.getBlockPos().relative(direction);
-        if (!level.hasChunkAt(pos)) { caches.remove(direction); return null; }
+        if (!io.github.genichimaruo.singulo.world.LoadedChunks.at(level, pos)) { caches.remove(direction); return null; }
         var target = level.getBlockEntity(pos);
         if (target == null || target.isRemoved()) { caches.remove(direction); return null; }
         var cached = caches.get(direction);

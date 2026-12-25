@@ -3,7 +3,6 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
-import io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import java.lang.ref.WeakReference;
 import java.nio.file.*;
@@ -42,8 +41,7 @@ public final class RuntimeReviewHarness {
             var block = blocks.get(i);
             BlockEntity be = ((EntityBlock) block).newBlockEntity(new BlockPos(100, 80, 100), block.defaultBlockState());
             be.setLevel(mc.level);
-            map(owners.get(i), i == 2 ? "LAST_STATE" : "LAST_SLAM").put(be, i == 2 ? PenroseReactorBlockEntity.State.DORMANT : 1L);
-            if (i == 2) map(owners.get(i), "FORMED_AT").put(be, 1L);
+            map(owners.get(i), i == 2 ? "MOTION" : "LAST_SLAM").put(be, i == 2 ? new PenroseMotion() : 1L);
             result.add(new WeakReference<>(be));
         }
         return result;

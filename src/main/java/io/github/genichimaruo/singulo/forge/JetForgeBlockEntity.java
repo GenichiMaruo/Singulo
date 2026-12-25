@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.forge;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
@@ -18,6 +19,7 @@ import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -122,7 +124,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     // ------------------------------------------------------------------ 状態
 
-    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(this, SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             if (slot == SLOT_CORE) {
@@ -495,6 +497,11 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         return output;
     }
 
+    @Override
+    public IItemHandler ejectItems(BlockPos port) {
+        return items.getStackInSlot(SLOT_OUT).isEmpty() && items.getStackInSlot(SLOT_EMPTY).isEmpty() ? null : ejectItems();
+    }
+
     // ------------------------------------------------------------------ 素材の判定
 
     /** 点火に使う種（Pリアクターと同じく、特異点の種かシンギュラリティ・コア）。 */
@@ -614,6 +621,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     private void tick(ServerLevel level) {
         updateShape(level);
+        if (isRemoved()) return;
         if ((level.getGameTime() + worldPosition.asLong()) % DRAIN_INTERVAL == 0) {
             drainContainers();
         }
@@ -661,10 +669,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
         boolean lit = phase != IDLE;
-        BlockState state = getBlockState();
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
     }
 
     private void markSync() {
@@ -702,6 +707,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
                     sweepPorts.clear();
                     ports.update(level, worldPosition, found);
                     absorbRemnant(level);
+                    if (isRemoved()) return;
                     FormationEffect.onChange(level, worldPosition, false, true, firstCheck, 24, 1, 16);
                     if (!firstCheck) {
                         SinguloSounds.playAt(level, worldPosition, "jet_forge.formed", 2.0F, 1.0F);
@@ -762,26 +768,28 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     /** 炉心の中心が空気か野良ブラックホールか（ほかのブロックが詰まっていたら形ができていない）。 */
     private boolean centerClear(Level level, Direction d) {
         BlockPos center = BlockPos.containing(JetForgeLayout.core(worldPosition, d));
-        if (!level.isLoaded(center)) {
-            return false;
-        }
-        BlockState s = level.getBlockState(center);
-        return s.isAir() || s.is(io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get());
+        BlockState s = LoadedChunks.state(level, center);
+        return s != null && (s.isAir() || s.is(io.github.genichimaruo.singulo.registry.SinguloBlocks.ROGUE_BLACK_HOLE.get()));
     }
 
     /** 炉心の中心に残っていた野良ブラックホールを取り込む（制御核を壊したあとに組み直したとき）。 */
     private void absorbRemnant(ServerLevel level) {
         BlockPos c = BlockPos.containing(JetForgeLayout.core(worldPosition, back));
-        if (!(level.getBlockEntity(c) instanceof io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity rogue)) {
-            return;
-        }
+        if (isRemoved() || LoadedChunks.blockEntity(level, worldPosition) != this
+                || !(LoadedChunks.blockEntity(level, c) instanceof io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity rogue)) return;
         double m = rogue.mass();
-        level.removeBlock(c, false);
-        if (bh == BH_IGNITING) {
-            bh = BH_NONE;
-        }
+        if (rogue.isRemoved() || LoadedChunks.blockEntity(level, c) != rogue) return;
+        // 除去の隣接通知で制御核まで壊されることがある。先に質量を引き受け、撤去処理に一度だけ返させる。
+        int oldState = bh;
+        double oldMass = bhMass;
         bhMass = bh == BH_ACTIVE ? bhMass + m : m;
         bh = BH_ACTIVE;
+        if (!level.removeBlock(c, false)) {
+            bh = oldState;
+            bhMass = oldMass;
+            return;
+        }
+        if (isRemoved()) return;
         level.playSound(null, c, SinguloSounds.get("black_hole.open"), net.minecraft.sounds.SoundSource.BLOCKS, 3.0F, 1.0F);
         tellNear(level, "gui.singulo.jet_forge.absorbed");
         markSync();
@@ -1365,7 +1373,12 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     };
 
     /** 押し出す口（完成品の枠と、空の容器の枠）。 */
-    private final IItemHandler output = new IItemHandler() {
+    private final IItemHandler output = new ItemOutlet() {
+        @Override
+        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+            items.deliver(SLOT_OUT + slot, offer, dest);
+        }
+
         @Override
         public int getSlots() {
             return 2;
@@ -1443,7 +1456,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         }
 
         private boolean accepting() {
-            return formed && bh != BH_NONE;
+            return !isRemoved() && formed && bh != BH_NONE;
         }
 
         @Override
@@ -1505,6 +1518,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
 
     @Override
     public void onBroken(Level level) {
+        if (items.deferRemoval(() -> onBroken(level))) return;
         if (parallelUpgrade && !level.isClientSide) {
             parallelUpgrade = false;
             Block.popResource(level, worldPosition, new ItemStack(item("collapsar_parallel_cassette")));

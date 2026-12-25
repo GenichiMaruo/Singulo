@@ -45,7 +45,8 @@ import org.lwjgl.opengl.GL30;
  * 手前の雲は光を隠し、奥の雲は光に重ならない。ガラスや水の奥行きは入れない（窓の奥の光が消えないように）。
  * <ul>
  *   <li>{@link #late}: ふつうの半透明の光（白い絵に頂点の色。面を遠い順に並べ替える）。昼の空の前でも見える芯の色に</li>
- *   <li>{@link #additive}: 足し合わせの光（{@link JetForgeRenderTypes#GLOW}・{@link JetForgeRenderTypes#BEAM_TYPE}）。光の暈に</li>
+ *   <li>{@link #additive}: 足し合わせの光（{@link JetForgeRenderTypes#GLOW}・{@link JetForgeRenderTypes#BEAM_TYPE}）。光の暈に。
+ *       アンドロイドの装甲板の殻（{@link #ARMOR_HEX}・{@link #ARMOR_COLLAPSAR}）も</li>
  * </ul>
  * ワールドの半透明の光を {@code RenderType.entityTranslucentEmissive} などで直接描かない（ブロックエンティティの時点で描かれ、雲が上に重なる）。
  */
@@ -116,6 +117,27 @@ final class GlowDepth extends RenderType {
                     .setWriteMaskState(COLOR_WRITE)
                     .setOverlayState(OVERLAY)
                     .createCompositeState(false));
+
+    /**
+     * アンドロイドの装甲板の、六角の殻と重力場の殻。バニラの energySwirl は足し合わせの光なのに奥行きも書くので、殻の奥にいる
+     * アンドロイドが、あとから描かれるときに消える。奥行きを書かずに、固体をすべて描いたあとで足す。模様は頂点の UV をずらして流す
+     * （描き方ごとに入れ物が1つなので、流れの位置は描き方に持たせない）。
+     */
+    static final RenderType ARMOR_HEX = armorShell("hex", Singulo.id("textures/entity/android_shield_hex.png"));
+    static final RenderType ARMOR_COLLAPSAR = armorShell("collapsar", Singulo.id("textures/entity/android_shield_collapsar.png"));
+
+    private static RenderType armorShell(String name, ResourceLocation texture) {
+        return create("singulo_armor_shell_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER)
+                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+    }
 
     private static final MultiBufferSource.BufferSource FLUID_SOURCE = fluidSource();
 
@@ -197,6 +219,8 @@ final class GlowDepth extends RenderType {
         buffers.put(LATE_COLOR, new BufferBuilder(Math.min(size, 1 << 16)));
         buffers.put(JetForgeRenderTypes.GLOW, new BufferBuilder(size));
         buffers.put(JetForgeRenderTypes.BEAM_TYPE, new BufferBuilder(size));
+        buffers.put(ARMOR_HEX, new BufferBuilder(1 << 12));
+        buffers.put(ARMOR_COLLAPSAR, new BufferBuilder(1 << 12));
         return MultiBufferSource.immediateWithBuffers(buffers, new BufferBuilder(1 << 10));
     }
 
@@ -220,7 +244,8 @@ final class GlowDepth extends RenderType {
     }
 
     private static boolean lateType(RenderType type) {
-        return type == JetForgeRenderTypes.GLOW || type == JetForgeRenderTypes.BEAM_TYPE || type == LATE_COLOR;
+        return type == JetForgeRenderTypes.GLOW || type == JetForgeRenderTypes.BEAM_TYPE || type == LATE_COLOR
+                || type == ARMOR_HEX || type == ARMOR_COLLAPSAR;
     }
 
     /**

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
 
 import io.github.genichimaruo.singulo.cable.CableBlock;
@@ -213,7 +214,7 @@ public class FluidPipeBlock extends CoveredConduitBlock {
 
     static boolean connects(Level level, BlockPos pos, Direction dir) {
         BlockPos other = pos.relative(dir);
-        if (!level.isLoaded(other)) {
+        if (!LoadedChunks.at(level, other)) {
             return false;
         }
         BlockState state = level.getBlockState(other);

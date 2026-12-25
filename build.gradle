@@ -127,6 +127,20 @@ legacyForge {
     }
 }
 
+// 検査の合否は1回分の logs/latest.log で照合する。日付をまたいでも、途中の完了記録を
+// 別ファイルに移さない。起動時の切り替え、通常のクライアント、指定された独自設定はそのまま。
+def validationRoot = layout.buildDirectory.get().asFile
+tasks.matching { it.name in ['prepareGameTestServerRun', 'prepareClientRun'] }.configureEach {
+    def isolated = gameDirectory.map { it.asFile.toPath().startsWith(validationRoot.toPath()) }
+    inputs.property('singuloSingleRunLog', isolated)
+    doLast { task ->
+        if (!isolated.get() || task.log4jConfigFileOverride.present) return
+        def config = task.log4jConfigFile.get().asFile
+        def xml = config.getText('UTF-8')
+        config.setText(xml.replace('<TimeBasedTriggeringPolicy/>', ''), 'UTF-8')
+    }
+}
+
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }

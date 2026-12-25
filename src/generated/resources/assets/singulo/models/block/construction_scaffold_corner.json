@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "grid": "singulo:block/construction_scaffold",
+    "trim": "singulo:block/construction_scaffold_edge",
+    "particle": "singulo:block/construction_scaffold"
+  },
+  "elements": [
+    {
+      "from": [
+        15,
+        15.5,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "up": {
+          "texture": "#trim"
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.machine;
 
 import io.github.genichimaruo.singulo.compat.Capabilities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,6 +54,17 @@ public abstract class AbstractMachineBlock extends BaseEntityBlock {
                 || ShieldTowerBlockEntity.shielded(level, net.minecraft.world.phys.Vec3.atCenterOf(pos), 4);
     }
 
+    /** 搬出・送電の相手が装置を撤去、交換、回転することがある。今の向きを保ち、同じ装置の稼働灯だけを変える。 */
+    public static void updateLit(BlockEntity owner, boolean lit, int flags) {
+        BlockState current = owner.getBlockState();
+        if (!current.hasProperty(LIT) || current.getValue(LIT) == lit || owner.isRemoved()) return;
+        Level level = owner.getLevel();
+        BlockPos pos = owner.getBlockPos();
+        if (level != null && LoadedChunks.blockEntity(level, pos) == owner) {
+            level.setBlock(pos, current.setValue(LIT, lit), flags);
+        }
+    }
+
     /** 恩恵の有無をブロックの状態に反映する。 */
     public static void updateBoost(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
         BlockState s = level.getBlockState(pos);
@@ -70,7 +82,7 @@ public abstract class AbstractMachineBlock extends BaseEntityBlock {
             withBoost(net.minecraft.world.level.block.entity.BlockEntityTicker<T> inner) {
         return (l, p, s, be) -> {
             inner.tick(l, p, s, be);
-            if ((l.getGameTime() + p.hashCode()) % 20 == 0) {
+            if ((l.getGameTime() + p.hashCode()) % 20 == 0 && !be.isRemoved()) {
                 updateBoost(l, p);
             }
         };

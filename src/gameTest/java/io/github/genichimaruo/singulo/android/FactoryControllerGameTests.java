@@ -585,14 +585,22 @@ public final class FactoryControllerGameTests {
     @GameTest(template = EMPTY)
     public static void controllerListsAtMostTheNearestMachines(GameTestHelper h) {
         List<BlockPos> sites = new ArrayList<>();
-        for (int i = 0; i < FactoryControllerBlockEntity.MAX_MACHINES + 8; i++) sites.add(new BlockPos(1 + i % 7, 1 + i / 49, 2 + i / 7 % 7));
+        for (int i = 0; i < FactoryControllerBlockEntity.MAX_MACHINES + 8; i++) sites.add(new BlockPos(1 + i % 7, 1 + i / 49, 1 + i / 7 % 7));
         for (BlockPos p : sites) h.setBlock(p, SinguloBlocks.DRONE_STATION.get());
         var be = controller(h, new BlockPos(0, 1, 0), UUID.randomUUID(), "", List.of());
         Object list = be.call("machines", List.of());
         Object power = be.call("power", List.of());
         h.assertTrue(((Values.PList) list).items().size() == FactoryControllerBlockEntity.MAX_MACHINES
                 && (Long) field(power, "machines") >= sites.size(), "一覧の上限か数が違う");
-        for (BlockPos p : sites) h.setBlock(p, Blocks.AIR);
+        var center = be.getBlockPos();
+        var order = java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(center)).thenComparing(BlockPos::compareTo);
+        var positions = ((Values.PList) list).items().stream().map(entry -> ((Values.Pos) field(entry, "pos")).block()).toList();
+        h.assertTrue(positions.equals(positions.stream().distinct().sorted(order).toList()), "同じ距離の装置の順か重複が違う");
+        for (BlockPos p : sites) {
+            var pos = h.absolutePos(p);
+            h.assertTrue(positions.contains(pos) || order.compare(pos, io.github.genichimaruo.singulo.compat.Legacy.last(positions)) > 0, "近い装置が一覧から漏れた " + pos);
+            h.setBlock(p, Blocks.AIR);
+        }
         h.succeed();
     }
 }

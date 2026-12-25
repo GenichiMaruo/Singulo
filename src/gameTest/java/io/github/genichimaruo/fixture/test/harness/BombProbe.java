@@ -12,6 +12,10 @@ import net.minecraft.world.phys.AABB;
 public final class BombProbe {
     private BombProbe() {}
 
+    public static Iterable<Entity> all(GameTestHelper helper) {
+        return helper.getLevel().getAllEntities();
+    }
+
     public static void check(GameTestHelper helper, AABB area, Entity target, boolean visible) {
         var level = helper.getLevel();
         var seen = new java.util.ArrayList<Entity>();

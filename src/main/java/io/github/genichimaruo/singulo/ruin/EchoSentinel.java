@@ -442,6 +442,16 @@ public class EchoSentinel extends RuinBoss {
     private void drift(@Nullable LivingEntity target) {
         Vec3 goal;
         if (target != null && target.isAlive()) {
+            // 周回は速度だけで動かすため、移動制御が体を回してくれない。相手を向いたまま横へ流れる。
+            double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+            if (dx * dx + dz * dz > 1.0e-6) {
+                float wanted = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90;
+                // 背後へ跳んだ直後も短い連撃の構え（8 tick）までに振り向ける速度。
+                float yaw = Mth.approachDegrees(getYRot(), wanted, 30);
+                setYRot(yaw);
+                setYBodyRot(yaw);
+                setYHeadRot(yaw);
+            }
             orbitAngle += enraged() ? 0.04 : 0.025;
             goal = target.position().add(Math.cos(orbitAngle) * ORBIT, HOVER, Math.sin(orbitAngle) * ORBIT);
         } else if (home != null) {

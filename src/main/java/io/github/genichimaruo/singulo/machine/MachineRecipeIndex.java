@@ -11,14 +11,14 @@ import net.minecraft.world.level.Level;
 public final class MachineRecipeIndex {
     private MachineRecipeIndex() {}
     private static final Map<RecipeManager, Snapshot> CACHE = new WeakHashMap<>();
-    private record Lists(List<MachineRecipe> station, List<MachineRecipe> mass,
-                         List<MachineRecipe> selectable) {}
+    record Lists(List<MachineRecipe> station, List<MachineRecipe> mass,
+                 List<MachineRecipe> selectable, boolean hasFree) {}
     // Values contain recipes only: never keep the weak key (or a Level) alive through the value.
     private record Snapshot(Object recipes, long revision, Map<MachineType, Lists> lists,
                             Map<String, List<MachineRecipe>> byStation) {}
     private static final Comparator<MachineRecipe> ID_ORDER = Comparator.comparing(h -> h.id().toString());
     private static final Comparator<MachineRecipe> STATION_ORDER = Comparator
-            .comparingInt((MachineRecipe h) -> -h.value().priority())
+            .comparingInt((MachineRecipe h) -> h.value().priority()).reversed()
             .thenComparingInt(h -> -(h.value().ingredients().size() + h.value().fluidIngredients().size()
                     + (h.value().restore().isPresent() ? 1 : 0))).thenComparing(ID_ORDER);
 
@@ -39,21 +39,27 @@ public final class MachineRecipeIndex {
             var station = new ArrayList<>(byStation.getOrDefault(type.id(), List.of()));
             station.sort(STATION_ORDER);
             List<MachineRecipe> mass = new ArrayList<>(), selectable = new ArrayList<>();
+            boolean hasFree = false;
             for (var h : station) {
                 if (h.value().isMassRecipe()) mass.add(h);
-                else if (!MachineBlockEntity.isFree(h.value())) selectable.add(h);
+                else if (MachineBlockEntity.isFree(h.value())) hasFree = true;
+                else selectable.add(h);
             }
             mass.sort(ID_ORDER);
             selectable.sort(ID_ORDER);
-            lists.put(type, new Lists(List.copyOf(station), List.copyOf(mass), List.copyOf(selectable)));
+            lists.put(type, new Lists(List.copyOf(station), List.copyOf(mass), List.copyOf(selectable), hasFree));
         }
         known = new Snapshot(recipes, revision, lists, byStation);
         CACHE.put(manager, known);
         return known;
     }
 
-    public static synchronized List<MachineRecipe> station(Level level, MachineType type) {
-        return cached(level).lists.get(type).station;
+    static synchronized Lists lists(Level level, MachineType type) {
+        return cached(level).lists.get(type);
+    }
+
+    public static List<MachineRecipe> station(Level level, MachineType type) {
+        return lists(level, type).station;
     }
     public static synchronized List<MachineRecipe> mass(Level level, MachineType type) {
         return cached(level).lists.get(type).mass;

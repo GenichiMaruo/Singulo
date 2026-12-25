@@ -716,7 +716,7 @@ def glass_wall_models(write_json, mb, mi, bs, variant, base, tex, textures):
             _wall_part(write_json, mb, f'{variant}_arm{suffix}{end}', base, tex, textures, arms[kind], post, run=True, joints=post, cap=cap)
             _wall_part(write_json, mb, f'{variant}_span{suffix}{end}', base, tex, textures, spans[kind], across[kind], run=True, cap=cap)
     # 柱のない十字（4方向とも腕があり、柱が立たない）: まっすぐな腕を2本重ねると真ん中で面が重なってちらつくので、
-    # 南北はまっすぐ通し（_xspan）、東西は南北の腕の脇で止める（_xbranch。つなぎ目はひと続きのガラス）。
+    # 高い対の腕はまっすぐ通し（_xspan）、交わる腕はその脇で止める（_xbranch）。組み合わせは GlassWallModel で選ぶ。
     # 名前の高さは、自分の腕・交わる腕の順（Java の client/GlassWallModel が選ぶ）
     tops = {'low': WALL_LOW, 'tall': 16}
     for own_h, own_top in tops.items():

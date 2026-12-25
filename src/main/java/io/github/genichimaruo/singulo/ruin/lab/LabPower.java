@@ -1,10 +1,14 @@
 package io.github.genichimaruo.singulo.ruin.lab;
 
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -29,7 +33,29 @@ public final class LabPower extends net.minecraft.world.level.saveddata.SavedDat
         return schedule(level, box, Action.IGNITE);
     }
 
-    private enum Action { IGNITE, RESTORE, UNSEAL }
+    private enum Action implements Predicate<BlockState> {
+        IGNITE, RESTORE, UNSEAL;
+
+        @Override
+        public boolean test(BlockState state) {
+            return result(state) != state;
+        }
+
+        BlockState result(BlockState s) {
+            if (this == UNSEAL) {
+                return PressureHullBlock.isSealed(s) ? s.setValue(PressureHullBlock.SEALED, false) : s;
+            }
+            if (this == IGNITE && !s.is(SinguloBlocks.REACTOR_CORE.get()) && !s.is(SinguloBlocks.POWER_CONDUIT.get())) return s;
+            if (s.getBlock() instanceof LabPoweredBlock || s.getBlock() instanceof LabFacingBlock || s.getBlock() instanceof ReactorConsoleBlock) {
+                return s.setValue(LabPoweredBlock.POWERED, true);
+            }
+            if (s.getBlock() instanceof VendingMachineBlock) return s.setValue(VendingMachineBlock.POWERED, true);
+            if (s.getBlock() instanceof RayleighPanelBlock panel && panel.lab()) return s.setValue(RayleighPanelBlock.LIT, true);
+            if (s.getBlock() instanceof BulkheadBlock && !s.getValue(BulkheadBlock.WIRED)) return s.setValue(BulkheadBlock.OPEN, true);
+            return s;
+        }
+    }
+
     private record Section(BoundingBox box, Action action) {}
     private final java.util.ArrayDeque<Section> pending = new java.util.ArrayDeque<>();
 
@@ -47,8 +73,9 @@ public final class LabPower extends net.minecraft.world.level.saveddata.SavedDat
                     var bounds = new BoundingBox(x, y, z, Math.min(x | 15, box.maxX()),
                             Math.min(y | 15, box.maxY()), Math.min(z | 15, box.maxZ()));
                     int volume = bounds.getXSpan() * bounds.getYSpan() * bounds.getZSpan();
-                    if (scanned + volume <= 8192 && level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null) {
-                        changed += apply(level, bounds, action);
+                    var chunk = scanned + volume <= 8192 ? LoadedChunks.get(level, x >> 4, z >> 4) : null;
+                    if (chunk != null) {
+                        changed += apply(level, chunk, bounds, action);
                         scanned += volume;
                     } else {
                         data.pending.addLast(new Section(bounds, action));
@@ -67,10 +94,11 @@ public final class LabPower extends net.minecraft.world.level.saveddata.SavedDat
         for (int i = 0; i < limit; i++) {
             var section = data.pending.removeFirst();
             var box = section.box();
-            if (level.getChunkSource().getChunkNow(box.minX() >> 4, box.minZ() >> 4) == null) {
+            var chunk = LoadedChunks.get(level, box.minX() >> 4, box.minZ() >> 4);
+            if (chunk == null) {
                 data.pending.addLast(section);
             } else {
-                apply(level, box, section.action());
+                apply(level, chunk, box, section.action());
                 data.setDirty();
             }
         }
@@ -94,7 +122,9 @@ public final class LabPower extends net.minecraft.world.level.saveddata.SavedDat
         for (var raw : tag.getList("pending", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             var entry = (net.minecraft.nbt.CompoundTag) raw;
             var box = read(entry.getIntArray("box"));
-            if (box == null || box.getXSpan() > 16 || box.getYSpan() > 16 || box.getZSpan() > 16) continue;
+            // 保存単位は必ず1セクションの中。別の列のブロックを同じチャンクから読まない。
+            if (box == null || (box.minX() >> 4) != (box.maxX() >> 4) || (box.minY() >> 4) != (box.maxY() >> 4)
+                    || (box.minZ() >> 4) != (box.maxZ() >> 4)) continue;
             for (Action action : Action.values()) {
                 if (action.name().equals(entry.getString("action"))) data.pending.add(new Section(box, action));
             }
@@ -102,35 +132,16 @@ public final class LabPower extends net.minecraft.world.level.saveddata.SavedDat
         return data;
     }
 
-    private static int apply(ServerLevel level, BoundingBox box, Action action) {
+    /** 対象の状態が一つもないセクションでは全座標の参照を省く。操作順と走査量の上限は変えない。 */
+    private static int apply(ServerLevel level, LevelChunk chunk, BoundingBox box, Action action) {
+        if (level.isOutsideBuildHeight(box.minY())) return 0;
+        var section = chunk.getSection(level.getSectionIndex(box.minY()));
+        if (section.hasOnlyAir() || !section.maybeHas(action)) return 0;
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-            BlockState s = level.getBlockState(p);
-            if (action == Action.UNSEAL) {
-                if (s.getBlock() instanceof PressureHullBlock && s.getValue(PressureHullBlock.SEALED)) {
-                    level.setBlock(p, s.setValue(PressureHullBlock.SEALED, false), Block.UPDATE_CLIENTS);
-                    n++;
-                }
-                continue;
-            }
-            if (action == Action.IGNITE && !s.is(io.github.genichimaruo.singulo.registry.SinguloBlocks.REACTOR_CORE.get())
-                    && !s.is(io.github.genichimaruo.singulo.registry.SinguloBlocks.POWER_CONDUIT.get())) {
-                continue;
-            }
-            BlockState t = s;
-            if (s.getBlock() instanceof LabPoweredBlock || s.getBlock() instanceof LabFacingBlock || s.getBlock() instanceof ReactorConsoleBlock) {
-                t = s.setValue(LabPoweredBlock.POWERED, true);
-            } else if (s.getBlock() instanceof VendingMachineBlock) {
-                t = s.setValue(VendingMachineBlock.POWERED, true);          // 自販機が動き出す（エメラルドで買える）
-            } else if (s.getBlock() instanceof RayleighPanelBlock panel && panel.lab()) {
-                t = s.setValue(RayleighPanelBlock.LIT, true);              // 天井に青空が映る
-            } else if (s.getBlock() instanceof BulkheadBlock && !s.getValue(BulkheadBlock.WIRED)) {
-                t = s.setValue(BulkheadBlock.OPEN, true);
-            }
-            if (t != s) {
-                level.setBlock(p, t, Block.UPDATE_CLIENTS);
-                n++;
-            }
+            BlockState state = chunk.getBlockState(p);
+            BlockState next = action.result(state);
+            if (next != state && level.setBlock(p, next, Block.UPDATE_CLIENTS)) n++;
         }
         return n;
     }

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -74,7 +75,7 @@ public class RaidAssaultGoal extends Goal {
         }
         if (android.raidTactic(RaidWaves.ROLE_TUNNELER) && RaidBreachGoal.tunnelRange(android, pos)) {
             BlockPos step = RaidBreachGoal.tunnelStep(android, pos);
-            if (!RaidBreach.obstructs(level, step, android)
+            if (LoadedChunks.at(level, step) && !RaidBreach.obstructs(level, step, android)
                     && !RaidBreach.obstructs(level, step.above(), android)
                     && RaidBreach.obstructs(level, step.below(), android)) {
                 android.getNavigation().stop();
@@ -97,7 +98,7 @@ public class RaidAssaultGoal extends Goal {
     /** 向かうビーコン（同じ次元で、読み込まれていれば）。 */
     private BlockPos beacon(ServerLevel level) {
         GlobalPos at = android.raidBeacon();
-        if (at == null || !at.dimension().equals(level.dimension()) || !level.isLoaded(at.pos())) {
+        if (at == null || !at.dimension().equals(level.dimension()) || !LoadedChunks.at(level, at.pos())) {
             return null;
         }
         return at.pos();

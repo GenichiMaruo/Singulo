@@ -11,12 +11,17 @@ expected = {a[0] for a in ADVANCEMENTS}
 actual = {p.stem for p in DATA.glob('*.json')}
 if expected != actual:
     raise ValueError(f'Generated advancement IDs differ: {expected ^ actual}')
-index = json.loads((ASSETS / 'guide/advancements.json').read_text())['advancements']
+index = json.loads((ASSETS / 'guide/advancements.json').read_text(encoding='utf-8'))['advancements']
 expected_index = [dict(id=a[0], parent=a[1], stage=a[5], **({'hidden': True} if a[0] in HIDDEN_ADVANCEMENTS else {})) for a in ADVANCEMENTS]
 if index != expected_index:
     raise ValueError('Handbook progression index is out of sync')
+# 同じ5本を進捗ごとに読み直さず、照合するキーだけを検査中に保持する。
+translation_keys = {
+    lang: set(json.loads((ASSETS / 'lang' / f'{lang}.json').read_text(encoding='utf-8')))
+    for lang in ('ja_jp', 'en_us', 'zh_cn', 'zh_tw', 'ko_kr')
+}
 for aid, parent, icon, frame, cond, stage, *_ in ADVANCEMENTS:
-    adv = json.loads((DATA / f'{aid}.json').read_text())
+    adv = json.loads((DATA / f'{aid}.json').read_text(encoding='utf-8'))
     if adv.get('parent') != (f'singulo:{parent}' if parent else None):
         raise ValueError(f'{aid}: stale parent')
     if cond[0] == 'collect_items':
@@ -34,16 +39,15 @@ for aid, parent, icon, frame, cond, stage, *_ in ADVANCEMENTS:
     icon_id = adv['display']['icon']['item']
     if icon_id.startswith('singulo:') and not (ASSETS / 'models/item' / (icon_id.split(':')[1] + '.json')).is_file():
         raise ValueError(f'{aid}: nonexistent icon {icon_id}')
-    for lang in ('ja_jp', 'en_us', 'zh_cn', 'zh_tw', 'ko_kr'):
-        translations = json.loads((ASSETS / 'lang' / f'{lang}.json').read_text())
+    for lang, translations in translation_keys.items():
         for key in ('title', 'description'):
             if adv['display'][key]['translate'] not in translations:
                 raise ValueError(f'{aid}: missing {lang} {key}')
-recipes = [json.loads(p.read_text()) for p in (DATA.parent / 'recipes').rglob('*.json')]
+recipes = [json.loads(p.read_text(encoding='utf-8')) for p in (DATA.parent / 'recipes').rglob('*.json')]
 if {p.stem for p in (DATA / 'secret_recipe').glob('*.json')} != set(SECRET_RECIPES):
     raise ValueError('Secret recipe advancements differ')
 for item, key in SECRET_RECIPES.items():
-    adv = json.loads((DATA / 'secret_recipe' / f'{item}.json').read_text())
+    adv = json.loads((DATA / 'secret_recipe' / f'{item}.json').read_text(encoding='utf-8'))
     made = [r for r in recipes if isinstance(r.get('result'), dict) and f'singulo:{item}' in (r['result'].get('id'), r['result'].get('item'))]
     if set(adv['criteria']) != {key}:
         raise ValueError(f'{item}: criteria do not match the key ingredient')

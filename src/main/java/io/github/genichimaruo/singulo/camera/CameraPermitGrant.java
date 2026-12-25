@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.network.SinguloNetwork;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -48,8 +49,7 @@ public record CameraPermitGrant(ResourceLocation dimension, BlockPos pos, long r
         static void apply(CameraPermitGrant packet) {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             if (level != null && level.dimension().location().equals(packet.dimension)
-                    && level.isLoaded(packet.pos)
-                    && level.getBlockEntity(packet.pos) instanceof CameraSettingsBlockEntity device) {
+                    && LoadedChunks.blockEntity(level, packet.pos) instanceof CameraSettingsBlockEntity device) {
                 device.grant(packet.revision);
             }
         }

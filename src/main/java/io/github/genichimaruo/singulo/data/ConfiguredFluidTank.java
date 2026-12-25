@@ -1,12 +1,12 @@
 package io.github.genichimaruo.singulo.data;
 
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.templates.FluidTank;
 
 /** Reads the world capacity on use. A smaller capacity only blocks additional fills. */
-public class ConfiguredFluidTank extends FluidTank {
+public class ConfiguredFluidTank extends FluidOutlet.Tank {
     private final IntSupplier limit;
 
     public ConfiguredFluidTank(IntSupplier limit, Predicate<FluidStack> validator) {

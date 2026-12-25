@@ -71,7 +71,7 @@ public final class ConstructionRailGameTests {
         h.assertTrue(Math.abs(contact - ConstructionScaffoldBlock.RAIL_WIDTH) < 0.001 && worker.horizontalCollision
                 && Math.abs(worker.getY() - start.y) < 0.001, "Android crossed or stepped onto the safety rail: "
                 + start + " -> " + worker.position() + ", edge=" + edge + ", contact=" + contact + ", shape=" + shape.toAabbs()
-                + ", step=" + worker.maxUpStep() + ", grounded=" + worker.onGround() + ", collisions=" + collisions);
+                + ", step=" + worker.getStepHeight() + ", grounded=" + worker.onGround() + ", collisions=" + collisions);
         worker.moveTo(start);
         worker.setOnGround(true);
         worker.move(MoverType.SELF, new Vec3(-1, -0.08, 0));

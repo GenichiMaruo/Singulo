@@ -62,7 +62,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
         if (be.getLevel() == null || be.stage() == GenesisCoreBlockEntity.UNFORMED) {
             return;
         }
-        float time = be.clientTicks() + pt;
+        double time = AnimationTime.at(be.clientTicks(), pt);
         Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
@@ -78,24 +78,24 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
 
     // ------------------------------------------------------------------ 段階ごと
 
-    private void cradle(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, float time) {
+    private void cradle(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, double time) {
         if (!be.formed()) {
             return;
         }
         VertexConsumer vc = glow(buffers);
-        float pulse = 0.7F + 0.3F * Mth.sin(time * 0.08F);
+        float pulse = 0.7F + 0.3F * AnimationTime.sin(time * 0.08);
         beams(pose, vc, camera, time, PALE, (int) (45 * pulse), 0.04F, 0);
         at(pose, Y, () -> {
             FxDraw.billboard(pose, vc, camera, 0.45F, PALE, (int) (150 * pulse));
-            FxDraw.gyroRings(pose, vc, 0.7F, 0.035F, time, GOLD, (int) (70 * pulse));
+            FxDraw.gyroRings(pose, vc, 0.7F, 0.035F, (float) (time % 3600), GOLD, (int) (70 * pulse));
         });
     }
 
-    private void kindling(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, float time) {
+    private void kindling(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, double time) {
         VertexConsumer vc = glow(buffers);
         float c = be.chargeFraction();
         float feed = be.feeding() && be.intake() > 1e6 ? 1F : 0.25F;
-        float flick = 0.85F + 0.15F * Mth.sin(time * 0.9F);
+        float flick = 0.85F + 0.15F * AnimationTime.sin(time * 0.9);
         beams(pose, vc, camera, time, GOLD, (int) ((70 + 150 * feed) * flick), 0.05F + 0.07F * feed, feed > 0.5F ? 0.035F : 0);
         at(pose, Y, () -> {
             int core = FxDraw.lerpRgb(GOLD, PALE, c);
@@ -103,14 +103,14 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
             FxDraw.billboard(pose, vc, camera, 0.35F + 1.5F * c, core, 235);
             FxDraw.billboard(pose, vc, camera, 0.18F + 0.6F * c, 0xFFFFFF, 255);
             for (int k = 0; k < 4; k++) {
-                FxDraw.flare(pose, vc, camera, 1.6F + 4.5F * c, 0.06F + 0.05F * c, time * 0.6F + k * 45, PALE, (int) (120 * flick));
+                FxDraw.flare(pose, vc, camera, 1.6F + 4.5F * c, 0.06F + 0.05F * c, AnimationTime.degrees(time * 0.6) + k * 45, PALE, (int) (120 * flick));
             }
-            FxDraw.gyroRings(pose, vc, 0.8F + 1.4F * c, 0.04F + 0.03F * c, time * (1 + 3 * c), GOLD, 110 + (int) (90 * c));
+            FxDraw.gyroRings(pose, vc, 0.8F + 1.4F * c, 0.04F + 0.03F * c, (float) (time * (1 + 3 * c) % 3600), GOLD, 110 + (int) (90 * c));
         });
         lens(be.lens(), 0.6F + 1.2F * c, 0.12F + 0.25F * c);
     }
 
-    private void stabilizing(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, float time) {
+    private void stabilizing(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, double time) {
         VertexConsumer vc = glow(buffers);
         float p = be.progressFraction();
         float ins = be.instability() / 100F;
@@ -123,29 +123,29 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
         float calm = feeding ? 1F : 0.6F;
         // 震え: 不安定なほど、暴走しているほど大きい
         float amp = 0.05F * ins * ins + (raging ? 0.1F : 0);
-        float jx = amp * (Mth.sin(time * 37.1F) + Mth.sin(time * 23.7F) * 0.5F);
-        float jy = amp * Mth.sin(time * 41.3F) * 0.6F;
-        float jz = amp * (Mth.cos(time * 31.9F) + Mth.cos(time * 19.3F) * 0.5F);
+        float jx = amp * (AnimationTime.sin(time * 37.1) + AnimationTime.sin(time * 23.7) * 0.5F);
+        float jy = amp * AnimationTime.sin(time * 41.3) * 0.6F;
+        float jz = amp * ((float) Math.cos(time * 31.9) + (float) Math.cos(time * 19.3) * 0.5F);
         beams(pose, vc, camera, time, tone, feeding ? 190 : 30, feeding ? 0.09F : 0.03F, feeding ? 0.03F : 0);
         long seed = be.getBlockPos().asLong() * 31 + 7;
         pose.pushPose();
         pose.translate(jx, Y + jy, jz);
         // 外の光の殻と、中で渦を巻く生まれかけの宇宙
         FxDraw.billboard(pose, vc, camera, 5.0F + 1.5F * p, tone, (int) (60 * calm));
-        Quaternionf tilt = new Quaternionf().rotationX(0.35F).rotateY(time * 0.002F);
+        Quaternionf tilt = new Quaternionf().rotationX(0.35F).rotateY(AnimationTime.radians(time * 0.002));
         Vector3f right = camera.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
         GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
-                1.0F + 1.3F * p, time * (raging ? 0.09F : 0.03F), 0.55F + 0.45F * p * calm, time, 0.5F - 0.4F * p, 1, 1, GalaxyView.Target.WORLD);
+                1.0F + 1.3F * p, AnimationTime.radians(time * (raging ? 0.09 : 0.03)), 0.55F + 0.45F * p * calm, time, 0.5F - 0.4F * p, 1, 1, GalaxyView.Target.WORLD);
         if (!GalaxyTraits.singularity(be.galaxyTraits())) {
             FxDraw.billboard(pose, vc, camera, 0.8F, 0xFFFFFF, 220);
         }
-        FxDraw.gyroRings(pose, vc, 2.7F, 0.05F, time * (raging ? 4 : 1), tone, (int) (120 * calm));
+        FxDraw.gyroRings(pose, vc, 2.7F, 0.05F, (float) (time * (raging ? 4 : 1) % 3600), tone, (int) (120 * calm));
         // ひび: 不安定なほど多く、長く、赤く
         int cracks = (int) (ins * 9) + (raging ? 3 : 0);
         for (int k = 0; k < cracks; k++) {
-            float seedAngle = k * 137.5F + (int) (time / 6) * 53;
-            float flicker = 0.5F + 0.5F * Mth.sin(time * 1.7F + k * 2.1F);
+            float seedAngle = k * 137.5F + (int) (time / 6 % 360) * 53;
+            float flicker = 0.5F + 0.5F * AnimationTime.sin(time * 1.7 + k * 2.1F);
             FxDraw.flare(pose, vc, camera, 2.4F + 3F * ins, 0.05F + 0.04F * ins, seedAngle, RED, (int) (200 * flicker));
         }
         pose.popPose();
@@ -153,13 +153,13 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
         if (warn || raging) {
             float blink = (time % 10) < 5 ? 1F : 0.35F;
             for (int k = 0; k < 3; k++) {
-                float f = (time * 0.05F + k / 3F) % 1F;
+                float f = (float) ((time * 0.05 + k / 3F) % 1F);
                 at(pose, 0.6F, () -> FxDraw.ring(pose.last(), vc, 1 + f * 4.5F, 1.3F + f * 4.5F, RED, (int) (210 * (1 - f) * blink), 0));
             }
             at(pose, Y, () -> FxDraw.billboard(pose, vc, camera, 3.2F, RED, (int) (90 * blink)));
         } else if (surge) {
             for (int k = 0; k < 3; k++) {
-                float f = (time * 0.03F + k / 3F) % 1F;
+                float f = (float) ((time * 0.03 + k / 3F) % 1F);
                 float tiltDeg = 70 * (k - 1);
                 at(pose, Y, () -> {
                     pose.mulPose(Axis.XP.rotationDegrees(tiltDeg));
@@ -171,7 +171,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
     }
 
     /** 誕生の演出（サーバーの GenesisCoreBlockEntity#tickBirth と同じ時刻で）。 */
-    private void birth(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, float time, float pt) {
+    private void birth(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, double time, float pt) {
         VertexConsumer vc = glow(buffers);
         float t = Math.min(GenesisCoreBlockEntity.BIRTH_TICKS, be.birthTicks() + pt);
         long seed = be.galaxySeed();
@@ -188,10 +188,10 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
             pose.translate(0, Y, 0);
             Quaternionf tilt = new Quaternionf().rotationX(0.35F);
             GalaxyDraw.render(pose.last(), FxDraw.lateGlow(buffers), right, up, tilt, GalaxyDraw.shape(protoSeed, be.galaxyTraits()),
-                    2.3F * shrink, time * 0.03F + k * k * k * 30, 1F, time, k, 1, 1, GalaxyView.Target.WORLD);
+                    2.3F * shrink, AnimationTime.radians(time * 0.03) + k * k * k * 30, 1F, time, k, 1, 1, GalaxyView.Target.WORLD);
             FxDraw.billboard(pose, vc, camera, 1.0F + 2.0F * k, 0xFFFFFF, 255);
             for (int i = 0; i < 28; i++) {
-                float f = (time * 0.025F + i * 0.618F) % 1F;
+                float f = (float) ((time * 0.025 + i * 0.618F) % 1F);
                 float d = 16 * (1 - f) * (1 - f);
                 float a = i * 2.39996F;
                 float b = (float) Math.asin(((i * 0.377F) % 2F) - 1F);
@@ -237,7 +237,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
             radius *= 1 + r * 0.8F;
             bright *= 1 - r;
         }
-        float spin = time * 0.012F + (1 - g) * (1 - g) * 6;
+        float spin = AnimationTime.radians(time * 0.012) + (1 - g) * (1 - g) * 6;
         Quaternionf tilt = new Quaternionf().rotationX(0.25F);
         float finalRise = rise;
         float finalRadius = radius;
@@ -257,7 +257,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
         beams(pose, vc, camera, time, PALE, (int) (200 * Math.max(0, 1 - b / 80F)), 0.1F, 0);
     }
 
-    private void complete(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, float time) {
+    private void complete(GenesisCoreBlockEntity be, PoseStack pose, MultiBufferSource buffers, Quaternionf camera, double time) {
         VertexConsumer vc = glow(buffers);
         Vector3f right = camera.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.transform(new Vector3f(0, 1, 0));
@@ -275,13 +275,13 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
             FxDraw.ring(pose.last(), vc, 0.62F, 0.7F, PALE, 50, 50);
             arc(pose.last(), vc, 0.6F, 0.72F, frac, GOLD, 230);
         });
-        at(pose, itemY, () -> FxDraw.billboard(pose, vc, camera, 1.3F + 0.25F * Mth.sin(time * 0.15F),
+        at(pose, itemY, () -> FxDraw.billboard(pose, vc, camera, 1.3F + 0.25F * AnimationTime.sin(time * 0.15),
                 working ? GOLD : PALE, working ? 120 : 60));
         // 出来上がった物の数だけ、小さな光が像のまわりを巡る
         int ready = Math.min(16, be.output().getCount());
         for (int i = 0; i < ready; i++) {
-            float a = time * 0.05F + Mth.TWO_PI * i / Math.max(1, ready);
-            float bob = 0.25F * Mth.sin(time * 0.07F + i);
+            float a = AnimationTime.radians(time * 0.05) + Mth.TWO_PI * i / Math.max(1, ready);
+            float bob = 0.25F * AnimationTime.sin(time * 0.07 + i);
             at(pose, itemY + bob, () -> {
                 pose.translate(Mth.cos(a) * 0.95F, 0, Mth.sin(a) * 0.95F);
                 FxDraw.billboard(pose, vc, camera, 0.14F, PALE, 230);
@@ -289,8 +289,8 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
         }
         // 作る物の像（ゆっくり回り、生まれるたびに少し脈打つ）
         pose.pushPose();
-        pose.translate(0, itemY + 0.08F * Mth.sin(time * 0.06F), 0);
-        pose.mulPose(Axis.YP.rotationDegrees(time * 2));
+        pose.translate(0, itemY + 0.08F * AnimationTime.sin(time * 0.06), 0);
+        pose.mulPose(Axis.YP.rotationDegrees(AnimationTime.degrees(time * 2)));
         float s = 0.9F + 0.25F * (float) Math.pow(frac, 6);
         pose.scale(s, s, s);
         items.renderStatic(template, ItemDisplayContext.GROUND, FxDraw.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers,
@@ -302,19 +302,19 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
 
     /** 完成した宇宙: 核の上で回る小さな銀河（k は現れ具合）。 */
     private static void smallGalaxy(GenesisCoreBlockEntity be, PoseStack pose, VertexConsumer vc, Vector3f right,
-                                    Vector3f up, float time, float k) {
+                                    Vector3f up, double time, float k) {
         long seed = be.galaxySeed();
         Quaternionf tilt = new Quaternionf().rotationX(0.3F);
         float radius = 2.4F * (0.6F + 0.4F * k);
         at(pose, Y, () -> {
             GalaxyDraw.render(pose.last(), vc, right, up, tilt, GalaxyDraw.shape(seed, be.galaxyTraits()),
-                    radius, time * 0.004F, 0.95F * k, time, 0, 1, 1, GalaxyView.Target.WORLD);
+                    radius, AnimationTime.radians(time * 0.004), 0.95F * k, time, 0, 1, 1, GalaxyView.Target.WORLD);
         });
         lens(be.lens(), 1.2F, 0.18F * k);
     }
 
     /** 柱の先から宇宙へ注ぐ光。flow が 0 でなければ、光の粒がその速さで流れ込む。 */
-    private static void beams(PoseStack pose, VertexConsumer vc, Quaternionf camera, float time, int rgb, int alpha, float width,
+    private static void beams(PoseStack pose, VertexConsumer vc, Quaternionf camera, double time, int rgb, int alpha, float width,
                               float flow) {
         if (alpha <= 0) {
             return;
@@ -330,7 +330,7 @@ public class GenesisCoreRenderer implements BlockEntityRenderer<GenesisCoreBlock
             pose.popPose();
             if (flow > 0) {
                 for (int m = 0; m < 5; m++) {
-                    float f = (time * flow + m / 5F + i * 0.13F) % 1F;
+                    float f = (float) ((time * flow + m / 5F + i * 0.13F) % 1F);
                     Vec3 at = top.lerp(lens, f);
                     pose.pushPose();
                     pose.translate(at.x, at.y, at.z);

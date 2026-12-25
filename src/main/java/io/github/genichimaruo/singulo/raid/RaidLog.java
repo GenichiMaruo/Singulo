@@ -63,6 +63,27 @@ public final class RaidLog {
             this.key = key;
             this.name = name;
         }
+
+        CompoundTag save() {
+            CompoundTag kt = new CompoundTag();
+            kt.putInt("kind", kind);
+            kt.putString("key", key);
+            kt.putString("name", Component.Serializer.toJson(name));
+            kt.putInt("kills", kills);
+            return kt;
+        }
+
+        static Killer load(CompoundTag kt) {
+            Component name;
+            try {
+                name = Component.Serializer.fromJson(kt.getString("name"));
+            } catch (RuntimeException ex) {
+                name = null;
+            }
+            Killer k = new Killer(kt.getInt("kind"), kt.getString("key"), name == null ? Component.literal("?") : name);
+            k.kills = Math.max(0, kt.getInt("kills"));
+            return k;
+        }
     }
 
     public record Run(int stage, boolean threat, int wave, int end, long peakFe, int kills, boolean stellar) {
@@ -206,12 +227,7 @@ public final class RaidLog {
         t.put("waves", ws);
         ListTag ks = new ListTag();
         for (Killer k : killers) {
-            CompoundTag kt = new CompoundTag();
-            kt.putInt("kind", k.kind);
-            kt.putString("key", k.key);
-            kt.putString("name", Component.Serializer.toJson(k.name));
-            kt.putInt("kills", k.kills);
-            ks.add(kt);
+            ks.add(k.save());
         }
         t.put("killers", ks);
         ListTag hs = new ListTag();
@@ -251,16 +267,7 @@ public final class RaidLog {
         killers.clear();
         for (Tag tag : t.getList("killers", Tag.TAG_COMPOUND)) {
             if (killers.size() >= KILLERS) break;
-            CompoundTag kt = (CompoundTag) tag;
-            Component name;
-            try {
-                name = Component.Serializer.fromJson(kt.getString("name"));
-            } catch (RuntimeException ex) {
-                name = null;
-            }
-            Killer k = new Killer(kt.getInt("kind"), kt.getString("key"), name == null ? Component.literal("?") : name);
-            k.kills = Math.max(0, kt.getInt("kills"));
-            killers.add(k);
+            killers.add(Killer.load((CompoundTag) tag));
         }
         // Older saves only recorded the participants and waves still visible in the log.
         runPeakFe = Math.max(t.getLong("run_peak"), waves.stream().mapToLong(w -> w.peakFe).max().orElse(0));

@@ -33,10 +33,11 @@ final class SupportFx {
      * 障壁（pose の原点は張った相手の体のまん中）。h・w は相手の高さと幅、age は張ってからの tick、fade は消えるまでの割合（1 → 0）、
      * seed は板の抜ける順と瞬きを決める。
      */
-    static void barrier(PoseStack pose, MultiBufferSource buffers, float h, float w, float time, float age, float fade, long seed) {
+    static void barrier(PoseStack pose, MultiBufferSource buffers, float h, float w, double time, float age, float fade, long seed) {
         VertexConsumer vc = glow(buffers);
         float r = Math.max(h * 0.62F, w * 0.9F) + 0.2F;
-        float wave = (time % 50F) / 50F;
+        float wave = (float) ((time % 50) / 50);
+        float phase = (float) (time * 0.35 % (2 * Math.PI));
         PoseStack.Pose last = pose.last();
         FxVolume.tiledSphere(last, vc, r, 10, 20, 0.07F, SHIELD, 8, 170, 2.0F, (i, j, theta, phi) -> {
             float y = theta / Mth.PI;                                       // 0 = 上、1 = 下
@@ -44,7 +45,7 @@ final class SupportFx {
             float h0 = FxVolume.hash(seed * 7919 + i * 131L + j);
             float keep = Mth.clamp((fade - 0.9F * h0) * 10, 0, 1);         // 消えるときはばらばらに抜ける
             float ripple = 1 + 1.3F * FxVolume.bump(y, 1.15F - wave * 1.3F, 0.16F);
-            float flicker = 0.82F + 0.18F * Mth.sin(time * 0.35F + h0 * Mth.TWO_PI);
+            float flicker = 0.82F + 0.18F * Mth.sin(phase + h0 * Mth.TWO_PI);
             float flash = age < 14 ? 1 + 1.5F * FxVolume.bump(y, 1 - age / 12F, 0.2F) : 1;
             return appear * keep * ripple * flicker * flash;
         });

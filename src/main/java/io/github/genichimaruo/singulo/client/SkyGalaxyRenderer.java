@@ -60,7 +60,7 @@ final class SkyGalaxyRenderer {
         Vector3f right = localCam.transform(new Vector3f(1, 0, 0));
         Vector3f up = localCam.transform(new Vector3f(0, 1, 0));
         Vec3 eye = event.getCamera().getPosition();
-        float time = level.getGameTime() % 240000L + pt;
+        double time = AnimationTime.at(level.getGameTime(), pt);
         float spin = GalaxyDraw.rotation(level.getGameTime(), pt, 0.0004);
         float bright = night * (shaderPack ? 1.08F : 1);
 

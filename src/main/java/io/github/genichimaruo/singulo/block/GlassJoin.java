@@ -8,11 +8,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.GlassBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.WallSide;
 
 /**
  * 同じガラスどうしの境目を描かない（0.20.0）。バニラのガラスは同じブロックとの間の面だけを消すので、ガラスとその階段の間にも
@@ -281,18 +283,30 @@ public final class GlassJoin {
 
         @Override
         public boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
+            // 氷と薄氷は上面を描くので、同じ高さに重なる塀の底面（表裏）だけを隠す。
+            if (direction == Direction.DOWN && adjacent.getBlock() instanceof IceBlock) return true;
             Boolean skip = skipShaped(base.get(), state, adjacent, direction);
             return skip != null ? skip : super.skipRendering(state, adjacent, direction);
         }
 
         /** 向き d の腕の状態。 */
-        public static net.minecraft.world.level.block.state.properties.WallSide side(BlockState state, Direction d) {
+        public static WallSide side(BlockState state, Direction d) {
             return state.getValue(switch (d) {
                 case NORTH -> NORTH_WALL;
                 case EAST -> EAST_WALL;
                 case SOUTH -> SOUTH_WALL;
                 default -> WEST_WALL;
             });
+        }
+
+        /** 柱なしの十字だけ、中央を通る腕の軸を返す。上に板ガラスなどがあると高い腕が中央まで続く。 */
+        @Nullable
+        public static Direction.Axis crossAxis(BlockState state) {
+            if (state.getValue(UP)) return null;
+            for (Direction d : Direction.Plane.HORIZONTAL) if (side(state, d) == WallSide.NONE) return null;
+            boolean tallX = state.getValue(EAST_WALL) == WallSide.TALL && state.getValue(WEST_WALL) == WallSide.TALL;
+            boolean tallZ = state.getValue(NORTH_WALL) == WallSide.TALL && state.getValue(SOUTH_WALL) == WallSide.TALL;
+            return tallX && !tallZ ? Direction.Axis.X : Direction.Axis.Z;
         }
 
         /**
@@ -335,7 +349,7 @@ public final class GlassJoin {
         public int caps(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
             int caps = 0;
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                if (side(state, d) == net.minecraft.world.level.block.state.properties.WallSide.NONE) continue;
+                if (side(state, d) == WallSide.NONE) continue;
                 BlockState n = level.getBlockState(pos.relative(d));
                 if (!(n.is(this) || n.is(base.get()) || shapedOf(n, base.get()))) caps |= 1 << d.get2DDataValue();
             }

@@ -31,15 +31,20 @@ public final class BombVisibility {
 
     /** 検索を始めた最初のクラスで判定する。同期・描画に使う直接参照と全件列挙はゲーム本体にも許す。 */
     public static boolean allowLookup(boolean includeEngine) {
-        return CALLERS.walk(frames -> frames.dropWhile(BombVisibility::queryFrame)
-                .findFirst().map(StackWalker.StackFrame::getClassName)
-                .map(name -> name.startsWith("io.github.genichimaruo.singulo.")
-                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("net.minecraftforge.")))
-                .orElse(false));
+        return CALLERS.walk(frames -> {
+            var it = frames.iterator();
+            while (it.hasNext()) {
+                var frame = it.next();
+                String name = frame.getClassName();
+                if (queryFrame(frame, name)) continue;
+                return name.startsWith("io.github.genichimaruo.singulo.")
+                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("net.minecraftforge."));
+            }
+            return false;
+        });
     }
 
-    private static boolean queryFrame(StackWalker.StackFrame frame) {
-        String name = frame.getClassName();
+    private static boolean queryFrame(StackWalker.StackFrame frame, String name) {
         // 描画用の列挙と同期時の ID の入れ替えは、描画・通信 Mod を経由してもクライアント本体の処理。
         if (name.equals("net.minecraft.client.multiplayer.ClientLevel")) {
             return frame.getMethodName().equals("getEntity");

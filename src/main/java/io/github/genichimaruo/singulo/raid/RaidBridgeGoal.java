@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -19,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>前が谷なら、足もとの高さのまま前に床を置く（橋）</li>
  *   <li>前が液体なら、1段上がって液体の上に橋を架ける</li>
  *   <li>ビーコンが高い所にあれば、前に段を置いて登る（階段）。前が崖なら、崖の高さぶん下がってから階段を架ける
- *       （ほかの部隊も上れる）。下がれなければ、跳んで足もとに足場を置いて真上へ登る</li>
+ *       （ほかの部隊も上れる）。下がれなければ、跳んで足もとに足場を置いて真上へ登る。ビーコンの真下に来たときも同じ</li>
  *   <li>ビーコンより高いか同じ所で、前が壁なら何もしない（壊すのは {@link RaidBreachGoal}）</li>
  * </ul>
  * 足場は {@link #PLACE_TICKS} tick の投影のあとに置き、その上へ進む。足場は防衛戦が終わると消える。
@@ -40,6 +41,11 @@ public class RaidBridgeGoal extends Goal {
 
     /** 崖の前で、階段を架けるために下がる長さの上限（ブロック）。 */
     static final int MAX_RAMP = 12;
+
+    /** 高さ y が、ビーコンへ足で登れないほど低いか（{@link #MAX_RAMP} ブロックを超えて下）。 */
+    public static boolean tooLow(BlockPos beacon, double y) {
+        return beacon.getY() - y > MAX_RAMP;
+    }
 
     /** 置く場所と、置いたあとに立つ場所。pillar なら、跳んで足もと（from）に置く。place が null なら、置かずに stand へ歩く（下がる）。 */
     record Plan(BlockPos place, BlockPos stand, BlockPos from, boolean pillar) {
@@ -92,13 +98,13 @@ public class RaidBridgeGoal extends Goal {
     /** from に立っているとき、次に置く足場。置く所がなければ null。 */
     @Nullable
     Plan plan(ServerLevel level, LureBeaconBlockEntity beacon, BlockPos from) {
-        if (!android.onGround()) {
+        if (!android.onGround() || !LoadedChunks.at(level, from)) {
             return null;
         }
         BlockPos b = beacon.getBlockPos();
         int dx = b.getX() - from.getX(), dz = b.getZ() - from.getZ();
         if (dx == 0 && dz == 0) {
-            return null;
+            return b.getY() > from.getY() ? rise(level, from) : null;
         }
         // 離れている方の軸を先に（交互に選ばれて、斜めにも進む）
         Direction ax = dx > 0 ? Direction.EAST : Direction.WEST, az = dz > 0 ? Direction.SOUTH : Direction.NORTH;
@@ -110,6 +116,7 @@ public class RaidBridgeGoal extends Goal {
         Direction wall = null;
         for (Direction d : dirs) {
             BlockPos ahead = from.relative(d);
+            if (!LoadedChunks.at(level, ahead)) continue; // 未読込の先を壁や谷と見なさない
             if (!open(level, ahead) || !open(level, ahead.above())) {
                 if (wall == null) wall = d;            // 壁: ビーコンが上なら登り、そうでなければ壊すのは別の役
                 continue;
@@ -130,11 +137,28 @@ public class RaidBridgeGoal extends Goal {
             if (back != null) {
                 return new Plan(null, back, from);            // 崖: 高さぶん下がって、そこから階段を架ける
             }
-            if (level.getBlockState(from).isAir() && open(level, from.above(2))) {
+            if (pillar(level, from)) {
                 return new Plan(from, from.above(), from, true);   // 下がれない: 跳んで足もとに置き、真上へ
             }
         }
         return null;
+    }
+
+    /** ビーコンの真下: 足もとに足場を積んで登る。草などで置けなければ、置ける隣のマスへ移ってから登る。 */
+    @Nullable
+    private Plan rise(ServerLevel level, BlockPos from) {
+        if (pillar(level, from)) return new Plan(from, from.above(), from, true);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos side = from.relative(d);
+            if (LoadedChunks.at(level, side) && open(level, side) && open(level, side.above()) && !open(level, side.below()) && pillar(level, side)) {
+                return new Plan(null, side, from);
+            }
+        }
+        return null;
+    }
+
+    private boolean pillar(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).isAir() && open(level, p.above(2));
     }
 
     /** 崖（toward の向き）の前から、高さ height の階段を架け始める場所（平らで通れる地面が続くとき）。なければ null。 */
@@ -146,7 +170,7 @@ public class RaidBridgeGoal extends Goal {
         BlockPos p = from;
         for (int i = 0; i < height; i++) {
             p = p.relative(toward.getOpposite());
-            if (!open(level, p) || !open(level, p.above()) || !open(level, p.above(2))
+            if (!LoadedChunks.at(level, p) || !open(level, p) || !open(level, p.above()) || !open(level, p.above(2))
                     || open(level, p.below())) {
                 return null;
             }
@@ -194,7 +218,7 @@ public class RaidBridgeGoal extends Goal {
             return;
         }
         LureBeaconBlockEntity beacon = LureBeaconBlockEntity.beaconOf(level, android, true);
-        if (beacon == null) {
+        if (beacon == null || !LoadedChunks.at(level, plan.stand()) || !LoadedChunks.at(level, plan.from())) {
             plan = null;
             return;
         }

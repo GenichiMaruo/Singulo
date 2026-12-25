@@ -337,7 +337,7 @@ public final class HologramRenderer {
         }
         if (complete) showLiningCounts(level.getGameTime(), open, lined);
         if (!anyVisible) return;
-        float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + event.getPartialTick()) * 0.15);
+        float pulse = 0.55F + 0.25F * (float) Math.sin((level.getGameTime() + (double) event.getPartialTick()) * 0.15);
         if (excavationBounds != null) {
                 LevelRenderer.renderLineBox(pose, BUFFERS.getBuffer(RenderType.lines()),
                         excavationBounds.inflate(0.025).move(cam.reverse()), 1F, 0.68F, 0.1F, 1F);

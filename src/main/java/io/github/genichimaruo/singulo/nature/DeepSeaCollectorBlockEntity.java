@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.nature;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,12 +22,11 @@ public class DeepSeaCollectorBlockEntity extends EnvironmentCollectorBlockEntity
 
     /** 真上に続く水の深さ（ブロック）。 */
     public static int depth(Level level, BlockPos pos) {
+        var chunk = LoadedChunks.get(level, pos);
+        if (chunk == null) return 0;
+        int limit = Math.min(MAX_DEPTH, level.getMaxBuildHeight() - 1 - pos.getY());
         int h = 0;
-        BlockPos.MutableBlockPos p = pos.above().mutable();
-        while (h < MAX_DEPTH && level.isLoaded(p) && level.getFluidState(p).is(Fluids.WATER)) {
-            h++;
-            p.move(0, 1, 0);
-        }
+        while (h < limit && chunk.getFluidState(pos.getX(), pos.getY() + h + 1, pos.getZ()).is(Fluids.WATER)) h++;
         return h;
     }
 

@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.pipe;
 
-import io.github.genichimaruo.singulo.data.ConfigMigration;
-
 import io.github.genichimaruo.singulo.android.work.SurveyGlassesItem;
+import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
+import io.github.genichimaruo.singulo.data.ConfigMigration;
+import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -19,7 +21,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -191,7 +195,9 @@ public final class FluidPipeNetwork {
     }
 
     static boolean mayBeEndpoint(Level level, BlockPos pos, @Nullable Direction face) {
-        return level.getBlockEntity(pos) != null || io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, face) != null;
+        var chunk = LoadedChunks.get(level, pos);
+        return chunk != null && (chunk.getBlockEntity(pos) != null
+                || io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, chunk.getBlockState(pos), null, face) != null);
     }
 
     boolean hasNode(BlockPos pos) { return nodes.containsKey(pos); }
@@ -206,7 +212,18 @@ public final class FluidPipeNetwork {
         }
         valid = false;
         ACTIVE.remove(this);
-        // 液体はネットワークに溜めていないので、分かれても消えない。見た目は次のネットワークが引き継いで直す
+        detach();
+    }
+
+    private void detach() {
+        // 受け渡しの途中に網が切れても、相手が実際に受け取った量が確定してから引き渡す。
+        if (routing) return;
+        if (capacityCycle == level.getGameTime() / INTERVAL && !used.isEmpty()) {
+            for (var node : nodes.values()) pipes.get(node.pos).rememberUsage(capacityCycle, used.getOrDefault(node, 0L));
+            for (var segment : segments) {
+                MeteredConduitBlockEntity.rememberRun(capacityCycle, pipes, segment.pipes, used.getOrDefault(segment, 0L));
+            }
+        }
         for (FluidPipeBlockEntity pipe : pipes.values()) {
             if (pipe.network == this) {
                 pipe.network = null;
@@ -222,6 +239,7 @@ public final class FluidPipeNetwork {
     }
 
     static void build(Level level, FluidPipeBlockEntity start) {
+        if (start.isRemoved() || LoadedChunks.blockEntity(level, start.getBlockPos()) != start) return;
         Map<BlockPos, FluidPipeBlockEntity> pipes = new HashMap<>();
         Map<BlockPos, Long> capacities = new HashMap<>();
         Map<BlockPos, List<BlockPos>> adjacent = new HashMap<>();
@@ -236,6 +254,7 @@ public final class FluidPipeNetwork {
                     || !(level.getBlockState(pos).getBlock() instanceof FluidPipeBlock block)) {
                 continue;
             }
+            if (be.network != null && be.network.routing) return;
             pipes.put(pos, be);
             capacities.put(pos, perCycle(block.capacity()));
             List<BlockPos> neighbors = new ArrayList<>(2);
@@ -243,24 +262,29 @@ public final class FluidPipeNetwork {
             for (Direction d : Direction.values()) {
                 BlockPos next = pos.relative(d);
                 // 読み込まれていない先は強制的に読み込まない（読み込まれたときに作り直す）
-                if (!level.isLoaded(next)) {
-                    continue;
-                }
-                if (level.getBlockEntity(next) instanceof FluidPipeBlockEntity
-                        && level.getBlockState(next).getBlock() instanceof FluidPipeBlock) {
+                var chunk = LoadedChunks.get(level, next);
+                if (chunk == null) continue;
+                var neighbor = chunk.getBlockEntity(next);
+                if (neighbor instanceof FluidPipeBlockEntity && chunk.getBlockState(next).getBlock() instanceof FluidPipeBlock) {
                     neighbors.add(next);
                     if (seen.add(next)) {
                         queue.add(next);
                     }
-                } else if (mayBeEndpoint(level, next, d.getOpposite())) {
+                } else if (neighbor != null || io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, next, chunk.getBlockState(next), null, d.getOpposite()) != null) {
                     devices.computeIfAbsent(pos, p -> new ArrayList<>()).add(Map.entry(next, d.getOpposite()));
                 }
             }
         }
-        // 分かれ目: 隣のパイプが2本でないもの、口に面したもの
+        long cycle = level.getGameTime() / INTERVAL;
+        boolean resume = false;
+        for (var pipe : pipes.values()) {
+            if (pipe.network != null) pipe.network.invalidate();
+            resume |= pipe.usedIn(cycle) > 0;
+        }
         Map<BlockPos, Node> nodes = new HashMap<>();
         for (BlockPos pos : pipes.keySet()) {
-            if (adjacent.get(pos).size() != 2 || devices.containsKey(pos) || pipes.get(pos).injectionPoint) {
+            if (adjacent.get(pos).size() != 2 || devices.containsKey(pos) || pipes.get(pos).injectionPoint
+                    || resume && pipes.get(pos).usageBoundary(cycle, pipes, adjacent.get(pos))) {
                 nodes.put(pos, new Node(pos, capacities.get(pos)));
             }
         }
@@ -292,12 +316,18 @@ public final class FluidPipeNetwork {
         List<Endpoint> endpoints = new ArrayList<>();
         devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(new Endpoint(d.getKey(), d.getValue(), nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
-        for (FluidPipeBlockEntity pipe : pipes.values()) {
-            if (pipe.network != null) {
-                pipe.network.invalidate();
+        FluidPipeNetwork network = new FluidPipeNetwork(level, pipes, nodes, List.copyOf(endpoints));
+        if (resume) {
+            network.capacityCycle = cycle;
+            for (var node : nodes.values()) {
+                long amount = pipes.get(node.pos).usedIn(cycle);
+                if (amount > 0) network.used.put(node, amount);
+            }
+            for (var segment : network.segments) {
+                long amount = MeteredConduitBlockEntity.runUsage(cycle, pipes, segment.pipes);
+                if (amount > 0) network.used.put(segment, amount);
             }
         }
-        FluidPipeNetwork network = new FluidPipeNetwork(level, pipes, nodes, List.copyOf(endpoints));
         for (FluidPipeBlockEntity pipe : pipes.values()) {
             pipe.network = network;
             PENDING.remove(pipe);
@@ -309,7 +339,7 @@ public final class FluidPipeNetwork {
         if (event.phase != TickEvent.Phase.END) return;
         for (FluidPipeBlockEntity pipe : List.copyOf(PENDING)) {
             Level level = pipe.getLevel();
-            if (level == null || pipe.isRemoved() || !level.isLoaded(pipe.getBlockPos())) {
+            if (level == null || pipe.isRemoved() || !LoadedChunks.at(level, pipe.getBlockPos())) {
                 PENDING.remove(pipe);
             } else if (pipe.network == null) {
                 build(level, pipe);
@@ -336,7 +366,7 @@ public final class FluidPipeNetwork {
                 var level = player.serverLevel();
                 if (level.getGameTime() % DISPLAY != 0 || !SurveyGlassesItem.wearing(player)) continue;
                 if (player.pick(player.getAttributeValue(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get()), 1, false) instanceof BlockHitResult hit
-                        && hit.getType() == HitResult.Type.BLOCK && level.isLoaded(hit.getBlockPos())
+                        && hit.getType() == HitResult.Type.BLOCK && LoadedChunks.at(level, hit.getBlockPos())
                         && level.getBlockEntity(hit.getBlockPos()) instanceof FluidPipeBlockEntity pipe) {
                     pipe.syncSurveyRate();
                 }
@@ -366,57 +396,80 @@ public final class FluidPipeNetwork {
         long limit = Math.min(requested, inletRoom);
         if (limit <= 0) return 0;
         BlockPos source = face == null ? null : inlet.relative(face);
-        BlockPos owner = source == null || !level.isLoaded(source) ? source : ownerOf(level, source);
+        BlockPos owner = source == null ? null : ownerOf(level, source);
         BlockPos intake = pump == null ? null : pump.sourceOwner();
         int transferred = 0;
-        Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : action.simulate() ? new IdentityHashMap<>() : Map.of();
-        Set<BlockPos> counted = action.simulate() ? new HashSet<>() : Set.of();
+        // 一つの出口だけで済む見積もりは、出口の重複や経路の予約を記録する表を作らない。
+        Map<Object, Long> reserved = pump != null ? pump.pipeReservations() : Map.of();
+        Set<BlockPos> counted = Set.of();
         routing = true;
         try {
             int index = Math.floorMod(cycle, endpoints.size());
             for (int n = 0; n < endpoints.size() && valid && transferred < limit; n++) {
                 Endpoint e = endpoints.get(index);
                 if (++index == endpoints.size()) index = 0;
-                if (!level.isLoaded(e.pos) || !canReach(origin, e.node) || e.pos.equals(source)) continue;
-                BlockPos receiver = ownerOf(level, e.pos);
+                if (e.pos.equals(source) || !canReach(origin, e.node)) continue;
+                var chunk = LoadedChunks.get(level, e.pos);
+                if (chunk == null) continue;
+                // 所有者・搬入口・ワームホールの判定で同じ受け手を使う。次の送液には持ち越さない。
+                var state = chunk.getBlockState(e.pos);
+                var entity = state.hasBlockEntity() ? chunk.getBlockEntity(e.pos, LevelChunk.EntityCreationType.IMMEDIATE) : null;
+                BlockPos receiver = ownerOf(e.pos, entity);
                 if (receiver.equals(owner) || receiver.equals(intake) || counted.contains(receiver)) continue;
-                IFluidHandler target = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, e.pos, e.side);
-                if (target == null) continue;
-                if (level.getBlockEntity(e.pos) instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
+                IFluidHandler target = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, e.pos, state, entity, e.side);
+                if (target == null || !valid) continue;
+                if (entity instanceof WormholePortBlockEntity wormhole) target = wormhole.pipeFluids();
                 if (!PipeFluidFilter.accepts(target, fluid)) continue;
                 int allowance = (int) Math.min(Integer.MAX_VALUE, limit - transferred);
                 int want = Math.min(allowance, target.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, allowance), FluidAction.SIMULATE));
-                if (want <= 0 || !valid) continue;
+                if (want <= 0 || !connected(e, state, entity, receiver)) continue;
                 Path path = path(origin, e.node);
                 int room = (int) Math.min(want, available(path, reserved));
                 if (room <= 0) continue;
-                if (action.simulate()) {
-                    // Multiple faces of a tank (including its multiblock ports) share storage.
-                    if (pump != null) room = pump.sendTo(receiver, target, fluid, room);
-                    if (room <= 0) continue;
-                    transferred += room;
-                    if (pump != null || transferred < limit) reserve(reserved, path, room);
-                    if (transferred >= limit) break;
-                    counted.add(receiver);
+                int sent = room;
+                if (pump != null) {
+                    sent = pump.sendTo(receiver, target, fluid, room, () -> connected(e, state, entity, receiver));
+                } else if (action.execute()) {
+                    sent = target.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, room), action);
+                }
+                if (sent <= 0) continue;
+                transferred += sent;
+                if (action.execute()) {
+                    account(path, sent);
+                    if (valid) sample(path, source, e.pos, fluid, sent);
                     continue;
                 }
-                int sent = pump == null ? target.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, room), FluidAction.EXECUTE)
-                        : pump.sendTo(receiver, target, fluid, room);
-                if (sent > 0) {
-                    account(path, sent);
-                    sample(path, source, e.pos, fluid, sent);
-                    transferred += sent;
+                // ポンプの予約は、次の入口からも参照するので最後の出口まで記録する。
+                if (pump != null) reserve(reserved, path, sent);
+                if (transferred >= limit || n + 1 == endpoints.size()) break;
+                // 同じタンクに通じる複数の面やポートを重ねて数えない。
+                if (counted.isEmpty()) {
+                    counted = new HashSet<>();
+                    if (pump == null) reserved = new IdentityHashMap<>(4);
                 }
+                if (pump == null) reserve(reserved, path, sent);
+                counted.add(receiver);
             }
-            return transferred;
+            return action.simulate() && !valid ? 0 : transferred;
         } finally {
             routing = false;
+            if (!valid) detach();
         }
     }
 
+    // 経路が残っていても、見積もりやポンプの取水が隣接更新を起こし、タンクだけが替わることがある。
+    private boolean connected(Endpoint e, BlockState state, @Nullable BlockEntity entity, BlockPos receiver) {
+        if (!valid) return false;
+        if (entity == null) return LoadedChunks.state(level, e.pos) == state;
+        return !entity.isRemoved() && entity.getBlockState() == state && ownerOf(e.pos, entity).equals(receiver);
+    }
+
     static BlockPos ownerOf(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof PortBlockEntity port && port.controllerPos() != null
-                ? port.controllerPos() : pos;
+        return ownerOf(pos, LoadedChunks.blockEntity(level, pos));
+    }
+
+    private static BlockPos ownerOf(BlockPos pos, @Nullable BlockEntity entity) {
+        return entity instanceof PortBlockEntity port && port.controllerPos() != null ? port.controllerPos() : pos;
     }
 
     private void beginCycle(long cycle) {
@@ -548,6 +601,7 @@ public final class FluidPipeNetwork {
 
     /** 測量メガネをかけた人が近くにいるか（詰まりを見せるのは、そのときだけ）。 */
     private boolean observed() {
+        if (level.players().isEmpty()) return false;
         AABB around = bounds.inflate(24);
         for (var player : level.players()) {
             if (around.contains(player.position()) && SurveyGlassesItem.wearing(player)) {
@@ -559,6 +613,13 @@ public final class FluidPipeNetwork {
 
     /** 流れた経路だけを広げて、パイプに見せる流れを決める。変わらないパイプには何も送らない。 */
     private void publish() {
+        boolean blocked = offered && !moved && observed();
+        // 前回の点灯分を消す必要があるときと、観測中の詰まりだけは流量ゼロでも処理する。
+        if (samples.isEmpty() && lit.isEmpty() && !blocked) {
+            offered = false;
+            moved = false;
+            return;
+        }
         Map<Node, Flow> nodeFlow = new IdentityHashMap<>();
         Map<Segment, SegmentFlow> segmentFlow = new IdentityHashMap<>();
         for (var e : samples.entrySet()) {
@@ -596,7 +657,6 @@ public final class FluidPipeNetwork {
                 show(pos, 1, in, out, sf.sample, current);
             }
         });
-        boolean blocked = offered && !moved && observed();
         if (blocked) {
             Sample none = new Sample();
             for (BlockPos pos : pipes.keySet()) {
@@ -608,7 +668,7 @@ public final class FluidPipeNetwork {
         for (BlockPos old : lit) {
             if (!current.contains(old)) {
                 FluidPipeBlockEntity be = pipes.get(old);
-                if (be != null && !be.isRemoved() && level.isLoaded(old)) {
+                if (be != null && !be.isRemoved() && LoadedChunks.at(level, old)) {
                     be.show(0, 0, 0, 0, FluidStack.EMPTY, false);
                 }
             }
@@ -622,7 +682,7 @@ public final class FluidPipeNetwork {
 
     private void show(BlockPos pos, int state, int in, int out, Sample s, Set<BlockPos> current) {
         FluidPipeBlockEntity be = pipes.get(pos);
-        if (be == null || be.isRemoved() || !level.isLoaded(pos)) {
+        if (be == null || be.isRemoved() || !LoadedChunks.at(level, pos)) {
             return;
         }
         long perTick = s.amount / DISPLAY;
