@@ -128,7 +128,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         h.succeed();
     }
 
-    private static void supply(GameTestHelper h, BlockPos pos, long amount) {
+    static void supply(GameTestHelper h, BlockPos pos, long amount) {
         var energy = EnergyStorage.SIDED.find(h.getLevel(), pos, Direction.DOWN);
         try (var tx = Transaction.openOuter()) {
             h.assertTrue(energy.insert(amount, tx) == amount && energy.extract(1, tx) == 0, "Accelerator power port");
@@ -727,7 +727,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         h.succeed();
     }
 
-    private static ProcessingMachine reloadProcessor(GameTestHelper h, BlockPos pos) {
+    static ProcessingMachine reloadProcessor(GameTestHelper h, BlockPos pos) {
         var level = h.getLevel();
         var saved = level.getBlockEntity(pos).saveWithoutMetadata(level.registryAccess());
         level.removeBlockEntity(pos);
@@ -738,9 +738,9 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     }
 
     // Independently lay out the RC1 horizontal slices, front to back, from floor to roof.
-    private static BlockPos compactorShell(GameTestHelper h, Direction back) {
+    private static BlockPos compactorShell(GameTestHelper h, Direction back, CompactorAssembly parts) {
         var level = h.getLevel();
-        var pos = h.absolutePos(new BlockPos(25, 1, 15));
+        var pos = h.absolutePos(new BlockPos(25, parts == null ? 1 : 2, 15));
         String[][] layers = {
                 {"FFFFF", "FPPPF", "FPAPF", "FPPPF", "FFFFF"},
                 {"FPCPF", "P   P", "P   P", "P   P", "FPPPF"},
@@ -759,15 +759,17 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 case 'C' -> DegenerateCompactor.controller;
                 default -> Blocks.AIR;
             };
-            level.setBlockAndUpdate(pos.relative(back, z).relative(back.getCounterClockWise(), 2 - x)
-                    .above(y - 1), part.defaultBlockState());
+            var target = pos.relative(back, z).relative(back.getCounterClockWise(), 2 - x).above(y - 1);
+            if (parts == null) level.setBlockAndUpdate(target, part.defaultBlockState());
+            else if (part != Blocks.AIR && part != DegenerateCompactor.anvil) parts.place(part, target);
+            else h.assertTrue(level.getBlockState(target).isAir(), "Obstructed build site");
         }
         return pos;
     }
 
-    // Focused shape and payment tests start with a fixed input. The chain uses only the empty shell.
+    // Focused shape and payment tests start with a fixed input. The chain builds from stock.
     private static BlockPos compactor(GameTestHelper h, Direction back) {
-        var pos = compactorShell(h, back);
+        var pos = compactorShell(h, back, null);
         var port = ItemStorage.SIDED.find(h.getLevel(), pos, Direction.UP);
         var mass = ItemVariant.of(item("compressed_block_2"));
         try (var tx = Transaction.openOuter()) {
@@ -920,19 +922,16 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }).thenSucceed();
     }
 
-    // Real server ticks in the same bay as the accelerator. Only cobblestone, FE and the
-    // separate pressure crystal are supplied here; both compressed products cross real ports.
-    private static GameTestSequence compressForFurnace(GameTestHelper h, BlockPos furnace) {
+    // The second compressor holds all six products until the controller has been built.
+    private static GameTestSequence compressForFurnace(GameTestHelper h, BlockPos second) {
         var level = h.getLevel();
-        var first = h.absolutePos(new BlockPos(22, 2, 6));
-        var second = first.east(2);
+        var first = second.west(2);
         level.setBlockAndUpdate(first, SinguloFabric.COMPRESSOR.defaultBlockState());
         level.setBlockAndUpdate(second, SinguloFabric.COMPRESSOR.defaultBlockState());
         var mass = (ProcessingMachine) level.getBlockEntity(first);
         var dry = new ProcessingMachine[]{(ProcessingMachine) level.getBlockEntity(second)};
         h.assertTrue(mass.cycleMassMode(), "Missing original Lv1 mass mode");
         var lv1 = ItemVariant.of(item("compressed_block_1"));
-        var lv2 = ItemVariant.of(item("compressed_block_2"));
         var fromMass = ItemStorage.SIDED.find(level, first, Direction.DOWN);
         var toDry = ItemStorage.SIDED.find(level, second, Direction.UP);
         int[] stone = {486};
@@ -965,22 +964,34 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             dry[0] = reloadProcessor(h, second);
             h.assertTrue(dry[0].progress() == 11 && dry[0].energy().getAmount() == 4_360
                     && dry[0].inventory().getItem(0).getCount() == 54, "Lost paid Lv2 work");
-        }).thenWaitUntil(() -> h.assertTrue(dry[0].inventory().getItem(1).getCount() == 6, "Expected six Lv2 blocks"))
-                .thenExecute(() -> {
-            var source = ItemStorage.SIDED.find(level, second, Direction.DOWN);
-            var target = ItemStorage.SIDED.find(level, furnace, Direction.UP);
-            h.assertTrue(dry[0].energy().getAmount() == 0 && dry[0].progress() == 0
-                    && StorageUtil.move(source, target, lv2::equals, 6, null) == 6 && dry[0].inventory().isEmpty(),
-                    "Unpaid, missing or extra Lv2 blocks");
-            dry[0] = reloadProcessor(h, second);
-            h.assertTrue(dry[0].inventory().isEmpty() && dry[0].energy().getAmount() == 0
-                    && StorageUtil.move(ItemStorage.SIDED.find(level, second, Direction.DOWN),
-                    target, lv2::equals, 1, null) == 0, "Reload replayed Lv2 output");
-            System.out.println("SINGULO_COMPACTOR_LV2_OK cobble=486 lv1=54 lv2=6 FE=15600 short=8 saved=11 repeat=0");
-        });
+        }).thenWaitUntil(() -> h.assertTrue(dry[0].inventory().getItem(1).getCount() == 6, "Expected six Lv2 blocks"));
     }
 
-    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 2100)
+    private static void feedBlocks(GameTestHelper h, BlockPos second, BlockPos furnace) {
+        var level = h.getLevel();
+        var dry = (ProcessingMachine) level.getBlockEntity(second);
+        var lv2 = ItemVariant.of(item("compressed_block_2"));
+        var source = ItemStorage.SIDED.find(level, second, Direction.DOWN);
+        var target = ItemStorage.SIDED.find(level, furnace, Direction.UP);
+        h.assertTrue(dry.energy().getAmount() == 0 && dry.progress() == 0
+                && StorageUtil.move(source, target, lv2::equals, 6, null) == 6 && dry.inventory().isEmpty(),
+                "Unpaid, missing or extra Lv2 blocks");
+        dry = reloadProcessor(h, second);
+        h.assertTrue(dry.inventory().isEmpty() && dry.energy().getAmount() == 0
+                && StorageUtil.move(ItemStorage.SIDED.find(level, second, Direction.DOWN),
+                target, lv2::equals, 1, null) == 0, "Reload replayed Lv2 output");
+        System.out.println("SINGULO_COMPACTOR_LV2_OK cobble=486 lv1=54 lv2=6 FE=15600 short=8 saved=11 repeat=0");
+    }
+
+    private static void arrangeFrame(Container cells, SimpleContainer bag, int wireSlot) {
+        cells.setItem(10, new ItemStack(item("basic_frame")));
+        cells.setItem(9, bag.removeItem(0, 1));
+        cells.setItem(11, bag.removeItem(0, 1));
+        cells.setItem(15, new ItemStack(item("superconducting_wire")));
+        cells.setItem(wireSlot, new ItemStack(item("superconducting_wire")));
+    }
+
+    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 4800)
     public void acceleratorNihoniumFrameChain(GameTestHelper h) {
         var level = h.getLevel();
         var control = build(h, 2, 16);
@@ -993,11 +1004,11 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         level.setBlockAndUpdate(boardPos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
         var kiln = (ProcessingMachine) level.getBlockEntity(kilnPos);
         var press = (ProcessingMachine) level.getBlockEntity(pressPos);
-        for (int i = 0; i < 4; i++) pair(h, control, "zinc_ingot");
+        for (int i = 0; i < 8; i++) pair(h, control, "zinc_ingot");
 
         // Supply only the three upstream FE budgets through the actual ports. All products
         // must travel through the live machines before the player can arrange the board.
-        long[] remaining = {480_000, 80_000, 6_400};
+        long[] remaining = {960_000, 160_000, 12_800};
         var sources = new BlockPos[]{control, kilnPos, pressPos};
         var power = new EnergyStorage[]{ring.powerPort(), kiln.energy(), press.energy()};
         h.onEachTick(() -> {
@@ -1015,10 +1026,10 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var frame = item("nihonium_frame");
         var bag = new SimpleContainer(1);
         var board = new ProcessingMachine[]{(ProcessingMachine) level.getBlockEntity(boardPos)};
-        var furnace = compactorShell(h, Direction.SOUTH);
-        // Both lines run in this test's own bay. The furnace waits for the collector's real output.
-        DeepSeaCollectorGameTests.feedFurnace(h, furnace);
-        long[] furnaceBudget = {4_000_000};
+        var parts = new CompactorAssembly(h);
+        var second = h.absolutePos(new BlockPos(24, 2, 6));
+        var furnace = h.absolutePos(new BlockPos(25, 2, 15));
+        long[] furnaceBudget = {0};
         long[] collectorBudget = {0};
         h.onEachTick(() -> {
             if (furnaceBudget[0] > 0) {
@@ -1030,37 +1041,32 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 collectorBudget[0] -= 20_000;
             }
         });
-        compressForFurnace(h, furnace).thenWaitUntil(() -> h.assertTrue(
-                ring.slots.countItem(HawkingAssembly.RAW) == 4,
-                "Expected four actual zinc/bismuth collisions")).thenExecute(() -> {
+        compressForFurnace(h, second).thenWaitUntil(() -> h.assertTrue(
+                ring.slots.countItem(HawkingAssembly.RAW) == 8,
+                "Expected eight actual zinc/bismuth collisions")).thenExecute(() -> {
             h.assertTrue(ring.side() == 16 && remaining[0] == 0 && power[0].getAmount() == 0
                     && ring.slots.getItem(0).isEmpty() && ring.slots.getItem(1).isEmpty() && savedCredit(ring) == 0,
                     "Unexpected collision cost or unconsumed ingot");
             h.assertTrue(StorageUtil.move(ItemStorage.SIDED.find(level, control, Direction.SOUTH),
-                    ItemStorage.SIDED.find(level, kilnPos, Direction.UP), raw::equals, 4, null) == 4,
+                    ItemStorage.SIDED.find(level, kilnPos, Direction.UP), raw::equals, 8, null) == 8,
                     "Failed to transfer accelerator output to kiln");
-        }).thenWaitUntil(() -> h.assertTrue(kiln.inventory().getItem(kiln.outputSlot()).getCount() == 2,
-                "Kiln did not produce both ingots")).thenExecute(() -> {
+        }).thenWaitUntil(() -> h.assertTrue(kiln.inventory().getItem(kiln.outputSlot()).getCount() == 4,
+                "Kiln did not produce four ingots")).thenExecute(() -> {
             h.assertTrue(remaining[1] == 0 && power[1].getAmount() == 0
                     && StorageUtil.move(ItemStorage.SIDED.find(level, kilnPos, Direction.DOWN),
-                    ItemStorage.SIDED.find(level, pressPos, Direction.UP), ingot::equals, 2, null) == 2
+                    ItemStorage.SIDED.find(level, pressPos, Direction.UP), ingot::equals, 4, null) == 4
                     && kiln.inventory().isEmpty(), "Wrong kiln charge, ingredients or transfer");
-        }).thenWaitUntil(() -> h.assertTrue(press.inventory().getItem(press.outputSlot()).getCount() == 2,
-                "Compressor did not produce both plates")).thenExecute(() -> {
+        }).thenWaitUntil(() -> h.assertTrue(press.inventory().getItem(press.outputSlot()).getCount() == 4,
+                "Compressor did not produce four plates")).thenExecute(() -> {
             h.assertTrue(remaining[2] == 0 && power[2].getAmount() == 0
                     && StorageUtil.move(ItemStorage.SIDED.find(level, pressPos, Direction.DOWN),
-                    InventoryStorage.of(bag, null), plate::equals, 2, null) == 2 && press.inventory().isEmpty(),
+                    InventoryStorage.of(bag, null), plate::equals, 4, null) == 4 && press.inventory().isEmpty(),
                     "Wrong compressor charge, ingredients or transfer");
-            var cells = board[0].inventory();
-            cells.setItem(10, new ItemStack(item("basic_frame")));
-            cells.setItem(9, bag.removeItem(0, 1));
-            cells.setItem(11, bag.removeItem(0, 1));
-            cells.setItem(15, new ItemStack(item("superconducting_wire")));
-            cells.setItem(4, new ItemStack(item("superconducting_wire")));
+            arrangeFrame(board[0].inventory(), bag, 4);
             supply(h, boardPos, 79_999);
         }).thenIdle(3).thenExecute(() -> {
             var cells = board[0].inventory();
-            h.assertTrue(bag.isEmpty() && board[0].progress() == 0 && board[0].energy().getAmount() == 79_999
+            h.assertTrue(bag.countItem(HawkingAssembly.PLATE) == 2 && board[0].progress() == 0 && board[0].energy().getAmount() == 79_999
                     && cells.getItem(board[0].outputSlot()).isEmpty(), "Misplaced wire accepted");
             cells.setItem(5, cells.removeItem(4, 1));
         }).thenWaitUntil(() -> h.assertTrue(board[0].progress() == 97, "Missing paid frame work")).thenExecute(() -> {
@@ -1090,15 +1096,43 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             h.assertTrue(m.progress() == 0 && m.energy().getAmount() == 0 && m.inventory().countItem(frame) == 1
                     && java.util.stream.IntStream.range(0, 21).allMatch(i -> m.inventory().getItem(i).isEmpty()),
                     "Wrong finished board or remaining payment");
-            bag.setItem(0, take(h, boardPos, frame)); // aborted transfer, committed transfer, empty second pull
+            parts.add(take(h, boardPos, frame)); // aborted transfer, committed transfer, empty second pull
             board[0] = reloadProcessor(h, boardPos);
         }).thenIdle(3).thenExecute(() -> {
             var port = ItemStorage.SIDED.find(level, boardPos, Direction.WEST);
             h.assertTrue(board[0].inventory().isEmpty() && board[0].progress() == 0 && board[0].energy().getAmount() == 0
-                    && StorageUtil.move(port, InventoryStorage.of(bag, null), ItemVariant.of(frame)::equals, 1, null) == 0,
+                    && StorageUtil.move(port, InventoryStorage.of(new SimpleContainer(1), null), ItemVariant.of(frame)::equals, 1, null) == 0,
                     "Reload replayed the finished frame");
-            System.out.println("SINGULO_NH_FRAME_CHAIN_OK side=16 raw=4 ingots=2 plates=2 frames=1 upstreamFE=566400"
-                    + " boardFE=80000 saved=97 stalled=199 held=399 blocked=1 repeat=0");
+            arrangeFrame(board[0].inventory(), bag, 5);
+            supply(h, boardPos, 80_000);
+        }).thenWaitUntil(() -> h.assertTrue(board[0].inventory().getItem(board[0].outputSlot()).is(frame),
+                "Second frame missing")).thenExecute(() -> {
+            h.assertTrue(bag.isEmpty() && board[0].energy().getAmount() == 0, "Second frame payment");
+            bag.setItem(0, take(h, boardPos, frame));
+            h.assertTrue(board[0].inventory().isEmpty(), "Unconsumed second frame inputs");
+            System.out.println("SINGULO_NH_FRAME_CHAIN_OK side=16 raw=8 ingots=4 plates=4 frames=2 upstreamFE=1132800"
+                    + " boardFE=160000 saved=97 stalled=199 held=399 blocked=1 repeat=0");
+        }).thenWaitUntil(() -> h.assertTrue(parts.ready, "Shell stock incomplete")).thenExecute(() -> {
+            h.assertTrue(compactorShell(h, Direction.SOUTH, parts).equals(furnace), "Controller location");
+            feedBlocks(h, second, furnace);
+            furnaceBudget[0] = 4_000_000;
+        }).thenWaitUntil(() -> h.assertTrue(furnaceBudget[0] == 0
+                && ((VoidCollector) level.getBlockEntity(parts.site)).getItem(0).getCount() == 1,
+                "Waiting for pressure and power")).thenExecute(() ->
+                DeepSeaCollectorGameTests.feedFurnace(h, furnace, parts.site)).thenIdle(45).thenExecute(() -> {
+            var be = (DegenerateCompactor) level.getBlockEntity(furnace);
+            h.assertTrue(!be.formed() && be.paid() == 0 && be.slots.countItem(item("compressed_block_2")) == 6
+                    && be.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 1 && be.slots.getItem(4).isEmpty()
+                    && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 4_000_000,
+                    "Missing anvil allowed work or lost resources");
+            parts.finish(furnace.south(2).below());
+        }).thenWaitUntil(() -> h.assertTrue(((DegenerateCompactor) level.getBlockEntity(furnace)).paid() == 2_000_000,
+                "Manufactured shell did not start")).thenExecute(() -> {
+            var saved = reloadCompactor(h, furnace);
+            h.assertTrue(saved.paid() == 2_000_000 && saved.slots.countItem(item("compressed_block_2")) == 6
+                    && saved.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 1
+                    && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 2_000_000,
+                    "Lost half-paid precursor");
         }).thenWaitUntil(() -> h.assertTrue(
                 ((DegenerateCompactor) level.getBlockEntity(furnace)).slots.countItem(item("degenerate_precursor")) == 1,
                 "Manufactured Lv2 and collected crystal did not yield a precursor")).thenExecute(() -> {
@@ -1117,7 +1151,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     && board[0].inventory().isEmpty() && board[0].progress() == 0 && bag.isEmpty(),
                     "Collector duplicated or not fully paid");
             h.assertTrue(((DegenerateCompactor) level.getBlockEntity(furnace)).slots.isEmpty(), "Replayed precursor");
-            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frame=1 precursor=1 collector=1 crystal=1 FE=9862000 repeat=0");
+            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frames=2 precursor=1 collector=1 crystal=3 FE=14028400 repeat=0");
         }).thenSucceed();
     }
 

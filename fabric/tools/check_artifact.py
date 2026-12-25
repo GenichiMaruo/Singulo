@@ -40,6 +40,7 @@ with zipfile.ZipFile(path) as jar:
                     if name.startswith("assets/singulo/lang/") and name.endswith(".json")),
         "Isolated accelerator containment escaped into the normal jar")
     require(not any("/fabric/DegenerateCompactor" in name
+                    or "/fabric/CompactorAssembly" in name
                     or name.startswith(("data/singulo/recipe/degenerate_compactor/",
                                         "data/singulo/recipe/precision_assembler/degenerate_compactor_",
                                         "data/singulo/recipe/compressor/compressed_block_2",

@@ -1475,9 +1475,9 @@ The stage-three precision board uses one Basic Frame in the centre, two
 Nihonium Plates horizontally and two Superconducting Wires vertically.
 It makes one frame in 200 ticks at 400 FE/t without a catalyst. The chain
 test supplies zinc and bismuth ingots, the frame base, wires, machines
-and power. Four side-16 collisions produce four Nihonium for two kiln
-ingots and two compressor plates. Total default cost including assembly
-is 646,400 FE. The test reloads actual work in progress and checks blocked
+and power. Eight side-16 collisions produce eight Nihonium for four kiln
+ingots and four compressor plates. The two frames cost 646,400 FE each
+including assembly. The test reloads actual work in progress and checks blocked
 output, the last FE, aborted extraction and committed withdrawal.
 The shared Fabric assembler holds a partial tick's FE in its buffer.
 RC1 records that amount as fractional work. Both require full payment.
@@ -1502,14 +1502,21 @@ priority-one variant requires eight marked Lv1 blocks. Its Fabric components
 ingredient checks the original mixed-source flag without requiring exact
 stack components. The mixed test makes marked blocks from three sources.
 
-The chain compresses 486 cobblestone into 54 Lv1 and six Lv2 (15,600 FE),
-then feeds the actual output to the furnace. A second assembler builds the
-Deep-Sea Pressure Collector for 400,000 FE and 24,000 Muon Catalyst uses.
-The test places that block, collects one crystal at full depth, reloads and
-transfers it to the furnace. The resulting precursor and manufactured
-Nihonium Frame go to the collector board (9,862,000 FE including the three
-supply lines). Fixtures provide the machines, shell, board inputs other
-than the manufactured products, water, raw materials and power. The focused
+The chain compresses 486 cobblestone into 54 Lv1 and six Lv2 (15,600 FE).
+It assembles the Deep-Sea Pressure Collector for 400,000 FE and 24,000
+Muon uses, places it and harvests three crystals at full depth. Two go
+into the anvil and one goes into the precursor. Another assembler runs
+all eight boards (3,520,000 FE and 60,000 Bose uses) with one manufactured
+Nihonium Frame for the controller. Of 64 frames, 17 feed the other boards.
+Placing the 98 blocks leaves three frames and one plate. The test checks
+that a missing anvil prevents work and reloads block entities halfway
+through anvil assembly and precursor production.
+
+The precursor and second Nihonium Frame go to the recovery board. The
+chain costs 14,028,400 FE with the supplied machines, water, raw materials,
+catalysts, power and other board inputs (including the quantum module,
+optical substrates, coils, wiring, magnet and two extra Nihonium Plates).
+The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
 or the upstream isolated machines. No alternate recipes, auxiliary ports,

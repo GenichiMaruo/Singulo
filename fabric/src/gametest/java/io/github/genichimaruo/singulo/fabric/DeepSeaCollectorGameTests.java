@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -205,33 +207,45 @@ public final class DeepSeaCollectorGameTests implements FabricGameTest {
         }).thenSucceed();
     }
 
-    static void feedFurnace(GameTestHelper h, BlockPos furnace) {
+    static BlockPos collectForAssembly(GameTestHelper h, SimpleContainer stock) {
         var level = h.getLevel();
         var site = h.absolutePos(new BlockPos(29, 2, 25));
         var crystal = ItemVariant.of(VoidCollector.Kind.DEEP_SEA.product);
-        assembleAndCollect(h, new BlockPos(25, 2, 25), site).thenExecute(() -> {
-            var machine = (DegenerateCompactor) level.getBlockEntity(furnace);
-            h.assertTrue(machine.slots.countItem(BuiltInRegistries.ITEM.get(SinguloFabric.id("compressed_block_2"))) == 6
-                    && machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 0 && machine.paid() == 0
-                    && machine.slots.getItem(4).isEmpty()
-                    && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 4_000_000,
-                    "Furnace consumed power or started without the collected crystal");
-            level.setBlockAndUpdate(site.above(16), Blocks.GLASS.defaultBlockState());
+        assembleAndCollect(h, new BlockPos(25, 2, 25), site).thenWaitUntil(() -> h.assertTrue(
+                ((VoidCollector) level.getBlockEntity(site)).getItem(0).getCount() == 2,
+                "Second anvil crystal missing")).thenExecute(() -> {
             var source = ItemStorage.SIDED.find(level, site, Direction.DOWN);
-            var inlet = ItemStorage.SIDED.find(level, furnace, Direction.UP);
-            try (var tx = Transaction.openOuter()) {
-                h.assertTrue(!source.supportsInsertion() && source.insert(crystal, 1, tx) == 0
-                        && StorageUtil.move(source, inlet, crystal::equals, 2, tx) == 1, "Crystal transfer probe");
-            }
-            h.assertTrue(machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 0
-                    && StorageUtil.move(source, inlet, crystal::equals, 2, null) == 1
-                    && machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 1
-                    && reload(h, site).isEmpty(), "Aborted or committed crystal transfer lost material");
-            var current = ItemStorage.SIDED.find(level, site, Direction.DOWN);
-            h.assertTrue(StorageUtil.move(source, inlet, crystal::equals, 1, null) == 0
-                    && StorageUtil.move(current, inlet, crystal::equals, 1, null) == 0, "Replayed crystal after reload");
-            System.out.println("SINGULO_PRESSURE_TRANSFER_OK boardFE=400000 uses=24000 collectFE=0 lv2=6 moved=1 repeat=0");
-        });
+            h.assertTrue(StorageUtil.move(source, InventoryStorage.of(stock, null), crystal::equals, 3, null) == 2
+                    && reload(h, site).isEmpty(), "Lost or replayed anvil crystals");
+        }).thenWaitUntil(() -> h.assertTrue(((VoidCollector) level.getBlockEntity(site)).getItem(0).getCount() == 1,
+                "Missing third crystal")).thenExecute(() ->
+                level.setBlockAndUpdate(site.above(16), Blocks.GLASS.defaultBlockState()));
+        return site;
+    }
+
+    static void feedFurnace(GameTestHelper h, BlockPos furnace, BlockPos site) {
+        var level = h.getLevel();
+        var crystal = ItemVariant.of(VoidCollector.Kind.DEEP_SEA.product);
+        var machine = (DegenerateCompactor) level.getBlockEntity(furnace);
+        h.assertTrue(machine.slots.countItem(BuiltInRegistries.ITEM.get(SinguloFabric.id("compressed_block_2"))) == 6
+                && machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 0 && machine.paid() == 0
+                && machine.slots.getItem(4).isEmpty()
+                && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 4_000_000,
+                "Furnace consumed power or started without the collected crystal");
+        var source = ItemStorage.SIDED.find(level, site, Direction.DOWN);
+        var inlet = ItemStorage.SIDED.find(level, furnace, Direction.UP);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(!source.supportsInsertion() && source.insert(crystal, 1, tx) == 0
+                    && StorageUtil.move(source, inlet, crystal::equals, 2, tx) == 1, "Crystal transfer probe");
+        }
+        h.assertTrue(machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 0
+                && StorageUtil.move(source, inlet, crystal::equals, 2, null) == 1
+                && machine.slots.countItem(VoidCollector.Kind.DEEP_SEA.product) == 1
+                && reload(h, site).isEmpty(), "Aborted or committed crystal transfer lost material");
+        var current = ItemStorage.SIDED.find(level, site, Direction.DOWN);
+        h.assertTrue(StorageUtil.move(source, inlet, crystal::equals, 1, null) == 0
+                && StorageUtil.move(current, inlet, crystal::equals, 1, null) == 0, "Replayed crystal after reload");
+        System.out.println("SINGULO_PRESSURE_TRANSFER_OK boardFE=400000 uses=24000 collectFE=0 harvested=3 anvil=2 lv2=6 moved=1 repeat=0");
     }
 
     private static ItemStack item(String id) {
