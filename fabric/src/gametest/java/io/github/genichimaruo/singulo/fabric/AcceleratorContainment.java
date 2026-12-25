@@ -99,12 +99,44 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
                 "singulo:quantum_computing_module", "singulo:time_crystal_catalyst"), new int[]{1,2,1,1}, 4500);
     }
 
+    public static boolean reactorOutput(Object candidate) {
+        if (!(candidate instanceof ProcessingMachineRecipe r)) return false;
+        var id = BuiltInRegistries.ITEM.getKey(r.result().getItem());
+        return id.getNamespace().equals("singulo") && switch (id.getPath()) {
+            case "reactor_core_controller", "reactor_gyro_drive", "reactor_stabilizer" -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean reactorBoard(ProcessingMachineRecipe r) {
+        if (r.stage() != 5 || r.time() != 180) return false;
+        return switch (BuiltInRegistries.ITEM.getKey(r.result().getItem()).getPath()) {
+            case "reactor_core_controller" -> r.energy() == 100_000
+                    && r.shape().equals(List.of("     ", " CDC ", " BAB ", " CDC ", "  E  "))
+                    && matchesParts(r, List.of("singulo:nihonium_frame", "singulo:quantum_computing_module",
+                    "singulo:time_crystal_module", "singulo:gravity_field_stabilizer", "singulo:reactor_shell"),
+                    new int[]{1,2,4,2,1});
+            case "reactor_gyro_drive" -> r.energy() == 100
+                    && r.shape().equals(List.of("     ", " BAD ", " CEC ", " DAB ", "     "))
+                    && DegenerateCompactor.matchesParts(r, List.of("singulo:nihonium_plate", "singulo:meteoric_iron_ingot",
+                    "singulo:superconducting_coil", "singulo:entangled_element", "singulo:reactor_shell",
+                    "singulo:time_crystal_catalyst"), new int[]{2,2,2,2,1,1}, 1125);
+            case "reactor_stabilizer" -> r.energy() == 100
+                    && r.shape().equals(List.of("     ", " DCD ", " BAB ", " EFE ", "     "))
+                    && matchesParts(r, List.of("singulo:reactor_shell", "singulo:superconducting_coil",
+                    "singulo:entangled_element", "c:nuggets/gold", "singulo:white_ceramic_composite", "singulo:cold_atoms"),
+                    new int[]{1,2,1,2,2,1});
+            default -> false;
+        };
+    }
+
     public static boolean matchesBoard(Object candidate) {
         if (!(candidate instanceof ProcessingMachineRecipe r) || !r.station().equals("precision_assembler")
                 || !plain(r)) return false;
         if (crystalOutput(r)) return crystalBoard(r);
         if (compactorOutput(r)) return DegenerateCompactor.matchesBoard(r);
         if (r.result().getCount() != 1) return false;
+        if (reactorOutput(r)) return reactorBoard(r);
         if (encapsulatorOutput(r)) return r.stage() == 5 && r.time() == 180 && r.energy() == 100_000
                 && r.shape().equals(List.of("  C  ", " BFB ", " DAD ", " BEB ", "     "))
                 && matchesParts(r, List.of("singulo:nihonium_frame", "singulo:exotic_matter",

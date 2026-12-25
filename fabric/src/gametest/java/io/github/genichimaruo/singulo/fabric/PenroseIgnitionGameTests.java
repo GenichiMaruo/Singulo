@@ -49,7 +49,7 @@ public final class PenroseIgnitionGameTests implements FabricGameTest,ModInitial
         return restored;
     }
 
-    private static void supplyPellets(GameTestHelper h, BlockPos home, int count) {
+    static void supplyPellets(GameTestHelper h, BlockPos home, int count) {
         var fuel = ItemStorage.SIDED.find(h.getLevel(), home, Direction.UP);
         var pellets = ItemVariant.of(PelletPress.pellet());
         try (var tx = Transaction.openOuter()) {

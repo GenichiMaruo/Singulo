@@ -169,7 +169,8 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         return bag.removeItem(0, 1);
     }
 
-    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 11600)
+    // Keep the first five shell batches on their original deadline. Add one batch and 22 assembly jobs.
+    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 11600 + 1200 + 2 * 400 + 200 + 19 * 180)
     public void acceleratorBuildsReactorShells(GameTestHelper h) {
         new ReactorShellProduction(h).run();
     }

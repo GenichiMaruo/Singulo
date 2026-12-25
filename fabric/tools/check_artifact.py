@@ -180,7 +180,12 @@ with zipfile.ZipFile(path) as jar:
                                     "data/singulo/tags/worldgen/biome/has_structure/research_building.json"}),
             "Isolated Echo encounter rewards or incomplete research worldgen escaped their profile")
     recipes = {name for name in names if name.startswith("data/singulo/recipe/") and name.endswith(".json")}
+    require(not names.intersection({"data/singulo/loot_table/blocks/reactor_shell.json",
+                                    "data/singulo/loot_table/blocks/reactor_gyro_drive.json"}),
+            "Isolated reactor drops escaped the GameTest profile")
     require(not recipes.intersection({f"data/singulo/recipe/{name}.json" for name in (
+        "precision_assembler/reactor_core_controller", "precision_assembler/reactor_gyro_drive",
+        "precision_assembler/reactor_stabilizer",
         "precision_assembler/time_crystal_incubator", "time_crystal_incubator/restore_degraded_time_crystal_seed",
         "precision_assembler/degenerate_nucleus_reconstructed", "precision_assembler/time_crystal_module",
         "time_crystal_incubator/time_crystal_catalyst", "precision_assembler/frost_module",

@@ -1799,20 +1799,35 @@ Crystal Module. The formed compactor consumes 50,000 FE/t for 1,200 ticks
 at default settings, with no coolant. All 24 blocks must fit. At 48 blocks
 the next batch waits without charging. Removing eight allows an exact fit.
 
-The test feeds 20 supplied zinc/bismuth pairs to a side-16 accelerator.
-The kiln, compressor and assembler turn all 20 Nihonium into ten ingots,
-ten plates and five frames. Those steps including collisions cost 3,232,000 FE.
-Five compactor batches cost 300 MFE and supply all 120 plain shell positions.
-The test recreates the compactor after 30 MFE and after withdrawal, checks
-the last FE and rolls back trial transfers. One misplaced drive prevents
-formation. The final shell restores the rings and allows 50 GFE ignition.
-The controller is reloaded before ignition and after entering the running state.
+The side-16 ring receives 20 supplied zinc/bismuth pairs for the first
+five batches. Another 32 pairs run on the same accelerator while the
+compactor works. Together they yield 52 Nihonium, 26 ingots, 26 plates
+and seven frames for 7,923,200 FE. Six compactor batches cost 360 MFE.
+The first five retain their original deadline, paid reload, final FE,
+rollback and exact-fit checks. Of 144 shells, 120 form the plain ring
+positions and 19 go into assembly. Five remain in stock.
 
-This fixture supplies equipment, FE, five Basic Frames, ten Superconducting
-Wires, five Degenerate Matter Shells, fifteen Superconducting Coils, five
-Time Crystal Modules, the controller, six installed drives, twelve stabilizers
-and a seed. It covers plain rings only. The test recipe stays out of the
-normal jar.
+The same assembler makes six gyro drives and twelve reactor stabilizers
+at 100 FE/t. It also makes two gravity field stabilizers and four time
+crystal modules for the controller. The controller board uses RC1's
+100,000 FE/t for 180 ticks. Those assembly jobs cost 18,804,000 FE.
+One supplied time crystal catalyst pays 6 × 1,125 for the drives and
+36,000 for the modules, retaining 11,250. Tests cover a missing catalyst,
+reloading the first drive at tick 90 and the controller one FE short.
+
+All 139 placed blocks come from those jobs. One missing stabilizer and
+a swapped shell and drive each prevent ignition. The original drops
+allow the misplaced parts to be put back. The formed controller reloads
+before and after 50 GFE ignition. One supplied pellet delivers 1,143,819,168
+FE to a supplied SMES module at zero spin without replay after reload.
+
+The fixture also supplies machines and FE, a seed, seven Basic Frames,
+14 wires, six Degenerate Matter Shells, six Time Crystal Modules for
+compaction, 54 coils, 12 meteoric ingots, 24 Entangled Elements, 24
+gold nuggets, 24 White Ceramic Composites, 16 Cold Atoms, six Exotic
+Matter, five optical substrates, eight Void Dust, two steel plates and
+two Quantum Computing Modules. No extraction ports or mass alarms are
+used. Reactor assembly recipes and drops stay in the test profile.
 
 ### Isolated Penrose ignition, pellet generation and Hawking collection
 

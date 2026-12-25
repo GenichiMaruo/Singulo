@@ -13,6 +13,8 @@ abstract class AcceleratorBoardMixin {
     @Inject(method = "validateAssembly", at = @At("HEAD"), cancellable = true, remap = false)
     private void singulo$acceleratorBoards(CallbackInfoReturnable<DataResult<Object>> result) {
         if (AcceleratorContainment.matchesBoard(this)) result.setReturnValue(DataResult.success(this));
+        else if (AcceleratorContainment.reactorOutput(this))
+            result.setReturnValue(DataResult.error(() -> "Expected an original stage-five Penrose reactor board"));
         else if (AcceleratorContainment.crystalOutput(this))
             result.setReturnValue(DataResult.error(() -> "Expected an original stage-four time crystal board"));
         else if (AcceleratorContainment.encapsulatorOutput(this))

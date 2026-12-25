@@ -198,6 +198,11 @@ tasks.named('processGametestResources') {
         include 'data/singulo/loot_table/blocks/singularity_encapsulator.json'
         // The controller board in gametest/resources pins RC1's higher energy cost.
         include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'
+        // The controller in gametest/resources pins RC1's 100,000 FE/t instead of the older generated board.
+        include 'data/singulo/recipe/precision_assembler/reactor_gyro_drive.json'
+        include 'data/singulo/recipe/precision_assembler/reactor_stabilizer.json'
+        include 'data/singulo/loot_table/blocks/reactor_shell.json'
+        include 'data/singulo/loot_table/blocks/reactor_gyro_drive.json'
         include 'data/singulo/recipe/degenerate_compactor/reactor_shell.json'
         include 'data/singulo/recipe/degenerate_compactor/degenerate_matter_shell.json'
         include 'data/singulo/recipe/degenerate_compactor/degenerate_matter_shell_from_strange_matter.json'
