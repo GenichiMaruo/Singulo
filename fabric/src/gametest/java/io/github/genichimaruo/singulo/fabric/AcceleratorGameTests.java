@@ -38,6 +38,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         Accelerator.register();
         AcceleratorContainment.register();
         DegenerateCompactor.register();
+        ProcessingMachine.extraCompression = DegenerateCompactor::compression;
     }
 
     private static Item item(String name) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(name)); }
@@ -742,29 +743,11 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     private static BlockPos compactorShell(GameTestHelper h, Direction back, CompactorAssembly parts) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(25, parts == null ? 1 : 2, 15));
-        String[][] layers = {
-                {"FFFFF", "FPPPF", "FPAPF", "FPPPF", "FFFFF"},
-                {"FPCPF", "P   P", "P   P", "P   P", "FPPPF"},
-                {"FPWPF", "P   P", "W   W", "P   P", "FPWPF"},
-                {"FVVVF", "V   V", "V   V", "V   V", "FVVVF"},
-                {"FFFFF", "FPPPF", "FPRPF", "FPPPF", "FFFFF"}
-        };
-        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) {
-            var part = switch (layers[y][z].charAt(x)) {
-                case 'F' -> DegenerateCompactor.frame;
-                case 'P' -> DegenerateCompactor.plate;
-                case 'A' -> DegenerateCompactor.anvil;
-                case 'R' -> DegenerateCompactor.ram;
-                case 'W' -> DegenerateCompactor.window;
-                case 'V' -> DegenerateCompactor.vent;
-                case 'C' -> DegenerateCompactor.controller;
-                default -> Blocks.AIR;
-            };
-            var target = pos.relative(back, z).relative(back.getCounterClockWise(), 2 - x).above(y - 1);
+        CompactorShell.build(pos, back, (part, target) -> {
             if (parts == null) level.setBlockAndUpdate(target, part.defaultBlockState());
             else if (part != Blocks.AIR && part != DegenerateCompactor.anvil) parts.place(part, target);
             else h.assertTrue(level.getBlockState(target).isAir(), "Obstructed build site");
-        }
+        });
         return pos;
     }
 
@@ -790,6 +773,67 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         level.setBlockEntity(next);
         next.loadWithComponents(saved, level.registryAccess());
         return next;
+    }
+
+    @GameTest(template = "singulo:accelerator_bay")
+    public void compactorMenuAndPaidFraction(GameTestHelper h) {
+        var pos = compactorShell(h, Direction.SOUTH, null);
+        var machine = (DegenerateCompactor) h.getLevel().getBlockEntity(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var other = h.makeMockPlayer(GameType.SURVIVAL);
+        var bag = player.getInventory();
+        player.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() - 1.5);
+        other.setPos(player.getX(), player.getY(), player.getZ());
+        var menu = machine.createMenu(1, bag, player);
+        int power = ProcessingMachineMenu.TOGGLE_POWER;
+        h.assertTrue(menu != null && menu.compactor() && menu.slots.size() == 41 && menu.stillValid(player)
+                && !menu.clickMenuButton(player, power) && !menu.stillValid(other)
+                && menu.getSlot(0).x == 60 && menu.getSlot(0).y == 35 && menu.getSlot(3).x == 78
+                && menu.getSlot(3).y == 53 && menu.getSlot(4).x == 128 && menu.getSlot(4).y == 44
+                && !menu.getSlot(4).mayPlace(new ItemStack(item("pressure_crystal"))), "Compactor slots or opener");
+        player.containerMenu = menu;
+        bag.setItem(9, new ItemStack(item("compressed_block_2"), 6));
+        bag.setItem(10, new ItemStack(item("pressure_crystal")));
+        player.setPos(pos.getX() + 14.5, pos.getY() + .5, pos.getZ() + .5);
+        h.assertTrue(menu.stillValid(player) && !menu.clickMenuButton(player, ProcessingMachineMenu.CYCLE_MASS),
+                "Controller reach boundary or unsupported button");
+        player.setPos(pos.getX() + 14.51, pos.getY() + .5, pos.getZ() + .5);
+        h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, power)
+                && menu.quickMoveStack(player, 5).isEmpty() && machine.slots.isEmpty(), "Distant menu modified machine");
+        player.setPos(pos.getX() + .5, pos.getY() + .5, pos.getZ() - 1.5);
+        h.assertTrue(menu.quickMoveStack(player, 5).getCount() == 6
+                && menu.quickMoveStack(player, 6).getCount() == 1 && machine.slots.getItem(4).isEmpty(),
+                "Shift did not feed real materials");
+        supply(h, pos, 30_000);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(menu.value(20) == 10_000, "Short payment"))
+                .thenExecute(() -> h.assertTrue(menu.value(0) == 1 && menu.value(1) == 200 && menu.value(2) == 0
+                        && menu.value(3) == 4_000_000 && menu.value(4) == 20_000 && menu.value(5) == ProcessingMachine.RUNNING
+                        && menu.value(9) == 5 && Float.intBitsToFloat(menu.value(21)) == .5F
+                        && Float.intBitsToFloat(menu.value(22)) == .5F && menu.value(23) > 0, "Fractional display"))
+                .thenWaitUntil(() -> h.assertTrue(menu.value(5) == ProcessingMachine.NO_POWER, "Missing no-power status"))
+                .thenExecute(() -> {
+                    h.assertTrue(menu.value(20) == 0 && menu.clickMenuButton(player, power), "Pause failed");
+                    var restored = reloadCompactor(h, pos);
+                    h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, power)
+                            && menu.quickMoveStack(player, 0).isEmpty(), "Stale controller accepted input");
+                    var reopened = restored.createMenu(2, bag, player);
+                    player.containerMenu = reopened;
+                    h.assertTrue(reopened.value(5) == ProcessingMachine.OFF && (reopened.value(10) & 1) == 0
+                            && reopened.value(0) == 1 && Float.intBitsToFloat(reopened.value(22)) == .5F
+                            && restored.paid() == 30_000, "Paid fraction lost across paused reload");
+                    supply(h, pos, 10_000);
+                }).thenIdle(3).thenExecute(() -> {
+                    var reopened = (AcceleratorMenu) player.containerMenu;
+                    h.assertTrue(reopened.value(2) == 10_000 && reopened.value(20) == 0
+                            && reopened.clickMenuButton(player, power), "Disabled controller spent FE");
+                }).thenWaitUntil(() -> h.assertTrue(((AcceleratorMenu) player.containerMenu).value(0) == 2, "Resume"))
+                .thenExecute(() -> {
+                    var restored = (DegenerateCompactor) h.getLevel().getBlockEntity(pos);
+                    h.assertTrue(restored.paid() == 40_000 && restored.menuValue(2) == 0 && restored.menuValue(9) == 5
+                            && restored.slots.getItem(4).isEmpty() && restored.slots.getItem(0).getCount() == 6
+                            && restored.slots.getItem(1).getCount() == 1, "Reload replayed work or materials");
+                    System.out.println("SINGULO_COMPACTOR_MENU_OK reach=14 stale=blocked reload=1.5 resumed=2 paid=40000");
+                }).thenSucceed();
     }
 
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 340)

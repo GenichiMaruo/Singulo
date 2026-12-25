@@ -118,6 +118,8 @@ tasks.named('compileClientprobeJava') {
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorMenu.java'
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorPort.java'
         include 'io/github/genichimaruo/singulo/fabric/AcceleratorRates.java'
+        include 'io/github/genichimaruo/singulo/fabric/DegenerateCompactor.java'
+        include 'io/github/genichimaruo/singulo/fabric/CompactorShell.java'
     })
 }
 def launchAccelerator = providers.gradlePropertiesPrefixedBy('probe').get().isEmpty()

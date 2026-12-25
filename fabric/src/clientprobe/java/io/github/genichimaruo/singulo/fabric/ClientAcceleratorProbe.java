@@ -36,8 +36,9 @@ import org.slf4j.LoggerFactory;
 public final class ClientAcceleratorProbe {
     private static final String WORLD = "singulo-accelerator-probe";
     private static final BlockPos CONTROL = new BlockPos(0, 80, 0), PORT = CONTROL.east();
-    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, COOLER, LEAVING }
+    private enum Stage { JOIN, PLACE, OPEN, EQUIPPED, REMOVED, RUNNING, PAUSED, VERIFY, RESUME, FINISH, COOLER, COMPACTOR, LEAVING }
     private final ClientLaserCoolerProbe cooler = new ClientLaserCoolerProbe();
+    private final ClientCompactorProbe compactor;
     private Stage stage = Stage.JOIN;
     private int age, held;
     private boolean runningFrame, pausedFrame;
@@ -45,6 +46,7 @@ public final class ClientAcceleratorProbe {
 
     public ClientAcceleratorProbe() {
         Accelerator.register();
+        compactor = new ClientCompactorProbe();
         MenuScreens.register(AcceleratorMenu.type, AcceleratorScreen::new);
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AcceleratorScreen panel)) return;
@@ -109,7 +111,7 @@ public final class ClientAcceleratorProbe {
         if (!valid) throw new IllegalStateException(message);
     }
 
-    private static void click(AcceleratorScreen panel) {
+    static void click(AcceleratorScreen panel) {
         int x = (panel.width - 176) / 2 + 166, y = (panel.height - 184) / 2 + 9;
         require(panel.mouseClicked(x, y, 0), "Missed power hitbox");
         panel.mouseReleased(x, y, 0);
@@ -225,6 +227,11 @@ public final class ClientAcceleratorProbe {
             }
             case COOLER -> {
                 if (!cooler.tick(client)) return;
+                next(Stage.COMPACTOR);
+                client.player.closeContainer();
+            }
+            case COMPACTOR -> {
+                if (!compactor.tick(client)) return;
                 next(Stage.LEAVING);
                 client.player.closeContainer();
                 client.level.disconnect();
@@ -269,8 +276,8 @@ public final class ClientAcceleratorProbe {
             }
             LoggerFactory.getLogger(ClientAcceleratorProbe.class).info(
                     "SINGULO_ACCELERATOR_PIXELS_OK {} {}x{} scale={} lang={} button={} chip={}", phase,
-                    image.getWidth(), image.getHeight(), scale, phase.startsWith("cooler-")
-                            ? phase.substring("cooler-".length()) : client.getLanguageManager().getSelected(), button, chip);
+                    image.getWidth(), image.getHeight(), scale, phase.endsWith("-en_us")
+                            ? "en_us" : client.getLanguageManager().getSelected(), button, chip);
             return true;
         } catch (IOException incomplete) {
             return false;

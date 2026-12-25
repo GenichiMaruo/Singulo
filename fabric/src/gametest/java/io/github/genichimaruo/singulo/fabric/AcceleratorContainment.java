@@ -1,6 +1,5 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.item.SinguloItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +10,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -30,9 +28,9 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
     private static final int[] COUNTS = {2, 1, 2, 1, 2, 1};
 
     static void register() {
-        for (String id : List.of("degenerate_precursor", "nihonium_frame"))
-            Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(id),
-                    new SinguloItem(new Item.Properties(), id.equals("nihonium_frame") ? 3 : 4, false));
+        DegenerateCompactor.registerPrecursor();
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("nihonium_frame"),
+                new SinguloItem(new Item.Properties(), 3, false));
         matter = Accelerator.registerBlock("strange_matter",
                 new Block(BlockBehaviour.Properties.of().strength(3.5F, 6).requiresCorrectToolForDrops()));
         AcceleratorCollector.register();
@@ -64,26 +62,7 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
     }
 
     private static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts) {
-        return matchesParts(r, parts, counts, 0);
-    }
-
-    static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts, int uses) {
-        if (r.ingredients().size() != parts.size()) return false;
-        // Compare the declared item/tag itself. Tags may still be pending during datapack reload.
-        for (int i = 0; i < parts.size(); i++) {
-            var part = r.ingredients().get(i);
-            boolean catalyst = parts.get(i).equals("singulo:bose_condensate_catalyst");
-            if (part.uses() != (catalyst ? uses : 0) || part.tier() != (catalyst ? 3 : 0)
-                    || part.count() != counts[i]) return false;
-            var json = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, part.ingredient()).result().orElse(null);
-            if (json != null && json.isJsonArray() && json.getAsJsonArray().size() == 1)
-                json = json.getAsJsonArray().get(0);
-            String key = parts.get(i).startsWith("c:") ? "tag" : "item";
-            if (json == null || !json.isJsonObject() || json.getAsJsonObject().size() != 1
-                    || !json.getAsJsonObject().has(key)
-                    || !parts.get(i).equals(json.getAsJsonObject().get(key).getAsString())) return false;
-        }
-        return true;
+        return DegenerateCompactor.matchesParts(r, parts, counts, 0);
     }
 
     // Optional deterministic inputs belong to a single test controller, never to the world RNG.

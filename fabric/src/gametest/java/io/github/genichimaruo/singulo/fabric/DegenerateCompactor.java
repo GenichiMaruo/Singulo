@@ -1,7 +1,9 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import com.mojang.serialization.JsonOps;
+import io.github.genichimaruo.singulo.item.SinguloItem;
 import java.util.List;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
@@ -15,7 +17,14 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
@@ -36,8 +45,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import team.reborn.energy.api.EnergyStorage;
 
-/** RC1 unlined, direct-feed variant. Only the isolated server loads this station and its boards. */
-final class DegenerateCompactor extends BlockEntity {
+/** RC1 unlined, direct-feed variant. Only isolated tests load this station. Boards stay server-only. */
+final class DegenerateCompactor extends BlockEntity implements ExtendedScreenHandlerFactory<BlockPos> {
     private static final String PREFIX = "degenerate_compactor_";
     private static final String CATALYST = "singulo:bose_condensate_catalyst";
     private static final ResourceLocation RECIPE = SinguloFabric.id("degenerate_compactor/degenerate_precursor");
@@ -51,9 +60,14 @@ final class DegenerateCompactor extends BlockEntity {
                 .strength(3.5F, 6).requiresCorrectToolForDrops()));
     }
 
+    static void registerPrecursor() {
+        Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id("degenerate_precursor"),
+                new SinguloItem(new Item.Properties(), 4, false));
+    }
+
     static void register() {
         levelTwo = part("compressed_block_2");
-        ProcessingMachine.extraCompression = DegenerateCompactor::compression;
+        AcceleratorMenu.registerCompactor();
         frame = part(PREFIX + "frame");
         plate = part(PREFIX + "plate");
         ram = part(PREFIX + "ram");
@@ -88,6 +102,25 @@ final class DegenerateCompactor extends BlockEntity {
         return actual.isPresent() && actual.equals(codec.encodeStart(JsonOps.INSTANCE, expected).result());
     }
 
+    static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts, int uses) {
+        if (r.ingredients().size() != parts.size()) return false;
+        // Compare the declared item/tag itself. Tags may still be pending during datapack reload.
+        for (int i = 0; i < parts.size(); i++) {
+            var part = r.ingredients().get(i);
+            boolean catalyst = parts.get(i).equals("singulo:bose_condensate_catalyst");
+            if (part.uses() != (catalyst ? uses : 0) || part.tier() != (catalyst ? 3 : 0)
+                    || part.count() != counts[i]) return false;
+            var json = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, part.ingredient()).result().orElse(null);
+            if (json != null && json.isJsonArray() && json.getAsJsonArray().size() == 1)
+                json = json.getAsJsonArray().get(0);
+            String key = parts.get(i).startsWith("c:") ? "tag" : "item";
+            if (json == null || !json.isJsonObject() || json.getAsJsonObject().size() != 1
+                    || !json.getAsJsonObject().has(key)
+                    || !parts.get(i).equals(json.getAsJsonObject().get(key).getAsString())) return false;
+        }
+        return true;
+    }
+
     private record Board(String output, int count, int time, int energy, int uses,
                          List<String> shape, List<String> parts) {
         boolean matches(ProcessingMachineRecipe r) {
@@ -98,7 +131,7 @@ final class DegenerateCompactor extends BlockEntity {
             var counts = new int[parts.size()];
             for (var row : shape) for (char c : row.toCharArray()) if (c != ' ') counts[c - 'A']++;
             counts[parts.indexOf(CATALYST)] = 1;
-            return AcceleratorContainment.matchesParts(r, parts, counts, uses);
+            return matchesParts(r, parts, counts, uses);
         }
     }
 
@@ -145,6 +178,12 @@ final class DegenerateCompactor extends BlockEntity {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             b.add(BlockStateProperties.LIT);
         }
+        @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                                             Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof DegenerateCompactor be)
+                server.openMenu(be);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DegenerateCompactor(p, s); }
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
             return !l.isClientSide && t == type ? (world, p, state, be) -> ((DegenerateCompactor) be).tick() : null;
@@ -162,8 +201,41 @@ final class DegenerateCompactor extends BlockEntity {
     private long receiptTick = Long.MIN_VALUE, nextCheck;
     private ProcessingMachineRecipe verified;
     private boolean enabled = true, formed;
+    private int status = ProcessingMachine.UNFORMED, lastPayment;
+    private double estimatedSpeed;
 
     DegenerateCompactor(BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    @Override public Component getDisplayName() { return controller.getName(); }
+    @Override public BlockPos getScreenOpeningData(ServerPlayer player) { return worldPosition; }
+    @Override public AcceleratorMenu createMenu(int id, Inventory inventory, Player player) {
+        return AcceleratorMenu.forCompactor(id, player, this);
+    }
+
+    // Both RC1 controllers reserve one fluid pair, so their power fields start at word 20.
+    // The precursor uses no fluid. Never synthesize a tank or a lining count.
+    int menuValue(int word) {
+        return switch (word) {
+            case 0 -> paid / RATE;
+            case 1 -> paid > 0 || enabled && hasJob() ? DURATION : 0;
+            case 2 -> stored;
+            case 3 -> CAPACITY;
+            case 4 -> enabled && hasJob() ? RATE : 0;
+            case 5 -> enabled ? status : ProcessingMachine.OFF;
+            case 9 -> formed ? 5 : 0;
+            case 10 -> (enabled ? 1 : 0) | 2;
+            case 20 -> enabled ? lastPayment : 0;
+            case 21 -> Float.floatToRawIntBits(enabled ? (float) lastPayment / RATE : 0);
+            case 22 -> Float.floatToRawIntBits((float) (paid % RATE) / RATE);
+            case 23 -> !enabled || estimatedSpeed <= 0 ? 0
+                    : (int) Math.ceil((DURATION - (double) paid / RATE) / (20 * estimatedSpeed));
+            default -> 0;
+        };
+    }
+
+    private boolean hasJob() {
+        return status == ProcessingMachine.RUNNING || status == ProcessingMachine.NO_POWER || status == ProcessingMachine.OUTPUT_FULL;
+    }
 
     int paid() { return paid; }
     boolean enabled() { return enabled; }
@@ -192,8 +264,8 @@ final class DegenerateCompactor extends BlockEntity {
         return true;
     }
 
-    private boolean run() {
-        if (!enabled) return false;
+    private int run() {
+        if (!enabled) return ProcessingMachine.OFF;
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + 40;
             formed = false;
@@ -202,20 +274,22 @@ final class DegenerateCompactor extends BlockEntity {
                 break;
             }
         }
-        if (!formed) { paid = 0; return false; }
+        if (!formed) { paid = 0; return ProcessingMachine.UNFORMED; }
         var holder = level.getRecipeManager().byKey(RECIPE).orElse(null);
         if (holder == null || !(holder.value() instanceof ProcessingMachineRecipe r) || (verified != r && !supported(r))) {
             paid = 0;
-            return false;
+            return ProcessingMachine.IDLE;
         }
         verified = r;
         var plan = r.plan(new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1),
                 slots.getItem(2), slots.getItem(3))));
-        if (plan == null) { paid = 0; return false; }
+        if (plan == null) { paid = 0; return ProcessingMachine.IDLE; }
         var out = slots.getItem(4);
-        if (stored == 0 || !out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, r.result())
-                || out.getCount() >= out.getMaxStackSize())) return false;
+        if (!out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, r.result())
+                || out.getCount() >= out.getMaxStackSize())) return ProcessingMachine.OUTPUT_FULL;
+        if (stored == 0) return ProcessingMachine.NO_POWER;
         int amount = Math.min(stored, Math.min(RATE, RATE * DURATION - paid));
+        lastPayment = amount;
         stored -= amount;
         paid += amount;
         if (paid == RATE * DURATION) {
@@ -224,7 +298,7 @@ final class DegenerateCompactor extends BlockEntity {
             else out.grow(1);
             paid = 0;
         }
-        return true;
+        return ProcessingMachine.RUNNING;
     }
 
     private static boolean supported(ProcessingMachineRecipe r) {
@@ -234,13 +308,17 @@ final class DegenerateCompactor extends BlockEntity {
                 && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == 1
                 && r.result().getComponentsPatch().isEmpty()
                 && r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id("degenerate_precursor")))
-                && AcceleratorContainment.matchesParts(r, List.of("singulo:compressed_block_2",
+                && matchesParts(r, List.of("singulo:compressed_block_2",
                         "singulo:pressure_crystal"), new int[]{6, 1}, 0);
     }
 
     private void tick() {
         int before = paid;
-        boolean active = run();
+        lastPayment = 0;
+        status = run();
+        boolean active = status == ProcessingMachine.RUNNING;
+        double speed = (double) lastPayment / RATE;
+        estimatedSpeed = !active ? 0 : estimatedSpeed == 0 ? speed : estimatedSpeed + .1 * (speed - estimatedSpeed);
         if (active || before != paid) setChanged();
         var state = getBlockState();
         if (state.getValue(BlockStateProperties.LIT) != active)
@@ -311,6 +389,9 @@ final class DegenerateCompactor extends BlockEntity {
         receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;
         received = Math.max(0, tag.getInt("received"));
         formed = false;
+        status = ProcessingMachine.UNFORMED;
+        lastPayment = 0;
+        estimatedSpeed = 0;
         nextCheck = 0;
         int progress = tag.getInt("progress");
         double fraction = tag.getDouble("work_fraction");

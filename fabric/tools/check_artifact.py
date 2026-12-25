@@ -44,6 +44,9 @@ with zipfile.ZipFile(path) as jar:
             and not any("/fabric/CompactorElectronics" in name for name in names),
             "Isolated controller supply chain escaped into the normal jar")
     require(not any("/fabric/DegenerateCompactor" in name
+                    or "/fabric/CompactorShell" in name or "/fabric/ClientCompactorProbe" in name
+                    or name in {"assets/singulo/models/item/degenerate_precursor.json",
+                                "assets/singulo/textures/item/degenerate_precursor.png"}
                     or "/fabric/CompactorAssembly" in name
                     or name.startswith(("data/singulo/recipe/degenerate_compactor/",
                                         "data/singulo/recipe/precision_assembler/degenerate_compactor_",

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** RC1 MachineLayout for two inputs, two products and one hydrogen tank. Client probe only. */
+/** Shared RC1 multiblock frame, power display and controls. Client probe only. */
 public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
     private static final int TANK_MB = 8000;
 
@@ -19,7 +19,7 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
     }
 
     @Override protected boolean railUsed(int row) {
-        return row == GuiFrame.RAIL_UPGRADE || row == GuiFrame.RAIL_AUTOMATION;
+        return !menu.compactor() && (row == GuiFrame.RAIL_UPGRADE || row == GuiFrame.RAIL_AUTOMATION);
     }
 
     @Override protected boolean railConnected(int row) { return railUsed(row); }
@@ -94,8 +94,9 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         return switch (menu.value(5)) {
             case 1 -> details();
             case 2 -> List.of(Component.translatable("gui.singulo.curve.stopped"));
-            case 3 -> List.of(Component.translatable("gui.singulo.reason.output_full"));
-            case 4 -> List.of(Component.translatable("gui.singulo.reason.not_formed"));
+            case 3 -> menu.compactor() ? List.of() : List.of(Component.translatable("gui.singulo.reason.output_full"));
+            case 4 -> menu.compactor() ? List.of(Component.translatable("gui.singulo.structure.degenerate_compactor", 5))
+                    : List.of(Component.translatable("gui.singulo.reason.not_formed"));
             case 5 -> List.of(Component.translatable("gui.singulo.reason.off"));
             default -> List.of();
         };
@@ -132,6 +133,17 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         drawFrame(g, mx, my);
         int y = topPos + 22;
         Panel.gauge(g, skin, leftPos + 8, y, 8, 60, (double) menu.value(2) / Math.max(1, menu.value(3)), Panel.GLOW);
+        if (!menu.compactor()) hydrogen(g, y);
+        int count = menu.compactor() ? 5 : 4;
+        for (int i = 0; i < count; i++) {
+            var slot = menu.getSlot(i);
+            Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
+        }
+        Panel.arrow(g, skin, leftPos + 100, topPos + 44,
+                (menu.value(0) + (double) Float.intBitsToFloat(menu.value(22))) / Math.max(1, menu.value(1)));
+    }
+
+    private void hydrogen(GuiGraphics g, int y) {
         int tx = leftPos + 40;
         if (menu.value(16) > 0) {
             double fraction = (double) menu.value(17) / TANK_MB;
@@ -139,12 +151,6 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
             int filled = (int) Math.round(60 * Math.min(1, fraction));
             Panel.glass(g, tx, y + 60 - filled, 12, filled);
         } else Panel.well(g, skin, tx, y, 12, 60);
-        for (int i = 0; i < 4; i++) {
-            var slot = menu.getSlot(i);
-            Panel.slot(g, skin, leftPos + slot.x, topPos + slot.y);
-        }
-        Panel.arrow(g, skin, leftPos + 100, topPos + 44,
-                (menu.value(0) + (double) Float.intBitsToFloat(menu.value(22))) / Math.max(1, menu.value(1)));
     }
 
     private int sizeWidth() { return 10 + font.width(String.valueOf(menu.value(9))); }
@@ -163,12 +169,13 @@ public final class AcceleratorScreen extends FramedScreen<AcceleratorMenu> {
         if (renderFrameTooltips(g, mx, my)) return;
         if (menu.value(9) > 0 && Panel.inside(mx, my, leftPos + imageWidth - 8 - sizeWidth(),
                 topPos + inventoryLabelY - 1, sizeWidth(), 10)) {
-            g.renderTooltip(font, Component.translatable("gui.singulo.structure.particle_accelerator", menu.value(9)), mx, my);
+            g.renderTooltip(font, Component.translatable(menu.compactor() ? "gui.singulo.structure.degenerate_compactor"
+                    : "gui.singulo.structure.particle_accelerator", menu.value(9)), mx, my);
         } else if (Panel.inside(mx, my, leftPos + 8, topPos + 22, 8, 60)) {
             var lines = new ArrayList<>(Panel.energyLines(menu.value(2), menu.value(3)));
             lines.addAll(details());
             Panel.tooltip(g, font, lines, 230, mx, my);
-        } else if (Panel.inside(mx, my, leftPos + 40, topPos + 22, 12, 60)) {
+        } else if (!menu.compactor() && Panel.inside(mx, my, leftPos + 40, topPos + 22, 12, 60)) {
             var name = Component.translatable(menu.value(16) == 0 ? "gui.singulo.empty_tank" : "fluid_type.singulo.hydrogen");
             g.renderTooltip(font, Component.translatable("gui.singulo.fluid", name, menu.value(17), TANK_MB), mx, my);
         }

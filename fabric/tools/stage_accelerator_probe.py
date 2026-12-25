@@ -1,4 +1,4 @@
-"""Stage the RC1 accelerator display and one existing collision for the integrated client probe."""
+"""Stage the isolated controllers, one collision and the dry precursor recipe."""
 import json
 from pathlib import Path
 import shutil
@@ -68,15 +68,19 @@ def load(key):
 
 # The fixture has lit, but no track visual or boost states. Select just the corresponding
 # original models. Never load a state definition referencing absent block properties.
-for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet"):
+compactor = tuple("degenerate_compactor_" + part for part in
+                  ("controller", "frame", "plate", "vent", "window", "ram", "anvil"))
+for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing_magnet", *compactor, "compressed_block_2"):
     key = assets / f"blockstates/{part}.json"
     original = load(key)
-    if part == "accelerator_controller":
+    if part.endswith("_controller"):
         variants = {"lit=" + entry["when"]["lit"]: entry["apply"] for entry in original["multipart"]
                     if entry["when"].get("facing") == "north"}
         assert set(variants) == {"lit=true", "lit=false"}
-    else:
+    elif part.startswith("accelerator_"):
         variants = {"": original["variants"]["segment=none"]}
+    else:
+        variants = original["variants"]
     save(key, {"variants": variants})
     copy(assets / f"models/item/{part}.json")
     for variant in variants.values():
@@ -86,6 +90,10 @@ for part in ("accelerator_controller", "accelerator_tube", "accelerator_focusing
             if texture.startswith("singulo:"):
                 copy(assets / ("textures/" + texture.removeprefix("singulo:") + ".png"))
 
+copy(assets / "textures/block/degenerate_compactor_controller_front_on.png.mcmeta")
+copy(assets / "models/item/degenerate_precursor.json")
+copy(assets / "textures/item/degenerate_precursor.png")
+copy(Path("data/singulo/recipe/degenerate_compactor/degenerate_precursor.json"))
 copy(assets / "models/item/magnetic_monopole.json")
 copy(assets / "textures/item/magnetic_monopole.png")
 copy(assets / "models/item/monopole_upgrade.json")
@@ -115,4 +123,8 @@ for locale, extra in curve.items():
                  "gui.singulo.slot.catalyst", "tooltip.singulo.minutes"):
         labels[name] = translations[name]
     labels["gui.singulo.catalyst.remaining"] = remaining[locale]
+    for name in (*compactor, "compressed_block_2"):
+        labels["block.singulo." + name] = translations["block.singulo." + name]
+    for name in ("item.singulo.degenerate_precursor", "gui.singulo.structure.degenerate_compactor"):
+        labels[name] = translations[name]
     save(key, labels | extra)

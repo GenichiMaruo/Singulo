@@ -1484,7 +1484,7 @@ RC1 records that amount as fractional work. Both require full payment.
 Only server GameTests stage the frame board, artwork and registered item.
 The accelerator and downstream Nihonium recipes remain gated.
 
-### Degenerate Compactor (server GameTests only, RC1)
+### Degenerate Compactor (isolated server and client tests, RC1)
 
 The eight stage-four precision boards include both frame patterns. The
 controller uses one full Bose catalyst (36,000 uses) and 160 × 20,000 FE.
@@ -1544,7 +1544,20 @@ cooler and module assembly remain outside this chain. The focused
 shape and payment tests still supply Lv2 and a crystal directly. This does
 not establish survival access to Lv2 compression
 or the upstream isolated machines. No alternate recipes, auxiliary ports,
-lining, upgrades, other compactor operations or client UI are enabled here.
+lining, upgrades or other compactor operations are enabled here.
+
+The disposable accelerator client also opens this controller through the
+shared multiblock menu and frame. The direct-feed precursor uses four stock
+inputs, one product, a power switch and the same display words as the
+accelerator. The RC1 structure indicator shows 5 while formed. Its menu
+reach is 14 blocks. The controller validates its viewer, active menu and
+block entity. The fixed-position stock slots retain their RC1 locations,
+but the unsupported fluid tank and upgrade rails are omitted. No lining,
+port or projector action is advertised. The Japanese/English probe uses
+supplied Lv2 blocks, a pressure crystal and FE. It pauses, resumes, removes
+and reinstalls the ram while the menu stays open. The server tests cover
+fractional paid work across reload. Compactor assembly boards remain
+server-fixture only. The normal jar contains neither controller nor menu.
 
 ### Accelerator containment (server GameTests only, RC1)
 
