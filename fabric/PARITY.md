@@ -1480,12 +1480,31 @@ RC1 records that amount as fractional work. Both require full payment.
 Only server GameTests stage the frame board, artwork and registered item.
 The accelerator and downstream Nihonium recipes remain gated.
 
+### Degenerate Compactor (server GameTests only, RC1)
+
+The eight stage-four precision boards include both frame patterns. The
+controller uses one full Bose catalyst (36,000 uses) and 160 × 20,000 FE.
+The direct-feed 5×5×5 shell uses 44 frames, 35 plates, 12 vents, four
+windows, a ram, an anvil and a controller. The 27 interior cells must be
+air. Enabled controllers check loaded cells every 40 ticks. A failed
+check clears work. Switching off retains it, even across a block entity
+reload. The default 4,000,000 FE buffer accepts 400,000 FE/t in total.
+Six Lv2 compressed blocks and a pressure crystal produce one precursor
+in 200 ticks at 20,000 FE/t. A short payment advances fractional work.
+
+Fixtures supply the shell, Lv2 blocks and crystal. The controller test
+supplies the original board materials. The extended frame test feeds
+its actual frame and precursor to the collector board, with the other
+parts supplied. This does not establish survival access to Lv2 compression
+or the upstream isolated machines. No alternate recipes, auxiliary ports,
+lining, upgrades, other compactor operations or client UI are enabled here.
+
 ### Accelerator containment (server GameTests only, RC1)
 
 A server-fixture mixin accepts the original six-ingredient stage-four
 precision board for the outer collector (240 × 20,000 FE). Its separate
-board test supplies the precursor and frame. Frame production is tested
-above. The legacy crafting grid is excluded. No recipe grants the missing precursor.
+board test supplies the precursor and frame. The combined chain makes
+both as described above. The legacy crafting grid is excluded.
 A finished collision advances one available outer collector. Eight yield
 one block. A full collector still contains the ring, and the next available
 collector may advance. The saved output and partial count survive a reload.

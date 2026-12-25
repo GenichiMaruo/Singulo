@@ -1,4 +1,12 @@
 {
+  "block.singulo.compressed_block_2": "Compressed Block Lv2",
+  "block.singulo.degenerate_compactor_anvil": "Degenerate Compactor Anvil",
+  "block.singulo.degenerate_compactor_controller": "Degenerate Compactor Controller",
+  "block.singulo.degenerate_compactor_frame": "Degenerate Compactor Frame",
+  "block.singulo.degenerate_compactor_plate": "Degenerate Compactor Armor Plate",
+  "block.singulo.degenerate_compactor_ram": "Degenerate Compactor Ram",
+  "block.singulo.degenerate_compactor_vent": "Degenerate Compactor Cooling Vent",
+  "block.singulo.degenerate_compactor_window": "Degenerate Compactor Window",
   "block.singulo.strange_matter": "Strange Matter",
   "block.singulo.strange_matter_collector": "Strange Matter Collector",
   "block.singulo.strangelet": "Strangelet",

@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
-/** Server GameTests only. The precursor remains a supplied late-game material. */
+/** Server GameTests only. Includes the unlined compactor and its exact assembly boards. */
 public final class AcceleratorContainment implements Accelerator.Exterior {
     static Block matter;
     private static final List<String> FRAME = List.of("     ", "  C  ", " BAB ", "  C  ", "     ");
@@ -45,11 +45,17 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
                 && r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id("nihonium_frame")));
     }
 
+    public static boolean compactorOutput(Object candidate) {
+        return candidate instanceof ProcessingMachineRecipe r && DegenerateCompactor.partOutput(r);
+    }
+
     public static boolean matchesBoard(Object candidate) {
         if (!(candidate instanceof ProcessingMachineRecipe r) || !r.station().equals("precision_assembler")
                 || r.priority() != 0 || r.minSize() != 0 || r.mass().isPresent() || r.restore().isPresent()
                 || !r.fluidIngredients().isEmpty() || !r.fluidResults().isEmpty() || !r.byproduct().isEmpty()
-                || r.result().getCount() != 1 || !r.result().getComponentsPatch().isEmpty()) return false;
+                || !r.result().getComponentsPatch().isEmpty()) return false;
+        if (compactorOutput(r)) return DegenerateCompactor.matchesBoard(r);
+        if (r.result().getCount() != 1) return false;
         if (frameOutput(r)) return r.stage() == 3 && r.time() == 200 && r.energy() == 400
                 && r.shape().equals(FRAME) && matchesParts(r, FRAME_PARTS, FRAME_COUNTS);
         return r.stage() == 4 && r.time() == 240 && r.energy() == 20_000
@@ -58,11 +64,17 @@ public final class AcceleratorContainment implements Accelerator.Exterior {
     }
 
     private static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts) {
+        return matchesParts(r, parts, counts, 0);
+    }
+
+    static boolean matchesParts(ProcessingMachineRecipe r, List<String> parts, int[] counts, int uses) {
         if (r.ingredients().size() != parts.size()) return false;
         // Compare the declared item/tag itself. Tags may still be pending during datapack reload.
         for (int i = 0; i < parts.size(); i++) {
             var part = r.ingredients().get(i);
-            if (part.uses() != 0 || part.tier() != 0 || part.count() != counts[i]) return false;
+            boolean catalyst = parts.get(i).equals("singulo:bose_condensate_catalyst");
+            if (part.uses() != (catalyst ? uses : 0) || part.tier() != (catalyst ? 3 : 0)
+                    || part.count() != counts[i]) return false;
             var json = Ingredient.CODEC_NONEMPTY.encodeStart(JsonOps.INSTANCE, part.ingredient()).result().orElse(null);
             if (json != null && json.isJsonArray() && json.getAsJsonArray().size() == 1)
                 json = json.getAsJsonArray().get(0);

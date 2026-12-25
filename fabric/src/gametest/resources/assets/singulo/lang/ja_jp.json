@@ -1,4 +1,12 @@
 {
+  "block.singulo.compressed_block_2": "圧縮ブロックLv2",
+  "block.singulo.degenerate_compactor_anvil": "縮退圧縮炉アンビル",
+  "block.singulo.degenerate_compactor_controller": "縮退圧縮炉コントローラー",
+  "block.singulo.degenerate_compactor_frame": "縮退圧縮炉フレーム",
+  "block.singulo.degenerate_compactor_plate": "縮退圧縮炉装甲板",
+  "block.singulo.degenerate_compactor_ram": "縮退圧縮炉ラム",
+  "block.singulo.degenerate_compactor_vent": "縮退圧縮炉冷却口",
+  "block.singulo.degenerate_compactor_window": "縮退圧縮炉観察窓",
   "block.singulo.strange_matter": "ストレンジ物質",
   "block.singulo.strange_matter_collector": "ストレンジ物質回収機",
   "block.singulo.strangelet": "ストレンジレット",

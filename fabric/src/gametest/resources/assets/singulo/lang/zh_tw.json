@@ -1,4 +1,12 @@
 {
+  "block.singulo.compressed_block_2": "壓縮塊 Lv2",
+  "block.singulo.degenerate_compactor_anvil": "簡併壓縮爐砧座",
+  "block.singulo.degenerate_compactor_controller": "簡併壓縮爐控制器",
+  "block.singulo.degenerate_compactor_frame": "簡併壓縮爐框架",
+  "block.singulo.degenerate_compactor_plate": "簡併壓縮爐裝甲板",
+  "block.singulo.degenerate_compactor_ram": "簡併壓縮爐撞錘",
+  "block.singulo.degenerate_compactor_vent": "簡併壓縮爐冷卻口",
+  "block.singulo.degenerate_compactor_window": "簡併壓縮爐觀察窗",
   "block.singulo.strange_matter": "奇異夸克物質方塊",
   "block.singulo.strange_matter_collector": "奇異夸克物質回收機",
   "block.singulo.strangelet": "奇異子",

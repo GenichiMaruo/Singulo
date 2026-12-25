@@ -35,6 +35,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
     @Override public void onInitialize() {
         Accelerator.register();
         AcceleratorContainment.register();
+        DegenerateCompactor.register();
     }
 
     private static Item item(String name) { return BuiltInRegistries.ITEM.get(SinguloFabric.id(name)); }
@@ -145,7 +146,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }
     }
 
-    private static void take(GameTestHelper h, BlockPos pos, Item product) {
+    private static ItemStack take(GameTestHelper h, BlockPos pos, Item product) {
         var bag = new SimpleContainer(1);
         var sink = InventoryStorage.of(bag, null);
         var out = ItemStorage.SIDED.find(h.getLevel(), pos, Direction.SOUTH);
@@ -156,6 +157,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         h.assertTrue(bag.isEmpty() && StorageUtil.move(out, sink, variant::equals, 2, null) == 1
                 && bag.getItem(0).is(product) && bag.getItem(0).getCount() == 1
                 && StorageUtil.move(out, sink, variant::equals, 1, null) == 0, "Collision output duplicated or lost");
+        return bag.removeItem(0, 1);
     }
 
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 260)
@@ -734,7 +736,184 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         return machine;
     }
 
-    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 1650)
+    // Independently lay out the RC1 horizontal slices, front to back, from floor to roof.
+    private static BlockPos compactor(GameTestHelper h, Direction back) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(25, 1, 15));
+        String[][] layers = {
+                {"FFFFF", "FPPPF", "FPAPF", "FPPPF", "FFFFF"},
+                {"FPCPF", "P   P", "P   P", "P   P", "FPPPF"},
+                {"FPWPF", "P   P", "W   W", "P   P", "FPWPF"},
+                {"FVVVF", "V   V", "V   V", "V   V", "FVVVF"},
+                {"FFFFF", "FPPPF", "FPRPF", "FPPPF", "FFFFF"}
+        };
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) {
+            var part = switch (layers[y][z].charAt(x)) {
+                case 'F' -> DegenerateCompactor.frame;
+                case 'P' -> DegenerateCompactor.plate;
+                case 'A' -> DegenerateCompactor.anvil;
+                case 'R' -> DegenerateCompactor.ram;
+                case 'W' -> DegenerateCompactor.window;
+                case 'V' -> DegenerateCompactor.vent;
+                case 'C' -> DegenerateCompactor.controller;
+                default -> Blocks.AIR;
+            };
+            level.setBlockAndUpdate(pos.relative(back, z).relative(back.getCounterClockWise(), 2 - x)
+                    .above(y - 1), part.defaultBlockState());
+        }
+        var port = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        var mass = ItemVariant.of(item("compressed_block_2"));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.insert(mass, 6, tx) == 6
+                    && port.insert(ItemVariant.of(item("pressure_crystal")), 1, tx) == 1
+                    && port.extract(mass, 1, tx) == 0, "Compactor input or slot roles");
+            tx.commit();
+        }
+        return pos;
+    }
+
+    private static DegenerateCompactor reloadCompactor(GameTestHelper h, BlockPos p) {
+        var level = h.getLevel();
+        var saved = level.getBlockEntity(p).saveWithoutMetadata(level.registryAccess());
+        level.removeBlockEntity(p);
+        var next = new DegenerateCompactor(p, level.getBlockState(p));
+        level.setBlockEntity(next);
+        next.loadWithComponents(saved, level.registryAccess());
+        return next;
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 340)
+    public void compactorPaymentAndRestart(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = compactor(h, Direction.SOUTH);
+        var machines = new DegenerateCompactor[]{(DegenerateCompactor) level.getBlockEntity(pos)};
+        var before = EnergyStorage.SIDED.find(level, pos, Direction.DOWN);
+        var second = EnergyStorage.SIDED.find(level, pos, Direction.EAST);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(before.getCapacity() == 4_000_000 && before.insert(500_000, tx) == 400_000
+                    && second.insert(1, tx) == 0, "Receive budget was not shared");
+        }
+        h.assertTrue(before.getAmount() == 0 && machines[0].enabled(), "Aborted insertion or default power");
+        long[] budget = {3_999_999};
+        h.onEachTick(() -> {
+            if (budget[0] == 0) return;
+            long amount = Math.min(400_000, budget[0]);
+            supply(h, pos, amount);
+            budget[0] -= amount;
+        });
+        var result = item("degenerate_precursor");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(machines[0].paid() == 1_000_000,
+                "Expected 50 ticks of work")).thenExecute(() -> {
+            machines[0].togglePower();
+            machines[0] = reloadCompactor(h, pos);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(before.insert(1, tx) == 0, "Removed controller accepted power");
+            }
+        }).thenIdle(45).thenExecute(() -> {
+            var be = machines[0];
+            h.assertTrue(!be.enabled() && be.paid() == 1_000_000 && budget[0] == 0
+                    && EnergyStorage.SIDED.find(level, pos, Direction.DOWN).getAmount() == 2_999_999
+                    && be.slots.countItem(item("compressed_block_2")) == 6
+                    && be.slots.countItem(item("pressure_crystal")) == 1 && be.slots.getItem(4).isEmpty(),
+                    "Paused work changed after reload");
+            be.togglePower();
+        }).thenWaitUntil(() -> h.assertTrue(machines[0].paid() == 3_999_999, "Last FE was not required"))
+                .thenExecute(() -> {
+            var be = machines[0] = reloadCompactor(h, pos);
+            h.assertTrue(be.enabled() && be.paid() == 3_999_999 && be.slots.getItem(4).isEmpty(),
+                    "Partial payment lost or rounded up");
+            be.slots.setItem(4, new ItemStack(result, 64));
+            supply(h, pos, 1);
+        }).thenIdle(4).thenExecute(() -> {
+            var be = machines[0];
+            h.assertTrue(be.paid() == 3_999_999 && be.slots.getItem(4).getCount() == 64
+                    && EnergyStorage.SIDED.find(level, pos, Direction.NORTH).getAmount() == 1,
+                    "Blocked output consumed power");
+            be.slots.removeItem(4, 64);
+        }).thenWaitUntil(() -> h.assertTrue(machines[0].slots.countItem(result) == 1, "No paid precursor"))
+                .thenExecute(() -> {
+            take(h, pos, result);
+            machines[0] = reloadCompactor(h, pos);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(machines[0].slots.isEmpty() && machines[0].paid() == 0
+                    && EnergyStorage.SIDED.find(level, pos, Direction.NORTH).getAmount() == 0, "Payment replay");
+            System.out.println("SINGULO_COMPACTOR_PAYMENT_OK FE=4000000 paused=50 missing=1 full=64 reloads=3 repeat=0");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 235)
+    public void compactorRotatedShell(GameTestHelper h) {
+        var pos = compactor(h, Direction.EAST);
+        var level = h.getLevel();
+        var be = (DegenerateCompactor) level.getBlockEntity(pos);
+        var interior = pos.east(2).above();
+        var ram = interior.above(2);
+        var energy = EnergyStorage.SIDED.find(level, pos, Direction.WEST);
+        level.setBlockAndUpdate(interior, Blocks.STONE.defaultBlockState());
+        supply(h, pos, 400_000);
+        h.startSequence().thenIdle(44).thenExecute(() -> {
+            h.assertTrue(!be.formed() && be.paid() == 0 && energy.getAmount() == 400_000, "Obstructed cavity");
+            level.removeBlock(interior, false);
+            be.slots.removeItem(0, 1);
+        }).thenWaitUntil(() -> h.assertTrue(be.formed(), "Rotated furnace did not form")).thenIdle(3).thenExecute(() -> {
+            h.assertTrue(be.paid() == 0 && energy.getAmount() == 400_000, "Five blocks sufficed");
+            be.slots.setItem(3, new ItemStack(item("compressed_block_2")));
+        }).thenWaitUntil(() -> h.assertTrue(be.paid() > 0, "Split inputs did not start")).thenExecute(() -> {
+            level.setBlockAndUpdate(ram, DegenerateCompactor.plate.defaultBlockState());
+        }).thenIdle(43).thenExecute(() -> {
+            h.assertTrue(!be.formed() && be.paid() == 0 && be.slots.countItem(item("compressed_block_2")) == 6
+                    && be.slots.countItem(item("pressure_crystal")) == 1 && be.slots.getItem(4).isEmpty(),
+                    "Broken furnace retained work or consumed inputs");
+            level.setBlockAndUpdate(ram, DegenerateCompactor.ram.defaultBlockState());
+            supply(h, pos, 20_000);
+        }).thenWaitUntil(() -> h.assertTrue(be.formed() && be.paid() == 20_000, "Repair did not restart"))
+                .thenExecute(() -> System.out.println("SINGULO_COMPACTOR_SHAPE_OK rotated=1 obstructed=1 short=1 broken=1 repaired=1"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 220)
+    public void compactorControllerBoard(GameTestHelper h) {
+        for (var suffix : List.of("frame", "frame_pair", "plate", "ram", "anvil", "window", "vent", "controller")) {
+            var recipe = h.getLevel().getRecipeManager().byKey(SinguloFabric.id(
+                    "precision_assembler/degenerate_compactor_" + suffix)).orElseThrow().value();
+            h.assertTrue(AcceleratorContainment.matchesBoard(recipe), "Wrong compactor board " + suffix);
+        }
+        var pos = new BlockPos(2, 2, 1);
+        h.setBlock(pos, SinguloFabric.PRECISION_ASSEMBLER);
+        ProcessingMachine assembler = h.getBlockEntity(pos);
+        var cells = assembler.inventory();
+        var station = ProcessingStation.PRECISION_ASSEMBLER;
+        var catalyst = (PortCatalystItem) item("bose_condensate_catalyst");
+        cells.setItem(10, new ItemStack(item("nihonium_frame")));
+        cells.setItem(5, new ItemStack(item("quantum_computing_module")));
+        for (int slot : new int[]{4, 6, 14, 16}) cells.setItem(slot, new ItemStack(item("superconducting_coil")));
+        for (int slot : new int[]{9, 11}) cells.setItem(slot, new ItemStack(item("optical_lattice_substrate")));
+        cells.setItem(15, new ItemStack(item("topological_wire")));
+        cells.setItem(19, new ItemStack(DegenerateCompactor.frame));
+        var abs = h.absolutePos(pos);
+        long[] budget = {3_200_000};
+        h.onEachTick(() -> {
+            if (budget[0] == 0 || assembler.energy().getAmount() > 0) return;
+            supply(h, abs, 20_000);
+            budget[0] -= 20_000;
+        });
+        h.startSequence().thenIdle(4).thenExecute(() -> {
+            h.assertTrue(assembler.progress() == 0 && assembler.energy().getAmount() == 20_000, "Ran without catalyst");
+            cells.setItem(station.catalystSlot(), new ItemStack(catalyst));
+        }).thenWaitUntil(() -> h.assertTrue(cells.getItem(assembler.outputSlot()).is(DegenerateCompactor.controller.asItem()),
+                "No compactor controller")).thenExecute(() -> {
+            h.assertTrue(budget[0] == 0 && assembler.energy().getAmount() == 0
+                    && cells.getItem(station.spentSlot()).is(catalyst.spent)
+                    && cells.getItem(station.spentSlot()).getCount() == 1
+                    && cells.getItem(station.catalystSlot()).isEmpty()
+                    && java.util.stream.IntStream.range(0, 21).allMatch(i -> cells.getItem(i).isEmpty()),
+                    "Wrong controller cost, catalyst or board");
+            take(h, abs, DegenerateCompactor.controller.asItem());
+            System.out.println("SINGULO_COMPACTOR_BOARD_OK boards=8 stage=4 FE=3200000 uses=36000 spent=1");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 2100)
     public void acceleratorNihoniumFrameChain(GameTestHelper h) {
         var level = h.getLevel();
         var control = build(h, 2, 16);
@@ -769,6 +948,19 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         var frame = item("nihonium_frame");
         var bag = new SimpleContainer(1);
         var board = new ProcessingMachine[]{(ProcessingMachine) level.getBlockEntity(boardPos)};
+        var furnace = compactor(h, Direction.SOUTH);
+        long[] furnaceBudget = {4_000_000};
+        long[] collectorBudget = {0};
+        h.onEachTick(() -> {
+            if (furnaceBudget[0] > 0) {
+                supply(h, furnace, 400_000);
+                furnaceBudget[0] -= 400_000;
+            }
+            if (collectorBudget[0] > 0 && board[0].energy().getAmount() == 0) {
+                supply(h, boardPos, 20_000);
+                collectorBudget[0] -= 20_000;
+            }
+        });
         h.startSequence().thenWaitUntil(() -> h.assertTrue(ring.slots.countItem(HawkingAssembly.RAW) == 4,
                 "Expected four actual zinc/bismuth collisions")).thenExecute(() -> {
             h.assertTrue(ring.side() == 16 && remaining[0] == 0 && power[0].getAmount() == 0
@@ -828,7 +1020,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
             h.assertTrue(m.progress() == 0 && m.energy().getAmount() == 0 && m.inventory().countItem(frame) == 1
                     && java.util.stream.IntStream.range(0, 21).allMatch(i -> m.inventory().getItem(i).isEmpty()),
                     "Wrong finished board or remaining payment");
-            take(h, boardPos, frame); // aborted transfer, committed transfer, empty second pull
+            bag.setItem(0, take(h, boardPos, frame)); // aborted transfer, committed transfer, empty second pull
             board[0] = reloadAssembler(h, boardPos);
         }).thenIdle(3).thenExecute(() -> {
             var port = ItemStorage.SIDED.find(level, boardPos, Direction.WEST);
@@ -837,7 +1029,40 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                     "Reload replayed the finished frame");
             System.out.println("SINGULO_NH_FRAME_CHAIN_OK side=16 raw=4 ingots=2 plates=2 frames=1 upstreamFE=566400"
                     + " boardFE=80000 saved=97 stalled=199 held=399 blocked=1 repeat=0");
+            var precursor = take(h, furnace, item("degenerate_precursor"));
+            h.assertTrue(furnaceBudget[0] == 0 && ((DegenerateCompactor) level.getBlockEntity(furnace)).slots.isEmpty()
+                    && EnergyStorage.SIDED.find(level, furnace, Direction.UP).getAmount() == 0, "Unsettled compactor");
+            arrangeCollector(board[0].inventory(), bag.removeItem(0, 1), precursor);
+            collectorBudget[0] = 4_800_000;
+        }).thenWaitUntil(() -> h.assertTrue(board[0].inventory().getItem(board[0].outputSlot())
+                .is(AcceleratorCollector.block.asItem()), "Live products did not assemble")).thenExecute(() -> {
+            take(h, boardPos, AcceleratorCollector.block.asItem());
+            board[0] = reloadAssembler(h, boardPos);
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(collectorBudget[0] == 0 && board[0].energy().getAmount() == 0
+                    && board[0].inventory().isEmpty() && board[0].progress() == 0 && bag.isEmpty(),
+                    "Collector duplicated or not fully paid");
+            System.out.println("SINGULO_COMPACTOR_CHAIN_OK frame=1 precursor=1 collector=1 FE=9446400 repeat=0");
         }).thenSucceed();
+    }
+
+    private static void arrangeCollector(Container inv, ItemStack frame, ItemStack precursor) {
+        var pattern = List.of("     ", " CBC ", " AFA ", " EDE ", "     ");
+        for (int cell = 0; cell < 21; cell++) {
+            int square = ProcessingStation.assemblySquare(cell);
+            char symbol = pattern.get(square / 5).charAt(square % 5);
+            if (symbol == ' ') continue;
+            ItemStack part = switch (symbol) {
+                case 'A' -> new ItemStack(item("superconducting_coil"));
+                case 'B' -> new ItemStack(Accelerator.magnet.asItem());
+                case 'C' -> new ItemStack(Items.GLASS);
+                case 'D' -> precursor;
+                case 'E' -> new ItemStack(HawkingAssembly.PLATE);
+                case 'F' -> frame;
+                default -> throw new AssertionError("Unexpected part");
+            };
+            inv.setItem(cell, part);
+        }
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 280)
@@ -849,22 +1074,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 .byKey(SinguloFabric.id("precision_assembler/strange_matter_collector")).orElseThrow().value();
         h.assertTrue(AcceleratorContainment.matchesBoard(recipe), "Wrong RC1 collector board");
         var inv = assembler.inventory();
-        var pattern = List.of("     ", " CBC ", " AFA ", " EDE ", "     ");
-        for (int cell = 0; cell < 21; cell++) {
-            int square = ProcessingStation.assemblySquare(cell);
-            char symbol = pattern.get(square / 5).charAt(square % 5);
-            if (symbol == ' ') continue;
-            Item part = switch (symbol) {
-                case 'A' -> item("superconducting_coil");
-                case 'B' -> Accelerator.magnet.asItem();
-                case 'C' -> Items.GLASS;
-                case 'D' -> item("degenerate_precursor");
-                case 'E' -> HawkingAssembly.PLATE;
-                case 'F' -> item("nihonium_frame");
-                default -> throw new AssertionError("Unexpected part");
-            };
-            inv.setItem(cell, new ItemStack(part));
-        }
+        arrangeCollector(inv, new ItemStack(item("nihonium_frame")), new ItemStack(item("degenerate_precursor")));
         int out = assembler.outputSlot();
         var power = assembler.energy();
         long[] sent = {0};

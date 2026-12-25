@@ -1,4 +1,12 @@
 {
+  "block.singulo.compressed_block_2": "압축 블록 Lv2",
+  "block.singulo.degenerate_compactor_anvil": "축퇴 압축로 앤빌",
+  "block.singulo.degenerate_compactor_controller": "축퇴 압축로 제어기",
+  "block.singulo.degenerate_compactor_frame": "축퇴 압축로 프레임",
+  "block.singulo.degenerate_compactor_plate": "축퇴 압축로 장갑판",
+  "block.singulo.degenerate_compactor_ram": "축퇴 압축로 램",
+  "block.singulo.degenerate_compactor_vent": "축퇴 압축로 냉각 통풍구",
+  "block.singulo.degenerate_compactor_window": "축퇴 압축로 창",
   "block.singulo.strange_matter": "기묘한 물질",
   "block.singulo.strange_matter_collector": "기묘한 물질 회수기",
   "block.singulo.strangelet": "스트레인지렛",

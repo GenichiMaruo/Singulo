@@ -1,0 +1,293 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import java.util.List;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import team.reborn.energy.api.EnergyStorage;
+
+/** RC1 unlined, direct-feed variant. Only the isolated server loads this station and its boards. */
+final class DegenerateCompactor extends BlockEntity {
+    private static final String PREFIX = "degenerate_compactor_";
+    private static final String CATALYST = "singulo:bose_condensate_catalyst";
+    private static final ResourceLocation RECIPE = SinguloFabric.id("degenerate_compactor/degenerate_precursor");
+    private static final int RATE = 20_000, DURATION = 200, CAPACITY = 4_000_000, RECEIVE = 400_000;
+    private static BlockEntityType<DegenerateCompactor> type;
+    static Block controller, frame, plate, ram, anvil, window, vent;
+
+    private static Block part(String name) {
+        return Accelerator.registerBlock(name, new Block(BlockBehaviour.Properties.of()
+                .strength(3.5F, 6).requiresCorrectToolForDrops()));
+    }
+
+    static void register() {
+        part("compressed_block_2"); // Supplied in tests. Do not grant an alternative compression route.
+        frame = part(PREFIX + "frame");
+        plate = part(PREFIX + "plate");
+        ram = part(PREFIX + "ram");
+        anvil = part(PREFIX + "anvil");
+        window = part(PREFIX + "window");
+        vent = part(PREFIX + "vent");
+        controller = Accelerator.registerBlock(PREFIX + "controller", new Controller());
+        type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id(PREFIX + "controller"),
+                FabricBlockEntityTypeBuilder.create(DegenerateCompactor::new, controller).build());
+        EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
+        ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : InventoryStorage.of(be.slots, face), type);
+    }
+
+    private record Board(String output, int count, int time, int energy, int uses,
+                         List<String> shape, List<String> parts) {
+        boolean matches(ProcessingMachineRecipe r) {
+            if (!r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id(PREFIX + output)))
+                    || r.result().getCount() != count || r.time() != time || r.energy() != energy
+                    || !r.shape().equals(shape)) return false;
+            // Board letters index the original list, including the catalyst (which has no cell).
+            var counts = new int[parts.size()];
+            for (var row : shape) for (char c : row.toCharArray()) if (c != ' ') counts[c - 'A']++;
+            counts[parts.indexOf(CATALYST)] = 1;
+            return AcceleratorContainment.matchesParts(r, parts, counts, uses);
+        }
+    }
+
+    private static final List<Board> BOARDS = List.of(
+            new Board("controller", 1, 160, 20000, 36000,
+                    List.of("     ", " CBC ", " DAD ", " CEC ", "  F  "),
+                    List.of("singulo:nihonium_frame", "singulo:quantum_computing_module", "singulo:superconducting_coil", "singulo:optical_lattice_substrate", "singulo:topological_wire", "singulo:degenerate_compactor_frame", CATALYST)),
+            new Board("frame", 4, 100, 100, 750,
+                    List.of("     ", "  A  ", " ABA ", "  C  ", "     "),
+                    List.of("c:plates/steel", "c:obsidians", "singulo:basic_frame", CATALYST)),
+            new Board("frame", 8, 200, 100, 1500,
+                    List.of("   A ", "  ABA", " A D ", "ABA  ", " D   "),
+                    List.of("c:plates/steel", "c:obsidians", CATALYST, "singulo:basic_frame")),
+            new Board("plate", 4, 100, 100, 750,
+                    List.of("     ", "  B  ", " ADA ", "     ", "     "),
+                    List.of("c:plates/steel", "c:obsidians", CATALYST, "singulo:degenerate_compactor_frame")),
+            new Board("ram", 1, 100, 100, 750,
+                    List.of("     ", "  C  ", " AEA ", " B B ", "     "),
+                    List.of("minecraft:piston", "c:plates/steel", "singulo:superconducting_coil", CATALYST, "singulo:degenerate_compactor_frame")),
+            new Board("anvil", 1, 100, 100, 750,
+                    List.of("     ", " CAC ", " BEB ", "  A  ", "     "),
+                    List.of("c:plates/steel", "c:obsidians", "singulo:pressure_crystal", CATALYST, "singulo:degenerate_compactor_frame")),
+            new Board("window", 2, 100, 100, 750,
+                    List.of("     ", "  A  ", " ACA ", "  B  ", "     "),
+                    List.of("c:glass_blocks/colorless", "c:plates/steel", "singulo:degenerate_compactor_frame", CATALYST)),
+            new Board("vent", 4, 100, 100, 750,
+                    List.of("     ", "  B  ", " ADA ", "     ", "     "),
+                    List.of("c:plates/steel", "c:ingots/copper", CATALYST, "singulo:degenerate_compactor_frame")));
+
+    static boolean partOutput(ProcessingMachineRecipe r) {
+        var key = BuiltInRegistries.ITEM.getKey(r.result().getItem());
+        return key.getNamespace().equals(RECIPE.getNamespace()) && key.getPath().startsWith(PREFIX);
+    }
+
+    static boolean matchesBoard(ProcessingMachineRecipe r) {
+        return r.stage() == 4 && BOARDS.stream().anyMatch(b -> b.matches(r));
+    }
+
+    private static final class Controller extends Block implements EntityBlock {
+        Controller() {
+            super(Properties.of().strength(3.5F, 6).requiresCorrectToolForDrops());
+            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.LIT, false));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(BlockStateProperties.LIT);
+        }
+        @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DegenerateCompactor(p, s); }
+        @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
+            return !l.isClientSide && t == type ? (world, p, state, be) -> ((DegenerateCompactor) be).tick() : null;
+        }
+        @Override protected void onRemove(BlockState s, Level world, BlockPos p, BlockState next, boolean moving) {
+            if (!world.isClientSide && !next.is(this) && world.getBlockEntity(p) instanceof DegenerateCompactor be)
+                Containers.dropContents(world, p, be.slots);
+            super.onRemove(s, world, p, next, moving);
+        }
+    }
+
+    private final Power power = new Power();
+    final Slots slots = new Slots();
+    private int stored, received, paid;
+    private long receiptTick = Long.MIN_VALUE, nextCheck;
+    private ProcessingMachineRecipe verified;
+    private boolean enabled = true, formed;
+
+    DegenerateCompactor(BlockPos pos, BlockState state) { super(type, pos, state); }
+
+    int paid() { return paid; }
+    boolean enabled() { return enabled; }
+    boolean formed() { return formed; }
+    void togglePower() { enabled = !enabled; setChanged(); }
+
+    // Shapes.COMPACTOR: local origin is the front bottom corner, controller at (2,1,0).
+    private static Block expected(int x, int y, int z) {
+        int edges = (x == 0 || x == 4 ? 1 : 0) + (y == 0 || y == 4 ? 1 : 0) + (z == 0 || z == 4 ? 1 : 0);
+        if (edges >= 2) return frame;
+        if (edges == 0) return Blocks.AIR;
+        if (y == 0 || y == 4) return x == 2 && z == 2 ? (y == 0 ? anvil : ram) : plate;
+        if (y == 3) return vent;
+        if (y == 2 && (x == 2 || z == 2)) return window;
+        return y == 1 && x == 2 && z == 0 ? controller : plate;
+    }
+
+    private boolean matches(Direction back) {
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) for (int x = 0; x < 5; x++) {
+            var pos = worldPosition.relative(back.getClockWise(), x - 2).above(y - 1).relative(back, z);
+            if (!level.hasChunkAt(pos)) return false;
+            var actual = level.getBlockState(pos);
+            var wanted = expected(x, y, z);
+            if (wanted == Blocks.AIR ? !actual.isAir() : !actual.is(wanted)) return false;
+        }
+        return true;
+    }
+
+    private boolean run() {
+        if (!enabled) return false;
+        if (level.getGameTime() >= nextCheck) {
+            nextCheck = level.getGameTime() + 40;
+            formed = false;
+            for (var back : Direction.Plane.HORIZONTAL) if (matches(back)) {
+                formed = true;
+                break;
+            }
+        }
+        if (!formed) { paid = 0; return false; }
+        var holder = level.getRecipeManager().byKey(RECIPE).orElse(null);
+        if (holder == null || !(holder.value() instanceof ProcessingMachineRecipe r) || (verified != r && !supported(r))) {
+            paid = 0;
+            return false;
+        }
+        verified = r;
+        var plan = r.plan(new ProcessingMachineRecipe.Input(List.of(slots.getItem(0), slots.getItem(1),
+                slots.getItem(2), slots.getItem(3))));
+        if (plan == null) { paid = 0; return false; }
+        var out = slots.getItem(4);
+        if (stored == 0 || !out.isEmpty() && (!ItemStack.isSameItemSameComponents(out, r.result())
+                || out.getCount() >= out.getMaxStackSize())) return false;
+        int amount = Math.min(stored, Math.min(RATE, RATE * DURATION - paid));
+        stored -= amount;
+        paid += amount;
+        if (paid == RATE * DURATION) {
+            for (int i = 0; i < 4; i++) if (plan.consumed()[i] > 0) slots.removeItem(i, plan.consumed()[i]);
+            if (out.isEmpty()) slots.setItem(4, r.result().copy());
+            else out.grow(1);
+            paid = 0;
+        }
+        return true;
+    }
+
+    private static boolean supported(ProcessingMachineRecipe r) {
+        return r.station().equals("degenerate_compactor") && r.stage() == 4 && r.time() == DURATION
+                && r.energy() == RATE && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty()
+                && r.mass().isEmpty() && r.restore().isEmpty() && r.fluidIngredients().isEmpty()
+                && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getCount() == 1
+                && r.result().getComponentsPatch().isEmpty()
+                && r.result().is(BuiltInRegistries.ITEM.get(SinguloFabric.id("degenerate_precursor")))
+                && AcceleratorContainment.matchesParts(r, List.of("singulo:compressed_block_2",
+                        "singulo:pressure_crystal"), new int[]{6, 1}, 0);
+    }
+
+    private void tick() {
+        int before = paid;
+        boolean active = run();
+        if (active || before != paid) setChanged();
+        var state = getBlockState();
+        if (state.getValue(BlockStateProperties.LIT) != active)
+            level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, active), Block.UPDATE_ALL);
+    }
+
+    final class Slots extends SimpleContainer implements WorldlyContainer {
+        Slots() { super(7); } // Reserve manual upgrade positions 5 and 6.
+        @Override public void setChanged() { super.setChanged(); DegenerateCompactor.this.setChanged(); }
+        @Override public int[] getSlotsForFace(Direction side) { return new int[]{0, 1, 2, 3, 4}; }
+        @Override public boolean canPlaceItem(int i, ItemStack s) { return !isRemoved() && i >= 0 && i < 4; }
+        @Override public boolean canPlaceItemThroughFace(int i, ItemStack s, Direction side) { return canPlaceItem(i, s); }
+        @Override public boolean canTakeItemThroughFace(int i, ItemStack s, Direction side) { return !isRemoved() && i == 4; }
+    }
+
+    private record Receipt(int energy, int used, long tick) {}
+    private final class Power extends SnapshotParticipant<Receipt> implements EnergyStorage {
+        @Override public long insert(long max, TransactionContext tx) {
+            if (isRemoved() || level == null) return 0;
+            long now = level.getGameTime();
+            int used = now == receiptTick ? received : 0;
+            long accepted = Math.min(max, Math.min(CAPACITY - stored, RECEIVE - used));
+            if (accepted <= 0) return 0;
+            updateSnapshots(tx);
+            receiptTick = now;
+            stored += (int) accepted;
+            received = used + (int) accepted;
+            return accepted;
+        }
+        @Override public long extract(long max, TransactionContext tx) { return 0; }
+        @Override public boolean supportsExtraction() { return false; }
+        @Override public long getAmount() { return stored; }
+        @Override public long getCapacity() { return CAPACITY; }
+        @Override protected Receipt createSnapshot() { return new Receipt(stored, received, receiptTick); }
+        @Override protected void readSnapshot(Receipt s) {
+            stored = s.energy();
+            received = s.used();
+            receiptTick = s.tick();
+        }
+        @Override protected void onFinalCommit() { setChanged(); }
+    }
+
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        var stacks = NonNullList.withSize(7, ItemStack.EMPTY);
+        for (int i = 0; i < 7; i++) stacks.set(i, slots.getItem(i));
+        var items = ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries);
+        items.putInt("Size", 7);
+        tag.put("items", items);
+        tag.putBoolean("enabled", enabled);
+        tag.putInt("energy", stored);
+        tag.putLong("receipt_tick", receiptTick);
+        tag.putInt("received", received);
+        tag.putInt("progress", paid / RATE);
+        if (paid > 0) {
+            tag.putDouble("work_fraction", (double) (paid % RATE) / RATE);
+            tag.putInt("work_duration", DURATION);
+        }
+    }
+
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        var stacks = NonNullList.withSize(7, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag.getCompound("items"), stacks, registries);
+        for (int i = 0; i < 7; i++) slots.setItem(i, stacks.get(i));
+        enabled = !tag.contains("enabled") || tag.getBoolean("enabled");
+        stored = Math.max(0, tag.getInt("energy"));
+        receiptTick = tag.contains("receipt_tick") ? tag.getLong("receipt_tick") : Long.MIN_VALUE;
+        received = Math.max(0, tag.getInt("received"));
+        formed = false;
+        nextCheck = 0;
+        int progress = tag.getInt("progress");
+        double fraction = tag.getDouble("work_fraction");
+        paid = tag.getInt("work_duration") == DURATION && progress >= 0 && progress < DURATION
+                && fraction >= 0 && fraction < 1 ? progress * RATE + Math.min(RATE - 1, (int) (fraction * RATE + 1.0e-6)) : 0;
+    }
+}

@@ -72,6 +72,7 @@ expected = {
     "formedandpaidpenroseproducesoriginalhawkingcondensate",
     "realnihoniumplatebecomeshawkingcollector",
     "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
+    "compactorpaymentandrestart", "compactorrotatedshell", "compactorcontrollerboard",
     "acceleratornihoniumframeboard", "acceleratornihoniumframechain",
     "acceleratorresetsbrokenringsandcollideshydrogen",
     "acceleratorportfacesandreplacement", "acceleratormenupowerandsync",
