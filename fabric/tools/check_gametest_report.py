@@ -72,6 +72,7 @@ expected = {
     "encapsulatorfillsoriginalvessel",
     "formedandpaidpenroseproducesoriginalhawkingcondensate",
     "realnihoniumplatebecomeshawkingcollector",
+    "acceleratorbuiltfromprocessedmaterials",
     "acceleratorpartsandringlimits", "acceleratorpaysandexportsnihonium",
     "compactorportpaymentandejection", "compactorportrotatesanddisconnects",
     "compactorliningboard", "compactorupgradesandcredit",

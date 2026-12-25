@@ -1547,6 +1547,34 @@ The existing Handbook illustration stays available separately. Mk2/Mk3,
 track visuals and other multiblocks' port roles remain outside this slice.
 No normal registration or Survival unlock.
 
+### Building a working accelerator from processed materials (isolated, RC1)
+
+The server fixture refines 56 raw copper with 1,750 mB water into seven
+bismuth and 42 copper ingots. A seven-level tower produces 200 mB of
+nitrogen, turns 40 of those ingots into 20 coils and converts eight coils
+into 24 wires. The compressor and kiln turn 56 tuff into seven zinc ingots.
+The kiln also processes eight raw meteoric iron. Upstream cost is
+1,831,908 FE at the Fabric defaults.
+
+A Survival player's crafting menu consumes the grids for 23 tube crafts,
+eight magnet crafts, one controller and one pair of ports. One tube goes
+into the controller and the last two copper ingots go into the ports.
+Block items build a side-16 ring with 45 tubes and 15 magnets. A missing
+corner prevents linkage. A spare magnet, two coils and one wire remain.
+
+The two real ports carry inputs, power and automatic barrel delivery.
+The test pauses the first collision through the menu after 60,000 FE,
+reloads its block entity, checks the stopped buffer, resumes and holds
+the seventh output one FE short. At 600 FE/t and 200 ticks per full
+collision the seven pairs cost 840,000 FE. Extraction checks rollback
+and a second reload. The independent frame test below still supplies its
+own ingots. Neither test unlocks the accelerator in the normal jar.
+
+Fixtures supply the upstream equipment, bench, barrel, FE, water, tuff,
+raw copper and meteoric iron, 118 steel plates, 32 basic frames, twelve
+ceramic substrates, two basic circuits, 46 glass blocks, four iron ingots,
+one diamond, 20 redstone dust and a control unit with five uses left.
+
 ### Nihonium Frame (server GameTests only, RC1)
 
 The stage-three precision board uses one Basic Frame in the centre, two

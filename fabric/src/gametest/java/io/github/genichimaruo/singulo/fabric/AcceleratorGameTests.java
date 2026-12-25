@@ -75,7 +75,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         return (Accelerator) h.getLevel().getBlockEntity(pos);
     }
 
-    private static Accelerator reload(GameTestHelper h, BlockPos pos) {
+    static Accelerator reload(GameTestHelper h, BlockPos pos) {
         var world = h.getLevel();
         var saved = machine(h, pos).saveWithoutMetadata(world.registryAccess());
         world.removeBlockEntity(pos);
@@ -167,6 +167,11 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 && variant.equals(ItemVariant.of(bag.getItem(0)))
                 && StorageUtil.move(out, sink, variant::equals, 1, null) == 0, "Collision output duplicated or lost");
         return bag.removeItem(0, 1);
+    }
+
+    @GameTest(template = "singulo:pressure_chain", timeoutTicks = 8100)
+    public void acceleratorBuiltFromProcessedMaterials(GameTestHelper h) {
+        new AcceleratorProduction(h).run();
     }
 
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 260)
@@ -515,7 +520,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         }
     }
 
-    private static long savedCredit(Accelerator be) {
+    static long savedCredit(Accelerator be) {
         return be.saveWithoutMetadata(be.getLevel().registryAccess()).getLong("paid_fe");
     }
 
