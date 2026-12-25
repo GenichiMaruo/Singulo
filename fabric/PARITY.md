@@ -935,28 +935,31 @@ not a universal Fabric claims API. Nothing registers the tower on the
 normal artifact path yet.
 
 ### Isolated Time Crystal Incubator
-The original stage-four `time_crystal_incubator` is available to the
-isolated server profile with original input 0–4, output 5 and catalyst
-supply 6 positions, FE storage and sibling slots reserved. Its untouched
-original time-crystal catalyst recipe (9,600 ticks, 30,000 FE/t before
-purity variation) uses the actual charged seed, echo shard, entangled
-elements, phase-sync plate and minimum-tier Bose catalyst. The loaded
-catalyst and same-kind reserve use actual remaining charges, never a
-substitute stack. Growth pauses at zero FE. In this Fabric fixture ticks below the
-80% threshold shorten output lifetime by their proportion. Completion
-pays the seed and catalyst once, returns an exhausted seed in its input
-and queues the exhausted catalyst casing for the original output.
-The machine persists paid progress, impure ticks, loaded catalyst, FE
-and output returns, without simulating unloaded time. The catalyst item
-implementation is shared with the isolated Shield Tower.
+The source reference for this isolated machine is NeoForge 1.21.1 RC1
+(`80836c9527be2ca5e6f7bd4fd4ecd7b76c99d297`), specifically
+`MachineBlockEntity.advance`, `TimeCrystalIncubatorBlockEntity` and
+`guide.singulo.stage4.time.body`. The original stage-four
+`time_crystal_incubator` keeps inputs 0–4, output 5, catalyst supply 6
+and reserved sibling slots. The charged seed, echo shard, entangled
+elements, phase-sync plate and minimum-tier Bose catalyst feed the
+unchanged recipe. The loaded catalyst and same-kind reserve pay from
+actual remaining charges. Completion spends the seed and catalyst once,
+returns an exhausted seed in its input and queues the spent casing.
+
+With the default Bose catalyst, growth costs 9,600 × 30,000 FE. Partial
+payments advance work proportionally and zero FE pauses it. Growth
+saves the fraction alongside whole progress, loaded catalyst, stored FE
+and queued returns. Older saves retain their recorded whole progress.
+The mixed-power GameTest supplies 120 half-rate and 9,540 full-rate
+ticks, including a reload at half a tick and another after 500 units.
+It checks the full 54,000-use output, rollback and single extraction.
+The separate supply test exercises full power. These are Fabric server
+checks, with no live NeoForge comparison.
 
 The server fixture also stages the RC1 incubator board at 200 × 20,000 FE,
 seed restoration at 2,400 × 10,000 FE, the four-module board and the
-repeat nucleus board. The new restoration path carries partial FE and
-preserves the repair count. Default seed life is floor(8 × 0.75^repairs)
-and the limit is three repairs. The growth test above retains Fabric's
-older impurity behavior. RC1 slows underpowered growth instead. The new
-supply chain tests growth at full power only.
+repeat nucleus board. Restoration keeps its integer FE credit and repair
+count. Default seed life is floor(8 × 0.75^repairs) with at most three repairs.
 
 The supply test assembles and places the incubator, restores a once-worn
 seed, grows a 54,000-use catalyst and spends 36,000 uses on four modules.

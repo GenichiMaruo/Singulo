@@ -46,23 +46,49 @@ public final class TimeCrystalIncubatorGameTests implements FabricGameTest, ModI
         inv.setItem(TimeCrystalIncubator.CATALYST, bose);
         feed(machine, 15000);
         boolean[] feeding = {false};
-        long[] exactFull = {0};
+        int[] half = {1}, full = {0}; // The first half tick is already in storage.
         h.onEachTick(() -> {
             var now = current.get();
             if (!feeding[0] || now.power().getAmount() != 0 || !now.inventory().getItem(TimeCrystalIncubator.OUTPUT).isEmpty()) return;
-            int input = now.underpoweredTicks() < 120 ? 15000 : 30000;
-            if (input == 30000) exactFull[0]++;
-            feed(now, input);
+            // Drive the supply independently of the machine's progress and diagnostic counters.
+            if (half[0] < 120) {
+                feed(now, 15_000);
+                half[0]++;
+            } else if (full[0] < 9_540) {
+                feed(now, 30_000);
+                full[0]++;
+            }
         });
         h.startSequence().thenIdle(8).thenExecute(() -> {
                     h.assertTrue(machine.progress() == 0 && machine.power().getAmount() == 15000 && machine.loaded().is(bose.getItem()),
                             "An exhausted seed ran, consumed FE, or failed to retain the real loaded Bose catalyst");
                     inv.setItem(0, chargedSeed(7, 8));
-                    feeding[0] = true;
-                }).thenWaitUntil(() -> h.assertTrue(machine.progress() >= 500, "Genuine 9,600-tick growth did not begin"))
+                }).thenWaitUntil(() -> h.assertTrue(machine.power().getAmount() == 0, "Half tick unpaid"))
                 .thenExecute(() -> {
-                    int before = machine.progress();
                     var saved = machine.saveWithoutMetadata(level.registryAccess());
+                    h.assertTrue(machine.progress() == 0 && saved.getDouble("work_fraction") == 0.5
+                            && machine.underpoweredTicks() == 1 && machine.loaded().is(bose.getItem())
+                            && ItemStack.matches(inv.getItem(0), chargedSeed(7, 8)), "Half tick advanced or consumed inputs");
+                    var pos = h.absolutePos(relative);
+                    level.removeBlockEntity(pos);
+                    var replica = (TimeCrystalIncubator.Controller) block.newBlockEntity(pos, level.getBlockState(pos));
+                    level.setBlockEntity(replica);
+                    replica.loadWithComponents(saved, level.registryAccess());
+                    current.set(replica);
+                }).thenIdle(5).thenExecute(() -> {
+                    var resumed = current.get();
+                    h.assertTrue(resumed.progress() == 0 && resumed.power().getAmount() == 0
+                            && resumed.saveWithoutMetadata(level.registryAccess()).getDouble("work_fraction") == 0.5
+                            && resumed.underpoweredTicks() == 1 && resumed.inventory().getItem(TimeCrystalIncubator.OUTPUT).isEmpty(),
+                            "Unpowered reload lost or duplicated paid work");
+                    feeding[0] = true;
+                }).thenWaitUntil(() -> h.assertTrue(current.get().progress() >= 500, "Genuine 9,600-tick growth did not begin"))
+                .thenExecute(() -> {
+                    var running = current.get();
+                    int before = running.progress();
+                    var saved = running.saveWithoutMetadata(level.registryAccess());
+                    h.assertTrue(half[0] == 120 && before == 60 + full[0] - running.power().getAmount() / 30_000
+                            && saved.getDouble("work_fraction") == 0, "Half-power ticks counted as full work");
                     h.setBlock(relative, net.minecraft.world.level.block.Blocks.AIR);
                     // Restore the same machine item state after recreation without counting teardown's inventory drops as output.
                     for (var drop : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
@@ -71,7 +97,7 @@ public final class TimeCrystalIncubatorGameTests implements FabricGameTest, ModI
                     TimeCrystalIncubator.Controller replica = h.getBlockEntity(relative);
                     replica.loadWithComponents(saved, level.registryAccess());
                     h.assertTrue(replica.progress() == before && replica.underpoweredTicks() == 120 && replica.loaded().is(bose.getItem()),
-                            "Saved incubator lost progress, impurity or loaded catalyst");
+                            "Saved incubator lost progress, supply history or loaded catalyst");
                     // Do not reuse the detached source after confirming the real type and serialized state.
                     current.set(replica);
                 }).thenWaitUntil(() -> h.assertTrue(current.get().inventory().getItem(TimeCrystalIncubator.OUTPUT).is(item("time_crystal_catalyst").getItem()),
@@ -80,20 +106,32 @@ public final class TimeCrystalIncubatorGameTests implements FabricGameTest, ModI
                     var finished = current.get();
                     var stock = finished.inventory();
                     var result = stock.getItem(TimeCrystalIncubator.OUTPUT);
-                    h.assertTrue(result.getCount() == 1 && new UsesData(0, 53325, 0).equals(result.get(SinguloFabric.USES))
+                    h.assertTrue(result.getCount() == 1 && ItemStack.matches(result, item("time_crystal_catalyst"))
+                            && new UsesData(0, 54_000, 0).equals(((PortCatalystItem) result.getItem()).data(result))
                             && stock.getItem(0).is(item("degraded_time_crystal_seed").getItem())
                             && new UsesData(0, 0, 1).equals(stock.getItem(0).get(SinguloFabric.USES))
                             && stock.getItem(1).isEmpty() && stock.getItem(2).isEmpty() && stock.getItem(3).isEmpty()
-                            && finished.loaded().isEmpty() && finished.pendingReturns() == 1 && exactFull[0] == 9480,
-                            "Output lifetime, charged seed, paid tick count or shell conservation differs from original rules: " + exactFull[0]);
-                    stock.removeItem(TimeCrystalIncubator.OUTPUT, 1);
+                            && finished.loaded().isEmpty() && finished.pendingReturns() == 1
+                            && full[0] == 9_540 && finished.power().getAmount() == 0 && finished.progress() == 0,
+                            "Output lifetime, seed, paid ticks or shell conservation changed: " + full[0]);
+                    AcceleratorGameTests.take(h, h.absolutePos(relative), result.getItem());
                 }).thenWaitUntil(() -> h.assertTrue(current.get().inventory().getItem(TimeCrystalIncubator.OUTPUT)
                         .is(item("spent_bose_condensate_catalyst").getItem()), "Spent casing did not drain into the real original output slot"))
-                .thenSucceed();
+                .thenExecute(() -> {
+                    var finished = current.get();
+                    AcceleratorGameTests.take(h, h.absolutePos(relative), item("spent_bose_condensate_catalyst").getItem());
+                    h.assertTrue(finished.pendingReturns() == 0 && finished.inventory().getItem(TimeCrystalIncubator.OUTPUT).isEmpty(),
+                            "Duplicate return after growth");
+                    System.out.println("SINGULO_INCUBATOR_POWER_OK half=" + half[0] + " full=" + full[0]
+                            + " FE=" + (half[0] * 15_000 + full[0] * 30_000) + " life=54000 fraction=0.5 reload=2 casing=1");
+                }).thenSucceed();
     }
 
     private static void feed(TimeCrystalIncubator.Controller machine, long amount) {
-        try (var tx = Transaction.openOuter()) { machine.power().insert(amount, tx); tx.commit(); }
+        try (var tx = Transaction.openOuter()) {
+            if (machine.power().insert(amount, tx) != amount) throw new IllegalStateException("Unexpected FE rejection");
+            tx.commit();
+        }
     }
     private static ItemStack item(String key) { return new ItemStack(BuiltInRegistries.ITEM.get(SinguloFabric.id(key))); }
     private static ItemStack chargedSeed(int used, int max) {

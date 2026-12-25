@@ -215,7 +215,8 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
         private final List<ItemStack> returns = new ArrayList<>();
         private ItemStack loaded = ItemStack.EMPTY;
         private @Nullable ResourceLocation recipeId;
-        private int progress, paidDuration, underpowered, restorationCredit;
+        private int progress, paidDuration, underpowered;
+        private double workFraction;
         private boolean mutating;
         private @Nullable RecipeHolder<ProcessingMachineRecipe> active;
         private @Nullable ProcessingMachineRecipe.Plan plan;
@@ -276,7 +277,15 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             recipeId = active == null ? null : active.id();
         }
 
-        private void reset() { progress = paidDuration = underpowered = restorationCredit = 0; }
+        private void reset() {
+            progress = paidDuration = underpowered = 0;
+            workFraction = 0;
+        }
+
+        // Match RC1 MachineBlockEntity.advance: account in whole FE, including the last partial tick.
+        private int paidFE(int rate) {
+            return rate == 0 ? 0 : Math.min(rate - 1, (int) (workFraction * rate + 1.0e-6));
+        }
 
         private boolean fits(ItemStack result) {
             var old = inventory.getItem(OUTPUT);
@@ -313,12 +322,12 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                 int duration = paidDuration > 0 ? paidDuration : Math.max(1,
                         (int) Math.round(recipe.time() / (1.0 + 0.25 * Math.min(type.stage - 3, 2))));
                 boolean restoring = recipe.restore().isPresent();
-                // RC1 keeps fractional paid work. Only the new restoration job uses this credit.
-                int credit = restoring ? restorationCredit : 0;
-                long due = (long) (duration - progress) * recipe.energy() - credit;
-                int draw = (int) Math.min(power.getAmount(), Math.min(recipe.energy(), due));
-                int impurities = underpowered + (!restoring && draw < recipe.energy() * 0.8 ? 1 : 0);
-                boolean fullTick = !restoring || draw + credit >= recipe.energy();
+                int rate = recipe.energy();
+                int credit = paidFE(rate);
+                long due = (long) (duration - progress) * rate - credit;
+                int draw = (int) Math.min(power.getAmount(), Math.min(rate, due));
+                long paid = (long) credit + draw;
+                boolean fullTick = paid >= rate;
                 boolean finishing = fullTick && progress + 1 >= duration;
                 ItemStack result = recipe.result().copy();
                 if (restoring && finishing) {
@@ -327,17 +336,14 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
                     result = recipe.assemble(input, world.registryAccess());
                     if (result.isEmpty()) { reset(); dirty = true; return; }
                 }
-                if (finishing && impurities > 0 && result.getItem() instanceof PortCatalystItem outputType) {
-                    int life = Math.max(1, (int) Math.round(outputType.lifetime * (1.0 - Math.min(1, impurities / (double) duration))));
-                    result.set(SinguloFabric.USES, new UsesData(0, life, 0));
-                }
                 var existing = inventory.getItem(OUTPUT);
                 if (finishing ? fits(result) : existing.isEmpty() || existing.is(result.getItem()) && existing.getCount() < existing.getMaxStackSize()) {
                     power.pay(draw);
                     paidDuration = duration;
                     if (fullTick) progress++;
-                    if (restoring) restorationCredit = (draw + credit) % recipe.energy();
-                    underpowered = impurities;
+                    workFraction = rate == 0 ? 0 : (double) (paid % rate) / rate;
+                    // Diagnostic only. A small final balance does not count as a supply shortage.
+                    if (!restoring && draw < Math.min(rate, due)) underpowered++;
                     running = true;
                     if (finishing) {
                         for (int i = 0; i < INPUTS; i++) {
@@ -375,7 +381,10 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             tag.putInt("completed_duration", paidDuration);
             tag.putInt("fabric_paid_duration", paidDuration);
             tag.putInt("underpowered_ticks", underpowered);
-            if (restorationCredit > 0) tag.putInt("restoration_credit", restorationCredit);
+            if (workFraction > 0) {
+                if (isRestoration()) tag.putInt("restoration_credit", paidFE(10_000));
+                else tag.putDouble("work_fraction", workFraction);
+            }
             if (recipeId != null) tag.putString("recipe", recipeId.toString());
             var magazine = new CompoundTag();
             if (!loaded.isEmpty()) magazine.put("loaded", loaded.save(registries));
@@ -383,6 +392,10 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             for (var item : returns) pending.add(item.save(registries));
             magazine.put("returns", pending);
             tag.put("magazine", magazine);
+        }
+
+        private boolean isRestoration() {
+            return SinguloFabric.id("time_crystal_incubator/restore_degraded_time_crystal_seed").equals(recipeId);
         }
 
         @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -395,10 +408,12 @@ public final class TimeCrystalIncubator extends BaseEntityBlock {
             power.restore(tag.getInt("energy"));
             paidDuration = Math.clamp(tag.getInt("fabric_paid_duration"), 0, 9_600);
             progress = Math.clamp(tag.getInt("progress"), 0, Math.max(0, paidDuration - 1));
-            underpowered = Math.clamp(tag.getInt("underpowered_ticks"), 0, progress);
+            underpowered = Math.max(0, tag.getInt("underpowered_ticks"));
             recipeId = ResourceLocation.tryParse(tag.getString("recipe"));
-            restorationCredit = SinguloFabric.id("time_crystal_incubator/restore_degraded_time_crystal_seed").equals(recipeId)
-                    ? Math.clamp(tag.getInt("restoration_credit"), 0, 9_999) : 0;
+            // Legacy growth saves recorded whole progress only. Keep that work and never infer FE from tick counts.
+            double fraction = isRestoration() ? Math.clamp(tag.getInt("restoration_credit"), 0, 9_999) / 10_000.0
+                    : tag.getDouble("work_fraction");
+            workFraction = recipeId != null && paidDuration > 0 && fraction > 0 && fraction < 1 ? fraction : 0;
             var magazine = tag.getCompound("magazine");
             loaded = ItemStack.parse(registries, magazine.getCompound("loaded")).orElse(ItemStack.EMPTY);
             if (!(loaded.getItem() instanceof PortCatalystItem type) || type.data(loaded).remaining() <= 0) loaded = ItemStack.EMPTY;
