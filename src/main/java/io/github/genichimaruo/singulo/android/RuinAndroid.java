@@ -492,6 +492,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private AndroidConstructionGoal construction;
     /** 露天採掘。掘った物はステーションに直接入るので、護衛の持ち物には触れない。 */
     private AndroidMiningGoal mining;
+    private final AndroidReturn homeward = new AndroidReturn(this);
     /** 今進めている作業（作業指令台に毎秒知らせる）。 */
     @Nullable
     io.github.genichimaruo.singulo.android.work.WorkJob workJob;
@@ -1350,6 +1351,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public boolean assignMining(BlockPos station, BlockPos gate) {
         if (miningStation() != null) return station.equals(miningStation());
         if (!canMine(owner)) return false;
+        homeward.depart();
         mining.assign(station, gate);
         entityData.set(WORKING, true);
         setActivity(ACT_WAIT);
@@ -1374,6 +1376,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (restoreFlight) updateFlight();
         entityData.set(WORKING, false);
         setActivity(ACT_NONE);
+    }
+
+    /** 採掘の帰り道。 */
+    AndroidReturn homeward() {
+        return homeward;
     }
 
     /** 採掘に使う道具。採掘アップグレードを積んでいれば、そのエンチャントが効く。 */
@@ -3098,6 +3105,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (printed() && state() != STATE_RETREAT && !charging(state())) {
             setTarget(null);
             setState(STATE_RETREAT);
+            homeward.depart();                         // 歩いて戻れない所にいれば、転送で戻す
         }
     }
 
@@ -3725,6 +3733,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             // 待機ドックと紐づいていれば、ドックで充電しながら待つ（傷ついたとき・充電切れのときは、これまでどおりステーションへ）
             setState(STATE_RETREAT);
         }
+        homeward.tick((ServerLevel) level());
         if (program != null) {
             program.watch();                           // プログラムの attack: 相手が倒れたか・範囲を出たか
         }
@@ -4428,6 +4437,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (escrowDimension != null) tag.putString("escrow_dimension",escrowDimension);
         if (construction != null) construction.save(tag);
         if (mining != null) mining.save(tag);
+        if (homeward.away()) tag.putBoolean("mining_return", true);
         if (constructionStation() != null) tag.putInt("construction_personal", personal);
         if (workConsole != null) {
             tag.put("work_console", NbtUtils.writeBlockPos(workConsole));
@@ -4535,6 +4545,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             entityData.set(WORKING, true);
             setActivity(ACT_WAIT);
         }
+        if (tag.getBoolean("mining_return")) homeward.depart();
+        else homeward.arrive();
         if (mining != null && guard && workConsole == null && escrowRequest == null && constructionStation() == null && mining.load(tag)) {
             entityData.set(WORKING, true);
             setActivity(ACT_WAIT);

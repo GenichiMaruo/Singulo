@@ -22,14 +22,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 露天採掘。ふつうは入口から昇降路で作業階へ渡り、足場と地山の上を歩いて掘る。反重力モジュールがあれば、掘る場所の上まで飛ぶ。
  * 採掘場の壁は登れないので、担当を終えるときも、充電や修理に戻るときも、先にステーション裏の入口まで出る。
- * 足場が壊されるなどして歩いて戻れないアンドロイドだけは、入口まで飛ばして助ける。
+ * 足場が壊されるなどして歩いて戻れないアンドロイドだけは、入口まで飛ばして助ける。洞窟の天井の下などで飛んでも出られなければ、転送する。
  */
 final class AndroidMiningGoal extends Goal {
     /** 1ブロック掘るごとの充電。作業指令台の採掘（6）より軽く、満タンから900ブロックほど続く。 */
     static final int CHARGE_COST = 3;
     /** 充電がこの割合を下回ったら、外へ出て充電に戻る。出るまでの自己修理などの分を残す。 */
     private static final float LOW_CHARGE = 0.1F;
-    private static final int REST = 600, IDLE_HOVER = 30, STALL_LIMIT = 40, TRAVEL_LIMIT = 600, LEAVE_LIMIT = 2000;
+    private static final int REST = 600, IDLE_HOVER = 30, STALL_LIMIT = 40, MAROONED = 100, TRAVEL_LIMIT = 600, LEAVE_LIMIT = 2000;
     /** 歩いているアンドロイドが、この間ほとんど動けなければ別の道を取る。 */
     private static final int WALK_STALL = 80;
     private static final double SPEED = 0.45, DESCENT = 0.32, LIFT = 0.5, STEP_OFF = 0.22;
@@ -45,7 +45,8 @@ final class AndroidMiningGoal extends Goal {
     private final PathRetry pathRetry = new PathRetry();
     @Nullable private BlockPos station;
     private BlockPos gate = BlockPos.ZERO;
-    private boolean flying, braking;
+    /** homing は、反重力でも出られない所から入口へ戻る途中。 */
+    private boolean flying, braking, homing;
     @Nullable private Ride ride;
     /** 歩いている間の作業階。経路探しで、床の外や下の段へ降りる道を選ばせない。inside は昇降路を渡った後。 */
     @Nullable private PitScaffold.Site confined;
@@ -199,6 +200,7 @@ final class AndroidMiningGoal extends Goal {
     /** 飛行が途中で切れたら、最初の着地まで減速する。担当を外れても有効。 */
     private void interrupt() {
         ride = null;
+        homing = false;
         if (!flying) return;
         flying = false;
         leg = null;
@@ -251,12 +253,15 @@ final class AndroidMiningGoal extends Goal {
             ride(builder);
             return;
         }
-        if (flying && !builder.flight()) {
+        if (homing || flying && !builder.flight()) {
             // 反重力モジュールが外された。または、足場へ歩いて戻れなかった。
             stopDigging();
             target = null;
             android.setActivity(RuinAndroid.ACT_WAIT);
-            if (homeByAir(builder)) interrupt();
+            if (homeByAir(builder)) {
+                homing = false;
+                interrupt();
+            }
             return;
         }
         if (target == null || android.level().isEmptyBlock(target.block())) {
@@ -280,12 +285,20 @@ final class AndroidMiningGoal extends Goal {
         if (!flyTo(Vec3.atBottomCenterOf(target.stand()), cruise(builder), 0.3)) {
             stopDigging();
             if (stalled > STALL_LIMIT || ++travel > TRAVEL_LIMIT) {
+                double rise = cruise(builder) - android.getY();
+                if (strikes == 0 && rise > 0 && !clear(new Vec3(0, rise, 0), rise)) {
+                    // ブロックではなく、自分が洞窟などに閉じ込められている。掘る物は諦めず、入口からやり直す。
+                    rescue();
+                    homing = true;
+                    strikes = 1;
+                    return;
+                }
                 builder.unreachable(android, target.block());
                 reset();
             }
             return;
         }
-        travel = 0;
+        travel = strikes = 0;
         dig(builder);
     }
 
@@ -295,7 +308,13 @@ final class AndroidMiningGoal extends Goal {
         if (builder.oresOnly()) {
             double away = Vec3.atBottomCenterOf(target.stand()).subtract(android.position()).horizontalDistanceSqr();
             // 崖や池の向こうの区画は、行けた所から抜き取る。
-            if (away < ORE_REACH * ORE_REACH || walkTo(target.stand(), 0.4) || stuck()) {
+            boolean there = away < ORE_REACH * ORE_REACH || walkTo(target.stand(), 0.4);
+            if (there) strikes = 0;
+            else if (stuck()) {
+                if (outOfCave()) return;
+                there = true;
+            }
+            if (there) {
                 android.getNavigation().stop();
                 dig(builder);
             } else if (digging > 0) stopDigging();
@@ -319,6 +338,7 @@ final class AndroidMiningGoal extends Goal {
             dig(builder);
         } else if (stuck()) {
             stopDigging();
+            if (!there && outOfCave()) return;
             builder.unreachable(android, target.block());
             reset();
             if (site.lift() != null) giveUp();
@@ -336,6 +356,14 @@ final class AndroidMiningGoal extends Goal {
 
     private boolean stuck() {
         return stalled > WALK_STALL || ++travel > TRAVEL_LIMIT;
+    }
+
+    /** 掘る所より低い洞窟などに入り込んで進めないなら、区画を諦める前に一度だけ入口からやり直す。 */
+    private boolean outOfCave() {
+        if (strikes > 0 || android.getY() >= Math.min(gate.getY(), target.stand().getY()) - 3) return false;
+        rescue();
+        strikes = 1;
+        return true;
     }
 
     /** 一度目は別の道でやり直す。続けて進めないときだけ飛ばす。 */
@@ -415,7 +443,8 @@ final class AndroidMiningGoal extends Goal {
         // 段を降りている間は経路を探せない。
         if ((android.onGround() || android.isInWater()) && pathRetry.allow(feet, android.level().getGameTime(), nav.isDone() ? 10 : 40)) {
             pathFrom = android.position();
-            nav.moveTo(goal.x, goal.y, goal.z, 0, 1.0);
+            var path = nav.createPath(goal.x, goal.y, goal.z, 0);
+            nav.moveTo(path != null && AndroidReturn.leadsBelow(android.position(), path, goal, 0) ? null : path, 1.0);
         }
         return false;
     }
@@ -510,6 +539,7 @@ final class AndroidMiningGoal extends Goal {
         android.setActivity(RuinAndroid.ACT_RETURN);
         var site = builder == null ? null : builder.site();
         if (++leaving > LEAVE_LIMIT || !nearGateHorizontally()) {
+            if (android.getY() < gate.getY() - 1.5) android.homeward().bring(gate);
             finish(builder);
             return;
         }
@@ -553,6 +583,10 @@ final class AndroidMiningGoal extends Goal {
         Vec3 over = Vec3.atBottomCenterOf(gate);
         Vec3 offset = over.subtract(android.position());
         if (offset.horizontalDistanceSqr() > 0.15 * 0.15) {
+            if (stalled > MAROONED || ++travel > TRAVEL_LIMIT) {
+                if (android.homeward().bring(gate)) return true;
+                newRoute();
+            }
             flyTo(over, Math.max(gate.getY(), top) + 1.5, 0.15);
             return false;
         }
@@ -565,6 +599,7 @@ final class AndroidMiningGoal extends Goal {
     private void finish(@Nullable OpenPitStationBlockEntity builder) {
         // 充電や修理に戻るときは、遠くのステーションからでも後で呼び直してもらう。
         boolean back = exhausted || !android.active();
+        android.homeward().depart();
         android.clearMining();
         if (builder != null) builder.dismiss(android.getUUID(), back ? REST : 0);
     }

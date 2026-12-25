@@ -116,6 +116,9 @@ final class AndroidWorkGoal extends Goal {
     /** 採掘: 掘っているブロックと、掘った時間・かかる時間、掘る物がない時間、たどり着けなかったブロック。 */
     @Nullable
     private BlockPos mineTarget;
+    /** 向かう途中で戻れなくなり、転送で戻ったブロック。もう一度たどり着けなければ飛ばす。 */
+    @Nullable
+    private BlockPos mineRescue;
     private int mineTimer, mineNeed, mineIdle;
     /** 掘るブロックのそばに着いた（これ以上は近づかない）。 */
     private boolean mineSettled;
@@ -326,6 +329,7 @@ final class AndroidWorkGoal extends Goal {
         stopMining();
         mineIdle = 0;
         mineSkip.clear();
+        mineRescue = null;
         ranchTarget = null;
         ranchSkip.clear();
     }
@@ -1315,6 +1319,7 @@ final class AndroidWorkGoal extends Goal {
                 }
                 return;
             }
+            android.homeward().depart();
             BlockState state = level.getBlockState(mineTarget);
             mineNeed = android.workTicks(breakTicks(level, mineTarget, state, tool));
         }
@@ -1334,6 +1339,10 @@ final class AndroidWorkGoal extends Goal {
                 if (++travel > GIVE_UP_TICKS) {
                     if (reach) {
                         mineSettled = true;
+                    } else if (!target.equals(mineRescue) && android.homeward().rescue()) {
+                        mineRescue = target;
+                        travel = 0;
+                        return;
                     } else {
                         mineSkip.add(target);
                         stopMining();
@@ -1341,7 +1350,10 @@ final class AndroidWorkGoal extends Goal {
                     }
                 } else if (pathRetry.allow(target, android.level().getGameTime(), android.getNavigation().isDone() ? 10 : 20)) {
                     net.minecraft.world.level.pathfinder.Path path = android.getNavigation().createPath(target, 1);   // ブロックの隣まで
-                    if (path != null && android.getNavigation().moveTo(path, 1.0)) {
+                    if (path != null && AndroidReturn.leadsBelow(android.position(), path, center, MINE_REACH)) {
+                        android.getNavigation().stop();
+                        travel = Math.max(travel, GIVE_UP_TICKS - 60);   // 下の洞窟へ降りるだけの道: 行かずに、早めに飛ばす
+                    } else if (path != null && android.getNavigation().moveTo(path, 1.0)) {
                         return;
                     }
                     if (reach) {
@@ -2843,6 +2855,7 @@ final class AndroidWorkGoal extends Goal {
             arrived++;
             return false;
         }
+        android.homeward().arrive();
         return true;
     }
 
@@ -2866,6 +2879,7 @@ final class AndroidWorkGoal extends Goal {
     private Boolean giveUp() {
         travel = 0;
         goalBlock = null;
+        if (android.homeward().rescue()) return false;   // 採掘の帰りに洞窟などから出られない: 作業場へ戻ってやり直す
         return null;
     }
 
