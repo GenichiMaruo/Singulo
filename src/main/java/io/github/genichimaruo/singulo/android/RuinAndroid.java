@@ -702,6 +702,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return entityData.get(NAPPING);
     }
 
+    /** クライアント: 眠り込んでいるか（まぶたを閉じ、頭を垂らす）。片付けてから眠る型は、昼寝に入ってから少し遅れる。 */
+    public boolean dozing() {
+        return napping();
+    }
+
     private float napLids, napLidsO;
 
     /** Fraction of the eye covered by the eyelid, including the transition into and out of a nap. */
@@ -3644,7 +3649,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         super.tick();
         if (level().isClientSide) {
             napLidsO = napLids;
-            napLids = Mth.approach(napLids, napping() ? 1 : 0, .5F);
+            napLids = Mth.approach(napLids, dozing() ? 1 : 0, .5F);
             tickThrusters();
             return;
         }

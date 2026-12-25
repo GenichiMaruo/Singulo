@@ -229,7 +229,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             pose.popPose();
         }
         renderWorkIcon(android, partialTick, pose, buffers, light);
-        if (android.napping() && android.printed()) {
+        if (android.dozing() && android.printed()) {
             renderSleep(android, partialTick, pose, buffers, light);
         }
     }

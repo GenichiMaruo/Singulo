@@ -567,7 +567,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
 
     /** 姿勢を決める区切り（行動の状態と、状態を変えずに姿勢だけ変わる条件）。これが変わったらつなぐ。 */
     private int poseKey(RuinAndroid android) {
-        int flags = (!android.printed() ? 1 : 0) | (android.napping() ? 2 : 0) | (android.showsHeldDecor() ? 4 : 0)
+        int flags = (!android.printed() ? 1 : 0) | (android.dozing() ? 2 : 0) | (android.showsHeldDecor() ? 4 : 0)
                 | (android instanceof io.github.genichimaruo.singulo.android.BitAndroid bit && bit.deployed() > 0 ? 8 : 0)
                 | (axeGrip != null && axeOneHanded(android) ? 16 : 0)
                 | (android.state() == RuinAndroid.STATE_IDLE && android instanceof KatanaAndroid katana && katana.drawn() ? 32 : 0);
@@ -925,8 +925,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.MedicAndroid.STATE_RALLY -> medicRally(t);
             default -> {
                 if (scytheGrip != null) {
-                    // 大鎌を体の右に立てて持ち、歩みに合わせて小さく上下させる
-                    hold(ScytheRig.REST, 0.35F * Mth.sin(w) * walk);
+                    // 大鎌を体の右に立てて持ち、歩みに合わせて小さく上下させる。しまうと腕を下ろし、出し入れの間は手元を見る
+                    var drawn = ScytheGear.Drawn.at(((ScytheAndroid) android).scytheOut(pt));
+                    hold(ScytheRig.REST, 0.35F * Mth.sin(w) * walk, drawn.arm());
+                    head.xRot = Mth.lerp(0.8F * drawn.gaze(), head.xRot, 0.3F);
+                    head.yRot = Mth.lerp(0.8F * drawn.gaze(), head.yRot, 0.42F);
                 }
                 if (axeGrip != null && axeOneHanded(android)) {
                     // 片手持ち: 右手だけで柄を握り、斧を前上がりに担ぐ。左手は歩きに合わせて楽に振る
@@ -992,7 +995,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             legL.xRot = Mth.lerp(k, legL.xRot, -0.22F);
             legR.xRot = Mth.lerp(k, legR.xRot, 0.22F);
         }
-        if (android.napping()) {
+        if (android.dozing()) {
             // 昼寝: 頭を前へ垂らして、ゆっくり息をする
             float breath = Mth.sin(age * 0.06F);
             head.xRot = 0.6F + breath * 0.04F;
@@ -1458,7 +1461,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     // ------------------------------------------------------------------ 大鎌型の動き（持ち方と腕の逆算は ScytheRig）
 
     private void hold(ScytheRig.Grasp grasp, float dy) {
-        ScytheRig.reach(armR, forearmR, new org.joml.Vector3f(grasp.hand()).add(0, dy, 0), 1);
+        hold(grasp, dy, 1);
+    }
+
+    /** weight は、右腕を今の姿勢から持ち方へ寄せる割合。 */
+    private void hold(ScytheRig.Grasp grasp, float dy, float weight) {
+        ScytheRig.reach(armR, forearmR, new org.joml.Vector3f(grasp.hand()).add(0, dy, 0), weight);
         scytheAim.set(grasp.aim());
         scytheLeftAt = grasp.leftAt();
         scytheLeftHold = grasp.leftHold();
