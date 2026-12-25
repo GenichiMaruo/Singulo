@@ -51,6 +51,10 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             return ProcessingMachineRecipe.acceptsCooledShell.test(recipe) ? DataResult.success(recipe)
                     : DataResult.error(() -> "Unsupported fluid compactor recipe");
         }
+        if (recipe.station.equals("accretion_jet_forge")) {
+            return ProcessingMachineRecipe.acceptsForge.test(recipe) ? DataResult.success(recipe)
+                    : DataResult.error(() -> "Unsupported jet forge recipe");
+        }
         if (recipe.station.equals("particle_accelerator")) {
             return ProcessingMachineRecipe.acceptsCollision.test(recipe) ? DataResult.success(recipe)
                     : DataResult.error(() -> "Unsupported accelerator collision");
@@ -233,6 +237,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCollision = recipe -> false;
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsCooledShell = recipe -> false;
     static java.util.function.Predicate<ProcessingMachineRecipe> acceptsBillet = recipe -> false;
+    static java.util.function.Predicate<ProcessingMachineRecipe> acceptsForge = recipe -> false;
 
     boolean rc1CatalystBoard() {
         if (!station.equals("precision_assembler") || stage != 3 || energy != 2_000) return false;

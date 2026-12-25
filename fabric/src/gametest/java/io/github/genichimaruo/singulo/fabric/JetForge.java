@@ -1,0 +1,423 @@
+package io.github.genichimaruo.singulo.fabric;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import team.reborn.energy.api.EnergyStorage;
+
+/** RC1 server fixture: solid foundations, direct controller, default rates, single billet. */
+final class JetForge extends BlockEntity {
+    static Block controller, FOUNDATION, TRUSS, HEAT_SINK, CONFINEMENT_COIL, COLLIMATOR, LEVITATOR, COLLECTOR;
+    private static BlockEntityType<JetForge> type;
+    static final long MAX_INPUT = 1_000_000_000L, IGNITION = 25_000_000_000L;
+    private static final String RECIPE = "accretion_jet_forge/collapsar_ingot";
+    private static final int SEED = 0, INPUT = 1, OUTPUT = 4, SLOTS = 6;
+    // The isolated recipe validator below pins these terms, including on a resumed batch.
+    private static final int[] DURATION = {0, 60, 80, 90, 1200, 40, 100};
+    static final int IDLE = 0, PRIME = 1, IGNITE = 2, FOCUS = 3, IRRADIATE = 4, FINISH = 5, COOL = 6;
+    static final int NONE = 0, IGNITING = 1, ACTIVE = 2;
+
+    static void register() {
+        FOUNDATION = part("foundation");
+        TRUSS = part("truss");
+        HEAT_SINK = part("heat_sink");
+        CONFINEMENT_COIL = part("confinement_coil");
+        COLLIMATOR = part("collimator");
+        LEVITATOR = part("levitator");
+        COLLECTOR = part("collector");
+        controller = Accelerator.registerBlock("jet_forge_core", new Controller());
+        type = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, SinguloFabric.id("jet_forge_core"),
+                FabricBlockEntityTypeBuilder.create(JetForge::new, controller).build());
+        EnergyStorage.SIDED.registerForBlockEntity((be, face) -> be.power, type);
+        FluidStorage.SIDED.registerForBlockEntity((be, face) -> be.tank, type);
+        ItemStorage.SIDED.registerForBlockEntity((be, face) -> face == null ? null : InventoryStorage.of(be.items, face), type);
+        ProcessingMachineRecipe.acceptsForge = r -> r.stage() == 5 && r.time() == 1200 && r.energy() == 250_000_000
+                && r.priority() == 0 && r.minSize() == 0 && r.shape().isEmpty() && r.mass().isEmpty() && r.restore().isEmpty()
+                && r.fluidResults().isEmpty() && r.byproduct().isEmpty() && r.result().getComponentsPatch().isEmpty()
+                && EntanglementSynthesizer.matches(r.result(), "collapsar_ingot", 1)
+                && r.fluidIngredients().equals(List.of(new ProcessingMachineRecipe.FluidInput("singulo:liquid_helium", 1000)))
+                && DegenerateCompactor.matchesParts(r, List.of("singulo:collapsar_billet", "singulo:mass_pellet"), new int[]{1,16}, 0);
+    }
+
+    private static Block part(String name) {
+        return Accelerator.registerBlock("jet_forge_" + name,
+                new Block(BlockBehaviour.Properties.of().strength(3.5F, 6).requiresCorrectToolForDrops()));
+    }
+
+    private static final class Controller extends Block implements EntityBlock {
+        Controller() {
+            super(Properties.of().strength(3.5F, 6).requiresCorrectToolForDrops());
+            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.LIT, false));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(BlockStateProperties.LIT);
+        }
+        @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new JetForge(p, s); }
+        @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
+            return !l.isClientSide && t == type ? (world, p, state, be) -> ((JetForge) be).tick() : null;
+        }
+        @Override protected void onRemove(BlockState s, Level world, BlockPos p, BlockState next, boolean moving) {
+            if (!world.isClientSide && !next.is(this) && world.getBlockEntity(p) instanceof JetForge forge) {
+                Containers.dropContents(world, p, forge.items);
+                if (forge.phase >= FINISH) Block.popResource(world, p, forge.result);
+                else Containers.dropContents(world, p, forge.charged);
+            }
+            super.onRemove(s, world, p, next, moving);
+        }
+    }
+
+    // Adapter for JetForgeLayout.slot. Do not recognize proxy ports until they can transfer.
+    record Slot(Block block) {
+        static final Slot IGNORE = new Slot(null), AIR = new Slot(null), CONTROLLER = new Slot(controller);
+        static Slot part(Block b) { return new Slot(b); }
+        static Slot panel(Block b) { return part(b); }
+    }
+    private record Cell(int x, int y, int z, Slot slot) {}
+    private static final class Shape {
+        static final List<Cell> cells = new ArrayList<>();
+        static {
+            for (int y = 0; y < JetForgeLayout.H; y++) for (int x = 0; x < JetForgeLayout.W; x++)
+                for (int z = 0; z < JetForgeLayout.D; z++) {
+                    Slot s = JetForgeLayout.slot(x, y, z);
+                    if (s != Slot.IGNORE) cells.add(new Cell(x, y, z, s));
+                }
+        }
+    }
+
+    private BlockPos at(Direction d, int x, int y, int z) {
+        return worldPosition.relative(d.getClockWise(), x - JetForgeLayout.CX).above(y)
+                .relative(d, z - JetForgeLayout.CZ);
+    }
+
+    private enum Match { VALID, BROKEN, UNLOADED }
+    private Match check(Direction d, int from, int to) {
+        for (int i = from; i < Math.min(to, Shape.cells.size()); i++) {
+            Cell c = Shape.cells.get(i);
+            BlockPos p = at(d, c.x, c.y, c.z);
+            if (!level.hasChunkAt(p)) return Match.UNLOADED;
+            BlockState state = level.getBlockState(p);
+            if (c.slot == Slot.AIR ? !state.isAir() : !state.is(c.slot.block)) return Match.BROKEN;
+        }
+        if (from == 0) {
+            var center = BlockPos.containing(JetForgeLayout.core(worldPosition, d));
+            if (!level.hasChunkAt(center)) return Match.UNLOADED;
+            if (!level.isEmptyBlock(center)) return Match.BROKEN;
+        }
+        return Match.VALID;
+    }
+
+    boolean formed, unloaded;
+    private Direction back;
+    private int cursor;
+    private long nextFind, nextStart;
+
+    private void inspect() {
+        if (!formed) {
+            if (level.getGameTime() < nextFind) return;
+            nextFind = level.getGameTime() + 40;
+            unloaded = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (bh == ACTIVE && back != null && d != back) continue;
+                var match = check(d, 0, Shape.cells.size());
+                if (match == Match.UNLOADED) unloaded = true;
+                if (match == Match.VALID) {
+                    back = d;
+                    formed = true;
+                    unloaded = false;
+                    cursor = 0;
+                    setChanged();
+                    return;
+                }
+            }
+            return;
+        }
+        var a = at(back, 0, 0, 0);
+        var b = at(back, JetForgeLayout.W - 1, 0, JetForgeLayout.D - 1);
+        if (!level.hasChunksAt(Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()))) {
+            unloaded = true;
+            cursor = 0;
+            return;
+        }
+        var match = check(back, cursor, cursor + 256);
+        unloaded = match == Match.UNLOADED;
+        if (match == Match.BROKEN) {
+            formed = false;
+            nextFind = level.getGameTime() + 40;
+        }
+        cursor = match == Match.VALID && cursor + 256 < Shape.cells.size() ? cursor + 256 : 0;
+    }
+
+    final Slots items = new Slots();
+    private final SimpleContainer charged = new SimpleContainer(3);
+    final Coolant tank = new Coolant();
+    final Power power = new Power();
+    int bh, elapsed, left, phase, ticks;
+    long ignition, buffer, consumed;
+    double fraction;
+    private boolean chargedCore;
+    private ItemStack result = ItemStack.EMPTY;
+
+    JetForge(BlockPos pos, BlockState state) {
+        super(type, pos, state);
+        items.addListener(c -> setChanged());
+    }
+
+    private ProcessingMachineRecipe recipe() {
+        if (level == null) return null;
+        var holder = level.getRecipeManager().byKey(SinguloFabric.id(RECIPE)).orElse(null);
+        return holder != null && holder.value() instanceof ProcessingMachineRecipe r
+                && r.station().equals("accretion_jet_forge") ? r : null;
+    }
+
+    private static boolean core(ItemStack s) { return s.is(PenroseIgnition.SEED) || s.is(PenroseIgnition.CORE); }
+
+    boolean ignite() {
+        if (!formed || bh != NONE || !core(items.getItem(SEED)) || level == null || level.isClientSide || isRemoved())
+            return false;
+        ignition = elapsed = 0;
+        left = 200;
+        chargedCore = false;
+        bh = IGNITING;
+        setChanged();
+        return true;
+    }
+
+    private void abort() {
+        bh = NONE;
+        ignition = elapsed = 0;
+        chargedCore = false;
+        setChanged();
+    }
+
+    private void tick() {
+        inspect();
+        if (!formed || unloaded) {
+            if (bh == IGNITING && !unloaded) abort();
+            return;
+        }
+        if (bh == IGNITING) {
+            elapsed++;
+            if (ignition >= IGNITION) chargedCore = true;
+            if (chargedCore && elapsed >= 320) {
+                if (!core(items.getItem(SEED))) { abort(); return; }
+                items.removeItem(SEED, 1);
+                ignition = 0;
+                bh = ACTIVE;
+            } else if (!chargedCore && --left <= 0) abort();
+            setChanged();
+        } else if (bh == ACTIVE) {
+            if (phase == IDLE) {
+                if (level.hasNeighborSignal(worldPosition) || level.getGameTime() < nextStart) return;
+                nextStart = level.getGameTime() + 10;
+                start();
+            } else advance();
+        }
+        var state = getBlockState();
+        if (state.getValue(BlockStateProperties.LIT) != (phase != IDLE))
+            level.setBlock(worldPosition, state.setValue(BlockStateProperties.LIT, phase != IDLE), Block.UPDATE_ALL);
+    }
+
+    private boolean fits(ItemStack stack) {
+        var out = items.getItem(OUTPUT);
+        return out.isEmpty() || ItemStack.isSameItemSameComponents(out, stack)
+                && out.getCount() + stack.getCount() <= out.getMaxStackSize();
+    }
+
+    private void start() {
+        var r = recipe();
+        if (r == null || buffer == 0 || !fits(r.result()) || tank.getAmount() < r.fluidIngredients().getFirst().droplets()) return;
+        var plan = r.plan(new ProcessingMachineRecipe.Input(List.of(items.getItem(1), items.getItem(2), items.getItem(3)),
+                0, 0, 0, tank.getAmount(), 0, 0));
+        if (plan == null) return;
+        for (int i = 0; i < 3; i++) charged.setItem(i, items.removeItem(INPUT + i, plan.consumed()[i]));
+        tank.restore(tank.getAmount() - r.fluidIngredients().getFirst().droplets());
+        result = r.result().copy();
+        phase = PRIME;
+        setChanged();
+    }
+
+    private void advance() {
+        long demand = switch (phase) {
+            case IGNITE -> 62_500_000L;
+            case FOCUS -> 125_000_000L;
+            case IRRADIATE -> 250_000_000L;
+            default -> 0;
+        };
+        if (ticks < DURATION[phase]) {
+            double speed = 1;
+            if (demand > 0) {
+                if (buffer == 0) return;
+                long payment = Math.min(buffer, demand);
+                speed = Math.pow((double) payment / demand, 1.5);
+                if (ticks == DURATION[phase] - 1 && fraction > 0 && fraction + speed >= 1)
+                    payment = Math.clamp((long) Math.ceil(payment * ((1 - fraction) / speed) - 1e-7), 1L, payment);
+                buffer -= payment;
+                consumed += payment;
+            }
+            setChanged();
+            if (speed < 1) {
+                fraction += speed;
+                if (fraction < 1) return;
+                fraction -= 1;
+            }
+            ticks++;
+        }
+        if (ticks < DURATION[phase]) return;
+        if (phase == COOL) {
+            if (!fits(result)) return;
+            var out = items.getItem(OUTPUT);
+            if (out.isEmpty()) items.setItem(OUTPUT, result);
+            else out.grow(result.getCount());
+            result = ItemStack.EMPTY;
+            charged.clearContent();
+            phase = IDLE;
+            nextStart = level.getGameTime() + 10;
+        } else phase++;
+        ticks = 0;
+        fraction = 0;
+        setChanged();
+    }
+
+    final class Slots extends SimpleContainer implements WorldlyContainer {
+        Slots() { super(SLOTS); }
+        @Override public int getMaxStackSize(ItemStack stack) { return core(stack) ? 1 : super.getMaxStackSize(stack); }
+        @Override public int[] getSlotsForFace(Direction side) { return new int[]{0,1,2,3,4,5}; }
+        @Override public boolean canPlaceItem(int i, ItemStack stack) {
+            if (isRemoved()) return false;
+            if (i == SEED) return core(stack);
+            var r = recipe();
+            return i >= INPUT && i < OUTPUT && r != null && r.ingredients().stream().anyMatch(p -> p.ingredient().test(stack));
+        }
+        @Override public boolean canPlaceItemThroughFace(int i, ItemStack s, Direction d) { return canPlaceItem(i,s); }
+        @Override public boolean canTakeItemThroughFace(int i, ItemStack s, Direction d) { return !isRemoved() && i >= OUTPUT; }
+    }
+
+    final class Coolant extends SingleFluidStorage {
+        @Override protected long getCapacity(FluidVariant v) { return 16 * FluidConstants.BUCKET; }
+        @Override protected boolean canInsert(FluidVariant v) {
+            return !isRemoved() && v.equals(FluidVariant.of(LaserCooler.LIQUID_HELIUM));
+        }
+        @Override protected boolean canExtract(FluidVariant v) { return false; }
+        @Override public boolean supportsExtraction() { return false; }
+        @Override protected void onFinalCommit() { setChanged(); }
+        void restore(long value) {
+            amount = Math.clamp(value, 0L, 16 * FluidConstants.BUCKET);
+            variant = amount == 0 ? FluidVariant.blank() : FluidVariant.of(LaserCooler.LIQUID_HELIUM);
+        }
+    }
+
+    private record Receipt(long tick, long received, long buffer, long ignition) {}
+    final class Power extends SnapshotParticipant<Receipt> implements EnergyStorage {
+        private long tick = Long.MIN_VALUE, received;
+        @Override public long insert(long amount, TransactionContext tx) {
+            if (isRemoved() || !formed || bh == NONE || amount <= 0) return 0;
+            long now = level.getGameTime();
+            long used = now == tick ? received : 0;
+            long room = bh == IGNITING ? IGNITION - ignition : getCapacity() - buffer;
+            long accepted = Math.min(Math.min(amount, room), MAX_INPUT - used);
+            if (accepted <= 0) return 0;
+            updateSnapshots(tx);
+            tick = now;
+            received = used + accepted;
+            if (bh == IGNITING) ignition += accepted;
+            else buffer += accepted;
+            return accepted;
+        }
+        @Override public long extract(long n, TransactionContext tx) { return 0; }
+        @Override public boolean supportsExtraction() { return false; }
+        @Override public long getAmount() { return buffer; }
+        @Override public long getCapacity() { return MAX_INPUT * 4; }
+        @Override protected Receipt createSnapshot() { return new Receipt(tick, received, buffer, ignition); }
+        @Override protected void readSnapshot(Receipt s) {
+            tick = s.tick; received = s.received; buffer = s.buffer; ignition = s.ignition;
+        }
+        @Override protected void onFinalCommit() { setChanged(); }
+    }
+
+    private static CompoundTag save(SimpleContainer slots, HolderLookup.Provider registries) {
+        var stacks = NonNullList.withSize(slots.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < stacks.size(); i++) stacks.set(i, slots.getItem(i));
+        return ContainerHelper.saveAllItems(new CompoundTag(), stacks, registries);
+    }
+
+    private static void load(SimpleContainer slots, CompoundTag tag, HolderLookup.Provider registries) {
+        var stacks = NonNullList.withSize(slots.getContainerSize(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag, stacks, registries);
+        for (int i = 0; i < stacks.size(); i++) slots.setItem(i, stacks.get(i));
+    }
+
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("items", save(items, registries));
+        tag.putLong("helium_droplets", tank.getAmount());
+        tag.putLong("buffer", buffer);
+        tag.putLong("consumed", consumed);
+        tag.putInt("bh", bh);
+        tag.putLong("ignition_stored", ignition);
+        tag.putInt("ignition_elapsed", elapsed);
+        tag.putInt("ignition_left", left);
+        tag.putBoolean("ignition_charged", chargedCore);
+        tag.putInt("back", back == null ? -1 : back.get3DDataValue());
+        if (phase != IDLE) {
+            tag.putString("recipe", SinguloFabric.id(RECIPE).toString());
+            tag.putInt("phase", phase);
+            tag.putInt("phase_ticks", ticks);
+            tag.putDouble("phase_fraction", fraction);
+            tag.put("charged", save(charged, registries));
+            tag.put("result", result.save(registries));
+        }
+    }
+
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        load(items, tag.getCompound("items"), registries);
+        tank.restore(tag.getLong("helium_droplets"));
+        buffer = Math.clamp(tag.getLong("buffer"), 0L, power.getCapacity());
+        consumed = tag.getLong("consumed");
+        bh = tag.getInt("bh");
+        ignition = tag.getLong("ignition_stored");
+        elapsed = tag.getInt("ignition_elapsed");
+        left = tag.getInt("ignition_left");
+        chargedCore = tag.getBoolean("ignition_charged");
+        back = tag.getInt("back") < 0 ? null : Direction.from3DDataValue(tag.getInt("back"));
+        phase = tag.getInt("phase");
+        ticks = tag.getInt("phase_ticks");
+        fraction = tag.getDouble("phase_fraction");
+        load(charged, tag.getCompound("charged"), registries);
+        result = ItemStack.parseOptional(registries, tag.getCompound("result"));
+        formed = unloaded = false;
+        cursor = 0;
+        nextFind = nextStart = 0;
+    }
+}

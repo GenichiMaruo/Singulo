@@ -39,6 +39,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
         AcceleratorContainment.register();
         DegenerateCompactor.register();
         DegenerateCompactor.registerShells();
+        JetForge.register();
         ProcessingMachine.extraCompression = DegenerateCompactor::compression;
     }
 
@@ -1102,7 +1103,7 @@ public final class AcceleratorGameTests implements ModInitializer, FabricGameTes
                 }).thenSucceed();
     }
 
-    @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 3650)
+    @GameTest(template = "singulo:jet_forge_bay", timeoutTicks = 6300)
     public void compactorCooledShell(GameTestHelper h) { cooledShell(h, false); }
 
     @GameTest(template = "singulo:accelerator_bay", timeoutTicks = 1200)

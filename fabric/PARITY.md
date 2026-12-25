@@ -1736,8 +1736,20 @@ The server GameTest assembles the RC1 machine (180 × 100,000 FE) from supplied
 board parts, including two time crystal modules and a degenerate nucleus.
 It transfers the actual cooled compactor shell into that machine with supplied
 netherite, jet condensate, exotic matter and nihonium plates. One billet costs
-1,200 × 200,000 FE. Both recipes are test-only. Jet forge structure, ignition
-and forging remain separate prerequisites for making a Collapsar ingot.
+1,200 × 200,000 FE. Both recipes are test-only.
+
+### Isolated accretion jet forge
+The same server fixture passes the manufactured billet to a single-batch RC1
+forge. The original Python layout places 726 parts, and the original Java
+layout checks the rotated 44×16×17 structure and air gaps. The fixture supplies
+the structure, seed, 16 mass pellets, 1,000 mB liquid helium and FE. The default
+25 GFE ignition is separate from processing. At full power processing costs
+316.25 GFE including ignition and focus phases. A quarter-power first payment
+tests fractional progress and final rounding, taking the run to 316,257,812,500 FE.
+Only the solid foundation, direct controller ports and server ignition action
+are covered. No ordinary registration, component acquisition, remnant, gravity,
+hazards, menu, effects, proxy ports, coolant containers, parallel upgrade, second
+recipe or pack tuning is enabled by this fixture.
 
 ### Isolated Stage-5 key and Assembler Mk1 buffer
 The original key uses the original board, all three genuine item IDs, and

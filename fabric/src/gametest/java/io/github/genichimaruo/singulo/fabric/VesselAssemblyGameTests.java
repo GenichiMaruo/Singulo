@@ -176,6 +176,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
     static void makeBillet(GameTestHelper h, GameTestSequence sequence, BlockPos boardPos, SimpleContainer shell) {
         var level = h.getLevel();
         var pos = boardPos.east(2);
+        var billet = new SimpleContainer(1);
         var machine = new ProcessingMachine[1];
         var budget = new int[1];
         h.onEachTick(() -> {
@@ -255,7 +256,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
                     && station.inventory().removeItem(6, 64).getCount() == 64, "Blocked output lost work");
         }).thenWaitUntil(() -> h.assertTrue(machine[0].inventory().getItem(6).is(item("collapsar_billet", 1).getItem()),
                 "Billet not completed")).thenExecute(() -> {
-            AcceleratorGameTests.take(h, pos, item("collapsar_billet", 1).getItem());
+            billet.setItem(0, AcceleratorGameTests.take(h, pos, item("collapsar_billet", 1).getItem()));
             machine[0] = AcceleratorGameTests.reloadProcessor(h, pos);
         }).thenIdle(4).thenExecute(() -> {
             h.assertTrue(machine[0].inventory().isEmpty() && machine[0].energy().getAmount() == 0
@@ -266,6 +267,7 @@ public final class VesselAssemblyGameTests implements FabricGameTest, ModInitial
             System.out.println("SINGULO_ENCAPSULATOR_BILLET_OK board_FE=18000000 shell=1 billet_FE=240000000"
                     + " ticks=1200 missing=2 lastFE=2 full=1 reload=4 extracted=1 emptyDrop=1");
         });
+        new JetForgeProbe(h).append(sequence, billet);
     }
 
     @GameTest(template="singulo:cold_chain", timeoutTicks=1260)

@@ -94,9 +94,23 @@ tasks.register('stageResearchTestData', Sync) {
     }
 }
 
+// The two original layout definitions drive independent detection and placement.
+def forgeTest = layout.buildDirectory.dir('generated/jetForgeTest')
+tasks.register('stageJetForgeTest', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_jet_forge.py')
+    def detector = upstreamJava.file('io/github/genichimaruo/singulo/forge/JetForgeLayout.java')
+    def template = layout.projectDirectory.file('../tools/jet_forge.py')
+    inputs.files(script, detector, template)
+    outputs.dir(forgeTest)
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+            script.asFile, detector.asFile, template.asFile, forgeTest.get().asFile
+}
+
 sourceSets {
     main.java.srcDir(tasks.named('stageSharedJava'))
     gametest {
+        java.srcDir(forgeTest.map { it.dir('java') })
+        resources.srcDir(forgeTest.map { it.dir('resources') })
         resources.srcDir(tasks.named('stageResearchTestData'))
         compileClasspath += main.output + main.compileClasspath
         runtimeClasspath += main.output + main.runtimeClasspath
@@ -142,7 +156,9 @@ if (launchAccelerator) {
 // profile reads just the authored table and uses a different disposable world.
 def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
 def sunkenAntechamber = providers.gradleProperty('sunkenAntechamber').map { it.toBoolean() }.getOrElse(false)
+tasks.named('compileGametestJava') { dependsOn tasks.named('stageJetForgeTest') }
 tasks.named('processGametestResources') {
+    dependsOn tasks.named('stageJetForgeTest')
     // Only the server-side test mod receives the accelerator boards, collisions and zinc tag.
     from(portResourceRoot) {
         include 'data/singulo/recipe/crafting/accelerator_*.json'
@@ -154,6 +170,7 @@ tasks.named('processGametestResources') {
         include 'data/singulo/recipe/precision_assembler/nihonium_frame.json'
         // The RC1 billet is unchanged. Its machine's RC1 board lives in gametest/resources.
         include 'data/singulo/recipe/singularity_encapsulator/collapsar_billet.json'
+        include 'data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json'
         include 'data/singulo/loot_table/blocks/singularity_encapsulator.json'
         // The controller board in gametest/resources pins RC1's higher energy cost.
         include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'
