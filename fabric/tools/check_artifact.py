@@ -30,6 +30,13 @@ with zipfile.ZipFile(path) as jar:
     require("fabric-gametest" not in mod["entrypoints"] and not any(
         name.endswith(("GameTests.class", "ObservationWorldgenProbe.class")) for name in names),
         "Test classes must stay out of the mod jar")
+    require(not any(name.startswith(("io/github/genichimaruo/singulo/ruin/GravityRemnant",
+                                     "io/github/genichimaruo/singulo/ruin/GravityDebris",
+                                     "io/github/genichimaruo/singulo/ruin/Culture",
+                                     "io/github/genichimaruo/singulo/fabric/CultureRestoration"))
+                    or name in {"data/singulo/loot_table/entities/gravity_remnant.json",
+                                "data/singulo/loot_table/ruins/culture_facility.json"} for name in names),
+            "The isolated culture encounter or its loot escaped into the normal jar")
     require("singulo.accelerator.gametest.mixins.json" not in names and not any(
         name.endswith(("/AcceleratorBoardMixin.class", "/strange_matter_collector.json", "/strange_matter.json",
                        "/degenerate_precursor.json", "/nihonium_frame.json", "/nihonium_frame.png",

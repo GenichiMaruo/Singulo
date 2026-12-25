@@ -134,6 +134,7 @@ expected = {
     "guardiancorepersistssealedecholinkwithoutduplicate",
     "guardiancompletionreceiptfixtureneverunsealsreplacement",
     "guardianrealdeathopensoriginalquantumvault",
+    "cultureguardianunsealsandrestoresonce",
     "originalavoidingcodecfindsrealvanillaoverlapandclearcandidate",
     "originalquantumkeyusesexactboardandcryogenicparts",
     "actualworkercompletesautomaticrecordeddrylayers",

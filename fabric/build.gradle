@@ -106,9 +106,22 @@ tasks.register('stageJetForgeTest', Exec) {
             script.asFile, detector.asFile, template.asFile, forgeTest.get().asFile
 }
 
+def cultureTest = layout.buildDirectory.dir('generated/cultureTest')
+tasks.register('stageCultureTest', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_culture.py')
+    def ruins = upstreamJava.dir('io/github/genichimaruo/singulo/ruin')
+    inputs.files(script, ruins.file('GravityRemnant.java'), ruins.file('GravityDebris.java'),
+            portResourceRoot.file('data/singulo/loot_table/ruins/culture_facility.json'),
+            portResourceRoot.file('data/singulo/loot_table/entities/gravity_remnant.json'))
+    outputs.dir(cultureTest)
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+            script.asFile, ruins.asFile, portResourceRoot.asFile, cultureTest.get().asFile
+}
+
 sourceSets {
     main.java.srcDir(tasks.named('stageSharedJava'))
     gametest {
+        java.srcDir(tasks.named('stageCultureTest'))
         java.srcDir(forgeTest.map { it.dir('java') })
         resources.srcDir(forgeTest.map { it.dir('resources') })
         resources.srcDir(tasks.named('stageResearchTestData'))
@@ -165,6 +178,8 @@ tasks.named('processGametestResources') {
     dependsOn tasks.named('stageJetForgeTest')
     // Only the server-side test mod receives the accelerator boards, collisions and zinc tag.
     from(portResourceRoot) {
+        include 'data/singulo/loot_table/ruins/culture_facility.json'
+        include 'data/singulo/loot_table/entities/gravity_remnant.json'
         include 'data/singulo/recipe/crafting/accelerator_*.json'
         include 'data/singulo/recipe/crafting/monopole_upgrade.json'
         include 'data/singulo/recipe/crafting/multiblock_port.json'

@@ -1086,6 +1086,21 @@ Core/vault callbacks and natural Research Building generation are not yet
 proved by this slice. No new command, reward shortcut, or public gameplay
 registration is added.
 
+### Culture Facility encounter and restoration (isolated)
+
+The server test profile stages the RC1 (80836c95) guardian, projectile and
+both loot tables from pinned inputs. It uses the existing isolated core and
+cache binding. A supplied arena models the original tank and vault offset.
+The test accelerates the retreat grace period and player damage. It checks
+ownership, emergence, retreat, victory, direct loot and the unclaimed cache
+across the seed/reopen runs. A menu transfer feeds one untouched original
+into a supplied incubator with supplied secondary materials, catalyst and FE.
+The earlier assembly fixture keeps its independent bootstrap inputs.
+
+This covers the default encounter only. Natural placement, client assets,
+awakened rematches, secondary record uses, non-default configuration and
+ordinary acquisition remain outside the profile.
+
 ### Guardian Core, sealed Research vault (isolated)
 
 The original unbreakable Guardian Core now starts the real Echo Sentinel for
