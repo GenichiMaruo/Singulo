@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** 高い所に置いた誘引ビーコン（1.0.0-rc2）: 取り残された部隊の引き上げ、真下からの登り、ドローンの高度。 */
+/** 高い所に置いた誘引ビーコン（1.0.0-rc2）: 降下足場、取り残された部隊の引き上げ、真下からの登り、ドローンの高度。 */
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class RaidHighGroundGameTests {
@@ -58,11 +59,62 @@ public final class RaidHighGroundGameTests {
         return a;
     }
 
+    /**
+     * 地上から登れない高さのビーコンには、同じ高さの足場が区画の外に出る。予告の間に床を壊されても、部隊は落ちずに降り立ち、
+     * 架橋係が橋を架けてビーコンを叩く。足場は防衛戦が終わると消える。
+     */
+    @GameTest(template = WIDE, skyAccess = true, batch = BATCH, timeoutTicks = 1400)
+    public static void highBeaconIsStormedFromAHologramPad(GameTestHelper h) {
+        var be = arena(h, 37, 20, HIGH);
+        var level = h.getLevel();
+        be.setDropBandForTest(22, 25);
+        be.reinforce(level, -60, 3);
+        int y = be.getBlockPos().getY();
+        var pad = List.copyOf(be.holograms());
+        h.assertTrue(pad.size() == 49 && pad.stream().allMatch(p -> p.getY() == y - 1), "ビーコンの高さに降下足場が出ない: " + pad.size());
+        double reach = be.zoneRadius();
+        h.assertTrue(pad.stream().allMatch(p -> p.distSqr(be.getBlockPos()) > reach * reach), "降下足場が、壊せる区画の内側に出た");
+        var registries = level.registryAccess();
+        var saved = be.saveWithoutMetadata(registries);
+        var drops = saved.getList("pending", Tag.TAG_COMPOUND);
+        h.assertTrue(drops.size() == 3 && drops.getCompound(0).getInt("role") == RaidWaves.ROLE_BUILDER, "足場に架橋係が降りない: " + drops);
+        // 読み込み直しても、足場へ降りる部隊のまま
+        be.loadWithComponents(saved, registries);
+        be.setDropBandForTest(22, 25);
+        be.reinforce(level, -60, 1);
+        h.assertTrue(be.holograms().size() == 49, "同じ方向の足場を使い回さない: " + be.holograms().size());
+        for (var p : pad) level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+        h.runAfterDelay(LureBeaconBlockEntity.WARN_TICKS + 60, () -> {
+            h.assertTrue(be.pendingDrops() == 0 && be.raiders().size() == 4, "部隊が降りてこない: " + be.raiders().size());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(be.integrity() < LureBeaconBlockEntity.MAX_INTEGRITY, "高所のビーコンへ届かない（足場 " + be.holograms().size() + "）");
+            var placed = List.copyOf(be.holograms());
+            be.finish(level, true);
+            h.assertTrue(placed.stream().allMatch(p -> level.getBlockState(p).isAir()), "防衛戦が終わっても足場が残る");
+        });
+    }
+
+    /** 登れる高さのビーコンには足場を出さず、これまでどおり地上へ降りる。 */
+    @GameTest(template = WIDE, skyAccess = true, batch = BATCH)
+    public static void reachableBeaconKeepsGroundLandings(GameTestHelper h) {
+        var be = arena(h, 37, 20, HIGH.atY(1 + RaidBridgeGoal.MAX_RAMP));
+        be.setDropBandForTest(22, 25);
+        be.reinforce(h.getLevel(), -60, 3);
+        var drops = be.saveWithoutMetadata(h.getLevel().registryAccess()).getList("pending", Tag.TAG_COMPOUND);
+        double ground = h.absolutePos(new BlockPos(0, 1, 0)).getY();
+        h.assertTrue(be.holograms().isEmpty() && drops.size() == 3 && drops.getCompound(0).getDouble("y") == ground
+                && drops.getCompound(0).getInt("role") == RaidWaves.ROLE_NORMAL, "登れる高さなのに足場を出した: " + drops);
+        be.finish(h.getLevel(), true);
+        h.succeed();
+    }
+
     /** はるか下で止まった部隊は引き上げて枠を空ける。持ち去った物は報酬の枠へ戻り、撃破には数えない。指揮官は改めて降りてくる。 */
     @GameTest(template = WIDE, skyAccess = true, batch = BATCH + "_stranded", timeoutTicks = 1100)
     public static void strandedTroopsFreeTheirSlots(GameTestHelper h) {
         var be = arena(h, 37, 20, HIGH);
         var level = h.getLevel();
+        be.setDropBandForTest(22, 25);
         var grunt = troop(h, be, SinguloEntities.BLADE_ANDROID.get(), new Vec3(5.5, 1, 10.5));
         grunt.raidLoot().add(new ItemStack(Items.DIAMOND, 3));
         be.rememberSource(grunt);

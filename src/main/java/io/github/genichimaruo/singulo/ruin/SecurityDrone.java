@@ -436,7 +436,9 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             if (stuck > CARRY_STUCK && lowering == 0) {
                 lowering = 1;
             }
-            if (dist > drop + 1.5 && lowering == 0) {
+            // 高所の降下足場の上に現れたら、縁までの距離によらず、そこへ降ろす
+            boolean overPad = io.github.genichimaruo.singulo.raid.RaidLandingPad.under(level, beacon.getBlockPos(), position());
+            if (dist > drop + 1.5 && lowering == 0 && !overPad) {
                 // まだ遠い: ビーコンへ向かって、地面からぶら下げた高さで飛ぶ
                 double k = (dist - drop) / Math.max(1e-3, dist);
                 getMoveControl().setWantedPosition(getX() - dx * k, ground + riderHeight + CARRY_CLEARANCE, getZ() - dz * k, 1.2);

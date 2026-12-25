@@ -208,8 +208,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 架橋係が置いたホログラムの足場（保存する。防衛戦が終わると消す）。 */
     private final Set<BlockPos> holograms = new java.util.LinkedHashSet<>();
 
-    /** 進めずに取り残された部隊を引き上げるまで（tick。登れないほど下にいるとき）。 */
-    static final int STRANDED_BELOW = 600;
+    /** この防衛戦で、高所用の降下足場を出したか（保存する）。 */
+    private boolean elevated;
+    /** 進めずに取り残された部隊を引き上げるまで（tick）。はるか下にいるときと、足場の上で止まったとき。 */
+    static final int STRANDED_BELOW = 600, STRANDED_ON_SCAFFOLD = 1200;
     /** 部隊ごとの、いちばんビーコンに近づいた距離と、そのときの時刻（保存しない。読み込み直すと数え直す）。 */
     private final java.util.Map<UUID, Approach> approaches = new java.util.HashMap<>();
 
@@ -220,9 +222,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** テスト用: 降下ポッドを出さない（数えるだけ）と、波の間隔。保存しない。 */
     private boolean dropsForTest = true;
     private int waveInterval = WAVE_INTERVAL;
+    /** テスト用に縮められる降下帯（保存しない）。 */
+    private double dropNear = DROP_MIN, dropFar = DROP_MAX;
 
     /** 降りてくることが決まった敵。 */
-    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, int originWave, boolean[] podLaunched) {
+    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, int originWave, boolean pad, boolean[] podLaunched) {
         boolean commander() {
             return role == RaidWaves.ROLE_COMMANDER;
         }
@@ -237,6 +241,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             t.putBoolean("commander", commander());
             t.putInt("role", role);
             t.putInt("origin_wave", originWave);
+            if (pad) t.putBoolean("pad", true);
             return t;
         }
 
@@ -250,7 +255,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                     || !Level.isInSpawnableBounds(BlockPos.containing(at))) return null;
             int role = t.contains("role") ? t.getInt("role") : t.getBoolean("commander") ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL;
             int originWave = t.contains("origin_wave", Tag.TAG_ANY_NUMERIC) ? Math.max(1, t.getInt("origin_wave")) : Math.max(1, currentWave);
-            return new PendingDrop(at, t.getLong("land"), kind, role, originWave, new boolean[1]);
+            return new PendingDrop(at, t.getLong("land"), kind, role, originWave, t.getBoolean("pad"), new boolean[1]);
         }
     }
 
@@ -408,7 +413,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      */
     public boolean placeHologram(ServerLevel level, Raider r, BlockPos pos) {
         long expected = session;
-        if (!commands(r, expected) || holograms.size() >= HOLOGRAM_LIMIT) return false;
+        if (!projectScaffold(level, pos, () -> commands(r, expected))) return false;
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.HOSTILE, 0.8F, 1.6F);
+        r.noteRaidProgress();
+        return true;
+    }
+
+    /** 足場を1つ置いて覚える。valid は、設置のイベントをまたいでも置いてよいか（防衛戦が続いているかなど）。 */
+    boolean projectScaffold(ServerLevel level, BlockPos pos, java.util.function.BooleanSupplier valid) {
+        if (!valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) return false;
         var original = LoadedChunks.state(level, pos);
         if (original == null || !original.isAir()) {
             return false;
@@ -422,7 +435,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             return false;
         }
         var player = actor(level);
-        if (!level.mayInteract(player, pos) || !commands(r, expected) || LoadedChunks.state(level, pos) != original) return false;
+        if (!level.mayInteract(player, pos) || !valid.getAsBoolean() || LoadedChunks.state(level, pos) != original) return false;
         var snapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         if (!level.setBlock(pos, holo, Block.UPDATE_ALL)) return false;
         // 設置の通知で別のブロックが置かれたり、防衛戦が終わったりする。自分の足場だけを取り消す。
@@ -430,14 +443,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         boolean denied = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
                 snapshot, level.getBlockState(pos.below()), player)).isCanceled();
         if (LoadedChunks.state(level, pos) != holo) return false;
-        if (denied || !commands(r, expected) || holograms.size() >= HOLOGRAM_LIMIT) {
+        if (denied || !valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) {
             snapshot.restore(Block.UPDATE_ALL);
             return false;
         }
         holograms.add(pos.immutable());
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.HOSTILE, 0.8F, 1.6F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
-        r.noteRaidProgress();
         setChanged();
         return true;
     }
@@ -696,6 +707,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         raiders.clear();
         pending.clear();
         approaches.clear();
+        elevated = false;
         state = ACTIVE;
         track(true);
         medicGiven = false;
@@ -810,19 +822,33 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         int incoming = commanderWave ? 1 : 0;
         int regulars = total - (commanderWave ? 1 : 0);
         int arrivals = 0;
+        // 地上が低すぎる方向には、ビーコンの高さに足場を出す。設置の通知で防衛戦が終わることがある
+        long expected = session;
+        BlockPos[] pads = new BlockPos[directions.size()];
+        for (int i = 0; i < pads.length && dropsForTest; i++) {
+            pads[i] = highPad(level, directions.get(i));
+            if (!inSession(expected)) return;
+        }
+        boolean[] crewed = new boolean[pads.length];
         for (int index = 0; index < regulars && room > 0; index++) {
             int role = RaidWaves.role(stage, wave, index);
             int size = troopSize(role);
             if (size > room) continue;
-            scheduleDrop(level, now, index, arrivals++, role);
+            int side = index % pads.length;
+            if (pads[side] != null && !crewed[side] && (role == RaidWaves.ROLE_BUILDER || foot(role))) {
+                role = RaidWaves.ROLE_BUILDER;         // どの足場にも、橋を架ける者を1体は降ろす
+                crewed[side] = true;
+            }
+            scheduleDrop(level, now, index, arrivals++, role, pads[side]);
             incoming += size;
             room -= size;
         }
-        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER) : null;
+        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER,
+                pads[(total - 1) % pads.length]) : null;
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
         List<BlockPos> zones = new ArrayList<>();
-        for (float dir : directions) {
-            zones.add(dropZone(dir));
+        for (int i = 0; i < pads.length; i++) {
+            zones.add(pads[i] != null ? pads[i] : dropZone(directions.get(i)));
         }
         notice(level, Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming), RaidNoticePayload.INFO, zones, NOTICE_TICKS + 20);
         if (commanderWave) {
@@ -836,25 +862,62 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 方向 dir（度）の降下帯の真ん中。知らせの矢印が指す所。 */
     private BlockPos dropZone(float dir) {
         Vec3 c = Vec3.atCenterOf(worldPosition);
-        double mid = (DROP_MIN + DROP_MAX) / 2;
+        double mid = (dropNear + dropFar) / 2;
         return BlockPos.containing(c.x - Mth.sin(dir * Mth.DEG_TO_RAD) * mid, c.y, c.z + Mth.cos(dir * Mth.DEG_TO_RAD) * mid);
     }
 
     /** 降下を待ちの列に入れる。落ちる場所を返す（降下を止めた検査では null）。 */
     @Nullable
-    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
+    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role, @Nullable BlockPos pad) {
         if (!dropsForTest) return null;
         boolean commander = role == RaidWaves.ROLE_COMMANDER;
         float dir = directions.get(index % directions.size());
-        Vec3 at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
+        Vec3 at;
+        if (pad != null && role != RaidWaves.ROLE_DRONE) {
+            at = RaidLandingPad.spot(level, pad);
+        } else {
+            at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
+            if (pad != null) at = new Vec3(at.x, pad.getY(), at.z);   // 狩り手: いつもの距離の、ビーコンの高さの空に現れる
+        }
         int nth = arrival / directions.size();
         AndroidKind kind = role == RaidWaves.ROLE_BREAKER ? AndroidKind.AXE
                 : role == RaidWaves.ROLE_BUILDER ? AndroidKind.BIT : RaidWaves.kind(stage, wave, index, level.random);
-        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, wave, new boolean[1]));
+        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, wave,
+                pad != null && role != RaidWaves.ROLE_DRONE, new boolean[1]));
         if (nth == 0 || commander) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.6F);
         }
         return at;
+    }
+
+    /** 足で攻める、特別な持ち場のない役か（足場の架橋係に替えてよい）。 */
+    private static boolean foot(int role) {
+        return role == RaidWaves.ROLE_NORMAL || role == RaidWaves.ROLE_RUNNER || role == RaidWaves.ROLE_ARMORED;
+    }
+
+    /**
+     * 方向 dir の降下帯が、部隊の登れないほど低ければ、ビーコンの高さに降下足場を出して、その中心を返す。ふつうの高さなら null。
+     * 起伏の端で1か所だけ低い所を引いても足場を出さないよう、3か所のうち2か所で決める。
+     */
+    @Nullable
+    private BlockPos highPad(ServerLevel level, float dir) {
+        int low = 0;
+        for (int i = 0; i < 3; i++) {
+            Vec3 ground = footing(level, Vec3.atCenterOf(worldPosition), dir, 20, dropNear, dropFar);
+            if (RaidBridgeGoal.tooLow(worldPosition, ground != null ? ground.y : surface(level, dropZone(dir)))) low++;
+        }
+        if (low < 2) return null;
+        BlockPos pad = RaidLandingPad.project(level, this, dir);
+        if (pad != null && !elevated) {
+            elevated = true;
+            setChanged();
+        }
+        return pad;
+    }
+
+    /** 降り立てる足場のない所（海・奈落）の表面の高さ。まだ動いていないチャンクはわからないので、低いとはみなさない。 */
+    private double surface(ServerLevel level, BlockPos p) {
+        return level.isPositionEntityTicking(p) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) : worldPosition.getY();
     }
 
     /** 指揮官の落ちる場所: ビーコンを覆うシールドがあれば、その縁のすぐ外。なければ、ふつうの降下帯。 */
@@ -872,12 +935,17 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (state == IDLE) return;
         long now = level.getGameTime();
         int n = Math.min(count, Math.max(0, RaidWaves.concurrent(participantCount(level)) - committedTroops()));
+        long expected = session;
+        BlockPos pad = n > 0 && dropsForTest ? highPad(level, dir) : null;
+        if (!inSession(expected)) return;
         Vec3 first = null;
         for (int i = 0; i < n; i++) {
-            Vec3 at = landing(level, dir, 15);
+            Vec3 at = pad != null ? RaidLandingPad.spot(level, pad) : landing(level, dir, 15);
             if (dropsForTest) {
-                pending.add(new PendingDrop(at, now + WARN_TICKS + (long) i * DROP_STAGGER, RaidWaves.kind(stage, wave, i + 1, level.random),
-                        RaidWaves.ROLE_NORMAL, wave, new boolean[1]));
+                boolean bridger = pad != null && i == 0;
+                pending.add(new PendingDrop(at, now + WARN_TICKS + (long) i * DROP_STAGGER,
+                        bridger ? AndroidKind.BIT : RaidWaves.kind(stage, wave, i + 1, level.random),
+                        bridger ? RaidWaves.ROLE_BUILDER : RaidWaves.ROLE_NORMAL, wave, pad != null, new boolean[1]));
             }
             if (i == 0) {
                 first = at;
@@ -955,6 +1023,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * （区画の縁まで運んで降ろす。{@link io.github.genichimaruo.singulo.ruin.SecurityDrone}）。
      */
     private void land(ServerLevel level, PendingDrop d) {
+        if (d.pad) {
+            long expected = session;
+            RaidLandingPad.mend(level, this, d.at);
+            if (!inSession(expected)) return;
+        }
         Vec3 to = Vec3.atCenterOf(worldPosition).subtract(d.at);
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
         if (drone(d.role)) {
@@ -1065,11 +1138,18 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * 足場を探す。見つからなければ近くへ寄せ、最後はビーコンのそば。
      */
     Vec3 landing(ServerLevel level, float dir, float spread) {
-        return landingAround(level, Vec3.atCenterOf(worldPosition), dir, spread, DROP_MIN, DROP_MAX);
+        return landingAround(level, Vec3.atCenterOf(worldPosition), dir, spread, dropNear, dropFar);
     }
 
     /** center から方向 dir（±spread 度）に min〜max ブロック離れた地表。見つからなければ近くへ寄せ、最後はビーコンのそば。 */
     Vec3 landingAround(ServerLevel level, Vec3 center, float dir, float spread, double near, double far) {
+        Vec3 at = footing(level, center, dir, spread, near, far);
+        return at != null ? at : Vec3.atBottomCenterOf(worldPosition.above());
+    }
+
+    /** {@link #landingAround} の探し方で、降り立てる地表。見つからなければ null。 */
+    @Nullable
+    private Vec3 footing(ServerLevel level, Vec3 center, float dir, float spread, double near, double far) {
         for (int attempt = 0; attempt < 16; attempt++) {
             double min = attempt < 10 ? near : Math.min(near, 16), max = attempt < 10 ? far : near;
             double dist = min + level.random.nextDouble() * (max - min);
@@ -1086,7 +1166,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             }
             return new Vec3(column.getX() + 0.5, y, column.getZ() + 0.5);
         }
-        return Vec3.atBottomCenterOf(worldPosition.above());
+        return null;
     }
 
     /** 見つからない（倒された・読み込まれていない所へ行った）部隊を、同時に出る数から外す。 */
@@ -1097,8 +1177,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /**
-     * 進めずに取り残された部隊を引き上げ、同時に出る数の枠を空ける。対象は、ビーコンへ登れないほど低い所で止まった
-     * 個体。倒したことにはならず、持ち去った物は報酬の枠へ戻る。指揮官だけは、改めて降りてくる。
+     * 進めずに取り残された部隊を引き上げ、同時に出る数の枠を空ける。対象は、ビーコンよりはるかに低い所にいる個体と、高所用の足場の上で
+     * 止まった個体。倒したことにはならず、持ち去った物は報酬の枠へ戻る。指揮官だけは、改めて降りてくる。
      */
     private void recallStranded(ServerLevel level, long now) {
         approaches.keySet().retainAll(raiders);
@@ -1108,7 +1188,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (!(level.getEntity(id) instanceof Raider r) || !r.raidSelf().isAlive()) continue;
             var body = r.raidSelf();
             double dist = Math.sqrt(body.distanceToSqr(center));
-            int patience = patience(body);
+            int patience = patience(level, body);
             Approach seen = approaches.get(id);
             // 運ばれている・妨害されている・戦っている・目標を削ったばかりのあいだは数えない
             boolean busy = body.isPassenger() || body.getTarget() != null || (r instanceof RuinAndroid a
@@ -1125,17 +1205,20 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (!inSession(expected)) return;
             if (commander != null) {
                 float dir = directions.isEmpty() ? level.random.nextFloat() * 360 : directions.get(level.random.nextInt(directions.size()));
-                pending.add(new PendingDrop(commanderLanding(level, dir), now + WARN_TICKS, commander,
-                        RaidWaves.ROLE_COMMANDER, Math.max(1, wave), new boolean[1]));
+                BlockPos pad = highPad(level, dir);
+                if (!inSession(expected)) return;
+                pending.add(new PendingDrop(pad != null ? RaidLandingPad.spot(level, pad) : commanderLanding(level, dir), now + WARN_TICKS, commander,
+                        RaidWaves.ROLE_COMMANDER, Math.max(1, wave), pad != null, new boolean[1]));
                 setChanged();
             }
         }
     }
 
     /** 取り残されうる所にいる個体を、引き上げるまで待つ長さ。ふつうに攻めている個体は -1。 */
-    private int patience(Entity a) {
+    private int patience(ServerLevel level, Entity a) {
         if (RaidAssaultGoal.near(a, worldPosition)) return -1;
-        return RaidBridgeGoal.tooLow(worldPosition, a.getY()) ? STRANDED_BELOW : -1;
+        if (RaidBridgeGoal.tooLow(worldPosition, a.getY())) return STRANDED_BELOW;
+        return elevated && RaidLandingPad.under(level, worldPosition, a.position()) ? STRANDED_ON_SCAFFOLD : -1;
     }
 
     /** 部隊の1体がビーコンを叩いた。 */
@@ -1642,6 +1725,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         nextWaveAt = Math.min(nextWaveAt, level.getGameTime() + interval);
     }
 
+    /** テスト用: 降下帯を試験場に収まる距離へ縮める。 */
+    public void setDropBandForTest(double near, double far) {
+        dropNear = near;
+        dropFar = far;
+    }
+
     /** テスト用: 今の波を決める（波は来ないまま）。 */
     public void setWaveForTest(int n) {
         wave = Math.max(0, n);
@@ -1709,6 +1798,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.put("marks", saveMarks());
         tag.putInt("choices", choices);
         tag.putBoolean("medic_given", medicGiven);
+        if (elevated) tag.putBoolean("elevated", true);
         tag.putLongArray("holograms", holograms.stream().mapToLong(BlockPos::asLong).toArray());
     }
 
@@ -1801,6 +1891,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         stellar = tag.getBoolean("stellar");
         wave = Math.max(0, tag.getInt("wave"));
         session = tag.getLong("session");
+        elevated = tag.getBoolean("elevated");
         approaches.clear();
         recoveryId = tag.hasUUID("recovery_id") ? tag.getUUID("recovery_id") : null;
         integrity = tag.contains("integrity") ? Mth.clamp(tag.getInt("integrity"), 0, MAX_INTEGRITY) : MAX_INTEGRITY;
