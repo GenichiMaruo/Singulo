@@ -17,7 +17,7 @@ public final class AdjacentEnergy {
     private BlockPos origin;
 
     @Nullable
-    public IEnergyStorage get(Level level, BlockPos pos, Direction direction) {
+    private BlockCapabilityCache<IEnergyStorage, Direction> face(Level level, BlockPos pos, Direction direction) {
         if (!(level instanceof ServerLevel server)) return null;
         if (!pos.equals(origin)) {
             faces.clear();
@@ -29,6 +29,44 @@ public final class AdjacentEnergy {
                     origin.relative(direction), direction.getOpposite());
             faces.put(direction, cache);
         }
-        return LoadedChunks.at(level, cache.pos()) ? cache.getCapability() : null;
+        return cache;
+    }
+
+    @Nullable
+    public IEnergyStorage get(Level level, BlockPos pos, Direction direction) {
+        var source = receiver(level, pos, direction);
+        return source == null ? null : source.storage();
+    }
+
+    @Nullable
+    public Receiver receiver(Level level, BlockPos pos, Direction direction) {
+        var cache = face(level, pos, direction);
+        var block = cache == null ? null : LoadedChunks.target(level, cache.pos());
+        if (block == null) return null;
+        var energy = cache.getCapability();
+        // NeoForge は照会の戻り際にキャッシュを有効にする。照会中の交換通知だけでは古い窓口が残る。
+        if (!block.connected()) {
+            faces.remove(direction, cache);
+            return null;
+        }
+        return energy == null ? null : new Receiver(block, energy);
+    }
+
+    /** 1回の送電の間だけ、取得時の機械と窓口を一緒に保持する。 */
+    public record Receiver(LoadedChunks.Target block, IEnergyStorage storage) {
+        @Nullable
+        public static Receiver at(@Nullable LoadedChunks.Target block, Direction from) {
+            if (block == null) return null;
+            var energy = block.capability(Capabilities.EnergyStorage.BLOCK, from);
+            return energy == null ? null : new Receiver(block, energy);
+        }
+
+        public boolean connected() {
+            return block.connected();
+        }
+
+        public boolean canReceive() {
+            return connected() && storage.canReceive() && connected();
+        }
     }
 }

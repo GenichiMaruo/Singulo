@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
 import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -260,9 +261,9 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private void pushPower() {
         if (stored <= 0) return;
         Direction front = back().getOpposite();
-        IEnergyStorage target = LoadedChunks.capability(level, neighbors.at(front), Capabilities.EnergyStorage.BLOCK, front.getOpposite());
-        if(target==null || !target.canReceive())return;
-        sendPower(target);
+        var target = AdjacentEnergy.Receiver.at(LoadedChunks.target(level, neighbors.at(front)), front.getOpposite());
+        if (target == null || !target.canReceive() || !menuActive() || front != back().getOpposite()) return;
+        sendPower(target.storage());
     }
     /** 正面・搬出ポート・充電枠（target が null）で送電量・空き容量の予約を共有する。 */
     private void sendPower(@javax.annotation.Nullable IEnergyStorage target) {

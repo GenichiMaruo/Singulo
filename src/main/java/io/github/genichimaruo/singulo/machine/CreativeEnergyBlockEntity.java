@@ -68,9 +68,9 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
     public static void serverTick(Level level, BlockPos pos, BlockState state, CreativeEnergyBlockEntity be) {
         if (be.isRemoved()) return;
         for (Direction dir : FACES) {
-            IEnergyStorage target = be.neighbors.get(level, pos, dir);
+            var target = be.neighbors.receiver(level, pos, dir);
             if (target != null && target.canReceive() && !be.isRemoved()) {
-                io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target, Long.MAX_VALUE / 4, false);
+                io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target.storage(), Long.MAX_VALUE / 4, false);
             }
         }
     }

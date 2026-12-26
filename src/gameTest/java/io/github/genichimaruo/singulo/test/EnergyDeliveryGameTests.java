@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import io.github.genichimaruo.singulo.gravity.GravityReceiverBlockEntity;
 import io.github.genichimaruo.singulo.gravity.ImpactGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.CreativeEnergyBlockEntity;
 import io.github.genichimaruo.singulo.machine.SmesCellBlockEntity;
 import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
@@ -13,6 +14,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -43,7 +45,12 @@ public final class EnergyDeliveryGameTests {
     private static final class Load extends EnergyStorage {
         private final IEnergyStorage source;
         int nested, queries;
-        Runnable action, onQuery;
+        Runnable action, onQuery, disconnect;
+        int calls, disconnectAt;
+
+        private void checkConnection() {
+            if (++calls == disconnectAt) disconnect.run();
+        }
 
         Load(IEnergyStorage source) {
             super(40);
@@ -51,9 +58,15 @@ public final class EnergyDeliveryGameTests {
         }
 
         @Override
+        public boolean canReceive() {
+            checkConnection();
+            return super.canReceive();
+        }
+
+        @Override
         public int receiveEnergy(int amount, boolean simulate) {
             if (!simulate && action != null) action.run();
-            if (!simulate) nested += source.extractEnergy(amount, false);
+            if (!simulate && source != null) nested += source.extractEnergy(amount, false);
             return super.receiveEnergy(amount, simulate);
         }
 
@@ -93,9 +106,12 @@ public final class EnergyDeliveryGameTests {
     }
 
     private static Load neighbor(GameTestHelper h, IEnergyStorage source) {
-        var load = new Load(source);
-        h.setBlock(AT.east(), Blocks.CHEST);
-        var pos = h.absolutePos(AT.east());
+        return install(h, AT.east(), new Load(source));
+    }
+
+    private static Load install(GameTestHelper h, BlockPos at, Load load) {
+        h.setBlock(at, Blocks.CHEST);
+        var pos = h.absolutePos(at);
         h.getLevel().setBlockEntity(new LoadChest(pos, load));
         h.getLevel().invalidateCapabilities(pos);
         return load;
@@ -108,6 +124,127 @@ public final class EnergyDeliveryGameTests {
         TestScope.of(h).defer(() -> batteries.remove(stack));
         slots.setStackInSlot(0, stack);
         return load;
+    }
+
+    /** 受電先の照会、受け入れ可否の確認のいずれかで相手が外れる。再入の影響は除く。 */
+    private static void disconnectReceiver(GameTestHelper h, BlockPos at, int when, Runnable send, LongSupplier stored) {
+        var old = install(h, at, new Load(null));
+        Runnable remove = () -> h.setBlock(at, Blocks.STONE);
+        if (when == 0) old.onQuery = remove;
+        else {
+            old.disconnectAt = when;
+            old.disconnect = remove;
+        }
+        send.run();
+        h.assertTrue(h.getLevel().getBlockState(h.absolutePos(at)).is(Blocks.STONE), "検査中に受電先が外れなかった");
+        long left = stored == null ? 0 : stored.getAsLong();
+        h.assertTrue(old.getEnergyStored() == 0 && (stored == null || left == 100) && old.calls == when,
+                "撤去済みの受電先に送電した 受電=" + old.getEnergyStored() + " 残量=" + left + " 呼出=" + old.calls);
+        var next = install(h, at, new Load(null));
+        send.run();
+        h.assertTrue(next.getEnergyStored() == 40 && old.getEnergyStored() == 0 && (stored == null || stored.getAsLong() == 60),
+                "交換後の受電先に40 FEだけ送れなかった 受電=" + next.getEnergyStored());
+        h.succeed();
+    }
+
+    private static void generatorWithLostReceiver(GameTestHelper h, int when) {
+        h.setBlock(AT, SinguloBlocks.THERMOELECTRIC_GENERATOR.get());
+        ThermoelectricGeneratorBlockEntity generator = h.getBlockEntity(AT);
+        var energy = generator.energy();
+        energy.setEnergy(100);
+        disconnectReceiver(h, AT.east(), when,
+                () -> energy.pushToNeighbors(h.getLevel(), generator.getBlockPos(), energy.exportLimit()), energy::getEnergyStored);
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorChecksReceiverAfterLookup(GameTestHelper h) {
+        generatorWithLostReceiver(h, 0);
+    }
+
+    @GameTest(template = "empty")
+    public static void generatorRejectsDetachedReceiver(GameTestHelper h) {
+        generatorWithLostReceiver(h, 1);
+    }
+
+    @GameTest(template = "empty")
+    public static void smesRejectsDetachedReceiver(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_CELL.get().defaultBlockState().setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        cell.energy().setEnergy(100);
+        disconnectReceiver(h, AT.east(), 1,
+                () -> SmesCellBlockEntity.serverTick(h.getLevel(), cell.getBlockPos(), cell.getBlockState(), cell),
+                cell.energy()::getEnergyStored);
+    }
+
+    @GameTest(template = "empty")
+    public static void smesDropsReceiverReplacedDuringLookup(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_CELL.get().defaultBlockState().setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        cell.energy().setEnergy(100);
+        var old = install(h, AT.east(), new Load(null));
+        var next = new Load(null);
+        old.onQuery = () -> {
+            old.onQuery = null;
+            install(h, AT.east(), next);
+        };
+        for (int i = 0; i < 2; i++) {
+            SmesCellBlockEntity.serverTick(h.getLevel(), cell.getBlockPos(), cell.getBlockState(), cell);
+            int received = i == 0 ? 0 : 40;
+            h.assertTrue(old.getEnergyStored() == 0 && next.getEnergyStored() == received
+                            && cell.energy().getEnergyStored() == 100 - received,
+                    "照会中に交換した受電先が残った 回=" + (i + 1) + " 旧=" + old.getEnergyStored()
+                            + " 新=" + next.getEnergyStored() + " 残量=" + cell.energy().getEnergyStored());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void smesChecksSourceAfterLookup(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.SMES_CELL.get().defaultBlockState().setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        SmesCellBlockEntity cell = h.getBlockEntity(AT);
+        cell.energy().setEnergy(100);
+        var load = install(h, AT.east(), new Load(null));
+        load.onQuery = () -> h.setBlock(AT, Blocks.STONE);
+        SmesCellBlockEntity.serverTick(h.getLevel(), cell.getBlockPos(), cell.getBlockState(), cell);
+        h.assertTrue(cell.isRemoved() && load.getEnergyStored() == 0 && cell.energy().getEnergyStored() == 100,
+                "照会中に撤去したSMESから送電した 受電=" + load.getEnergyStored() + " 残量=" + cell.energy().getEnergyStored());
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void creativeSourceRejectsDetachedReceiver(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.CREATIVE_ENERGY_SOURCE.get());
+        CreativeEnergyBlockEntity source = h.getBlockEntity(AT);
+        disconnectReceiver(h, AT.east(), 1,
+                () -> CreativeEnergyBlockEntity.serverTick(h.getLevel(), source.getBlockPos(), source.getBlockState(), source), null);
+    }
+
+    private static void accumulatorWithLostReceiver(GameTestHelper h, boolean viaPort) {
+        var at = new BlockPos(15, 1, 16);
+        TestBuild.build(h, Blueprints.Kind.PASTA_ACCUMULATOR, at, Direction.NORTH, 7);
+        CosmicChamberBlockEntity chamber = h.getBlockEntity(at);
+        h.assertTrue(chamber.energyFor(null).receiveEnergy(100, false) == 100, "蓄電できない");
+        if (viaPort) {
+            MultiblockPortBlockEntity port = h.getBlockEntity(at.east());
+            port.link(chamber.getBlockPos());
+            disconnectReceiver(h, at.east().south(), 1,
+                    () -> MultiblockPortBlockEntity.serverTick(h.getLevel(), port.getBlockPos(), port.getBlockState(), port),
+                    chamber::stored);
+        } else {
+            disconnectReceiver(h, at.south(), 1,
+                    () -> CosmicChamberBlockEntity.serverTick(h.getLevel(), chamber.getBlockPos(), chamber.getBlockState(), chamber),
+                    chamber::stored);
+        }
+    }
+
+    @GameTest(template = "forge")
+    public static void accumulatorFrontRejectsDetachedReceiver(GameTestHelper h) {
+        accumulatorWithLostReceiver(h, false);
+    }
+
+    @GameTest(template = "forge")
+    public static void accumulatorPortRejectsDetachedReceiver(GameTestHelper h) {
+        accumulatorWithLostReceiver(h, true);
     }
 
     @GameTest(template = "empty")

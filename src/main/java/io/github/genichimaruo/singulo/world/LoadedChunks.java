@@ -38,14 +38,33 @@ public final class LoadedChunks {
         return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
     }
 
-    /** 接続先は呼び出すたびに調べ直す。読み取り済みの状態を渡し、能力の検索から同期読み込みに戻らないようにする。 */
+    /** 能力を問い合わせる前の相手。同じ座標に置き直した機械には古い窓口で送らない。 */
+    public record Target(Level level, BlockPos pos, BlockState state, @Nullable BlockEntity entity) {
+        public boolean connected() {
+            if (entity == null) return LoadedChunks.state(level, pos) == state;
+            return !entity.isRemoved() && LoadedChunks.at(level, pos);
+        }
+
+        @Nullable
+        public <T> T capability(BlockCapability<T, Direction> type, Direction side) {
+            return level.getCapability(type, pos, state, entity, side);
+        }
+    }
+
     @Nullable
-    public static <T> T capability(Level level, BlockPos pos, BlockCapability<T, Direction> type, Direction side) {
+    public static Target target(Level level, BlockPos pos) {
         var chunk = get(level, pos);
         if (chunk == null) return null;
         var state = chunk.getBlockState(pos);
         var entity = state.hasBlockEntity() ? chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE) : null;
-        return level.getCapability(type, pos, state, entity, side);
+        return new Target(level, pos.immutable(), state, entity);
+    }
+
+    /** 読み取り済みの状態を渡し、能力の検索から同期読み込みに戻らないようにする。 */
+    @Nullable
+    public static <T> T capability(Level level, BlockPos pos, BlockCapability<T, Direction> type, Direction side) {
+        var target = target(level, pos);
+        return target == null ? null : target.capability(type, side);
     }
 
     /** 中心から各軸に radius 以内を数える。対象がないセクションは中を調べない。 */
