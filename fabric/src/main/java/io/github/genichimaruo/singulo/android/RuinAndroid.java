@@ -325,7 +325,9 @@ public abstract class RuinAndroid extends Monster {
     }
 
     final void recallToOwnedStation() {
-        if (isGuard() && printed() && active()) {
+        // RC1 allows a manual return during power loss or panel folding, even without combat power.
+        boolean returningFromPowerLoss = state() == STATE_LOW_POWER || state() == STATE_SOLAR_FOLD;
+        if (isGuard() && (active() || (returningFromPowerLoss && canReceiveOrders()))) {
             setTarget(null);
             setState(STATE_RETREAT);
         }
@@ -371,7 +373,11 @@ public abstract class RuinAndroid extends Monster {
     public void unjam() { lifecycle.unjam(); updateLifecycleData(); }
 
     protected boolean isReady() {
-        return printed() && charge() > 0 && !jammed() && !lifecycle.dismantling();
+        return canReceiveOrders() && charge() > 0;
+    }
+
+    private boolean canReceiveOrders() {
+        return printed() && !jammed() && !lifecycle.dismantling();
     }
 
     public static AttributeSupplier.Builder createAttributes() {

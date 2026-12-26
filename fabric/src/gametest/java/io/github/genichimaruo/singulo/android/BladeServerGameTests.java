@@ -514,6 +514,24 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                     "Escort and Guard did not restore their original behavior");
             for (int i = 0; i < RuinAndroid.PRINT_TICKS; i++) level.tickNonPassenger(saber);
             h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == RuinAndroid.STATE_RETREAT, "Recall did not enter original retreat state");
+            for (int charging : new int[]{RuinAndroid.STATE_CHARGING, RuinAndroid.STATE_SOLAR,
+                    RuinAndroid.STATE_RESTING, RuinAndroid.STATE_FLOAT_REST, RuinAndroid.STATE_SEABED_REST}) {
+                saber.setState(charging);
+                h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == charging,
+                        "Recall interrupted charging state " + charging);
+            }
+            saber.setState(RuinAndroid.STATE_SOLAR_FOLD);
+            h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == RuinAndroid.STATE_RETREAT,
+                    "Recall was ignored while folding solar panels");
+            saber.setState(RuinAndroid.STATE_IDLE);
+            saber.spend(saber.charge());
+            h.assertTrue(saber.state() == RuinAndroid.STATE_LOW_POWER, "Charge depletion did not enter low power");
+            saber.jam(enemy.getUUID());
+            h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == RuinAndroid.STATE_LOW_POWER,
+                    "Recall bypassed jamming during power loss");
+            saber.unjam();
+            h.assertTrue(menu.clickMenuButton(owner, 5) && saber.state() == RuinAndroid.STATE_RETREAT && saber.charge() == 0,
+                    "Recall did not start a return on an empty battery");
             h.setBlock(pos, Blocks.AIR);
             h.assertTrue(saber.home() == null && saber.isGuard() && saber.owner().equals(owner.getUUID()) && !menu.stillValid(owner),
                     "Station removal did not disconnect home while preserving ownership");
