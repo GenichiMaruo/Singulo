@@ -539,9 +539,11 @@ public final class CompressorGameTests implements FabricGameTest {
         h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Stale compressor menu changed power");
         h.setBlock(COMPRESSOR, SinguloFabric.ELECTROLYZER);
         var other = (ProcessingMachine) level.getBlockEntity(pos);
-        var unsupported = (ProcessingMachineMenu) other.createMenu(2, player.getInventory(), player);
-        h.assertTrue(!unsupported.supportsPowerSwitch() && !unsupported.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER)
-                && !other.saveWithoutMetadata(level.registryAccess()).contains("enabled"), "Unexpected electrolyzer power switch");
+        var inactive = (ProcessingMachineMenu) other.createMenu(2, player.getInventory(), player);
+        h.assertTrue(inactive.supportsPowerSwitch() && inactive.powered()
+                && !inactive.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER)
+                && other.saveWithoutMetadata(level.registryAccess()).getBoolean("enabled"),
+                "Replacement electrolyzer must stay enabled when its menu is inactive");
         h.succeed();
     }
 

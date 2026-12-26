@@ -214,10 +214,13 @@ public final class ElectrolyzerGameTests implements FabricGameTest {
         var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
         var pos = phase.equals("standard") ? h.absolutePos(CENTER) : RESTART;
         level.getChunkAt(pos);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(pos).add(0, 0, 1));
         if (!phase.equals("reopen")) {
             level.setBlockAndUpdate(pos, SinguloFabric.ELECTROLYZER.defaultBlockState());
             var machine = machine(level, pos);
             var data = machine.saveWithoutMetadata(level.registryAccess());
+            data.remove("enabled"); // Existing electrolyzers have no power flag.
             data.putLong("water_droplets", 201 * MB);
             data.putLong("hydrogen_droplets", 8_000 * MB);
             data.putLong("oxygen_droplets", 12 * MB + 1);
@@ -234,19 +237,56 @@ public final class ElectrolyzerGameTests implements FabricGameTest {
             }
             step(level, pos, machine, 10);
             h.assertTrue(machine.progress() == 10 && machine.energy().getAmount() == 0, "Expected ten paid ticks");
-        } else {
-            var machine = machine(level, pos);
-            var data = machine.saveWithoutMetadata(level.registryAccess());
-            h.assertTrue(machine.progress() == 10 && data.getLong("water_droplets") == 201 * MB
-                    && data.getLong("hydrogen_droplets") == 7_799 * MB && data.getLong("oxygen_droplets") == 12 * MB + 1,
-                    "Real restart lost exact tank amounts or progress");
+            var menu = (ProcessingMachineMenu) machine.createMenu(1, player.getInventory(), player);
+            h.assertTrue(menu.supportsPowerSwitch() && menu.powered(), "Legacy electrolyzer must start enabled");
+            h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER) && menu.powered(),
+                    "Inactive menu paused the electrolyzer");
+            player.containerMenu = menu;
+            player.setPos(Vec3.atCenterOf(pos).add(10, 0, 0));
+            h.assertTrue(!menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER) && menu.powered(),
+                    "Remote player paused the electrolyzer");
+            player.setPos(Vec3.atCenterOf(pos).add(0, 0, 1));
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER) && !menu.powered(),
+                    "Cannot pause the paid electrolyzer batch");
             try (Transaction tx = Transaction.openOuter()) {
-                h.assertTrue(machine.energy().insert(800, tx) == 800, "Cannot finish paid batch");
+                h.assertTrue(machine.energy().insert(800, tx) == 800, "Cannot replenish the stopped electrolyzer");
                 tx.commit();
             }
-            step(level, pos, machine, 10);
+            step(level, pos, machine, 20);
             data = machine.saveWithoutMetadata(level.registryAccess());
-            h.assertTrue(machine.progress() == 0 && machine.energy().getAmount() == 0
+            h.assertTrue(data.contains("enabled") && !data.getBoolean("enabled") && machine.progress() == 10
+                    && machine.energy().getAmount() == 800, "Stopped electrolyzer spent power or lost its pause");
+            if (phase.equals("standard")) machine.loadWithComponents(data, level.registryAccess());
+        }
+        var machine = machine(level, pos);
+        var menu = (ProcessingMachineMenu) machine.createMenu(2, player.getInventory(), player);
+        player.containerMenu = menu;
+        var client = ProcessingMachineMenu.client(2, player.getInventory(), machine.getScreenOpeningData(null));
+        menu.addSlotListener(new ContainerListener() {
+            @Override public void slotChanged(AbstractContainerMenu menu, int index, ItemStack stack) {}
+            @Override public void dataChanged(AbstractContainerMenu menu, int index, int value) {
+                client.setData(index, (short) value);
+            }
+        });
+        h.assertTrue(!menu.clickMenuButton(player, 999) && !menu.powered(), "Invalid action resumed electrolysis");
+        step(level, pos, machine, 20);
+        menu.broadcastChanges();
+        var data = machine.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(client.supportsPowerSwitch() && !client.powered() && client.statusKey().equals("gui.singulo.status.off")
+                && client.value(ProcessingMachineMenu.DURATION) == 20 && client.value(ProcessingMachineMenu.PROGRESS) == 10
+                && client.value(ProcessingMachineMenu.ENERGY) == 800 && !level.getBlockState(pos).getValue(ProcessingMachineBlock.LIT)
+                && machine.progress() == 10 && data.getLong("water_droplets") == 201 * MB
+                && data.getLong("hydrogen_droplets") == 7_799 * MB && data.getLong("oxygen_droplets") == 12 * MB + 1,
+                "Paused electrolyzer lost its status, paid work, FE or exact tank contents");
+        if (!phase.equals("seed")) {
+            h.assertTrue(menu.clickMenuButton(player, ProcessingMachineMenu.TOGGLE_POWER), "Cannot restart electrolysis");
+            step(level, pos, machine, 9);
+            menu.broadcastChanges();
+            h.assertTrue(client.powered() && machine.progress() == 19 && machine.energy().getAmount() == 80,
+                    "Resumed electrolysis did not preserve paid ticks");
+            step(level, pos, machine, 1);
+            data = machine.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(data.getBoolean("enabled") && machine.progress() == 0 && machine.energy().getAmount() == 0
                     && data.getLong("water_droplets") == MB && data.getLong("hydrogen_droplets") == 7_999 * MB
                     && data.getLong("oxygen_droplets") == 112 * MB + 1, "Completion did not update both products exactly once");
         }
