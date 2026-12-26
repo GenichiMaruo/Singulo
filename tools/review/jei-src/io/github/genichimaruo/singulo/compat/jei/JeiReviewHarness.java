@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.TickEvent.ClientTickEvent;
@@ -35,7 +37,8 @@ public final class JeiReviewHarness {
     private static final List<String> ASSEMBLIES = List.of("android_tank_upgrade", "android_work_console",
             "android_station", "wormhole_generator_core", "casimir_cavity_frame");
     private static int assembly;
-    private static int transferSets, previousUpgradeLimit;
+    private static int transferSets;
+    private static CompletableFuture<Void> extremeStock;
     private static volatile boolean transferVerified;
     private static MachineRecipe transferRecipe;
     private static net.minecraft.resources.ResourceLocation transferId;
@@ -57,7 +60,7 @@ public final class JeiReviewHarness {
     public static void tick(ClientTickEvent event) throws Exception {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (++ticks > 3600) throw new IllegalStateException("JEI review timed out");
+        if (++ticks > 3600) throw new IllegalStateException("JEI review timed out at phase " + transferPhase + " for " + transferId);
         if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
             for (var child : mc.screen.children()) {
                 if (child instanceof net.minecraft.client.gui.components.Button button
@@ -178,17 +181,14 @@ public final class JeiReviewHarness {
                 AssemblySelectorReview.verifyGhost(image, (MachineScreen) mc.screen);
             }
             if (transferSets == 256) {
-                mc.getSingleplayerServer().execute(() -> {
-                    var station = (io.github.genichimaruo.singulo.machine.MachineBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(STATION);
-                    var limit = io.github.genichimaruo.singulo.generated.ServerConfig.STOCK_UPGRADE_LIMIT;
-                    previousUpgradeLimit = limit.get();
-                    limit.set(Integer.MAX_VALUE);
-                    int upgrade = station.type().assemblyUpgradeSlot();
-                    var installed = station.items().getStackInSlot(upgrade);
-                    station.items().insertItem(upgrade, installed.copyWithCount(Integer.MAX_VALUE - installed.getCount()), false);
+                var server = mc.getSingleplayerServer();
+                extremeStock = server.submit(() -> {
+                    var station = (io.github.genichimaruo.singulo.machine.MachineBlockEntity) server.overworld().getBlockEntity(STATION);
+                    int limit = io.github.genichimaruo.singulo.generated.ServerConfig.STOCK_UPGRADE_LIMIT.get();
+                    if (limit != Integer.MAX_VALUE) throw new IllegalStateException("Unexpected review stock limit: " + limit);
+                    fillToLimit(station.items(), station.type().assemblyUpgradeSlot());
                     for (int cell = 0; cell < MachineRecipe.ASSEMBLY_CELLS; cell++) {
-                        var stack = station.assemblyGrid().getStackInSlot(cell);
-                        if (!stack.isEmpty()) station.assemblyGrid().insertItem(cell, stack.copyWithCount(Integer.MAX_VALUE - stack.getCount()), false);
+                        if (transferRecipe.assemblyInput(cell) != null) fillToLimit(station.assemblyGrid(), cell);
                     }
                 });
                 transferTicks = 0;
@@ -197,15 +197,21 @@ public final class JeiReviewHarness {
                 AssemblySelectorReview.openAndHover((MachineScreen) mc.screen);
                 transferPhase = 5;
             }
-        } else if (transferPhase == 9 && mc.player.containerMenu instanceof io.github.genichimaruo.singulo.machine.MachineMenu menu) {
-            var stocked = menu.slots.stream().filter(s -> menu.assemblyExcess(s) > 0).toList();
-            if (menu.transferStack(menu.type().assemblyUpgradeSlot()).getCount() != Integer.MAX_VALUE
-                    || stocked.size() < 2 || stocked.stream().anyMatch(s -> (long) s.getItem().getCount() + menu.assemblyExcess(s) != Integer.MAX_VALUE)
-                    || ++transferTicks < 4) return;
+        } else if (transferPhase == 9) {
+            if (!extremeStock.isDone()) return;
+            extremeStock.join();
+            if (!(mc.player.containerMenu instanceof io.github.genichimaruo.singulo.machine.MachineMenu menu))
+                throw new IllegalStateException("Assembly menu closed during stock synchronization");
+            if (menu.transferStack(menu.type().assemblyUpgradeSlot()).getCount() != Integer.MAX_VALUE) return;
+            for (int cell = 0; cell < MachineRecipe.ASSEMBLY_CELLS; cell++) {
+                var slot = menu.getSlot(menu.assemblySlot(cell));
+                int expected = transferRecipe.assemblyInput(cell) == null ? 0 : Integer.MAX_VALUE;
+                if ((long) slot.getItem().getCount() + menu.assemblyExcess(slot) != expected) return;
+            }
+            if (++transferTicks < 4) return;
             try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
                 image.writeToFile(Path.of(System.getProperty("singulo.jeiReviewOutput"), "assembly-extreme-stock.png"));
             }
-            mc.getSingleplayerServer().execute(() -> io.github.genichimaruo.singulo.generated.ServerConfig.STOCK_UPGRADE_LIMIT.set(previousUpgradeLimit));
             Singulo.LOGGER.info("SINGULO_EXTREME_STOCK_COMPLETE {}", Integer.MAX_VALUE);
             AssemblySelectorReview.openAndHover((MachineScreen) mc.screen);
             transferPhase = 5;
@@ -242,6 +248,16 @@ public final class JeiReviewHarness {
             mc.setScreen(null);
             mc.stop();
         }
+    }
+
+    private static void fillToLimit(IItemHandler inventory, int slot) {
+        var stack = inventory.getStackInSlot(slot);
+        if (stack.isEmpty()) throw new IllegalStateException("Missing assembly stock at slot " + slot);
+        var extra = stack.copyWithCount(Integer.MAX_VALUE - stack.getCount());
+        var rest = inventory.insertItem(slot, extra, false);
+        int actual = inventory.getStackInSlot(slot).getCount();
+        if (!rest.isEmpty() || actual != Integer.MAX_VALUE)
+            throw new IllegalStateException("Server stock at slot " + slot + ": " + actual + ", rejected " + rest.getCount());
     }
 
     private static final class ReviewScreen extends Screen {
