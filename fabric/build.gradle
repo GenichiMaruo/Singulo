@@ -406,6 +406,11 @@ loom {
             if (providers.gradleProperty('probeHandbook').isPresent()) {
                 runDir 'run-client-handbook-probe'
                 vmArg '-Dsingulo.fabric.probeHandbook=true'
+            } else if (providers.gradleProperty('probeContinuousMonitor').isPresent()) {
+                runDir 'run-client-continuous-monitor-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+                vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+                vmArg '-Dsingulo.fabric.probeContinuousMonitor=true'
             } else if (providers.gradleProperty('probeMonitorPixels').isPresent()) {
                 runDir 'run-client-monitor-pixel-probe'
                 vmArg '-Dsingulo.fabric.probeCameraController=true'
@@ -591,7 +596,8 @@ tasks.named('runClientProbe') {
     doFirst {
         // This is a disposable profile, not the options of a player's normal client.
         def dir = layout.projectDirectory.dir(providers.gradleProperty('probeHandbook').isPresent()
-                ? 'run-client-handbook-probe' : providers.gradleProperty('probeMonitorPixels').isPresent()
+                ? 'run-client-handbook-probe' : providers.gradleProperty('probeContinuousMonitor').isPresent()
+                ? 'run-client-continuous-monitor-probe' : providers.gradleProperty('probeMonitorPixels').isPresent()
                 ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
                 ? 'run-client-directional-capture-probe' : providers.gradleProperty('probeCameraController').isPresent()
                 ? 'run-client-camera-controller-probe' : providers.gradleProperty('probeAndroidStation').isPresent()

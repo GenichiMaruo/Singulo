@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraControllerRegistration;
 import io.github.genichimaruo.singulo.client.CameraControlScreen;
 import io.github.genichimaruo.singulo.client.AuthorizedMonitorPixelProbe;
+import io.github.genichimaruo.singulo.client.ContinuousMonitorTrial;
 import io.github.genichimaruo.singulo.fabric.client.CameraTransportClient;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -48,12 +49,14 @@ public final class ClientCameraControllerProbe {
     private static final BlockPos SOURCE = CONTROL.east(4);
 
     private enum Stage { TITLE, JOIN, READY, SCREEN, AIMED, APPLIED, MONITOR, FRAME,
-        REOPEN, UNLINK, DONE, LEAVING }
+        IDLE, RESUME, ROTATED, RESTORED, REVOKED, REOPEN, UNLINK, DONE, LEAVING }
 
     private Stage stage = Stage.TITLE;
     private int age;
+    private final ContinuousMonitorTrial trial = Boolean.getBoolean("singulo.fabric.probeContinuousMonitor")
+            ? new ContinuousMonitorTrial() : null;
     private final AuthorizedMonitorPixelProbe monitorPixels = Boolean.getBoolean("singulo.fabric.probeMonitorPixels")
-            ? new AuthorizedMonitorPixelProbe(MONITOR) : null;
+            ? new AuthorizedMonitorPixelProbe(MONITOR, trial) : null;
     private boolean captured;
     private boolean monitorSceneChanged;
     private CompletableFuture<Void> serverTask = CompletableFuture.completedFuture(null);
@@ -94,6 +97,7 @@ public final class ClientCameraControllerProbe {
         if (stage != Stage.LEAVING && ++age > 1200) {
             String details = stage == Stage.FRAME && monitorPixels != null
                     ? " sceneChanged=" + monitorSceneChanged + " " + monitorPixels.diagnostics(client, SOURCE) : "";
+            if (trial != null) details += " " + trial.summary();
             throw new IllegalStateException("Camera probe timed out at " + stage + details);
         }
         var screen = client.screen instanceof CameraControlScreen controls ? controls : null;
@@ -208,7 +212,7 @@ public final class ClientCameraControllerProbe {
                 }
                 if (monitor == null || age < 6) return;
                 // Keep the same six-tick cadence for both scenes, within the ten-tick frame lifetime.
-                if (age % 6 == 0 && (monitor.liveMetadata() == null || monitorPixels != null)) {
+                if (trial == null && age % 6 == 0 && (monitor.liveMetadata() == null || monitorPixels != null)) {
                     CameraTransportClient.refreshMonitor();
                 }
                 if (monitor.liveMetadata() == null) return;
@@ -231,7 +235,54 @@ public final class ClientCameraControllerProbe {
                     if (!done() || !monitorPixels.prove(client, true)) return;
                     LOG.info("Authorized monitor proofs complete: {}", monitorPixels.diagnostics(client, SOURCE));
                 }
+                if (trial != null) {
+                    trial.idle();
+                    advance(Stage.IDLE);
+                    return;
+                }
                 CameraTransportClient.closeMonitor();
+                advance(Stage.REOPEN);
+            }
+            case IDLE -> {
+                // Automatic renewals stop after ten ticks, then the last frame ages out.
+                if (age < 30) return;
+                var monitor = CameraTransportClient.monitor();
+                require(monitor != null && monitor.liveMetadata() == null, "Expected an open but idle subscription");
+                trial.resume();
+                advance(Stage.RESUME);
+            }
+            case RESUME -> {
+                if (!trial.ready()) return;
+                trial.remember();
+                onServer(client, world -> require(world.setBlockAndUpdate(SOURCE,
+                        world.getBlockState(SOURCE).setValue(CameraBlock.FACING, Direction.SOUTH)), "Mount unchanged"));
+                advance(Stage.ROTATED);
+            }
+            case ROTATED -> {
+                if (!done() || client.level.getBlockState(SOURCE).getValue(CameraBlock.FACING) != Direction.SOUTH) return;
+                trial.rotated();
+                if (age < 15) return;
+                onServer(client, world -> require(world.setBlockAndUpdate(SOURCE,
+                        world.getBlockState(SOURCE).setValue(CameraBlock.FACING, Direction.NORTH)), "Mount not restored"));
+                advance(Stage.RESTORED);
+            }
+            case RESTORED -> {
+                if (!done() || client.level.getBlockState(SOURCE).getValue(CameraBlock.FACING) != Direction.NORTH
+                        || !trial.ready()) return;
+                trial.remember();
+                // Leave interaction range while the consumer still requests frames. The server closes the view.
+                onServer(client, world -> {
+                    world.setBlockAndUpdate(MONITOR.south(12).below(), Blocks.STONE.defaultBlockState());
+                    world.players().getFirst().teleportTo(1.5, 80, 12.5);
+                });
+                advance(Stage.REVOKED);
+            }
+            case REVOKED -> {
+                require(age < 60, "Server revocation not observed before idle timeout");
+                if (!done() || CameraTransportClient.monitor() != null || !monitorPixels.released()) return;
+                trial.revoked();
+                LOG.info("SINGULO_CONTINUOUS_MONITOR_OK idle, resumed, rotated, revoked, released {}", trial.summary());
+                onServer(client, world -> world.players().getFirst().teleportTo(1.5, 80, 2.5));
                 advance(Stage.REOPEN);
             }
             case REOPEN -> {

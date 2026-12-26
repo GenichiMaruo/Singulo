@@ -23,6 +23,8 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
@@ -50,7 +52,7 @@ public final class AuthorizedMonitorPixelProbe {
     private long firstReadyAt = Long.MIN_VALUE, lastCaptureAt = Long.MIN_VALUE;
 
     private enum FrameKind {
-        ORIGINAL(Blocks.LIME_CONCRETE, IMAGE), UPDATED(Blocks.RED_CONCRETE, UPDATED_IMAGE);
+        ORIGINAL(Blocks.LIME_CONCRETE, IMAGE), UPDATED(Blocks.RED_CONCRETE, UPDATED_IMAGE), OTHER(null, null);
         final Block block;
         final String image;
 
@@ -67,13 +69,25 @@ public final class AuthorizedMonitorPixelProbe {
     private MonitorCaptureSession.Capture uploadedRequest;
     private DynamicTexture texture;
 
-    public AuthorizedMonitorPixelProbe(BlockPos monitorPos) {
+    private final ContinuousMonitorTrial trial;
+    private Direction uploadedMount;
+
+    public AuthorizedMonitorPixelProbe(BlockPos monitorPos, ContinuousMonitorTrial trial) {
+        this.trial = trial;
         this.monitorPos = monitorPos.immutable();
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             var client = Minecraft.getInstance();
             drew = false;
             var session = CameraTransportClient.monitor();
-            if (capturing || !CameraTransportClient.canDisplay(uploadedRequest) || texture == null || uploaded == null || client.level != world || session == null
+            if (trial != null) {
+                // This fixture mounts the monitor facing south. Demand precedes the first texture.
+                trial.visit(!capturing && session != null && monitorPos.equals(session.position())
+                        && client.getOverlay() == null && context.frustum() != null
+                        && context.frustum().isVisible(new AABB(monitorPos))
+                        && context.camera().getPosition().z > monitorPos.getZ() + 1);
+                if (!trial.visible()) return;
+            }
+            if (capturing || !displayable() || texture == null || uploaded == null || client.level != world || session == null
                     || !monitorPos.equals(session.position()) || session.liveMetadata() == null
                     || !source.equals(session.liveMetadata().source())
                     || yaw != session.liveMetadata().yaw() || pitch != session.liveMetadata().pitch()
@@ -105,6 +119,7 @@ public final class AuthorizedMonitorPixelProbe {
                 buffers.endBatch(type);
                 drew = true;
                 renderFrames++;
+                if (trial != null) trial.drawn(uploaded == FrameKind.ORIGINAL, uploaded == FrameKind.UPDATED);
             } finally {
                 pose.popPose();
             }
@@ -114,14 +129,21 @@ public final class AuthorizedMonitorPixelProbe {
                 (handler, client) -> { if (client.isSameThread()) reset(client); else client.execute(() -> reset(client)); });
     }
 
+    private boolean displayable() {
+        return trial == null ? CameraTransportClient.canDisplay(uploadedRequest)
+                : ContinuousMonitorTrial.valid(uploadedRequest, uploadedMount);
+    }
+
     private void finishFrame(Minecraft client) {
         if (capturing) return;
         var session = CameraTransportClient.monitor();
         var frame = session == null || !monitorPos.equals(session.position()) ? null : session.liveMetadata();
+        if (trial != null && trial.visible() && frame == null && session != null)
+            CameraTransportClient.refreshMonitor();
         // A late refresh can leave an open subscription temporarily without a usable frame.
         // Retain only the allocation and the completed PNG proof for these same devices.
         // Never draw the expired image or count it towards the next capture.
-        if ((frame == null || (uploaded != null && !CameraTransportClient.canDisplay(uploadedRequest)))
+        if ((frame == null || (uploaded != null && !displayable()))
                 && session != null && monitorPos.equals(session.position())
                 && world != null && client.level == world && world.getBlockEntity(monitorPos) == monitorDevice
                 && world.getBlockEntity(source) == cameraDevice) {
@@ -150,33 +172,25 @@ public final class AuthorizedMonitorPixelProbe {
             yaw = frame.yaw();
             pitch = frame.pitch();
         }
-        // Only the deterministic fixture's two verified changes request a readback. The
-        // normal monitor protocol still sends metadata, not pixels or refresh commands.
-        var next = proved == FrameKind.ORIGINAL ? FrameKind.UPDATED : FrameKind.ORIGINAL;
-        if (proved == FrameKind.UPDATED || uploaded == next) return;
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                if (!world.getBlockState(new BlockPos(source.getX() + 6 + dx, source.getY() + dy, -6))
-                        .is(next.block)) {
-                    firstReadyAt = Long.MIN_VALUE;
-                    return;
-                }
-            }
-        }
-        long now = world.getGameTime();
-        if (firstReadyAt == Long.MIN_VALUE) firstReadyAt = now;
-        if (now - firstReadyAt < CAPTURE_INTERVAL_TICKS
-                || (lastCaptureAt != Long.MIN_VALUE && now - lastCaptureAt < CAPTURE_INTERVAL_TICKS)) return;
-        var request = CameraTransportClient.pollCapture(monitorPos);
+        var next = trial == null ? fixtureRequest() : null;
+        if (trial == null && next == null) return;
+        var request = trial == null ? CameraTransportClient.pollCapture(monitorPos) : trial.request(monitorPos);
         if (request == null) return;
         if (request.camera() != camera || request.yaw() != yaw || request.pitch() != pitch)
             throw new IllegalStateException("Monitor capture request disagrees with live metadata");
+        var mount = camera.facing();
         capturing = true;
         try (NativeImage pixels = DirectionalTerrainCapture.capture(
                 request.camera(), request.yaw(), request.pitch(), 1F)) {
-            if (!CameraTransportClient.isCurrent(request)) return;
+            if (!CameraTransportClient.isCurrent(request) || (trial != null && camera.facing() != mount)) return;
             int abgr = pixels.getPixelRGBA(160, 90);
-            if (!next.matches(abgr & 255, (abgr >>> 8) & 255, (abgr >>> 16) & 255)) {
+            if (trial != null) {
+                // Observe pixels only after capture. Transitional frames are not proof of either color.
+                next = FrameKind.OTHER;
+                for (var kind : new FrameKind[]{FrameKind.ORIGINAL, FrameKind.UPDATED}) {
+                    if (kind.matches(abgr & 255, (abgr >>> 8) & 255, (abgr >>> 16) & 255)) next = kind;
+                }
+            } else if (!next.matches(abgr & 255, (abgr >>> 8) & 255, (abgr >>> 16) & 255)) {
                 throw new IllegalStateException("Authorized " + next + " capture has wrong center color: "
                         + Integer.toHexString(abgr));
             }
@@ -189,15 +203,41 @@ public final class AuthorizedMonitorPixelProbe {
             if (backing == null) throw new IllegalStateException("Authorized monitor lost its texture backing");
             backing.copyFrom(pixels);
             texture.upload();
+            if (trial != null) trial.uploaded(request, mount, texture);
+            uploadedMount = mount;
             uploadedRequest = request;
+            if (trial == null || uploaded != next) {
+                renderFrames = 0;
+                drew = false;
+            }
             uploaded = next;
             firstReadyAt = Long.MIN_VALUE;
-            lastCaptureAt = now;
-            renderFrames = 0;
-            drew = false;
+            lastCaptureAt = world.getGameTime();
         } finally {
             capturing = false;
+            if (trial != null) trial.finish();
         }
+    }
+
+    private FrameKind fixtureRequest() {
+        // Only the deterministic fixture's two verified changes request a readback. The
+        // normal monitor protocol still sends metadata, not pixels or refresh commands.
+        var next = proved == FrameKind.ORIGINAL ? FrameKind.UPDATED : FrameKind.ORIGINAL;
+        if (proved == FrameKind.UPDATED || uploaded == next) return null;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!world.getBlockState(new BlockPos(source.getX() + 6 + dx, source.getY() + dy, -6))
+                        .is(next.block)) {
+                    firstReadyAt = Long.MIN_VALUE;
+                    return null;
+                }
+            }
+        }
+        long now = world.getGameTime();
+        if (firstReadyAt == Long.MIN_VALUE) firstReadyAt = now;
+        if (now - firstReadyAt < CAPTURE_INTERVAL_TICKS
+                || (lastCaptureAt != Long.MIN_VALUE && now - lastCaptureAt < CAPTURE_INTERVAL_TICKS)) return null;
+        return next;
     }
 
     public boolean prove(Minecraft client, boolean updated) {
@@ -216,6 +256,7 @@ public final class AuthorizedMonitorPixelProbe {
                 face.getStepY() * SCREEN_FACE_OFFSET, face.getStepZ() * SCREEN_FACE_OFFSET);
         client.player.lookAt(EntityAnchorArgument.Anchor.EYES, screenCenter);
         var file = screenshot(client, expected);
+        if (trial != null && !trial.sampled(updated)) return false;
         if (uploaded == expected && drew && renderFrames >= 4 && grabbed != expected) {
             try {
                 Files.deleteIfExists(file);
