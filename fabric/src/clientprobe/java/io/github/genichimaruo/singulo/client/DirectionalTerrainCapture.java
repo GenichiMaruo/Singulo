@@ -21,12 +21,17 @@ import org.lwjgl.opengl.GL30;
 
 /**
  * Development-only directional terrain capture, based on the original CPU fallback.
- * Not a feed: entities, animated camera heads, monitor recursion and the atlas are excluded.
+ * The default path draws only terrain. The object fixture opts into a chest and pig pass.
+ * Camera heads, recursive screens and atlas projection remain excluded.
  */
 final class DirectionalTerrainCapture {
     static final int WIDTH = 320, HEIGHT = 180;
 
     static NativeImage capture(CameraBlockEntity camera, int yaw, int pitch, float partial) {
+        return capture(camera, yaw, pitch, partial, null);
+    }
+
+    static NativeImage capture(CameraBlockEntity camera, int yaw, int pitch, float partial, CameraObjectTrial.Pass pass) {
         RenderSystem.assertOnRenderThread();
         var mc = Minecraft.getInstance();
         var level = mc.level;
@@ -37,7 +42,8 @@ final class DirectionalTerrainCapture {
         var look = new Quaternionf(mount).mul(CameraOptics.turn(yaw, pitch, 0));
         var lens = mount.transform(new Vector3f(0, 0, -1F / 16))
                 .add(look.transform(new Vector3f(0, 0, -6F / 16)));
-        var sky = level.getSkyColor(camera.getBlockPos().getCenter().add(lens.x, lens.y, lens.z), partial);
+        var eye = camera.getBlockPos().getCenter().add(lens.x, lens.y, lens.z);
+        var sky = level.getSkyColor(eye, partial);
         var projection = new Matrix4f().perspective(60 * Mth.DEG_TO_RAD, (float) WIDTH / HEIGHT,
                 0.04F, CameraTerrain.RADIUS + 2);
         var view = new Matrix4f().rotation(new Quaternionf(look).conjugate());
@@ -63,6 +69,10 @@ final class DirectionalTerrainCapture {
                 RenderSystem.enableCull();
                 RenderSystem.disableBlend();
                 terrain.draw(terrainView, projection, false);
+                if (pass != null) {
+                    pass.render(mc, terrain, eye, look, view, projection, partial);
+                    target.bindWrite(true);
+                }
                 terrain.draw(terrainView, projection, true);
                 target.bindRead();
                 pixels.downloadTexture(0, true);

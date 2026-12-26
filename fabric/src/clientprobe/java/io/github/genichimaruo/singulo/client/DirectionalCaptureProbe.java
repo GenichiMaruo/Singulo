@@ -32,6 +32,8 @@ import org.slf4j.LoggerFactory;
 public final class DirectionalCaptureProbe {
     private static final String WORLD = "singulo-directional-capture-probe";
     private static final BlockPos CAMERA = new BlockPos(0, 80, 0);
+    private final CameraObjectTrial objects = Boolean.getBoolean("singulo.fabric.probeCameraObjects")
+            ? new CameraObjectTrial() : null;
     private int ticks;
     private boolean requested, armed, finished;
     private CompletableFuture<Void> placement;
@@ -41,6 +43,10 @@ public final class DirectionalCaptureProbe {
             if (!armed || finished) return;
             var client = Minecraft.getInstance();
             if (client.level == null || !(client.level.getBlockEntity(CAMERA) instanceof CameraBlockEntity camera)) return;
+            if (objects != null) {
+                finished = objects.frame(client, camera);
+                return;
+            }
             finished = true;
             var before = state();
             try (var north = DirectionalTerrainCapture.capture(camera, 0, 0, 1.0F)) {
@@ -99,6 +105,7 @@ public final class DirectionalCaptureProbe {
                 // Fix the rotated wall's lighting independently of sky propagation and face shading.
                 world.setBlockAndUpdate(new BlockPos(4, 80, 0),
                         Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 15));
+                if (objects != null) objects.place(world);
                 var platform = new BlockPos(1, 79, 2);
                 world.setBlockAndUpdate(platform, Blocks.STONE.defaultBlockState());
                 world.players().getFirst().teleportTo(1.5, 80, 2.5);
@@ -106,6 +113,7 @@ public final class DirectionalCaptureProbe {
         }
         if (!placement.isDone()) return;
         placement.join();
+        if (armed && objects != null) objects.tick(client);
         armed = client.level.getBlockState(new BlockPos(0, 80, -5)).is(Blocks.RED_CONCRETE)
                 && client.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new BlockPos(4, 80, 0)) == 15
                 && client.level.getBlockState(new BlockPos(5, 80, 0)).is(Blocks.LIME_CONCRETE)
@@ -113,7 +121,7 @@ public final class DirectionalCaptureProbe {
                 && client.level.getBlockState(new BlockPos(-5, 80, -10)).is(Blocks.BLUE_CONCRETE);
     }
 
-    private static void writeFixtureImage(Minecraft client, NativeImage pixels, String filename) {
+    static void writeFixtureImage(Minecraft client, NativeImage pixels, String filename) {
         var directory = client.gameDirectory.toPath().resolve("screenshots");
         try {
             Files.createDirectories(directory);
@@ -123,7 +131,7 @@ public final class DirectionalCaptureProbe {
         }
     }
 
-    private static int[] state() {
+    static int[] state() {
         int[] viewport = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         return new int[] {GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING),

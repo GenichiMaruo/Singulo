@@ -415,6 +415,10 @@ loom {
                 runDir 'run-client-monitor-pixel-probe'
                 vmArg '-Dsingulo.fabric.probeCameraController=true'
                 vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+            } else if (providers.gradleProperty('probeCameraObjects').isPresent()) {
+                runDir 'run-client-camera-scene-probe'
+                vmArg '-Dsingulo.fabric.probeDirectionalCapture=true'
+                vmArg '-Dsingulo.fabric.probeCameraObjects=true'
             } else if (providers.gradleProperty('probeDirectionalCapture').isPresent()) {
                 runDir 'run-client-directional-capture-probe'
                 vmArg '-Dsingulo.fabric.probeDirectionalCapture=true'
@@ -598,7 +602,8 @@ tasks.named('runClientProbe') {
         def dir = layout.projectDirectory.dir(providers.gradleProperty('probeHandbook').isPresent()
                 ? 'run-client-handbook-probe' : providers.gradleProperty('probeContinuousMonitor').isPresent()
                 ? 'run-client-continuous-monitor-probe' : providers.gradleProperty('probeMonitorPixels').isPresent()
-                ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
+                ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeCameraObjects').isPresent()
+                ? 'run-client-camera-scene-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
                 ? 'run-client-directional-capture-probe' : providers.gradleProperty('probeCameraController').isPresent()
                 ? 'run-client-camera-controller-probe' : providers.gradleProperty('probeAndroidStation').isPresent()
                 ? 'run-client-android-station-probe' : providers.gradleProperty('probeFoodPrinter').isPresent()
