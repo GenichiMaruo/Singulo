@@ -536,7 +536,7 @@ public final class EnergyNetwork {
         if (request <= 0) return 0;
         try (var transfer = Transaction.open(tx)) {
             int received = pump.insert(request, transfer);
-            if (received <= 0 || received > request) return 0;
+            if (received <= 0 || received > request || capability(target) != pump) return 0;
             long paid = Math.min(budget, chargeFor(received, path.efficiency));
             transfer.commit();
             return recordTransfer(s, source, target, path, paid, received);
@@ -557,6 +557,8 @@ public final class EnergyNetwork {
         try (var transfer = Transaction.open(transaction)) {
             if (!offered && LongEnergyHandler.extract(supplier,paid,transfer) != paid) return 0;
             if (!valid || LongEnergyHandler.insert(receiver,received,transfer) != received) return 0;
+            // 別の導線の増減だけなら、受け手が残る限り今回分を確定する。窓口が消えたら引き出しごと戻す。
+            if (capability(target) != receiver || !offered && capability(source) != supplier) return 0;
             transfer.commit();
         }
         return recordTransfer(s, source, target, path, paid, received);

@@ -217,4 +217,29 @@ public final class CableSafetyGameTests {
         });
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void cableRollsBackWhenTheReceiverRemovesItself(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var at = h.absolutePos(AT);
+        var input = TestEnergy.find(level, at, Direction.WEST);
+        var cable = level.getCapability(Capabilities.Energy.BLOCK, at, Direction.WEST);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var old = new Sink(at.east(), cable);
+        level.setBlockEntity(old);
+        level.invalidateCapabilities(at.east());
+        old.changeAt = 2;
+        old.change = () -> h.setBlock(AT.east(), Blocks.STONE);
+        int paid = input.receiveEnergy(400_000, false);
+        h.assertTrue(old.isRemoved(), "送電中に受け手が撤去されなかった");
+        h.assertTrue(paid == 0 && old.energy.getAmountAsInt() == 0, "撤去済みの受け手に送電した " + paid);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var next = new Sink(at.east(), cable);
+        level.setBlockEntity(next);
+        level.invalidateCapabilities(at.east());
+        h.assertTrue(input.receiveEnergy(1_000_000, false) == 1_000_000 && next.energy.getAmountAsInt() == 1_000_000
+                && input.receiveEnergy(1, false) == 0, "取り消した送電で導線の容量が変わった");
+        h.succeed();
+    }
 }
