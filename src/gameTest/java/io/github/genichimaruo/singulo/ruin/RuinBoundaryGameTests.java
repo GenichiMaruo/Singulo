@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import net.minecraft.gametest.framework.GameTestHelper;
 import io.github.genichimaruo.singulo.test.harness.GameTestHolder;
 import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
@@ -12,6 +13,14 @@ import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class RuinBoundaryGameTests {
+    @GameTest(template = "empty")
+    public static void brakeStopSkipsDamagedNotices(GameTestHelper h) {
+        var at = h.absolutePos(new BlockPos(2, 2, 2));
+        var notice = new PendingBrakeStops.Stop(net.minecraft.world.level.ChunkPos.containing(at), at, 2);
+        PendingNoticeCheck.check(h, notice, PendingBrakeStops::load, "chunk", "brake", "segment");
+        h.succeed();
+    }
+
     @GameTest(template = "forge", batch = "brake_legacy_floor")
     public static void engagedBrakeCanRecoverOldUnstoppedFloors(GameTestHelper h) {
         var level = h.getLevel();

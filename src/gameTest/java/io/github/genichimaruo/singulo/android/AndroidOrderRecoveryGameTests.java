@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -33,6 +34,14 @@ public final class AndroidOrderRecoveryGameTests {
         worker.setPos(home.getCenter());
         worker.makeGuard(UUID.randomUUID(), home, RuinAndroid.MODE_GUARD, 30);
         return worker;
+    }
+
+    @GameTest(template = "empty")
+    public static void androidLossSkipsDamagedNotices(GameTestHelper h) {
+        var at = h.absolutePos(new BlockPos(2, 2, 2));
+        var notice = new PendingAndroidLosses.Notice(at, UUID.randomUUID(), 3, null, true);
+        PendingNoticeCheck.check(h, notice, PendingAndroidLosses::load, "pos", "order");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

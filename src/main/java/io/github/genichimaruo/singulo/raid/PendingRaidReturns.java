@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -70,14 +70,16 @@ public final class PendingRaidReturns extends PendingChunkDeliveries<PendingRaid
 
     static PendingRaidReturns load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PendingRaidReturns();
-        for (Tag raw : tag.getListOrEmpty("pending")) {
-            var entry = (CompoundTag) raw;
-            if (!entry.read("raider", net.minecraft.core.UUIDUtil.CODEC).isPresent() || !entry.contains("pos") || !entry.contains("session")) continue;
+        for (var raw : tag.getListOrEmpty("pending")) {
+            if (!(raw instanceof CompoundTag entry) || !(entry.get("pos") instanceof LongTag pos)
+                    || !(entry.get("session") instanceof LongTag session)) continue;
+            var raider = entry.read("raider", net.minecraft.core.UUIDUtil.CODEC);
+            if (raider.isEmpty()) continue;
             var items = new ArrayList<ItemStack>();
-            for (Tag stack : entry.getListOrEmpty("items")) {
+            for (var stack : entry.getListOrEmpty("items")) {
                 io.github.genichimaruo.singulo.compat.NbtCompat.parse(registries, stack).ifPresent(items::add);
             }
-            data.keep(new Return(BlockPos.of(entry.getLongOr("pos", 0L)), entry.read("raider", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), entry.getLongOr("session", 0L),
+            data.keep(new Return(BlockPos.of(pos.value()), raider.get(), session.value(),
                     entry.read("origin", net.minecraft.core.UUIDUtil.CODEC).orElse(null), entry.read("killer", net.minecraft.core.UUIDUtil.CODEC).orElse(null),
                     items, entry.contains("credit") ? RaidLog.Killer.load(entry.getCompoundOrEmpty("credit"), registries) : null,
                     entry.getBooleanOr("commander", false)));

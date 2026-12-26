@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -72,8 +72,9 @@ public final class PendingRuinFights extends PendingChunkDeliveries<PendingRuinF
     static PendingRuinFights load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PendingRuinFights();
         for (var raw : tag.getListOrEmpty("pending")) {
-            var entry = (CompoundTag) raw;
-            if (!entry.contains("pos") || !entry.read("boss", net.minecraft.core.UUIDUtil.CODEC).isPresent()) continue;
+            if (!(raw instanceof CompoundTag entry) || !(entry.get("pos") instanceof LongTag pos)) continue;
+            var boss = entry.read("boss", net.minecraft.core.UUIDUtil.CODEC);
+            if (boss.isEmpty()) continue;
             End end;
             try {
                 end = End.valueOf(entry.getStringOr("end", ""));
@@ -88,7 +89,7 @@ public final class PendingRuinFights extends PendingChunkDeliveries<PendingRuinF
                 if (refund == null || refund != SealConsoleBlockEntity.terminusRecord() && refund != SealConsoleBlockEntity.awakeningCore()
                         && !GuardianCoreBlockEntity.isAwakeningCore(new ItemStack(refund))) continue;
             }
-            data.keep(new Notice(BlockPos.of(entry.getLongOr("pos", 0L)), entry.read("boss", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), end, refund));
+            data.keep(new Notice(BlockPos.of(pos.value()), boss.get(), end, refund));
         }
         data.setDirty(false);
         return data;

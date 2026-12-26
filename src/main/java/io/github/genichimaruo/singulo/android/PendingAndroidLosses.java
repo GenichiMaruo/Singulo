@@ -9,7 +9,8 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 
@@ -71,13 +72,14 @@ public final class PendingAndroidLosses extends PendingChunkDeliveries<PendingAn
 
     static PendingAndroidLosses load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PendingAndroidLosses();
-        for (Tag raw : tag.getListOrEmpty("pending")) {
-            var entry = (CompoundTag) raw;
-            if (!entry.read("worker", net.minecraft.core.UUIDUtil.CODEC).isPresent() || !entry.contains("pos")
-                    || !entry.contains("order") || entry.getIntOr("order", 0) < 0
-                    || entry.contains("identity") && !entry.read("identity", net.minecraft.core.UUIDUtil.CODEC).isPresent()) continue;
-            data.keep(new Notice(BlockPos.of(entry.getLongOr("pos", 0L)), entry.read("worker", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), entry.getIntOr("order", 0),
-                    entry.read("identity", net.minecraft.core.UUIDUtil.CODEC).orElse(null), entry.getBooleanOr("killed", false)));
+        for (var raw : tag.getListOrEmpty("pending")) {
+            if (!(raw instanceof CompoundTag entry) || !(entry.get("pos") instanceof LongTag pos)
+                    || !(entry.get("order") instanceof IntTag order) || order.value() < 0) continue;
+            var worker = entry.read("worker", net.minecraft.core.UUIDUtil.CODEC);
+            var identity = entry.read("identity", net.minecraft.core.UUIDUtil.CODEC);
+            if (worker.isEmpty() || entry.contains("identity") && identity.isEmpty()) continue;
+            data.keep(new Notice(BlockPos.of(pos.value()), worker.get(), order.value(), identity.orElse(null),
+                    entry.getBooleanOr("killed", false)));
         }
         data.setDirty(false);
         return data;

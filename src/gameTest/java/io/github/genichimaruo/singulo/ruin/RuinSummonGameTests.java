@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -26,6 +27,14 @@ public final class RuinSummonGameTests {
         RuinRelayBlockEntity relay = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
         relay.configure(RuinRelayBlockEntity.GUARDED, "hull_repairer");
         return relay;
+    }
+
+    @GameTest(template = "empty")
+    public static void ruinFightSkipsDamagedNotices(GameTestHelper h) {
+        var at = h.absolutePos(new BlockPos(2, 2, 2));
+        var notice = new PendingRuinFights.Notice(at, java.util.UUID.randomUUID(), PendingRuinFights.End.DEFEATED, null);
+        PendingNoticeCheck.check(h, notice, PendingRuinFights::load, "pos");
+        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "relay_summon")

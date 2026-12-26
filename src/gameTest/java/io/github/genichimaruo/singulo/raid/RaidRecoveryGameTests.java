@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -39,6 +40,15 @@ public final class RaidRecoveryGameTests {
     private static int drops(GameTestHelper h, Item item) {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).stream()
                 .map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    @GameTest(template = "empty")
+    public static void raidReturnSkipsDamagedNotices(GameTestHelper h) {
+        var at = h.absolutePos(new BlockPos(2, 2, 2));
+        var notice = new PendingRaidReturns.Return(at, UUID.randomUUID(), 123L, null, null,
+                List.of(new ItemStack(Items.DIAMOND, 7)), null, false);
+        PendingNoticeCheck.check(h, notice, PendingRaidReturns::load, "pos", "session");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

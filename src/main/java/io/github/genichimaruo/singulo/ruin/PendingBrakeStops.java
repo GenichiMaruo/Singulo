@@ -4,7 +4,8 @@ import io.github.genichimaruo.singulo.world.PendingChunkDeliveries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.LongTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -47,12 +48,11 @@ public final class PendingBrakeStops extends PendingChunkDeliveries<PendingBrake
     static PendingBrakeStops load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PendingBrakeStops();
         for (var raw : tag.getListOrEmpty("pending")) {
-            var entry = (CompoundTag) raw;
-            if (!entry.contains("chunk") || !entry.contains("brake")
-                    || !entry.contains("segment")) continue;
-            var chunk = ChunkPos.unpack(entry.getLongOr("chunk", 0L));
-            var brake = BlockPos.of(entry.getLongOr("brake", 0L));
-            int segment = entry.getIntOr("segment", 0);
+            if (!(raw instanceof CompoundTag entry) || !(entry.get("chunk") instanceof LongTag key)
+                    || !(entry.get("brake") instanceof LongTag pos) || !(entry.get("segment") instanceof IntTag section)) continue;
+            var chunk = ChunkPos.unpack(key.value());
+            var brake = BlockPos.of(pos.value());
+            int segment = section.value();
             if (!DragBrakeBlock.SEGMENT.getPossibleValues().contains(segment)) continue;
             int reach = DragBrakeBlock.REACH;
             if (chunk.x() < ((brake.getX() - reach) >> 4) || chunk.x() > ((brake.getX() + reach) >> 4)
