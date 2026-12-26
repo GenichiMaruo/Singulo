@@ -6,11 +6,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 
-/** 隣の窓口は毎回調べる。同じ入れ物を包む表示だけを各面1つまで再利用する。 */
+/** 各面につき1つ、隣の機械と窓口が有効な間だけ作業者向けの在庫表示を再利用する。 */
 final class AdjacentItemStores {
-    private record Entry(IItemHandler handler, IItemHandler view) {}
+    private record Entry(BlockEntity target, LazyOptional<IItemHandler> port, IItemHandler view) {}
 
     private final BlockEntity owner;
     private final EnumMap<Direction, Entry> views = new EnumMap<>(Direction.class);
@@ -26,21 +27,24 @@ final class AdjacentItemStores {
     IItemHandler get(Direction direction) {
         if (!(owner.getLevel() instanceof ServerLevel level) || owner.isRemoved()) return null;
         var target = LoadedChunks.blockEntity(level, owner.getBlockPos().relative(direction));
+        if (target == null || target.isRemoved()) {
+            views.remove(direction);
+            return null;
+        }
+        // 監視役を登録すると指令台を読み直すたびに隣に残る。明示的な無効化は isPresent で分かる。
+        var cached = views.get(direction);
+        if (cached != null && cached.target() == target && cached.port().isPresent()) return cached.view();
+
         var side = direction.getOpposite();
-        // LazyOptional に監視役を登録すると、作業指令台だけが読み直されるたびに隣の入れ物に残る。
-        var handler = target == null || target.isRemoved() ? null
-                : target.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
-        if (handler != null && target instanceof AndroidStorageView storage) handler = storage.androidItems(side);
+        var port = target.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
+        var handler = port.orElse(null);
         if (handler == null) {
             views.remove(direction);
             return null;
         }
-        var cached = views.get(direction);
-        if (cached == null || cached.handler() != handler) {
-            cached = new Entry(handler, ExtractableItems.of(handler));
-            views.put(direction, cached);
-        }
-        return cached.view();
+        var view = ExtractableItems.of(target instanceof AndroidStorageView storage ? storage.androidItems(side) : handler);
+        views.put(direction, new Entry(target, port, view));
+        return view;
     }
 
     /**
