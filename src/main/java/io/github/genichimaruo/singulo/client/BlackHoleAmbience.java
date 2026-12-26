@@ -16,7 +16,7 @@ import net.minecraftforge.event.TickEvent.ClientTickEvent;
  * ブラックホール（稼働中の炉心と野良ブラックホール）が出すうなり（くり返し）。炉心の位置から鳴り、離れるほど小さくなる。
  * 炉心が重いほど少し大きく低い音になる。止まったり読み込みが外れたりすると消える。
  */
-public final class BlackHoleAmbience {
+final class BlackHoleAmbience {
     private static final Map<BlockPos, Loop> PLAYING = new HashMap<>();
 
     private BlackHoleAmbience() {}
@@ -34,16 +34,9 @@ public final class BlackHoleAmbience {
 
         double mass();
 
+        float volume(double heavy);
+
         boolean alive();
-
-        default float gain() {
-            return 1.0F;
-        }
-    }
-
-    /** 元の音量は距離減衰にも使うため、ゲーム側で音量の上限を適用した後に補正する。 */
-    public static float applyGain(SoundInstance sound, float volume) {
-        return sound instanceof Loop loop ? volume * loop.source.gain() : volume;
     }
 
     static void onClientTick(ClientTickEvent event) {
@@ -66,9 +59,9 @@ public final class BlackHoleAmbience {
                     return r.mass();
                 }
 
-                @Override
-                public float gain() {
-                    return 0.8F;
+                public float volume(double heavy) {
+                    // 音量を 1 以下に保ち、炉心が重くなっても減衰距離を音源の 32 ブロックに収める。
+                    return (float) (0.50 + 0.10 * heavy);
                 }
 
                 public boolean alive() {
@@ -85,6 +78,10 @@ public final class BlackHoleAmbience {
 
                 public double mass() {
                     return hole.mass();
+                }
+
+                public float volume(double heavy) {
+                    return (float) (1.6 + 0.8 * heavy);
                 }
 
                 public boolean alive() {
@@ -120,7 +117,7 @@ public final class BlackHoleAmbience {
             this.y = c.y;
             this.z = c.z;
             double heavy = Math.min(1.5, source.mass() / PenroseReactorBlockEntity.MAX_MASS);
-            this.volume = (float) (1.6 + 0.8 * heavy);
+            this.volume = source.volume(heavy);
             this.pitch = (float) Math.max(0.6, 1.0 - 0.2 * heavy);
         }
 
