@@ -69,6 +69,9 @@ public final class ContinuousMonitorTrial {
         if (updated) red++;
     }
 
+    int uploadCount() { return uploads; }
+    int displayedUpload() { return lastDrawn == uploads && valid(last, mount) ? uploads : -1; }
+
     public boolean sampled(boolean updated) { return (updated ? red : green) >= 3; }
 
     public void idle() {

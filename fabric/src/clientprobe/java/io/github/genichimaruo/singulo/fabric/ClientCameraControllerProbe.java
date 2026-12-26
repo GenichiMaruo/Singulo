@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.camera.CameraControllerRegistration;
 import io.github.genichimaruo.singulo.client.CameraControlScreen;
 import io.github.genichimaruo.singulo.client.AuthorizedMonitorPixelProbe;
 import io.github.genichimaruo.singulo.client.ContinuousMonitorTrial;
+import io.github.genichimaruo.singulo.client.MonitorSurfaceTrial;
 import io.github.genichimaruo.singulo.fabric.client.CameraTransportClient;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -49,7 +50,7 @@ public final class ClientCameraControllerProbe {
     private static final BlockPos SOURCE = CONTROL.east(4);
 
     private enum Stage { TITLE, JOIN, READY, SCREEN, AIMED, APPLIED, MONITOR, FRAME,
-        IDLE, RESUME, ROTATED, RESTORED, REVOKED, REOPEN, UNLINK, DONE, LEAVING }
+        SCENE, IDLE, RESUME, ROTATED, RESTORED, REVOKED, REOPEN, UNLINK, DONE, LEAVING }
 
     private Stage stage = Stage.TITLE;
     private int age;
@@ -57,6 +58,8 @@ public final class ClientCameraControllerProbe {
             ? new ContinuousMonitorTrial() : null;
     private final AuthorizedMonitorPixelProbe monitorPixels = Boolean.getBoolean("singulo.fabric.probeMonitorPixels")
             ? new AuthorizedMonitorPixelProbe(MONITOR, trial) : null;
+    private final MonitorSurfaceTrial scene = Boolean.getBoolean("singulo.fabric.probeMonitorScene")
+            ? new MonitorSurfaceTrial() : null;
     private boolean captured;
     private boolean monitorSceneChanged;
     private CompletableFuture<Void> serverTask = CompletableFuture.completedFuture(null);
@@ -235,6 +238,10 @@ public final class ClientCameraControllerProbe {
                     if (!done() || !monitorPixels.prove(client, true)) return;
                     LOG.info("Authorized monitor proofs complete: {}", monitorPixels.diagnostics(client, SOURCE));
                 }
+                if (scene != null) {
+                    advance(Stage.SCENE);
+                    return;
+                }
                 if (trial != null) {
                     trial.idle();
                     advance(Stage.IDLE);
@@ -242,6 +249,13 @@ public final class ClientCameraControllerProbe {
                 }
                 CameraTransportClient.closeMonitor();
                 advance(Stage.REOPEN);
+            }
+            case SCENE -> {
+                require(CameraTransportClient.monitor() != null, "Lost authorization during object trial");
+                require(CameraTransportClient.pollCapture(MONITOR.east()) == null, "Wrong monitor consumed capture");
+                if (!scene.tick(client, trial)) return;
+                trial.idle();
+                advance(Stage.IDLE);
             }
             case IDLE -> {
                 // Automatic renewals stop after ten ticks, then the last frame ages out.
@@ -281,6 +295,8 @@ public final class ClientCameraControllerProbe {
                 require(age < 60, "Server revocation not observed before idle timeout");
                 if (!done() || CameraTransportClient.monitor() != null || !monitorPixels.released()) return;
                 trial.revoked();
+                if (scene != null) require(CameraTransportClient.pollCapture(MONITOR) == null
+                        && !CameraTransportClient.refreshMonitor(), "Revoked monitor still accepted work");
                 LOG.info("SINGULO_CONTINUOUS_MONITOR_OK idle, resumed, rotated, revoked, released {}", trial.summary());
                 onServer(client, world -> world.players().getFirst().teleportTo(1.5, 80, 2.5));
                 advance(Stage.REOPEN);
@@ -314,6 +330,7 @@ public final class ClientCameraControllerProbe {
                 client.level.disconnect();
                 client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
                 client.setScreen(new TitleScreen());
+                if (scene != null) LOG.info("SINGULO_MONITOR_SCENE_OK surface, expiry, revocation, release and unlink");
                 if (monitorPixels != null) LOG.info("SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK two scenes, same monitor, released texture");
                 LOG.info("SINGULO_FABRIC_CLIENT_CAMERA_CONTROLLER_OK stock screen, authenticated 45° apply, monitor metadata and unlink");
                 client.stop();

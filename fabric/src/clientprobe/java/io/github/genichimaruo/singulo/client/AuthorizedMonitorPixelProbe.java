@@ -70,6 +70,8 @@ public final class AuthorizedMonitorPixelProbe {
     private DynamicTexture texture;
 
     private final ContinuousMonitorTrial trial;
+    private final CameraObjectTrial.Pass objects = Boolean.getBoolean("singulo.fabric.probeMonitorScene")
+            ? CameraObjectTrial.Pass.BOTH : null;
     private Direction uploadedMount;
 
     public AuthorizedMonitorPixelProbe(BlockPos monitorPos, ContinuousMonitorTrial trial) {
@@ -181,7 +183,7 @@ public final class AuthorizedMonitorPixelProbe {
         var mount = camera.facing();
         capturing = true;
         try (NativeImage pixels = DirectionalTerrainCapture.capture(
-                request.camera(), request.yaw(), request.pitch(), 1F)) {
+                request.camera(), request.yaw(), request.pitch(), 1F, objects)) {
             if (!CameraTransportClient.isCurrent(request) || (trial != null && camera.facing() != mount)) return;
             int abgr = pixels.getPixelRGBA(160, 90);
             if (trial != null) {
