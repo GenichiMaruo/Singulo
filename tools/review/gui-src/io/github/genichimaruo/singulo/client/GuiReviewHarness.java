@@ -537,11 +537,7 @@ public final class GuiReviewHarness {
         if (mc.screen != screen) throw new IllegalStateException("Inventory hotkey closed a focused search");
         box.setFocused(false);
         box.setValue("");
-        int[] sort = screen.sortButton();
-        for (int i = 0; i < 5; i++) {
-            screen.mouseClicked(sort[0] + sort[2] / 2, sort[1] + sort[3] / 2, 0);
-            if (((List<?>) entries.invoke(screen)).size() != initial) throw new IllegalStateException("Sort lost entries");
-        }
+        // 並び替えを保存すると設定が非同期に読み直される。一時的に有効にした JEI 連携の検査を先に済ませる。
         if (net.neoforged.fml.ModList.get().isLoaded("jei")) {
             String previous = io.github.genichimaruo.singulo.compat.jei.JeiSearch.get();
             if (previous == null) throw new IllegalStateException("JEI runtime unavailable in search review");
@@ -561,6 +557,11 @@ public final class GuiReviewHarness {
                 box.setValue("");
             }
             Singulo.LOGGER.info("SINGULO_JEI_SYNC_COMPLETE");
+        }
+        int[] sort = screen.sortButton();
+        for (int i = 0; i < 5; i++) {
+            screen.mouseClicked(sort[0] + sort[2] / 2, sort[1] + sort[3] / 2, 0);
+            if (((List<?>) entries.invoke(screen)).size() != initial) throw new IllegalStateException("Sort lost entries");
         }
         Singulo.LOGGER.info("SINGULO_SEARCH_COMPLETE");
     }
