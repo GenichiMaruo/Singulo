@@ -47,7 +47,7 @@ public final class TrailerScenes {
     /** いつもの工場（TrailerBase）を平らにする半径（西の加工場から東の大型機械棟まで入る）。 */
     private static final int BASE_RADIUS = 104;
 
-    public static final List<Scene> ALL = List.of(
+    public static final List<Scene> ALL = Boolean.getBoolean("singulo.trailerMv2") ? Mv2Scenes.all() : List.of(
             // いつもの工場（プレイヤーの目の高さ。電力をたどる順）
             new Scene("base_reactor", "炉のまわりを低い目線で回る。足もとから四方へ幹線が伸びる", 6000, BASE_RADIUS, 36, true, 25, TrailerBaseScenes::reactor),
             new Scene("base_tube", "炉から西の幹線をたどって、ちくわの廊下を抜け加工場へ", 6000, BASE_RADIUS, 36, true, 25, TrailerBaseScenes::tube),

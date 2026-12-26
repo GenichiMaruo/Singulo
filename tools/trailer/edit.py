@@ -7,6 +7,8 @@ A cut may name a video file of your own instead ("file"); with "optional": true 
 Writes build/trailer/video/bgm.wav (made by bgm.py to fit the cuts) and
 build/trailer/video/singulo-trailer.mp4 (cuts.json の "size"。既定 1920x1080、60 fps).
 
+第2作は --cuts tools/trailer/cuts-mv2.json。素材と出力は build/trailer-mv2/video に分ける。
+
 With --cuts tools/trailer/cuts-shorts.json it makes the vertical YouTube Shorts version instead
 (build/trailer/video/singulo-short.mp4, 1080x1920): "fill": true crops every 16:9 recording to the
 output's shape instead of adding black bars, and a cut's "crop" says where (see crop_center).
@@ -24,12 +26,12 @@ ROOT = Path(__file__).resolve().parents[2]
 VIDEO = ROOT / 'build' / 'trailer' / 'video'
 
 
-def clip_path(cut):
+def clip_path(cut, video=VIDEO):
     """場面の録画（"scene"）か、自分で撮った動画（"file"。リポジトリからの相対か絶対パス）。"""
     if 'file' in cut:
         p = Path(cut['file'])
         return p if p.is_absolute() else ROOT / p
-    return VIDEO / f"{cut['scene']}.mp4"
+    return video / f"{cut['scene']}.mp4"
 
 
 def crop_center(cut):
@@ -85,6 +87,22 @@ def timeline(spec):
     return starts, logo_start, total
 
 
+def panel_offset(ffmpeg, clip, when):
+    """給電が映像に反映されるまでの数フレームを測る。固定カメラの前後0.15秒だけで判定する。"""
+    import numpy as np
+
+    raw = subprocess.check_output([
+        ffmpeg, '-hide_banner', '-loglevel', 'error', '-ss', f'{when - .15:.6f}', '-i', str(clip),
+        '-frames:v', '19', '-vf', 'scale=96:54', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'])
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, 54 * 96).astype(np.float32)
+    change = np.abs(np.diff(frames, axis=0)).mean(axis=1)
+    if len(frames) != 19 or change.max() < 12:
+        raise SystemExit(f'{clip}: 人工空が切り替わりません。受信機と給電を確認してください。')
+    delta = int(change.argmax()) + 1 - 9
+    print(f'{clip.stem}: 人工空の切り替えを {delta} フレーム補正')
+    return delta / 60
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser()
@@ -94,38 +112,44 @@ def main():
     parser.add_argument('--no-music', action='store_true')
     args = parser.parse_args()
     spec = json.loads(Path(args.cuts).read_text(encoding='utf-8'))
-    args.out = args.out or str(VIDEO / spec.get('out', 'singulo-trailer.mp4'))
+    video = ROOT / spec['video'] if 'video' in spec else VIDEO
+    args.out = args.out or str(video / spec.get('out', 'singulo-trailer.mp4'))
     # 撮っていない任意の場面（"optional": true。自分で撮るボス戦など）は飛ばして詰める
     for cut in spec['cuts']:
-        if cut.get('optional') and not clip_path(cut).exists():
-            print(f'skip (not recorded yet): {clip_path(cut)}')
-    spec['cuts'] = [c for c in spec['cuts'] if not (c.get('optional') and not clip_path(c).exists())]
+        if not clip_path(cut, video).exists():
+            if not cut.get('optional'):
+                raise SystemExit(f'missing recording: {clip_path(cut, video)}')
+            print(f'skip (not recorded yet): {clip_path(cut, video)}')
+    spec['cuts'] = [c for c in spec['cuts'] if not (c.get('optional') and not clip_path(c, video).exists())]
     fade = spec['fade']
     w, h = spec.get('size', [1920, 1080])
     starts, logo_start, total = timeline(spec)
 
-    music = VIDEO / ('bgm.wav' if 'out' not in spec else f"{Path(spec['out']).stem}-bgm.wav")
+    music = video / ('bgm.wav' if 'out' not in spec else f"{Path(spec['out']).stem}-bgm.wav")
     if not args.no_music:
         sys.path.insert(0, str(Path(__file__).parent))
-        import bgm
+        if spec.get('soundtrack') == 'mv2':
+            import bgm_mv2 as bgm
+        else:
+            import bgm
         bgm.render(spec, starts, logo_start, total, music)
 
     inputs = []
     filters = []
     for i, cut in enumerate(spec['cuts']):
-        clip = clip_path(cut)
-        if not clip.exists():
-            raise SystemExit(f'missing recording: {clip}')
+        clip = clip_path(cut, video)
         # 撮影係が道筋の途中から撮ったときは、撮り始めた時刻が <場面>.json の offset にある
         offset = 0.0
         side = clip.with_suffix('.json')
         if cut.get('scene') and side.exists():
             offset = json.loads(side.read_text(encoding='utf-8')).get('offset', 0.0)
         ss = cut['start'] - offset
+        if 'panel_switch' in cut:
+            ss += panel_offset(args.ffmpeg, clip, ss + cut['panel_switch'])
         if ss < -1e-3:
             raise SystemExit(f'{clip} starts at {offset:.2f}s, after the cut start {cut["start"]:.2f}s: record it again')
         # length は次の場面までの間隔。重ね合わせの分だけ長く読む
-        inputs += ['-ss', f"{max(0.0, ss):.3f}", '-t', f"{cut['length'] + fade:.3f}", '-i', str(clip)]
+        inputs += ['-threads', '2', '-ss', f"{max(0.0, ss):.3f}", '-t', f"{cut['length'] + fade:.3f}", '-i', str(clip)]
         if spec.get('fill'):
             # 縦の動画: 横長の録画から出す形の分だけ切り出す（場所は "crop"）
             fit = (f"setpts=PTS-STARTPTS,crop=w='ih*{w}/{h}':h=ih:"
@@ -138,7 +162,7 @@ def main():
     logo = spec['logo']
     n = len(spec['cuts'])
     # ロゴは四角い絵なので、縁を丸くぼかして黒になじませる（一度だけ作る）
-    masked = VIDEO / 'logo_masked.png'
+    masked = video / 'logo_masked.png'
     size = logo['height'] * min(w, h) // 1080          # 縦の動画では幅に合わせる
     subprocess.run([args.ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-i', str(ROOT / logo['image']),
                     '-vf', f"scale={size}:{size}:flags=lanczos,format=rgba,"
@@ -148,7 +172,7 @@ def main():
     card = f"color=c=black:s={w}x{h}:r=60:d={logo['seconds']:.3f}[bg];"            f"[{n}:v]format=rgba,fade=t=in:st=0.3:d=1.2:alpha=1[logo];"            f"[bg][logo]overlay=(W-w)/2:H*{logo.get('y', 0.5)}-h/2:shortest=1"
     if logo.get('lines'):
         # 文字はロゴより少し遅れて浮かび上がる
-        lines = VIDEO / f"{Path(args.out).stem}-card.png"
+        lines = video / f"{Path(args.out).stem}-card.png"
         end_card(logo, w, h, lines)
         inputs += ['-loop', '1', '-framerate', '60', '-t', f"{logo['seconds']:.3f}", '-i', str(lines)]
         card += f"[lg];[{n + 1}:v]format=rgba,fade=t=in:st=1.0:d=1.0:alpha=1[txt];[lg][txt]overlay=0:0:shortest=1"
@@ -158,17 +182,21 @@ def main():
     for i in range(1, n + 1):
         offset = starts[i] if i < n else logo_start
         out = f'x{i}'
-        filters.append(f'[{last}][c{i}]xfade=transition=fade:duration={fade}:offset={offset:.3f}[{out}]')
+        duration = spec['cuts'][i].get('fade', fade) if i < n else fade
+        filters.append(f'[{last}][c{i}]xfade=transition=fade:duration={duration}:offset={offset:.3f}[{out}]')
         last = out
-    filters.append(f'[{last}]fade=t=in:st=0:d=0.8,fade=t=out:st={total - 1.2:.3f}:d=1.2[v]')
+    fade_in = spec.get('fade_in', 0.8)
+    filters.append(f'[{last}]fade=t=in:st=0:d={fade_in},fade=t=out:st={total - 1.2:.3f}:d=1.2[v]')
 
     cmd = [args.ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', *inputs]
     maps = ['-map', '[v]']
     if not args.no_music:
         maps += ['-map', f"{inputs.count('-i')}:a", '-c:a', 'aac', '-b:a', '256k']
         cmd += ['-i', str(music)]
-    cmd += ['-filter_complex', ';'.join(filters), *maps,
-            '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-r', '60',
+    codec = (['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', '16', '-b:v', '0']
+             if spec.get('encoder') == 'h264_nvenc' else ['-c:v', 'libx264', '-preset', 'slow', '-crf', '16'])
+    cmd += ['-filter_complex_threads', '6', '-filter_complex', ';'.join(filters), *maps,
+            *codec, '-pix_fmt', 'yuv420p', '-r', '60',
             '-movflags', '+faststart', '-t', f'{total:.3f}', args.out]
     subprocess.run(cmd, check=True)
     print(f'{args.out}  {total:.1f} s')

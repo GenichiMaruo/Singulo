@@ -1,0 +1,33 @@
+{
+  "out": "singulo-mv2-short.mp4",
+  "video": "build/trailer-mv2/video",
+  "soundtrack": "mv2",
+  "encoder": "h264_nvenc",
+  "fill": true,
+  "fade_in": 0.15,
+  "fade": 0.20,
+  "tempo": 120,
+  "size": [1080, 1920],
+  "logo": {"image": "docs/curseforge/logo.png", "seconds": 5.5, "height": 560, "y": 0.33, "lines": [
+    {"text": "SINGULO", "font": "seguibl.ttf", "size": 150, "gap": 60},
+    {"text": "MINECRAFT TECH MOD", "font": "bahnschrift.ttf", "style": "SemiBold", "size": 52, "gap": 40, "color": [255, 205, 120]},
+    {"text": "26.1.2 / 1.21.1 / 1.20.1", "font": "bahnschrift.ttf", "size": 44, "gap": 56, "color": [200, 205, 225]},
+    {"text": "Download on CurseForge", "font": "bahnschrift.ttf", "size": 44, "gap": 22, "color": [200, 205, 225]}
+  ]},
+  "cuts": [
+    {"scene": "mv2_garden", "start": 3.35, "length": 2.0},
+    {"scene": "mv2_miners", "start": 0.5, "length": 3.0, "fade": 0.05, "crop": [[0, 0.51], [1.1, 0.49], [3.1, 0.328]]},
+    {"scene": "mv2_plan", "start": 0.5, "length": 3.0, "crop": 0.492},
+    {"scene": "mv2_build", "start": 1.2, "length": 3.0, "fade": 0.10, "crop": [[0, 0.46], [1.65, 0.49], [3.1, 0.50]]},
+    {"scene": "mv2_flight", "start": 0.25, "length": 4.0, "crop": [[0, 0.568], [0.59, 0.676], [1.79, 0.524], [2.23, 0.468], [3.16, 0.497], [4.10, 0.46]]},
+    {"scene": "mv2_focus", "start": 2.0, "length": 3.0, "fade": 0.05, "crop": [[0, 0.295], [0.68, 0.305], [2.46, 0.55]]},
+    {"scene": "mv2_space", "start": 0.5, "length": 3.0, "fade": 0.05, "panel_switch": 0.5, "crop": 0.576},
+    {"scene": "mv2_drop", "start": 0.0, "length": 3.0, "fade": 0.10},
+    {"scene": "mv2_laser", "start": 0.0, "length": 2.0, "fade": 0.05, "crop": [[0, 0.46], [2.12, 0.503]]},
+    {"scene": "mv2_eclipse", "start": 0.5, "length": 4.0, "fade": 0.05, "crop": [[0, 0.474], [0.77, 0.441], [1.64, 0.61], [2.92, 0.642], [4.14, 0.397]]},
+    {"scene": "mv2_shield", "start": 1.0, "length": 6.0, "fade": 0.10},
+    {"scene": "mv2_rest", "start": 2.0, "length": 2.0, "crop": 0.522},
+    {"scene": "mv2_garden", "start": 2.0, "length": 9.0, "fade": 0.10, "panel_switch": 6.0, "crop": [[0, 0.477], [1.75, 0.5], [4, 0.557]]},
+    {"scene": "mv2_dawn", "start": 0.5, "length": 3.0, "crop": [[0, 0.516], [3.18, 0.493]]}
+  ]
+}
