@@ -28,6 +28,8 @@ public final class FoodPrinterGameTests implements FabricGameTest {
         original.items().setItem(3, new ItemStack(FoodItems.CARTRIDGE));
         original.items().setItem(4, new ItemStack(FoodItems.CARTRIDGE));
         var current = new java.util.concurrent.atomic.AtomicReference<>(original);
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var center = helper.absolutePos(pos).getCenter();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(original.printing() == selected.ordinal(),
                         "The original ingredient conversion failed to start the selected print"))
@@ -44,6 +46,16 @@ public final class FoodPrinterGameTests implements FabricGameTest {
                         "200 FE should advance exactly ten ticks"))
                 .thenExecute(() -> {
                     var level = helper.getLevel();
+                    player.setPos(center.x + 7.5, center.y, center.z);
+                    var menu = original.createMenu(1, player.getInventory(), player);
+                    player.containerMenu = menu;
+                    player.setPos(center.x + 8, center.y, center.z);
+                    helper.assertTrue(!menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER)
+                                    && !menu.stillValid(player) && original.enabled(),
+                            "RC1 rejects pausing a paid job at exactly eight blocks");
+                    player.setPos(center.x + 7.5, center.y, center.z);
+                    helper.assertTrue(menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER) && !original.enabled(),
+                            "A nearby viewer could not pause the paid job");
                     var saved = original.saveWithoutMetadata(level.registryAccess());
                     original.items().clearContent();
                     helper.setBlock(pos, Blocks.AIR);
@@ -53,8 +65,21 @@ public final class FoodPrinterGameTests implements FabricGameTest {
                     helper.assertTrue(restored.printing() == selected.ordinal() && restored.progress() == 10
                             && restored.paste(0) == 0 && restored.paste(1) == 0 && restored.energy().getAmount() == 0,
                             "A half-printed paid job lost saved progress or charged paste again");
+                    helper.assertTrue(!restored.enabled() && !menu.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER),
+                            "Replaced printer retained a stale control or lost its pause");
                     current.set(restored);
                     for (int i = 0; i < 11; i++) givePower(restored, 200);
+                })
+                .thenIdle(4)
+                .thenExecute(() -> {
+                    var restored = current.get();
+                    helper.assertTrue(restored.progress() == 10 && restored.energy().getAmount() == 2200
+                                    && restored.state() == FoodPrinterBlockEntity.S_OFF,
+                            "Restored power advanced the paused job before it was resumed");
+                    var reopened = restored.createMenu(2, player.getInventory(), player);
+                    player.containerMenu = reopened;
+                    helper.assertTrue(reopened.clickMenuButton(player, FoodPrinterMenu.BUTTON_POWER) && restored.enabled(),
+                            "Reopened menu could not resume the paid job");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(current.get().items().getItem(FoodPrinterBlockEntity.OUTPUT)
                         .is(selected.item()), "The original printed food did not complete after reload"))

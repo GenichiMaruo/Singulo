@@ -135,7 +135,7 @@ public final class FoodPrinterMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean stillValid(Player player) {
-        return player == viewer && player.distanceToSqr(Vec3.atCenterOf(pos)) <= 64
+        return player == viewer && player.distanceToSqr(Vec3.atCenterOf(pos)) < 64
                 && (printer != null ? !printer.isRemoved() && player.level().getBlockEntity(pos) == printer
                                     : player.level().isClientSide);
     }
