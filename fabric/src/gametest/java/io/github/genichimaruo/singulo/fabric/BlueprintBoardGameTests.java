@@ -183,7 +183,7 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
         }).thenSucceed();
     }
 
-    @GameTest(template = "singulo:cold_chain", timeoutTicks = 1300)
+    @GameTest(template = "singulo:cold_chain", timeoutTicks = 1480)
     public void constructionStationUsesOriginalCoilsLiftAndModuleBoards(GameTestHelper h) {
         var level = h.getLevel();
         var workbench = new BlockPos(2, 2, 1);
@@ -205,8 +205,8 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
         var modules = new ItemStack[2];
         var coilAndLift = new ItemStack[2];
         // At height seven nitrogen and coolant each take 14 work ticks; coil production takes 429.
-        int[] limits = {14, 429, 14, 14, 14, 14, 14, 100, 200, 200, 200};
-        int[] power = {1786, 300, 1786, 20, 1786, 20, 0, 100, 100, 100, 100};
+        int[] limits = {14, 429, 14, 14, 14, 14, 14, 100, 160, 200, 200, 200};
+        int[] power = {1786, 300, 1786, 20, 1786, 20, 0, 100, 2_000, 100, 100, 100};
         int[] phase = {0};
         int[] paid = new int[limits.length];
         long batch = FluidConstants.BUCKET / 10;
@@ -258,7 +258,10 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                     });
         }
         seq.thenExecute(() -> {
-            arrange(board, recipe(h, "zero_gravity_block"), ch -> switch (ch) {
+            var zero = recipe(h, "zero_gravity_block");
+            h.assertTrue(zero.stage() == 2 && zero.time() == 100 && zero.energy() == 100,
+                    "RC2 zero-gravity board cost changed");
+            arrange(board, zero, ch -> switch (ch) {
                 case 'A' -> panels.split(1);
                 case 'B' -> coilAndLift[0].split(1);
                 case 'C' -> pearl.copy();
@@ -271,10 +274,13 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
             h.assertTrue(gravityBlocks.getItem() instanceof net.minecraft.world.item.BlockItem placement
                             && placement.getBlock() instanceof io.github.genichimaruo.singulo.gravity.GravityPanelBlock,
                     "Zero-gravity board output is not a real placeable panel");
-            coilAndLift[1] = craft(h, "gravity_lift", 1, glass, gravityBlocks.split(1), glass,
-                    coilAndLift[0].split(1), pearl, coilAndLift[0].split(1), steel, circuit, steel);
+            arrangeLift(h, board, gravityBlocks.split(1), coilAndLift[0]);
             h.assertTrue(gravityBlocks.getCount() == 3 && coilAndLift[0].isEmpty() && panels.getCount() == 4,
                     "Gravity components disappeared or did not carry over");
+            phase[0] = 8;
+        }).thenWaitUntil(() -> assertOutput(h, board, "gravity_lift", 1)).thenExecute(() -> {
+            checkSpent(h, board, paid[8], 160);
+            coilAndLift[1] = board.inventory().removeItem(board.outputSlot(), 1);
         });
         for (int iteration = 0; iteration < 2; iteration++) {
             int n = iteration;
@@ -285,9 +291,9 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                     case 'C' -> filled[n];
                     default -> throw new IllegalArgumentException();
                 });
-                phase[0] = 8 + n;
+                phase[0] = 9 + n;
             }).thenWaitUntil(() -> assertOutput(h, board, "quantum_computing_module", 1)).thenExecute(() -> {
-                checkSpent(h, board, paid[8 + n], 200);
+                checkSpent(h, board, paid[9 + n], 200);
                 modules[n] = board.inventory().removeItem(board.outputSlot(), 1);
             });
         }
@@ -301,12 +307,35 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
                 case 'E' -> item("basic_frame");
                 default -> throw new IllegalArgumentException();
             });
-            phase[0] = 10;
+            phase[0] = 11;
         }).thenWaitUntil(() -> assertOutput(h, board, "construction_station", 1)).thenExecute(() ->
-                checkSpent(h, board, paid[10], 200)).thenSucceed();
+                checkSpent(h, board, paid[11], 200)).thenSucceed();
     }
 
-    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 350)
+    private static void arrangeLift(GameTestHelper h, ProcessingMachine board, ItemStack zero, ItemStack coils) {
+        var lift = recipe(h, "gravity_lift");
+        h.assertTrue(lift.stage() == 3 && lift.time() == 160 && lift.energy() == 2_000
+                && lift.shape().equals(List.of("     ", " ABA ", " CDC ", " EFE ", "     ")),
+                "RC2 lift cost or layout changed");
+        arrange(board, lift, ch -> switch (ch) {
+            case 'A' -> new ItemStack(Items.GLASS);
+            case 'B' -> zero;
+            case 'C' -> coils.split(1);
+            case 'D' -> new ItemStack(Items.ENDER_PEARL);
+            case 'E' -> item("steel_plate");
+            case 'F' -> item("basic_circuit");
+            default -> throw new IllegalArgumentException();
+        });
+    }
+
+    private static void payBoard(GameTestHelper h, ProcessingMachine board, int fe) {
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(board.energy().insert(fe, tx) == fe, "Board rejected exact work energy");
+            tx.commit();
+        }
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 530)
     public void originalOpenPitBoardProducesPlaceableOwnerStation(GameTestHelper h) {
         var level = h.getLevel();
         var workbench = new BlockPos(1, 2, 1);
@@ -314,34 +343,48 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
         ProcessingMachine board = h.getBlockEntity(workbench);
         var steel = item("steel_plate");
         var glass = new ItemStack(Items.GLASS);
-        var lift = craft(h, "gravity_lift", 1, glass.copy(), item("zero_gravity_block"), glass.copy(),
+        var oldGrid = CraftingInput.of(3, 3, List.of(glass.copy(), item("zero_gravity_block"), glass.copy(),
                 item("superconducting_coil"), new ItemStack(Items.ENDER_PEARL), item("superconducting_coil"),
-                steel.copy(), item("basic_circuit"), steel.copy());
-        h.assertTrue(lift.getItem() instanceof net.minecraft.world.item.BlockItem liftItem
-                && liftItem.getBlock() == BuiltInRegistries.BLOCK.get(SinguloFabric.id("gravity_lift")),
-                "Crafted lift is not the registered functional lift");
-        var stationRecipe = recipe(h, "open_pit_station");
-        h.assertTrue(stationRecipe.stage() == 3 && stationRecipe.time() == 280 && stationRecipe.energy() == 100,
-                "Original pit board requirements changed");
-        arrange(board, stationRecipe, ch -> switch (ch) {
-            case 'A' -> item("basic_frame");
-            case 'B' -> item("quantum_computing_module");
-            case 'C' -> lift;
-            case 'D' -> item("android_mining_upgrade");
-            case 'E' -> steel.copy();
-            case 'F' -> glass.copy();
-            default -> throw new IllegalArgumentException();
-        });
+                steel.copy(), item("basic_circuit"), steel.copy()));
+        h.assertTrue(level.getRecipeManager().byKey(SinguloFabric.id("crafting/gravity_lift")).isEmpty()
+                        && level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, oldGrid, level).isEmpty(),
+                "Legacy workbench bypass still available");
+        arrangeLift(h, board, item("zero_gravity_block"), item("superconducting_coil").copyWithCount(2));
         int[] paid = {0};
+        boolean[] pit = {false};
         h.onEachTick(() -> {
-            if (paid[0] >= 280 || board.energy().getAmount() != 0) return;
-            try (var tx = Transaction.openOuter()) {
-                h.assertTrue(board.energy().insert(100, tx) == 100, "Board rejected exact work energy");
-                tx.commit();
-            }
+            if (paid[0] >= (pit[0] ? 280 : 159) || board.energy().getAmount() != 0) return;
+            payBoard(h, board, pit[0] ? 100 : 2_000);
             paid[0]++;
         });
-        h.startSequence().thenWaitUntil(() -> assertOutput(h, board, "open_pit_station", 1)).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(board.progress() == 159 && paid[0] == 159,
+                "Lift did not reach the last paid tick")).thenExecute(() -> payBoard(h, board, 1_999))
+                .thenIdle(3).thenExecute(() -> {
+            h.assertTrue(board.inventory().getItem(board.outputSlot()).isEmpty() && board.progress() == 159
+                            && IntStream.range(0, 21).map(i -> board.inventory().getItem(i).getCount()).sum() == 9,
+                    "Lift consumed inputs or completed with 1 FE missing");
+            payBoard(h, board, 1);
+        }).thenWaitUntil(() -> assertOutput(h, board, "gravity_lift", 1)).thenExecute(() -> {
+            checkSpent(h, board, paid[0] * 2_000 + 1_999 + 1, 320_000);
+            var lift = board.inventory().removeItem(board.outputSlot(), 1);
+            h.assertTrue(lift.getItem() instanceof net.minecraft.world.item.BlockItem liftItem
+                    && liftItem.getBlock() == BuiltInRegistries.BLOCK.get(SinguloFabric.id("gravity_lift")),
+                    "Crafted lift is not the registered functional lift");
+            var stationRecipe = recipe(h, "open_pit_station");
+            h.assertTrue(stationRecipe.stage() == 3 && stationRecipe.time() == 280 && stationRecipe.energy() == 100,
+                    "Original pit board requirements changed");
+            arrange(board, stationRecipe, ch -> switch (ch) {
+                case 'A' -> item("basic_frame");
+                case 'B' -> item("quantum_computing_module");
+                case 'C' -> lift;
+                case 'D' -> item("android_mining_upgrade");
+                case 'E' -> steel.copy();
+                case 'F' -> glass.copy();
+                default -> throw new IllegalArgumentException();
+            });
+            paid[0] = 0;
+            pit[0] = true;
+        }).thenWaitUntil(() -> assertOutput(h, board, "open_pit_station", 1)).thenExecute(() -> {
             checkSpent(h, board, paid[0], 280);
             var stack = board.inventory().removeItem(board.outputSlot(), 1);
             var floor = new BlockPos(6, 1, 1);
@@ -369,12 +412,12 @@ public final class BlueprintBoardGameTests implements ModInitializer, FabricGame
     }
 
     @GameTest(template = "singulo:cold_chain", timeoutTicks = 175)
-    public void stageThreeReceiverPowersOriginalZeroGravityField(GameTestHelper h) {
+    public void stageTwoReceiverPowersOriginalZeroGravityField(GameTestHelper h) {
         var boardPos = new BlockPos(2, 2, 1);
         h.setBlock(boardPos, SinguloFabric.PRECISION_ASSEMBLER);
         ProcessingMachine board = h.getBlockEntity(boardPos);
         var receiverRecipe = recipe(h, "gravity_panel_receiver");
-        h.assertTrue(receiverRecipe.stage() == 3 && receiverRecipe.time() == 120
+        h.assertTrue(receiverRecipe.stage() == 2 && receiverRecipe.time() == 120
                 && receiverRecipe.energy() == 100, "Original receiver board cost changed");
         arrange(board, receiverRecipe, ch -> switch (ch) {
             case 'A' -> item("basic_frame");

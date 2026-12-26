@@ -375,7 +375,6 @@ dormant_loot = target / assets / "port_prerequisites/ruin_android_fabricator_loo
 dormant_loot.parent.mkdir(parents=True, exist_ok=True)
 dormant_loot.write_bytes((source / data / "loot_table/blocks/ruin_android_fabricator.json").read_bytes())
 copy(data / "recipe/crafting/food_printer.json")
-copy(data / "recipe/crafting/gravity_lift.json")
 for name in ("restore_degraded_cold_atom_trap", "cold_atoms", "bose_condensate_catalyst", "optical_lattice_substrate"):
     copy(data / "recipe/laser_cooler" / f"{name}.json")
 # RC1 changes only the FE/t of these two 0.30.1 assembly boards.
@@ -395,8 +394,11 @@ copy(data / "tags/item/muon_catalysts.json")
 copy(data / "loot_table/blocks/laser_cooler.json")
 copy(data / "loot_table/blocks/android_station.json")
 copy(data / "recipe/precision_assembler/android_station.json")
+# RC2 moves the two existing boards to stage 2. Its new stage-3 lift board
+# lives in src/main/resources instead of the obsolete crafting recipe.
 for name in gravity_blocks:
-    copy(data / "recipe/precision_assembler" / f"{name}.json")
+    board = data / "recipe/precision_assembler" / f"{name}.json"
+    write(board, read(board) | {"stage": 2})
 for file in ("blockstates/android_station.json", "models/block/android_station.json", "models/block/android_station_on.json",
              "models/item/android_station.json", "models/block/boost_overlay.json",
              "textures/block/android_station_front.png", "textures/block/android_station_front_on.png",

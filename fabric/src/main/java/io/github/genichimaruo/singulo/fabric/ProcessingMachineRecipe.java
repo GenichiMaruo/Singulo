@@ -257,10 +257,16 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 && (time == 200 && (EntanglementSynthesizer.matches(result, "quantum_computing_module", 1)
                         || EntanglementSynthesizer.matches(result, "construction_scanner", 1)
                         || EntanglementSynthesizer.matches(result, "construction_station", 1))
-                    || time == 100 && EntanglementSynthesizer.matches(result, "zero_gravity_block", 4)
-                    || time == 120 && EntanglementSynthesizer.matches(result, "gravity_panel_receiver", 1)
                     || time == 160 && EntanglementSynthesizer.matches(result, "blueprint_table", 1)
                     || time == 280 && EntanglementSynthesizer.matches(result, "open_pit_station", 1));
+        // The two stage-2 gravity boards use ordinary assembly. Only the lift
+        // needs a stage-3 exception, without a catalyst or extra output.
+        boolean gravityLift = stage == 3 && time == 160 && energy == 2_000 && byproduct.isEmpty()
+                && EntanglementSynthesizer.matches(result, "gravity_lift", 1)
+                && ingredients.size() == 6 && ingredients.get(1).consumes("zero_gravity_block", 1)
+                && ingredients.get(2).consumes("superconducting_coil", 2)
+                && ingredients.get(5).consumes("basic_circuit", 1)
+                && shape.equals(List.of("     ", " ABA ", " CDC ", " EFE ", "     "));
         boolean gravityStabilizer = stage == 5 && VoidCollector.DUST != null
                 && EntanglementSynthesizer.matches(result, "gravity_field_stabilizer", 1);
         boolean vesselParts = stage == 5 && time == 200 && energy == 100
@@ -282,7 +288,8 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
         boolean chargedMachine = stage == 3 && charges.size() == 1 && charges.getFirst().tier() == 2
                 && charges.getFirst().uses() == 24_000
                 && rc1CatalystBoard();
-        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard && !gravityStabilizer && !vesselParts && !reactorAttachment
+        if ((stage != 2 && !chargedMachine && !singularityKey && !lateAssembly && !blueprintBoard
+                && !gravityLift && !gravityStabilizer && !vesselParts && !reactorAttachment
                 && !acceptsForgeBoard.test(this)) || result.isEmpty() || ingredients.isEmpty() || restore.isPresent() || mass.isPresent()
                 || !fluidIngredients.isEmpty() || !fluidResults.isEmpty() || !charges.isEmpty() && !chargedMachine) {
             return DataResult.error(() -> "Unsupported shaped assembly or off-board catalyst");

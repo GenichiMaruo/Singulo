@@ -2114,15 +2114,14 @@ enabled by this slice.
 
 ### Construction Station production chain
 
-The isolated assembly profile uses the original workbench recipes for White
-Panels, Holo Projector and Gravity Lift, and the original board layouts for
-Zero Gravity Blocks and the Construction Station. Its formed Cooling Tower
+The isolated assembly profile uses workbench recipes for White Panels and
+the Holo Projector, precision assembly for Zero Gravity Blocks and the
+Gravity Lift, and the Construction Station board. Its formed Cooling Tower
 produces four coils and fills two crafted coolant cartridges. Those outputs
 feed the lift and two Quantum Computing Module boards without replacing them
 with pre-made inputs. The assembled station is the existing functional test
-block. The test-only Gravity Lift item now places its functional block;
-the other gravity-component materials remain isolated. Natural acquisition,
-GUI, and a regular Survival route are not activated.
+block. The Gravity Lift is an ordinary block. A regular Survival route
+to the Construction Station remains outside this fixture.
 
 ### Isolated single-ore extraction transaction
 
@@ -2607,27 +2606,25 @@ helium and FE cost, then reuses that exact trap. The original screen,
 ordinary assembly from Sentinel loot, optical-substrate cooling and Frost
 Module acquisition were not unlocked by this change.
 
-The ordinary Zero Gravity Block and Gravity Panel Receiver use the two
-original Stage-3 assembly boards. One receiver supplies its loaded connected
+RC2 (349fc2c3) lists both the Zero Gravity Block and Gravity Panel Receiver
+as Stage 2 precision assembly. At 100 FE/t they take 100 ticks for four
+blocks and 120 ticks for one receiver. One receiver supplies its loaded connected
 panels at 30 FE per panel per tick; a powered panel reduces entity gravity
 within the original default five-block height and provides fall protection.
-Adjustable height, low/high and multiple receiver parity, and the normal
-Gravity Lift route remain incomplete. The required GameTests passed in both the seed and reopen runs on the
-integrated Fabric branch.
+Adjustable height, low/high and multiple receiver parity remain incomplete.
 
 ### Ordinary Gravity Lift and control menu
 
-The original shaped recipe now places the real powered Gravity Lift in normal
-Fabric worlds, using existing steel plate, basic circuit, superconducting coil,
-and the Stage-3 Zero Gravity Block path. Original lit/unlit models, block loot,
+RC2 replaces the workbench recipe with Stage 3 precision assembly. Center
+the original nine inputs on the board. One lift takes 160 ticks at 2,000 FE/t
+(320,000 FE at base speed), without a catalyst. Original lit/unlit models, block loot,
 and menu strings are staged in all five locales. Right-click opens the original
 controls; server edits require the same live block, open menu, local interaction
 permission and range, and are limited to one accepted edit per tick. Existing
 carriage tests now exercise the ordinary registration and also check control
 authorization, redstone, energy accounting and settings persistence.
-Staged assets were checked against the upstream bytes. The required GameTests
-passed in both seed and reopen runs. First-person carriage and the original
-shaft-effect renderer remain unverified; Open Pit Station remains separately gated.
+First-person carriage and the original shaft-effect renderer remain
+unverified. Open Pit Station remains separately gated.
 
 ### Ordinary Entanglement Synthesizer and optical-substrate processing
 

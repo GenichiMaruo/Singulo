@@ -33,7 +33,7 @@ expected = {
     "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",
     "fabriccamerapacketsrespectownercodecandlifecycle",
     "productioncameracontrollercraftsfromoriginalmonitor",
-    "stagethreereceiverpowersoriginalzerogravityfield",
+    "stagetworeceiverpowersoriginalzerogravityfield",
     "replacingpitrecoversonlyownedcontentsonce",
     "pitoutletkeepsremaindersandrejectsunauthorizedtargets",
     "gravityliftpaysforrealcargoandrestoresitssettings",

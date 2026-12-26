@@ -367,14 +367,28 @@ with zipfile.ZipFile(path) as jar:
     require(any((sky_package + "ArtificialSkyBlocks").encode() in entry for entry in entrypoints["main"])
             and b"registerGravity" in jar.read(sky_package + "ArtificialSkyBlocks.class"),
             "Missing normal gravity panel registration")
+    gravity_boards = set()
     for device in ("zero_gravity_block", "gravity_panel_receiver"):
-        for asset in (f"data/singulo/recipe/precision_assembler/{device}.json",
-                      f"data/singulo/loot_table/blocks/{device}.json",
+        board = f"data/singulo/recipe/precision_assembler/{device}.json"
+        gravity_boards.add(board)
+        require(board in recipes, f"Missing RC2 board: {board}")
+        for asset in (f"data/singulo/loot_table/blocks/{device}.json",
                       f"assets/singulo/blockstates/{device}.json",
                       f"assets/singulo/models/item/{device}.json"):
             require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                     f"Missing or altered original gravity resource: {asset}")
-    for asset in ("data/singulo/recipe/crafting/gravity_lift.json", "data/singulo/loot_table/blocks/gravity_lift.json",
+    lift = "data/singulo/recipe/precision_assembler/gravity_lift.json"
+    require("data/singulo/recipe/crafting/gravity_lift.json" not in names,
+            "Obsolete workbench recipe for Gravity Lift")
+    # RC2 tools/infra_content.py keeps the old ingredients, centered on the 5x5 board.
+    old = json.loads((upstream / "data/singulo/recipe/crafting/gravity_lift.json").read_bytes())
+    expected = {"type": "singulo:machine", "station": "precision_assembler", "stage": 3,
+                "time": 160, "energy": 2_000, "result": old["result"],
+                "shape": ["     ", " ABA ", " CDC ", " EFE ", "     "],
+                "ingredients": [{"ingredient": old["key"][key], "count": count}
+                                for key, count in zip("GZCESB", (2, 1, 2, 1, 2, 1))]}
+    require(lift in recipes and json.loads(jar.read(lift)) == expected, "Missing or altered RC2 Gravity Lift board")
+    for asset in ("data/singulo/loot_table/blocks/gravity_lift.json",
                   "assets/singulo/blockstates/gravity_lift.json", "assets/singulo/models/item/gravity_lift.json"):
         require(asset in names and jar.read(asset) == (upstream / asset).read_bytes(),
                 f"Missing or altered original Gravity Lift resource: {asset}")
@@ -541,7 +555,11 @@ with zipfile.ZipFile(path) as jar:
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
     for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes - rc1_boards) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
-        original = (fabric_resources if name == flint_recipe else upstream) / name
+        original = (fabric_resources if name in (flint_recipe, lift) else upstream) / name
+        if name in gravity_boards:
+            expected = json.loads(original.read_bytes()) | {"stage": 2}
+            require(json.loads(jar.read(name)) == expected, f"Missing or altered RC2 board: {name}")
+            continue
         require(original.is_file() and jar.read(name) == original.read_bytes(), f"Upstream data changed: {name}")
     for device in ("security_camera", "panoramic_camera", "motion_camera"):
         for template in ("assets/singulo/blockstates/{}.json", "assets/singulo/models/block/{}.json",
