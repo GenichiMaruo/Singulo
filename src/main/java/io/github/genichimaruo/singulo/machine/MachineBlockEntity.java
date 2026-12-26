@@ -14,6 +14,7 @@ import io.github.genichimaruo.singulo.world.AdjacentPositions;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 
@@ -506,6 +507,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
 
         var facing = state.getValue(AbstractMachineBlock.FACING);
         for (SideConfig.Face face : EJECT_FACES) {
+            if (isRemoved()) return;
             boolean sendItems = ejectItems && itemSides.eject(face) && itemSides.canExtract(face);
             int first = ejectFluid ? firstOutputTank(configured, face) : tanks.length;
             if (!sendItems && first == tanks.length) continue;
@@ -514,9 +516,10 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
             if (!configured && LoadedChunks.blockEntity(level, target) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && worldPosition.equals(port.controllerPos())) continue;
             if (sendItems) {
-                var dest = LoadedChunks.capability(level, target, io.github.genichimaruo.singulo.compat.Capabilities.ItemHandler.BLOCK,
+                var handler = LoadedChunks.capability(level, target, io.github.genichimaruo.singulo.compat.Capabilities.ItemHandler.BLOCK,
                         dir.getOpposite());
-                if (dest != null) {
+                if (handler != null) {
+                    var dest = ItemOutlet.Target.at(level, target, handler);
                     for (int i = 0; i < type.outputSlots(); i++) ejectItem(dest, type.outputSlot() + i);
                     if (type.spentCatalystSlot() >= 0) ejectItem(dest, type.spentCatalystSlot());
                     for (int slot = pendingReturns.nextSetBit(0); slot >= 0; slot = pendingReturns.nextSetBit(slot + 1)) {
@@ -526,17 +529,18 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                     if (!ejectItems && !ejectFluid) return;
                 }
             }
-            if (first == tanks.length) continue;
-            var dest = LoadedChunks.capability(level, target, io.github.genichimaruo.singulo.compat.Capabilities.FluidHandler.BLOCK,
-                    dir.getOpposite());
-            if (dest == null) continue;
             for (int i = first; i < tanks.length; i++) {
-                if (canEjectTank(i, configured, face)) tanks[i].pushTo(dest);
+                if (isRemoved()) return;
+                if (!canEjectTank(i, configured, face)) continue;
+                var dest = LoadedChunks.capability(level, target, io.github.genichimaruo.singulo.compat.Capabilities.FluidHandler.BLOCK,
+                        dir.getOpposite());
+                if (dest == null) break;
+                tanks[i].pushTo(dest);
             }
         }
     }
 
-    private void ejectItem(IItemHandler dest, int slot) {
+    private void ejectItem(ItemOutlet.Target dest, int slot) {
         SideConfig.pushOut(items, slot, dest);
     }
 
@@ -1904,7 +1908,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     /** 面の設定で入れるだけ・出すだけに絞ったアイテムの入れ物。 */
     private final class SidedItems implements ItemOutlet {
         @Override
-        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+        public void deliver(int slot, ItemStack offer, ItemOutlet.Target dest) {
             if (out) items.deliver(slot, offer, dest);
         }
 
@@ -1959,8 +1963,17 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
 
         @Override
         public void pushTo(IFluidHandler dest) {
+            pushEachTo(() -> dest);
+        }
+
+        @Override
+        public void pushEachTo(Supplier<IFluidHandler> target) {
             for (int i = type.fluidInputs(); i < tanks.length; i++) {
-                if ((outTanks & (1 << i)) != 0) tanks[i].pushTo(dest);
+                if (isRemoved()) return;
+                if ((outTanks & (1 << i)) == 0 || tanks[i].isEmpty()) continue;
+                var dest = target.get();
+                if (dest == null) return;
+                tanks[i].pushTo(dest);
             }
         }
 

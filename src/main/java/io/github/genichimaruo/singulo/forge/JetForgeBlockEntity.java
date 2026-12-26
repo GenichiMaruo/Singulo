@@ -1375,7 +1375,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     /** 押し出す口（完成品の枠と、空の容器の枠）。 */
     private final IItemHandler output = new ItemOutlet() {
         @Override
-        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+        public void deliver(int slot, ItemStack offer, ItemOutlet.Target dest) {
             items.deliver(SLOT_OUT + slot, offer, dest);
         }
 

@@ -27,6 +27,11 @@ public final class SideConfig {
     /** 自動排出: slot の中身を dest へ入るだけ押し出す（入らなかった分は slot に残す）。 */
     public static void pushOut(net.minecraftforge.items.IItemHandlerModifiable items, int slot,
                                net.minecraftforge.items.IItemHandler dest) {
+        pushOut(items, slot, new ItemOutlet.Target(dest, () -> true));
+    }
+
+    public static void pushOut(net.minecraftforge.items.IItemHandlerModifiable items, int slot,
+                               ItemOutlet.Target dest) {
         net.minecraft.world.item.ItemStack stack = items.getStackInSlot(slot);
         if (stack.isEmpty()) return;
         int offered = Math.min(stack.getCount(), stack.getMaxStackSize());
@@ -35,7 +40,7 @@ public final class SideConfig {
             inventory.deliver(slot, offer, dest);
             return;
         }
-        var rest = net.minecraftforge.items.ItemHandlerHelper.insertItem(dest, offer, false);
+        var rest = dest.insert(offer);
         int moved = offered - rest.getCount();
         if (moved > 0) {
             items.setStackInSlot(slot, stack.copyWithCount(stack.getCount() - moved));

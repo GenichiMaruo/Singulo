@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.world.AdjacentPositions;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +18,6 @@ import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * マルチブロック搬入出ポート。つないだパイプやケーブルはコントローラへ届き（搬入）、コントローラの出力
@@ -73,17 +73,19 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         }
         if (port.ejectTargets == null) port.ejectTargets = new AdjacentPositions(pos);
         for (Direction dir : SIDES) {
+            if (port.isRemoved() || owner.isRemoved()) return;
             BlockPos target = port.ejectTargets.at(dir);
             if (target.equals(controller)) continue;
             Direction from = dir.getOpposite();
             if (hasPower(energy)) {
                 pushEnergy(energy, destination(level, target, from, controller, Capabilities.EnergyStorage.BLOCK));
             }
-            if (items != null) {
-                pushItems(items, destination(level, target, from, controller, Capabilities.ItemHandler.BLOCK));
+            if (items != null && !port.isRemoved() && !owner.isRemoved()) {
+                pushItems(level, target, items, destination(level, target, from, controller, Capabilities.ItemHandler.BLOCK));
             }
             if (fluids != null) {
-                pushFluids(fluids, destination(level, target, from, controller, Capabilities.FluidHandler.BLOCK));
+                pushFluids(fluids, () -> port.isRemoved() || owner.isRemoved() ? null :
+                        destination(level, target, from, controller, Capabilities.FluidHandler.BLOCK));
             }
         }
     }
@@ -131,10 +133,9 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         }
     }
 
-    private static void pushItems(IItemHandler source, @Nullable IItemHandler dest) {
-        if (dest == null) {
-            return;
-        }
+    private static void pushItems(Level level, BlockPos target, IItemHandler source, @Nullable IItemHandler handler) {
+        if (handler == null) return;
+        var dest = ItemOutlet.Target.at(level, target, handler);
         for (int slot = 0; slot < source.getSlots(); slot++) {
             ItemStack offer = source.extractItem(slot, 64, true);
             if (offer.isEmpty()) {
@@ -144,7 +145,7 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
                 outlet.deliver(slot, offer, dest);
                 continue;
             }
-            ItemStack rest = ItemHandlerHelper.insertItem(dest, offer, false);
+            ItemStack rest = dest.insert(offer);
             int moved = offer.getCount() - rest.getCount();
             if (moved > 0) {
                 source.extractItem(slot, moved, false);
@@ -160,20 +161,20 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     public static void pushFluids(Level level, BlockPos target, Direction from, IFluidHandler source) {
-        pushFluids(source, LoadedChunks.capability(level, target, Capabilities.FluidHandler.BLOCK, from));
+        pushFluids(source, () -> LoadedChunks.capability(level, target, Capabilities.FluidHandler.BLOCK, from));
     }
 
-    private static void pushFluids(IFluidHandler source, @Nullable IFluidHandler dest) {
-        if (dest == null) {
-            return;
-        }
+    private static void pushFluids(IFluidHandler source, Supplier<IFluidHandler> target) {
         if (source instanceof FluidOutlet outlet) {
-            outlet.pushTo(dest);
+            outlet.pushEachTo(target);
             return;
         }
         for (int tank = 0; tank < source.getTanks(); tank++) {
             FluidStack fluid = source.getFluidInTank(tank);
-            if (fluid.isEmpty() || !io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, fluid)) continue;
+            if (fluid.isEmpty()) continue;
+            var dest = target.get();
+            if (dest == null) return;
+            if (!io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, fluid)) continue;
             FluidStack offer = source.drain(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(fluid, Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) continue;
             int moved = dest.fill(offer, IFluidHandler.FluidAction.EXECUTE);

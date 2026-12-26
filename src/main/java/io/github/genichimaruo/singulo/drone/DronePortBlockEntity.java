@@ -962,8 +962,9 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
                 fluid = hasFluidToEject();
             }
             if (!(output && cargo) && !sendCrates) continue;
-            IItemHandler dest = io.github.genichimaruo.singulo.compat.Capabilities.get(level, io.github.genichimaruo.singulo.compat.Capabilities.ItemHandler.BLOCK, target, dir.getOpposite());
-            if (dest == null) continue;
+            IItemHandler handler = io.github.genichimaruo.singulo.compat.Capabilities.get(level, io.github.genichimaruo.singulo.compat.Capabilities.ItemHandler.BLOCK, target, dir.getOpposite());
+            if (handler == null) continue;
+            var dest = ItemOutlet.Target.at(level, target, handler);
             if (sendCrates) {
                 eject(dest, SLOT_CRATES);
                 crates = !items.getStackInSlot(SLOT_CRATES).isEmpty();
@@ -977,7 +978,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
         }
     }
 
-    private void eject(IItemHandler dest, int slot) {
+    private void eject(ItemOutlet.Target dest, int slot) {
         SideConfig.pushOut(items, slot, dest);
     }
 
