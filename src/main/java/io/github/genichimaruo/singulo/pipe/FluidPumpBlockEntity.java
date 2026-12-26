@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.BucketPickup;
 import net.minecraftforge.fluids.capability.wrappers.BucketPickupHandlerWrapper;
 import net.minecraft.world.level.block.state.BlockState;
 import io.github.genichimaruo.singulo.compat.Capabilities;
+import io.github.genichimaruo.singulo.compat.LegacyCauldron;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -158,7 +159,8 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 for (int tank = 0; tank < tanks && work.remaining() > 0; tank++) {
                     FluidStack fluid = output.getFluidInTank(tank);
                     if (!fluid.isEmpty()) {
-                        int sent = output.sendTo(owner, target, fluid, work.remaining(), () -> neighbour(face) == target);
+                        int sent = output.sendTo(owner, target, fluid, work.remaining(),
+                                () -> target instanceof LegacyCauldron cauldron ? cauldron.canReceive() : neighbour(face) == target);
                         if (sent > 0 && action.execute()) nextFace = (index + 1) % FACES.length;
                     }
                     if (!pending.isEmpty()) break;
