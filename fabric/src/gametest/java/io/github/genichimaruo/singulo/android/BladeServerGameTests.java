@@ -3,6 +3,9 @@ package io.github.genichimaruo.singulo.android;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -823,6 +826,62 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                     h.succeed();
                 }
             });
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void stationHoppersSupplyButCannotDrainOrChangePermit(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos, realStation);
+        OwnedAndroidStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        var owner = stationPlayer(h, "hopper-owner", home);
+        realStation.setPlacedBy(level, home, station.getBlockState(), owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var memory = ItemVariant.of(BuiltInRegistries.ITEM.get(RuinAndroidKind.BLADE.memoryId));
+        var kit = ItemVariant.of(BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT)));
+        var permit = ItemVariant.of(permitItem);
+        for (var side : net.minecraft.core.Direction.values()) {
+            var port = ItemStorage.SIDED.find(level, home, side);
+            h.assertTrue(port != null && !port.supportsExtraction(), "Missing input-only station face " + side);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.insert(permit, 1, tx) == 0 && port.insert(ItemVariant.of(net.minecraft.world.item.Items.STONE), 1, tx) == 0,
+                        "Station accepted a permit or unrelated material");
+                h.assertTrue(port.insert(memory, 3, tx) == 1 && port.insert(memory, 1, tx) == 0
+                                && port.insert(kit, 2, tx) == 2, "Station supply limits failed");
+            }
+            h.assertTrue(station.slots().isEmpty(), "Aborted automation changed station contents");
+        }
+        h.setBlock(pos.above(), Blocks.HOPPER);
+        h.setBlock(pos.below(), Blocks.HOPPER);
+        net.minecraft.world.level.block.entity.HopperBlockEntity feed = h.getBlockEntity(pos.above());
+        net.minecraft.world.level.block.entity.HopperBlockEntity drain = h.getBlockEntity(pos.below());
+        feed.setItem(0, memory.toStack(2));
+        feed.setItem(1, kit.toStack(2));
+        feed.setItem(2, permit.toStack());
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(feed.getItem(0).getCount() == 1 && feed.getItem(1).isEmpty()
+                            && feed.getItem(2).is(permitItem) && drain.isEmpty(), "Hopper supply or extraction mismatch");
+            var saved = station.saveWithoutMetadata(level.registryAccess());
+            station.loadWithComponents(saved, level.registryAccess());
+            var port = ItemStorage.SIDED.find(level, home, null);
+            h.assertTrue(port != null && station.mayOperate(owner) && station.slots().getItem(OwnedAndroidStation.PERMIT).isEmpty(),
+                    "Reload lost ownership or accepted an automated permit");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(port.extract(memory, 1, tx) == 0 && port.extract(kit, 2, tx) == 0, "Unsided extraction succeeded");
+                int seen = 0;
+                for (var view : port) {
+                    h.assertTrue(!view.isResourceBlank() && view.extract(view.getResource(), 1, tx) == 0, "Supply view allowed extraction");
+                    seen++;
+                }
+                h.assertTrue(seen == 2, "Expected only the two supply views");
+                tx.commit();
+            }
+            var design = station.slots().getItem(OwnedAndroidStation.MEMORY);
+            var stock = station.slots().getItem(OwnedAndroidStation.KIT);
+            h.assertTrue(design.getCount() == 1 && memory.equals(ItemVariant.of(design))
+                            && stock.getCount() == 2 && kit.equals(ItemVariant.of(stock)), "Reload changed delivered supplies");
+            h.succeed();
         });
     }
 

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import team.reborn.energy.api.EnergyStorage;
 
 import com.mojang.serialization.MapCodec;
@@ -90,6 +91,7 @@ public final class OwnedAndroidStationBlock extends BaseEntityBlock {
                     @Override protected boolean useOriginalSharing() { return true; }
                 }, block).build());
         EnergyStorage.SIDED.registerForBlockEntity((station, side) -> station.powerInput(), block.type);
+        ItemStorage.SIDED.registerForBlockEntity((station, side) -> station.supplies, block.type);
         // Vanilla bypasses block use when crouching with an item. Only intercept station supplies.
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             var pos = hit.getBlockPos();

@@ -47,6 +47,7 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return accepts(slot, stack); }
     };
     private final Input input = new Input();
+    final StationSupplyPort supplies = new StationSupplyPort(this);
 
     protected OwnedAndroidStation(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
 
