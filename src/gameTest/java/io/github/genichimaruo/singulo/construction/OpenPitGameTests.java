@@ -74,6 +74,8 @@ public final class OpenPitGameTests {
     }
 
     private static Site site(GameTestHelper h, int guards, int depth, int step, Kind... modules) {
+        // 前のバッチで残った落とし物だけを、地形や設備を置く前に取り除く。開始後の落下は全件検査する。
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).forEach(ItemEntity::discard);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
@@ -334,7 +336,12 @@ public final class OpenPitGameTests {
 
     @GameTest(template = "huge", batch = "open_pit_full", timeoutTicks = 2000, skyAccess = true)
     public static void fullStorageWaitsWithoutBreakingAnything(GameTestHelper h) {
+        // 以前のテストの品が同じ区画に残っても、今回の採掘で落とした品とは混同しない。
+        var pos = h.absolutePos(new BlockPos(4, 6, 1));
+        var leftover = new ItemEntity(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.PAPER));
+        h.assertTrue(h.getLevel().addFreshEntity(leftover), "Could not seed the previous batch drop");
         var site = site(h, 1, 1, 0);
+        h.assertTrue(leftover.isRemoved(), "Previous batch drop survived site setup");
         var be = site.be;
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.assertTrue(be.start(), "Could not start");
