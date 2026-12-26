@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.fabric;
 
 import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Comparator;
@@ -227,6 +228,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private long waterAmount() { return water == null ? 0 : water.getAmount(); }
     private void refreshTowerHeight() {
         int height = CoolingTower.recognize(level, worldPosition, getBlockState().getBlock());
+        if (towerHeight == 0 && height > 0) RuinDiscovery.coolingTowerFormed(level, worldPosition);
         if (height != towerHeight) dirty = true;
         towerHeight = height;
         // An unformed tower cancels work without refund or ingredient loss. Wait for all

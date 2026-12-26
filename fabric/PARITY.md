@@ -142,8 +142,16 @@ The RC1 advancement path includes root, steel, circuit, archive and
 ruin_observation. Parent links arrange the tab and do not gate completion.
 A normal tick and inventory changes use vanilla criteria. Opening the unsealed
 Observation Post cache sends the original milestone, including on a return
-visit. Loading the saved discovery list never awards it. Other milestones and
-automated probes remain outside this port.
+visit. Loading the saved discovery list never awards it.
+
+The RC2 (349fc2c3) cooling branch also starts at circuit. Obtaining a
+thermoelectric generator and a compressor triggers thermo and compressor
+through vanilla inventory changes. The tower criterion requires recognition
+of a complete cooling tower, including a first successful check after load.
+It applies to players in the controller block's box expanded by 32 blocks
+on each axis. Holding the controller or walking up to an already formed
+tower does not trigger it.
+
 Beyond this delay, other config and difficulty multipliers,
 caches with unported loot, natural site generation, the sealed
 containers, guard and printer remain separate work. This slice is not a

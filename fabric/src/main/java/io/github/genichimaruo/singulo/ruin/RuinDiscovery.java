@@ -14,8 +14,11 @@ import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 /** Records manually discovered ruins in the original logical format, using Fabric player attachments. */
 public final class RuinDiscovery {
@@ -71,6 +74,16 @@ public final class RuinDiscovery {
         var updated = new ArrayList<>(current);
         updated.add(entry);
         player.setAttached(DISCOVERED, List.copyOf(updated));
+    }
+
+    // RC2 FormationEffect.onChange and SinguloTriggers.milestoneNear share the registered
+    // milestone trigger. The first successful check after load also counts, even without FX.
+    public static void coolingTowerFormed(Level level, BlockPos controller) {
+        if (level instanceof ServerLevel server) {
+            for (ServerPlayer player : server.getEntitiesOfClass(ServerPlayer.class, new AABB(controller).inflate(32))) {
+                MILESTONE.trigger(player, "formed/cooling_tower");
+            }
+        }
     }
 
     public static List<Discovered> discovered(Player player) {

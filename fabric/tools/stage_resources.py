@@ -186,6 +186,10 @@ copy(assets / "guide/advancements.json")
 (target / assets / "guide/chapters.json").write_bytes((tools / "handbook_chapters.json").read_bytes())
 (target / assets / "supporters.json").write_bytes((source.parents[1] / "main/resources" / assets / "supporters.json").read_bytes())
 
+# RC2 power and cooling branch off the existing circuit advancement.
+for goal in ("thermo", "compressor", "tower"):
+    copy(data / "advancement" / f"{goal}.json")
+
 station_module_lang = json.loads(Path(__file__).with_name("station_module_lang.json").read_text(encoding="utf-8"))
 food_labels = json.loads(Path(__file__).with_name("food_resources.json").read_text(encoding="utf-8"))
 camera_labels = json.loads(Path(__file__).with_name("camera_resources.json").read_text(encoding="utf-8"))

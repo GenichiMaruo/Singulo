@@ -268,6 +268,7 @@ expected = {
     "pullrejectssupplierthatpayslessthanquote",
     "smestickspowerthroughcablesandpump",
     "smescablepumpfeedscoolerandpersistsafterrestart",
+    "coolingprogressfollowsactualpickupandformation",
     "tenleveltowerrunsconsecutivenitrogenbatches",
     "towercanstopnitrogenandstillmill",
     "towerpowerpausespaidworkacrossreload",

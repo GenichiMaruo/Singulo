@@ -20,6 +20,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.Item;
@@ -34,6 +35,77 @@ import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.EnergyStorage;
 
 public final class CoolingTowerGameTests implements FabricGameTest {
+    private static void checkCoolingProgress(GameTestHelper h, ServerPlayer player, int completed) {
+        var manager = h.getLevel().getServer().getAdvancements();
+        String parent = "circuit";
+        for (String id : new String[]{"thermo", "compressor", "tower"}) {
+            var goal = manager.get(SinguloFabric.id(id));
+            h.assertTrue(goal != null && manager.tree().get(goal) != null
+                    && goal.value().parent().orElseThrow().equals(SinguloFabric.id(parent)), "Wrong parent for " + id);
+            h.assertTrue(player.getAdvancements().getOrStartProgress(goal).isDone() == (completed > 0),
+                    "Wrong progress for " + id);
+            parent = id;
+            completed--;
+        }
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void coolingProgressFollowsActualPickupAndFormation(GameTestHelper h) {
+        var level = h.getLevel();
+        var players = level.getServer().getPlayerList();
+        var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "CoolingPath"), false);
+        var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        players.placeNewPlayer(connection, player, cookie);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(pos.getX() - 1.5, pos.getY(), pos.getZ() + .5);
+            checkCoolingProgress(h, player, 0);
+            int count = 0;
+            for (String id : new String[]{"thermoelectric_generator", "compressor", "cooling_tower_controller"}) {
+                var drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), item(id, 1));
+                h.assertTrue(level.addFreshEntity(drop), "Missing drop " + id);
+                drop.playerTouch(player);
+                player.inventoryMenu.broadcastChanges();
+                h.assertTrue(drop.isRemoved() && player.getInventory().countItem(item(id, 1).getItem()) == 1,
+                        "Failed to pick up " + id);
+                checkCoolingProgress(h, player, Math.min(++count, 2));
+            }
+
+            var drawing = CoolingTower.blueprint(pos, Direction.EAST, 10);
+            var corner = CoolingTower.position(pos, Direction.EAST, 0, 0, 0);
+            drawing.forEach(level::setBlockAndUpdate);
+            level.removeBlock(corner, false);
+            var tower = (ProcessingMachine) level.getBlockEntity(pos);
+            Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), tower);
+            tick.run();
+            h.assertTrue(tower.towerHeight() == 0, "Incomplete base accepted");
+            checkCoolingProgress(h, player, 2);
+
+            // Re-read the real controller save to perform a fresh recognition on this tick.
+            Runnable reload = () -> tower.loadWithComponents(tower.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            player.teleportTo(pos.getX() + 34.5, pos.getY(), pos.getZ() + .5);
+            level.setBlockAndUpdate(corner, drawing.get(corner));
+            reload.run();
+            tick.run();
+            h.assertTrue(tower.towerHeight() == 10, "Tower did not form");
+            checkCoolingProgress(h, player, 2);
+            // Inside the original expanded box but outside a spherical 32-block radius.
+            player.teleportTo(pos.getX() + 24.5, pos.getY(), pos.getZ() + 24.5);
+            tick.run();
+            checkCoolingProgress(h, player, 2);
+            reload.run();
+            tick.run();
+            checkCoolingProgress(h, player, 3);
+        } finally {
+            players.remove(player);
+            channel.finishAndReleaseAll();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "singulo:cold_chain")
     public void tenLevelTowerRunsConsecutiveNitrogenBatches(GameTestHelper h) {
         var level = h.getLevel();

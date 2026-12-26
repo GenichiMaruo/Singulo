@@ -243,8 +243,10 @@ with zipfile.ZipFile(path) as jar:
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed Handbook asset: {entry}")
     observation_goals = ("root", "steel", "circuit", "archive", "ruin_observation", "records")
     advancements = {f"data/singulo/advancement/{goal}.json" for goal in observation_goals}
+    power_goals = ("thermo", "compressor", "tower")
+    advancements.update(f"data/singulo/advancement/{goal}.json" for goal in power_goals)
     require({name for name in names if name.startswith("data/singulo/advancement/") and name.endswith(".json")} == advancements,
-            "Expected only the Observation Post advancement path")
+            "Unexpected or missing observation, power or cooling advancement")
     for entry in (*advancements, "assets/singulo/textures/block/degenerate_furnace_frame.png"):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed advancement asset: {entry}")
     guide = jar.read("assets/singulo/guide/chapters.json")
@@ -714,7 +716,7 @@ with zipfile.ZipFile(path) as jar:
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
-        for goal in observation_goals:
+        for goal in (*observation_goals, *power_goals):
             for field in ("title", "description"):
                 key = f"advancement.singulo.{goal}.{field}"
                 require(translated.get(key) == original[key], f"Wrong advancement text in {locale}: {key}")
