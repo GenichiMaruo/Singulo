@@ -17,11 +17,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /** Development-only, per-test evidence. Missing/duplicate results fail validation. */
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class TestReports implements TestReporter {
+    private static final long NO_PROGRESS_NANOS = 120_000_000_000L;
     private static TestReports active;
     private long lastProgress = System.nanoTime();
     private final List<Result> results = new ArrayList<>();
@@ -86,9 +88,17 @@ public final class TestReports implements TestReporter {
         // Vanilla timeout counting only begins after structure chunks are ticking.
         // A lost chunk ticket can otherwise wait forever without a timeout failure.
         if (active != null && event.getServer() instanceof GameTestServer
-                && System.nanoTime() - active.lastProgress > 120_000_000_000L) {
-            throw new IllegalStateException("GameTests made no completion progress for 120 seconds; inspect chunk tickets and fixture cleanup");
+                && System.nanoTime() - active.lastProgress > NO_PROGRESS_NANOS) {
+            throw new IllegalStateException("GameTests made no progress for 120 seconds; inspect chunk tickets and fixture cleanup");
         }
+    }
+
+    /** 長い試験で実際に検証を終えた区間を記録する。空回りするサーバーの tick は進捗に含めない。 */
+    public static void checkpoint(GameTestHelper helper, int completed, int total) {
+        if (active == null) return;
+        active.lastProgress = System.nanoTime();
+        Singulo.LOGGER.info("GameTest {} tick {}: verified {}/{}", TestScope.info(helper).getTestName(),
+                helper.getTick(), completed, total);
     }
 
     @SubscribeEvent

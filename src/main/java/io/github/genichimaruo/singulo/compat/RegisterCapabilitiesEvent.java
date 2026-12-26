@@ -30,10 +30,17 @@ public final class RegisterCapabilitiesEvent {
     @SuppressWarnings("unchecked")
     public <T, B extends BlockEntity> void registerBlockEntity(Capability<T> cap, BlockEntityType<B> type,
             BiFunction<B, Direction, T> factory) {
-        FACTORIES.computeIfAbsent(type, k -> new IdentityHashMap<>()).put(cap, (b, d) -> factory.apply((B)b, d));
+        FACTORIES.computeIfAbsent(type, k -> new IdentityHashMap<>()).merge(cap, (b, d) -> factory.apply((B)b, d), RegisterCapabilitiesEvent::either);
     }
     public <T> void registerItem(Capability<T> cap, BiFunction<ItemStack, Void, T> factory, Item... items) {
-        for (Item item : items) FACTORIES.computeIfAbsent(item, k -> new IdentityHashMap<>()).put(cap, (s, d) -> factory.apply((ItemStack)s, null));
+        for (Item item : items) FACTORIES.computeIfAbsent(item, k -> new IdentityHashMap<>()).merge(cap, (s, d) -> factory.apply((ItemStack)s, null), RegisterCapabilitiesEvent::either);
+    }
+    /** 同じ種類への登録は新しい順に試し、窓口がなければ前の登録に渡す。 */
+    private static BiFunction<Object, Direction, Object> either(BiFunction<Object, Direction, Object> old, BiFunction<Object, Direction, Object> next) {
+        return (o, d) -> {
+            var value = next.apply(o, d);
+            return value != null ? value : old.apply(o, d);
+        };
     }
     public static <O> void attach(AttachCapabilitiesEvent<O> event) {
         Object object = event.getObject();

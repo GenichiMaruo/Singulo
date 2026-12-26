@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.android.work;
 import net.minecraft.core.HolderLookup;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenCustomHashMap;
 import java.util.ArrayList;
@@ -140,9 +141,9 @@ public final class WorkConsoleView {
         for (BlockPos p : c.links()) {
             CompoundTag lt = new CompoundTag();
             lt.putLong("pos", p.asLong());
-            boolean ok = c.getLevel().isLoaded(p) && c.getLevel().getBlockEntity(p) instanceof WorkLinkedBlockEntity b
-                    && c.getBlockPos().equals(b.console());
-            lt.putInt("kind", ok ? ((WorkLinkedBlockEntity) c.getLevel().getBlockEntity(p)).linkKind().ordinal() : -1);
+            int kind = LoadedChunks.blockEntity(c.getLevel(), p) instanceof WorkLinkedBlockEntity b
+                    && c.getBlockPos().equals(b.console()) ? b.linkKind().ordinal() : -1;
+            lt.putInt("kind", kind);
             ls.add(lt);
         }
         t.put("links", ls);

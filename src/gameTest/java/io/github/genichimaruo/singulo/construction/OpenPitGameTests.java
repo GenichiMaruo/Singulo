@@ -79,29 +79,9 @@ public final class OpenPitGameTests {
         }
     }
 
-    /**
-     * Like modern GameTest's skyAccess, but only over the fixture. Legacy puts structures
-     * near the bottom of the flat world, underneath its configured 125 terrain layers.
-     */
-    private static void clearSky(GameTestHelper h, int x0, int z0, int x1, int z1, int fromY) {
-        var level = h.getLevel();
-        var column = new BlockPos.MutableBlockPos();
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
-            var bottom = h.absolutePos(new BlockPos(x, fromY, z));
-            int roof = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
-                    bottom.getX(), bottom.getZ());
-            for (int y = roof - 1; y >= bottom.getY(); y--) {
-                column.set(bottom.getX(), y, bottom.getZ());
-                if (!level.getBlockState(column).isAir()) {
-                    level.setBlock(column, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
-                }
-            }
-        }
-    }
-
     private static Site site(GameTestHelper h, int guards, int depth, int step, Kind... modules) {
         TestFixtures.snapshotBounds(h);
-        clearSky(h, 0, 0, 14, 14, 6);
+        TestFixtures.clearSky(h, 0, 0, 14, 14, 6);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
@@ -514,7 +494,7 @@ public final class OpenPitGameTests {
     /** 深い採掘場の底で本体が撤去された直後を再現する。高い入口は座標だけを渡し、試験場の中で上昇を確かめる。 */
     @GameTest(template = "huge")
     public static void androidClimbsOutOfPitsDeeperThan256Blocks(GameTestHelper h) {
-        clearSky(h, 4, 0, 8, 4, 1);
+        TestFixtures.clearSky(h, 4, 0, 8, 4, 1);
         var worker = guard(h, new UUID(0x0917, h.absolutePos(STATION).asLong()));
         var bottom = worker.blockPosition();
         var gate = bottom.above(260).north();
@@ -750,6 +730,45 @@ public final class OpenPitGameTests {
             h.assertTrue(most[0] >= 25 && bridged[0], "Expected scaffolds over the cave and a bridge over the ledge, got " + most[0] + " " + bridged[0]);
             noDrops(h);
         }).thenSucceed();
+    }
+
+    /** 採掘場の壁の向こうの、天井がある洞窟。どこへも歩けず、上へも飛べない。 */
+    private static void intoCave(GameTestHelper h, RuinAndroid worker) {
+        for (var p : BlockPos.betweenClosed(13, 1, 6, 13, 2, 8)) h.setBlock(p, Blocks.AIR);
+        worker.getNavigation().stop();
+        worker.setDeltaMovement(Vec3.ZERO);
+        worker.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 1, 7))));
+    }
+
+    private static void returnsFromCave(GameTestHelper h, Site site) {
+        var be = site.be;
+        nothingSkipped(h, site);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() >= 10, site.state()))
+                .thenExecute(() -> intoCave(h, site.crew.get(0)))
+                .thenWaitUntil(() -> h.assertTrue(site.finished() && be.mined() == 64, site.state())).thenSucceed();
+    }
+
+    @GameTest(setupTicks = 20, template = "huge", batch = "open_pit_cave", timeoutTicks = 3000)
+    public static void guardLostInACaveReturnsToTheScaffolds(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0));
+    }
+
+    @GameTest(setupTicks = 20, template = "huge", batch = "open_pit_cave_flight", timeoutTicks = 3000)
+    public static void flyingGuardLostInACaveReturnsToThePit(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0, Kind.ANTIGRAVITY));
+    }
+
+    /** 中止したときに洞窟にいても、担当だけ外して置き去りにしない。 */
+    @GameTest(setupTicks = 20, template = "huge", batch = "open_pit_cave_cancel", timeoutTicks = 1500)
+    public static void cancelBringsBackAGuardFromACave(GameTestHelper h) {
+        var site = site(h, 1, 2, 0);
+        h.assertTrue(site.be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.be.mined() >= 10, site.state()))
+                .thenExecute(() -> {
+                    intoCave(h, site.crew.get(0));
+                    h.assertTrue(site.be.cancel(), "Could not cancel");
+                }).thenWaitUntil(() -> h.assertTrue(site.released(), site.state())).thenSucceed();
     }
 
     /** 担当でない生き物が乗っている床は、降りるまで外さない。 */

@@ -15,12 +15,15 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.WallSide;
@@ -36,7 +39,7 @@ import net.minecraftforge.client.model.data.ModelProperty;
  * ガラスの塀の腕（0.24.0。{@link GlassJoin.Wall}）。状態の模型（tools/building_variants.py の glass_wall_models）は柱だけで、
  * 腕はここで、向きごとに北向きの単独の模型を回して足す。腕の先がほかの種類の塀・ブロックなら、端に枠を描く模型（_cap）を選ぶ。
  * 端の枠を状態に持たせると、塀1種類の状態が 16 倍（5,184）になるので、描くときに隣を見て決める。
- * 柱のない十字は、南北の腕をまっすぐ通し（_xspan）、東西の腕を南北の腕の脇で止める（_xbranch）。まっすぐな腕を2本重ねると、
+ * 柱のない十字は、高い対の腕をまっすぐ通し（_xspan）、もう一方をその脇で止める（_xbranch）。まっすぐな腕を2本重ねると、
  * 真ん中で面が重なってちらつくため。
  */
 final class GlassWallModel extends BakedModelWrapper<BakedModel> {
@@ -97,6 +100,11 @@ final class GlassWallModel extends BakedModelWrapper<BakedModel> {
     }
 
     static void wrap(ModelEvent.ModifyBakingResult event) {
+        for (Block ice : List.of(Blocks.ICE, Blocks.FROSTED_ICE)) {
+            for (BlockState state : ice.getStateDefinition().getPossibleStates()) {
+                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (k, model) -> IceFloor.wrap(model, state));
+            }
+        }
         for (Block wall : walls()) {
             Map<String, BakedModel> parts = new java.util.HashMap<>();
             boolean complete = true;
@@ -252,34 +260,112 @@ final class GlassWallModel extends BakedModelWrapper<BakedModel> {
                                   @Nullable RenderType renderType) {
         List<BakedQuad> out = new ArrayList<>(base);
         boolean post = state.getValue(WallBlock.UP);
-        boolean cross = !post;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            cross &= GlassJoin.Wall.side(state, d) != WallSide.NONE;
-        }
+        Direction.Axis cross = GlassJoin.Wall.crossAxis(state);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             WallSide arm = GlassJoin.Wall.side(state, d);
             if (arm == WallSide.NONE) continue;
             String name;
-            if (cross) {
-                // 十字: 南北は通し、東西は南北の腕の脇で止める（名前の高さは、自分・交わる腕）
-                boolean through = d.getAxis() == Direction.Axis.Z;
-                WallSide other = GlassJoin.Wall.side(state, d.getClockWise());
-                name = (through ? "xspan_" : "xbranch_") + height(arm) + "_" + height(other);
+            String leftName = null;
+            if (cross != null) {
+                String prefix = (d.getAxis() == cross ? "xspan_" : "xbranch_") + height(arm) + "_";
+                WallSide right = GlassJoin.Wall.side(state, d.getClockWise());
+                WallSide left = GlassJoin.Wall.side(state, d.getCounterClockWise());
+                name = prefix + height(right);
+                if (left != right) leftName = prefix + height(left);
             } else {
                 name = (post ? "arm" : "span") + (arm == WallSide.TALL ? "_tall" : "");
             }
-            BakedModel model = parts.get(name + ((caps >> d.get2DDataValue() & 1) != 0 ? "_cap" : ""));
+            String cap = (caps >> d.get2DDataValue() & 1) != 0 ? "_cap" : "";
             int turns = turns(d);
             Transformation rotation = BlockModelRotation.by(0, turns * 90).getRotation().blockCenterToCorner();
             // 回した後に side の面になるのは、回す前の面（北向きの模型の中の向き）
             Direction from = side == null ? null : unturn(side, turns);
-            for (BakedQuad quad : model.getQuads(null, from, rand, ModelData.EMPTY, renderType)) {
+            List<BakedQuad> armQuads = parts.get(name + cap).getQuads(null, from, rand, ModelData.EMPTY, renderType);
+            if (leftName != null) {
+                // T字に板ガラスが載ると左右の腕の高さが異なる。中央で分割済みの面を左右別々に選ぶ。
+                List<BakedQuad> halves = new ArrayList<>();
+                for (var q : armQuads) if (!leftHalf(q)) halves.add(q);
+                for (var q : parts.get(leftName + cap).getQuads(null, from, rand, ModelData.EMPTY, renderType)) {
+                    if (leftHalf(q)) halves.add(q);
+                }
+                armQuads = halves;
+            }
+            for (BakedQuad quad : armQuads) {
                 BakedQuad turned = QuadTransformers.applying(rotation).process(quad);
                 out.add(new BakedQuad(turned.getVertices(), turned.getTintIndex(), turn(quad.getDirection(), turns), turned.getSprite(),
                         turned.isShade(), turned.hasAmbientOcclusion()));
             }
         }
         return List.copyOf(out);
+    }
+
+    /**
+     * 半透明の面は中心が遠い順に描かれる。氷の上面が1枚だと奥の腕より後に描かれ、
+     * ガラス越しに見えるはずの氷の端が欠ける。塀の直下だけ、氷も塀の格子で分ける。
+     */
+    private static final class IceFloor extends BakedModelWrapper<BakedModel> {
+        private static final ModelProperty<Boolean> UNDER_WALL = new ModelProperty<>();
+        // tools/building_variants.py の WALL_GRID の X・Z。柱と腕の側面に区切りをそろえる。
+        private static final int[] CUTS = {0, 4, 5, 8, 11, 12, 16};
+        private final List<BakedQuad> tiles;
+
+        private IceFloor(BakedModel model, BakedQuad top) {
+            super(model);
+            int[] src = top.getVertices();
+            List<BakedQuad> out = new ArrayList<>();
+            for (int x = 0; x + 1 < CUTS.length; x++) {
+                for (int z = 0; z + 1 < CUTS.length; z++) {
+                    int[] v = src.clone();
+                    for (int i = 0; i < 4; i++) {
+                        float px = CUTS[i < 2 ? x : x + 1] * PIXEL;
+                        float pz = CUTS[i == 0 || i == 3 ? z : z + 1] * PIXEL;
+                        set(v, i, IQuadTransformer.POSITION, px);
+                        set(v, i, IQuadTransformer.POSITION + 2, pz);
+                        // 元の絵の回転とアトラスの縁の補正を保ち、区画の継ぎ目で同じUVを使う。
+                        for (int k = IQuadTransformer.UV0; k < IQuadTransformer.UV0 + 2; k++) {
+                            set(v, i, k, (float) Mth.lerp2(px, pz, get(src, 0, k), get(src, 3, k), get(src, 1, k), get(src, 2, k)));
+                        }
+                    }
+                    out.add(copy(top, v));
+                }
+            }
+            tiles = List.copyOf(out);
+        }
+
+        static BakedModel wrap(BakedModel model, BlockState state) {
+            // 独自の動的モデルや、上面が通常の単位正方形でないリソースパックには触れない。
+            if (model.getClass() != SimpleBakedModel.class) return model;
+            var top = model.getQuads(state, Direction.UP, RandomSource.create(0), ModelData.EMPTY, RenderType.translucent());
+            if (top.size() != 1 || top.get(0).getDirection() != Direction.UP) return model;
+            int[] v = top.get(0).getVertices();
+            for (int i = 0; i < 4; i++) {
+                if (get(v, i, IQuadTransformer.POSITION) != (i < 2 ? 0 : 1)
+                        || get(v, i, IQuadTransformer.POSITION + 1) != 1
+                        || get(v, i, IQuadTransformer.POSITION + 2) != (i == 0 || i == 3 ? 0 : 1)) return model;
+            }
+            return new IceFloor(model, top.get(0));
+        }
+
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            ModelData inner = super.getModelData(level, pos, state, data);
+            if (!(level.getBlockState(pos.above()).getBlock() instanceof GlassJoin.Wall)) return inner;
+            return inner.derive().with(UNDER_WALL, true).build();
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
+                                        @Nullable RenderType renderType) {
+            if (side == Direction.UP && data.has(UNDER_WALL) && (renderType == null || renderType == RenderType.translucent())) return tiles;
+            return super.getQuads(state, side, rand, data, renderType);
+        }
+    }
+
+    /** 北向きの腕は x = 8/16 で左右に分かれる（tools/building_variants.py の WALL_GRID）。 */
+    private static boolean leftHalf(BakedQuad quad) {
+        float centerX = 0;
+        for (int i = 0; i < 4; i++) centerX += get(quad.getVertices(), i, IQuadTransformer.POSITION) / 4;
+        return centerX < 0.5F;
     }
 
     private static String height(WallSide side) {

@@ -157,48 +157,56 @@ final class CameraTerrain implements AutoCloseable {
 
     /** 期限まで組み立てを進める。1列（最大16×16）が最小の単位で、呼べば少なくとも1列は進む。 */
     void update(long now, long deadline) {
-        do {
-            if (active == null) {
-                Piece piece = next(now);
-                if (piece == null) return;
-                active = new Build(piece);
-            }
-            if (active.step()) {
-                Build done = active;
-                active = null;
-                try (done) {
-                    done.finish(now);
+        // 同じ更新中は隣の列でも明るさを使い回す。次のフレームへは持ち越さない。
+        ModelBlockRenderer.enableCaching();
+        try {
+            do {
+                if (active == null) {
+                    Piece piece = next(now);
+                    if (piece == null) return;
+                    active = new Build(piece);
                 }
-            }
-        } while (System.nanoTime() < deadline);
+                if (active.step()) {
+                    Build done = active;
+                    active = null;
+                    try (done) {
+                        done.finish(now);
+                    }
+                }
+            } while (System.nanoTime() < deadline);
+        } finally {
+            ModelBlockRenderer.clearCache();
+        }
     }
 
     /**
      * 頂点の置き場所。1.20.1 の BufferBuilder が確保したネイティブメモリは解放できないので、捨てずに使い回す。
      * 数は同時に組んでいるカメラの数までしか増えない。
      */
-    private static final class Memory {
+    static final class Memory {
+        private static final ArrayDeque<Memory> SPARE = new ArrayDeque<>();
         final BufferBuilder solid = new BufferBuilder(16 * 1024), glass = new BufferBuilder(4 * 1024);
+
+        static Memory take() {
+            return SPARE.isEmpty() ? new Memory() : SPARE.pop();
+        }
 
         /** 途中でやめた頂点を捨て、次の区画が書き始められる状態に戻す。 */
         void recycle() {
-            for (BufferBuilder builder : List.of(solid, glass)) {
-                if (!builder.building()) continue;
-                var left = builder.endOrDiscardIfEmpty();
-                if (left != null) left.release();
-            }
+            CameraCapture.discard(solid);
+            CameraCapture.discard(glass);
             SPARE.push(this);
         }
     }
 
-    private static final ArrayDeque<Memory> SPARE = new ArrayDeque<>();
-
     /** 1区画の組み立て。途中の頂点はコマをまたいで持ち越し、完成するまで前の地形を映す。 */
     private final class Build implements AutoCloseable {
         private final Piece piece;
-        private final Memory memory = SPARE.isEmpty() ? new Memory() : SPARE.pop();
-        private final BufferBuilder solid = memory.solid, glass = memory.glass;
-        private final FluidVertices fluid = new FluidVertices(glass);
+        private final Memory memory = Memory.take();
+        private final Layer solid = new Layer(memory.solid, false), glass = new Layer(memory.glass, true);
+        private FluidVertices fluid;
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private final RandomSource random = RandomSource.create();
         private final PoseStack pose = new PoseStack();
         private final List<BlockEntity> found = new ArrayList<>();
@@ -206,20 +214,13 @@ final class CameraTerrain implements AutoCloseable {
 
         Build(Piece piece) {
             this.piece = piece;
-            solid.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-            glass.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             z = piece.z0;
             // 組んでいる間の変化は、次の組み直しで拾う。
             piece.dirty = false;
         }
 
         boolean step() {
-            ModelBlockRenderer.enableCaching();
-            try {
-                row(z);
-            } finally {
-                ModelBlockRenderer.clearCache();
-            }
+            row(z);
             return ++z > piece.z1;
         }
 
@@ -230,8 +231,6 @@ final class CameraTerrain implements AutoCloseable {
             var section = chunk.getSection(level.getSectionIndex(piece.y0));
             // デバッグワールドでは空のセクションにも仮想のブロックがある。
             if (!level.isDebug() && section.hasOnlyAir()) return;
-            var pos = new BlockPos.MutableBlockPos();
-            var neighbor = new BlockPos.MutableBlockPos();
             int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
             int radiusSq = RADIUS * RADIUS - (z - oz) * (z - oz);
             for (int y = piece.y0; y <= piece.y1; y++) {
@@ -253,6 +252,7 @@ final class CameraTerrain implements AutoCloseable {
         private void block(BlockPos pos, BlockState state) {
             var blocks = Minecraft.getInstance().getBlockRenderer();
             if (!state.getFluidState().isEmpty()) {
+                if (fluid == null) fluid = new FluidVertices(glass.vertices());
                 fluid.offset(pos, origin);
                 blocks.renderLiquid(pos, level, fluid, state, state.getFluidState());
             }
@@ -263,8 +263,8 @@ final class CameraTerrain implements AutoCloseable {
                 for (RenderType type : model.getRenderTypes(state, random, data)) {
                     pose.pushPose();
                     pose.translate(pos.getX() - origin.getX() - 0.5, pos.getY() - origin.getY() - 0.5, pos.getZ() - origin.getZ() - 0.5);
-                    blocks.renderBatched(state, pos, level, pose, type == RenderType.translucent() ? glass : solid,
-                            true, random, data, type);
+                    var layer = type == RenderType.translucent() ? glass : solid;
+                    blocks.renderBatched(state, pos, level, pose, layer.vertices(), true, random, data, type);
                     pose.popPose();
                 }
                 // 台座とモニターの枠は地形に残し、レンズと画面だけ撮影のたびに描く。
@@ -282,9 +282,9 @@ final class CameraTerrain implements AutoCloseable {
         }
 
         void finish(long now) {
-            VertexBuffer a = upload(solid, false), b;
+            VertexBuffer a = solid.upload(), b;
             try {
-                b = upload(glass, true);
+                b = glass.upload();
             } catch (RuntimeException ex) {
                 if (a != null) a.close();
                 throw ex;
@@ -352,20 +352,38 @@ final class CameraTerrain implements AutoCloseable {
         @Override public void unsetDefaultColor() { parent.unsetDefaultColor(); }
     }
 
-    private static VertexBuffer upload(BufferBuilder builder, boolean translucent) {
-        if (translucent) builder.setQuadSorting(VertexSorting.DISTANCE_TO_ORIGIN);
-        var mesh = builder.endOrDiscardIfEmpty();
-        if (mesh == null) return null;
-        var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        buffer.bind();
-        try {
-            buffer.upload(mesh);
-            return buffer;
-        } catch (RuntimeException ex) {
-            buffer.close();
-            throw ex;
-        } finally {
-            VertexBuffer.unbind();
+    /** 実際に頂点を書く区画でだけ組み立てを始める。半透明の面のない区画では通常の面だけでよい。 */
+    private static final class Layer {
+        private final BufferBuilder builder;
+        private final boolean translucent;
+
+        Layer(BufferBuilder builder, boolean translucent) {
+            this.builder = builder;
+            this.translucent = translucent;
+        }
+
+        BufferBuilder vertices() {
+            if (!builder.building()) builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            return builder;
+        }
+
+        @Nullable
+        VertexBuffer upload() {
+            if (!builder.building()) return null;
+            if (translucent) builder.setQuadSorting(VertexSorting.DISTANCE_TO_ORIGIN);
+            var mesh = builder.endOrDiscardIfEmpty();
+            if (mesh == null) return null;
+            var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            buffer.bind();
+            try {
+                buffer.upload(mesh);
+                return buffer;
+            } catch (RuntimeException ex) {
+                buffer.close();
+                throw ex;
+            } finally {
+                VertexBuffer.unbind();
+            }
         }
     }
 

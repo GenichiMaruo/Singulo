@@ -8,6 +8,22 @@ public final class TestFixtures {
     public static <T extends net.minecraft.world.level.block.entity.BlockEntity> T blockEntity(net.minecraft.gametest.framework.GameTestHelper helper, BlockPos pos) {
         return (T) helper.getBlockEntity(pos);
     }
+    /** その場所の窓口が変わったことを知らせる。 */
+    public static void invalidate(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var entity = level.getBlockEntity(pos);
+        if (entity == null) return;
+        entity.invalidateCaps();
+        entity.reviveCaps();
+    }
+
+    public static net.minecraft.world.entity.player.Player survivalPlayer(net.minecraft.gametest.framework.GameTestHelper helper) {
+        return new net.minecraft.world.entity.player.Player(helper.getLevel(), BlockPos.ZERO, 0,
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-survival-player")) {
+            @Override public boolean isSpectator() { return false; }
+            @Override public boolean isCreative() { return false; }
+        };
+    }
+
     private static final java.util.Map<net.minecraft.gametest.framework.GameTestInfo, net.minecraft.world.phys.AABB> TEST_BOUNDS =
             new java.util.IdentityHashMap<>();
 
@@ -44,6 +60,7 @@ public final class TestFixtures {
     private static final java.util.List<FixtureScope> FIXTURES = new java.util.ArrayList<>();
     private static boolean fixtureTracking;
     private static final class FixtureScope {
+        final boolean alone;
         final net.minecraft.server.level.ServerLevel level;
         final net.minecraft.world.phys.AABB bounds;
         final net.minecraft.gametest.framework.GameTestInfo info;
@@ -52,6 +69,7 @@ public final class TestFixtures {
         FixtureScope(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.AABB bounds,
                      net.minecraft.gametest.framework.GameTestInfo info) {
             this.level = level; this.bounds = bounds; this.info = info;
+            this.alone = aloneInBatch(info);
         }
     }
     private static void trackFixtureEntity(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
@@ -66,19 +84,24 @@ public final class TestFixtures {
             }
         }
         // Single-test batches can deliberately spawn helpers outside the structure.
-        // There is no other live fixture in this disposable GameTest level to own them.
-        FixtureScope sole = null;
-        for (var fixture : FIXTURES) if (event.getLevel() == fixture.level) {
-            if (sole != null) return;
-            sole = fixture;
+        // There is no other live test in this disposable GameTest level to own them.
+        for (var fixture : FIXTURES) if (event.getLevel() == fixture.level && fixture.alone) {
+            fixture.entities.add(entity);
+            return;
         }
-        if (sole != null) sole.entities.add(entity);
+    }
+    /** 同じ組のテストは並んで動く。ほかにもいるのに外の実体まで引き受けると、よそのテストの護衛を片付けてしまう。 */
+    private static boolean aloneInBatch(net.minecraft.gametest.framework.GameTestInfo info) {
+        String batch = info.getTestFunction().getBatchName();
+        return net.minecraft.gametest.framework.GameTestRegistry.getAllTestFunctions().stream()
+                .filter(test -> test.getBatchName().equals(batch)).count() == 1;
     }
     /** The batch runner's listener starts the next batch synchronously: cleanup must run first. */
     @SuppressWarnings("unchecked")
     public static void addCleanupListener(net.minecraft.gametest.framework.GameTestInfo info,
                                            net.minecraft.gametest.framework.GameTestListener listener)
             throws ReflectiveOperationException {
+        if (info.isDone()) throw new IllegalStateException("Cleanup registered after " + info.getTestName() + " finished");
         var field = java.util.Arrays.stream(net.minecraft.gametest.framework.GameTestInfo.class.getDeclaredFields())
                 .filter(f -> f.getGenericType() instanceof java.lang.reflect.ParameterizedType type
                         && java.util.Arrays.asList(type.getActualTypeArguments()).contains(net.minecraft.gametest.framework.GameTestListener.class))
@@ -213,6 +236,26 @@ public final class TestFixtures {
         var bounds = new net.minecraft.world.phys.AABB(origin).inflate(24, 8, 24);
         for (var mob : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, bounds)) {
             mob.discard();
+        }
+    }
+
+    /**
+     * Like modern GameTest's skyAccess, but only over the fixture. Legacy puts structures
+     * near the bottom of the flat world, underneath its configured 125 terrain layers.
+     */
+    public static void clearSky(net.minecraft.gametest.framework.GameTestHelper h, int x0, int z0, int x1, int z1, int fromY) {
+        var level = h.getLevel();
+        var column = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            var bottom = h.absolutePos(new BlockPos(x, fromY, z));
+            int roof = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                    bottom.getX(), bottom.getZ());
+            for (int y = roof - 1; y >= bottom.getY(); y--) {
+                column.set(bottom.getX(), y, bottom.getZ());
+                if (!level.getBlockState(column).isAir()) {
+                    level.setBlock(column, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                }
+            }
         }
     }
 

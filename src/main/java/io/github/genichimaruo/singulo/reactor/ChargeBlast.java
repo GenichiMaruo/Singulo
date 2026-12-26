@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.construction.LostSupport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -109,6 +110,7 @@ public final class ChargeBlast {
 
     /** 内側から順に取り除くブロックの列。 */
     static final class Wave {
+        private static final Direction[] SIDES = Direction.values();
         private final ServerLevel level;
         private final LongArrayList blocks;
         private final LongOpenHashSet all;
@@ -127,9 +129,12 @@ public final class ChargeBlast {
 
         /** 残るブロックに接していて、まわりへ知らせる必要があるか。 */
         private boolean edge(BlockPos pos) {
-            for (Direction side : Direction.values()) {
-                BlockPos next = pos.relative(side);
-                if (!all.contains(next.asLong()) && level.isLoaded(next) && !level.getBlockState(next).isAir()) return true;
+            var next = new BlockPos.MutableBlockPos();
+            for (Direction side : SIDES) {
+                next.setWithOffset(pos, side);
+                if (all.contains(next.asLong())) continue;
+                var neighbor = LoadedChunks.state(level, next);
+                if (neighbor != null && !neighbor.isAir()) return true;
             }
             return false;
         }
@@ -146,8 +151,8 @@ public final class ChargeBlast {
             while (done < until) {
                 if (done % 64 == 0 && System.nanoTime() > deadline) return;
                 BlockPos pos = BlockPos.of(blocks.getLong(done++));
-                if (!level.isLoaded(pos)) continue;
-                BlockState state = level.getBlockState(pos);
+                BlockState state = LoadedChunks.state(level, pos);
+                if (state == null) continue;
                 // 調査後に変わったブロックや稼働中の設備も、取り除く直前の状態で採掘できるか確かめる。
                 if (!canRemove(player, pos, state)) continue;
                 int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -165,7 +170,7 @@ public final class ChargeBlast {
                 for (var entry : falling.entrySet()) {
                     var at = entry.getKey();
                     var other = entry.getValue();
-                    if (level.isLoaded(at) && level.getBlockState(at) == other && !other.canSurvive(level, at)
+                    if (LoadedChunks.state(level, at) == other && !other.canSurvive(level, at)
                             && canRemove(player, at, other)
                             && erase(level, at, other, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS, falling.keySet())) {
                         taken.accept(at, other);
@@ -201,8 +206,8 @@ public final class ChargeBlast {
         int top = Math.min(SectionPos.blockToSectionCoord(hi.getY()), level.getMaxSection() - 1);
         for (int cx = lo.getX() >> 4; cx <= hi.getX() >> 4; cx++) {
             for (int cz = lo.getZ() >> 4; cz <= hi.getZ() >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                LevelChunk chunk = level.getChunk(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
                 for (int sy = bottom; sy <= top; sy++) {
                     LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
                     if (!section.hasOnlyAir()) scan(level, section, new BlockPos(cx << 4, sy << 4, cz << 4), lo, hi, c, radius, shells);

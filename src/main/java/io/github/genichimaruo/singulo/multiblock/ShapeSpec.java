@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.multiblock;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -63,7 +65,7 @@ public final class ShapeSpec {
     private final Layout layout;
     /** 外装板として使うブロック（初めて判定するときに設計図から集める。登録が済む前には作れないため）。 */
     @Nullable
-    private java.util.Set<Block> panelBlocks;
+    private volatile java.util.Set<Block> panelBlocks;
     /** 外装板の位置にコラプサー内張りを置けるか（加工が速くなる設備だけ。{@link CollapsarLining}）。 */
     private boolean lining;
 
@@ -95,10 +97,9 @@ public final class ShapeSpec {
     /** 外装板の位置（マルチブロック搬入出ポートに替えられる。内張りを受け付ける形なら内張りにも）。 */
     public List<BlockPos> panelSlots(BlockPos controller, Direction back) {
         List<BlockPos> out = new ArrayList<>();
-        for (int[] c : cells()) {
-            Slot slot = layout.at(c[0], c[1], c[2]);
-            if (effectiveKind(slot) == Kind.PANEL) {
-                out.add(pos(controller, back, c[0], c[1], c[2]));
+        for (Cell c : cells()) {
+            if (effectiveKind(c.slot) == Kind.PANEL) {
+                out.add(pos(controller, back, c.x, c.y, c.z));
             }
         }
         return out;
@@ -106,9 +107,13 @@ public final class ShapeSpec {
 
     /** 形成できている形の、コラプサー内張りの数（読み込まれていない位置は数えない）。 */
     public int countLinings(Level level, BlockPos controller, Direction back) {
+        if (!lining) return 0;
         int n = 0;
-        for (BlockPos p : liningSlots(controller, back)) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.COLLAPSAR_LINING.get())) {
+        var p = new BlockPos.MutableBlockPos();
+        for (Cell c : cells()) {
+            if (effectiveKind(c.slot) != Kind.PANEL) continue;
+            locate(p, controller, back, c);
+            if (LoadedChunks.at(level, p) && level.getBlockState(p).is(SinguloBlocks.COLLAPSAR_LINING.get())) {
                 n++;
             }
         }
@@ -138,7 +143,9 @@ public final class ShapeSpec {
 
     /** コントローラの位置と奥の向き（back）から、(x, y, z) のワールドの位置。 */
     public BlockPos pos(BlockPos controller, Direction back, int x, int y, int z) {
-        return controller.relative(back.getClockWise(), x - cx).above(y - cy).relative(back, z - cz);
+        Direction right = back.getClockWise();
+        return controller.offset((x - cx) * right.getStepX() + (z - cz) * back.getStepX(), y - cy,
+                (x - cx) * right.getStepZ() + (z - cz) * back.getStepZ());
     }
 
     /** 箱の中心（ワールド座標）。 */
@@ -170,15 +177,8 @@ public final class ShapeSpec {
         }
         if (panelBlocks == null) {
             java.util.Set<Block> found = new java.util.HashSet<>();
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    for (int z = 0; z < depth; z++) {
-                        Slot s = layout.at(x, y, z);
-                        if (s.kind() == Kind.PANEL) {
-                            found.add(s.block().get());
-                        }
-                    }
-                }
+            for (Cell c : cells()) {
+                if (c.slot.kind() == Kind.PANEL) found.add(c.slot.block().get());
             }
             panelBlocks = found;
         }
@@ -199,25 +199,31 @@ public final class ShapeSpec {
         return true;
     }
 
-    /** 形の外（IGNORE）でない位置（x, y, z）。判定はこの順に見る。 */
-    @Nullable
-    private int[][] cells;
+    /** 形の外を除いた設計図。座標と部品の定義だけを共有し、ワールドの状態は毎回確かめる。 */
+    private record Cell(int x, int y, int z, Slot slot) {}
 
-    private int[][] cells() {
-        if (cells == null) {
-            List<int[]> found = new ArrayList<>();
+    @Nullable
+    private volatile Cell[] cells;
+
+    private Cell[] cells() {
+        Cell[] result = cells;
+        if (result == null) {
+            List<Cell> found = new ArrayList<>();
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     for (int z = 0; z < depth; z++) {
-                        if (layout.at(x, y, z).kind() != Kind.IGNORE) {
-                            found.add(new int[]{x, y, z});
-                        }
+                        Slot slot = layout.at(x, y, z);
+                        if (slot.kind() != Kind.IGNORE) found.add(new Cell(x, y, z, slot));
                     }
                 }
             }
-            cells = found.toArray(new int[0][]);
+            cells = result = found.toArray(Cell[]::new);
         }
-        return cells;
+        return result;
+    }
+
+    private void locate(BlockPos.MutableBlockPos pos, BlockPos controller, Direction back, Cell cell) {
+        pos.set(controller).move(back.getClockWise(), cell.x - cx).move(0, cell.y - cy, 0).move(back, cell.z - cz);
     }
 
     /** 判定する位置の数（大きな形は {@link #matchesCells} で何回かに分けて確かめる）。 */
@@ -229,14 +235,9 @@ public final class ShapeSpec {
     public boolean chunksLoaded(Level level, BlockPos controller, Direction back) {
         BlockPos a = pos(controller, back, 0, 0, 0);
         BlockPos b = pos(controller, back, width - 1, 0, depth - 1);
-        for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= (Math.max(a.getX(), b.getX()) >> 4); x++) {
-            for (int z = Math.min(a.getZ(), b.getZ()) >> 4; z <= (Math.max(a.getZ(), b.getZ()) >> 4); z++) {
-                if (!level.isLoaded(new BlockPos(x << 4, controller.getY(), z << 4))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return !level.isOutsideBuildHeight(controller) && LoadedChunks.area(level,
+                Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()),
+                Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()));
     }
 
     /**
@@ -246,15 +247,24 @@ public final class ShapeSpec {
     @Nullable
     public Boolean matchesCells(Level level, BlockPos controller, Direction back, Block controllerBlock, int from, int to,
                                 List<BlockPos> ports) {
-        int[][] all = cells();
-        for (int i = Math.max(0, from); i < Math.min(to, all.length); i++) {
-            int[] c = all[i];
-            Slot slot = layout.at(c[0], c[1], c[2]);
-            BlockPos p = pos(controller, back, c[0], c[1], c[2]);
-            if (!level.isLoaded(p)) {
-                return null;
+        Cell[] all = cells();
+        int end = Math.min(to, all.length);
+        var pos = new BlockPos.MutableBlockPos();
+        var source = level.getChunkSource();
+        LevelChunk chunk = null;
+        for (int i = Math.max(0, from); i < end; i++) {
+            Cell cell = all[i];
+            locate(pos, controller, back, cell);
+            if (level.isOutsideBuildHeight(pos)) return null;
+            int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+            // 判定順を変えず、連続する同じチャンクだけをこの呼び出しの中で使い回す。
+            if (chunk == null || chunk.getPos().x != x || chunk.getPos().z != z) {
+                if (!source.hasChunk(x, z)) return null;
+                chunk = source.getChunkNow(x, z);
+                if (chunk == null) return null;
             }
-            if (!matchesBlock(level.getBlockState(p), effectiveKind(slot), expected(slot, controllerBlock), p, ports)) {
+            Slot slot = cell.slot;
+            if (!matchesBlock(chunk.getBlockState(pos), effectiveKind(slot), expected(slot, controllerBlock), pos, ports)) {
                 return false;
             }
         }
@@ -304,9 +314,9 @@ public final class ShapeSpec {
                     chunks[(x - x0) * rows + (z - z0)] = new ChunkCells(x, z, new ArrayList<>());
                 }
             }
-            for (int[] c : cells()) {
-                Slot slot = layout.at(c[0], c[1], c[2]);
-                BlockPos p = pos(controller, back, c[0], c[1], c[2]);
+            for (Cell c : cells()) {
+                Slot slot = c.slot;
+                BlockPos p = pos(controller, back, c.x, c.y, c.z);
                 minY = Math.min(minY, p.getY());
                 maxY = Math.max(maxY, p.getY());
                 int index = ((p.getX() >> 4) - x0) * rows + ((p.getZ() >> 4) - z0);
@@ -343,16 +353,11 @@ public final class ShapeSpec {
 
     /** 設計図: 部品・外装板・空気の位置と、置くもの（コントローラと形の外は含めない）。 */
     public void place(BlockPos controller, Direction back, BiConsumer<BlockPos, BlockState> out) {
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                for (int z = 0; z < depth; z++) {
-                    Slot slot = layout.at(x, y, z);
-                    switch (slot.kind()) {
-                        case PART, PANEL -> out.accept(pos(controller, back, x, y, z), slot.block().get().defaultBlockState());
-                        case AIR -> out.accept(pos(controller, back, x, y, z), Blocks.AIR.defaultBlockState());
-                        default -> {
-                        }
-                    }
+        for (Cell c : cells()) {
+            switch (c.slot.kind()) {
+                case PART, PANEL -> out.accept(pos(controller, back, c.x, c.y, c.z), c.slot.block().get().defaultBlockState());
+                case AIR -> out.accept(pos(controller, back, c.x, c.y, c.z), Blocks.AIR.defaultBlockState());
+                default -> {
                 }
             }
         }

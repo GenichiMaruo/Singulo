@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.compat;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -29,9 +30,13 @@ public final class LegacyCauldron implements IFluidHandler {
     public boolean isFluidValid(int tank, FluidStack fluid) {
         return tank == 0 && (fluid.getFluid() == Fluids.WATER || fluid.getFluid() == Fluids.LAVA);
     }
+    /** 問い合わせごとに別の窓口を作るため、元の位置に空の大釜があるかで確かめる。 */
+    public boolean canReceive() {
+        var state = LoadedChunks.state(level, pos);
+        return state != null && state.is(Blocks.CAULDRON);
+    }
     public int fill(FluidStack fluid, FluidAction action) {
-        if (!level.isLoaded(pos) || !isFluidValid(0, fluid) || fluid.getAmount() < 1000
-                || !level.getBlockState(pos).is(Blocks.CAULDRON)) return 0;
+        if (!isFluidValid(0, fluid) || fluid.getAmount() < 1000 || !canReceive()) return 0;
         if (action.execute()) level.setBlockAndUpdate(pos, fluid.getFluid() == Fluids.LAVA
                 ? Blocks.LAVA_CAULDRON.defaultBlockState()
                 : Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));

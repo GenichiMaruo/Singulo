@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Comparator;
@@ -150,7 +151,8 @@ final class ConstructionClearance {
     boolean discardChanged(ServerLevel level, ConstructionPlan plan) {
         return pending.entrySet().removeIf(entry -> {
             var pos = entry.getKey();
-            if (unchanged(level, plan, pos, entry.getValue(), level.getBlockState(pos))) return false;
+            var now = LoadedChunks.state(level, pos);
+            if (now == null || unchanged(level, plan, pos, entry.getValue(), now)) return false;
             forgetTower(pos);
             return true;
         });
@@ -159,8 +161,9 @@ final class ConstructionClearance {
     boolean refresh(ServerLevel level, ConstructionPlan plan, BlockPos pos) {
         var saved = pending.get(pos);
         // 未読み込みのマスは同期読み込みせず、予約だけを見送る。撤去対象からは外さない。
-        if (saved == null || !level.isLoaded(pos)) return false;
-        var now = level.getBlockState(pos);
+        if (saved == null) return false;
+        var now = LoadedChunks.state(level, pos);
+        if (now == null) return false;
         if (unchanged(level, plan, pos, saved, now)) {
             if (saved != now) pending.put(pos, now);
             return true;

@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.api.android;
 
 import io.github.genichimaruo.singulo.android.work.AndroidEscrowData;
-import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -46,7 +45,8 @@ public final class AndroidEscrows {
     public static Submission submit(ServerLevel level, BlockPos console, UUID actor, UUID request,
                                     ItemStack target, long count, List<ItemStack> offered, @Nullable UUID worker) {
         check(level, actor, request); Objects.requireNonNull(console); Objects.requireNonNull(target); Objects.requireNonNull(offered);
-        if (!level.isLoaded(console) || !(level.getBlockEntity(console) instanceof WorkConsoleBlockEntity c) || c.isRemoved())
+        var c = AndroidOrders.console(level, console);
+        if (c == null)
             return new Submission(false, AndroidOrders.result(request, AndroidOrders.State.UNAVAILABLE, "console_unavailable"));
         return c.submitEscrowed(actor, request, target, count, offered, worker);
     }
@@ -63,8 +63,8 @@ public final class AndroidEscrows {
         check(level, actor, request);
         var data = AndroidEscrowData.get(level); var e = data.find(request);
         if (e != null && actor.equals(e.owner) && e.state == AndroidEscrowData.State.RUNNING) {
-            if (level.isLoaded(e.console) && level.getBlockEntity(e.console) instanceof WorkConsoleBlockEntity c
-                    && c.escrowConsoleIdentity().equals(e.consoleIdentity)) c.cancel(e.orderId, null);
+            var c = AndroidOrders.console(level, e.console);
+            if (c != null) c.cancelEscrow(e);
             data.markTerminal(e, AndroidOrders.State.CANCELLED, e.delivered);
         }
         return snapshot(level, actor, request);
@@ -85,8 +85,8 @@ public final class AndroidEscrows {
         check(level, actor, request);
         var data = AndroidEscrowData.get(level); var e = data.find(request);
         if (!data.acknowledge(actor, request)) return false;
-        if (e != null && level.isLoaded(e.console) && level.getBlockEntity(e.console) instanceof WorkConsoleBlockEntity c
-                && c.escrowConsoleIdentity().equals(e.consoleIdentity)) c.acknowledgeExternalOrder(actor, request);
+        var c = e == null ? null : AndroidOrders.console(level, e.console);
+        if (c != null && c.escrowConsoleIdentity().equals(e.consoleIdentity)) c.acknowledgeExternalOrder(actor, request);
         return true;
     }
 }

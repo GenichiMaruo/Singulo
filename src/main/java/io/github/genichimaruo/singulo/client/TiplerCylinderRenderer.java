@@ -59,18 +59,19 @@ public class TiplerCylinderRenderer implements BlockEntityRenderer<TiplerCylinde
             // 白と淡い灰の縞。回っている間は淡い青白く光る
             int shade = i % 2 == 0 ? 236 : (int) Mth.lerp(spin, 190, 160);
             int blue = i % 2 == 0 ? 240 : (int) Mth.lerp(spin, 196, 255);
+            // entitySolid は裏面を描かない。外から見て反時計回りに並べ、側面とふたの法線を揃える。
             vertex(vc, last, x0, BOTTOM, z0, shade, blue, lit, nx, 0, nz);
-            vertex(vc, last, x1, BOTTOM, z1, shade, blue, lit, nx, 0, nz);
-            vertex(vc, last, x1, TOP, z1, shade, blue, lit, nx, 0, nz);
             vertex(vc, last, x0, TOP, z0, shade, blue, lit, nx, 0, nz);
+            vertex(vc, last, x1, TOP, z1, shade, blue, lit, nx, 0, nz);
+            vertex(vc, last, x1, BOTTOM, z1, shade, blue, lit, nx, 0, nz);
             // 上と下のふた
             vertex(vc, last, 0, TOP, 0, 236, 240, lit, 0, 1, 0);
-            vertex(vc, last, x0, TOP, z0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, x1, TOP, z1, 236, 240, lit, 0, 1, 0);
+            vertex(vc, last, x0, TOP, z0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, 0, TOP, 0, 236, 240, lit, 0, 1, 0);
             vertex(vc, last, 0, BOTTOM, 0, 236, 240, lit, 0, -1, 0);
-            vertex(vc, last, x1, BOTTOM, z1, 236, 240, lit, 0, -1, 0);
             vertex(vc, last, x0, BOTTOM, z0, 236, 240, lit, 0, -1, 0);
+            vertex(vc, last, x1, BOTTOM, z1, 236, 240, lit, 0, -1, 0);
             vertex(vc, last, 0, BOTTOM, 0, 236, 240, lit, 0, -1, 0);
         }
         pose.popPose();
@@ -87,12 +88,13 @@ public class TiplerCylinderRenderer implements BlockEntityRenderer<TiplerCylinde
      * 円柱の上下の端には、時の輪がゆっくり脈打つ。
      */
     private static void timeMotes(TiplerCylinderBlockEntity be, PoseStack pose, MultiBufferSource buffers, float partialTick, float spin) {
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
+        double orbit = time + be.spinTicks(partialTick);
         VertexConsumer glow = GlowDepth.of(buffers, WHITE);
         var camera = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         for (int i = 0; i < 18; i++) {
-            float f = (time * 0.015F * (1 + spin) + i / 18F) % 1F;
-            float ang = time * 0.12F * (1 + spin) + i * 2.4F;
+            float f = (float) ((orbit * 0.015 + i / 18F) % 1F);
+            float ang = AnimationTime.radians(orbit * 0.12) + i * 2.4F;
             float r = RADIUS + 0.18F;
             pose.pushPose();
             pose.translate(Mth.cos(ang) * r, BOTTOM + f * (TOP - BOTTOM), Mth.sin(ang) * r);
@@ -100,7 +102,7 @@ public class TiplerCylinderRenderer implements BlockEntityRenderer<TiplerCylinde
             pose.popPose();
         }
         for (float y : new float[]{BOTTOM + 0.05F, TOP - 0.05F}) {
-            float a = 0.5F + 0.5F * Mth.sin(time * 0.2F + y);
+            float a = 0.5F + 0.5F * AnimationTime.sin(time * 0.2 + y);
             pose.pushPose();
             pose.translate(0, y, 0);
             FxDraw.ring(pose.last(), glow, RADIUS + 0.05F, RADIUS + 0.3F, 0xB890FF, (int) (160 * a * spin), 0);

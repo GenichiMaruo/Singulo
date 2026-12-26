@@ -29,7 +29,7 @@ public class EchoProjectorRenderer implements BlockEntityRenderer<EchoProjectorB
         if (be.getLevel() == null) {
             return;
         }
-        float t = be.getLevel().getGameTime() + partialTick;
+        double t = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
         Vec3 lens = Vec3.atLowerCornerOf(be.getBlockPos()).add(0.5, 0.95, 0.5);
         EchoSentinel target = null;
@@ -46,7 +46,7 @@ public class EchoProjectorRenderer implements BlockEntityRenderer<EchoProjectorB
         boolean live = target != null && death < 0.6F;
         pose.pushPose();
         pose.translate(0.5, 0.95, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(t * (live ? 9 : 2)));
+        pose.mulPose(Axis.YP.rotationDegrees(AnimationTime.degrees(t * (live ? 9 : 2))));
         pose.mulPose(Axis.XP.rotationDegrees(70));
         FxDraw.ring(pose.last(), vc, 0.18F, 0.22F, EchoSentinelRenderer.RGB, live ? 230 : 120, live ? 230 : 120);
         pose.popPose();
@@ -60,7 +60,7 @@ public class EchoProjectorRenderer implements BlockEntityRenderer<EchoProjectorB
             float e = target.emergeProgress(partialTick);
             Vec3 to = target.getPosition(partialTick).add(0, 1.4, 0).subtract(base);
             float fade = 1 - death / 0.6F;
-            if (death > 0 && ((int) (t * 4)) % 3 == 0) {
+            if (death > 0 && ((long) (t * 4)) % 3 == 0) {
                 fade *= 0.2F;
             }
             int alpha = (int) ((80 + 60 * Math.sin(t * 0.3) * Math.sin(t * 0.11)) * fade);

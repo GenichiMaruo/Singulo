@@ -266,14 +266,14 @@ final class GalaxyDraw {
     }
 
     /** 創世炉の窓とエンディングでは、同じ立体を斜め上から見る。 */
-    static void preview(GuiGraphics g, float cx, float cy, float radius, float time, long seed, int traits, float brightness) {
+    static void preview(GuiGraphics g, float cx, float cy, float radius, double time, long seed, int traits, float brightness) {
         if (radius < 0.1F || brightness <= 0) return;
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().scale(1, -1, 1);
         render(g.pose().last(), g.bufferSource().getBuffer(RenderType.gui()), new Vector3f(1, 0, 0),
                 new Vector3f(0, 1, 0), new Quaternionf().rotationX(-0.68F), shape(seed, traits), radius,
-                time * 0.004F, brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI);
+                AnimationTime.radians(time * 0.004), brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI);
         g.pose().popPose();
     }
 
@@ -283,7 +283,7 @@ final class GalaxyDraw {
     }
 
     static void render(PoseStack.Pose pose, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
-                       Shape shape, float radius, float spin, float brightness, float time, float heat,
+                       Shape shape, float radius, float spin, float brightness, double time, float heat,
                        int stride, float birth, GalaxyView.Target target) {
         if (radius < 0.0001F || brightness <= 0.003F || birth <= 0) return;
         var view = new GalaxyView(pose, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);

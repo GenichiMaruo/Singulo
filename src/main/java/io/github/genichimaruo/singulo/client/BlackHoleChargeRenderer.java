@@ -60,7 +60,7 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
         BlockState state = be.getBlockState();
         if (level == null || !(state.getBlock() instanceof BlackHoleChargeBlock)) return;
         boolean armed = be.armed();
-        double time = level.getGameTime() + partialTick + be.getBlockPos().hashCode() % 97;
+        double time = level.getGameTime() + (double) partialTick + be.getBlockPos().hashCode() % 97;
         float left = Math.max(0, be.fuse() - partialTick), rush = armed ? Mth.clamp(1 - left / RUSH, 0, 1) : 0;
         float fill = be.pellets() / (float) ChargeYield.MAX_PELLETS;
         float spin = be.spin(time, armed ? 7 + 38 * rush * rush : 2.2F);
@@ -75,13 +75,15 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
         cells(be.pellets(), pose.last(), glow, armed, time);
 
         pose.translate(CORE.x, CORE.y, CORE.z);
-        float beat = 0.5F + 0.5F * Mth.sin((float) time * (armed ? 0.35F + 0.9F * rush : 0.12F));
+        // 残り100 tick の加速分だけを積分する。変わる速さをワールド時刻全体に掛けると点滅が飛ぶ。
+        double phase = armed ? time * 0.35 + 0.45 * RUSH * rush * rush : time * 0.12;
+        float beat = 0.5F + 0.5F * (float) Math.sin(phase);
         float core = (1.05F + 0.55F * fill) * PX * (1 + 0.18F * rush * beat);
         FxDraw.sphere(pose.last(), buffers.getBuffer(RenderType.entitySolid(FxDraw.WHITE)), core, 0x000000, light);
         FxVolume.sphere(pose.last(), glow, core * 1.28F, 10, 20, BlackHoleBombFx.CYAN, 0, 170 + (int) (70 * beat), 2.2F, null);
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(18));
-        float flow = (float) time * (armed ? 0.5F : 0.22F);
+        float flow = (float) ((time * (armed ? 0.5 : 0.22)) % (2 * Math.PI));
         FxVolume.torus(pose.last(), glow, core * 1.75F, core * 0.22F, 28, 6, BlackHoleBombFx.BLUE, 70, 230, 1.2F, (a, y) -> 0.55F + 0.45F * Mth.sin(2 * a + flow));
         FxDraw.ring(pose.last(), glow, core * 1.25F, core * 2.2F, BlackHoleBombFx.CYAN, 150, 0);
         pose.popPose();
@@ -89,7 +91,7 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
         ring(1, -1.6F * spin, 90, pose, buffers, light, overlay);
         pose.popPose();
 
-        if (armed) countdown(be, turn, core, fill, rush, beat, time, pose, buffers);
+        if (armed) countdown(be, turn, left, fill, rush, beat, time, pose, buffers);
     }
 
     private static void ring(int part, float spin, float lean, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -140,7 +142,7 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
     }
 
     /** 秒読みの間: 核の放電と、消される範囲を示す光の球・地平の輪。警告を隠す設定では、ブロックの中に収まる光だけにする。 */
-    private void countdown(BlackHoleChargeBlockEntity be, Quaternionf turn, float core, float fill, float rush, float beat, double time,
+    private void countdown(BlackHoleChargeBlockEntity be, Quaternionf turn, float left, float fill, float rush, float beat, double time,
                            PoseStack pose, MultiBufferSource buffers) {
         Vector3f at = turn.transform(new Vector3f(CORE).sub(0.5F, 0.5F, 0.5F)).add(0.5F, 0.5F, 0.5F);
         Vec3 center = Vec3.atLowerCornerOf(be.getBlockPos()).add(at.x, at.y, at.z);
@@ -170,9 +172,10 @@ public class BlackHoleChargeRenderer implements BlockEntityRenderer<BlackHoleCha
         VertexConsumer late = FxDraw.lateGlow(buffers);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
-        FxVolume.sphere(pose.last(), late, range, 24, 48, RED, 4, 46 + (int) (40 * rush), 3.2F, (a, y) -> 0.7F + 0.3F * Mth.sin(y * 60 - (float) time * 0.15F));
+        float wave = (float) ((time * 0.15) % (2 * Math.PI));
+        FxVolume.sphere(pose.last(), late, range, 24, 48, RED, 4, 46 + (int) (40 * rush), 3.2F, (a, y) -> 0.7F + 0.3F * Mth.sin(y * 60 - wave));
         FxVolume.torus(pose.last(), late, range, 0.1F, 96, 4, RED, 40, 130, 1, null);
-        float pulse = range * (be.fuse() % 20 / 20F);
+        float pulse = range * (left % 20 / 20F);
         FxVolume.torus(pose.last(), late, pulse, 0.06F, 64, 4, RED, 20, (int) (80 * (1 - pulse / range)) + 20, 1, null);
         pose.popPose();
     }

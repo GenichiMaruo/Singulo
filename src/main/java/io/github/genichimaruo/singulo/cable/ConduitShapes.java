@@ -24,10 +24,8 @@ public final class ConduitShapes {
 
     /** カバーのない状態の形。 */
     public VoxelShape of(BlockState state) {
-        int core = state.getValue(CableBlock.STRAIGHT).ordinal(), sides = 0;
-        for (var e : CableBlock.CONNECTIONS.entrySet()) {
-            if (state.getValue(e.getValue())) sides |= 1 << e.getKey().ordinal();
-        }
+        int core = state.getValue(CableBlock.STRAIGHT).ordinal();
+        int sides = CableBlock.connectionMask(state);
         int index = core << arms.length | sides;
         VoxelShape shape = joined.get(index);
         if (shape != null) return shape;

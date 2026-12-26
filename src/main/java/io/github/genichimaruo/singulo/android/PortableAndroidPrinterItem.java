@@ -1,8 +1,9 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
-import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -88,8 +89,8 @@ public class PortableAndroidPrinterItem extends Item {
      */
     public static void moveWeaponsAfterUpgrade(ItemStack stack, int fromUnits) {
         int units = units(stack);
-        if (fromUnits <= 0 || fromUnits == units) return;
-        List<ItemStack> items = new ArrayList<>(contents(stack));
+        if (fromUnits <= 0 || fromUnits == units || stack.getTagElement("SinguloPrinter") == null) return;
+        List<ItemStack> items = contents(stack);
         boolean moved = false;
         for (int u = fromUnits - 1; u >= 0; u--) {
             int from = weaponSlot(fromUnits, u), to = weaponSlot(units, u);
@@ -151,9 +152,21 @@ public class PortableAndroidPrinterItem extends Item {
         stack.addTagElement("SinguloPrinter", net.minecraft.world.ContainerHelper.saveAllItems(new net.minecraft.nbt.CompoundTag(), copy));
     }
 
+    /** 読むだけなら該当する枠だけを写す。末尾の空き枠は保存データから省かれる。 */
+    private static ItemStack stored(ItemStack stack, int unit, int slot) {
+        int index = slot(unit, slot);
+        var stored = stack.getTagElement("SinguloPrinter");
+        if (stored == null || index < 0 || index >= slots(stack)) return ItemStack.EMPTY;
+        for (var entry : stored.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var item = (net.minecraft.nbt.CompoundTag) entry;
+            if ((item.getByte("Slot") & 255) == index) return ItemStack.of(item);
+        }
+        return ItemStack.EMPTY;
+    }
+
     @Nullable
     public static AndroidKind kind(ItemStack stack, int unit) {
-        return AndroidStationBlockEntity.memoryKind(contents(stack).get(slot(unit, SLOT_MEMORY)));
+        return AndroidStationBlockEntity.memoryKind(stored(stack, unit, SLOT_MEMORY));
     }
 
     /** 最初の組の型（Mk1 の型）。 */
@@ -164,14 +177,13 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 組 unit の、印刷に使えるキットの数（メモリの改良の段数に合うキットだけ）。 */
     public static int kits(ItemStack stack, int unit) {
-        List<ItemStack> items = contents(stack);
-        ItemStack kit = items.get(slot(unit, SLOT_KIT));
-        return AndroidUpgrades.kitFits(items.get(slot(unit, SLOT_MEMORY)), kit) ? kit.getCount() : 0;
+        ItemStack kit = stored(stack, unit, SLOT_KIT);
+        return !kit.isEmpty() && AndroidUpgrades.kitFits(stored(stack, unit, SLOT_MEMORY), kit) ? kit.getCount() : 0;
     }
 
     /** 組 unit のメモリの改良。 */
     public static AndroidUpgrades upgrades(ItemStack stack, int unit) {
-        return AndroidUpgrades.of(contents(stack).get(slot(unit, SLOT_MEMORY)));
+        return AndroidUpgrades.of(stored(stack, unit, SLOT_MEMORY));
     }
 
     public static int kits(ItemStack stack) {
@@ -184,21 +196,27 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 組 unit の1体の印刷に使う電力（組立ステーションの {@link #COST_FACTOR} 倍。型の倍率つき）。メモリがなければ剣の型と同じ。 */
     public static int printFe(ItemStack stack, int unit) {
-        AndroidKind kind = kind(stack, unit);
+        return printFe(kind(stack, unit));
+    }
+
+    private static int printFe(@Nullable AndroidKind kind) {
         return AndroidStationBlockEntity.PRINT_FE * COST_FACTOR * (kind == null ? 1 : kind.printCost);
     }
 
     /** 組 unit で印刷できない理由の翻訳キー（できるなら null）。 */
     @Nullable
     public static String problem(ItemStack stack, int unit) {
-        if (kind(stack, unit) == null) {
+        var memory = stored(stack, unit, SLOT_MEMORY);
+        var kind = AndroidStationBlockEntity.memoryKind(memory);
+        if (kind == null) {
             return "gui.singulo.portable_printer.no_memory";
         }
-        if (kits(stack, unit) <= 0) {
-            return AndroidStationBlockEntity.isKit(contents(stack).get(slot(unit, SLOT_KIT)))
+        var kit = stored(stack, unit, SLOT_KIT);
+        if (!AndroidUpgrades.kitFits(memory, kit)) {
+            return AndroidStationBlockEntity.isKit(kit)
                     ? "gui.singulo.portable_printer.wrong_kit" : "gui.singulo.portable_printer.no_kit";
         }
-        if (energy(stack).getEnergyStored() < printFe(stack, unit)) {
+        if (energy(stack).getEnergyStored() < printFe(kind)) {
             return "gui.singulo.portable_printer.no_energy";
         }
         return null;
@@ -233,10 +251,9 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 自己修理キットのストックの合計。 */
     public static int repairKits(ItemStack stack) {
-        List<ItemStack> items = contents(stack);
         int n = 0;
         for (int u = 0; u < units(stack); u++) {
-            ItemStack s = items.get(slot(u, SLOT_REPAIR));
+            ItemStack s = stored(stack, u, SLOT_REPAIR);
             if (RuinAndroid.isRepairKit(s)) {
                 n += s.getCount();
             }
@@ -249,7 +266,7 @@ public class PortableAndroidPrinterItem extends Item {
      * 負ならどの組からでも。動かした数を返す。ストックは書き戻す。
      */
     static int refill(ItemStack printer, RuinAndroid android, int unit) {
-        List<ItemStack> items = new ArrayList<>(contents(printer));
+        List<ItemStack> items = contents(printer);
         ItemStack carried = android.inventory().getItem(RuinAndroid.SLOT_REPAIR);
         int moved = 0;
         for (int u = 0; u < units(printer); u++) {
@@ -280,7 +297,7 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 組 unit の武装モジュールを、まだ積んでいないアンドロイドに積む。積んだら true。印刷機の中身は書き戻す。 */
     static boolean equipWeapon(ItemStack printer, RuinAndroid android, int unit) {
-        List<ItemStack> items = new ArrayList<>(contents(printer));
+        List<ItemStack> items = contents(printer);
         int at = weaponSlot(units(printer), unit);
         ItemStack module = items.get(at);
         if (!RuinAndroid.isWeaponModule(module) || !android.inventory().getItem(RuinAndroid.SLOT_WEAPON).isEmpty()) {
@@ -294,7 +311,7 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 組 unit の装甲板を、まだ積んでいないアンドロイドに積む（胸当てとして装備される）。積んだら true。印刷機の中身は書き戻す。 */
     static boolean equipPlate(ItemStack printer, RuinAndroid android, int unit) {
-        List<ItemStack> items = new ArrayList<>(contents(printer));
+        List<ItemStack> items = contents(printer);
         ItemStack plate = items.get(slot(unit, SLOT_PLATE));
         if (!RuinAndroid.isArmorPlate(plate) || !android.inventory().getItem(RuinAndroid.SLOT_PLATE).isEmpty()) {
             return false;
@@ -358,39 +375,36 @@ public class PortableAndroidPrinterItem extends Item {
 
     /** 置ける所か: 足もとが固く、カバンの広さ（1×1）とアンドロイドの背丈（2段）が空いている。 */
     static boolean fits(ServerLevel level, BlockPos at) {
-        if (!level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
+        BlockPos below = at.below();
+        var floor = LoadedChunks.state(level, below);
+        if (floor == null || !floor.isFaceSturdy(level, below, Direction.UP)) {
             return false;
         }
         AABB box = new AABB(at).expandTowards(0, 1, 0).deflate(0.05);
-        return level.noCollision(box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
+        return MotionChecks.clear(level, null, box) && level.getEntitiesOfClass(Entity.class, box, e -> !e.isSpectator()).isEmpty();
     }
 
     /** 目の前（{@link #REACH} ブロック先）の、置ける地面。上下に2段まで探す。なければ null。 */
     @Nullable
     static BlockPos frontSpot(ServerPlayer player) {
         Direction facing = player.getDirection();
-        List<BlockPos> tries = new ArrayList<>();
         for (int reach : new int[] {REACH, 1}) {
             BlockPos base = player.blockPosition().relative(facing, reach);
             for (int dy : new int[] {0, 1, -1, 2, -2}) {
-                tries.add(base.above(dy));
-            }
-        }
-        for (BlockPos p : tries) {
-            if (fits(player.serverLevel(), p)) {
-                return p;
+                BlockPos p = base.above(dy);
+                if (fits(player.serverLevel(), p)) return p;
             }
         }
         return null;
     }
 
     /**
-     * 手に持った印刷機を at に置いて、次の組で印刷を始める。その組のキット1つと電力を使い、印刷機はカバン（{@link PortablePrinterEntity}）
+     * 手に持った印刷機を at に置いて、次の組で印刷を始める。アンドロイドが出現した時点で支払う。印刷機はカバン（{@link PortablePrinterEntity}）
      * として地面に置かれる（手から離れ、印刷が終わると持ち物へ戻る）。置けなければ理由を知らせて false。
      */
     public static boolean deploy(ServerPlayer player, InteractionHand hand, @Nullable BlockPos at) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!(stack.getItem() instanceof PortableAndroidPrinterItem)) {
+        if (!(stack.getItem() instanceof PortableAndroidPrinterItem) || stack.getCount() != 1) {
             return false;
         }
         int unit = readyUnit(stack);
@@ -403,18 +417,27 @@ public class PortableAndroidPrinterItem extends Item {
             player.displayClientMessage(Component.translatable("gui.singulo.portable_printer.no_space"), true);
             return false;
         }
-        AndroidKind kind = kind(stack, unit);
-        energy(stack).extractEnergy(printFe(stack, unit), false);
-        List<ItemStack> items = new ArrayList<>(contents(stack));
-        items.get(slot(unit, SLOT_KIT)).shrink(1);
+        Vec3 c = Vec3.atBottomCenterOf(at);
+        PortablePrinterEntity e = new PortablePrinterEntity(level, c, player.getYRot() + 180, stack, player.getUUID(), kind(stack, unit), unit);
+        if (!e.place(player, hand, stack)) return false;
+        level.playSound(null, at, SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.8F, 1.2F);
+        return true;
+    }
+
+    /** 印刷が確定したときだけ、電力とキットを引いて次の組へ進める。 */
+    static boolean payForPrint(ItemStack stack, int unit, AndroidKind expected) {
+        if (unit < 0 || unit >= units(stack)) return false;
+        var items = contents(stack);
+        ItemStack memory = items.get(slot(unit, SLOT_MEMORY));
+        ItemStack kit = items.get(slot(unit, SLOT_KIT));
+        if (AndroidStationBlockEntity.memoryKind(memory) != expected || !AndroidUpgrades.kitFits(memory, kit)) return false;
+        int cost = printFe(expected);
+        var power = energy(stack);
+        if (power.getEnergyStored() < cost) return false;
+        power.extractEnergy(cost, false);
+        kit.shrink(1);
         setContents(stack, items);
         SinguloComponents.set(stack, SinguloComponents.PRINTER_NEXT.get(), (unit + 1) % units(stack));
-        ItemStack carried = stack.copy();
-        player.setItemInHand(hand, ItemStack.EMPTY);
-        Vec3 c = Vec3.atBottomCenterOf(at);
-        PortablePrinterEntity e = new PortablePrinterEntity(level, c, player.getYRot() + 180, carried, player.getUUID(), kind, unit);
-        level.addFreshEntity(e);
-        level.playSound(null, at, SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.8F, 1.2F);
         return true;
     }
 

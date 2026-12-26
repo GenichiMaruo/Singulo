@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.api.android;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -117,7 +118,7 @@ public final class AndroidOrders {
     @Nullable static WorkConsoleBlockEntity console(ServerLevel level, BlockPos pos) {
         Objects.requireNonNull(level); Objects.requireNonNull(pos);
         requireServerThread(level);
-        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WorkConsoleBlockEntity c && !c.isRemoved() ? c : null;
+        return LoadedChunks.blockEntity(level, pos) instanceof WorkConsoleBlockEntity c && !c.isRemoved() ? c : null;
     }
     public static Receipt submit(ServerLevel level, BlockPos pos, UUID actor, UUID requestId,
                                  ItemStack target, long count, List<UUID> workers, @Nullable BlockPos destination) {

@@ -1,0 +1,45 @@
+// 完成した設備とブロックエンティティの追加描画を実クライアントで検査する。通常のビルドには入れない。
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        sourceSets.main.java.srcDir(file('tools/review/dynamic-src'))
+        def review = file('build/dynamic-review/client')
+        def output = file(findProperty('dynamicOutput') ?: 'build/dynamic-review/frames')
+        def prepare = tasks.register('prepareDynamicReview') {
+            doLast {
+                def save = new File(review, 'saves/Review')
+                def marker = new File(review, '.dynamic-review-copy')
+                if (save.exists() && !marker.isFile()) {
+                    throw new GradleException("Use a clean dynamic-review directory: ${review}")
+                }
+                if (!new File(save, 'level.dat').isFile()) {
+                    def world = file('build/gametest/world')
+                    if (!new File(world, 'level.dat').isFile()) throw new GradleException('Run runGameTestServer first')
+                    copy { from world; into save }
+                    marker.text = 'Review'
+                }
+                new File(review, 'options.txt').text = '''lang:ja_jp
+guiScale:2
+maxFps:30
+renderDistance:7
+simulationDistance:5
+pauseOnLostFocus:false
+enableVsync:false
+bobView:false
+tutorialStep:none
+onboardAccessibility:false
+graphicsMode:1
+'''
+            }
+        }
+        tasks.named('runClient').configure { dependsOn prepare }
+        neoForge.runs.client {
+            gameDirectory = review
+            systemProperty 'singulo.dynamic.path', output.absolutePath
+            systemProperty 'singulo.dynamic.time', (project.findProperty('dynamicTime') ?: '0').toString()
+            systemProperty 'singulo.dynamic.filter', (project.findProperty('dynamicFilter') ?: '.*').toString()
+            programArgument '--quickPlaySingleplayer'
+            programArgument 'Review'
+        }
+    }
+}

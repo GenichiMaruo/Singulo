@@ -242,7 +242,7 @@ public class MedicAndroid extends RuinAndroid {
         entityData.set(BEAM_FLASH, FLASH);
     }
 
-    /** 右手の癒しの立方体のおおよその位置（障壁の光の筋はここから出る）。 */
+    /** 右手の癒しの立方体のおおよその位置。装備の描画位置を取得できないときだけ使う。 */
     public Vec3 emitter() {
         Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot);
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
@@ -260,9 +260,14 @@ public class MedicAndroid extends RuinAndroid {
 
     /** ドローンが相手のそばで回る位置（相手の頭の上）。 */
     public static Vec3 hover(Entity target, int side, float time, float partialTick) {
-        float a = time * 0.12F + side * Mth.PI;
+        return hover(target, side, (double) time, partialTick);
+    }
+
+    /** 長く稼働したワールドでも時刻の小数部とドローンの公転半径を保つ。 */
+    public static Vec3 hover(Entity target, int side, double time, float partialTick) {
+        double a = time * 0.12 + side * Math.PI;
         double r = Math.max(0.45, target.getBbWidth() * 0.8);
-        return target.getPosition(partialTick).add(Mth.cos(a) * r, target.getBbHeight() + 0.35 + 0.08 * Mth.sin(time * 0.2F + side), Mth.sin(a) * r);
+        return target.getPosition(partialTick).add(Math.cos(a) * r, target.getBbHeight() + 0.35 + 0.08 * Math.sin(time * 0.2 + side), Math.sin(a) * r);
     }
 
     @Override

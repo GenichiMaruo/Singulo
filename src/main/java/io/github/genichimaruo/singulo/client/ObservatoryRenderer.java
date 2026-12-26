@@ -82,7 +82,7 @@ public class ObservatoryRenderer implements BlockEntityRenderer<ObservatoryBlock
         BlockState core = be.getBlockState();
         boolean on = core.hasProperty(AbstractMachineBlock.LIT) && core.getValue(AbstractMachineBlock.LIT);
         int lit = LevelRenderer.getLightColor(level, pos.above(3));
-        float time = level.getGameTime() + pt;
+        double time = AnimationTime.at(level.getGameTime(), pt);
 
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
@@ -273,16 +273,16 @@ public class ObservatoryRenderer implements BlockEntityRenderer<ObservatoryBlock
     }
 
     /** 観測中の光: 受信機の口、空から降りる電波の輪、皿の上を縁から中心へ集まる輪（どれも面から離して浮かべる）。 */
-    private static void glow(PoseStack pose, MultiBufferSource buffers, float time) {
+    private static void glow(PoseStack pose, MultiBufferSource buffers, double time) {
         VertexConsumer g = GlowDepth.of(buffers, FxDraw.WHITE);
-        float breathe = 0.75F + 0.25F * Mth.sin(time * 0.12F);
+        float breathe = 0.75F + 0.25F * AnimationTime.sin(time * 0.12);
         pose.pushPose();
         pose.translate(0, RX_BOTTOM - 0.04, 0);
         FxDraw.ring(pose.last(), g, 0.08F, RX_HALF * 0.85F, CORE, (int) (190 * breathe), (int) (90 * breathe));
         FxDraw.ring(pose.last(), g, RX_HALF * 0.85F, RX_HALF * 1.6F, HOLO, (int) (70 * breathe), 0);
         pose.popPose();
         for (int k = 0; k < 3; k++) {
-            float t = (time * 0.012F + k / 3F) % 1F;
+            float t = (float) ((time * 0.012 + k / 3F) % 1F);
             // 空から降りて受信機へ（降りるほど小さく）
             pose.pushPose();
             pose.translate(0, RX_TOP + 0.2F + 2.4F * (1 - t), 0);
@@ -291,7 +291,7 @@ public class ObservatoryRenderer implements BlockEntityRenderer<ObservatoryBlock
             FxDraw.ring(pose.last(), g, r - 0.04F, r, HOLO, a, a / 3);
             pose.popPose();
             // 皿の縁から中心へ（皿の面に沿って、少し上を）
-            float s = (time * 0.008F + k / 3F) % 1F;
+            float s = (float) ((time * 0.008 + k / 3F) % 1F);
             float rr = (RIM_R - 0.1F) * (1 - s) + (DISH_IN + 0.15F) * s;
             pose.pushPose();
             pose.translate(0, dishY(rr) + 0.05F, 0);

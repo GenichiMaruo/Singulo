@@ -4,8 +4,11 @@ import io.github.genichimaruo.singulo.android.program.Library;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramError;
 import io.github.genichimaruo.singulo.android.program.ProgramMemoryPool;
+import io.github.genichimaruo.singulo.android.program.ProgramSensors;
 import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.program.Vm;
+import io.github.genichimaruo.singulo.android.work.StorageAccess;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -27,10 +30,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
@@ -353,7 +353,7 @@ public final class AndroidProgram implements Vm.Host {
             case "count_at" -> {
                 BlockPos p = target(args.get(0));
                 Predicate<ItemStack> what = args.size() < 2 ? null : item(args.get(1));
-                IItemHandler h = level.isLoaded(p) && mayAccessStorage(level, p) ? handler(level, p, null) : null;
+                IItemHandler h = LoadedChunks.at(level, p) && mayAccessStorage(level, p) ? handler(level, p, null) : null;
                 yield h == null ? 0L : count(h, what);
             }
             case "free_slots" -> {
@@ -365,15 +365,8 @@ public final class AndroidProgram implements Vm.Host {
                 }
                 yield n;
             }
-            case "block" -> {
-                BlockPos p = target(args.get(0));
-                yield level.isLoaded(p) ? BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString() : null;
-            }
-            case "redstone" -> {
-                BlockPos p = target(args.get(0));
-                // A strong signal can inspect a conductor's neighbors as well as the target's neighbors.
-                yield (long) (level.hasChunksAt(p.offset(-2, 0, -2), p.offset(2, 0, 2)) ? level.getBestNeighborSignal(p) : 0);
-            }
+            case "block" -> ProgramSensors.block(level, target(args.get(0)));
+            case "redstone" -> ProgramSensors.redstone(level, target(args.get(0)));
             case "here" -> Values.Pos.of(android.blockPosition());
             case "station" -> Values.Pos.of(home());
             case "point" -> Values.Pos.of(target(args.get(0)));
@@ -451,13 +444,13 @@ public final class AndroidProgram implements Vm.Host {
             }
             case "home" -> {
                 BlockPos h = home();
-                if (!level.isLoaded(h)) return Boolean.FALSE;
+                if (!LoadedChunks.at(level, h)) return Boolean.FALSE;
                 Boolean arrived = walkTo(level, h.above(), true);
                 return arrived == null ? Boolean.FALSE : arrived ? Boolean.TRUE : Vm.PENDING;
             }
             case "go" -> {
                 BlockPos p = target(actionArgs.get(0));
-                if (!level.isLoaded(p)) {
+                if (!LoadedChunks.at(level, p)) {
                     return Boolean.FALSE;
                 }
                 Boolean arrived = standable(level, p) ? walkTo(level, p, false) : approach(level, p, REACH);
@@ -465,7 +458,7 @@ public final class AndroidProgram implements Vm.Host {
             }
             case "take", "put" -> {
                 BlockPos p = target(actionArgs.get(0));
-                if (!level.isLoaded(p)) {
+                if (!LoadedChunks.at(level, p)) {
                     return 0L;
                 }
                 Boolean arrived = approach(level, p, REACH);
@@ -486,7 +479,7 @@ public final class AndroidProgram implements Vm.Host {
             }
             case "use" -> {
                 BlockPos p = target(actionArgs.get(0));
-                if (!level.isLoaded(p)) {
+                if (!LoadedChunks.at(level, p)) {
                     return Boolean.FALSE;
                 }
                 Boolean arrived = approach(level, p, REACH);
@@ -503,7 +496,7 @@ public final class AndroidProgram implements Vm.Host {
             }
             case "lever" -> {
                 BlockPos p = target(actionArgs.get(0));
-                if (!level.isLoaded(p)) {
+                if (!LoadedChunks.at(level, p)) {
                     return Boolean.FALSE;
                 }
                 boolean on = Values.truthy(actionArgs.get(1));
@@ -633,7 +626,7 @@ public final class AndroidProgram implements Vm.Host {
 
     /** 立てる場所か（そこに空きがあり、足元がある）。 */
     private boolean standable(ServerLevel level, BlockPos p) {
-        return level.isLoaded(p) && !AndroidPathing.blocks(level, p, android) && !AndroidPathing.blocks(level, p.above(), android)
+        return LoadedChunks.at(level, p) && !AndroidPathing.blocks(level, p, android) && !AndroidPathing.blocks(level, p.above(), android)
                 && AndroidPathing.blocks(level, p.below(), android);
     }
 
@@ -748,7 +741,7 @@ public final class AndroidProgram implements Vm.Host {
 
     private static long count(IItemHandler h, @Nullable Predicate<ItemStack> what) {
         long n = 0;
-        for (int i = 0; i < h.getSlots(); i++) {
+        for (int i = 0, slots = h.getSlots(); i < slots; i++) {
             ItemStack s = h.getStackInSlot(i);
             if (matches(what, s)) {
                 n += s.getCount();
@@ -771,10 +764,14 @@ public final class AndroidProgram implements Vm.Host {
 
     /** 入れ物から持ち物へ取る（下の面から。持ち物に入る分だけ）。取った数。 */
     private long take(ServerLevel level, BlockPos p, @Nullable Predicate<ItemStack> what, long limit) {
-        IItemHandler h = handler(level, p, Direction.DOWN);
-        if (h == null) {
-            return 0;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            IItemHandler h = handler(level, p, Direction.DOWN);
+            return h == null ? 0 : takeFrom(h, what, limit);
         }
+    }
+
+    private long takeFrom(IItemHandler h, @Nullable Predicate<ItemStack> what, long limit) {
         android.compactCarry();
         long moved = 0;
         boolean foundMatch = false;
@@ -813,30 +810,29 @@ public final class AndroidProgram implements Vm.Host {
 
     /** 持ち物から入れ物へ入れる（上の面から）。入れた数。 */
     private long put(ServerLevel level, BlockPos p, @Nullable Predicate<ItemStack> what, long limit) {
-        IItemHandler h = handler(level, p, Direction.UP);
-        if (h == null) {
-            return 0;
-        }
-        long moved = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit || !matches(what, s)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            IItemHandler h = handler(level, p, Direction.UP);
+            if (h == null) {
+                return 0;
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            long moved = 0;
+            for (int slot : android.carrySlots()) {
+                ItemStack s = android.inventory().getItem(slot);
+                if (moved >= limit || !matches(what, s)) {
+                    continue;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
+            }
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     // ------------------------------------------------------------------ 使う・掘る
 
     /** だれとして（持ち主の代わりのプレイヤー）。 */
-    private net.minecraft.world.entity.player.Player actor(ServerLevel level) {
+    net.minecraft.world.entity.player.Player actor(ServerLevel level) {
         java.util.UUID id = android.owner();
         var as = net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
@@ -859,17 +855,7 @@ public final class AndroidProgram implements Vm.Host {
     }
 
     boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
-        if (!mayOpenStoragePart(level, pos)) return false;
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof ChestBlock) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return true;
-        // The capability can expose both halves of a double chest through a single face.
-        BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
-        return inStationRange(other, android.home()) && level.isLoaded(other) && mayOpenStoragePart(level, other);
-    }
-
-    private boolean mayOpenStoragePart(ServerLevel level, BlockPos pos) {
-        return mayInteract(level, pos) && (!(level.getBlockEntity(pos) instanceof BaseContainerBlockEntity container)
-                || container.canOpen(actor(level)));
+        return StorageAccess.allowed(level, pos, actor(level), other -> inStationRange(other, android.home()));
     }
 
     private Boolean use(ServerLevel level, BlockPos p) {
@@ -969,7 +955,7 @@ public final class AndroidProgram implements Vm.Host {
         if (!android.canMine()) {
             throw new ProgramError("needs_mining_upgrade");
         }
-        if (!level.isLoaded(target)) {
+        if (!LoadedChunks.at(level, target)) {
             return Boolean.FALSE;
         }
         ItemStack tool = miningTool();

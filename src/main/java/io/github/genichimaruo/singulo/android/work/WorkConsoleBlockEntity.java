@@ -17,6 +17,7 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoints;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -205,23 +206,42 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     };
     /** 納品箱（指令台そのものも納品口を兼ねる。ホッパーなどで取り出せる）。 */
     public static final int OUTBOX_SLOTS = 27;
-    private final net.minecraft.world.SimpleContainer outbox = new net.minecraft.world.SimpleContainer(OUTBOX_SLOTS) {
-        @Override
-        public void setChanged() {
-            super.setChanged();
-            WorkConsoleBlockEntity.this.setChanged();
-        }
-    };
-    private final IItemHandler outboxHandler = new net.minecraftforge.items.wrapper.InvWrapper(outbox);
+    private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS);
     private final Set<BlockPos> links = new LinkedHashSet<>();
     private UUID escrowConsoleIdentity = UUID.randomUUID();
     public UUID escrowConsoleIdentity() { return escrowConsoleIdentity; }
     @Nullable private AndroidEscrowData.Entry escrowEntry(WorkOrder order) {
         if (order == null || order.escrowRequest == null || !(level instanceof ServerLevel server)) return null;
-        var e = AndroidEscrowData.get(server).find(order.escrowRequest);
-        return e != null && e.consoleIdentity.equals(escrowConsoleIdentity) && e.console.equals(worldPosition)
+        var data = AndroidEscrowData.get(server);
+        var e = data.find(order.escrowRequest);
+        return e != null && !data.quarantined(e.request) && e.orderId == order.id
+                && e.consoleIdentity.equals(escrowConsoleIdentity) && e.console.equals(worldPosition)
                 && java.util.Objects.equals(e.owner, order.orderer) ? e : null;
     }
+    /** 台と番号が同じでも、ほかの注文を取り消さない。 */
+    public void cancelEscrow(AndroidEscrowData.Entry entry) {
+        var order = order(entry.orderId);
+        if (escrowEntry(order) == entry) cancel(entry.orderId, null);
+    }
+
+    /** 台が未読込の間にも預かりの取消・回収はできる。台帳で終わった作業は現物に触れずに閉じる。 */
+    private boolean retireSettledEscrow(WorkOrder order) {
+        var entry = escrowEntry(order);
+        if (entry != null && entry.state == AndroidEscrowData.State.RUNNING) return false;
+        var receipt = externalOrders.get(order.escrowRequest);
+        if (receipt != null && receipt.order == order.id && receipt.state == AndroidOrders.State.RUNNING) {
+            if (entry == null || entry.outcome == AndroidOrders.State.RUNNING) {
+                receipt.state = AndroidOrders.State.FAILED;
+                receipt.reason = "order_missing_not_completed";
+            } else {
+                receipt.state = entry.outcome;
+                receipt.delivered = entry.delivered;
+            }
+        }
+        removeOrder(order);
+        return true;
+    }
+
     public boolean escrowReturning(RuinAndroid a) {
         if (a.escrowRequest() == null || !(level instanceof ServerLevel server)) return false;
         var e = AndroidEscrowData.get(server).find(a.escrowRequest());
@@ -305,7 +325,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     public AndroidWorkEndpoints.Result linkExternalEndpoint(UUID actor, BlockPos pos, @Nullable Direction face) {
         if (!externalAllowed(actor) || pos.equals(worldPosition) || !pos.closerThan(worldPosition, LINK_RANGE))
             return AndroidWorkEndpoints.Result.REJECTED;
-        if (!level.isLoaded(pos)) return AndroidWorkEndpoints.Result.UNAVAILABLE;
+        if (!LoadedChunks.at(level, pos)) return AndroidWorkEndpoints.Result.UNAVAILABLE;
         var e = endpointAt(pos, face);
         if (e == null || e.endpointId() == null
                 || !actor.equals(e.endpointOwner())) return AndroidWorkEndpoints.Result.REJECTED;
@@ -323,7 +343,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     }
     @Nullable public AndroidWorkEndpoint workEndpoint(BlockPos pos) {
         var link = endpointLinks.get(pos);
-        if (link == null || !java.util.Objects.equals(owner(), link.owner()) || level == null || !level.isLoaded(pos)) return null;
+        if (link == null || !java.util.Objects.equals(owner(), link.owner()) || level == null || !LoadedChunks.at(level, pos)) return null;
         var e = endpointAt(pos, link.face());
         return e != null && link.identity().equals(e.endpointId()) && link.owner().equals(e.endpointOwner()) ? e : null;
     }
@@ -396,7 +416,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 納品箱（ホッパーなどから見た中身）。 */
     public IItemHandler outboxHandler() {
-        return outboxHandler;
+        return outbox.handler;
     }
 
     /** 許可証にだれかが登録されていれば、持ち主と登録した人と、持ち主と同じチームの人だけ。なければだれでも。 */
@@ -437,7 +457,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             if (orders.isEmpty()) { endpointLinks.remove(pos); setChanged(); }
             return;
         }
-        if (level != null && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
+        if (level != null && LoadedChunks.blockEntity(level, pos) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
             b.setConsole(null);
         }
         removeLink(pos);
@@ -450,7 +470,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return out;
         }
         for (BlockPos p : links) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WorkLinkedBlockEntity b && type.isInstance(b)
+            if (LoadedChunks.blockEntity(level, p) instanceof WorkLinkedBlockEntity b && type.isInstance(b)
                     && worldPosition.equals(b.console())) {
                 out.add(type.cast(b));
             }
@@ -667,7 +687,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      */
     public boolean busy(RuinAndroid a) {
         return a.constructionStation() != null || a.miningStation() != null
-                || a.workConsole() != null && (!worldPosition.equals(a.workConsole()) || a.usesPersonalTanks());
+                || a.workConsole() != null && (!a.worksFor(this) || a.usesPersonalTanks());
     }
 
     // ------------------------------------------------------------------ 注文
@@ -973,9 +993,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         orders.add(order);
         for (RuinAndroid a : chosen) {
             order.workers.add(a.getUUID());
-            if (order(a.workOrder()) == null || !worldPosition.equals(a.workConsole())) {
+            if (order(a.workOrder()) == null || !a.worksFor(this)) {
                 if (a == tankWorker || retainIdleTanks && a.workConsole() == null && !a.tanksEmpty()) a.retainTanksForWork();
-                a.assignWork(worldPosition, order.id);     // 今の注文の作業中なら、それを続けてから（手が空いたら）こちらへ
+                a.assignWork(worldPosition, order.id, escrowConsoleIdentity);     // 今の注文の作業中なら、それを続けてから（手が空いたら）こちらへ
                 if (escrowRequest != null) a.bindEscrow(escrowRequest, player.getUUID());
             }
         }
@@ -992,7 +1012,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     private List<RuinAndroid> recruit(WorkOrder order, List<RuinAndroid> eligible, java.util.Set<WorkCapacity> requirements) {
         int needed = workersNeeded(order, eligible.stream().mapToInt(RuinAndroid::carryCapacity).max().orElse(1));
         List<RuinAndroid> sorted = new ArrayList<>(eligible);
-        sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && worldPosition.equals(a.workConsole()))
+        sorted.sort(java.util.Comparator.comparing((RuinAndroid a) -> order(a.workOrder()) != null && a.worksFor(this))
                 .thenComparingDouble(a -> a.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition))));
         List<RuinAndroid> picked = new ArrayList<>(sorted.subList(0, Math.min(needed, sorted.size())));
         // Every step must still have a worker with all of its required skills,
@@ -1156,13 +1176,17 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             return;
         }
         finishExternalOrder(o, reason == null ? AndroidOrders.State.CANCELLED : AndroidOrders.State.FAILED, reason);
-        discardClaims(o);
-        orders.remove(o);
-        leases.removeIf(l -> l.job.orderId() == id);
+        removeOrder(o);
         message = reason != null ? reason : Component.translatable("gui.singulo.work_console.cancelled", o.target.getHoverName());
         if (reason != null) {
             tell(o, reason);                           // 止まって取り消された（画面から取り消したときは知らせない）
         }
+    }
+
+    private void removeOrder(WorkOrder order) {
+        discardClaims(order);
+        orders.remove(order);
+        leases.removeIf(l -> l.job.orderId() == order.id);
         setChanged();
     }
 
@@ -1172,7 +1196,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      */
     /** 加工モードのレシピを作れる場所（上から入れて、下から取り出せる）。 */
     private boolean isMachine(BlockPos pos, RecipeData recipe) {
-        return level != null && level.isLoaded(pos) && MachineWatch.handlesInput(level, pos, recipe) && MachineWatch.handlesOutput(level, pos, recipe);
+        return level != null && LoadedChunks.at(level, pos) && MachineWatch.handlesInput(level, pos, recipe) && MachineWatch.handlesOutput(level, pos, recipe);
     }
 
     /** その面から、物か流体を出し入れできるか。 */
@@ -1218,8 +1242,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     private long workbenchCrafts(WorkOrder.StepState step, int slots) {
         RecipeData recipe = step.recipe;
         if (level != null && MachineWatch.missingTool(level, step.location, recipe) != null) slots = Math.max(0, slots - 1);
-        if (recipe.processing() || recipe.procedure() || recipe.variants() || level == null || !level.isLoaded(step.location)
-                || !(level.getBlockEntity(step.location) instanceof AndroidWorkbenchBlockEntity bench)) {
+        if (recipe.processing() || recipe.procedure() || recipe.variants() || level == null || !(LoadedChunks.blockEntity(level, step.location) instanceof AndroidWorkbenchBlockEntity bench)) {
             return maxCrafts(recipe, slots, step.remaining());
         }
         int free = 0;
@@ -1339,6 +1362,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * carrying なら、持ち物を持ったまま次を決める（素材を取りに行く作業だけ。最初の受け渡し場所で持ち物を戻してから取る）。
      */
     public WorkJob requestJob(RuinAndroid a, boolean carrying) {
+        if (a.workConsole() != null && !a.worksFor(this)) return WorkJob.simple(WorkJob.Type.EXIT, a.workOrder());
         WorkOrder o = order(a.workOrder());
         if (a.escrowRequest() != null && (escrowReturning(a) || o == null || !a.escrowRequest().equals(o.escrowRequest)))
             return WorkJob.simple(WorkJob.Type.EXIT, a.workOrder());
@@ -1829,7 +1853,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     /** 作業中だと知らせる（毎秒）。作業がもう取り消されていれば false。 */
     public boolean heartbeat(RuinAndroid a, WorkJob job) {
         WorkJob.Lease l = lease(job.jobId());
-        if (l == null || order(job.orderId()) == null) {
+        if (l == null || !a.worksFor(this) || l.job.orderId() != job.orderId() || order(job.orderId()) == null) {
             return false;
         }
         if (!l.worker.equals(a.getUUID())) {
@@ -1858,7 +1882,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所 point での item の優先度（資材口の優先の登録。take は取り出し、そうでなければ返却。登録がなければ 0）。 */
     public int priority(BlockPos point, ItemStack item, boolean take) {
-        return level != null && level.getBlockEntity(point) instanceof SupplyPortBlockEntity port ? port.priority(item, take) : 0;
+        return level != null && LoadedChunks.blockEntity(level, point) instanceof SupplyPortBlockEntity port ? port.priority(item, take) : 0;
     }
 
     /** 受け渡し場所の番号を、item を取り出す順に並べる（優先度の高い順。同じなら元の順: 指令台、資材口）。 */
@@ -1936,7 +1960,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
             return;
         }
-        if (!level.isLoaded(point)) return;
+        if (!LoadedChunks.at(level, point)) return;
         if (level.getBlockEntity(point) instanceof AndroidWorkbenchBlockEntity bench) {
             visit.accept(point, bench.buffer());
             return;
@@ -1946,16 +1970,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所 point の隣の、流体の入れ物（タンクなど）。 */
     public List<net.minecraftforge.fluids.capability.IFluidHandler> fluidStoresAt(BlockPos point, Set<BlockPos> seen) {
-        List<net.minecraftforge.fluids.capability.IFluidHandler> out = new ArrayList<>();
-        if (endpointLinks.containsKey(point)) {
-            var e = workEndpoint(point);
-            var fluid = e == null ? null : e.supplyFluids();
-            if (fluid != null && seen.add(fluid instanceof io.github.genichimaruo.singulo.api.android.AndroidSharedStorage shared
-                    ? SupplyPortBlockEntity.sharedSeenKey(shared.sharedStorageKey()) : point)) out.add(fluid);
-            return out;
-        }
-        SupplyPortBlockEntity.collectFluids(level, point, seen, out);
-        return out;
+        return LiquidStores.fluidHandlersAt(this, point, seen);
     }
 
     private long countItems(ItemStack item, List<IItemHandler> stores) {
@@ -2025,7 +2040,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             rewards.sort(java.util.Comparator.comparingInt(st -> net.minecraft.world.item.BlockItem.getBlockEntityData(st) != null ? 0 : 1));
         }
         for (var mark : beacon.marks()) {
-            if (!rebuildable(mark.state()) || !server.isLoaded(mark.pos())) continue;
+            if (!rebuildable(mark.state()) || !LoadedChunks.at(server, mark.pos())) continue;
             BlockState now = server.getBlockState(mark.pos());
             if (now.is(mark.state().getBlock()) || !now.canBeReplaced()) continue;
             net.minecraft.world.item.Item item = mark.state().getBlock().asItem();
@@ -2054,7 +2069,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         orders.add(order);
         for (RuinAndroid a : chosen) {
             order.workers.add(a.getUUID());
-            if (order(a.workOrder()) == null || !worldPosition.equals(a.workConsole())) a.assignWork(worldPosition, order.id);
+            if (order(a.workOrder()) == null || !a.worksFor(this)) a.assignWork(worldPosition, order.id, escrowConsoleIdentity);
         }
         setChanged();
         message = Component.translatable("gui.singulo.work_console.rebuild.ordered", pending, plan.count(RebuildPlan.SKIPPED));
@@ -2109,7 +2124,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (!(level instanceof ServerLevel server) || e == null || e.status != RebuildPlan.LEASED) return RebuildResult.SKIP;
         BlockPos pos = e.pos;
         ItemStack carried = carriedLike(a, e.item);
-        if (!server.isLoaded(pos) || carried.isEmpty()) return skipEntry(e);
+        if (!LoadedChunks.at(server, pos) || carried.isEmpty()) return skipEntry(e);
         BlockState now = server.getBlockState(pos);
         if (now.is(e.state.getBlock()) || !now.canBeReplaced()) return skipEntry(e);
         Player actor = storageActor(server, owner);
@@ -2177,7 +2192,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
     }
 
     private static boolean mayRebuildAt(ServerLevel level, BlockPos pos, Player actor) {
-        return level.isLoaded(pos) && !level.isOutsideBuildHeight(pos) && level.getWorldBorder().isWithinBounds(pos)
+        return LoadedChunks.at(level, pos) && level.getWorldBorder().isWithinBounds(pos)
                 && level.mayInteract(actor, pos) && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, pos, actor);
     }
 
@@ -2192,7 +2207,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** ビーコンの報酬の枠から、建て直しで置く物を取る（予約した分だけ）。 */
     private boolean fetchFromBeacon(RuinAndroid a, WorkOrder o, Pickup pickup) {
-        if (!(level instanceof ServerLevel server) || !server.isLoaded(pickup.point()) || !(server.getBlockEntity(pickup.point())
+        if (!(level instanceof ServerLevel server) || !(LoadedChunks.blockEntity(server, pickup.point())
                 instanceof io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity beacon)
                 || !beacon.mayUseRewards(server, storageActor(server, owner))) return false;
         var rewards = beacon.rewards();
@@ -2785,6 +2800,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 受け渡し場所で、そこにある物を持ち物へ取り出す（全部そろわなければ取らない）。 */
     public boolean fetchAt(RuinAndroid a, WorkJob job, Pickup pickup) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && fetchCargo(a, job, pickup);
+        }
+    }
+
+    private boolean fetchCargo(RuinAndroid a, WorkJob job, Pickup pickup) {
         WorkOrder restricted = order(job.orderId());
         if (a.escrowRequest() != null && (restricted == null || !a.escrowRequest().equals(restricted.escrowRequest))) return false;
         AndroidEscrowData.Entry escrow = escrowEntry(restricted);
@@ -3004,6 +3025,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
      * （その物の分は false になる。あとでその場所へ戻しに行く）。
      */
     public boolean depositAt(RuinAndroid a, @Nullable WorkJob job, BlockPos point, @Nullable java.util.Collection<BlockPos> candidates) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && depositCargo(a, job, point, candidates);
+        }
+    }
+
+    private boolean depositCargo(RuinAndroid a, @Nullable WorkJob job, BlockPos point, @Nullable java.util.Collection<BlockPos> candidates) {
         WorkOrder o = job == null ? null : order(job.orderId());
         if (a.escrowRequest() != null) {
             var data = AndroidEscrowData.get((ServerLevel) level); var e = data.find(a.escrowRequest());
@@ -3049,7 +3076,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
                 if (o != null) holdSupply(o, point, store.key(), s, before - rest.getCount());
                 if (rest.isEmpty()) break;
             }
-            a.inventory().setItem(slot, rest);
+            // 一部だけ返せたときも、残りの拾得物と私物の区別を保つ。
+            int returned = s.getCount() - rest.getCount();
+            if (returned > 0) a.inventory().removeItem(slot, returned);
             all &= rest.isEmpty();
         }
         // タンクの液体・化学物質も、隣の入れ物へ戻す
@@ -3106,6 +3135,12 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
 
     /** 完成品を納品先（指令台の納品箱か、納品口）へ届ける。全部入れば true。 */
     public boolean deliver(RuinAndroid a, WorkJob job) {
+        try (var transfer = a.beginCargoTransfer()) {
+            return transfer != null && deliverCargo(a, job);
+        }
+    }
+
+    private boolean deliverCargo(RuinAndroid a, WorkJob job) {
         WorkJob.Lease active = lease(job.jobId());
         if (active == null) {
             return false;
@@ -3116,7 +3151,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         if (FluidSamples.liquid(job.fetch().get(0).item)) {
             return deliverFluid(a, job, at, o, active);
         }
-        IItemHandler box = o != null && o.toStock ? stockHandler(at) : port != null ? port.handler() : outboxHandler;
+        IItemHandler box = o != null && o.toStock ? stockHandler(at) : port != null ? port.handler() : outbox.handler;
         if (o != null && o.escrowRequest != null) {
             var e = escrowEntry(o);
             if (e == null || e.state != AndroidEscrowData.State.RUNNING || !a.getUUID().equals(e.worker)
@@ -3131,7 +3166,6 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             }
             box = endpoint.deliveryItems();
         }
-        boolean all = true;
         long moved = 0;
         long limit = active.remainingDelivery;
         for (int slot : a.carrySlots()) {
@@ -3143,11 +3177,10 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             int notIn = ItemHandlerHelper.insertItemStacked(box, s.copyWithCount(give), false).getCount();
             moved += give - notIn;
             if (give > notIn) a.inventory().removeItem(slot, give - notIn);
-            all &= notIn == 0;
         }
         a.compactCarry();
         active.remainingDelivery = Math.max(0, active.remainingDelivery - moved);
-        all = active.remainingDelivery == 0;
+        boolean all = active.remainingDelivery == 0;
         if (o != null) {
             o.delivered += moved;
             var escrow = escrowEntry(o);
@@ -3873,7 +3906,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             be.tick((ServerLevel) level);
         }
         if ((level.getGameTime() + phase + 5) % 10 == 0) {
-            SupplyPortBlockEntity.pushOut(level, pos, be.outbox);     // 納品箱の中身を、隣の箱へ出す
+            be.outbox.pushOut(level);     // 納品箱の中身を、隣の箱へ出す
         }
     }
 
@@ -3903,6 +3936,7 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
             cancel(id, null);
         }
         for (WorkOrder o : new ArrayList<>(orders)) {
+            if (o.escrowRequest != null && retireSettledEscrow(o)) continue;
             if (!o.pendingReserve.isEmpty()) {
                 List<ItemCount> need = new ArrayList<>(o.pendingReserve);
                 o.pendingReserve.clear();
@@ -4009,11 +4043,9 @@ public class WorkConsoleBlockEntity extends BlockEntity implements AbstractMachi
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(STOCK));
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_A));
         Block.popResource(level, worldPosition, encoder.removeItemNoUpdate(LOC_B));
-        for (int i = 0; i < OUTBOX_SLOTS; i++) {
-            Block.popResource(level, worldPosition, outbox.removeItemNoUpdate(i));
-        }
+        outbox.onBroken(level);
         for (BlockPos p : links) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
+            if (LoadedChunks.blockEntity(level, p) instanceof WorkLinkedBlockEntity b && worldPosition.equals(b.console())) {
                 b.setConsole(null);
             }
         }

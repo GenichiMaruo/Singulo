@@ -140,6 +140,30 @@ public final class RaidLogGameTests {
         });
     }
 
+    @GameTest(setupTicks = 20, template = EMPTY, batch = BATCH + "_hit")
+    public static void raidLogKeepsTheFiringDeviceIfTheBlockChanges(GameTestHelper h) {
+        var beacon = beacon(h);
+        var level = h.getLevel();
+        var target = raider(h, beacon, 0.5, 0.5);
+        var pos = new BlockPos(1, 1, 3);
+        var block = SinguloBlocks.BEAM_TURRET.get();
+        h.setBlock(pos, block);
+        var turret = (DefenseDeviceBlockEntity) h.getBlockEntity(pos);
+        turret.energy().setEnergy(turret.energy().getMaxEnergyStored());
+        h.succeedWhen(() -> {
+            if (target.isAlive()) {
+                h.assertTrue(DefenseDeviceBlockEntity.lastHitBy(target, level.getGameTime()) != null, "砲台の命中を待つ");
+                h.setBlock(pos, Blocks.GLASS);
+                target.hurt(level.damageSources().genericKill(), 10_000);
+            }
+            var log = beacon.raidLog();
+            h.assertTrue(!target.isAlive() && h.getBlockState(pos).is(Blocks.GLASS) && log.killers.size() == 1
+                    && log.killers.get(0).name.getString().startsWith(block.getName().getString() + " ("),
+                    "砲台を置き換えたガラスに撃破を記録した");
+            beacon.finish(level, true);
+        });
+    }
+
     /** 記録そのもの: 防衛戦の外は数えない、1秒ごとに足す、上限（波・倒した側・履歴）を守る、壊れた保存を正す、方角。 */
     @GameTest(template = EMPTY)
     public static void raidLogBoundsAndSanitizes(GameTestHelper h) {

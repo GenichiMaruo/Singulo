@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.pipe;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.drone.FluidDronePortBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
@@ -49,6 +50,56 @@ public final class FluidPipeScalingGameTests {
                     "Inlet stayed saturated in a later cycle");
             h.succeed();
         });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void pipeRetainsSharedCapacityWhenANewInletSplitsTheRun(GameTestHelper h) {
+        var start = new BlockPos(1, 2, 3);
+        var copper = SinguloBlocks.FLUID_PIPE.get();
+        for (int i = 0; i < 5; i++) h.setBlock(start.east(i), copper);
+        h.setBlock(start.east(5), SinguloBlocks.CREATIVE_FLUID_TRASH.get());
+        int capacity = Math.toIntExact(copper.capacity() * FluidPipeNetwork.INTERVAL);
+        var water = new FluidStack(Fluids.WATER, capacity);
+        FluidPipeBlockEntity first = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start), middle = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start.east(2));
+        int sent = first.inlet(null).fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(water, 100), IFluidHandler.FluidAction.EXECUTE);
+        h.assertTrue(sent == 100 && middle.inlet(null).fill(water, IFluidHandler.FluidAction.SIMULATE) == capacity - sent,
+                "途中のパイプからの新しい見積もりで使用量が消えた");
+        h.assertTrue(middle.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity - sent
+                && first.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == 0,
+                "二つの入口から共有区間の容量を超えて送液した");
+        h.runAfterDelay(FluidPipeNetwork.INTERVAL, () -> {
+            h.assertTrue(first.inlet(null).fill(water, IFluidHandler.FluidAction.EXECUTE) == capacity,
+                    "分岐を足した配管が次の周期に戻らない");
+            h.succeed();
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void repeatedPipeQuotesCountEachPartlyFullTankOnce(GameTestHelper h) {
+        var start = new BlockPos(2, 2, 3);
+        var pipe = SinguloBlocks.FLUID_PIPE.get();
+        for (int i = 0; i <= 3; i++) h.setBlock(start.north().east(i), pipe);
+        h.setBlock(start, pipe);
+        h.setBlock(start.east(2), pipe);
+        h.setBlock(start.east(), SinguloBlocks.FLUID_DRONE_PORT.get());
+        h.setBlock(start.east(3), SinguloBlocks.FLUID_DRONE_PORT.get());
+        FluidDronePortBlockEntity first = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start.east()), second = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start.east(3));
+        var left = first.sendTank();
+        var right = second.sendTank();
+        left.fill(new FluidStack(Fluids.WATER, left.getCapacity() - 300), IFluidHandler.FluidAction.EXECUTE);
+        right.fill(new FluidStack(Fluids.WATER, right.getCapacity() - 501), IFluidHandler.FluidAction.EXECUTE);
+        FluidPipeBlockEntity inlet = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, start);
+        var offer = inlet.inlet(null);
+        var water = new FluidStack(Fluids.WATER, 1000);
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(offer.fill(water, IFluidHandler.FluidAction.SIMULATE) == 801
+                    && offer.fill(io.github.genichimaruo.singulo.compat.Legacy.copyWithAmount(water, 10), IFluidHandler.FluidAction.SIMULATE) == 10,
+                    "同じタンクの別の面を重複して数えたか、前の見積もりが残った");
+        }
+        h.assertTrue(offer.fill(water, IFluidHandler.FluidAction.EXECUTE) == 801
+                && left.getSpace() == 0 && right.getSpace() == 0 && offer.fill(water, IFluidHandler.FluidAction.SIMULATE) == 0,
+                "二つのタンクに届く量が見積もりと違う");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

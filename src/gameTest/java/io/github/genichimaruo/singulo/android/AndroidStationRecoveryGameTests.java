@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -218,6 +219,91 @@ public final class AndroidStationRecoveryGameTests {
         BlockPos pos = restored.getBlockPos();
         level.getBlockState(pos).getBlock().setPlacedBy(level, pos, level.getBlockState(pos), null, packed);
         return restored;
+    }
+
+    private static void printingTick(GameTestHelper h, Consumer<AndroidStationBlockEntity> check) {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getLevel().getGameTime() % 10 == 0, "次の印刷判定を待つ"))
+                .thenExecute(() -> check.accept(station(h))).thenSucceed();
+    }
+
+    private static void tick(GameTestHelper h, AndroidStationBlockEntity station) {
+        AndroidStationBlockEntity.serverTick(h.getLevel(), station.getBlockPos(), station.getBlockState(), station);
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void rejectedStationPrintKeepsSuppliesAndSlot(GameTestHelper h) {
+        printingTick(h, station -> {
+            station.kept(0).setItem(RuinAndroid.SLOT_REPAIR, item("android_repair_kit", 3));
+            station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_REPAIR_STOCK, item("android_repair_kit", 2));
+            station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_PLATE, item("android_armor_plate", 1));
+            station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_WEAPON, item("android_weapon_module", 1));
+            TestScope.cancelSpawn(h, RuinAndroid.class, () -> tick(h, station));
+            h.assertTrue(station.signal() == 0 && station.energy().getEnergyStored() == AndroidStationBlockEntity.CAPACITY
+                    && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 2
+                    && station.kept(0).getItem(RuinAndroid.SLOT_REPAIR).getCount() == 3
+                    && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_REPAIR_STOCK).getCount() == 2
+                    && !station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE).isEmpty()
+                    && !station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_WEAPON).isEmpty(),
+                    "出現を拒否されたのに印刷の支払いや装備の移動が行われた");
+            var restored = TestScope.reload(h, station, AndroidStationBlockEntity.class);
+            tick(h, restored);
+            var guards = h.getLevel().getEntitiesOfClass(RuinAndroid.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds(h));
+            h.assertTrue(guards.size() == 1 && restored.manages(guards.get(0).getUUID()) && restored.signal() == 15
+                    && restored.energy().getEnergyStored() == AndroidStationBlockEntity.CAPACITY - restored.printFe()
+                    && restored.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 1,
+                    "拒否解除後に再読込した印刷枠が1体分だけ動かない");
+            assertRepairKits(h, guards.get(0));
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void stationCannotPrintTwiceFromJoinEvent(GameTestHelper h) {
+        printingTick(h, station -> {
+            TestScope.onFirstSpawn(h, RuinAndroid.class, event -> tick(h, station), () -> tick(h, station));
+            var guards = h.getLevel().getEntitiesOfClass(RuinAndroid.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds(h));
+            h.assertTrue(guards.size() == 1 && station.manages(guards.get(0).getUUID())
+                    && station.energy().getEnergyStored() == AndroidStationBlockEntity.CAPACITY - station.printFe()
+                    && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 1,
+                    "出現処理中に同じ印刷枠を二度使った");
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void stationRechecksMemoryAfterJoinEvent(GameTestHelper h) {
+        printingTick(h, station -> {
+            TestScope.onFirstSpawn(h, RuinAndroid.class, event ->
+                    station.items().setStackInSlot(AndroidStationBlockEntity.SLOT_MEMORY, item(AndroidKind.WHIP.memoryId(), 1)), () -> tick(h, station));
+            h.assertTrue(station.signal() == 0 && station.energy().getEnergyStored() == AndroidStationBlockEntity.CAPACITY
+                    && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 2
+                    && h.getLevel().getEntitiesOfClass(RuinAndroid.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds(h)).isEmpty(),
+                    "出現処理中にメモリを交換したのに旧型を印刷した");
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void stationReplacedDuringJoinKeepsStoredEquipment(GameTestHelper h) {
+        printingTick(h, original -> {
+            original.kept(0).setItem(RuinAndroid.SLOT_REPAIR, item("android_repair_kit", 5));
+            TestScope.onFirstSpawn(h, RuinAndroid.class, event -> TestScope.reload(h, original, AndroidStationBlockEntity.class),
+                    () -> tick(h, original));
+            AndroidStationBlockEntity current = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, STATION);
+            h.assertTrue(current != original && current.kept(0).getItem(RuinAndroid.SLOT_REPAIR).getCount() == 5
+                    && current.energy().getEnergyStored() == AndroidStationBlockEntity.CAPACITY
+                    && current.items().getStackInSlot(AndroidStationBlockEntity.SLOT_KIT).getCount() == 2
+                    && h.getLevel().getEntitiesOfClass(RuinAndroid.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds(h)).isEmpty(),
+                    "交換したステーションから保管品が消えたか、旧機が管理する個体が残った");
+        });
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void stationFillsInheritedBatteriesWhenPrinting(GameTestHelper h) {
+        printingTick(h, station -> {
+            station.kept(0).setItem(RuinAndroid.SLOT_BATTERY, item("android_battery_upgrade", 2));
+            tick(h, station);
+            var guard = h.getLevel().getEntitiesOfClass(RuinAndroid.class, io.github.genichimaruo.singulo.test.harness.TestFixtures.fixtureBounds(h)).get(0);
+            h.assertTrue(guard.batteries() == 2 && guard.charge() == guard.maxCharge(),
+                    "引き継いだ増設電池を満たしていない " + guard.charge() + "/" + guard.maxCharge());
+        });
     }
 
     private static AndroidStationBlockEntity station(GameTestHelper helper) {

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -16,8 +17,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -45,53 +44,54 @@ public class DragBrakeBlock extends Block {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (state.getValue(ENGAGED)) {
-            player.displayClientMessage(Component.translatable("gui.singulo.brake.already"), true);
-            return InteractionResult.CONSUME;
-        }
-        level.setBlock(pos, state.setValue(ENGAGED, true), Block.UPDATE_ALL);
+        // 旧セーブで取り残された床も、下ろした制動器をもう一度調べると止まる。
+        boolean engaged = state.getValue(ENGAGED);
+        if (!engaged && !level.setBlock(pos, state.setValue(ENGAGED, true), Block.UPDATE_ALL)) return InteractionResult.CONSUME;
         int stopped = stop((ServerLevel) level, pos, state.getValue(SEGMENT));
-        level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.6F, 0.5F);
-        ((ServerLevel) level).sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
-        player.displayClientMessage(Component.translatable(stopped > 0 ? "gui.singulo.brake.engaged" : "gui.singulo.brake.already"), true);
+        if (!engaged) {
+            level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.6F, 0.5F);
+            ((ServerLevel) level).sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
+        }
+        player.displayClientMessage(Component.translatable(!engaged || stopped > 0 ? "gui.singulo.brake.engaged" : "gui.singulo.brake.already"), true);
         return InteractionResult.CONSUME;
     }
 
-    /** pos の周りの、区画 segment の回転流の床を止める。止めた数を返す。 */
+    /** pos の周りの回転流の床を止める。今すぐ止めた数を返し、まだ読めないチャンクには停止を予約する。 */
     public static int stop(ServerLevel level, BlockPos pos, int segment) {
-        Block floor = SinguloBlocks.FRAME_DRAG_FLOOR.get();
-        BoundingBox box = new BoundingBox(pos.getX() - REACH, pos.getY() - REACH_Y, pos.getZ() - REACH,
-                pos.getX() + REACH, pos.getY() + REACH_Y, pos.getZ() + REACH);
         int stopped = 0;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
-            for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+        for (int x = (pos.getX() - REACH) >> 4; x <= (pos.getX() + REACH) >> 4; x++) {
+            for (int z = (pos.getZ() - REACH) >> 4; z <= (pos.getZ() + REACH) >> 4; z++) {
+                var chunk = LoadedChunks.get(level, x, z);
                 if (chunk == null) {
-                    continue;
+                    PendingBrakeStops.defer(level, x, z, pos, segment);
+                } else {
+                    stopped += stopInChunk(level, chunk, pos, segment);
                 }
-                LevelChunkSection[] sections = chunk.getSections();
-                for (int i = 0; i < sections.length; i++) {
-                    LevelChunkSection section = sections[i];
-                    if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(floor))) {
-                        continue;
-                    }
-                    int baseY = level.getSectionYFromSectionIndex(i) << 4;
-                    for (int x = 0; x < 16; x++) {
-                        for (int y = 0; y < 16; y++) {
-                            for (int z = 0; z < 16; z++) {
-                                BlockState s = section.getBlockState(x, y, z);
-                                if (!s.is(floor) || !s.getValue(FrameDragFloorBlock.ACTIVE) || s.getValue(FrameDragFloorBlock.SEGMENT) != segment) {
-                                    continue;
-                                }
-                                p.set((cx << 4) + x, baseY + y, (cz << 4) + z);
-                                if (box.isInside(p)) {
-                                    level.setBlock(p, s.setValue(FrameDragFloorBlock.ACTIVE, false), Block.UPDATE_CLIENTS);
-                                    stopped++;
-                                }
-                            }
-                        }
-                    }
+            }
+        }
+        return stopped;
+    }
+
+    static int stopInChunk(ServerLevel level, LevelChunk chunk, BlockPos pos, int segment) {
+        Block floor = SinguloBlocks.FRAME_DRAG_FLOOR.get();
+        java.util.function.Predicate<BlockState> moving = s -> s.is(floor) && s.getValue(FrameDragFloorBlock.ACTIVE)
+                && s.getValue(SEGMENT) == segment;
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        int minY = Math.max(level.getMinBuildHeight(), pos.getY() - REACH_Y);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, pos.getY() + REACH_Y);
+        int stopped = 0;
+        for (int sy = minY >> 4; sy <= maxY >> 4; sy++) {
+            var section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
+            if (section.hasOnlyAir() || !section.maybeHas(moving)) continue;
+            int y0 = sy << 4;
+            // チャンク全体を走査せず、制動器の範囲と重なる部分だけを見る。
+            for (var p : BlockPos.betweenClosed(Math.max(x0, pos.getX() - REACH), Math.max(y0, minY),
+                    Math.max(z0, pos.getZ() - REACH), Math.min(x0 + 15, pos.getX() + REACH), Math.min(y0 + 15, maxY),
+                    Math.min(z0 + 15, pos.getZ() + REACH))) {
+                var state = section.getBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
+                if (moving.test(state)
+                        && level.setBlock(p, state.setValue(FrameDragFloorBlock.ACTIVE, false), Block.UPDATE_CLIENTS)) {
+                    stopped++;
                 }
             }
         }

@@ -80,7 +80,7 @@ public class DefenseDeviceRenderer implements BlockEntityRenderer<DefenseDeviceB
         }
         boolean turret = be.kind() == DefenseDeviceBlockEntity.Kind.TURRET;
         boolean lit = be.getBlockState().hasProperty(AbstractMachineBlock.LIT) && be.getBlockState().getValue(AbstractMachineBlock.LIT);
-        double time = level.getGameTime() + partialTick;
+        double time = level.getGameTime() + (double) partialTick;
         Entity target = be.clientTarget() >= 0 ? level.getEntity(be.clientTarget()) : null;
         if (target != null && !target.isAlive()) {
             target = null;
@@ -131,7 +131,7 @@ public class DefenseDeviceRenderer implements BlockEntityRenderer<DefenseDeviceB
             }
         } else if (turret && target != null && lit) {
             // 狙っている間: 砲口のレンズが脈打つ
-            float pulse = 0.5F + 0.5F * Mth.sin((float) time * 0.9F);
+            float pulse = 0.5F + 0.5F * (float) Math.sin(time * 0.9);
             VertexConsumer vc = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
             for (Vec3 m : from) {
                 glowBall(pose, vc, m, 0.07F + 0.03F * pulse, CYAN, (int) (60 + 80 * pulse));
@@ -142,7 +142,7 @@ public class DefenseDeviceRenderer implements BlockEntityRenderer<DefenseDeviceB
     /** ジャマー塔: 回る放射腕・脈打つ発信球と、波を出したときの衝撃波。 */
     private static void jammer(DefenseDeviceBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         boolean lit = be.getBlockState().hasProperty(AbstractMachineBlock.LIT) && be.getBlockState().getValue(AbstractMachineBlock.LIT);
-        double time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         float age = be.clientPulseAt == Long.MIN_VALUE ? Float.MAX_VALUE : (float) (time - be.clientPulseAt);
         float burst = age < 60 ? (float) Math.exp(-age / 12) : 0;         // 波のあと、腕が速く回ってから落ち着く
         float flash = age < 30 ? (float) Math.exp(-age / 4) : 0;
@@ -159,7 +159,7 @@ public class DefenseDeviceRenderer implements BlockEntityRenderer<DefenseDeviceB
         model(pose, buffers, JAM_CROSS[on], light, overlay);
         pose.popPose();
 
-        float bob = lit ? Mth.sin((float) time * 0.12F) * 0.45F / 16 : 0;
+        float bob = lit ? (float) Math.sin(time * 0.12) * 0.45F / 16 : 0;
         float swell = 1 + 0.3F * flash;
         pose.pushPose();
         pose.translate(0.5, 15.5F / 16 + bob, 0.5);
@@ -172,7 +172,7 @@ public class DefenseDeviceRenderer implements BlockEntityRenderer<DefenseDeviceB
         }
         VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
         Vec3 orb = new Vec3(0.5, 15.5F / 16 + bob, 0.5);
-        float hum = 0.5F + 0.5F * Mth.sin((float) time * 0.3F);
+        float hum = 0.5F + 0.5F * (float) Math.sin(time * 0.3);
         glowBall(pose, glow, orb, 0.14F + 0.05F * hum + 0.35F * flash, VIOLET, (int) (lit ? 70 + 50 * hum + 160 * flash : 160 * flash));
         if (age >= JAM_WAVE) {
             return;

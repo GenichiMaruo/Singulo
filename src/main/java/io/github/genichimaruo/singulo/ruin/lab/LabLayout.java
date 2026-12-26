@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -64,8 +63,15 @@ public final class LabLayout {
     private final RandomSource r;
     /** 廊下の当たり判定の箱（壁ごと）。 */
     private final List<BoundingBox> corridorBoxes = new ArrayList<>();
-    /** 廊下を伸ばせる辺（部屋の番号と向き）。 */
-    private final List<Object[]> open = new ArrayList<>();
+    /** 廊下を伸ばせる辺。何度候補に挙がっても壁と出発点は同じ。 */
+    private record Edge(int room, Direction out, BlockPos wall, BlockPos start) {}
+    private final List<Edge> open = new ArrayList<>();
+    private static final Rotation[] ROTATIONS = Rotation.values();
+
+    private void openEdge(int room, Direction out) {
+        BlockPos wall = wallCenter(rooms.get(room).box, out);
+        open.add(new Edge(room, out, wall, wall.relative(out)));
+    }
 
     private LabLayout(long seed, Function<String, Vec3i> sizes, int cx, int cz, int floor) {
         this.r = RandomSource.create(seed);
@@ -119,7 +125,7 @@ public final class LabLayout {
         rooms.add(new Placed(ENTRANCE, new BoundingBox(cx - e.getX() / 2, floor, cz - e.getZ() / 2,
                 cx + e.getX() / 2, floor + e.getY() - 1, cz + e.getZ() / 2), Rotation.NONE));
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            open.add(new Object[] {0, d});
+            openEdge(0, d);
         }
         List<String> chosen = new ArrayList<>(List.of(OPTIONAL));
         Collections.shuffle(chosen, new java.util.Random(r.nextLong()));
@@ -166,12 +172,6 @@ public final class LabLayout {
         return Math.max(p.box.getXSpan(), p.box.getZSpan()) >= LARGE;
     }
 
-    /** 向きを変えた大きさ（横幅 x、奥行き z）。 */
-    private Vec3i size(String name, Rotation rot) {
-        Vec3i s = sizes.apply(name);
-        return rot == Rotation.CLOCKWISE_90 || rot == Rotation.COUNTERCLOCKWISE_90 ? new Vec3i(s.getZ(), s.getY(), s.getX()) : s;
-    }
-
     /** 部屋の、ある辺の壁の真ん中（床の高さ）。 */
     public static BlockPos wallCenter(BoundingBox b, Direction d) {
         int mx = (b.minX() + b.maxX()) / 2, mz = (b.minZ() + b.maxZ()) / 2;
@@ -184,10 +184,11 @@ public final class LabLayout {
     }
 
     /** 壁の外のある点 at に、辺 facing を向けて部屋を置いたときの箱（at は部屋の壁の真ん中のすぐ外）。 */
-    private BoundingBox boxAt(BlockPos at, Direction facing, Vec3i s) {
+    private BoundingBox boxAt(BlockPos at, Direction facing, Vec3i s, Rotation rotation) {
         // facing は「部屋から at へ向かう」向き。部屋は at から facing の反対へ広がる
         Direction into = facing.getOpposite();
-        int w = s.getX(), d = s.getZ(), h = s.getY();
+        boolean swap = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
+        int w = swap ? s.getZ() : s.getX(), d = swap ? s.getX() : s.getZ(), h = s.getY();
         int minX, minZ;
         switch (into) {
             case EAST -> { minX = at.getX() + 1; minZ = at.getZ() - d / 2; }
@@ -211,22 +212,26 @@ public final class LabLayout {
     }
 
     /** ほかの部屋・廊下と、1マスの隙間を空けて重ならないか（except の部屋は除く）。 */
-    private boolean free(BoundingBox b, int exceptRoom, @Nullable List<BoundingBox> exceptCorridor) {
+    private boolean free(BoundingBox b, int exceptRoom) {
         if (!withinReach(b)) {
             return false;
         }
-        BoundingBox grown = b.inflatedBy(1);
         for (int i = 0; i < rooms.size(); i++) {
-            if (i != exceptRoom && grown.intersects(rooms.get(i).box)) {
+            if (i != exceptRoom && tooClose(b, rooms.get(i).box)) {
                 return false;
             }
         }
-        for (BoundingBox c : corridorBoxes) {
-            if ((exceptCorridor == null || !exceptCorridor.contains(c)) && grown.intersects(c)) {
-                return false;
-            }
+        for (int i = 0; i < corridorBoxes.size(); i++) {
+            if (tooClose(b, corridorBoxes.get(i))) return false;
         }
         return true;
+    }
+
+    /** a.inflatedBy(1).intersects(b) と同じ条件を、一時的な箱を作らずに判定する。 */
+    private static boolean tooClose(BoundingBox a, BoundingBox b) {
+        return a.maxX() + 1 >= b.minX() && a.minX() - 1 <= b.maxX()
+                && a.maxZ() + 1 >= b.minZ() && a.minZ() - 1 <= b.maxZ()
+                && a.maxY() + 1 >= b.minY() && a.minY() - 1 <= b.maxY();
     }
 
     /**
@@ -234,47 +239,46 @@ public final class LabLayout {
      * facingEntrance なら、型紙の北を出入口（廊下の来る側）へ向ける（向きのある部屋。ほかは向きを選ぶ）。
      */
     private int viaCorridor(String name, boolean keepOpen, boolean facingEntrance) {
-        if (!usable(sizes.apply(name))) return -1;
+        Vec3i dimensions = sizes.apply(name);
+        if (!usable(dimensions)) return -1;
         for (int attempt = 0; attempt < 80 && !open.isEmpty(); attempt++) {
-            Object[] slot = open.get(r.nextInt(open.size()));
-            int from = (int) slot[0];
-            Direction d = (Direction) slot[1];
-            BlockPos start = wallCenter(rooms.get(from).box, d).relative(d);
-            List<BlockPos> pts = new ArrayList<>();
-            pts.add(start);
-            BlockPos p1 = start.relative(d, 4 + r.nextInt(9));
-            pts.add(p1);
+            int index = r.nextInt(open.size());
+            Edge edge = open.get(index);
+            BlockPos start = edge.start;
+            Direction d = edge.out;
+            BlockPos first = start.relative(d, 4 + r.nextInt(9));
+            BlockPos last = first;
             Direction end = d;
             if (r.nextFloat() < 0.45F) {
                 end = r.nextBoolean() ? d.getClockWise() : d.getCounterClockWise();
-                pts.add(p1.relative(end, 4 + r.nextInt(7)));
+                last = first.relative(end, 4 + r.nextInt(7));
             }
-            Rotation rot = facingEntrance ? northTowards(end.getOpposite()) : Rotation.values()[r.nextInt(4)];
-            BoundingBox box = boxAt(pts.get(pts.size() - 1), end.getOpposite(), size(name, rot));
-            List<BoundingBox> segs = new ArrayList<>();
-            for (int i = 0; i + 1 < pts.size(); i++) {
-                segs.add(segmentBox(pts.get(i), pts.get(i + 1), floor));
+            // 乱数を引く順序は変えない。置ける部屋にだけ廊下の箱を作る。
+            Rotation rot = facingEntrance ? northTowards(end.getOpposite()) : ROTATIONS[r.nextInt(ROTATIONS.length)];
+            BoundingBox box = boxAt(last, end.getOpposite(), dimensions, rot);
+            if (!free(box, -1)) continue;
+            BoundingBox segment = segmentBox(start, first, floor);
+            if (!free(segment, edge.room)) continue;
+            if (end != d) {
+                if (tooClose(segment, box)) continue;
+                BoundingBox turn = segmentBox(first, last, floor);
+                if (!free(turn, edge.room)) continue;
+                corridorBoxes.add(segment);
+                corridorBoxes.add(turn);
+                corridors.add(new Corridor(List.of(start, first, last)));
+            } else {
+                corridorBoxes.add(segment);
+                corridors.add(new Corridor(List.of(start, first)));
             }
-            boolean ok = free(box, -1, null);
-            for (int i = 0; ok && i < segs.size(); i++) {
-                ok = free(segs.get(i), from, null) && (i == segs.size() - 1 || !segs.get(i).inflatedBy(1).intersects(box));
-            }
-            if (!ok) {
-                continue;
-            }
+            int idx = rooms.size();
             rooms.add(new Placed(name, box, rot));
-            int idx = rooms.size() - 1;
-            corridorBoxes.addAll(segs);
-            corridors.add(new Corridor(pts));
-            open.remove(slot);
-            doors.add(new Door(wallCenter(rooms.get(from).box, d), d, false, false));
+            open.remove(index);
+            doors.add(new Door(edge.wall, d, false, false));
             doors.add(new Door(wallCenter(box, end.getOpposite()), end.getOpposite(), false, false));
-            links.add(new int[] {from, idx});
+            links.add(new int[] {edge.room, idx});
             if (keepOpen) {
                 for (Direction o : Direction.Plane.HORIZONTAL) {
-                    if (o != end.getOpposite()) {
-                        open.add(new Object[] {idx, o});
-                    }
+                    if (o != end.getOpposite()) openEdge(idx, o);
                 }
             }
             return idx;
@@ -303,7 +307,7 @@ public final class LabLayout {
         Door first = doors.remove(doors.size() - 1);
         int[] link = links.remove(links.size() - 1);
         if (reopen) {
-            open.add(new Object[] {link[0], first.out()});
+            openEdge(link[0], first.out());
         }
     }
 
@@ -313,39 +317,43 @@ public final class LabLayout {
      */
     private boolean boss(int reactor) {
         Placed rp = rooms.get(reactor);
-        Direction back = rp.rotation().rotate(Direction.SOUTH);
-        for (Direction d : List.of(back)) {
-            if (doors.stream().anyMatch(o -> o.wall().equals(wallCenter(rp.box, d)))) {
-                continue;
-            }
-            BlockPos start = wallCenter(rp.box, d).relative(d);
-            BlockPos end = start.relative(d, 2 + r.nextInt(3));
-            // ボス部屋はほかの部屋より深く置く（台地が出入口と同じ高さ、溶岩の溝がその下）
-            BoundingBox box = boxAt(end, d.getOpposite(), sizes.apply(BOSS)).moved(0, -LabStructure.BOSS_DEPTH, 0);
-            BoundingBox seg = segmentBox(start, end, floor);
-            if (!free(box, -1, null) || !free(seg, reactor, null)) {
-                continue;
-            }
-            rooms.add(new Placed(BOSS, box, Rotation.NONE));
-            corridorBoxes.add(seg);
-            corridors.add(new Corridor(List.of(start, end)));
-            doors.add(new Door(wallCenter(rp.box, d), d, false, false));
-            doors.add(new Door(wallCenter(box, d.getOpposite()), d.getOpposite(), true, true));
-            links.add(new int[] {reactor, rooms.size() - 1});
-            return true;
+        Direction d = rp.rotation().rotate(Direction.SOUTH);
+        BlockPos wall = wallCenter(rp.box, d);
+        if (hasDoor(wall)) return false;
+        BlockPos start = wall.relative(d);
+        BlockPos end = start.relative(d, 2 + r.nextInt(3));
+        // ボス部屋はほかの部屋より深く置く（台地が出入口と同じ高さ、溶岩の溝がその下）
+        BoundingBox box = boxAt(end, d.getOpposite(), sizes.apply(BOSS), Rotation.NONE).moved(0, -LabStructure.BOSS_DEPTH, 0);
+        if (!free(box, -1)) return false;
+        BoundingBox seg = segmentBox(start, end, floor);
+        if (!free(seg, reactor)) return false;
+        rooms.add(new Placed(BOSS, box, Rotation.NONE));
+        corridorBoxes.add(seg);
+        corridors.add(new Corridor(List.of(start, end)));
+        doors.add(new Door(wall, d, false, false));
+        doors.add(new Door(wallCenter(box, d.getOpposite()), d.getOpposite(), true, true));
+        links.add(new int[] {reactor, rooms.size() - 1});
+        return true;
+    }
+
+    private boolean hasDoor(BlockPos wall) {
+        for (Door door : doors) {
+            if (door.wall.equals(wall)) return true;
         }
         return false;
     }
 
     /** 大きな部屋の空いている辺に、小部屋を直接くっつける（北の辺を部屋へ向ける）。つけられたか。 */
     private boolean annex(int host, String name) {
-        if (!usable(sizes.apply(name))) return false;
+        Vec3i dimensions = sizes.apply(name);
+        if (!usable(dimensions)) return false;
         Placed hp = rooms.get(host);
-        List<Direction> sides = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
+        List<Direction> sides = new ArrayList<>(4);
+        for (Direction d : Direction.Plane.HORIZONTAL) sides.add(d);
         Collections.shuffle(sides, new java.util.Random(r.nextLong()));
         for (Direction d : sides) {
             BlockPos wall = wallCenter(hp.box, d);
-            if (doors.stream().anyMatch(o -> o.wall().equals(wall))) {
+            if (hasDoor(wall)) {
                 continue;
             }
             // 小部屋の北（型紙の -z）が、大きな部屋のほう（d の反対）を向く向き
@@ -355,12 +363,12 @@ public final class LabLayout {
                 case NORTH -> Rotation.CLOCKWISE_180;
                 default -> Rotation.COUNTERCLOCKWISE_90;
             };
-            BoundingBox box = boxAt(wall, d.getOpposite(), size(name, rot));
-            if (!free(box, host, null)) {
+            BoundingBox box = boxAt(wall, d.getOpposite(), dimensions, rot);
+            if (!free(box, host)) {
                 continue;
             }
             rooms.add(new Placed(name, box, rot));
-            open.removeIf(o -> (int) o[0] == host && o[1] == d);
+            open.removeIf(o -> o.room == host && o.out == d);
             doors.add(new Door(wall, d, false, false));
             doors.add(new Door(wallCenter(box, d.getOpposite()), d.getOpposite(), false, false));
             links.add(new int[] {host, rooms.size() - 1});

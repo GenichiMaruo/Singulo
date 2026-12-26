@@ -18,15 +18,16 @@ public class BlackHoleBombItem extends SinguloItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.6F, 0.5F);
-        if (!level.isClientSide) {
-            BlackHoleBomb bomb = new BlackHoleBomb(level, player);
-            bomb.setItem(stack.copyWithCount(1));
-            bomb.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.2F, 1.0F);
-            level.addFreshEntity(bomb);
-        }
+        if (!stack.is(this) || player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+        if (level.isClientSide) return InteractionResultHolder.success(stack);
+        // 出現イベント中の再投擲も防ぐ。拒否された場合は待ち時間を戻し、消費や投擲音を発生させない。
         player.getCooldowns().addCooldown(this, 30);
+        if (!BlackHoleBomb.launch(level, player, hand)) {
+            player.getCooldowns().removeCooldown(this);
+            return InteractionResultHolder.fail(player.getItemInHand(hand));
+        }
         stack.shrink(player.getAbilities().instabuild ? 0 : 1);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.6F, 0.5F);
+        return InteractionResultHolder.consume(stack);
     }
 }

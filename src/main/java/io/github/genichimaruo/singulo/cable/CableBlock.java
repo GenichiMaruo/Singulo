@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
 
 import io.github.genichimaruo.singulo.energy.EnergyText;
@@ -46,6 +47,25 @@ public class CableBlock extends CoveredConduitBlock {
         CONNECTIONS.put(Direction.DOWN, BlockStateProperties.DOWN);
     }
 
+    // EnumMap の走査順は Direction の宣言順。形の照会ごとに6つの Map.Entry を作らない。
+    private static final BooleanProperty[] ARMS = CONNECTIONS.values().toArray(BooleanProperty[]::new);
+    private static final Direction[] FACES = Direction.values();
+    private static final int ALONG_X = pair(Direction.EAST);
+    private static final int ALONG_Y = pair(Direction.UP);
+    private static final int ALONG_Z = pair(Direction.SOUTH);
+
+    private static int pair(Direction side) {
+        return 1 << side.ordinal() | 1 << side.getOpposite().ordinal();
+    }
+
+    static int connectionMask(BlockState state) {
+        int sides = 0;
+        for (int i = 0; i < ARMS.length; i++) {
+            if (state.getValue(ARMS[i])) sides |= 1 << i;
+        }
+        return sides;
+    }
+
     private final java.util.function.LongSupplier capacity;
     private final java.util.function.DoubleSupplier lossPerBlock;
     private final CableProfile profile;
@@ -73,22 +93,11 @@ public class CableBlock extends CoveredConduitBlock {
 
     /** つながり方から、まっすぐ1本だけ通っているかを決める（中心の形を腕と同じ断面にするため）。 */
     public static BlockState withStraight(BlockState state) {
-        int n = 0;
-        for (BooleanProperty p : CONNECTIONS.values()) {
-            if (state.getValue(p)) {
-                n++;
-            }
-        }
+        int sides = connectionMask(state);
         CableProfile.Straight s = CableProfile.Straight.NONE;
-        if (n == 2) {
-            if (state.getValue(BlockStateProperties.NORTH) && state.getValue(BlockStateProperties.SOUTH)) {
-                s = CableProfile.Straight.Z;
-            } else if (state.getValue(BlockStateProperties.EAST) && state.getValue(BlockStateProperties.WEST)) {
-                s = CableProfile.Straight.X;
-            } else if (state.getValue(BlockStateProperties.UP) && state.getValue(BlockStateProperties.DOWN)) {
-                s = CableProfile.Straight.Y;
-            }
-        }
+        if (sides == ALONG_X) s = CableProfile.Straight.X;
+        else if (sides == ALONG_Y) s = CableProfile.Straight.Y;
+        else if (sides == ALONG_Z) s = CableProfile.Straight.Z;
         return state.setValue(STRAIGHT, s);
     }
 
@@ -210,7 +219,7 @@ public class CableBlock extends CoveredConduitBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
-        for (Direction dir : Direction.values()) {
+        for (Direction dir : FACES) {
             state = state.setValue(CONNECTIONS.get(dir), connects(context.getLevel(), context.getClickedPos(), dir));
         }
         return withStraight(state);
@@ -234,7 +243,7 @@ public class CableBlock extends CoveredConduitBlock {
             cable.invalidateForNeighbor(fromPos);
         }
         BlockState updated = state;
-        for (Direction dir : Direction.values()) {
+        for (Direction dir : FACES) {
             updated = updated.setValue(CONNECTIONS.get(dir), connects(level, pos, dir));
         }
         updated = withStraight(updated);
@@ -255,7 +264,7 @@ public class CableBlock extends CoveredConduitBlock {
 
     static boolean connects(Level level, BlockPos pos, Direction dir) {
         BlockPos other = pos.relative(dir);
-        if (!level.isLoaded(other)) return false;
+        if (!LoadedChunks.at(level, other)) return false;
         if (level.getBlockState(other).getBlock() instanceof CableBlock) {
             return true;
         }

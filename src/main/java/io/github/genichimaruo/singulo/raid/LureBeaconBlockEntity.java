@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.raid;
 
 import io.github.genichimaruo.singulo.network.SinguloNetwork;
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.data.SavedUuids;
@@ -40,6 +41,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
@@ -51,6 +53,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -137,6 +140,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private int clientCoreStage;
     private int wave;
     private long session;
+    /** 防衛戦が変わっても残る返却先。初めて建材を持ち出すときに割り当てる。 */
+    @Nullable private UUID recoveryId;
+    private static final String LOOT_SOURCE = "singulo:raid_loot_source";
     private int integrity = MAX_INTEGRITY;
     /** 次の波が来る時刻。 */
     private long nextWaveAt;
@@ -202,14 +208,25 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 架橋係が置いたホログラムの足場（保存する。防衛戦が終わると消す）。 */
     private final Set<BlockPos> holograms = new java.util.LinkedHashSet<>();
 
+    /** この防衛戦で、高所用の降下足場を出したか（保存する）。 */
+    private boolean elevated;
+    /** 進めずに取り残された部隊を引き上げるまで（tick）。はるか下にいるときと、足場の上で止まったとき。 */
+    static final int STRANDED_BELOW = 600, STRANDED_ON_SCAFFOLD = 1200;
+    /** 部隊ごとの、いちばんビーコンに近づいた距離と、そのときの時刻（保存しない。読み込み直すと数え直す）。 */
+    private final java.util.Map<UUID, Approach> approaches = new java.util.HashMap<>();
+
+    private record Approach(double best, long since) {}
+
     @Nullable
     private ServerBossEvent bar;
     /** テスト用: 降下ポッドを出さない（数えるだけ）と、波の間隔。保存しない。 */
     private boolean dropsForTest = true;
     private int waveInterval = WAVE_INTERVAL;
+    /** テスト用に縮められる降下帯（保存しない）。 */
+    private double dropNear = DROP_MIN, dropFar = DROP_MAX;
 
     /** 降りてくることが決まった敵。 */
-    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, int originWave, boolean[] podLaunched) {
+    private record PendingDrop(Vec3 at, long land, AndroidKind kind, int role, int originWave, boolean pad, boolean[] podLaunched) {
         boolean commander() {
             return role == RaidWaves.ROLE_COMMANDER;
         }
@@ -224,6 +241,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             t.putBoolean("commander", commander());
             t.putInt("role", role);
             t.putInt("origin_wave", originWave);
+            if (pad) t.putBoolean("pad", true);
             return t;
         }
 
@@ -237,7 +255,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                     || !Level.isInSpawnableBounds(BlockPos.containing(at))) return null;
             int role = t.contains("role") ? t.getInt("role") : t.getBoolean("commander") ? RaidWaves.ROLE_COMMANDER : RaidWaves.ROLE_NORMAL;
             int originWave = t.contains("origin_wave", Tag.TAG_ANY_NUMERIC) ? Math.max(1, t.getInt("origin_wave")) : Math.max(1, currentWave);
-            return new PendingDrop(at, t.getLong("land"), kind, role, originWave, new boolean[1]);
+            return new PendingDrop(at, t.getLong("land"), kind, role, originWave, t.getBoolean("pad"), new boolean[1]);
         }
     }
 
@@ -376,7 +394,10 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     /** 元のブロックが戻った印を消す。 */
     private void pruneMarks(ServerLevel level) {
-        if (marks.removeIf(m -> level.isLoaded(m.pos) && level.getBlockState(m.pos).is(m.state.getBlock()))) {
+        if (marks.removeIf(m -> {
+            var current = LoadedChunks.state(level, m.pos);
+            return current != null && current.is(m.state.getBlock());
+        })) {
             marksDirty = true;
             setChanged();
         }
@@ -391,8 +412,18 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * ブロック以内、{@link #HOLOGRAM_LIMIT} 個まで。起動した人として置く（土地保護などで起動した人が置けない所には置かない）。
      */
     public boolean placeHologram(ServerLevel level, Raider r, BlockPos pos) {
-        if (state == IDLE || r.raidSession() != session || holograms.size() >= HOLOGRAM_LIMIT || !level.isLoaded(pos)
-                || !level.getBlockState(pos).isAir() || level.isOutsideBuildHeight(pos)) {
+        long expected = session;
+        if (!projectScaffold(level, pos, () -> commands(r, expected))) return false;
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.HOSTILE, 0.8F, 1.6F);
+        r.noteRaidProgress();
+        return true;
+    }
+
+    /** 足場を1つ置いて覚える。valid は、設置のイベントをまたいでも置いてよいか（防衛戦が続いているかなど）。 */
+    boolean projectScaffold(ServerLevel level, BlockPos pos, java.util.function.BooleanSupplier valid) {
+        if (!valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) return false;
+        var original = LoadedChunks.state(level, pos);
+        if (original == null || !original.isAir()) {
             return false;
         }
         double dx = pos.getX() + 0.5 - (worldPosition.getX() + 0.5), dz = pos.getZ() + 0.5 - (worldPosition.getZ() + 0.5);
@@ -404,18 +435,20 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             return false;
         }
         var player = actor(level);
-        if (!level.mayInteract(player, pos)) return false;
+        if (!level.mayInteract(player, pos) || !valid.getAsBoolean() || LoadedChunks.state(level, pos) != original) return false;
         var snapshot = net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos);
         if (!level.setBlock(pos, holo, Block.UPDATE_ALL)) return false;
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(
-                snapshot, level.getBlockState(pos.below()), player))) {
+        // 設置の通知で別のブロックが置かれたり、防衛戦が終わったりする。自分の足場だけを取り消す。
+        if (LoadedChunks.state(level, pos) != holo) return false;
+        boolean denied = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(
+                snapshot, level.getBlockState(pos.below()), player));
+        if (LoadedChunks.state(level, pos) != holo) return false;
+        if (denied || !valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) {
             snapshot.restore(true, false);
             return false;
         }
         holograms.add(pos.immutable());
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.HOSTILE, 0.8F, 1.6F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
-        r.noteRaidProgress();
         setChanged();
         return true;
     }
@@ -426,7 +459,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         var placed = List.copyOf(holograms);
         holograms.clear();
         for (BlockPos p : placed) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.RAID_HOLOGRAM.get())) {
+            var current = LoadedChunks.state(level, p);
+            if (current != null && current.is(SinguloBlocks.RAID_HOLOGRAM.get())) {
                 RaidHologramBlock.vanish(level, p);
             }
         }
@@ -536,7 +570,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         List<LureBeaconBlockEntity> out = new ArrayList<>();
         for (LureBeaconBlockEntity be : set) {
             double dx = be.worldPosition.getX() - pos.getX(), dz = be.worldPosition.getZ() - pos.getZ();
-            if (!be.isRemoved() && dx * dx + dz * dz <= radius * radius && level.getBlockEntity(be.worldPosition) == be) out.add(be);
+            if (!be.isRemoved() && dx * dx + dz * dz <= radius * radius && LoadedChunks.blockEntity(level, be.worldPosition) == be) out.add(be);
         }
         out.sort(java.util.Comparator.comparingDouble(be -> be.worldPosition.distSqr(pos)));
         return out;
@@ -642,8 +676,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         int r = zoneRadius;
         for (int cx = (worldPosition.getX() - r) >> 4; cx <= (worldPosition.getX() + r) >> 4; cx++) {
             for (int cz = (worldPosition.getZ() - r) >> 4; cz <= (worldPosition.getZ() + r) >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                for (BlockPos p : level.getChunk(cx, cz).getBlockEntitiesPos()) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                for (BlockPos p : chunk.getBlockEntitiesPos()) {
                     if (!p.equals(worldPosition) && inZone(p)) n++;
                 }
             }
@@ -671,6 +706,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         integrity = MAX_INTEGRITY;
         raiders.clear();
         pending.clear();
+        approaches.clear();
+        elevated = false;
         state = ACTIVE;
         track(true);
         medicGiven = false;
@@ -758,6 +795,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (!active() || isRemoved()) return;
         if (now % 100 == 0) {
             prune(level);
+            recallStranded(level, now);
+            if (!active() || isRemoved()) return;
         }
         if (now % 10 == 0) {
             updateBar(level, now);
@@ -783,19 +822,33 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         int incoming = commanderWave ? 1 : 0;
         int regulars = total - (commanderWave ? 1 : 0);
         int arrivals = 0;
+        // 地上が低すぎる方向には、ビーコンの高さに足場を出す。設置の通知で防衛戦が終わることがある
+        long expected = session;
+        BlockPos[] pads = new BlockPos[directions.size()];
+        for (int i = 0; i < pads.length && dropsForTest; i++) {
+            pads[i] = highPad(level, directions.get(i));
+            if (!inSession(expected)) return;
+        }
+        boolean[] crewed = new boolean[pads.length];
         for (int index = 0; index < regulars && room > 0; index++) {
             int role = RaidWaves.role(stage, wave, index);
             int size = troopSize(role);
             if (size > room) continue;
-            scheduleDrop(level, now, index, arrivals++, role);
+            int side = index % pads.length;
+            if (pads[side] != null && !crewed[side] && (role == RaidWaves.ROLE_BUILDER || foot(role))) {
+                role = RaidWaves.ROLE_BUILDER;         // どの足場にも、橋を架ける者を1体は降ろす
+                crewed[side] = true;
+            }
+            scheduleDrop(level, now, index, arrivals++, role, pads[side]);
             incoming += size;
             room -= size;
         }
-        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER) : null;
+        Vec3 commanderAt = commanderWave ? scheduleDrop(level, now, total - 1, arrivals, RaidWaves.ROLE_COMMANDER,
+                pads[(total - 1) % pads.length]) : null;
         level.playSound(null, worldPosition, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4.0F, 1.0F);
         List<BlockPos> zones = new ArrayList<>();
-        for (float dir : directions) {
-            zones.add(dropZone(dir));
+        for (int i = 0; i < pads.length; i++) {
+            zones.add(pads[i] != null ? pads[i] : dropZone(directions.get(i)));
         }
         notice(level, Component.translatable("gui.singulo.lure_beacon.wave", wave, incoming), RaidNoticePayload.INFO, zones, NOTICE_TICKS + 20);
         if (commanderWave) {
@@ -809,25 +862,62 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     /** 方向 dir（度）の降下帯の真ん中。知らせの矢印が指す所。 */
     private BlockPos dropZone(float dir) {
         Vec3 c = Vec3.atCenterOf(worldPosition);
-        double mid = (DROP_MIN + DROP_MAX) / 2;
+        double mid = (dropNear + dropFar) / 2;
         return BlockPos.containing(c.x - Mth.sin(dir * Mth.DEG_TO_RAD) * mid, c.y, c.z + Mth.cos(dir * Mth.DEG_TO_RAD) * mid);
     }
 
     /** 降下を待ちの列に入れる。落ちる場所を返す（降下を止めた検査では null）。 */
     @Nullable
-    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role) {
+    private Vec3 scheduleDrop(ServerLevel level, long now, int index, int arrival, int role, @Nullable BlockPos pad) {
         if (!dropsForTest) return null;
         boolean commander = role == RaidWaves.ROLE_COMMANDER;
         float dir = directions.get(index % directions.size());
-        Vec3 at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
+        Vec3 at;
+        if (pad != null && role != RaidWaves.ROLE_DRONE) {
+            at = RaidLandingPad.spot(level, pad);
+        } else {
+            at = commander ? commanderLanding(level, dir) : landing(level, dir, 20);
+            if (pad != null) at = new Vec3(at.x, pad.getY(), at.z);   // 狩り手: いつもの距離の、ビーコンの高さの空に現れる
+        }
         int nth = arrival / directions.size();
         AndroidKind kind = role == RaidWaves.ROLE_BREAKER ? AndroidKind.AXE
                 : role == RaidWaves.ROLE_BUILDER ? AndroidKind.BIT : RaidWaves.kind(stage, wave, index, level.random);
-        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, wave, new boolean[1]));
+        pending.add(new PendingDrop(at, now + WARN_TICKS + (long) nth * DROP_STAGGER, kind, role, wave,
+                pad != null && role != RaidWaves.ROLE_DRONE, new boolean[1]));
         if (nth == 0 || commander) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 6.0F, 0.6F);
         }
         return at;
+    }
+
+    /** 足で攻める、特別な持ち場のない役か（足場の架橋係に替えてよい）。 */
+    private static boolean foot(int role) {
+        return role == RaidWaves.ROLE_NORMAL || role == RaidWaves.ROLE_RUNNER || role == RaidWaves.ROLE_ARMORED;
+    }
+
+    /**
+     * 方向 dir の降下帯が、部隊の登れないほど低ければ、ビーコンの高さに降下足場を出して、その中心を返す。ふつうの高さなら null。
+     * 起伏の端で1か所だけ低い所を引いても足場を出さないよう、3か所のうち2か所で決める。
+     */
+    @Nullable
+    private BlockPos highPad(ServerLevel level, float dir) {
+        int low = 0;
+        for (int i = 0; i < 3; i++) {
+            Vec3 ground = footing(level, Vec3.atCenterOf(worldPosition), dir, 20, dropNear, dropFar);
+            if (RaidBridgeGoal.tooLow(worldPosition, ground != null ? ground.y : surface(level, dropZone(dir)))) low++;
+        }
+        if (low < 2) return null;
+        BlockPos pad = RaidLandingPad.project(level, this, dir);
+        if (pad != null && !elevated) {
+            elevated = true;
+            setChanged();
+        }
+        return pad;
+    }
+
+    /** 降り立てる足場のない所（海・奈落）の表面の高さ。まだ動いていないチャンクはわからないので、低いとはみなさない。 */
+    private double surface(ServerLevel level, BlockPos p) {
+        return level.isPositionEntityTicking(p) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) : worldPosition.getY();
     }
 
     /** 指揮官の落ちる場所: ビーコンを覆うシールドがあれば、その縁のすぐ外。なければ、ふつうの降下帯。 */
@@ -845,12 +935,17 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (state == IDLE) return;
         long now = level.getGameTime();
         int n = Math.min(count, Math.max(0, RaidWaves.concurrent(participantCount(level)) - committedTroops()));
+        long expected = session;
+        BlockPos pad = n > 0 && dropsForTest ? highPad(level, dir) : null;
+        if (!inSession(expected)) return;
         Vec3 first = null;
         for (int i = 0; i < n; i++) {
-            Vec3 at = landing(level, dir, 15);
+            Vec3 at = pad != null ? RaidLandingPad.spot(level, pad) : landing(level, dir, 15);
             if (dropsForTest) {
-                pending.add(new PendingDrop(at, now + WARN_TICKS + (long) i * DROP_STAGGER, RaidWaves.kind(stage, wave, i + 1, level.random),
-                        RaidWaves.ROLE_NORMAL, wave, new boolean[1]));
+                boolean bridger = pad != null && i == 0;
+                pending.add(new PendingDrop(at, now + WARN_TICKS + (long) i * DROP_STAGGER,
+                        bridger ? AndroidKind.BIT : RaidWaves.kind(stage, wave, i + 1, level.random),
+                        bridger ? RaidWaves.ROLE_BUILDER : RaidWaves.ROLE_NORMAL, wave, pad != null, new boolean[1]));
             }
             if (i == 0) {
                 first = at;
@@ -878,10 +973,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     private void tickDrops(ServerLevel level, long now) {
         List<PendingDrop> due = null;
         for (PendingDrop d : pending) {
-            if (!level.hasChunkAt(BlockPos.containing(d.at))) {
-                continue;                               // 読み込まれていない所: 読み込まれるまで待つ
-            }
             if (now >= d.land || (!d.podLaunched[0] && now >= d.land - DropPod.FALL_TICKS)) {
+                // 高さの上限にある足場へ降りる部隊は、足もとの座標が範囲の外に出る。チャンクだけを確かめる。
+                if (!LoadedChunks.ready(level, Mth.floor(d.at.x) >> 4, Mth.floor(d.at.z) >> 4)) continue;
                 if (due == null) due = new ArrayList<>();
                 due.add(d);
             }
@@ -910,6 +1004,13 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         return active() && !isRemoved() && session == expected;
     }
 
+    /** 破壊・設置イベントをまたいでも、同じビーコンの同じ防衛戦に所属しているか。 */
+    boolean commands(Raider r, long expected) {
+        var home = r.raidBeacon();
+        return inSession(expected) && !removing && r.raidSession() == expected && r.raidSelf().isAlive()
+                && home != null && home.pos().equals(worldPosition) && level != null && home.dimension().equals(level.dimension());
+    }
+
     private static boolean drone(int role) {
         return role == RaidWaves.ROLE_DRONE || role == RaidWaves.ROLE_CARRIER;
     }
@@ -922,6 +1023,11 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * （区画の縁まで運んで降ろす。{@link io.github.genichimaruo.singulo.ruin.SecurityDrone}）。
      */
     private void land(ServerLevel level, PendingDrop d) {
+        if (d.pad) {
+            long expected = session;
+            RaidLandingPad.mend(level, this, d.at);
+            if (!inSession(expected)) return;
+        }
         Vec3 to = Vec3.atCenterOf(worldPosition).subtract(d.at);
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
         if (drone(d.role)) {
@@ -1028,11 +1134,18 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * 足場を探す。見つからなければ近くへ寄せ、最後はビーコンのそば。
      */
     Vec3 landing(ServerLevel level, float dir, float spread) {
-        return landingAround(level, Vec3.atCenterOf(worldPosition), dir, spread, DROP_MIN, DROP_MAX);
+        return landingAround(level, Vec3.atCenterOf(worldPosition), dir, spread, dropNear, dropFar);
     }
 
     /** center から方向 dir（±spread 度）に min〜max ブロック離れた地表。見つからなければ近くへ寄せ、最後はビーコンのそば。 */
     Vec3 landingAround(ServerLevel level, Vec3 center, float dir, float spread, double near, double far) {
+        Vec3 at = footing(level, center, dir, spread, near, far);
+        return at != null ? at : Vec3.atBottomCenterOf(worldPosition.above());
+    }
+
+    /** {@link #landingAround} の探し方で、降り立てる地表。見つからなければ null。 */
+    @Nullable
+    private Vec3 footing(ServerLevel level, Vec3 center, float dir, float spread, double near, double far) {
         for (int attempt = 0; attempt < 16; attempt++) {
             double min = attempt < 10 ? near : Math.min(near, 16), max = attempt < 10 ? far : near;
             double dist = min + level.random.nextDouble() * (max - min);
@@ -1049,7 +1162,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             }
             return new Vec3(column.getX() + 0.5, y, column.getZ() + 0.5);
         }
-        return Vec3.atBottomCenterOf(worldPosition.above());
+        return null;
     }
 
     /** 見つからない（倒された・読み込まれていない所へ行った）部隊を、同時に出る数から外す。 */
@@ -1057,6 +1170,51 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         if (raiders.removeIf(id -> !(level.getEntity(id) instanceof Raider r) || !r.raidSelf().isAlive() || r.raidSession() != session)) {
             setChanged();
         }
+    }
+
+    /**
+     * 進めずに取り残された部隊を引き上げ、同時に出る数の枠を空ける。対象は、ビーコンよりはるかに低い所にいる個体と、高所用の足場の上で
+     * 止まった個体。倒したことにはならず、持ち去った物は報酬の枠へ戻る。指揮官だけは、改めて降りてくる。
+     */
+    private void recallStranded(ServerLevel level, long now) {
+        approaches.keySet().retainAll(raiders);
+        long expected = session;
+        Vec3 center = Vec3.atCenterOf(worldPosition);
+        for (UUID id : List.copyOf(raiders)) {
+            if (!(level.getEntity(id) instanceof Raider r) || !r.raidSelf().isAlive()) continue;
+            var body = r.raidSelf();
+            double dist = Math.sqrt(body.distanceToSqr(center));
+            int patience = patience(level, body);
+            Approach seen = approaches.get(id);
+            // 運ばれている・妨害されている・戦っている・目標を削ったばかりのあいだは数えない
+            boolean busy = body.isPassenger() || body.getTarget() != null || (r instanceof RuinAndroid a
+                    ? a.jammed() || !a.active() || now - a.raidProgressAt() < 200
+                    : r instanceof io.github.genichimaruo.singulo.ruin.SecurityDrone d && (d.jammed() || d.carrying()));
+            if (seen == null || dist < seen.best - 1 || patience < 0 || busy) {
+                approaches.put(id, new Approach(seen == null ? dist : Math.min(seen.best, dist), now));
+                continue;
+            }
+            if (now - seen.since < patience) continue;
+            approaches.remove(id);
+            AndroidKind commander = r.raidCommander() && r instanceof RuinAndroid a ? a.kind() : null;
+            withdraw(level, r);
+            if (!inSession(expected)) return;
+            if (commander != null) {
+                float dir = directions.isEmpty() ? level.random.nextFloat() * 360 : directions.get(level.random.nextInt(directions.size()));
+                BlockPos pad = highPad(level, dir);
+                if (!inSession(expected)) return;
+                pending.add(new PendingDrop(pad != null ? RaidLandingPad.spot(level, pad) : commanderLanding(level, dir), now + WARN_TICKS, commander,
+                        RaidWaves.ROLE_COMMANDER, Math.max(1, wave), pad != null, new boolean[1]));
+                setChanged();
+            }
+        }
+    }
+
+    /** 取り残されうる所にいる個体を、引き上げるまで待つ長さ。ふつうに攻めている個体は -1。 */
+    private int patience(ServerLevel level, Entity a) {
+        if (RaidAssaultGoal.near(a, worldPosition)) return -1;
+        if (RaidBridgeGoal.tooLow(worldPosition, a.getY())) return STRANDED_BELOW;
+        return elevated && RaidLandingPad.under(level, worldPosition, a.position()) ? STRANDED_ON_SCAFFOLD : -1;
     }
 
     /** 部隊の1体がビーコンを叩いた。 */
@@ -1170,20 +1328,19 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 部隊の1体が倒れた: 倒した側を数える（プレイヤー・護衛、どちらでもなければ少し前に撃った守りの設備）。 */
-    private void noteKill(ServerLevel level, Raider a, net.minecraft.world.damagesource.DamageSource source) {
+    @Nullable
+    static RaidLog.Killer killCredit(Raider a, DamageSource source) {
         Entity src = source.getEntity();
         if (src == null) src = a.raidSelf().getKillCredit();
-        if (src instanceof net.minecraft.world.entity.player.Player p) {
-            log.kill(RaidLog.K_PLAYER, p.getStringUUID(), p.getName());
-        } else if (src instanceof RuinAndroid g && g.isGuard()) {
-            log.kill(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
-        } else {
-            BlockPos device = DefenseDeviceBlockEntity.lastHitBy(a.raidSelf(), level.getGameTime());
-            if (device == null) return;
-            log.kill(RaidLog.K_DEVICE, Long.toString(device.asLong()), level.getBlockState(device).getBlock().getName()
-                    .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
+        if (src instanceof Player p) return new RaidLog.Killer(RaidLog.K_PLAYER, p.getStringUUID(), p.getName());
+        if (src instanceof RuinAndroid g && g.isGuard()) {
+            return new RaidLog.Killer(RaidLog.K_GUARD, g.getStringUUID(), g.getDisplayName());
         }
-        logChanged();
+        var hit = DefenseDeviceBlockEntity.recentHit(a.raidSelf(), a.raidSelf().level().getGameTime());
+        if (hit == null) return null;
+        BlockPos device = hit.device();
+        return new RaidLog.Killer(RaidLog.K_DEVICE, Long.toString(device.asLong()), hit.block().getName()
+                .copy().append(" (" + device.getX() + ", " + device.getY() + ", " + device.getZ() + ")"));
     }
 
     /** 画面に送る値。 */
@@ -1258,16 +1415,15 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
                 finish(server, false);
                 removing = false;
             }
-            for (int i = 0; i < REWARD_SLOTS; i++) {
-                net.minecraft.world.level.block.Block.popResource(level, worldPosition, rewards.getStackInSlot(i));
-                rewards.setStackInSlot(i, ItemStack.EMPTY);
-            }
-            for (ItemStack s : waiting) {
-                net.minecraft.world.level.block.Block.popResource(level, worldPosition, s);
-            }
+            // 枠を空けると待機列から補充される。全量を先に取り分け、ドロップの通知中にも取り出せないようにする。
+            var drops = new ArrayList<ItemStack>(REWARD_SLOTS + waiting.size() + 1);
+            for (int i = 0; i < REWARD_SLOTS; i++) drops.add(rewards.getStackInSlot(i));
+            drops.addAll(waiting);
+            drops.add(catalyst.getStackInSlot(0));
             waiting.clear();
-            net.minecraft.world.level.block.Block.popResource(level, worldPosition, catalyst.getStackInSlot(0));
+            for (int i = 0; i < REWARD_SLOTS; i++) rewards.setStackInSlot(i, ItemStack.EMPTY);
             catalyst.setStackInSlot(0, ItemStack.EMPTY);
+            for (var stack : drops) Block.popResource(level, worldPosition, stack);
         }
     }
 
@@ -1286,6 +1442,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
             if (e instanceof Raider r && r.raider()) withdraw(level, r);
         }
         pending.clear();
+        approaches.clear();
         walls.clear();
         clearHolograms(level);
         tell(level, Component.translatable(won ? "gui.singulo.lure_beacon.retreat" : "gui.singulo.lure_beacon.lost", Math.max(0, wave - 1)), false);
@@ -1336,12 +1493,31 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
 
     // ------------------------------------------------------------------ 部隊の個体から
 
+    void rememberSource(Raider raider) {
+        if (recoveryId == null) {
+            recoveryId = UUID.randomUUID();
+            setChanged();
+        }
+        raider.raidSelf().getPersistentData().putUUID(LOOT_SOURCE, recoveryId);
+    }
+
+    @Nullable
+    static UUID lootSource(Raider raider) {
+        var data = raider.raidSelf().getPersistentData();
+        return data.hasUUID(LOOT_SOURCE) ? data.getUUID(LOOT_SOURCE) : null;
+    }
+
+    /** 記録のない旧データでは防衛戦の番号で照合する。 */
+    boolean acceptsReturn(@Nullable UUID source, long raid) {
+        return source != null ? source.equals(recoveryId) : session == raid;
+    }
+
     /** 部隊の個体が、まだ今の防衛戦にいるか（ビーコンが読み込まれていなければ、確かめられないので true）。 */
     public static boolean stillRaiding(ServerLevel level, Raider a) {
         GlobalPos at = a.raidBeacon();
         if (at == null) return false;
         if (!level.dimension().equals(at.dimension())) return false;
-        if (!level.isLoaded(at.pos())) return true;
+        if (!LoadedChunks.at(level, at.pos())) return true;
         if (!(level.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be) || !be.active() || be.session != a.raidSession()) return false;
         // Rejoin the count if the raider's chunk was unloaded during the last census.
         if (a.raidSelf().isAlive() && be.raiders.add(a.raidSelf().getUUID())) be.setChanged();
@@ -1361,8 +1537,8 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         GlobalPos at = r.raidBeacon();
         if (at == null || session && !level.dimension().equals(at.dimension())) return null;
         ServerLevel beaconLevel = level.getServer().getLevel(at.dimension());
-        if (beaconLevel == null || !beaconLevel.isLoaded(at.pos())) return null;
-        if (beaconLevel.getBlockEntity(at.pos()) instanceof LureBeaconBlockEntity be && (!session || be.state != IDLE && be.session == r.raidSession())) {
+        if (beaconLevel == null) return null;
+        if (LoadedChunks.blockEntity(beaconLevel, at.pos()) instanceof LureBeaconBlockEntity be && (!session || be.state != IDLE && be.session == r.raidSession())) {
             return be;
         }
         return null;
@@ -1373,26 +1549,52 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
      * ほかの人・護衛・砲台が倒したとき、奈落や溶岩で消えたとき、引き上げたときは、ビーコンの枠へ入れる。ビーコンがなければその場に落とす。
      */
     static void recover(ServerLevel level, Raider r, @Nullable ServerPlayer killer) {
-        List<ItemStack> loot = r.raidLoot();
-        if (loot.isEmpty()) return;
-        var self = r.raidSelf();
-        LureBeaconBlockEntity be = beaconOf(level, r, false);
-        boolean claim = killer != null && !killer.isCreative() && be != null
-                && be.session == r.raidSession() && be.mayClaim(level, killer);
-        for (ItemStack s : List.copyOf(loot)) {
-            ItemStack rest = s.copy();
-            if (claim) {
-                killer.getInventory().add(rest);
+        settle(level, r, killer, null);
+    }
+
+    private static void settle(ServerLevel level, Raider r, @Nullable ServerPlayer killer, @Nullable DamageSource death) {
+        var loot = r.raidLoot();
+        if (loot.isEmpty() && death == null) return;
+        var at = r.raidBeacon();
+        var home = at == null ? null : level.getServer().getLevel(at.dimension());
+        LureBeaconBlockEntity beacon = null;
+        if (home != null && home.isInWorldBounds(at.pos())) {
+            var chunk = LoadedChunks.get(home, at.pos());
+            if (chunk == null) {
+                PendingRaidReturns.defer(home, at.pos(), r, killer, death);
+                return;
             }
-            if (!rest.isEmpty()) {
-                if (be != null) be.deposit(rest);
-                else net.minecraft.world.level.block.Block.popResource(level, self.blockPosition(), rest);
-            }
+            if (chunk.getBlockEntity(at.pos(), LevelChunk.EntityCreationType.IMMEDIATE) instanceof LureBeaconBlockEntity b
+                    && !b.isRemoved()) beacon = b;
         }
-        loot.clear();
-        if (claim) {
-            killer.displayClientMessage(Component.translatable("gui.singulo.lure_beacon.recovered"), true);
+        if (!loot.isEmpty()) {
+            // ドロップ通知でこの個体が消えると forget が再度呼ばれる。先に持ち物から外す。
+            var carried = List.copyOf(loot);
+            loot.clear();
+            returnItems(level, r.raidSelf().blockPosition(), beacon, r.raidSession(), lootSource(r), killer, carried);
         }
+        if (death == null || beacon == null || beacon.isRemoved() || !beacon.active() || beacon.session != r.raidSession()) return;
+        beacon.registerKill(home, killCredit(r, death), r.raidCommander());
+        if (r.raidCommander() && r.raidSelf() instanceof RuinAndroid android) {
+            if (android.raidFx(RuinAndroid.RAID_FX_CALL)) beacon.clearNotice(home, RaidCommanderGoal.callingNotice());
+            if (android.raidFx(RuinAndroid.RAID_FX_DRAIN)) beacon.clearNotice(home, RaidCommanderGoal.drainingNotice());
+        }
+    }
+
+    static void returnItems(ServerLevel level, BlockPos fallback, @Nullable LureBeaconBlockEntity beacon, long raid,
+                            @Nullable UUID origin, @Nullable ServerPlayer killer, List<ItemStack> carried) {
+        if (carried.isEmpty()) return;
+        if (beacon != null && !beacon.acceptsReturn(origin, raid)) beacon = null;
+        boolean claim = killer != null && !killer.getAbilities().instabuild && beacon != null
+                && beacon.session == raid && beacon.mayClaim(level, killer);
+        for (var item : carried) {
+            ItemStack rest = claim ? item.copy() : item;
+            if (claim) killer.getInventory().add(rest);
+            if (rest.isEmpty()) continue;
+            if (beacon != null) beacon.deposit(rest);
+            else Block.popResource(level, fallback, rest);
+        }
+        if (claim) killer.displayClientMessage(Component.translatable("gui.singulo.lure_beacon.recovered"), true);
     }
 
     /** 部隊の個体がいなくなった（RuinAndroid.remove から）。 */
@@ -1407,22 +1609,22 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     /** 部隊の個体が倒れた（倒れた瞬間。消えるのは少しあと）: 持ち去った物を取り返し、指揮官なら報酬を選べるようにする。 */
-    public static void onDeath(ServerLevel level, Raider a, net.minecraft.world.damagesource.DamageSource source) {
+    public static void onDeath(ServerLevel level, Raider a, DamageSource source) {
         ServerPlayer killer = source.getEntity() instanceof ServerPlayer p ? p
                 : a.raidSelf().getKillCredit() instanceof ServerPlayer p ? p : null;
-        recover(level, a, killer);
-        LureBeaconBlockEntity be = beaconOf(level, a, false);
-        if (be != null && be.active() && be.session == a.raidSession()) be.noteKill(level, a, source);
-        if (be != null && be.active() && be.session == a.raidSession() && a.raidCommander()) {
-            be.choices++;                               // 指揮官を倒した: 防衛素材を1つ選べる
-            be.tell((ServerLevel) be.getLevel(), Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
-            if (a.raidSelf() instanceof RuinAndroid r) {        // 合図・吸い取りの途中で倒れた（目標は止まらずに消える）
-                if (r.raidFx(RuinAndroid.RAID_FX_CALL)) be.clearNotice(level, RaidCommanderGoal.callingNotice());
-                if (r.raidFx(RuinAndroid.RAID_FX_DRAIN)) be.clearNotice(level, RaidCommanderGoal.drainingNotice());
-            }
-            be.giveMedicMemory(level);
-            be.setChanged();
+        settle(level, a, killer, source);
+    }
+
+    void registerKill(ServerLevel level, @Nullable RaidLog.Killer credit, boolean commander) {
+        if (credit != null) {
+            log.kill(credit.kind, credit.key, credit.name);
+            logChanged();
         }
+        if (!commander) return;
+        choices++;
+        tell(level, Component.translatable("gui.singulo.lure_beacon.commander_down").withStyle(ChatFormatting.GOLD), false);
+        giveMedicMemory(level);
+        setChanged();
     }
 
     /** 10波目以降で指揮官を倒した: その防衛戦で1つ、支援型の設計メモリを報酬の枠へ入れる（入りきらなければ待つ）。 */
@@ -1488,10 +1690,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
     }
 
     private void setLit(ServerLevel level, boolean lit) {
-        BlockState s = level.getBlockState(worldPosition);
-        if (s.hasProperty(AbstractMachineBlock.LIT) && s.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, s.setValue(AbstractMachineBlock.LIT, lit), 3);
-        }
+        AbstractMachineBlock.updateLit(this, lit, 3);
     }
 
     private static long seconds(long ticks) {
@@ -1519,6 +1718,12 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         waveInterval = interval;
         dropsForTest = drops;
         nextWaveAt = Math.min(nextWaveAt, level.getGameTime() + interval);
+    }
+
+    /** テスト用: 降下帯を試験場に収まる距離へ縮める。 */
+    public void setDropBandForTest(double near, double far) {
+        dropNear = near;
+        dropFar = far;
     }
 
     /** テスト用: 今の波を決める（波は来ないまま）。 */
@@ -1563,6 +1768,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.put("raid_log", log.save());
         tag.putInt("wave", wave);
         tag.putLong("session", session);
+        if (recoveryId != null) tag.putUUID("recovery_id", recoveryId);
         tag.putInt("integrity", integrity);
         tag.putLong("next_wave_at", nextWaveAt);
         ListTag dirs = new ListTag();
@@ -1587,6 +1793,7 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         tag.put("marks", saveMarks());
         tag.putInt("choices", choices);
         tag.putBoolean("medic_given", medicGiven);
+        if (elevated) tag.putBoolean("elevated", true);
         tag.putLongArray("holograms", holograms.stream().mapToLong(BlockPos::asLong).toArray());
     }
 
@@ -1693,6 +1900,9 @@ public class LureBeaconBlockEntity extends BlockEntity implements AbstractMachin
         stellar = tag.getBoolean("stellar");
         wave = Math.max(0, tag.getInt("wave"));
         session = tag.getLong("session");
+        elevated = tag.getBoolean("elevated");
+        approaches.clear();
+        recoveryId = tag.hasUUID("recovery_id") ? tag.getUUID("recovery_id") : null;
         integrity = tag.contains("integrity") ? Mth.clamp(tag.getInt("integrity"), 0, MAX_INTEGRITY) : MAX_INTEGRITY;
         nextWaveAt = tag.getLong("next_wave_at");
         directions = new ArrayList<>();

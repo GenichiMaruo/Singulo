@@ -9,7 +9,9 @@ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
+import io.github.genichimaruo.singulo.machine.SideConfig;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
+import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
@@ -19,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fluids.capability.templates.FluidTank;
@@ -95,5 +98,46 @@ public final class MachineFluidEjectionGameTests {
                     h.assertTrue(next.sendTank().getFluidAmount() == 64_000 && drone.receiveTank().getFluidAmount() == 36_000,
                             "Drone port waited for its item interval or lost the remainder");
                 }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void machineLookupsKeepCapabilitiesUntilSideChanges(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.ELECTROLYZER).get());
+        MachineBlockEntity machine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, AT);
+        var side = machine.getBlockState().getValue(AbstractMachineBlock.FACING);
+        machine.setSide(0, SideConfig.Face.FRONT, SideConfig.INPUT, false);
+        var items = machine.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
+        var fluids = machine.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
+        h.assertTrue(items.isPresent() && fluids.isPresent(), "機械の搬入口がない");
+        h.assertTrue(machine.getCapability(ForgeCapabilities.ITEM_HANDLER, side) == items && items.isPresent(),
+                "同じ面の再照会でアイテムの窓口が無効になった");
+        h.assertTrue(machine.getCapability(ForgeCapabilities.FLUID_HANDLER, side) == fluids && fluids.isPresent(),
+                "同じ面の再照会で液体の窓口が無効になった");
+        machine.setSide(0, SideConfig.Face.FRONT, SideConfig.NONE, false);
+        machine.setSide(1, SideConfig.Face.FRONT, SideConfig.NONE, false);
+        h.assertTrue(!items.isPresent() && !fluids.isPresent(), "面の変更前の窓口が残った");
+        var changed = machine.getCapability(ForgeCapabilities.FLUID_HANDLER, side).orElse(null);
+        h.assertTrue(!machine.getCapability(ForgeCapabilities.ITEM_HANDLER, side).isPresent()
+                && (changed == null || changed.fill(new FluidStack(Fluids.WATER, 500), FluidAction.SIMULATE) == 0),
+                "閉じた面から搬入できた");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpCanFillAdjacentMachineInput(GameTestHelper h) {
+        var pumpPos = AT.west();
+        h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.ELECTROLYZER).get());
+        h.setBlock(pumpPos, SinguloBlocks.FLUID_PUMP.get());
+        h.setBlock(pumpPos.north(), SinguloBlocks.FLUID_DRONE_PORT.get());
+        MachineBlockEntity machine = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, AT);
+        FluidPumpBlockEntity pump = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pumpPos);
+        FluidDronePortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pumpPos.north());
+        var source = port.receiveTank();
+        source.fill(new FluidStack(Fluids.WATER, 500), FluidAction.EXECUTE);
+        int quote = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(quote > 0 && source.getFluidAmount() == 500, "機械への送液を見積もれないか、見積もりだけで取水した");
+        h.assertTrue(pump.energy().receiveEnergy(10_000, false) == quote && source.isEmpty()
+                && machine.automationFluids().getFluidInTank(0).getAmount() == 500, "電解槽に直接給水できない");
+        h.succeed();
     }
 }

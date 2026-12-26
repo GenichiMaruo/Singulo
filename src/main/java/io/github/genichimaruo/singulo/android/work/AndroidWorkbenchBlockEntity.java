@@ -191,4 +191,11 @@ public class AndroidWorkbenchBlockEntity extends BlockEntity implements Abstract
         }
         shown = tag.contains("shown") ? ItemStack.of(tag.getCompound("shown")) : firstStored().copyWithCount(1);
     }
+
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        // 受取品が台の上に浮くため、本体が画面の下に隠れても上の1マスは判定に含める。
+        net.minecraft.world.phys.AABB body = new net.minecraft.world.phys.AABB(worldPosition);
+        return !shown().isEmpty() ? body.expandTowards(0, 1, 0) : body;
+    }
 }

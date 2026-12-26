@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlock;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,8 +39,9 @@ public record HoloSignPayload(BlockPos pos, String text, int mode) {
     /** 確かめてから書く。書けば true。 */
     public static boolean apply(ServerPlayer player, BlockPos pos, String text, int mode) {
         if (!(player.level() instanceof ServerLevel level)) return false;
-        if (!level.isLoaded(pos) || player.getEyePosition().distanceToSqr(pos.getCenter()) > Math.pow(player.getBlockReach() + 1.0, 2)) return false;
-        if (!(level.getBlockEntity(pos) instanceof HoloSignBlockEntity sign) || !HoloSignBlock.allowed(level, pos, player)) return false;
+        if (player.getEyePosition().distanceToSqr(pos.getCenter()) > Math.pow(player.getBlockReach() + 1.0, 2)
+                || !(LoadedChunks.blockEntity(level, pos) instanceof HoloSignBlockEntity sign)
+                || !HoloSignBlock.allowed(level, pos, player)) return false;
         sign.setText(text);
         sign.setMode(mode);
         level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.3F, 1.8F);

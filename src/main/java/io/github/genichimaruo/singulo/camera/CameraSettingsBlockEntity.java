@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.TeamSharing;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -117,7 +118,7 @@ public abstract class CameraSettingsBlockEntity extends BlockEntity {
     void preview(@Nullable CameraPreviewPayload value) {
         if (Objects.equals(preview, value)) return;
         preview = value;
-        if (level != null && !isRemoved() && level.isLoaded(worldPosition)) {
+        if (level != null && !isRemoved() && LoadedChunks.at(level, worldPosition)) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }

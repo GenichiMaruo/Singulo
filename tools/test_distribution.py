@@ -70,6 +70,12 @@ class DistributionTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             release.validate(self.root, 'neoforge', source=source, require_native_bundle=require_native_bundle)
 
+    def test_config_cleanup_failure_after_success_is_rejected(self):
+        with (self.root / 'gametest/logs/latest.log').open('a') as log:
+            log.write('[Server thread/ERROR] Failed to remove config ./world/serverconfig/singulo-server.toml from tracker!\n')
+        with self.assertRaisesRegex(RuntimeError, 'singulo-server.toml'):
+            self.check()
+
     def test_standalone_cli_runs_the_full_distribution_check(self):
         self.write_jar()
         args = [sys.executable, '-B', release.__file__, '--loader', 'neoforge', '--build-dir', str(self.root)]

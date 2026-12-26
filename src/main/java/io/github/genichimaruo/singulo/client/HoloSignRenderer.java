@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
  * ホログラム看板の空間表示（0.26.0）。壁の板の少し前に、状態の色に合わせた半透明の光の板と、
@@ -36,12 +35,12 @@ public class HoloSignRenderer implements BlockEntityRenderer<HoloSignBlockEntity
         if (be.getLevel() == null) return;
         Direction facing = be.getBlockState().getValue(HoloSignBlock.FACING);
         Status status = be.status();
-        float time = be.getLevel().getGameTime() + pt;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), pt);
         int rgb = colorOf(status);
         float pulse = switch (status) {
-            case WARN -> 0.55F + 0.45F * Mth.sin(time * 0.45F);
-            case IDLE -> 0.78F + 0.22F * Mth.sin(time * 0.12F);
-            default -> 0.92F + 0.08F * Mth.sin(time * 0.08F);
+            case WARN -> 0.55F + 0.45F * AnimationTime.sin(time * 0.45);
+            case IDLE -> 0.78F + 0.22F * AnimationTime.sin(time * 0.12);
+            default -> 0.92F + 0.08F * AnimationTime.sin(time * 0.08);
         };
 
         pose.pushPose();

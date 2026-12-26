@@ -1,9 +1,11 @@
 # ドキュメント案内
 
-現在の開発は **1.0.0-rc1 / Minecraft 1.20.1 / Forge・NeoForge**。
+現在の開発は **1.0.0-rc2 / Minecraft 1.20.1 / Forge・NeoForge**。
 
 | 目的 | 読むもの |
 |---|---|
+| RC2の設備と動作を試す | [不具合の確認と負荷の測定](1.0.0-rc2/audit.md) · [修正とテストの対応表](1.0.0-rc2/audit-index.md) |
+| RC2の見た目を確かめる | [モブの動きとブロックの描画](1.0.0-rc2/README.md) |
 | RC1を遊んで確かめる | [変更一覧と確認手順](1.0.0-rc1/README.md) · [電力と原料の計算](1.0.0-rc1/power.md) · [レシピの見直し](1.0.0-rc1/recipes.md) |
 | 遊び方 | [日本語](player/ja.md) · [English](player/en.md) · [简体中文](player/zh-cn.md) · [繁體中文](player/zh-tw.md) · [한국어](player/ko-kr.md) |
 | 実際の材料・製作場所 | [生成されたレシピ一覧](recipes/README.md)。実効値はサーバー設定・データパックでも変わる |
@@ -103,9 +105,15 @@ Minecraft 1.20.1向けの差分と検証は[移植記録](0.13.0/port-1.20.1.md)
 
 - [人工太陽光とサーバー負荷の対応](0.30.1/README.md)・[変更履歴](curseforge/changelog-0.30.1.md)
 
-## 1.0.0-rc1（開発中）
+## 1.0.0-rc1
 
 - [変更履歴](curseforge/changelog-1.0.0-rc1.md)
 - [初めての工房から創世までの確認手順](1.0.0-rc1/README.md)
 - [燃料供給、送電、並列鍛造と質量生成の計算](1.0.0-rc1/power.md)
 - [終盤の装置の製作場所・段階・組み立て電力の見直し](1.0.0-rc1/recipes.md)
+
+## 1.0.0-rc2（開発中）
+
+- [設備の動作確認、負荷の測定とテスト結果](1.0.0-rc2/audit.md)
+- [修正・コミットと回帰テストの対応表](1.0.0-rc2/audit-index.md)
+- [モブの動きとブロックの描画](1.0.0-rc2/README.md)

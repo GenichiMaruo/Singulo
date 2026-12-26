@@ -1308,14 +1308,7 @@ public class HorizonWarden extends Monster implements BombDeflector {
         emptyChecks = present ? 0 : emptyChecks + 1;
         boolean reset = !ServerConfig.SPEC.isLoaded() || ServerConfig.WARDEN_RESET_ON_LEAVE.get();
         if (emptyChecks >= RESET_CHECKS && reset) {
-            if (console != null && level.getBlockEntity(console) instanceof SealConsoleBlockEntity c) {
-                c.onWardenReset(level);
-            }
-            if (awakened() && console != null) {
-                // 覚醒戦をやめたときは、呼び出しに使った記録核を返す（やり直しが重くなりすぎないように）
-                net.minecraft.world.level.block.Block.popResource(level, console.above(),
-                        new net.minecraft.world.item.ItemStack(SealConsoleBlockEntity.awakeningCore()));
-            }
+            endFight(level, PendingRuinFights.End.ABANDONED);
             discard();
         }
     }
@@ -1341,11 +1334,19 @@ public class HorizonWarden extends Monster implements BombDeflector {
 
     // ------------------------------------------------------------------ 倒されたとき・耐性
 
+    private boolean notified;
+
+    private void endFight(ServerLevel level, PendingRuinFights.End end) {
+        if (notified || console == null) return;
+        notified = true;
+        var refund = end == PendingRuinFights.End.ABANDONED && awakened() ? SealConsoleBlockEntity.awakeningCore() : null;
+        PendingRuinFights.send(level, console, getUUID(), end, refund);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && console != null && level() instanceof ServerLevel server
-                && server.isLoaded(console) && server.getBlockEntity(console) instanceof SealConsoleBlockEntity seal) {
-            seal.bossRemoved(getUUID());
+        if (reason.shouldDestroy() && level() instanceof ServerLevel server) {
+            endFight(server, PendingRuinFights.End.REMOVED);
         }
         super.remove(reason);
     }
@@ -1368,9 +1369,7 @@ public class HorizonWarden extends Monster implements BombDeflector {
                 }
             }
             playSound(SinguloSounds.get("horizon_warden.death"), 3.5F, 1.0F);
-            if (console != null && level.getBlockEntity(console) instanceof SealConsoleBlockEntity c) {
-                c.onWardenDefeated(level);
-            }
+            endFight(level, PendingRuinFights.End.DEFEATED);
             if (awakened()) {
                 dropAwakenedRewards(level);
             }

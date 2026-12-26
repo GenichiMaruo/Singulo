@@ -16,6 +16,7 @@ final class CameraSmokeRefresh {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     static void check(ClientLevel level, BlockPos camera) {
+        CameraSmokeBuffers.check();
         var monitor = SinguloBlocks.CAMERA_MONITOR.get().defaultBlockState()
                 .setValue(DirectionalBlock.FACING, Direction.SOUTH);
         var origin = camera.above(48);

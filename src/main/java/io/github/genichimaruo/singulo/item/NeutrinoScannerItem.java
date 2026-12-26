@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.item;
 import io.github.genichimaruo.singulo.network.ScanPayload;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -136,8 +137,8 @@ public class NeutrinoScannerItem extends SinguloItem {
     /** A loaded chunk whose section might contain a scanner target. Debug worlds generate states on read. */
     @Nullable
     public static LevelChunk chunkForScan(Level level, int cx, int cz, int sectionIndex) {
-        if (!level.getChunkSource().hasChunk(cx, cz)) return null;
-        LevelChunk chunk = level.getChunk(cx, cz);
+        LevelChunk chunk = LoadedChunks.get(level, cx, cz);
+        if (chunk == null) return null;
         if (level.isDebug()) return chunk;
         LevelChunkSection section = chunk.getSection(sectionIndex);
         boolean possible = section.hasOnlyAir() ? isTarget(Blocks.AIR.defaultBlockState())

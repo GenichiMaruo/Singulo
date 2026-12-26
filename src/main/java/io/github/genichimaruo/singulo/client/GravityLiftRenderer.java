@@ -38,7 +38,7 @@ public class GravityLiftRenderer implements BlockEntityRenderer<GravityLiftBlock
         float end = (float) GravityLiftBlockEntity.reach(state, be.length());
         boolean reverse = state.getValue(GravityLiftBlock.REVERSE);
         int color = reverse ? REVERSE_LIGHT : LIGHT, core = reverse ? REVERSE_CORE : CORE;
-        float time = be.getLevel().getGameTime() + pt;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), pt);
         VertexConsumer vc = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);

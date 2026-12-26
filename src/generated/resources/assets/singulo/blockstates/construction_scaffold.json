@@ -16,10 +16,30 @@
     },
     {
       "when": {
+        "north": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "singulo:block/construction_scaffold_corner",
+        "y": 0
+      }
+    },
+    {
+      "when": {
         "east": "false"
       },
       "apply": {
         "model": "singulo:block/construction_scaffold_edge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "singulo:block/construction_scaffold_corner",
         "y": 90
       }
     },
@@ -34,10 +54,30 @@
     },
     {
       "when": {
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "singulo:block/construction_scaffold_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "west": "false"
       },
       "apply": {
         "model": "singulo:block/construction_scaffold_edge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "singulo:block/construction_scaffold_corner",
         "y": 270
       }
     }

@@ -6,7 +6,6 @@ import io.github.genichimaruo.singulo.android.work.AndroidWorkbenchBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,10 +25,10 @@ public class WorkbenchRenderer implements BlockEntityRenderer<AndroidWorkbenchBl
         if (shown.isEmpty() || be.getLevel() == null) {
             return;
         }
-        float age = be.getLevel().getGameTime() + partialTick;
+        double age = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
         pose.pushPose();
-        pose.translate(0.5, 1.3 + 0.05 * Mth.sin(age * 0.1F), 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(age * 2));
+        pose.translate(0.5, 1.3 + 0.05 * AnimationTime.sin(age * 0.1), 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(AnimationTime.degrees(age * 2)));
         pose.scale(0.5F, 0.5F, 0.5F);
         // 台のブロックの中は真っ暗なので、台の上のマスの明るさで描く
         int above = net.minecraft.client.renderer.LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above());

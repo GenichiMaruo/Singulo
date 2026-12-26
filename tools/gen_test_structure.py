@@ -27,16 +27,18 @@ def tag_list(key, elem_type, payloads):
     return b'\x09' + name(key) + bytes([elem_type]) + struct.pack('>i', len(payloads)) + b''.join(payloads)
 
 
-def write(template, sx, sy, sz, namespace="singulo", sealed=False):
+def write(template, sx, sy, sz, namespace="singulo", sealed=False, *, bounds_only=False):
     air = tag_string('Name', 'minecraft:air') + b'\x00'
     palette = [air]
     if sealed:
         palette += [tag_string('Name', 'minecraft:stone') + b'\x00',
                     tag_string('Name', 'minecraft:sea_lantern') + b'\x00']
     blocks = []
-    for y in range(sy):
-        for z in range(sz):
-            for x in range(sx):
+    # 再建用の区画は試験中に施設で埋まる。空気を全域に展開せず、配置に必要な1マスだけを持たせる。
+    width, height, depth = (1, 1, 1) if bounds_only else (sx, sy, sz)
+    for y in range(height):
+        for z in range(depth):
+            for x in range(width):
                 pos = b'\x09' + name('pos') + b'\x03' + struct.pack('>i', 3) + struct.pack('>iii', x, y, z)
                 state = 0
                 if sealed:
@@ -54,7 +56,7 @@ def write(template, sx, sy, sz, namespace="singulo", sealed=False):
     root = b'\x0a' + name('') + body + b'\x00'
     out = OUT_DIR.parent.parent / namespace / "structures" / f"{template}.nbt"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(gzip.compress(root))
+    out.write_bytes(gzip.compress(root, mtime=0))
     print(out)
 
 
@@ -64,6 +66,9 @@ def main():
     write("empty", 16, 8, 16, namespace="singulo_automation", sealed=True)
     write("empty", *TEMPLATES["empty"], namespace="singulo_reactor")
     write("reactor_isolated", *TEMPLATES["reactor_isolated"], namespace="singulo_reactor")
+    # 回転後の最終実験施設（92×26×104）とボス部屋（31×19×31）の各面に2マスを確保する。
+    write("facility_rebuild", 96, 30, 108, bounds_only=True)
+    write("boss_rebuild", 35, 23, 35, bounds_only=True)
     # 分けて実行する群も同じ空テンプレートを使う。寸法変更時に複製を取り残さない。
     for namespace, templates in {'singulo_scaling': ('empty',), 'singulo_mekanism': ('empty',), 'singulo_prototype': ('empty', 'huge'),
                                  'singulo_progression': ('empty',), 'singulo_lab': ('empty', 'huge'), 'singulo_rayleigh': ('empty',), 'singulo_panel_review': ('empty',), 'singulo_cable': ('empty', 'tall', 'huge')}.items():

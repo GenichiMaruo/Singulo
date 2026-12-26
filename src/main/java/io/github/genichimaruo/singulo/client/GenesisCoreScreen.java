@@ -50,8 +50,8 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         return core == null ? GenesisCoreBlockEntity.UNFORMED : core.statusStage();
     }
 
-    private float time(float partialTick) {
-        return minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() + partialTick : 0;
+    private double time(float partialTick) {
+        return minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() + (double) partialTick : 0;
     }
 
     // ------------------------------------------------------------------ ヘッダー（段階・投入）
@@ -166,7 +166,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
         drawFrame(g, mouseX, mouseY);
         int x = leftPos + OX;
         int y = topPos;
-        float t = time(partialTick);
+        double t = time(partialTick);
         GenesisCoreBlockEntity core = core();
         // 窓
         int vx = x + VIEW_X;
@@ -276,36 +276,38 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
 
     // ------------------------------------------------------------------ 窓の中の宇宙
 
-    private static void drawCosmos(GuiGraphics g, GenesisCoreBlockEntity core, int cx, int cy, float t) {
+    private static void drawCosmos(GuiGraphics g, GenesisCoreBlockEntity core, int cx, int cy, double t) {
+        // 塵・軌道・種火の角速度はすべて 0.01 rad/tick の整数倍。
+        float phase = (float) (t % (100 * (2 * Math.PI)));
         switch (core.stage()) {
-            case GenesisCoreBlockEntity.UNFORMED -> dust(g, cx, cy, t, 0x40, 30);
+            case GenesisCoreBlockEntity.UNFORMED -> dust(g, cx, cy, phase, 0x40, 30);
             case GenesisCoreBlockEntity.CRADLE -> {
-                dust(g, cx, cy, t, 0x60, 30);
-                float pulse = 0.5F + 0.5F * Mth.sin(t * 0.1F);
+                dust(g, cx, cy, phase, 0x60, 30);
+                float pulse = 0.5F + 0.5F * Mth.sin(phase * 0.1F);
                 glow(g, cx, cy, 2 + 2 * pulse, 0xFFF4D890, 0.6F + 0.4F * pulse);
             }
             case GenesisCoreBlockEntity.KINDLING -> {
                 float f = core.chargeFraction();
-                dust(g, cx, cy, t, 0x70, 30);
+                dust(g, cx, cy, phase, 0x70, 30);
                 // 吸い込まれていく光の粒
                 for (int i = 0; i < 24; i++) {
-                    float a = i * 2.4F + t * 0.02F;
-                    float r = 38 - ((t * 0.6F + i * 13) % 34);
+                    float a = i * 2.4F + phase * 0.02F;
+                    float r = 38 - (float) ((t * 0.6 + i * 13) % 34);
                     plot(g, cx + Mth.cos(a) * r, cy + Mth.sin(a) * r, 0xFFFFC080, 0.3F + 0.7F * (1 - r / 38));
                 }
-                float flicker = 0.9F + 0.1F * Mth.sin(t * 0.7F);
+                float flicker = 0.9F + 0.1F * Mth.sin(phase * 0.7F);
                 glow(g, cx, cy, (3 + 13 * f) * flicker, EMBER, 1);
                 glow(g, cx, cy, (1.5F + 6 * f) * flicker, 0xFFFFF0C0, 1);
             }
             case GenesisCoreBlockEntity.STABILIZING -> {
                 boolean surge = core.surgeTicks() > 0 && core.feeding();
-                float shake = surge ? 1.5F * FxSettings.shake() * Mth.sin(t * 2.3F) : 0;
+                float shake = surge ? 1.5F * FxSettings.shake() * (float) Math.sin(t * 2.3) : 0;
                 float radius = 12 + 26 * core.progressFraction();
                 float brightness = surge ? 0.55F : core.feeding() ? 0.9F : 0.65F;
                 GalaxyDraw.preview(g, cx + shake, cy - shake, radius, t, core.getBlockPos().asLong() * 31 + 7,
                         core.galaxyTraits(), brightness);
                 // 染料の色と警報を区別できるよう、装置の状態は銀河を囲む光の軌道で示す。
-                orbit(g, cx + shake, cy - shake, radius + 1, t, surge, core.instability());
+                orbit(g, cx + shake, cy - shake, radius + 1, phase, surge, core.instability());
             }
             case GenesisCoreBlockEntity.BIRTH -> {
                 float k = core.birthTicks() / (float) GenesisCoreBlockEntity.BIRTH_TICKS;
@@ -325,7 +327,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
                 }
             }
             case GenesisCoreBlockEntity.COMPLETE -> {
-                dust(g, cx, cy, t, 0x50, 30);
+                dust(g, cx, cy, phase, 0x50, 30);
                 GalaxyDraw.preview(g, cx, cy, 36, t, core.galaxySeed(), core.galaxyTraits(), 1);
             }
             default -> { }
@@ -388,7 +390,7 @@ public class GenesisCoreScreen extends FramedScreen<GenesisCoreMenu> {
             return;
         }
         boolean held = !core.feeding();
-        if (held || ((int) (time(0) / 6)) % 2 == 0) {
+        if (held || time(0) % 12 < 6) {
             Component c = Component.translatable(held ? "gui.singulo.genesis.screen.surge_held" : "gui.singulo.genesis.screen.surge");
             var lines = font.split(c, VIEW - 6);
             int left = OX + VIEW_X;

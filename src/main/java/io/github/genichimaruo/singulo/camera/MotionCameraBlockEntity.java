@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.camera;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -47,20 +48,30 @@ public final class MotionCameraBlockEntity extends CameraBlockEntity {
     }
 
     private boolean movement(Level level) {
-        var mount = CameraOptics.mount(facing());
-        var rotation = new Quaternionf(mount).mul(CameraOptics.turn(yaw(), pitch(), 0));
-        Vector3f lens = mount.transform(new Vector3f(0, 0, -1F / 16))
-                .add(rotation.transform(new Vector3f(0, 0, -6F / 16)));
-        Vec3 eye = worldPosition.getCenter().add(lens.x, lens.y, lens.z);
-        rotation.conjugate();
+        var entities = level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(RADIUS),
+                e -> (e instanceof Player || e instanceof Mob) && e.isAlive() && !e.isSpectator() && !e.isInvisible());
+        if (entities.isEmpty()) {
+            previous.clear();
+            return false;
+        }
         boolean detected = false;
-        var positions = new Int2ObjectOpenHashMap<Vec3>();
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(RADIUS),
-                e -> (e instanceof Player || e instanceof Mob) && e.isAlive() && !e.isSpectator() && !e.isInvisible())) {
+        var positions = new Int2ObjectOpenHashMap<Vec3>(entities.size());
+        Quaternionf rotation = null;
+        Vec3 eye = null;
+        for (LivingEntity entity : entities) {
             Vec3 at = entity.position();
             positions.put(entity.getId(), at);
             Vec3 old = previous.get(entity.getId());
             if (detected || old == null || old.distanceToSqr(at) < 0.0001) continue;
+            // 前回から動いた候補がいる場合だけレンズの向きと位置を求める。
+            if (rotation == null) {
+                var mount = CameraOptics.mount(facing());
+                rotation = new Quaternionf(mount).mul(CameraOptics.turn(yaw(), pitch(), 0));
+                Vector3f lens = mount.transform(new Vector3f(0, 0, -1F / 16))
+                        .add(rotation.transform(new Vector3f(0, 0, -6F / 16)));
+                eye = worldPosition.getCenter().add(lens.x, lens.y, lens.z);
+                rotation.conjugate();
+            }
             Vec3 target = entity.getBoundingBox().getCenter();
             Vec3 delta = target.subtract(eye);
             if (delta.lengthSqr() > RADIUS * RADIUS) continue;
@@ -76,8 +87,9 @@ public final class MotionCameraBlockEntity extends CameraBlockEntity {
     private boolean visible(Level level, Vec3 eye, Vec3 target) {
         return BlockGetter.traverseBlocks(eye, target, level, (world, pos) -> {
             if (pos.equals(worldPosition)) return null;
-            if (!world.isLoaded(pos)) return false;
-            var shape = world.getBlockState(pos).getVisualShape(world, pos, CollisionContext.empty());
+            var chunk = LoadedChunks.get(world, pos);
+            if (chunk == null) return false;
+            var shape = chunk.getBlockState(pos).getVisualShape(world, pos, CollisionContext.empty());
             return shape.clip(eye, target, pos) == null ? null : Boolean.FALSE;
         }, world -> true);
     }

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.forge.JetForgeBlockEntity;
 import io.github.genichimaruo.singulo.forge.JetForgeLayout;
+import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -12,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -24,6 +26,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.model.IQuadTransformer;
+import org.joml.Vector3f;
 
 /**
  * 降着ジェット鍛造炉の演出。座標はすべて制御核のブロックの角からの位置（{@link JetForgeLayout} の形の座標を変換したもの）。
@@ -1411,7 +1415,7 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
     }
 
     /** 色（と透明度）を掛けて渡す頂点の受け口（熱の光で素材の絵を加算で重ねる・次の段階の絵を半透明で重ねるため）。 */
-    private static final class Tinted implements VertexConsumer {
+    static final class Tinted implements VertexConsumer {
         private final VertexConsumer inner;
         private final float r, g, b, a;
 
@@ -1421,6 +1425,40 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
             this.g = g;
             this.b = b;
             this.a = a;
+        }
+
+        // 通常のアイテム描画は面ごとの明度配列や頂点の一時バッファを作らず、焼き込み済みの値を直接渡す。
+        // 形式の違うモデルや別途着色が必要な面は標準の処理に任せる。
+        private static final boolean STANDARD = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN
+                && IQuadTransformer.STRIDE == 8 && IQuadTransformer.POSITION == 0 && IQuadTransformer.COLOR == 3
+                && IQuadTransformer.UV0 == 4 && IQuadTransformer.UV2 == 6 && IQuadTransformer.NORMAL == 7;
+
+        @Override
+        public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float red, float green, float blue, float alpha,
+                                int light, int overlay, boolean readColor) {
+            int[] data = quad.getVertices();
+            if (!STANDARD || !readColor || red != 1 || green != 1 || blue != 1 || alpha != 1 || data.length != 32) {
+                VertexConsumer.super.putBulkData(pose, quad, red, green, blue, alpha, light, overlay, readColor);
+                return;
+            }
+            var dir = quad.getDirection().getNormal();
+            var normal = pose.normal().transform(new Vector3f(dir.getX(), dir.getY(), dir.getZ()));
+            var pos = new Vector3f();
+            for (int i = 0; i < data.length; i += 8) {
+                pose.pose().transformPosition(Float.intBitsToFloat(data[i]), Float.intBitsToFloat(data[i + 1]),
+                        Float.intBitsToFloat(data[i + 2]), pos);
+                int color = data[i + 3];
+                int baked = data[i + 6];
+                int combined = Math.max(light & 65535, baked & 65535) | Math.max(light >>> 16, baked >>> 16) << 16;
+                int n = data[i + 7];
+                // Forge の applyBakedNormals と同様、変換後の法線を再正規化しない。
+                if ((n & 0xffffff) != 0) {
+                    normal.set((byte) n / 127F, (byte) (n >> 8) / 127F, (byte) (n >> 16) / 127F).mul(pose.normal());
+                }
+                vertex(pos.x, pos.y, pos.z).color(color & 255, color >> 8 & 255, color >> 16 & 255, color >>> 24)
+                        .uv(Float.intBitsToFloat(data[i + 4]), Float.intBitsToFloat(data[i + 5]))
+                        .overlayCoords(overlay).uv2(combined).normal(normal.x, normal.y, normal.z).endVertex();
+            }
         }
 
         @Override

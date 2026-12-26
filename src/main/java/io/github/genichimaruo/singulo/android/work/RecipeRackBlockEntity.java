@@ -3,10 +3,11 @@ package io.github.genichimaruo.singulo.android.work;
 import net.minecraft.core.HolderLookup;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +26,22 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
     public static final int ROWS = 6, COLS = 9, SLOTS = ROWS * COLS;
     private final ItemStack[] decodedCards = new ItemStack[SLOTS];
     private final RecipeData[] decodedRecipes = new RecipeData[SLOTS];
+    private final Location[] locations = new Location[ROWS];
+    private record Location(GlobalPos target, Block block) {}
+
+    /** 各行の先頭もカードの写しと照合する。別次元かどうかは呼び出しごとに確かめる。 */
+    @Nullable
+    private Location location(int row, Level level) {
+        int slot = row * COLS;
+        ItemStack card = items.getStackInSlot(slot);
+        if (decodedCards[slot] == null || !ItemStack.isSameItemSameTags(decodedCards[slot], card)) {
+            var target = WorkLocationCardItem.recordedLocation(card).orElse(null);
+            locations[row] = target == null ? null : new Location(target, WorkLocationCardItem.block(card));
+            decodedCards[slot] = card.copy();
+        }
+        Location loc = locations[row];
+        return loc != null && loc.target.dimension().equals(level.dimension()) ? loc : null;
+    }
 
     /**
      * 変わっていないカードは1回だけ読む。部品（コンポーネント）も比べるので、カードを書き換えればちゃんと読み直す。
@@ -54,6 +71,7 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
         protected void onContentsChanged(int slot) {
             decodedCards[slot] = null;
             decodedRecipes[slot] = null;
+            if (slot % COLS == 0) locations[slot / COLS] = null;
             setChanged();
         }
 
@@ -91,9 +109,7 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
     public void entries(Level level, List<Entry> out) {
         HolderLookup.Provider registries = level.registryAccess();
         for (int row = 0; row < ROWS; row++) {
-            ItemStack loc = items.getStackInSlot(row * COLS);
-            BlockPos pos = WorkLocationCardItem.pos(loc);
-            boolean here = pos != null && WorkLocationCardItem.sameDimension(loc, level);
+            Location loc = location(row, level);
             for (int col = 1; col < COLS; col++) {
                 RecipeData data = recipe(row * COLS + col, registries);
                 if (data == null) {
@@ -103,11 +119,12 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
                     if (!data.steps().isEmpty() && data.steps().stream().allMatch(s -> s.isIn(level))) {
                         BlockPos first = data.steps().get(0).pos();
                         // 一覧を読むだけで、遠くの手順の場所のチャンクを読み込まない
-                        out.add(new Entry(data, first, level.isLoaded(first) ? level.getBlockState(first).getBlock()
+                        out.add(new Entry(data, first, LoadedChunks.at(level, first) ? level.getBlockState(first).getBlock()
                                 : net.minecraft.world.level.block.Blocks.AIR));
                     }
-                } else if (here) {
-                    out.add(new Entry(WormholeOrders.recipe(level, pos, data), pos, WorkLocationCardItem.block(loc)));
+                } else if (loc != null) {
+                    BlockPos pos = loc.target.pos();
+                    out.add(new Entry(WormholeOrders.recipe(level, pos, data), pos, loc.block));
                 }
             }
         }
@@ -117,10 +134,8 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
     @Nullable
     BlockPos assembler(Level level) {
         for (int row = 0; row < ROWS; row++) {
-            ItemStack loc = items.getStackInSlot(row * COLS);
-            if (AndroidAssembly.isTable(WorkLocationCardItem.block(loc)) && WorkLocationCardItem.sameDimension(loc, level)) {
-                return WorkLocationCardItem.pos(loc);
-            }
+            Location loc = location(row, level);
+            if (loc != null && AndroidAssembly.isTable(loc.block)) return loc.target.pos();
         }
         return null;
     }
@@ -162,5 +177,6 @@ public class RecipeRackBlockEntity extends WorkLinkedBlockEntity {
         items.deserializeNBT(inv);
         java.util.Arrays.fill(decodedCards, null);
         java.util.Arrays.fill(decodedRecipes, null);
+        java.util.Arrays.fill(locations, null);
     }
 }

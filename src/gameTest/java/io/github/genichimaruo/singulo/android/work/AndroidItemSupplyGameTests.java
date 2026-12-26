@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -114,6 +117,33 @@ public final class AndroidItemSupplyGameTests {
         h.assertTrue(console.fetchAt(worker, job, route.get(0)) && worker.inventory().countItem(Items.COPPER_INGOT) == 6
                 && machine.items().getStackInSlot(slot).isEmpty() && order.held(null, ingot) == 0,
                 "Pickup did not move the physical ingots and clear their reservation");
+        h.succeed();
+    }
+
+    /** 作業指令台の側だけを何度読み直しても、残った樽に古い監視役がたまらない。 */
+    @GameTest(template = "empty")
+    public static void consoleDoesNotAccumulateStoreListeners(GameTestHelper h) throws ReflectiveOperationException {
+        var pos = new BlockPos(2, 2, 2);
+        h.setBlock(pos, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        h.setBlock(pos.east(), Blocks.BARREL);
+        WorkConsoleBlockEntity console = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pos);
+        BarrelBlockEntity barrel = io.github.genichimaruo.singulo.test.harness.TestFixtures.blockEntity(h, pos.east());
+        barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        var window = barrel.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.WEST);
+        var field = LazyOptional.class.getDeclaredField("listeners");
+        field.setAccessible(true);
+        var listeners = (java.util.Set<?>) field.get(window);
+        int before = listeners.size();
+        for (int i = 0; i < 8; i++) {
+            console.adjacentItems.clear();
+            var store = console.adjacentItems.get(Direction.EAST);
+            h.assertTrue(store != null && store.getStackInSlot(0).getCount() == 3, "樽を読めない");
+        }
+        h.assertTrue(listeners.size() == before, "樽に監視役が残った " + (listeners.size() - before));
+        barrel.invalidateCaps();
+        h.assertTrue(console.adjacentItems.get(Direction.EAST) == null, "無効になった窓口を使い続けた");
+        barrel.reviveCaps();
+        h.assertTrue(console.adjacentItems.get(Direction.EAST) != null, "作り直した窓口を見落とした");
         h.succeed();
     }
 }

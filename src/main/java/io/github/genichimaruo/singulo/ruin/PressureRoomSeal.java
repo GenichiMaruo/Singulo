@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,7 +44,9 @@ public final class PressureRoomSeal {
 
         /** core（封印コンソール・封印核）の部屋の形。封印核は、真下の耐圧殻の深さで球か円筒かを見分ける。 */
         public static Room of(Level level, BlockPos core) {
-            if (level.getBlockState(core).is(SinguloBlocks.SEAL_CONSOLE.get())) {
+            var state = LoadedChunks.state(level, core);
+            if (state == null) return SPHERE;
+            if (state.is(SinguloBlocks.SEAL_CONSOLE.get())) {
                 return DOME;
             }
             if (!hull(level, core, SPHERE) && hull(level, core, CYLINDER)) {
@@ -76,7 +79,8 @@ public final class PressureRoomSeal {
     }
 
     private static boolean hull(Level level, BlockPos core, Room room) {
-        return level.getBlockState(core.below(room.probe)).is(SinguloBlocks.PRESSURE_HULL.get());
+        var state = LoadedChunks.state(level, core.below(room.probe));
+        return state != null && state.is(SinguloBlocks.PRESSURE_HULL.get());
     }
 
     /** 封印コンソール・封印核から隔壁までの距離。 */
@@ -120,34 +124,38 @@ public final class PressureRoomSeal {
         BlockPos base = core.atY(floor(core, room) + 1);
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos gate = base.relative(dir, reach(room));
-            if (level.getBlockState(gate).is(SinguloBlocks.BULKHEAD.get())) return gate;
+            var state = LoadedChunks.state(level, gate);
+            if (state != null && state.is(SinguloBlocks.BULKHEAD.get())) return gate;
         }
         return null;
     }
 
     static boolean closed(Level level, BlockPos gate) {
-        var state = level.getBlockState(gate);
-        return state.is(SinguloBlocks.BULKHEAD.get()) && !state.getValue(BulkheadBlock.OPEN);
+        var state = LoadedChunks.state(level, gate);
+        return state == null || state.is(SinguloBlocks.BULKHEAD.get()) && !state.getValue(BulkheadBlock.OPEN);
     }
 
     /** 隔壁（幅3×高さ4）を開け閉めする。変わった数を返す。 */
     static int setGate(Level level, BlockPos gate, boolean open) {
+        if (!LoadedChunks.around(level, gate, 1)) return 0;
         int changed = 0;
         for (BlockPos p : BlockPos.betweenClosed(gate.offset(-1, 0, -1), gate.offset(1, 3, 1))) {
             var state = level.getBlockState(p);
-            if (state.is(SinguloBlocks.BULKHEAD.get()) && state.getValue(BulkheadBlock.OPEN) != open) {
-                level.setBlock(p, state.setValue(BulkheadBlock.OPEN, open), Block.UPDATE_ALL);
-                changed++;
-            }
+            if (state.is(SinguloBlocks.BULKHEAD.get()) && state.getValue(BulkheadBlock.OPEN) != open
+                    && level.setBlock(p.immutable(), state.setValue(BulkheadBlock.OPEN, open), Block.UPDATE_ALL)) changed++;
         }
         return changed;
     }
 
-    /** at が閉じた隔壁の内側（ボス部屋か通路の中）なら、その隔壁の位置。そうでなければ null。 */
-    @Nullable
-    static BlockPos exit(Level level, BlockPos core, Room room, Vec3 at) {
-        if (!pressureRoom(level, core, room) || !inside(core, room, at)) return null;
+    /** 隔壁が見つからず、候補に未読込の場所がある間は、封印が解けたとは見なさない。 */
+    static boolean locked(Level level, BlockPos core, Room room) {
+        if (!LoadedChunks.at(level, core)) return true;
+        if (!pressureRoom(level, core, room)) return false;
         BlockPos gate = gate(level, core, room);
-        return gate != null && closed(level, gate) ? gate : null;
+        if (gate != null) return closed(level, gate);
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            if (!LoadedChunks.at(level, core.relative(dir, reach(room)))) return true;
+        }
+        return false;
     }
 }

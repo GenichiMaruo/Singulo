@@ -48,7 +48,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
     public static final int WATER_INTERVAL = 4;
     static final int PUSH_PER_TICK = 20_000;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(400_000, 0, PUSH_PER_TICK, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 400_000, 0, PUSH_PER_TICK);
     private final FluidTank tank = new ConfiguredFluidTank(() -> PackBalance.dedicatedTank(MachineType.TANK_CAPACITY), f -> f.getFluid().isSame(Fluids.WATER)) {
         @Override
         protected void onContentsChanged() {
@@ -149,9 +149,7 @@ public class MuonFusionReactorBlockEntity extends BlockEntity implements MenuPro
         }
         energy.pushToNeighbors(level, pos, energy.exportLimit());
         boolean active = rate > 0;
-        if (state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, active, Block.UPDATE_ALL);
     }
 
     @Override

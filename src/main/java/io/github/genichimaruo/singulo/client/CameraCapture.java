@@ -94,11 +94,13 @@ final class CameraCapture implements AutoCloseable {
         GLINTS.values().forEach(CameraCapture::discard);
     }
 
-    private static void discard(BufferBuilder builder) {
+    /** 1頂点も完成しないまま中断した場合、endOrDiscardIfEmpty だけでは書き込み位置が残る。 */
+    static void discard(BufferBuilder builder) {
         if (builder.building()) {
             var left = builder.endOrDiscardIfEmpty();
             if (left != null) left.release();
         }
+        builder.unsetDefaultColor();
         builder.discard();
     }
 

@@ -182,6 +182,28 @@ public final class BossRoomGameTests {
         helper.succeed();
     }
 
+    /** 真後ろにいる相手を、周回で横へ流れながら体ごと向き直る。 */
+    @GameTest(setupTicks = 20, template = "forge", batch = BATCH + "_30", timeoutTicks = 60)
+    public static void sentinelFacesTargetWhileOrbiting(GameTestHelper helper) {
+        var sentinel = helper.spawn(io.github.genichimaruo.singulo.registry.SinguloEntities.ECHO_SENTINEL.get(), new BlockPos(8, 3, 4));
+        var target = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(8, 3, 13));
+        target.setNoGravity(true);
+        sentinel.setYRot(180);
+        sentinel.setYBodyRot(180);
+        sentinel.setYHeadRot(180);
+        sentinel.setTarget(target);
+        var scope = io.github.genichimaruo.singulo.test.harness.TestScope.of(helper);
+        scope.defer(sentinel::discard);
+        scope.defer(target::discard);
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(sentinel.tickCount >= EchoSentinel.STRIKE_WINDUP, "向き直りを待つ");
+        }).thenExecute(() -> {
+            var to = target.position().subtract(sentinel.position()).multiply(1, 0, 1).normalize();
+            var facing = net.minecraft.world.phys.Vec3.directionFromRotation(0, sentinel.yBodyRot);
+            helper.assertTrue(facing.dot(to) > 0.95, "周回中に残響の番人の体が攻撃相手を向かない: " + facing.dot(to));
+        }).thenSucceed();
+    }
+
     /** 記録保管室から出ない:押し出されると核の上へ戻り、部屋の外の相手の背後へは跳ばない。 */
     // Keep the displaced boss and target inside the runner's loaded template.
     // An immediate teleport into a forced outside chunk races asynchronous entity ticking.

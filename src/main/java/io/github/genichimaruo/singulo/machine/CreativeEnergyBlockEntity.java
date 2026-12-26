@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import io.github.genichimaruo.singulo.compat.Capabilities;
 import net.minecraftforge.energy.IEnergyStorage;
 
 /**
@@ -17,21 +17,23 @@ import net.minecraftforge.energy.IEnergyStorage;
  * ケーブルや装置から取り出すこともできる。検証用。
  */
 public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMachineBlock.MenuOpener {
+    private static final Direction[] FACES = Direction.values();
+    private final AdjacentEnergy neighbors = new AdjacentEnergy();
     private final io.github.genichimaruo.singulo.energy.LongEnergyStorage infinite = new io.github.genichimaruo.singulo.energy.LongEnergyStorage() {
         @Override
-        public long receiveLong(long amount, boolean simulate) { return amount; }
+        public long receiveLong(long amount, boolean simulate) { return isRemoved() ? 0 : Math.max(0, amount); }
 
         @Override
-        public long extractLong(long amount, boolean simulate) { return amount; }
+        public long extractLong(long amount, boolean simulate) { return isRemoved() ? 0 : Math.max(0, amount); }
 
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
-            return amount;            // 何でも飲み込む（捨てる）
+            return (int) receiveLong(amount, simulate);     // 何でも飲み込む（捨てる）
         }
 
         @Override
         public int extractEnergy(int amount, boolean simulate) {
-            return amount;
+            return (int) extractLong(amount, simulate);
         }
 
         @Override
@@ -46,7 +48,7 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
 
         @Override
         public boolean canExtract() {
-            return true;
+            return !isRemoved();
         }
 
         @Override
@@ -64,12 +66,11 @@ public class CreativeEnergyBlockEntity extends BlockEntity implements AbstractMa
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, CreativeEnergyBlockEntity be) {
-        for (Direction dir : Direction.values()) {
-            BlockPos neighbor = pos.relative(dir);
-            if (!level.isLoaded(neighbor)) continue;
-            IEnergyStorage target = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, neighbor, dir.getOpposite());
-            if (target != null && target.canReceive() && !(level.getBlockEntity(neighbor) instanceof CreativeEnergyBlockEntity)) {
-                io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target, Long.MAX_VALUE / 4, false);
+        if (be.isRemoved()) return;
+        for (Direction dir : FACES) {
+            var target = be.neighbors.receiver(level, pos, dir);
+            if (target != null && target.canReceive() && !be.isRemoved()) {
+                io.github.genichimaruo.singulo.energy.LongEnergyStorage.receive(target.storage(), Long.MAX_VALUE / 4, false);
             }
         }
     }

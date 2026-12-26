@@ -26,13 +26,14 @@ FACES = {'north': (2, 0, (0, 1)), 'south': (2, 1, (0, 1)), 'west': (0, 0, (1, 2)
 
 def faces_of(e):
     f, t = e['from'], e['to']
+    rotation = json.dumps(e['rotation'], sort_keys=True) if e.get('rotation') is not None else None
     for name in e.get('faces', {}):
         axis, side, (a, b) = FACES[name]
         plane = (f if side == 0 else t)[axis]
         rect = (min(f[a], t[a]), min(f[b], t[b]), max(f[a], t[a]), max(f[b], t[b]))
         if rect[2] - rect[0] < EPS or rect[3] - rect[1] < EPS:
             continue
-        yield name, plane, rect, json.dumps(e.get('rotation'), sort_keys=True)
+        yield name, plane, rect, rotation
 
 
 def edge_overlay_ok(e):
@@ -53,9 +54,28 @@ def overlap(r1, r2):
     return min(r1[2], r2[2]) - max(r1[0], r2[0]) > EPS and min(r1[3], r2[3]) - max(r1[1], r2[1]) > EPS
 
 
+def overlapping_faces(elements):
+    """向きと回転で分け、平面の位置は丸めず許容差の内側か判定する。"""
+    groups = {}
+    hits = []
+    for j, element in enumerate(elements):
+        for order, (name, plane, rect, rotation) in enumerate(faces_of(element)):
+            previous = groups.setdefault((name, rotation), [])
+            for i, face_order, other_plane, other_rect in previous:
+                if abs(plane - other_plane) < EPS and overlap(rect, other_rect):
+                    hits.append((i, face_order, j, name, other_plane))
+            previous.append((j, order, plane, rect))
+    # 診断の並びは元の要素と面の順を保つ。
+    for i, _, j, name, plane in sorted(hits):
+        yield i, j, name, plane
+
+
 def main():
     problems = []
-    for path in sorted(ROOT.rglob('*.json')):
+    paths = sorted(ROOT.rglob('*.json'))
+    if not paths:
+        sys.exit(f'生成したモデルが見つかりません。tools/gen_data.py を実行してください（{ROOT}）')
+    for path in paths:
         model = json.loads(path.read_text(encoding='utf-8'))
         els = model.get('elements')
         if not els:
@@ -113,16 +133,8 @@ def main():
                         uvs, size = sorted(uvs), sorted(size)
                     if any(abs(actual - expected) > EPS for actual, expected in zip(uvs, size)):
                         problems.append(f'{rel}: {name} 面のテクスチャが引き伸ばされている（面 {size}、UV {uvs}）')
-        faces = []
-        for i, e in enumerate(els):
-            for face in faces_of(e):
-                faces.append((i,) + face)
-        for x in range(len(faces)):
-            for y in range(x + 1, len(faces)):
-                i, n1, p1, r1, rot1 = faces[x]
-                j, n2, p2, r2, rot2 = faces[y]
-                if i != j and n1 == n2 and rot1 == rot2 and abs(p1 - p2) < EPS and overlap(r1, r2):
-                    problems.append(f'{rel}: 要素{i}と要素{j}の {n1} 面が重なる（平面 {p1}）')
+        for i, j, name, plane in overlapping_faces(els):
+            problems.append(f'{rel}: 要素{i}と要素{j}の {name} 面が重なる（平面 {plane}）')
     for p in problems:
         print('x', p)
     print(f'確認したモデルの問題: {len(problems)} 件')

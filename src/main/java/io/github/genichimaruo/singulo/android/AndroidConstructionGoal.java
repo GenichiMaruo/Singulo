@@ -8,6 +8,8 @@ import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntit
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Action;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity.Instruction;
 import io.github.genichimaruo.singulo.gravity.ZeroGravity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -76,8 +78,10 @@ final class AndroidConstructionGoal extends Goal {
     }
 
     boolean validStation() {
-        return !android.level().isLoaded(station)
-                || android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity;
+        if (station == null) return false;
+        var chunk = LoadedChunks.get(android.level(), station);
+        return chunk == null || chunk.getBlockEntity(station, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE)
+                instanceof ConstructionStationBlockEntity;
     }
 
     void release() {
@@ -278,8 +282,7 @@ final class AndroidConstructionGoal extends Goal {
     public void tick() {
         liftMotion = Vec3.ZERO;
         if (station == null) return;
-        if (!android.level().isLoaded(station)
-                || !(android.level().getBlockEntity(station) instanceof ConstructionStationBlockEntity builder)) {
+        if (!(LoadedChunks.blockEntity(android.level(), station) instanceof ConstructionStationBlockEntity builder)) {
             if (clearing) interruptLift();
             waitHere();
             return;
@@ -321,7 +324,7 @@ final class AndroidConstructionGoal extends Goal {
             waitHere();
             return;
         }
-        if (braking || step == null || !android.level().isLoaded(step.stand())) {
+        if (braking || step == null || !LoadedChunks.at(android.level(), step.stand())) {
             waitHere();
             return;
         }
@@ -404,7 +407,7 @@ final class AndroidConstructionGoal extends Goal {
     private boolean hasFloor(BlockPos feet) {
         var below = feet.below();
         var level = android.level();
-        return level.isLoaded(below) && AndroidPathing.blocks(level, below, android);
+        return LoadedChunks.at(level, below) && AndroidPathing.blocks(level, below, android);
     }
 
     /** 下付きハーフの上では足とブロックが同じマスに入る。 */
@@ -452,7 +455,8 @@ final class AndroidConstructionGoal extends Goal {
         idleFlight = 0;
         touchdown = null;
         var level = android.level();
-        if (!level.isLoaded(step.target()) || level.isEmptyBlock(step.target()) || !level.isEmptyBlock(step.stand())
+        if (!LoadedChunks.at(level, step.target()) || level.isEmptyBlock(step.target())
+                || !LoadedChunks.at(level, step.stand()) || !level.isEmptyBlock(step.stand())
                 || !level.isEmptyBlock(step.stand().above()) || stalled >= (clearing ? 16 : 40) || failedPaths >= 2 || ++travel > 160) {
             waitHere();
             builderAI.avoid(android, step);
@@ -569,7 +573,7 @@ final class AndroidConstructionGoal extends Goal {
             touchdown = base;
             for (var p : BlockPos.withinManhattan(android.blockPosition().atY(base.getY()), 2, 0, 2)) {
                 var level = android.level();
-                if (!level.isLoaded(p) || !hasFloor(p) || level.getBlockState(p.below()).is(Blocks.MAGMA_BLOCK)
+                if (!LoadedChunks.at(level, p) || !hasFloor(p) || level.getBlockState(p.below()).is(Blocks.MAGMA_BLOCK)
                         || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)
                         || !level.isEmptyBlock(p) || !level.isEmptyBlock(p.above())) continue;
                 if (clearRoute(Vec3.atBottomCenterOf(p).subtract(android.position()), false)) {
@@ -705,18 +709,34 @@ final class AndroidConstructionGoal extends Goal {
     }
 
     /** 体が通る幅・頭上・進入禁止ゾーンと、歩く場合は足元も途中のマスごとに調べる。 */
-    private boolean clearRoute(Vec3 delta, boolean walking) {
+    boolean clearRoute(Vec3 delta, boolean walking) {
         var level = android.level();
         int count = Math.max(1, Mth.ceil(delta.length() * 3));
+        var start = android.position();
+        var box = android.getBoundingBox();
+        // 飛行中は目の前の障害物で止まることが多い。長い区間を調べる前に最初の一歩だけ確かめる。
+        boolean probe = !walking && count >= 4;
+        // 短い歩行では足元の確認が必要。空きが分かれば、歩ごとの箱を作らずに済む。
+        boolean clearWalk = walking && count >= 2 && count <= 32
+                && MotionChecks.clear(level, android, box.expandTowards(delta).deflate(0.001));
+        var feet = new BlockPos.MutableBlockPos();
         for (int i = 1; i <= count; i++) {
-            Vec3 offset = delta.scale((double) i / count);
-            BlockPos feet = BlockPos.containing(android.position().add(offset).add(0, 0.01, 0));
-            if (!level.isLoaded(feet) || android.forbidden(feet.getX(), feet.getY(), feet.getZ())
-                    || clearing && !clearanceAir(feet.getX(), feet.getY(), feet.getZ())
-                    || walking && !supported(feet)
-                    || !level.noCollision(android, android.getBoundingBox().move(offset).deflate(0.001))) return false;
+            double scale = (double) i / count;
+            double dx = delta.x * scale, dy = delta.y * scale, dz = delta.z * scale;
+            int x = Mth.floor(start.x + dx), y = Mth.floor(start.y + dy + 0.01), z = Mth.floor(start.z + dz);
+            if (i == 1 || feet.getX() != x || feet.getY() != y || feet.getZ() != z) {
+                feet.set(x, y, z);
+                if (!LoadedChunks.at(level, feet) || android.forbidden(x, y, z)
+                        || clearing && !clearanceAir(x, y, z) || walking && !supported(feet)) return false;
+            }
+            if ((walking ? !clearWalk : probe && i == 1)
+                    && !MotionChecks.clear(level, android, box.move(dx, dy, dz).deflate(0.001))) return false;
         }
-        return true;
+        if (walking) return true;
+        return MotionChecks.clearPath(level, android, probe ? 2 : 1, count, i -> {
+            double scale = (double) i / count;
+            return box.move(delta.x * scale, delta.y * scale, delta.z * scale).deflate(0.001);
+        });
     }
 
     /** 同じ列で手を伸ばす間は体を列の奥に向け、左右の設置先だけを目で追う。 */
@@ -739,7 +759,7 @@ final class AndroidConstructionGoal extends Goal {
                 || Math.min(Math.abs(d.x), Math.abs(d.z)) > 0.25 || d.y > 0 && !android.onGround()
                 || android.forbidden(pos.getX(), Mth.floor(android.getY() + d.y), pos.getZ())) return false;
         var high = android.getBoundingBox().move(0, Math.max(0, d.y), 0);
-        return android.level().noCollision(android, high.expandTowards(d.x, 0, d.z).deflate(0.001));
+        return MotionChecks.clear(android.level(), android, high.expandTowards(d.x, 0, d.z).deflate(0.001));
     }
 
     /** 近場なら前を向いたまま横移動・後退する。間に障害物や穴があれば経路を探す。 */

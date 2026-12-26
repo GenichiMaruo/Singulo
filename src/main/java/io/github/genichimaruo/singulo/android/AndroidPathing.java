@@ -145,7 +145,7 @@ final class AndroidPathing {
             mob.setYRot(rotlerp(mob.getYRot(), yaw, 90.0F));
             mob.setSpeed((float) (speedModifier * mob.getAttributeValue(Attributes.MOVEMENT_SPEED)));
             VoxelShape shape = feet.getCollisionShape(mob.level(), at, CollisionContext.of(mob));
-            if (dy > mob.maxUpStep() && dx * dx + dz * dz < Math.max(1.0F, mob.getBbWidth())
+            if (dy > mob.getStepHeight() && dx * dx + dz * dz < Math.max(1.0F, mob.getBbWidth())
                     || !shape.isEmpty() && mob.getY() < shape.max(Direction.Axis.Y) + at.getY()
                     && !feet.is(BlockTags.DOORS) && !feet.is(BlockTags.FENCES)) {
                 mob.getJumpControl().jump();

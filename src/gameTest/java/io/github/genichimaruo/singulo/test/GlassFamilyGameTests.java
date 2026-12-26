@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,6 +19,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Singulo.MODID)
 @PrefixGameTestTemplate(false)
 public final class GlassFamilyGameTests {
+    private static final String[] WALL_BASES = {"white_glass_panel", "black_reinforced_glass", "collapsar_reinforced_glass",
+            "android_gate_glass", "android_barrier_glass"};
+
     private GlassFamilyGameTests() {}
 
     private static BlockState slab(String id, SlabType type) {
@@ -26,8 +30,7 @@ public final class GlassFamilyGameTests {
 
     @GameTest(template = "empty")
     public static void glassWallsKeepThePanelSurfaceIntact(GameTestHelper h) {
-        for (String id : new String[]{"white_glass_panel", "black_reinforced_glass", "collapsar_reinforced_glass",
-                "android_gate_glass", "android_barrier_glass"}) {
+        for (String id : WALL_BASES) {
             var wall = (GlassJoin.Wall) SinguloBlocks.VARIANTS.get(id + "_wall").get();
             BlockState panel = wall.base().defaultBlockState();
             BlockState post = wall.defaultBlockState().setValue(WallBlock.UP, true);
@@ -38,6 +41,24 @@ public final class GlassFamilyGameTests {
                 h.assertTrue(GlassJoin.filledOctants(shape) == 0, id + " の塀がガラス上面の一部を消した");
                 h.assertFalse(panel.skipRendering(shape, Direction.UP), id + " のガラス上面が消えた");
                 h.assertTrue(shape.skipRendering(panel, Direction.DOWN), id + " の塀の底がガラス上面と重なる");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void glassWallsLeaveIceSurfaceVisible(GameTestHelper h) {
+        BlockState[] floors = {Blocks.ICE.defaultBlockState(), Blocks.FROSTED_ICE.defaultBlockState()};
+        for (String id : WALL_BASES) {
+            var wall = SinguloBlocks.VARIANTS.get(id + "_wall").get();
+            for (BlockState shape : wall.getStateDefinition().getPossibleStates()) {
+                for (BlockState ice : floors) {
+                    h.assertFalse(ice.skipRendering(shape, Direction.UP), id + " の下の氷の上面が消えた");
+                    h.assertTrue(shape.skipRendering(ice, Direction.DOWN), id + " の塀の底が氷の上面と重なる");
+                    h.assertFalse(shape.skipRendering(ice, Direction.EAST), id + " の塀の側面まで消えた");
+                    h.assertFalse(shape.skipRendering(ice, Direction.UP), id + " の塀の上面まで消えた");
+                }
+                h.assertFalse(shape.skipRendering(Blocks.AIR.defaultBlockState(), Direction.DOWN), id + " の宙に浮いた塀の底が消えた");
             }
         }
         h.succeed();

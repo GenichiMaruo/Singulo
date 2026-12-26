@@ -143,6 +143,9 @@ def validate(root, loader, name=None, source=None, require_native_bundle=False, 
     counts = re.findall(r'All ([0-9]+) required tests passed', log)
     if counts != [str(expected)]:
         raise RuntimeError(f'{loader}: expected {expected} successful tests, got {counts}')
+    # 旧タグの成果物の再検証には、当時の終了処理を許容する。
+    if not explicit_source and re.search(r'Failed to remove config .*singulo-server\.toml from tracker', log):
+        raise RuntimeError(f'{loader}: failed to unload singulo-server.toml after GameTests')
     if check(root, source=source, entries=entries) != expected:
         raise RuntimeError('Source test inventory differs from release count')
     props = properties(source)

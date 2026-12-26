@@ -4,6 +4,7 @@ import com.google.common.math.LongMath;
 import io.github.genichimaruo.singulo.api.android.AndroidChemicalStorage;
 import io.github.genichimaruo.singulo.api.android.AndroidSharedStorage;
 import io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -70,16 +71,23 @@ public final class LiquidStores {
 
     private static void adjacent(Level level, BlockPos point, BiConsumer<BlockPos, LiquidStores> visit) {
         // Linked endpoints are resolved by the console, including ownership and placed identity.
-        if (!level.isLoaded(point) || level.getBlockEntity(point) instanceof io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint) return;
+        if (!LoadedChunks.at(level, point) || level.getBlockEntity(point) instanceof io.github.genichimaruo.singulo.api.android.AndroidWorkEndpoint) return;
         for (Direction d : Direction.values()) {
             BlockPos pos = point.relative(d);
-            if (!level.isLoaded(pos)) continue;
+            if (!LoadedChunks.at(level, pos)) continue;
             var be = level.getBlockEntity(pos);
             if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) continue;
             IFluidHandler fluids = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
             Chemicals.Store chemicals = Chemicals.present() ? anySide(level, pos) : null;
             boolean hasFluid = fluids != null && fluids.getTanks() > 0;
             if (!hasFluid && chemicals == null || !StorageAccess.adjacent(level, point, pos)) continue;
+            // 同じ機械でも権限確認中に窓口が変わることがある。
+            if (hasFluid) {
+                fluids = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
+                hasFluid = fluids != null && fluids.getTanks() > 0;
+            }
+            if (chemicals != null) chemicals = anySide(level, pos);
+            if (!hasFluid && chemicals == null) continue;
             LiquidStores store = new LiquidStores();
             store.storage = true;
             if (hasFluid) store.fluids.add(fluids);
@@ -98,8 +106,22 @@ public final class LiquidStores {
         } else adjacent(console.getLevel(), point, visit);
     }
 
+    /** 通常の在庫確認と同じ権限・共有先を使い、実際に公開する流体の窓口だけを数える。 */
+    static List<IFluidHandler> fluidHandlersAt(WorkConsoleBlockEntity console, BlockPos point, Set<BlockPos> seen) {
+        List<IFluidHandler> out = new ArrayList<>();
+        visitSupply(console, point, (pos, store) -> {
+            for (IFluidHandler handler : store.fluids) {
+                if (seen.add(storageKey(handler, pos))) out.add(handler);
+            }
+        });
+        return out;
+    }
+
     private BlockPos storageKey(ItemStack sample, BlockPos pos) {
-        Object handler = ChemicalSamples.is(sample) ? chemicals.get(0) : fluids.get(0);
+        return storageKey(ChemicalSamples.is(sample) ? chemicals.get(0) : fluids.get(0), pos);
+    }
+
+    private static BlockPos storageKey(Object handler, BlockPos pos) {
         return handler instanceof AndroidSharedStorage shared ? SupplyPortBlockEntity.sharedSeenKey(shared.sharedStorageKey()) : pos;
     }
 
@@ -356,6 +378,7 @@ public final class LiquidStores {
     /** 装置の1つの面の、液体・化学物質の出入口（なければ空の入れ物）。 */
     public static LiquidStores machine(Level level, BlockPos pos, Direction face) {
         LiquidStores out = new LiquidStores();
+        if (!LoadedChunks.at(level, pos)) return out;
         IFluidHandler f = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, face);
         if (f != null) {
             out.fluids.add(f);
@@ -367,8 +390,14 @@ public final class LiquidStores {
         return out;
     }
 
+    /** 見本と同じ種類の入れ物に接続できているか。液体用と化学物質用は区別する。 */
+    public boolean handles(ItemStack sample) {
+        return ChemicalSamples.is(sample) ? !chemicals.isEmpty() : FluidSamples.is(sample) && !fluids.isEmpty();
+    }
+
     /** 機械の面から、液体・化学物質を出し入れできるか（化学物質は Mekanism があるときだけ）。 */
     public static boolean handles(Level level, BlockPos pos, Direction face) {
-        return io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, face) != null || Chemicals.store(level, pos, face) != null;
+        return LoadedChunks.at(level, pos)
+                && (io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, face) != null || Chemicals.store(level, pos, face) != null);
     }
 }

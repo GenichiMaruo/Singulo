@@ -385,6 +385,34 @@ public final class RaidGameTests {
         helper.succeed();
     }
 
+    /** 設置できる高さの上限にある足場へ降りるときは、足もとの座標だけが範囲の外に出る。それでも待ち続けずに降りる。 */
+    @GameTest(setupTicks = 20, template = EMPTY, batch = BATCH + "_ceiling")
+    public static void troopsLandOnTheBuildLimit(GameTestHelper helper) {
+        var be = beacon(helper);
+        var level = helper.getLevel();
+        be.start(level, 2);
+        var registries = level.registryAccess();
+        var saved = be.saveWithoutMetadata();
+        var drop = new net.minecraft.nbt.CompoundTag();
+        drop.putDouble("x", be.getBlockPos().getX() + 0.5);
+        drop.putDouble("y", level.getMaxBuildHeight());
+        drop.putDouble("z", be.getBlockPos().getZ() + 0.5);
+        drop.putString("kind", "blade");
+        drop.putInt("role", RaidWaves.ROLE_NORMAL);
+        drop.putLong("land", level.getGameTime());
+        var drops = new net.minecraft.nbt.ListTag();
+        drops.add(drop);
+        saved.put("pending", drops);
+        saved.putLong("next_wave_at", level.getGameTime() + 10_000);
+        be.load(saved);
+        helper.assertTrue(be.pendingDrops() == 1, "降下待ちの部隊を読み込めない");
+        LureBeaconBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+        int waiting = be.pendingDrops(), landed = be.raiders().size();
+        be.finish(level, true);
+        helper.assertTrue(waiting == 0 && landed == 1, "高さの上限へ降りる部隊が降りてこない: 待機 " + waiting + "、着地 " + landed);
+        helper.succeed();
+    }
+
     /** 落ちる場所の予告（光の柱）は、ビーコンの見た目の同期で手元へ届き、降りると消える。 */
     @GameTest(template = EMPTY, batch = BATCH + "_warn")
     public static void dropWarningsReachTheClient(GameTestHelper helper) {

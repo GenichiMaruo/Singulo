@@ -36,6 +36,9 @@ public final class SinguloComponents {
         if (stack.getTag() == null || !stack.getTag().contains(key.name())) return null;
         return key.codec().parse(NbtOps.INSTANCE, stack.getTag().get(key.name())).result().orElse(null);
     }
+    public static boolean has(ItemStack stack, Key<?> key) {
+        return stack.getTag() != null && stack.getTag().contains(key.name());
+    }
     public static <T> T getOrDefault(ItemStack stack, Key<T> key, T fallback) {
         T value = get(stack, key);
         return value == null ? fallback : value;

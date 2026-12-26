@@ -40,7 +40,7 @@ public class FactoryMonitorBlockEntity extends BlockEntity {
 
         /** 電力不足: 使う量が作る量を上回り、蓄電が1割を切っている。 */
         public boolean shortage() {
-            return consume > produce && capacity > 0 && stored * 10 < capacity;
+            return consume > produce && capacity > 0 && stored <= (capacity - 1) / 10;
         }
 
         /** 困りごとの数。 */

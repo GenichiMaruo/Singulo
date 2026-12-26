@@ -318,6 +318,24 @@ def teacup_elements():
     ]
 
 
+def stardust_root():
+    """成長軸の正面で交差する板が見えなくなるため、根元に小さな結晶を足す。高さ7の採掘範囲に収める。"""
+    def crystal(lo, hi, side, cap):
+        # 交差絵の不透明な筋と光る先端を等倍で貼る。45度回して枝の向きを元の板に合わせる。
+        faces = {d: {'texture': '#cross', 'uv': side} for d in ('north', 'east', 'south', 'west')}
+        faces['up'] = {'texture': '#cross', 'uv': cap}
+        if lo[1] == 0:
+            w = hi[0] - lo[0]
+            faces['down'] = {'texture': '#cross', 'uv': [6, 16 - w, 6 + w, 16], 'cullface': 'down'}
+        return {'from': lo, 'to': hi, 'faces': faces,
+                'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': 45}}
+
+    return [crystal([6.5, 0, 6.5], [9.5, 6, 9.5], [6, 10, 9, 16], [6, 4, 9, 7]),
+            crystal([7.5, 6, 7.5], [8.5, 7, 8.5], [7, 3, 8, 4], [7, 2, 8, 3]),
+            crystal([4.5, 0, 7], [6.5, 3, 9], [6, 13, 8, 16], [6, 6, 8, 8]),
+            crystal([7, 0, 9.5], [9, 4, 11.5], [7, 12, 9, 16], [7, 7, 9, 9])]
+
+
 def models(write_json, assets):
     mb = assets / 'models' / 'block'
     mi = assets / 'models' / 'item'
@@ -341,10 +359,14 @@ def models(write_json, assets):
     write_json(mb / 'stardust_cluster.json', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout',
                                               'textures': {'cross': f'{MODID}:block/stardust_cluster'}})
     model = f'{MODID}:block/stardust_cluster'
-    write_json(bs / 'stardust_cluster.json', {'variants': {
-        'facing=down': {'model': model, 'x': 180}, 'facing=up': {'model': model},
-        'facing=north': {'model': model, 'x': 90}, 'facing=south': {'model': model, 'x': 90, 'y': 180},
-        'facing=east': {'model': model, 'x': 90, 'y': 90}, 'facing=west': {'model': model, 'x': 90, 'y': 270}}})
+    write_json(mb / 'stardust_cluster_root.json', {
+        'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
+        'textures': {'cross': model, 'particle': model}, 'elements': stardust_root()})
+    rotations = {'down': {'x': 180}, 'up': {}, 'north': {'x': 90}, 'south': {'x': 90, 'y': 180},
+                 'east': {'x': 90, 'y': 90}, 'west': {'x': 90, 'y': 270}}
+    write_json(bs / 'stardust_cluster.json', {'multipart': [
+        {'when': {'facing': direction}, 'apply': {'model': part, **rotation}}
+        for direction, rotation in rotations.items() for part in (model, model + '_root')]})
     write_json(mi / 'stardust_cluster.json', {'parent': 'minecraft:item/generated',
                                               'textures': {'layer0': f'{MODID}:item/stardust_cluster'}})
     # ケラウノス放電塔（装置のモデルを、塔の立体で置き換える。向きの回転は装置と同じ状態定義のまま）

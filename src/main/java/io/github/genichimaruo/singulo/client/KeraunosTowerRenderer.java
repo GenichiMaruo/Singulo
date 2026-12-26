@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import io.github.genichimaruo.singulo.nature.KeraunosTowerBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,9 +37,8 @@ public class KeraunosTowerRenderer implements BlockEntityRenderer<KeraunosTowerB
             return;
         }
         long now = be.getLevel().getGameTime();
-        float time = now + partialTick;
-        float charge = be.chargeStart() >= 0 ? Mth.clamp((time - be.chargeStart()) / KeraunosTowerBlockEntity.CHARGE_TICKS, 0, 1) : 0;
-        float sinceBolt = time - be.boltAt();
+        float charge = be.chargeStart() >= 0 ? Mth.clamp((now - be.chargeStart() + partialTick) / KeraunosTowerBlockEntity.CHARGE_TICKS, 0, 1) : 0;
+        float sinceBolt = now - be.boltAt() + partialTick;
         boolean bolting = sinceBolt >= 0 && sinceBolt < KeraunosTowerBlockEntity.BOLT_TICKS;
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
         Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
@@ -46,11 +46,13 @@ public class KeraunosTowerRenderer implements BlockEntityRenderer<KeraunosTowerB
 
         pose.pushPose();
         pose.translate(orb.x, orb.y, orb.z);
-        float pulse = 0.5F + 0.5F * Mth.sin(time * 0.25F);
+        float pulse = 0.5F + 0.5F * (float) Math.sin((now + (double) partialTick) * 0.25);
         float size = 0.28F + 0.05F * pulse + 0.35F * charge + (bolting ? 0.4F * (1 - sinceBolt / KeraunosTowerBlockEntity.BOLT_TICKS) : 0);
         FxDraw.billboard(pose, vc, camera, size * 2.2F, GLOW, (int) (90 + 120 * charge));
         FxDraw.billboard(pose, vc, camera, size, CORE, 230);
-        float spin = time * (2 + 28 * charge);
+        // 充電中だけ、経過に合わせて加速しながら1周する。ワールドの経過時間に加速度を掛けると古いほど角度が飛ぶ。
+        pose.mulPose(Axis.YP.rotationDegrees(360 * charge * charge));
+        float spin = (now % 1800 + partialTick) * 2; // ジャイロの全軸が元に戻る周期
         FxDraw.gyroRings(pose, vc, 0.32F - 0.12F * charge, 0.03F, spin, GLOW, (int) (120 + 120 * charge));
         pose.popPose();
 
