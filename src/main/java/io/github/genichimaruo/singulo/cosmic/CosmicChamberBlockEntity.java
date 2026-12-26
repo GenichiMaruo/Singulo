@@ -97,7 +97,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private final IItemHandler itemInput=new ItemsOneWay(true), itemOutput=new ItemsOneWay(false);
     /** ポート用: 入れるだけ、または完成品を出すだけ。 */
     private final class ItemsOneWay implements ItemOutlet {
-        @Override public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+        @Override public void deliver(int slot, ItemStack offer, ItemOutlet.Target dest) {
             if (!in) items.deliver(slot, offer, dest);
         }
 

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.pipe;
 
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -8,6 +9,12 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 /** 自動排出用。排出するタンク自身が受け入れの終わりまで中身を確保する。 */
 public interface FluidOutlet extends IFluidHandler {
     void pushTo(IFluidHandler dest);
+
+    /** 複数のタンクを排出するときは、受け入れ処理による隣の交換に備え、1本ごとに取り直す。 */
+    default void pushEachTo(Supplier<IFluidHandler> target) {
+        var dest = target.get();
+        if (dest != null) pushTo(dest);
+    }
 
     /** 同じタンクを見ている別の面・ポートからも、受け渡し中の液体を取り出せない。 */
     class Tank extends FluidTank implements FluidOutlet {

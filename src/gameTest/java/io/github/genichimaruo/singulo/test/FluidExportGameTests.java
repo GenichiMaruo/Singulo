@@ -200,4 +200,39 @@ public final class FluidExportGameTests {
         transfer(h, be.sidedFluids(null), () -> DronePortBlockEntity.serverTick(h.getLevel(), be.getBlockPos(), be.getBlockState(), be));
         h.succeed();
     }
+
+    /** 1本目の出力タンクを受け取った後に受け手が消えたら、2本目の液体は機械に残る。 */
+    private static void removeAfterFirstTank(GameTestHelper h, boolean port) throws ReflectiveOperationException {
+        var be = machine(h);
+        var field = MachineBlockEntity.class.getDeclaredField("tanks");
+        field.setAccessible(true);
+        var tanks = (io.github.genichimaruo.singulo.pipe.FluidOutlet.Tank[]) field.get(be);
+        tanks[2].setFluid(new FluidStack(Fluids.WATER, 100));
+        var level = h.getLevel();
+        var target = AT.east();
+        var pos = h.absolutePos(target);
+        var tank = new FluidTank(500) {
+            @Override protected void onContentsChanged() {
+                h.setBlock(target, Blocks.STONE);
+            }
+        };
+        h.setBlock(target, Blocks.CHEST);
+        level.setBlockEntity(new Sink(pos, tank));
+        level.invalidateCapabilities(pos);
+        if (port) MultiblockPortBlockEntity.pushFluids(level, pos, Direction.WEST, be.ejectFluids());
+        else MachineBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+        h.assertTrue(h.getBlockState(target).is(Blocks.STONE) && tanks[1].isEmpty(), "最初の送液が行われなかった");
+        h.assertTrue(tank.getFluidAmount() == 100 && tanks[2].getFluidAmount() == 100, "撤去済みのタンクへ次の液体も送った");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void machineFluidExportStopsAfterReceiverRemoval(GameTestHelper h) throws ReflectiveOperationException {
+        removeAfterFirstTank(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void portFluidExportStopsAfterReceiverRemoval(GameTestHelper h) throws ReflectiveOperationException {
+        removeAfterFirstTank(h, true);
+    }
 }
