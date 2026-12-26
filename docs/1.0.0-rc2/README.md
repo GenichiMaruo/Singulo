@@ -28,6 +28,7 @@
 
 - `ItemExportGameTests` と `FluidExportGameTests` で、最初の受け取り中に相手を外します。届いた分だけを引き、同じ束の残りや次の枠・タンクの中身を、外れた相手に渡さないことを確かめます。
 - `CableSafetyGameTests`、`FluidPumpGameTests`、`WormholeRouteGameTests` で、実際に出し入れしている窓口を取り外します。成立しなかった分の電力・液体・アイテムと転送枠が戻り、再接続後に二重に届かないことを確かめます。
+- `FluidPumpGameTests` で、外から電動液体ポンプの溶岩を引き出すとき、電力の見積もり中か取水中に電源を外します。外した電源の残量は減りません。送液を取り消して液体を送り元に残し、再接続後に 500 mB だけ届いてその分の電力を一度だけ使います。
 - `AndroidSearchBoundaryGameTests.minerReturnStaysInLoadedChunks` で、採掘帰りのアンドロイドがチャンク境界で足場を探します。隣を読み込まず、足場が見つからなければ帰還待ちのままです。
 
 ### 読み込みを待つ設備への通知

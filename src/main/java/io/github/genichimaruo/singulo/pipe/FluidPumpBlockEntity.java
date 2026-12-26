@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
@@ -45,6 +46,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 public final class FluidPumpBlockEntity extends LegacyBlockEntity implements DeviceMenu.Host {
     private static final Direction[] FACES = Direction.values();
     private final PowerInput energy = new PowerInput();
+    private final AdjacentEnergy powerSources = new AdjacentEnergy();
     // Only populated when loading a pump saved by the buffered implementation.
     private int legacyFe;
     @Nullable private Transfer transfer;
@@ -318,16 +320,19 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                 try (var probe = Transaction.open(tx)) { requested = draw(resource, amount, probe); }
                 if (requested <= 0) return 0;
                 EnergyHandler supplier = null;
+                Direction supplierSide = null;
                 int offered = 0;
                 for (Direction side : FACES) {
                     if (price.affordable((long) legacyFe + offered) >= requested) break;
-                    BlockPos pos = worldPosition.relative(side);
-                    if (!LoadedChunks.at(level, pos)) continue;
-                    var cap = level.getCapability(Capabilities.Energy.BLOCK, pos, side.getOpposite());
+                    var cap = powerSources.get(level, worldPosition, side);
                     if (cap == null || cap instanceof PowerInput) continue;
                     int quote;
                     try (var probe = Transaction.open(tx)) { quote = cap.extract(Integer.MAX_VALUE, probe); }
-                    if (quote > offered) { supplier = cap; offered = quote; }
+                    if (quote > offered && powerSources.get(level, worldPosition, side) == cap) {
+                        supplier = cap;
+                        supplierSide = side;
+                        offered = quote;
+                    }
                 }
                 int limit = (int) Math.min(requested, price.affordable((long) legacyFe + offered));
                 if (limit <= 0) return 0;
@@ -336,7 +341,13 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                     if (taken <= 0 || taken > limit) return 0;
                     int charged = price.charge(taken);
                     int due = Math.max(0, charged - legacyFe);
-                    if (due > 0 && (supplier == null || supplier.extract(due, work) != due)) return 0;
+                    // 取水や支払いで電源が替わったら、引き出した液体と電力を一緒に戻す。
+                    if (isRemoved() || !open(face)) return 0;
+                    if (due > 0) {
+                        if (supplier == null || powerSources.get(level, worldPosition, supplierSide) != supplier) return 0;
+                        if (supplier.extract(due, work) != due || isRemoved() || !open(face)
+                                || powerSources.get(level, worldPosition, supplierSide) != supplier) return 0;
+                    }
                     journal.updateSnapshots(work);
                     settle(taken, price, charged);
                     work.commit();

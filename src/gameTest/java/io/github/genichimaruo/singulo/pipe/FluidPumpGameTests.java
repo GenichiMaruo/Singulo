@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import io.github.genichimaruo.singulo.compat.TransactionalFluidTank;
@@ -53,6 +54,14 @@ public final class FluidPumpGameTests {
         return io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, at);
     }
 
+    private static final class BatteryChest extends ChestBlockEntity {
+        final SimpleEnergyHandler energy;
+        BatteryChest(BlockPos pos, SimpleEnergyHandler energy) {
+            super(pos, Blocks.CHEST.defaultBlockState());
+            this.energy = energy;
+        }
+    }
+
     private static final class TankChest extends ChestBlockEntity {
         final TransactionalFluidTank tank;
         TankChest(BlockPos pos, TransactionalFluidTank tank) {
@@ -65,12 +74,67 @@ public final class FluidPumpGameTests {
     public static void registerTestTank(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.CHEST,
                 (chest, face) -> chest instanceof TankChest test ? test.tank : null);
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST,
+                (chest, face) -> chest instanceof BatteryChest test ? test.energy : null);
     }
 
     private static void attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
         h.setBlock(at, Blocks.CHEST);
         h.getLevel().setBlockEntity(new TankChest(h.absolutePos(at), tank));
         h.getLevel().invalidateCapabilities(h.absolutePos(at));
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRejectsBatteryReplacedDuringQuote(GameTestHelper h) {
+        replaceBattery(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRechecksBatteryAfterIntake(GameTestHelper h) {
+        replaceBattery(h, false);
+    }
+
+    private static void replaceBattery(GameTestHelper h, boolean duringQuote) {
+        var at = PUMP.south();
+        var source = new TransactionalFluidTank(1000) {
+            boolean quoted;
+            @Override public int extract(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                int taken = super.extract(index, fluid, amount, tx);
+                if (taken > 0 && quoted && !duringQuote) {
+                    quoted = false;
+                    h.setBlock(at, Blocks.STONE);
+                }
+                return taken;
+            }
+        };
+        var energy = new SimpleEnergyHandler(4000, 0, 4000, 4000) {
+            @Override public int extract(int amount, TransactionContext tx) {
+                if (amount == Integer.MAX_VALUE) {
+                    if (duringQuote) h.setBlock(at, Blocks.STONE);
+                    else source.quoted = true;
+                }
+                return super.extract(amount, tx);
+            }
+        };
+        source.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, PUMP.north(), source);
+        h.setBlock(at, Blocks.CHEST);
+        var battery = new BatteryChest(h.absolutePos(at), energy);
+        h.getLevel().setBlockEntity(battery);
+        h.getLevel().invalidateCapabilities(battery.getBlockPos());
+        var outlet = pump(h).outlet(Direction.EAST);
+        var delivered = outlet.drain(500, FluidAction.EXECUTE);
+        h.assertTrue(battery.isRemoved(), "引き出しの途中で電源を撤去できない");
+        h.assertTrue(delivered.isEmpty() && energy.getAmountAsInt() == 4000,
+                "撤去した電源から支払った " + (4000 - energy.getAmountAsInt()) + " FE、送液 " + delivered.getAmount() + " mB");
+        h.assertTrue(source.getFluidAmount() == 500, "中止した取水を巻き戻せない");
+        var next = cell(h, at, Direction.NORTH);
+        next.energy().setEnergy(4000);
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(outlet.drain(500, FluidAction.EXECUTE).getAmount() == 500 && source.isEmpty()
+                && outlet.drain(500, FluidAction.EXECUTE).isEmpty() && next.energy().getEnergyStored() == 4000 - cost,
+                "再接続後の送液量か支払いが1回分と違う");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
