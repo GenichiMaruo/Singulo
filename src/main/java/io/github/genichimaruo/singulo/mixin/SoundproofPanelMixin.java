@@ -1,7 +1,6 @@
 package io.github.genichimaruo.singulo.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import io.github.genichimaruo.singulo.client.BlackHoleAmbience;
 import io.github.genichimaruo.singulo.client.PanelSoundOcclusion;
 import java.util.Map;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -24,7 +23,7 @@ public abstract class SoundproofPanelMixin {
     @ModifyExpressionValue(method = {"play", "calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(FLnet/minecraft/sounds/SoundSource;)F"))
     private float singulo$applyPanels(float volume, SoundInstance sound) {
-        return singulo$panels.apply(BlackHoleAmbience.applyGain(sound, volume), sound);
+        return singulo$panels.apply(volume, sound);
     }
 
     // 26.1.2 ticks world sounds here; paused ticks take the separate music-only path.
