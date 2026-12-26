@@ -384,12 +384,14 @@ public final class EnergyNetwork {
         long paid = s.paid.getLong(e.pos);
         if (s.settled != null) paid += s.settled.paid.getLong(e.pos);
         long available = Math.max(0, limit - paid);
-        return offer == 0 && cap != null && cap.canExtract() ? Math.min(available,extract(cap,Long.MAX_VALUE,true)) : available;
+        if (offer > 0 || cap == null) return available;
+        if (!valid || capability(e) != cap || !cap.canExtract()) return 0;
+        return Math.min(available, extract(cap, Long.MAX_VALUE, true));
     }
     private long receiverLeft(State s, Endpoint e, IEnergyStorage cap) {
         if (!valid) return 0;
         long limit = LongEnergyStorage.receive(cap,Long.MAX_VALUE,true);
-        if (!valid) return 0;
+        if (!valid || capability(e) != cap) return 0;
         long received = s.received.getLong(e.pos);
         if (s.settled != null) {
             limit = Math.max(limit, s.settled.receiverLimits.getLong(e.pos));
@@ -554,7 +556,8 @@ public final class EnergyNetwork {
         long wanted = Math.min(receiverLeft(s,target,receiver),delivered(budget, path.efficiency));
         if (wanted <= 0) return 0;
         long received = LongEnergyStorage.receive(receiver,wanted,true);
-        if (!valid) return 0;
+        // 導線が残っていても、見積もりの途中で供給元や受け手だけが替わることがある。
+        if (!valid || capability(target) != receiver || (!offered && capability(source) != supplier)) return 0;
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
         var inlet = cables.get(source.node.pos);
@@ -566,7 +569,8 @@ public final class EnergyNetwork {
             inlet.pulling = true;
             try {
                 long extracted = extract(supplier, paid, false);
-                received = valid ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
+                received = valid && capability(target) == receiver
+                        ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
                 paid = Math.min(extracted, chargeFor(received, path.efficiency));
                 inlet.retainPower(extracted - paid);
             } finally {
