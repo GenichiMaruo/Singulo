@@ -14,6 +14,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import io.github.genichimaruo.singulo.machine.SideConfig;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.compat.Capabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraftforge.network.NetworkHooks;
@@ -962,7 +963,7 @@ public class DronePortBlockEntity extends BlockEntity implements AbstractMachine
                 fluid = hasFluidToEject();
             }
             if (!(output && cargo) && !sendCrates) continue;
-            IItemHandler handler = io.github.genichimaruo.singulo.compat.Capabilities.get(level, io.github.genichimaruo.singulo.compat.Capabilities.ItemHandler.BLOCK, target, dir.getOpposite());
+            IItemHandler handler = LoadedChunks.capability(level, target, Capabilities.ItemHandler.BLOCK, dir.getOpposite());
             if (handler == null) continue;
             var dest = ItemOutlet.Target.at(level, target, handler);
             if (sendCrates) {

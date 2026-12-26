@@ -24,6 +24,7 @@ public final class CableSafetyGameTests {
     private static final class Sink extends ChestBlockEntity {
         int retry, callbacks;
         Runnable change = () -> {};
+        Runnable onQuery;
         final IEnergyStorage energy;
 
         Sink(BlockPos pos, IEnergyStorage storage) {
@@ -52,7 +53,38 @@ public final class CableSafetyGameTests {
 
     private static void registerSink(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST,
-                (chest, side) -> chest instanceof Sink sink ? sink.energy : null);
+                (chest, side) -> {
+                    if (!(chest instanceof Sink sink)) return null;
+                    if (sink.onQuery != null) sink.onQuery.run();
+                    return sink.energy;
+                });
+    }
+
+    @GameTest(template = "empty")
+    public static void cableChecksReceiverAfterLookup(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var at = h.absolutePos(AT);
+        var input = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, at, Direction.WEST);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var old = new Sink(at.east(), new EnergyStorage(1_000_000, 1_000_000, 0));
+        var next = new Sink(at.east(), new EnergyStorage(1_000_000, 1_000_000, 0));
+        level.setBlockEntity(old);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, at.east());
+        old.onQuery = () -> {
+            old.onQuery = null;
+            level.setBlockEntity(next);
+            io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, at.east());
+        };
+        int paid = input.receiveEnergy(400_000, false);
+        h.assertTrue(old.isRemoved(), "照会中に受電先を交換できなかった");
+        h.assertTrue(paid == 0 && old.energy.getEnergyStored() == 0 && next.energy.getEnergyStored() == 0,
+                "照会中に外れた相手に導線が送電した 支払=" + paid + " 旧=" + old.energy.getEnergyStored()
+                        + " 新=" + next.energy.getEnergyStored());
+        h.assertTrue(input.receiveEnergy(1_000_000, false) == 1_000_000 && next.energy.getEnergyStored() == 1_000_000
+                        && old.energy.getEnergyStored() == 0 && input.receiveEnergy(1, false) == 0,
+                "交換後の送電先か同じ tick の送電枠が正しくない");
+        h.succeed();
     }
 
     private static void cycle(GameTestHelper h, boolean simulate) {

@@ -46,7 +46,9 @@ public final class LoadedChunks {
 
         @Nullable
         public <T> T capability(net.minecraftforge.common.capabilities.Capability<T> type, Direction side) {
-            return io.github.genichimaruo.singulo.compat.Capabilities.get(level, type, pos, state, entity, side);
+            // 連携先が照会中に外れた場合、取り外し前の窓口を呼び出し元に渡さない。
+            var result = io.github.genichimaruo.singulo.compat.Capabilities.get(level, type, pos, state, entity, side);
+            return result != null && connected() ? result : null;
         }
     }
 
