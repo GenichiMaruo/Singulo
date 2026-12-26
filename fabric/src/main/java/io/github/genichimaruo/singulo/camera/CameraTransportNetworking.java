@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.camera;
 
 import static io.github.genichimaruo.singulo.camera.CameraTransportWire.*;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -37,6 +39,8 @@ public final class CameraTransportNetworking {
         ServerPlayNetworking.registerGlobalReceiver(ViewRequest.TYPE,
                 (packet, context) -> send(context.player(), SESSIONS.view(context.player(), packet)));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SESSIONS.disconnect(handler.player));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, from, to) -> SESSIONS.disconnect(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((before, after, alive) -> SESSIONS.disconnect(before));
         ServerLifecycleEvents.SERVER_STOPPED.register(SESSIONS::stop);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 5 == 0) SESSIONS.tick(server, CameraTransportNetworking::send);
@@ -55,7 +59,7 @@ public final class CameraTransportNetworking {
     }
 
     public static boolean openMonitor(ServerPlayer actor, CameraMonitorBlockEntity monitor) {
-        return ServerPlayNetworking.canSend(actor, ViewReply.TYPE) && send(actor, SESSIONS.openView(actor, monitor));
+        return ServerPlayNetworking.canSend(actor, ViewReply.TYPE) && send(actor, SESSIONS.openView(actor, monitor, closed -> send(actor, closed)));
     }
 
     private static boolean send(ServerPlayer actor, CustomPacketPayload reply) {

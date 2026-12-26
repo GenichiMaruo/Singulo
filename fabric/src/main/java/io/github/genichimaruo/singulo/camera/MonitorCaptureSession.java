@@ -84,8 +84,17 @@ public final class MonitorCaptureSession {
         return issued;
     }
 
+    boolean matches(Level level, Capture capture) {
+        return capture != null && active(level) && latest != null && latest.camera() == capture.camera()
+                && latest.yaw() == capture.yaw() && latest.pitch() == capture.pitch();
+    }
+
+    void demand() { lastDemand = clientTick; }
+
+    void retireIssued() { issued = null; }
+
     public boolean isCurrent(Level level, Capture capture) {
-        return capture != null && active(level) && latest == capture && !pending;
+        return capture != null && active(level) && issued == capture && latest == capture && !pending;
     }
 
     /** Only for previously captured pixels. Never authorizes a new capture. */

@@ -402,6 +402,128 @@ public final class CameraSessionGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void closeSharedCaptureOwnerBeforeNextRefresh(GameTestHelper h) {
+        var world = h.getLevel();
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, CameraControllerRegistration.MONITOR);
+        h.setBlock(pos.east(), CameraControllerRegistration.MONITOR);
+        h.setBlock(pos.south().below(), Blocks.STONE);
+        h.setBlock(pos.south(), SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        var a = h.absolutePos(pos);
+        var b = h.absolutePos(pos.east());
+        var client = new MonitorSubscriptions();
+        var frame = new CameraViewSession.Frame(h.absolutePos(pos.south()), 10, 0);
+        for (int token = 1; token <= 2; token++) {
+            client.receive(world, new CameraTransportWire.ViewReply(token, CameraTransportWire.ViewStatus.OPEN,
+                    token == 1 ? a : b, null));
+        }
+        for (int i = 0; i < CameraViewSession.MIN_REFRESH_TICKS; i++) client.tick();
+        var reply = new CameraTransportWire.ViewReply(2, CameraTransportWire.ViewStatus.FRAME, null, frame);
+        client.receive(world, new CameraTransportWire.ViewReply(1, CameraTransportWire.ViewStatus.FRAME, null, frame));
+        client.receive(world, reply);
+        var issued = client.poll(world, b);
+        h.assertTrue(issued != null && client.poll(world, a) == null && client.canDisplayOn(world, a, issued),
+                "Second tile did not reuse the issued request");
+        client.receive(world, new CameraTransportWire.ViewReply(1, CameraTransportWire.ViewStatus.FRAME, null,
+                new CameraViewSession.Frame(frame.source(), 15, 0)));
+        h.assertTrue(!client.canDisplayOn(world, a, issued), "Shared pixels crossed a pose change");
+        client.receive(world, new CameraTransportWire.ViewReply(1, CameraTransportWire.ViewStatus.FRAME, null, frame));
+        var close = client.close(world);
+        client.receive(world, reply);
+        var survivor = client.poll(world, a);
+        h.assertTrue(close != null && close.token() == 2 && survivor != null && client.isCurrent(world, survivor)
+                        && !client.canDisplay(world, issued) && !client.canDisplayOn(world, b, survivor),
+                "Owner's close must allow an immediate fresh capture without waiting for another reply");
+        var last = client.close(world);
+        h.assertTrue(last != null && last.token() == 1 && client.position(world) == null
+                        && !client.canDisplay(world, survivor) && client.poll(world, a) == null,
+                "Final close left a live capture");
+        client.refreshAll(world, ignored -> { throw new AssertionError("Refresh after final close"); });
+        h.succeed();
+    }
+
+    @GameTest(template = "singulo:cold_chain")
+    public void twoRoutedMonitorsShareUntilCaptureOwnerUnlinks(GameTestHelper h) {
+        var level = h.getLevel();
+        var left = new BlockPos(1, 15, 4);
+        var right = left.east(2);
+        var source = left.east(4);
+        for (var pos : List.of(left, right)) {
+            h.setBlock(pos, CameraControllerRegistration.CONTROLLER);
+            h.setBlock(pos.south(), CameraControllerRegistration.MONITOR);
+        }
+        h.setBlock(source.below(), Blocks.STONE);
+        h.setBlock(source, SinguloFabric.SECURITY_CAMERA.defaultBlockState().setValue(CameraBlock.FACING, Direction.UP));
+        CameraControllerBlockEntity first = h.getBlockEntity(left);
+        CameraControllerBlockEntity second = h.getBlockEntity(right);
+        CameraMonitorBlockEntity a = h.getBlockEntity(left.south());
+        CameraMonitorBlockEntity b = h.getBlockEntity(right.south());
+        var viewer = h.makeMockServerPlayerInLevel();
+        viewer.setGameMode(GameType.SURVIVAL);
+        viewer.setPos(h.absoluteVec(left.east().south().above().getCenter()));
+        var camera = h.absolutePos(source);
+        h.assertTrue(first.select(viewer, camera, 15, 0) && second.select(viewer, camera, 15, 0),
+                "Both independent routes must select the same camera");
+        var transport = new CameraTransportServer();
+        var client = new MonitorSubscriptions();
+        var open = transport.openView(viewer, a);
+        h.assertTrue(open != null && transport.openView(viewer, b) == null, "Opening bypassed the per-player throttle");
+        client.receive(level, roundTrip(h, CameraTransportWire.ViewReply.CODEC, open));
+        h.runAfterDelay(21, () -> {
+            for (int i = 0; i < 21; i++) client.tick();
+            var next = transport.openView(viewer, b);
+            h.assertTrue(next != null && next.token() != open.token(), "Second monitor reused the first grant");
+            client.receive(level, roundTrip(h, CameraTransportWire.ViewReply.CODEC, next));
+            h.assertTrue(client.poll(level, a.getBlockPos()) == null && client.poll(level, b.getBlockPos()) == null,
+                    "OPEN alone allowed capture");
+            h.runAfterDelay(6, () -> {
+                for (int i = 0; i < 6; i++) client.tick();
+                var requests = new java.util.ArrayList<CameraTransportWire.ViewRequest>();
+                client.refreshAll(level, requests::add);
+                h.assertTrue(requests.size() == 2, "Visible monitors need independent grants");
+                var firstFrame = transport.view(viewer, roundTrip(h, CameraTransportWire.ViewRequest.CODEC, requests.getFirst()));
+                h.assertTrue(firstFrame != null && firstFrame.token() == open.token(), "Second OPEN evicted the first grant");
+                client.receive(level, roundTrip(h, CameraTransportWire.ViewReply.CODEC, firstFrame));
+                var capture = client.poll(level, a.getBlockPos());
+                h.assertTrue(capture != null && !client.canDisplayOn(level, b.getBlockPos(), capture),
+                        "Second monitor borrowed a frame without authorization");
+                var otherFrame = transport.view(viewer, roundTrip(h, CameraTransportWire.ViewRequest.CODEC, requests.getLast()));
+                h.assertTrue(otherFrame != null && otherFrame.token() == next.token(), "Missing second grant");
+                client.receive(level, roundTrip(h, CameraTransportWire.ViewReply.CODEC, otherFrame));
+                h.assertTrue(client.poll(level, b.getBlockPos()) == null && client.canDisplayOn(level, b.getBlockPos(), capture)
+                                && client.canDisplayOn(level, a.getBlockPos(), capture), "Expected one shared directional capture");
+                h.assertTrue(first.select(viewer, null, 0, 0), "Could not unlink capture owner");
+                h.runAfterDelay(6, () -> {
+                    for (int i = 0; i < 6; i++) client.tick();
+                    requests.clear();
+                    client.refreshAll(level, requests::add);
+                    h.assertTrue(requests.size() == 2, "Lost refresh demand");
+                    for (var request : requests) {
+                        var reply = transport.view(viewer, roundTrip(h, CameraTransportWire.ViewRequest.CODEC, request));
+                        h.assertTrue(reply != null, "Missing close or live reply");
+                        client.receive(level, roundTrip(h, CameraTransportWire.ViewReply.CODEC, reply));
+                    }
+                    client.receive(level, firstFrame);
+                    var takeover = client.poll(level, b.getBlockPos());
+                    h.assertTrue(takeover != null && client.isCurrent(level, takeover) && !client.canDisplay(level, capture)
+                                    && !client.canDisplayOn(level, a.getBlockPos(), takeover)
+                                    && client.canDisplayOn(level, b.getBlockPos(), takeover), "Unlink leaked or lost a feed");
+                    var other = level.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+                    h.assertTrue(other != null && client.position(other) == null && !client.canDisplay(level, takeover),
+                            "World change retained the old capture");
+                    transport.disconnect(viewer);
+                    client.clear();
+                    client.receive(level, otherFrame);
+                    h.assertTrue(client.position(level) == null && transport.view(viewer, requests.getLast()) == null,
+                            "Disconnected viewer accepted stale work");
+                    viewer.discard();
+                    h.succeed();
+                });
+            });
+        });
+    }
+
     @GameTest(template = "singulo:cold_chain")
     public void monitorCaptureFollowsPoseAndViewRevocation(GameTestHelper h) {
         var world = h.getLevel();

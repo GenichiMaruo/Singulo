@@ -2261,7 +2261,13 @@ exercise server routes, packet codecs and real blocks in disposable worlds.
 The panoramic and unloaded cases use client-side reply fixtures and do not
 enable additional server routes.
 
-The normal profile still lacks a renderer consuming these requests. Continuous
+Two clicked monitors can hold independent server grants per player. The
+third replaces the oldest, and reopening a tile replaces its own token.
+This bound is specific to the Fabric transport. A directional capture may
+serve both tiles only while both have fresh metadata for the same local
+camera instance and pose. Losing the issuing tile invalidates its work.
+The surviving tile can consume its own pending reply. These are scheduling
+rules only. The normal profile still lacks a renderer consuming these requests. Continuous
 display requires visible tile selection, off-screen capture with render-state
 restoration, texture reuse and cleanup, and in-game checks of the original
 monitor layout. The isolated two-image probe consumes the ordinary capture requests.

@@ -5,6 +5,7 @@ import static io.github.genichimaruo.singulo.camera.CameraTransportWire.*;
 import io.github.genichimaruo.singulo.camera.CameraControlSession;
 import io.github.genichimaruo.singulo.camera.CameraViewSession;
 import io.github.genichimaruo.singulo.camera.MonitorCaptureSession;
+import io.github.genichimaruo.singulo.camera.MonitorSubscriptions;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -18,7 +19,7 @@ public final class CameraTransportClient {
     public record Monitor(BlockPos position, CameraViewSession.Frame liveMetadata) {}
 
     private static ClientLevel world;
-    private static final MonitorCaptureSession VIEW = new MonitorCaptureSession();
+    private static final MonitorSubscriptions VIEW = new MonitorSubscriptions();
     private static long controlToken, controlTick, lastSnapshot;
     private static Controller controller;
 
@@ -63,7 +64,7 @@ public final class CameraTransportClient {
             VIEW.tick();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (inWorld(client)) sendView(VIEW.refresh(world, false));
+            if (inWorld(client)) VIEW.refreshAll(world, CameraTransportClient::sendView);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             clearControl();
@@ -98,6 +99,10 @@ public final class CameraTransportClient {
         return inWorld(Minecraft.getInstance()) && VIEW.canDisplay(world, capture);
     }
 
+    public static boolean canDisplayOn(BlockPos monitor, MonitorCaptureSession.Capture capture) {
+        return inWorld(Minecraft.getInstance()) && VIEW.canDisplayOn(world, monitor, capture);
+    }
+
     public static boolean query() { return control(ControlAction.QUERY, null); }
 
     public static boolean apply(CameraControlSession.Selection selection) {
@@ -113,7 +118,7 @@ public final class CameraTransportClient {
     }
 
     public static boolean refreshMonitor() {
-        return inWorld(Minecraft.getInstance()) && sendView(VIEW.refresh(world, true));
+        return inWorld(Minecraft.getInstance()) && sendView(VIEW.refresh(world));
     }
 
     public static void closeMonitor() {

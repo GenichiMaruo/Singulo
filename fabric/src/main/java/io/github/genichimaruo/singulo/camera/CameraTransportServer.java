@@ -3,8 +3,11 @@ package io.github.genichimaruo.singulo.camera;
 import static io.github.genichimaruo.singulo.camera.CameraTransportWire.*;
 
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,12 +20,12 @@ final class CameraTransportServer {
 
     private record Editor(long token, CameraBlockEntity device) {}
     private record Control(long token, CameraControlSession session) {}
-    private record View(long token, CameraViewSession session) {}
+    private record View(long token, BlockPos position, CameraViewSession session) {}
 
     private static final class State {
         private Editor editor;
         private Control control;
-        private View view;
+        private final LinkedHashMap<Long, View> views = new LinkedHashMap<>();
         private long controlOpened = NEVER, viewOpened = NEVER, lastApply = NEVER;
     }
 
@@ -62,6 +65,10 @@ final class CameraTransportServer {
     }
 
     ViewReply openView(ServerPlayer actor, CameraMonitorBlockEntity device) {
+        return openView(actor, device, ignored -> {});
+    }
+
+    ViewReply openView(ServerPlayer actor, CameraMonitorBlockEntity device, Consumer<ViewReply> retired) {
         if (device == null || !device.usableBy(actor)) return null;
         long now = now(actor);
         var state = players.computeIfAbsent(actor, ignored -> new State());
@@ -69,9 +76,16 @@ final class CameraTransportServer {
         state.viewOpened = now; // Bound nearby link checks even while no source is available.
         var view = CameraViewSession.open(actor, device);
         if (view == null) return null;
-        if (state.view != null) state.view.session.close(actor);
+        var pos = device.getBlockPos();
+        var replace = state.views.values().stream().filter(v -> v.position.equals(pos)).findFirst().orElse(null);
+        if (replace == null && state.views.size() >= MonitorSubscriptions.LIMIT) replace = state.views.firstEntry().getValue();
+        if (replace != null) {
+            state.views.remove(replace.token);
+            replace.session.close(actor);
+            retired.accept(viewClosed(replace.token));
+        }
         long token = nextToken++;
-        state.view = new View(token, view);
+        state.views.put(token, new View(token, pos, view));
         return new ViewReply(token, ViewStatus.OPEN, device.getBlockPos(), null);
     }
 
@@ -103,12 +117,12 @@ final class CameraTransportServer {
 
     ViewReply view(ServerPlayer actor, ViewRequest request) {
         var state = players.get(actor);
-        var active = state == null ? null : state.view;
-        if (active == null || active.token != request.token()) return null;
+        var active = state == null ? null : state.views.get(request.token());
+        if (active == null) return null;
         if (request.action() == ViewAction.CLOSE) active.session.close(actor);
         var frame = active.session.refresh(actor);
         if (active.session.closed()) {
-            state.view = null;
+            state.views.remove(active.token);
             return viewClosed(active.token);
         }
         return frame == null ? null : new ViewReply(active.token, ViewStatus.FRAME, null, frame);
@@ -118,7 +132,7 @@ final class CameraTransportServer {
         var state = players.remove(actor);
         if (state == null) return;
         if (state.control != null) state.control.session.close(actor);
-        if (state.view != null) state.view.session.close(actor);
+        state.views.values().forEach(view -> view.session.close(actor));
     }
 
     void tick(MinecraftServer server, BiConsumer<ServerPlayer, CustomPacketPayload> delivery) {
@@ -133,14 +147,17 @@ final class CameraTransportServer {
                 state.control = null;
                 delivery.accept(actor, controlStatus(control.token, ControlStatus.CLOSED));
             }
-            var view = state.view;
-            if (view != null && !view.session.active(actor)) {
-                state.view = null;
-                delivery.accept(actor, viewClosed(view.token));
+            var views = state.views.values().iterator();
+            while (views.hasNext()) {
+                var view = views.next();
+                if (!view.session.active(actor)) {
+                    views.remove();
+                    delivery.accept(actor, viewClosed(view.token));
+                }
             }
             long now = now(actor);
             if (state.editor != null && !state.editor.device().canEditAccess(actor)) state.editor = null;
-            if (state.editor == null && state.control == null && state.view == null
+            if (state.editor == null && state.control == null && state.views.isEmpty()
                     && !throttled(now, state.controlOpened, MIN_OPEN_TICKS)
                     && !throttled(now, state.viewOpened, MIN_OPEN_TICKS)) iterator.remove();
         }
