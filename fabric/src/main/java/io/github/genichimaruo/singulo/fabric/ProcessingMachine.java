@@ -690,7 +690,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             else if (feedLava > 0) heliumGas.restore(feedLava, LAVA);
             else heliumGas.restore(0);
         }
-        if (station.assembly()) assemblyMagazine.load(tag.getCompound("magazine"), registries);
+        if (station.assembly()) assemblyMagazine.load(tag.get("magazine"), registries);
         loadedCatalyst = station.laserCooler()
                 ? ItemStack.parse(registries, tag.getCompound("magazine").getCompound("loaded"))
                         .filter(LaserCooler::activeMuon).map(item -> item.copyWithCount(1)).orElse(ItemStack.EMPTY)

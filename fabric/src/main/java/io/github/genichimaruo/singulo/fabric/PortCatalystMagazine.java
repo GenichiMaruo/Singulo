@@ -148,10 +148,19 @@ final class PortCatalystMagazine {
         tag.put("returns", list);
         return tag;
     }
-    void load(CompoundTag tag, HolderLookup.Provider registries) {
-        loaded = ItemStack.parse(registries, tag.getCompound("loaded"))
-                .filter(PortCatalystMagazine::accepts).map(s -> s.copyWithCount(1)).orElse(ItemStack.EMPTY);
-        returns.clear();
+    void load(Tag saved, HolderLookup.Provider registries) {
+        clear();
+        if (saved == null) return; // Saves from before the magazine was added.
+        if (!(saved instanceof CompoundTag tag)) {
+            SinguloFabric.LOGGER.warn("Invalid assembler magazine tag type: {}", saved.getId());
+            return;
+        }
+        // getCompound would turn a malformed non-compound stack into an empty one.
+        Tag stack = tag.get("loaded");
+        if (stack != null && !(stack instanceof CompoundTag compound && compound.isEmpty())) {
+            loaded = ItemStack.parse(registries, stack)
+                    .filter(PortCatalystMagazine::accepts).map(s -> s.copyWithCount(1)).orElse(ItemStack.EMPTY);
+        }
         for (Tag entry : tag.getList("returns", Tag.TAG_COMPOUND))
             ItemStack.parse(registries, entry).filter(s -> !s.isEmpty()).ifPresent(returns::add);
     }

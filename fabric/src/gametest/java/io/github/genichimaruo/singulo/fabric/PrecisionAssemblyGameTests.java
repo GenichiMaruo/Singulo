@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -464,6 +465,82 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
         h.assertTrue(amplifier.getMaxStackSize() == 1 && amplifier.is(net.minecraft.tags.ItemTags.SWORD_ENCHANTABLE) && !sharpness.isSupportedItem(amplifier) && looting.isSupportedItem(amplifier)
                 && !fortune.isSupportedItem(amplifier) && luck.isSupportedItem(item("android_fishing_upgrade", 1)),
                 "Combat/fishing support did not match original categories");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void assemblerDistinguishesEmptyAndCorruptCatalysts(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var level = h.getLevel();
+        var registries = level.registryAccess();
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var empty = machine.saveWithoutMetadata(registries);
+        var muon = item("muon_catalyst", 1);
+        var used = ((PortCatalystItem) muon.getItem()).spend(muon, 17);
+        machine.inventory().setItem(ASSEMBLER.catalystSlot(), used.copy());
+        tick(h, pos, machine);
+        var full = machine.saveWithoutMetadata(registries);
+
+        // Both errors and legitimate empty slots yield EMPTY. Observe just this synchronous
+        // load on the server thread without filtering or replacing any existing appenders.
+        var thread = Thread.currentThread();
+        var root = (org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getRootLogger();
+        var diagnostics = new java.util.ArrayList<String>();
+        var observer = new org.apache.logging.log4j.core.appender.AbstractAppender("assembly-load-test",
+                null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
+            @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
+                if (Thread.currentThread() == thread && event.getLevel().isMoreSpecificThan(org.apache.logging.log4j.Level.WARN))
+                    diagnostics.add(event.getMessage().getFormattedMessage());
+            }
+        };
+        observer.start();
+        root.addAppender(observer);
+        try {
+            machine = reload(h, pos, full);
+            h.assertTrue(ItemStack.matches(used, machine.loadedCatalyst())
+                    && machine.inventory().getItem(ASSEMBLER.catalystSlot()).isEmpty(), "Changed or duplicated catalyst");
+            var legacy = empty.copy();
+            legacy.remove("magazine");
+            var explicit = empty.copy();
+            explicit.getCompound("magazine").put("loaded", new CompoundTag());
+            for (var saved : java.util.List.of(empty, legacy, explicit)) {
+                machine.loadWithComponents(full.copy(), registries);
+                machine.loadWithComponents(saved, registries);
+                h.assertTrue(machine.loadedCatalyst().isEmpty() && diagnostics.isEmpty(),
+                        "Empty magazine retained a catalyst or logged an error: " + diagnostics);
+            }
+
+            var queued = empty.copy();
+            var returns = new net.minecraft.nbt.ListTag();
+            returns.add(used.save(registries));
+            queued.getCompound("magazine").put("returns", returns);
+            machine.loadWithComponents(queued, registries);
+            h.assertTrue(queued.getCompound("magazine").equals(machine.saveWithoutMetadata(registries).getCompound("magazine"))
+                    && diagnostics.isEmpty(), "Empty loaded slot lost a queued return");
+
+            var missingId = new CompoundTag();
+            missingId.putInt("count", 1);
+            for (var bad : java.util.List.<net.minecraft.nbt.Tag>of(missingId, net.minecraft.nbt.StringTag.valueOf("invalid"))) {
+                var saved = empty.copy();
+                saved.getCompound("magazine").put("loaded", bad);
+                diagnostics.clear();
+                machine.loadWithComponents(saved, registries);
+                h.assertTrue(machine.loadedCatalyst().isEmpty()
+                        && diagnostics.stream().anyMatch(s -> s.contains("Tried to load invalid item")),
+                        "Corrupt loaded stack lost its diagnostic: " + diagnostics);
+            }
+            var broken = empty.copy();
+            broken.putInt("magazine", 1);
+            diagnostics.clear();
+            machine.loadWithComponents(broken, registries);
+            h.assertTrue(machine.loadedCatalyst().isEmpty()
+                    && diagnostics.stream().anyMatch(s -> s.contains("Invalid assembler magazine")),
+                    "Wrong magazine type was treated as an empty slot");
+        } finally {
+            root.removeAppender(observer);
+            observer.stop();
+        }
         h.succeed();
     }
 
