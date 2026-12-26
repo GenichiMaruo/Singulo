@@ -33,6 +33,11 @@ public final class CableSafetyGameTests {
         Runnable change = () -> {};
         final SimpleEnergyHandler energy;
 
+        Sink(BlockPos pos, SimpleEnergyHandler storage) {
+            super(pos, Blocks.CHEST.defaultBlockState());
+            energy = storage;
+        }
+
         /** 受け入れのたびに、同じ取引の中から導線へ折り返す。 */
         Sink(BlockPos pos, EnergyHandler input) {
             super(pos, Blocks.CHEST.defaultBlockState());
@@ -219,7 +224,16 @@ public final class CableSafetyGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void cableRejectsReceiverReplacedDuringQuote(GameTestHelper h) {
+        replaceOnInsert(h, true);
+    }
+
+    @GameTest(template = "empty")
     public static void cableRollsBackWhenTheReceiverRemovesItself(GameTestHelper h) {
+        replaceOnInsert(h, false);
+    }
+
+    private static void replaceOnInsert(GameTestHelper h, boolean duringQuote) {
         var level = h.getLevel();
         h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
         var at = h.absolutePos(AT);
@@ -229,17 +243,80 @@ public final class CableSafetyGameTests {
         var old = new Sink(at.east(), cable);
         level.setBlockEntity(old);
         level.invalidateCapabilities(at.east());
-        old.changeAt = 2;
-        old.change = () -> h.setBlock(AT.east(), Blocks.STONE);
+        old.changeAt = duringQuote ? 0 : 2;
+        old.change = () -> {
+            if (duringQuote) {
+                // 同じ向きのまま中身だけ替わると、導線網は組み直されない。
+                level.setBlockEntity(new Sink(at.east(), cable));
+                level.invalidateCapabilities(at.east());
+            } else {
+                h.setBlock(AT.east(), Blocks.STONE);
+            }
+        };
         int paid = input.receiveEnergy(400_000, false);
         h.assertTrue(old.isRemoved(), "送電中に受け手が撤去されなかった");
         h.assertTrue(paid == 0 && old.energy.getAmountAsInt() == 0, "撤去済みの受け手に送電した " + paid);
+        if (duringQuote) h.assertTrue(old.callbacks == 1, "取り外した窓口を呼び直した " + old.callbacks);
         h.setBlock(AT.east(), Blocks.CHEST);
         var next = new Sink(at.east(), cable);
         level.setBlockEntity(next);
         level.invalidateCapabilities(at.east());
         h.assertTrue(input.receiveEnergy(1_000_000, false) == 1_000_000 && next.energy.getAmountAsInt() == 1_000_000
                 && input.receiveEnergy(1, false) == 0, "取り消した送電で導線の容量が変わった");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void cableSkipsSupplierReplacedDuringQuote(GameTestHelper h) {
+        replaceDuringPull(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void cableRollsBackWhenPullReplacesReceiver(GameTestHelper h) {
+        replaceDuringPull(h, false);
+    }
+
+    private static void replaceDuringPull(GameTestHelper h, boolean replaceSupplier) {
+        var level = h.getLevel();
+        var junction = AT.east();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        h.setBlock(junction, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var at = h.absolutePos(AT);
+        var cable = level.getCapability(Capabilities.Energy.BLOCK, at, Direction.WEST);
+        var input = TestEnergy.find(level, at, Direction.WEST);
+        h.setBlock(junction.north(), Blocks.CHEST);
+        h.setBlock(junction.east(), Blocks.CHEST);
+        var near = h.absolutePos(junction.north());
+        var receiver = new Sink(h.absolutePos(junction.east()), cable);
+        var next = new Sink(replaceSupplier ? near : receiver.getBlockPos(), new SimpleEnergyHandler(10_000, 10_000, 0));
+        var supply = new SimpleEnergyHandler(4_000, 0, 4_000, 4_000) {
+            int calls;
+            @Override
+            public int extract(int amount, TransactionContext tx) {
+                calls++;
+                if ((amount == Integer.MAX_VALUE) == replaceSupplier && level.getBlockEntity(next.getBlockPos()) != next) {
+                    level.setBlockEntity(next);
+                    level.invalidateCapabilities(next.getBlockPos());
+                }
+                return super.extract(amount, tx);
+            }
+        };
+        var supplier = new Sink(near, supply);
+        level.setBlockEntity(receiver);
+        level.invalidateCapabilities(receiver.getBlockPos());
+        level.setBlockEntity(supplier);
+        level.invalidateCapabilities(near);
+        int paid = input.receiveEnergy(1, false);
+        h.assertTrue(supply.getAmountAsInt() == 4_000 && next.energy.getAmountAsInt() == 0, "取り消した引き出しが戻らない");
+        if (replaceSupplier) {
+            h.assertTrue(supplier.isRemoved() && paid == 1 && receiver.energy.getAmountAsInt() == 1,
+                    "外れた供給元を除くと正しい量が届かない");
+            h.assertTrue(supply.calls == 1, "見積もり中に外れた供給元を呼び直した " + supply.calls);
+        } else {
+            h.assertTrue(receiver.isRemoved() && paid == 0 && receiver.energy.getAmountAsInt() == 0,
+                    "引き出し中に外れた機械に送電した");
+            h.assertTrue(receiver.quotes == 1, "引き出し中に外れた受け手を呼び直した " + receiver.quotes);
+        }
         h.succeed();
     }
 }

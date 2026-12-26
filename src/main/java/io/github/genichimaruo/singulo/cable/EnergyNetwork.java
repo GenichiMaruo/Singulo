@@ -379,20 +379,26 @@ public final class EnergyNetwork {
     }
     private long sourceLeft(State s, Endpoint e, EnergyHandler cap, long offer, TransactionContext tx) {
         long limit = s.sourceLimits.getOrDefault(e.pos, -1L);
+        // 供給元を試すのは一度だけ。問い合わせ中に外れた窓口に二度目の引き出しを頼まない。
+        long extractable = Long.MAX_VALUE;
+        if (cap != null && (limit < 0 || offer == 0)) {
+            extractable = probeExtract(cap, Long.MAX_VALUE, tx);
+            if (!valid || offer == 0 && (extractable <= 0 || capability(e) != cap)) return 0;
+        }
         if (limit < 0) {
-            limit = Math.max(cap != null ? probeExtract(cap, Long.MAX_VALUE, tx) : Long.MAX_VALUE, offer);
+            limit = Math.max(extractable, offer);
             s.sourceLimits.put(e.pos, limit);
         } else if (offer > limit) {
             limit = offer;
             s.sourceLimits.put(e.pos, limit);
         }
         long available = Math.max(0, limit - s.paid.getLong(e.pos));
-        return offer == 0 && cap != null ? Math.min(available, probeExtract(cap, Long.MAX_VALUE, tx)) : available;
+        return offer == 0 ? Math.min(available, extractable) : available;
     }
     private long receiverLeft(State s, Endpoint e, EnergyHandler cap, TransactionContext tx) {
-        if (!valid) return 0;
+        if (!valid || capability(e) != cap) return 0;
         long limit = probeInsert(cap, Long.MAX_VALUE, tx);
-        if (!valid) return 0;
+        if (!valid || capability(e) != cap) return 0;
         limit = Math.max(limit, s.receiverLimits.getLong(e.pos));
         s.receiverLimits.put(e.pos, limit);
         return Math.max(0, limit - s.received.getLong(e.pos));
@@ -468,9 +474,11 @@ public final class EnergyNetwork {
                 if (candidate == null || candidate.endpoint.pos.equals(caller.pos)) continue;
                 if (receiverLeft(s,target,receiver,transaction) <= 0) break;
                 EnergyHandler supplier = capability(candidate.endpoint);
-                if (supplier == null || probeExtract(supplier,Long.MAX_VALUE,transaction) <= 0) continue;
+                if (supplier == null) continue;
+                long supply = sourceLeft(s,candidate.endpoint,supplier,0,transaction);
+                if (supply <= 0) continue;
                 transfer(s,candidate.endpoint,supplier,target,receiver,path(candidate.endpoint.node,target.node),
-                        sourceLeft(s,candidate.endpoint,supplier,0,transaction),transaction,false);
+                        supply,transaction,false);
             }
         }
         // Pumps spend only what this source still offers after ordinary consumers have been served.
@@ -550,13 +558,16 @@ public final class EnergyNetwork {
         long wanted = Math.min(receiverLeft(s,target,receiver,transaction),delivered(budget, path.efficiency));
         if (wanted <= 0) return 0;
         long received = probeInsert(receiver,wanted,transaction);
-        if (!valid) return 0;
+        if (!valid || capability(target) != receiver || !offered && capability(source) != supplier) return 0;
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
         // A transfer is atomic even when a third-party handler rejects a previously simulated amount.
         try (var transfer = Transaction.open(transaction)) {
-            if (!offered && LongEnergyHandler.extract(supplier,paid,transfer) != paid) return 0;
-            if (!valid || LongEnergyHandler.insert(receiver,received,transfer) != received) return 0;
+            if (!offered) {
+                if (LongEnergyHandler.extract(supplier,paid,transfer) != paid) return 0;
+                if (!valid || capability(target) != receiver || capability(source) != supplier) return 0;
+            }
+            if (LongEnergyHandler.insert(receiver,received,transfer) != received) return 0;
             // 別の導線の増減だけなら、受け手が残る限り今回分を確定する。窓口が消えたら引き出しごと戻す。
             if (capability(target) != receiver || !offered && capability(source) != supplier) return 0;
             transfer.commit();
