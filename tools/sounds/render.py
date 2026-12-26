@@ -5,6 +5,7 @@
 
 - 22050 Hz のモノラル、Vorbis（音質は控えめにして、mod を軽くする）。
 - 'loop' は継ぎ目なく繰り返せる長さ（recipes.LOOP 秒）で作る。'shot' は鳴り終わりの無音を切る。
+- 'mastered' は masters/ の調整済み Ogg Vorbis をそのまま使う。
 - variants のある音は <path>_1.ogg … に分けて書き、番号なしのファイルは消す（gen_data が番号つきを束ねる）。
 - --check: tools/gen_data.py の SOUNDS とレシピの過不足を調べる。--verify は書き出した全音源も復号して検査する。
 """
@@ -24,6 +25,7 @@ from recipes import RECIPES, LOOP  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'src' / 'main' / 'resources' / 'assets' / 'singulo' / 'sounds'
+MASTERS = Path(__file__).resolve().parent / 'masters'
 QUALITY = 0.82          # libsndfile の compression_level（大きいほど小さく、音は荒くなる）
 
 
@@ -80,6 +82,11 @@ def filenames(path, variants):
 def render(path, spec):
     written = []
     for v, name in filenames(path, spec['variants']):
+        if spec['kind'] == 'mastered':
+            (OUT / name).parent.mkdir(parents=True, exist_ok=True)
+            (OUT / name).write_bytes((MASTERS / name).read_bytes())
+            written.append(name)
+            continue
         seed = _seed(path) + v * 101
         if spec['kind'] == 'loop':
             x = loop(lambda dur: spec['fn'](dur, seed), LOOP)
@@ -121,6 +128,8 @@ def verify(paths):
     for event, path in paths.items():
         spec = RECIPES[event]
         for _, name in filenames(path, spec['variants']):
+            if spec['kind'] == 'mastered' and (OUT / name).read_bytes() != (MASTERS / name).read_bytes():
+                raise ValueError(f'調整済み音源と出力が一致しない: {name}')
             x, rate = sf.read(OUT / name)
             if rate != SR or x.ndim != 1 or not len(x) or not np.isfinite(x).all() or np.std(x) < 1e-5:
                 raise ValueError(f'形式・振幅が不正: {name}')
