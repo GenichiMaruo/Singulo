@@ -44,6 +44,8 @@ uv run --no-project --python 3.12 --with pillow tools/gen_data.py
 
 `--only` は拡張子と連番を除く出力パスの正規表現。省略すると全音源を書き直す。`--check` は宣言の対応だけを検査し、`--verify` は全音源を復号してピーク・無音・重複・ループの長さと継ぎ目も調べる。
 
+ジェット鍛造炉の起動警報（`jet_forge.warning`）は `tools/sounds/masters/jet_forge/warning.ogg` が原本。変更時は原本を差し替え、`--only '^jet_forge/warning$'` で再圧縮せずに出力する。`--verify` で原本との一致も確認できる。
+
 ## 精密組立台のレシピを編集する
 
 Windowsでは [assembly_editor.bat](../../tools/assembly_editor.bat) をダブルクリックすると、既定のブラウザーで編集画面が開く。プロジェクトのデータ生成と同じ `uv` を使う。ターミナルからは `uv run --no-project --python 3.12 --with pillow tools/assembly_editor.py` で起動できる。
