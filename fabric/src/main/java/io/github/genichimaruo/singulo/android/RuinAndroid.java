@@ -768,7 +768,9 @@ public abstract class RuinAndroid extends Monster {
                     setState(STATE_CHARGING);
                     playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.4F);
                 } else if (dock != null && stateTicks % 10 == 1) {
-                    getNavigation().moveTo(dock.x, dock.y, dock.z, 0.75);
+                    // A recalled unit must reach the dock itself. The default path may end one block short.
+                    int accuracy = isGuard() && state() == STATE_RETREAT ? 0 : 1;
+                    getNavigation().moveTo(dock.x, dock.y, dock.z, accuracy, 0.75);
                 }
                 return;
             }

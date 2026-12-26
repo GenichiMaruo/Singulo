@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.android.OwnedAndroidStation;
 import io.github.genichimaruo.singulo.android.OwnedAndroidStationMenu;
 import io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.android.StationRecallRoute;
 import io.github.genichimaruo.singulo.client.OwnedAndroidStationScreen;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -48,10 +49,13 @@ public final class ClientAndroidStationProbe {
     private static final int ENERGY = 4_000;
 
     private enum Stage { TITLE, JOIN, READY_TO_PLACE, PLACED, READY_TO_OPEN, GUARD, WANDER,
-        RETREAT, FOLLOW, UNESCORT, ESCORT, FINISH, LEAVING }
+        RETREAT, FOLLOW, UNESCORT, ESCORT, FINISH, FOLD, SOLAR_RETURN, JAMMED, JAM_ACK, EMPTY, RETURN,
+        CHARGING, CHARGE_ACK, VERIFIED, LEAVING }
+    private final StationRecallRoute route = new StationRecallRoute(STATION);
     private Stage stage = Stage.TITLE;
     private int age;
     private boolean captured;
+    private int renderedStatus = -1;
     private CompletableFuture<Void> serverTask = CompletableFuture.completedFuture(null);
     private CompletableFuture<Boolean> placement;
 
@@ -59,6 +63,7 @@ public final class ClientAndroidStationProbe {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof OwnedAndroidStationScreen station) {
                 ScreenEvents.afterRender(screen).register((s, graphics, x, y, tick) -> {
+                    renderedStatus = station.getMenu().status();
                     if (stage == Stage.FINISH && !captured && matches(station, RuinAndroid.MODE_FOLLOW, 40, true)) {
                         graphics.flush();
                         Screenshot.grab(client.gameDirectory, IMAGE, client.getMainRenderTarget(),
@@ -156,6 +161,53 @@ public final class ClientAndroidStationProbe {
             }
             case FINISH -> {
                 if (!captured || !readable(client)) return;
+                onServer(client, route::start);
+                advance(Stage.FOLD);
+            }
+            case FOLD -> {
+                if (!done() || route.state() != RuinAndroid.STATE_SOLAR_FOLD || !status(screen, 4, 40)) return;
+                recall(screen);
+                advance(Stage.SOLAR_RETURN);
+            }
+            case SOLAR_RETURN -> {
+                if (route.arrivals() != 1 || route.state() != RuinAndroid.STATE_IDLE || !status(screen, 4, 40)) return;
+                onServer(client, route::depleteAndJam);
+                advance(Stage.JAMMED);
+            }
+            case JAMMED -> {
+                if (!done() || !status(screen, 12, 40)) return;
+                recall(screen);
+                click(screen, 63, 137); // Ordered threshold echo fences the preceding recall packet.
+                advance(Stage.JAM_ACK);
+            }
+            case JAM_ACK -> {
+                if (!status(screen, 12, 30)) return;
+                onServer(client, route::releaseJam);
+                advance(Stage.EMPTY);
+            }
+            case EMPTY -> {
+                if (!done() || !status(screen, 10, 30)) return;
+                recall(screen);
+                advance(Stage.RETURN);
+            }
+            case RETURN -> {
+                if (route.state() != RuinAndroid.STATE_RETREAT || !status(screen, 4, 30)) return;
+                advance(Stage.CHARGING);
+            }
+            case CHARGING -> {
+                if (route.arrivals() != 2 || !status(screen, 6, 30)) return;
+                recall(screen);
+                click(screen, 85, 137);
+                advance(Stage.CHARGE_ACK);
+            }
+            case CHARGE_ACK -> {
+                if (!status(screen, 6, 40)) return;
+                onServer(client, route::finish);
+                advance(Stage.VERIFIED);
+            }
+            case VERIFIED -> {
+                if (!done()) return;
+                LOG.info("SINGULO_ANDROID_RECALL_OK solar and empty returns, jammed and charging guards, rendered status");
                 advance(Stage.LEAVING);
                 client.player.closeContainer();
                 client.level.disconnect();
@@ -187,6 +239,17 @@ public final class ClientAndroidStationProbe {
         var menu = screen.getMenu();
         return menu.energy() == ENERGY && menu.mayEditPermit()
                 && menu.mode() == mode && menu.retreat() == retreat && menu.escort() == escort;
+    }
+
+    private boolean status(OwnedAndroidStationScreen screen, int expected, int retreat) {
+        return screen != null && renderedStatus == expected && screen.getMenu().status() == expected && screen.getMenu().retreat() == retreat;
+    }
+
+    private static void recall(OwnedAndroidStationScreen screen) {
+        var label = Component.translatable("gui.singulo.android_station.recall").getString();
+        require(screen.children().stream().anyMatch(child -> child instanceof net.minecraft.client.gui.components.Button b
+                && b.visible && b.active && b.getMessage().getString().equals(label)), "Recall button unavailable");
+        click(screen, 184, 137);
     }
 
     private static void click(OwnedAndroidStationScreen screen, int x, int y) {
