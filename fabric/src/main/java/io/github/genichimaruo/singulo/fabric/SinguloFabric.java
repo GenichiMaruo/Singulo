@@ -339,6 +339,8 @@ public final class SinguloFabric implements ModInitializer {
         ConduitChunkLifecycle.register();
         ConduitFrame.register();
         FluidCanister.registerInteractions();
+        ServerLifecycleEvents.SERVER_STARTING.register(CableBalance::start);
+        ServerLifecycleEvents.SERVER_STOPPED.register(CableBalance::stop);
         ServerTickEvents.END_SERVER_TICK.register(EnergyNetwork::onServerTick);
         ServerWorldEvents.UNLOAD.register(EnergyNetwork::onLevelUnload);
         LOGGER.info("Singulo Fabric experiment: thermoelectric generation, SMES storage, cables, fluid pipes and pumps, kiln, compressor and Peltier cooler processing. Use a fresh test world.");

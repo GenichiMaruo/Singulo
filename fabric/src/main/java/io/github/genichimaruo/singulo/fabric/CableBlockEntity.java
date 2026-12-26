@@ -244,7 +244,7 @@ public class CableBlockEntity extends BlockEntity {
 
         @Override public long extract(long amount, TransactionContext tx) { return 0; }
         @Override public long getAmount() { return 0; }
-        @Override public long getCapacity() { return ((CableBlock) getBlockState().getBlock()).capacity(); }
+        @Override public long getCapacity() { return CableBalance.of(level).limits((CableBlock) getBlockState().getBlock()).capacity(); }
         @Override public boolean supportsInsertion() { return level != null && !level.isClientSide && !isRemoved(); }
         @Override public boolean supportsExtraction() { return false; }
     }

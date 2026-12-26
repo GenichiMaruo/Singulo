@@ -51,7 +51,7 @@ public final class EnergyNetwork {
         final Budget budget;
         final double loss;
         final List<Segment> edges = new ArrayList<>();
-        Node(BlockPos pos, CableBlock cable) {
+        Node(BlockPos pos, CableBalance.Limits cable) {
             this.pos = pos;
             this.budget = new Budget(cable.capacity());
             this.loss = cable.lossPerBlock();
@@ -63,12 +63,12 @@ public final class EnergyNetwork {
         final List<BlockPos> cables;
         final Budget budget;
         final double loss;
-        Segment(Node a, Node b, List<BlockPos> cables, Map<BlockPos, CableBlock> blocks) {
+        Segment(Node a, Node b, List<BlockPos> cables, Map<BlockPos, CableBlock> blocks, CableBalance balance) {
             this.a = a; this.b = b; this.cables = List.copyOf(cables);
             long capacity = Long.MAX_VALUE;
             double loss = 0;
             for (int i = 1; i < cables.size() - 1; i++) {
-                var cable = blocks.get(cables.get(i));
+                var cable = balance.limits(blocks.get(cables.get(i)));
                 capacity = Math.min(capacity, cable.capacity());
                 loss += cable.lossPerBlock();
             }
@@ -214,10 +214,11 @@ public final class EnergyNetwork {
                 }
             }
         }
+        var balance = CableBalance.of(level);
         Map<BlockPos,Node> nodes = new HashMap<>();
         for (BlockPos pos : cables.keySet()) {
             if (pos.equals(start) || adjacent.get(pos).size() != 2 || devices.containsKey(pos)) {
-                nodes.put(pos,new Node(pos,blocks.get(pos)));
+                nodes.put(pos,new Node(pos,balance.limits(blocks.get(pos))));
             }
         }
         Set<Link> links = new HashSet<>();
@@ -235,7 +236,7 @@ public final class EnergyNetwork {
                     previous = at; at = following;
                 }
                 run.add(at);
-                Segment segment = new Segment(node,nodes.get(at),run,blocks);
+                Segment segment = new Segment(node,nodes.get(at),run,blocks,balance);
                 node.edges.add(segment); segment.b.edges.add(segment);
             }
         }
@@ -304,7 +305,7 @@ public final class EnergyNetwork {
         return endpoint != devicePositions.contains(pos);
     }
     long capacity(BlockPos pos) {
-        return level.getBlockState(pos).getBlock() instanceof CableBlock cable ? cable.capacity() : 0;
+        return level.getBlockState(pos).getBlock() instanceof CableBlock cable ? CableBalance.of(level).limits(cable).capacity() : 0;
     }
     /** A capability may be called directly on a run interior, without a physical adjacent device. */
     void ensureEntry(BlockPos pos) {
@@ -319,9 +320,10 @@ public final class EnergyNetwork {
         if (old == null) return;
         // Flush samples expressed in the old graph; energy remains entirely in the source/receiver.
         if (!samples.isEmpty()) publish();
-        Node entry = new Node(pos,cableTypes.get(pos));
-        Segment first = new Segment(old.a,entry,old.cables.subList(0,at+1),cableTypes);
-        Segment second = new Segment(entry,old.b,old.cables.subList(at,old.cables.size()),cableTypes);
+        var balance = CableBalance.of(level);
+        Node entry = new Node(pos,balance.limits(cableTypes.get(pos)));
+        Segment first = new Segment(old.a,entry,old.cables.subList(0,at+1),cableTypes,balance);
+        Segment second = new Segment(entry,old.b,old.cables.subList(at,old.cables.size()),cableTypes,balance);
         old.a.edges.remove(old); old.b.edges.remove(old);
         old.a.edges.add(first); entry.edges.add(first); entry.edges.add(second); old.b.edges.add(second);
         nodes.put(pos,entry); segments.remove(old); segments.add(first); segments.add(second);
@@ -536,7 +538,7 @@ public final class EnergyNetwork {
                 es.add(edge); length += edge.length(); loss += edge.loss;
                 at = edge.other(at); ns.add(at); loss += at.loss;
             }
-            return new Path(List.copyOf(ns),List.copyOf(es),length,Math.max(0.5,1-loss));
+            return new Path(List.copyOf(ns),List.copyOf(es),length,Math.max(CableBalance.of(level).minimumEfficiency(),1-loss));
         });
     }
 

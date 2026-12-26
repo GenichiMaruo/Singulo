@@ -60,7 +60,19 @@ world.** The NeoForge project at the repository root is unchanged.
   and loss, including cross-chunk connections. Nearby endpoints have priority.
   Place an empty cover frame or right-click it onto a cable; breaking removes
   the frame first. Higher-tier cable recipes, opaque/glass inlays, the wrench,
-  visible flow glow and configuration are not enabled in this slice.
+  and visible flow glow remain outside this slice.
+  To tune transmission, open a new world once, stop the server and edit
+  `<world>/serverconfig/singulo-cables.properties`. Restart to apply changes.
+  The four RC1 prefixes are `copperCable`, `superconductingCable`,
+  `topologicalCable` and `horizonCable`. Append `Rate` for the positive
+  FE/t limit or `Loss` for a fraction from 0 to 1. The ingress wire costs
+  no loss. The route retains at least `minimumCableEfficiency` (default 0.5).
+  For example, set `copperCableRate=800`, `copperCableLoss=0.4` and
+  `minimumCableEfficiency=0.375` on separate lines. Three copper wires
+  between a source offering 2,000 FE and an empty SMES deliver 300 FE
+  per tick when no other devices share the line. Missing keys use defaults.
+  An invalid value resets the entire cable configuration to defaults for
+  that session and logs a warning. Item tooltips still show default values.
 - Four fluid pipe tiers forward fluid inserted by Fabric transfer devices,
   with the original shared five-tick rates and no storage in the pipes.
   Empty cover frames are supported. The copper pipe uses its original
