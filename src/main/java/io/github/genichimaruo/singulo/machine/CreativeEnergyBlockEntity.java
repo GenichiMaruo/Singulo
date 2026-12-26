@@ -40,10 +40,11 @@ public class CreativeEnergyBlockEntity extends io.github.genichimaruo.singulo.co
     public static void serverTick(Level level, BlockPos pos, BlockState state, CreativeEnergyBlockEntity be) {
         if (be.isRemoved()) return;
         for (Direction dir : FACES) {
-            var target = be.neighbors.get(level, pos, dir);
-            if (target != null && !be.isRemoved()
-                    && !(target instanceof io.github.genichimaruo.singulo.energy.LongEnergyHandler own && !own.canReceive())) {
-                io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(be.infinite, target, Long.MAX_VALUE / 4);
+            var target = be.neighbors.receiver(level, pos, dir);
+            if (target != null && target.connected() && !be.isRemoved()
+                    && !(target.storage() instanceof io.github.genichimaruo.singulo.energy.LongEnergyHandler own && !own.canReceive())) {
+                io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(be.infinite, target.storage(), Long.MAX_VALUE / 4,
+                        () -> !be.isRemoved() && target.connected());
             }
         }
     }

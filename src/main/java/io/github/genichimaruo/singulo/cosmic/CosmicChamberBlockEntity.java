@@ -15,6 +15,7 @@ import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
@@ -263,14 +264,16 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     private void pushPower() {
         if (stored <= 0) return;
         Direction front = back().getOpposite();
-        var target = LoadedChunks.capability(level, neighbors.at(front), Capabilities.Energy.BLOCK, front.getOpposite());
+        var target = AdjacentEnergy.Receiver.at(LoadedChunks.target(level, neighbors.at(front)), front.getOpposite());
         if (target == null) return;
-        sendPower(target);
+        sendPower(target.storage(), () -> menuActive() && front == back().getOpposite() && target.connected());
     }
-    private void sendPower(net.neoforged.neoforge.transfer.energy.EnergyHandler target) {
+
+    private void sendPower(net.neoforged.neoforge.transfer.energy.EnergyHandler target,
+                           java.util.function.BooleanSupplier connected) {
         budgets();
         long offered=Math.min(stored,Math.max(0,rate()-tickOut));
-        if (offered > 0) io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(output, target, offered);
+        if (offered > 0) io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(output, target, offered, connected);
     }
     private void process(ServerLevel server) {
         if(!core) {

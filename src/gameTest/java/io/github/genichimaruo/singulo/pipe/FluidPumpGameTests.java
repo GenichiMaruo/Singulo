@@ -55,6 +55,7 @@ public final class FluidPumpGameTests {
     }
 
     private static final class BatteryChest extends ChestBlockEntity {
+        Runnable onQuery;
         final SimpleEnergyHandler energy;
         BatteryChest(BlockPos pos, SimpleEnergyHandler energy) {
             super(pos, Blocks.CHEST.defaultBlockState());
@@ -75,13 +76,56 @@ public final class FluidPumpGameTests {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.CHEST,
                 (chest, face) -> chest instanceof TankChest test ? test.tank : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST,
-                (chest, face) -> chest instanceof BatteryChest test ? test.energy : null);
+                (chest, face) -> {
+                    if (!(chest instanceof BatteryChest test)) return null;
+                    if (test.onQuery != null) test.onQuery.run();
+                    return test.energy;
+                });
     }
 
     private static void attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
         h.setBlock(at, Blocks.CHEST);
         h.getLevel().setBlockEntity(new TankChest(h.absolutePos(at), tank));
         h.getLevel().invalidateCapabilities(h.absolutePos(at));
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRejectsBatteryReplacedDuringLookup(GameTestHelper h) {
+        var at = PUMP.south();
+        var pos = h.absolutePos(at);
+        var source = new TransactionalFluidTank(1000);
+        source.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, PUMP.north(), source);
+        h.setBlock(at, Blocks.CHEST);
+        var old = new SimpleEnergyHandler(4000, 0, 4000, 4000) {
+            int calls;
+
+            @Override public int extract(int amount, TransactionContext tx) {
+                calls++;
+                return super.extract(amount, tx);
+            }
+        };
+        var battery = new BatteryChest(pos, old);
+        var next = new SimpleEnergyHandler(4000, 0, 4000, 4000);
+        h.getLevel().setBlockEntity(battery);
+        h.getLevel().invalidateCapabilities(pos);
+        battery.onQuery = () -> {
+            battery.onQuery = null;
+            h.getLevel().setBlockEntity(new BatteryChest(pos, next));
+            h.getLevel().invalidateCapabilities(pos);
+        };
+        var outlet = pump(h).outlet(Direction.EAST);
+        var delivered = outlet.drain(500, FluidAction.EXECUTE);
+        h.assertTrue(battery.isRemoved(), "照会中に電源が交換されなかった");
+        h.assertTrue(delivered.isEmpty() && old.calls == 0 && source.getFluidAmount() == 500
+                        && old.getAmountAsInt() == 4000 && next.getAmountAsInt() == 4000,
+                "照会中に外れた電源から引き出した 呼出=" + old.calls + " 旧=" + old.getAmountAsInt()
+                        + " 新=" + next.getAmountAsInt() + " 送液=" + delivered.getAmount());
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(outlet.drain(500, FluidAction.EXECUTE).getAmount() == 500 && old.calls == 0
+                        && next.getAmountAsInt() == 4000 - cost && source.isEmpty(),
+                "交換した電源で送液できない");
+        h.succeed();
     }
 
     @GameTest(template = "empty")

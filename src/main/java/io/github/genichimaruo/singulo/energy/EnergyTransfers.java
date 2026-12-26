@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.energy;
 
+import java.util.function.BooleanSupplier;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
@@ -16,13 +17,27 @@ public final class EnergyTransfers {
             return accepted;
         }
     }
+
     public static long moveLong(EnergyHandler source, EnergyHandler target, long limit) {
-        if (limit <= 0) return 0;
+        return moveLong(source, target, limit, () -> true);
+    }
+
+    /** 見積もりと実送電の間に機械が外れたら、送受信の残量とそのtickの利用枠を同時に戻す。 */
+    public static long moveLong(EnergyHandler source, EnergyHandler target, long limit, BooleanSupplier connected) {
+        if (limit <= 0 || !connected.getAsBoolean()) return 0;
         try (var tx = Transaction.openRoot()) {
             long accepted;
-            try (var probe = Transaction.open(tx)) { accepted=LongEnergyHandler.insert(target,LongEnergyHandler.extract(source,limit,probe),probe); }
-            if (accepted<=0 || LongEnergyHandler.extract(source,accepted,tx)!=accepted || LongEnergyHandler.insert(target,accepted,tx)!=accepted) return 0;
-            tx.commit(); return accepted;
+            try (var probe = Transaction.open(tx)) {
+                long offered = LongEnergyHandler.extract(source, limit, probe);
+                if (offered <= 0 || !connected.getAsBoolean()) return 0;
+                accepted = LongEnergyHandler.insert(target, offered, probe);
+                if (accepted <= 0 || accepted > offered) return 0;
+            }
+            if (!connected.getAsBoolean() || LongEnergyHandler.extract(source, accepted, tx) != accepted) return 0;
+            if (!connected.getAsBoolean() || LongEnergyHandler.insert(target, accepted, tx) != accepted) return 0;
+            if (!connected.getAsBoolean()) return 0;
+            tx.commit();
+            return accepted;
         }
     }
 }

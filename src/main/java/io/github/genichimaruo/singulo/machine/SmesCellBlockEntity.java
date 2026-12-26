@@ -203,20 +203,25 @@ public class SmesCellBlockEntity extends io.github.genichimaruo.singulo.compat.L
     private void export(Level level, BlockPos pos, Direction front) {
         int available = Math.min(energy.getEnergyStored(), rate - outThisTick);
         if (available > 0) {
-            var target = neighbors.get(level, pos, front);
-            if (target != null) {
+            var target = neighbors.receiver(level, pos, front);
+            if (target != null && target.connected() && facing(front)) {
                 try (var tx = Transaction.openRoot()) {
-                    int accepted = target.insert(available, tx);
-                    if (accepted > 0 && accepted <= available) {
+                    int accepted = target.storage().insert(available, tx);
+                    if (accepted > 0 && accepted <= available && target.connected() && facing(front)) {
                         tx.commit();
                         debit(accepted);
                     }
                 }
             }
         }
+        if (isRemoved()) return;
         // 満充電の品は送電枠を使い切っていても出力枠に移す。
         int remaining = Math.min(energy.getEnergyStored(), rate - outThisTick);
         debit((int) io.github.genichimaruo.singulo.energy.ItemCharging.tick(charge, CHARGE_IN, CHARGE_OUT, remaining));
+    }
+
+    private boolean facing(Direction front) {
+        return !isRemoved() && getBlockState().getValue(AbstractMachineBlock.FACING) == front;
     }
 
     private void debit(int sent) {

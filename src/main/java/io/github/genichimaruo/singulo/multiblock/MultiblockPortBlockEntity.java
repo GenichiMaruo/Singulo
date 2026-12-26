@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -81,7 +82,8 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
             if (target.equals(controller)) continue;
             Direction from = dir.getOpposite();
             if (hasPower(energy)) {
-                pushEnergy(energy, destination(level, target, from, controller, Capabilities.Energy.BLOCK));
+                var receiver = AdjacentEnergy.Receiver.at(destination(level, target, controller), from);
+                if (receiver != null) port.pushEnergy(owner, energy, receiver);
             }
             if (items != null && !port.isRemoved() && !owner.isRemoved()) {
                 pushItems(level, target, items, io.github.genichimaruo.singulo.compat.ItemResourceView.of(destination(level, target, from, controller, Capabilities.Item.BLOCK)));
@@ -94,17 +96,20 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
     }
 
     /** 自分の部品への逆流を防ぐ。別の構造物のポートには送れる。転送中の交換に備え、次の種類を送る前に取り直す。 */
-    @Nullable
-    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, BlockCapability<T, Direction> type) {
-        var chunk = LoadedChunks.get(level, target);
-        if (chunk == null) return null;
-        var state = chunk.getBlockState(target);
-        var entity = state.hasBlockEntity() ? chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) : null;
-        if (state.getBlock() instanceof MultiblockPart
-                && !(entity instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
+    private static LoadedChunks.@Nullable Target destination(Level level, BlockPos target, BlockPos controller) {
+        var block = LoadedChunks.target(level, target);
+        if (block == null) return null;
+        if (block.state().getBlock() instanceof MultiblockPart
+                && !(block.entity() instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
             return null;
         }
-        return level.getCapability(type, target, state, entity, from);
+        return block;
+    }
+
+    @Nullable
+    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, BlockCapability<T, Direction> type) {
+        var block = destination(level, target, controller);
+        return block == null ? null : block.capability(type, from);
     }
 
     /** 今の tick で送り出せる残量がなければ、受け手を探さない。 */
@@ -117,8 +122,12 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
                 && !(energy instanceof EnergyOutput output && !output.hasOutput());
     }
 
-    private static void pushEnergy(EnergyHandler source, @Nullable EnergyHandler dest) {
-        if (dest != null) EnergyTransfers.move(source, dest, Integer.MAX_VALUE);
+    private boolean linked(BlockEntity owner) {
+        return !isRemoved() && !owner.isRemoved() && owner.getBlockPos().equals(controllerPos());
+    }
+
+    private void pushEnergy(BlockEntity owner, EnergyHandler source, AdjacentEnergy.Receiver dest) {
+        EnergyTransfers.moveLong(source, dest.storage(), Integer.MAX_VALUE, () -> linked(owner) && dest.connected());
     }
 
     private static void pushItems(Level level, BlockPos target, IItemHandler source, @Nullable IItemHandler handler) {
