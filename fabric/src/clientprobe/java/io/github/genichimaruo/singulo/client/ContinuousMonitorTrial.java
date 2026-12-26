@@ -13,7 +13,8 @@ public final class ContinuousMonitorTrial {
     private boolean watching = true, visible;
     private long next, started;
     private DynamicTexture allocation;
-    private int textureId;
+    private int textureId, releases;
+    private boolean invalidatedOnRelease;
     private int attempts, uploads, draws, lastDrawn, green, red, frozen, frozenDraws;
     private Capture last, stale;
     private Direction mount, staleMount;
@@ -51,6 +52,7 @@ public final class ContinuousMonitorTrial {
 
     void uploaded(Capture request, Direction face, DynamicTexture texture) {
         if (allocation == null) {
+            invalidatedOnRelease = false;
             allocation = texture;
             textureId = texture.getId();
         }
@@ -105,14 +107,37 @@ public final class ContinuousMonitorTrial {
                 "Previous orientation remained displayable");
     }
 
-    public void revoked() {
-        check(!valid(stale, staleMount) && !valid(last, mount), "Closed session retained a frame");
+    // The render callbacks survive a logout. Never keep a Capture (and its Level) after reset.
+    void detach() {
+        invalidatedOnRelease = last != null && stale != null
+                && !valid(stale, staleMount) && !valid(last, mount);
+        last = stale = null;
+        mount = staleMount = null;
         allocation = null;
+        textureId = 0;
+        green = red = 0;
+        visible = false;
+        watching = true;
+        releases++;
+    }
+
+    boolean detached() { return allocation == null && last == null && stale == null; }
+
+    public void revoked() {
+        check(invalidatedOnRelease && detached(), "Closed session retained a frame");
+    }
+
+    public void reopened() {
+        check(releases == 1 && allocation != null && ready(), "Same-position reopen reused a closed feed");
+    }
+
+    public void closedAgain() {
+        check(releases == 2 && detached(), "Reopened feed was not released exactly once");
     }
 
     public String summary() {
         return "attempts=" + attempts + " uploads=" + uploads + " distinctLastDraw=" + lastDrawn
-                + " draws=" + draws + " green=" + green + " redSinceReset=" + red;
+                + " draws=" + draws + " releases=" + releases;
     }
 
     private static void check(boolean ok, String message) {

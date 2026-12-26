@@ -50,7 +50,7 @@ public final class ClientCameraControllerProbe {
     private static final BlockPos SOURCE = CONTROL.east(4);
 
     private enum Stage { TITLE, JOIN, READY, SCREEN, AIMED, APPLIED, MONITOR, FRAME,
-        SCENE, IDLE, RESUME, ROTATED, RESTORED, REVOKED, REOPEN, UNLINK, DONE, LEAVING }
+        SCENE, IDLE, RESUME, ROTATED, RESTORED, REVOKED, REVISIT, RECAPTURE, REOPEN, UNLINK, DONE, LEAVING }
 
     private Stage stage = Stage.TITLE;
     private int age;
@@ -299,12 +299,29 @@ public final class ClientCameraControllerProbe {
                         && !CameraTransportClient.refreshMonitor(), "Revoked monitor still accepted work");
                 LOG.info("SINGULO_CONTINUOUS_MONITOR_OK idle, resumed, rotated, revoked, released {}", trial.summary());
                 onServer(client, world -> world.players().getFirst().teleportTo(1.5, 80, 2.5));
+                advance(scene == null ? Stage.REOPEN : Stage.REVISIT);
+            }
+            case REVISIT -> {
+                if (!done() || age < 25 || client.player.distanceToSqr(Vec3.atCenterOf(MONITOR)) >= 9) return;
+                require(monitorPixels.released() && CameraTransportClient.monitor() == null,
+                        "Old session returned before opening the same tile");
+                use(client, MONITOR);
+                advance(Stage.RECAPTURE);
+            }
+            case RECAPTURE -> {
+                if (!trial.ready()) return;
+                trial.reopened();
+                CameraTransportClient.closeMonitor();
                 advance(Stage.REOPEN);
             }
             case REOPEN -> {
                 if (age == 25) {
                     if (monitorPixels != null) require(monitorPixels.released(),
                             "Physical monitor texture persisted after authorized session closed");
+                    if (scene != null) {
+                        trial.closedAgain();
+                        LOG.info("SINGULO_MONITOR_REOPEN_OK fresh uploads at same position, two GPU releases");
+                    }
                     use(client, CONTROL);
                 }
                 if (screen == null || data == null || data.snapshot() == null) return;

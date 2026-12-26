@@ -137,6 +137,8 @@ public final class DirectionalCaptureProbe {
         return new int[] {GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING),
                 GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM),
                 GlStateManager._getActiveTexture(), GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D),
+                GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT), GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH),
+                GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS), GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS),
                 viewport[0], viewport[1], viewport[2], viewport[3]};
     }
 

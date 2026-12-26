@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.camera.CameraBlock;
@@ -29,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import org.lwjgl.opengl.GL11;
 
 /** Development-only single-screen proof. No texture or capture path in the ordinary JAR. */
 public final class AuthorizedMonitorPixelProbe {
@@ -181,6 +183,7 @@ public final class AuthorizedMonitorPixelProbe {
         if (request.camera() != camera || request.yaw() != yaw || request.pitch() != pitch)
             throw new IllegalStateException("Monitor capture request disagrees with live metadata");
         var mount = camera.facing();
+        int[] before = objects == null ? null : DirectionalCaptureProbe.state();
         capturing = true;
         try (NativeImage pixels = DirectionalTerrainCapture.capture(
                 request.camera(), request.yaw(), request.pitch(), 1F, objects)) {
@@ -196,15 +199,7 @@ public final class AuthorizedMonitorPixelProbe {
                 throw new IllegalStateException("Authorized " + next + " capture has wrong center color: "
                         + Integer.toHexString(abgr));
             }
-            if (texture == null) {
-                // The texture owns its persistent backing; both captures reuse this same texture ID.
-                texture = new DynamicTexture(pixels.getWidth(), pixels.getHeight(), false);
-                client.getTextureManager().register(FEED, texture);
-            }
-            var backing = texture.getPixels();
-            if (backing == null) throw new IllegalStateException("Authorized monitor lost its texture backing");
-            backing.copyFrom(pixels);
-            texture.upload();
+            upload(client, pixels);
             if (trial != null) trial.uploaded(request, mount, texture);
             uploadedMount = mount;
             uploadedRequest = request;
@@ -218,6 +213,35 @@ public final class AuthorizedMonitorPixelProbe {
         } finally {
             capturing = false;
             if (trial != null) trial.finish();
+            if (before != null && !java.util.Arrays.equals(before, DirectionalCaptureProbe.state()))
+                throw new IllegalStateException("Monitor capture and upload leaked GL state");
+        }
+    }
+
+    // DynamicTexture binds its ID and NativeImage overwrites the unpack parameters.
+    // This upload runs after DirectionalTerrainCapture has already restored the world pass.
+    private void upload(Minecraft client, NativeImage pixels) {
+        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        try {
+            if (texture == null) {
+                // The texture owns its persistent backing; both captures reuse this same texture ID.
+                texture = new DynamicTexture(pixels.getWidth(), pixels.getHeight(), false);
+                client.getTextureManager().register(FEED, texture);
+            }
+            var backing = texture.getPixels();
+            if (backing == null) throw new IllegalStateException("Authorized monitor lost its texture backing");
+            backing.copyFrom(pixels);
+            texture.upload();
+        } finally {
+            RenderSystem.bindTexture(binding);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
         }
     }
 
@@ -310,10 +334,19 @@ public final class AuthorizedMonitorPixelProbe {
                 + " updatedFile=" + Files.isRegularFile(screenshot(client, FrameKind.UPDATED));
     }
 
-    public boolean released() { return texture == null && source == null && world == null && uploaded == null; }
+    public boolean released() {
+        return texture == null && source == null && world == null && uploaded == null
+                && uploadedRequest == null && (trial == null || trial.detached());
+    }
 
     private void reset(Minecraft client) {
-        if (texture != null) client.getTextureManager().release(FEED);
+        if (texture != null) {
+            int id = texture.getId();
+            client.getTextureManager().release(FEED);
+            if (trial != null) trial.detach();
+            if (texture.getPixels() != null || GL11.glIsTexture(id))
+                throw new IllegalStateException("Monitor backing or GL texture survived release");
+        }
         texture = null;
         world = null;
         source = null;
