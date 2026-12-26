@@ -183,26 +183,26 @@ final class CameraTerrain implements AutoCloseable {
      * 頂点の置き場所。1.20.1 の BufferBuilder が確保したネイティブメモリは解放できないので、捨てずに使い回す。
      * 数は同時に組んでいるカメラの数までしか増えない。
      */
-    private static final class Memory {
+    static final class Memory {
+        private static final ArrayDeque<Memory> SPARE = new ArrayDeque<>();
         final BufferBuilder solid = new BufferBuilder(16 * 1024), glass = new BufferBuilder(4 * 1024);
+
+        static Memory take() {
+            return SPARE.isEmpty() ? new Memory() : SPARE.pop();
+        }
 
         /** 途中でやめた頂点を捨て、次の区画が書き始められる状態に戻す。 */
         void recycle() {
-            for (BufferBuilder builder : List.of(solid, glass)) {
-                if (!builder.building()) continue;
-                var left = builder.endOrDiscardIfEmpty();
-                if (left != null) left.release();
-            }
+            CameraCapture.discard(solid);
+            CameraCapture.discard(glass);
             SPARE.push(this);
         }
     }
 
-    private static final ArrayDeque<Memory> SPARE = new ArrayDeque<>();
-
     /** 1区画の組み立て。途中の頂点はコマをまたいで持ち越し、完成するまで前の地形を映す。 */
     private final class Build implements AutoCloseable {
         private final Piece piece;
-        private final Memory memory = SPARE.isEmpty() ? new Memory() : SPARE.pop();
+        private final Memory memory = Memory.take();
         private final Layer solid = new Layer(memory.solid, false), glass = new Layer(memory.glass, true);
         private FluidVertices fluid;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
