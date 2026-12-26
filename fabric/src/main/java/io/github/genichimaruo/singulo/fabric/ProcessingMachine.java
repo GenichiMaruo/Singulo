@@ -111,6 +111,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
     private final Port port = new Port();
     private int stored, received, progress, paidDuration, state = IDLE;
     private long paidUsage = -1;
+    // Integer FE already paid toward the next kiln tick, at the job's locked rate.
+    private int kilnPaidFe;
     private long receiptTick = Long.MIN_VALUE;
     private ResourceLocation recipeId, massMode;
     private double mass, metalMass;
@@ -272,7 +274,8 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         return (long) recipe.energy() * (overclocked() ? OVERCLOCK_POWER : 1);
     }
-    private void resetProgress() { progress = 0; paidDuration = 0; paidUsage = -1; }
+    private boolean hasPaidWork() { return progress > 0 || kilnPaidFe > 0; }
+    private void resetProgress() { progress = 0; kilnPaidFe = 0; paidDuration = 0; paidUsage = -1; }
     int state() { return state; }
 
     static List<RecipeHolder<ProcessingMachineRecipe>> massRecipes(Level level, ProcessingStation station) {
@@ -361,7 +364,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             setChanged();
         }
         if (dirty || lastIndex != index) {
-            var paid = lastIndex != null && lastIndex != index && progress > 0 && active != null ? active.value() : null;
+            var paid = lastIndex != null && lastIndex != index && hasPaidWork() && active != null ? active.value() : null;
             dirty = false;
             lastIndex = index;
             select(index.recipes().get(station), selectedMass, paid);
@@ -378,11 +381,23 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         int duration = duration(recipe);
         // Switching to a higher tier may already cover the new duration with paid ticks.
         long usage = progress >= duration && assemblyPayment(inputPlan) > 0 ? 0 : usage(recipe, duration);
-        if (stored < usage) {
+        long cost = usage;
+        int advance = 1;
+        int remainder = 0;
+        if (station == ProcessingStation.KILN && usage > 0 && usage <= capacity()) {
+            // RC1 caps each payment at one rated tick and at the remaining recipe debt.
+            long due = (long) (duration - progress) * usage - kilnPaidFe;
+            cost = Math.min(Math.min(stored, usage), due);
+            long paid = kilnPaidFe + cost;
+            advance = (int) (paid / usage);
+            remainder = (int) (paid % usage);
+        }
+        if (stored < cost || usage > 0 && cost == 0) {
             state = NO_POWER;
             return;
         }
-        if (progress + 1 >= duration && recipe.minSize() > 0) {
+        boolean finishing = progress + advance >= duration;
+        if (finishing && recipe.minSize() > 0) {
             // Recheck a tall-tower recipe if the player removed the upper section this tick.
             refreshTowerHeight();
             if (towerHeight < recipe.minSize()) {
@@ -390,7 +405,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
                 return;
             }
         }
-        if (progress + 1 >= duration && (!recipe.fluidIngredients().isEmpty() || !recipe.fluidResults().isEmpty())) {
+        if (finishing && (!recipe.fluidIngredients().isEmpty() || !recipe.fluidResults().isEmpty())) {
             try (Transaction tx = Transaction.openOuter()) {
                 if (!payFluids(recipe, tx)) {
                     dirty = true;
@@ -402,10 +417,11 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             }
         }
         state = RUNNING;
-        stored -= (int) usage;
+        stored -= (int) cost;
         paidDuration = duration;
         paidUsage = usage;
-        progress++;
+        kilnPaidFe = remainder;
+        progress += advance;
         if (progress >= duration) {
             if (recipe.mass().isPresent()) {
                 var need = recipe.mass().orElseThrow();
@@ -485,7 +501,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         }
         var next = active == null ? null : active.id();
         if (next == null || !next.equals(recipeId) || paid != null && !sameRecipe(paid, active.value())) {
-            if (progress != 0) setChanged();
+            if (hasPaidWork()) setChanged();
             resetProgress();
         } else {
             int limit = assemblyPayment(inputPlan) > 0 ? active.value().time() : duration(active.value());
@@ -622,6 +638,7 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
             tag.put("magazine", magazine);
         }
         tag.putInt("progress", progress);
+        if (kilnPaidFe > 0) tag.putDouble("work_fraction", (double) kilnPaidFe / paidUsage);
         if (paidDuration > 0) {
             tag.putInt("paid_duration", paidDuration);
             tag.putLong("paid_usage", paidUsage);
@@ -680,7 +697,15 @@ final class ProcessingMachine extends BlockEntity implements ExtendedScreenHandl
         towerHeight = 0;
         makeFree = !station.coolingTower() || !tag.contains("make_free") || tag.getBoolean("make_free");
         progress = Math.max(0, tag.getInt("progress"));
-        paidDuration = progress > 0 ? Math.max(0, tag.getInt("paid_duration")) : 0;
+        kilnPaidFe = 0;
+        if (station == ProcessingStation.KILN && tag.getInt("paid_duration") > 0) {
+            double fraction = tag.getDouble("work_fraction");
+            long rate = tag.getLong("paid_usage");
+            if (rate > 0 && rate <= capacity() && fraction > 0 && fraction < 1) {
+                kilnPaidFe = Math.min((int) rate - 1, (int) (fraction * rate + 1.0e-6));
+            }
+        }
+        paidDuration = hasPaidWork() ? Math.max(0, tag.getInt("paid_duration")) : 0;
         recipeId = tag.contains("recipe") ? ResourceLocation.tryParse(tag.getString("recipe")) : null;
         paidUsage = paidDuration > 0 && tag.contains("paid_usage") ? Math.max(0, tag.getLong("paid_usage")) : -1;
         received = 0;

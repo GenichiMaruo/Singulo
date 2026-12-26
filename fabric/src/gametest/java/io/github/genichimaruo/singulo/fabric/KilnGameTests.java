@@ -272,6 +272,120 @@ public final class KilnGameTests implements FabricGameTest {
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnConsumesTwentyFeAtHalfSpeed(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(KILN);
+        var kiln = place(h);
+        kiln.inventory().setItem(0, new ItemStack(item("unfired_ceramic")));
+        for (int i = 1; i <= 100; i++) {
+            h.assertTrue(insert(kiln.energy(), 20, true) == 20, "Half-rate supply failed");
+            ProcessingMachine.tick(level, pos, level.getBlockState(pos), kiln);
+            h.assertTrue(kiln.energy().getAmount() == 0, "Kiln did not spend the supplied 20 FE");
+            if (i < 100) h.assertTrue(kiln.progress() == i / 2 && kiln.inventory().getItem(OUTPUT).isEmpty(),
+                    "Half-rate ceramic progress diverged at payment " + i);
+        }
+        var out = kiln.inventory().getItem(OUTPUT);
+        h.assertTrue(out.is(item("white_ceramic_composite")) && out.getCount() == 1
+                && kiln.inventory().getItem(0).isEmpty(), "Expected one ceramic after 100 half-rate payments");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnWaitsForLastFeBeforeSpendingOxygen(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(KILN);
+        var kiln = place(h);
+        long oxygen = net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET / 4;
+        var data = kiln.saveWithoutMetadata(level.registryAccess());
+        data.putLong("oxygen_input_droplets", oxygen);
+        data.putInt("energy", 4799);
+        kiln.loadWithComponents(data, level.registryAccess());
+        kiln.inventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+        kiln.inventory().setItem(1, new ItemStack(Items.COAL));
+        Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), kiln);
+        for (int i = 0; i < 80; i++) tick.run();
+        data = kiln.saveWithoutMetadata(level.registryAccess());
+        h.assertTrue(kiln.progress() == 79 && kiln.energy().getAmount() == 0 && kiln.inventory().getItem(OUTPUT).isEmpty()
+                && data.getLong("oxygen_input_droplets") == oxygen, "Partial final tick spent oxygen or produced steel");
+        kiln.loadWithComponents(data, level.registryAccess());
+        h.assertTrue(insert(kiln.energy(), 60, true) == 60, "Cannot finish oxygen steel");
+        kiln.inventory().setItem(OUTPUT, new ItemStack(Items.STONE));
+        tick.run();
+        h.assertTrue(kiln.state() == ProcessingMachine.OUTPUT_FULL && kiln.energy().getAmount() == 60
+                && kiln.progress() == 79 && kiln.inventory().getItem(OUTPUT).is(Items.STONE)
+                && kiln.saveWithoutMetadata(level.registryAccess()).getLong("oxygen_input_droplets") == oxygen,
+                "Blocked final payment consumed FE or oxygen or replaced the output");
+        kiln.inventory().setItem(OUTPUT, ItemStack.EMPTY);
+        tick.run();
+        tick.run();
+        var out = kiln.inventory().getItem(OUTPUT);
+        h.assertTrue(out.is(item("steel_ingot")) && out.getCount() == 2 && kiln.energy().getAmount() == 59
+                && kiln.saveWithoutMetadata(level.registryAccess()).getLong("oxygen_input_droplets") == 0,
+                "Final 1 FE must finish exactly one oxygen steel batch");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void kilnChargesOnlyRemainingFeAfterHalfTickRestart(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = h.getLevel();
+        var pos = phase.equals("standard") ? h.absolutePos(KILN) : RESTART.above(4);
+        level.getChunkAt(pos);
+        if (!phase.equals("reopen")) level.setBlockAndUpdate(pos, SinguloFabric.KILN.defaultBlockState());
+        var kiln = (ProcessingMachine) level.getBlockEntity(pos);
+        var slots = kiln.inventory();
+        Runnable tick = () -> ProcessingMachine.tick(level, pos, level.getBlockState(pos), kiln);
+        if (!phase.equals("reopen")) {
+            slots.setItem(0, new ItemStack(item("unfired_ceramic")));
+            h.assertTrue(insert(kiln.energy(), 20, true) == 20, "Cannot supply half a kiln tick");
+            tick.run();
+            var saved = kiln.saveWithoutMetadata(level.registryAccess());
+            h.assertTrue(kiln.state() == ProcessingMachine.RUNNING && kiln.progress() == 0
+                    && saved.getDouble("work_fraction") == 0.5 && kiln.energy().getAmount() == 0,
+                    "First half tick must be paid even with zero whole progress");
+            if (phase.equals("standard")) kiln.loadWithComponents(saved, level.registryAccess());
+        }
+        tick.run();
+        h.assertTrue(kiln.state() == ProcessingMachine.NO_POWER && kiln.progress() == 0
+                && kiln.energy().getAmount() == 0 && slots.getItem(OUTPUT).isEmpty()
+                && kiln.saveWithoutMetadata(level.registryAccess()).getDouble("work_fraction") == 0.5,
+                "No-power tick or restart lost the half tick");
+        if (phase.equals("seed")) {
+            h.succeed();
+            return;
+        }
+        slots.setItem(OUTPUT, new ItemStack(Items.STONE));
+        h.assertTrue(insert(kiln.energy(), 20, true) == 20, "Cannot supply the second half");
+        tick.run();
+        h.assertTrue(kiln.state() == ProcessingMachine.OUTPUT_FULL && kiln.energy().getAmount() == 20,
+                "Blocked kiln charged for work");
+        slots.setItem(OUTPUT, ItemStack.EMPTY);
+        h.assertTrue(kiln.togglePower(), "Cannot pause kiln");
+        tick.run();
+        h.assertTrue(kiln.energy().getAmount() == 20 && kiln.progress() == 0 && kiln.togglePower(),
+                "Paused kiln spent energy or could not resume");
+        tick.run();
+        // 99 payments of 20 FE buy 49.5 ticks. Only the last 20 FE are owed.
+        for (int i = 3; i <= 99; i++) {
+            h.assertTrue(insert(kiln.energy(), 20, true) == 20, "Half-rate input failed");
+            tick.run();
+            h.assertTrue(kiln.energy().getAmount() == 0 && kiln.progress() == i / 2
+                    && slots.getItem(OUTPUT).isEmpty(), "Half-rate kiln drifted at payment " + i);
+        }
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(insert(kiln.energy(), 40, true) == 40, "Cannot supply final rated tick");
+            tick.run();
+            tick.run();
+            var out = slots.getItem(OUTPUT);
+            h.assertTrue(out.is(item("white_ceramic_composite")) && out.getCount() == 1 && slots.getItem(0).isEmpty()
+                    && kiln.energy().getAmount() == 20 && kiln.progress() == 0
+                    && !kiln.saveWithoutMetadata(level.registryAccess()).contains("work_fraction"),
+                    "Expected exactly one ceramic for 2000 FE with 20 FE left");
+            h.succeed();
+        });
+    }
+
     private static ProcessingMachine place(GameTestHelper helper) {
         helper.setBlock(KILN, SinguloFabric.KILN);
         return (ProcessingMachine) helper.getLevel().getBlockEntity(helper.absolutePos(KILN));
