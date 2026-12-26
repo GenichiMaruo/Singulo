@@ -30,6 +30,12 @@ final class MiningReturn {
         nearest = Double.MAX_VALUE;
     }
 
+    void arrive() {
+        away = false;
+        pit = null;
+        restartWatch();
+    }
+
     void save(CompoundTag tag) {
         if (!away) return;
         tag.putBoolean("mining_return", true);

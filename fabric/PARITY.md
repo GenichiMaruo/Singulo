@@ -2138,6 +2138,17 @@ An obstructed worker tries another grounded approach or yields its movement
 goal for a timed retry. Lift travel, scaffolding, antigravity, expanded crews,
 neighboring inventory routing and external automation are not enabled.
 
+RC2 mining return is limited to this isolated crew. An accepted assignment
+sets the original `mining_return` flag. Fabric also saves the pit and dimension
+in `fabric_return_pit` and `fabric_return_dimension` to look up the live
+owner and entrance after a restart. The last ore releases the worker.
+The worker checks progress every 20 ticks and waits 300 ticks without
+a gain of more than four blocks before checking for a walkable route.
+A stranded miner may land near the loaded entrance and then walk home.
+The trip survives a server restart while the mine stays paused.
+A stored work console blocks this fallback. Console jobs, forbidden-zone
+rules and full RC2 mining travel remain outside this test profile.
+
 The owner of this test-only station can sneak-use it to open the vanilla
 two-row output view. The menu allows retrieval only. Tests fill the 18 slots,
 observe that mining waits without spending power, then collect one stack to

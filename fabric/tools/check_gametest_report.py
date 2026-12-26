@@ -47,6 +47,7 @@ expected = {
     "cameraaccessandpersistence",
     "motioncamerasignalsonlyvisiblemovement",
     "panelmustbebetweenlistenerandsource", "panelblocksslantedandverticalsound",
+    "minedtripreturnsviagateafterrestart",
     "onlyminersreturnfromcaveacrossreload",
     "returningminerwalksonopenground",
     "minerexitsatownedpitbeforedock",

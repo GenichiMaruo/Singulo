@@ -767,6 +767,7 @@ public abstract class RuinAndroid extends Monster {
                     setState(sunlit(level, blockPosition()) ? STATE_SOLAR : STATE_RESTING);
                     playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.2F);
                 } else if (dock != null && onDock(dock)) {
+                    miningReturn.arrive();
                     getNavigation().stop();
                     setState(STATE_CHARGING);
                     playSound(FacilityEntities.ANDROID_CHARGE_START, 0.6F, 1.4F);
@@ -996,7 +997,9 @@ public abstract class RuinAndroid extends Monster {
         super.aiStep();
         if (!(level() instanceof ServerLevel server) || !isAlive() || lifecycle.dismantling()) return;
         construction.reconcile(server);
-        if (miningReturn.due(this) && isGuard() && owner() != null && active() && ownedMode != MODE_FOLLOW
+        // A miner spends charge on extraction. Its ordinary top-up request must not stop the stall timer.
+        if (miningReturn.due(this) && isGuard() && owner() != null && canReceiveOrders()
+                && (active() || state() == STATE_RETREAT || state() == STATE_LOW_POWER) && ownedMode != MODE_FOLLOW
                 && getTarget() == null && pitOre.station == null && constructionStation() == null
                 && !hasConstructionCargo() && !work.hasOtherWork() && !isPassenger() && !isVehicle() && !isNoAi()) {
             miningReturn.tick(server, this);

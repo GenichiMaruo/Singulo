@@ -275,12 +275,12 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
 
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
     public void openPitRecruitsOwnedAndroidToExtractOre(GameTestHelper h) {
-        androidOreCycle(h, false);
+        androidOreCycle(h, false, false);
     }
 
     @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 120)
     public void openPitAndroidDiscardsConfiguredOreAndPersistsCount(GameTestHelper h) {
-        androidOreCycle(h, true);
+        androidOreCycle(h, true, false);
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -312,14 +312,54 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         h.succeed();
     }
 
-    private static void androidOreCycle(GameTestHelper h, boolean discardIron) {
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 800)
+    public void minedTripReturnsViaGateAfterRestart(GameTestHelper h) {
+        androidOreCycle(h, false, true);
+    }
+
+    private static void androidOreCycle(GameTestHelper h, boolean discardIron, boolean cave) {
         var level = h.getLevel();
-        var rel = new BlockPos(6, 2, 1);
-        var pos = h.absolutePos(rel);
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        boolean persistent = cave && !phase.equals("standard");
+        // Keep the entire mine, passage and linked dock inside one fresh GameTest chunk.
+        var pos = persistent ? new BlockPos(32_776, 96, 32_770)
+                : h.absolutePos(new BlockPos(6, cave ? 9 : 2, 1));
+        var key = new ChunkPos(pos);
+        var dock = pos.west(4);
+        if (persistent) {
+            level.setChunkForced(key.x, key.z, true);
+            level.getChunkAt(pos);
+            if (phase.equals("reopen")) {
+                var link = level.getBlockEntity(dock).saveWithoutMetadata(level.registryAccess());
+                var id = link.getUUID("android0");
+                var station = (OpenPitStationBlockEntity) level.getBlockEntity(pos);
+                RuinAndroid[] loaded = new RuinAndroid[1];
+                var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                        level.getEntity(id) instanceof RuinAndroid, "Saved miner was not loaded"));
+                sequence.thenExecute(() -> {
+                    var miner = (RuinAndroid) level.getEntity(id);
+                    loaded[0] = miner;
+                    System.out.println("SINGULO_MINED_TRIP loaded " + id + " at " + miner.position()
+                            + " health=" + miner.getHealth() + " charge=" + miner.charge());
+                    var saved = snapshot(miner);
+                    h.assertTrue(miner.getY() < pos.getY() - 3 && saved.getBoolean("mining_return")
+                            && NbtUtils.readBlockPos(saved, "fabric_return_pit").filter(pos::equals).isPresent()
+                            && !miner.hasPitAssignment(station) && station.job().paused(),
+                            "Lost departure or silently resumed the mine");
+                });
+                checkReturn(h, sequence, station, () -> loaded[0], dock, phase);
+                sequence.thenExecute(() -> level.setChunkForced(key.x, key.z, false)).thenSucceed();
+                return;
+            }
+        }
+        if (cave) {
+            for (var p : BlockPos.betweenClosed(pos.offset(-5, -6, 0), pos.offset(4, -1, 6)))
+                level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+        }
         var state = stationBlock.defaultBlockState().setValue(
                 net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
-        h.setBlock(rel, state);
-        OpenPitStationBlockEntity station = h.getBlockEntity(rel);
+        level.setBlockAndUpdate(pos, state);
+        var station = (OpenPitStationBlockEntity) level.getBlockEntity(pos);
         var owner = h.makeMockServerPlayerInLevel();
         owner.setPos(pos.getX() + 1.5, pos.getY(), pos.getZ() + .5);
         stationBlock.setPlacedBy(level, pos, state, owner, net.minecraft.world.item.ItemStack.EMPTY);
@@ -333,7 +373,7 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         station.loadWithComponents(config, level.registryAccess());
         var plan = new OpenPitPlan(pos, Direction.SOUTH, new Settings(8, 8, 16, 1, 0), level.getMinBuildHeight());
         for (long chunk : plan.chunks()) level.getChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk));
-        var ore = pos.offset(0, -1, 3);
+        var ore = pos.offset(0, cave ? -6 : -1, 3);
         level.setBlockAndUpdate(ore, Blocks.IRON_ORE.defaultBlockState());
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id("ore_extraction_module"));
         var module = new net.minecraft.world.item.ItemStack(item);
@@ -361,23 +401,34 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         var bladeType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
                 io.github.genichimaruo.singulo.fabric.SinguloFabric.id("blade_android"));
         var blade = (io.github.genichimaruo.singulo.android.RuinAndroid) bladeType.create(level);
-        var data = new net.minecraft.nbt.CompoundTag();
+        // An empty tag clears Mob's PersistenceRequired flag even though real station units set it.
+        var data = snapshot(blade);
         data.putBoolean("guard", true);
         data.putUUID("owner", owner.getUUID());
         data.putInt("charge", 1000);
         blade.readAdditionalSaveData(data);
         h.assertTrue(!blade.canStartPitWork(owner.getUUID()), "Low-charge Android volunteered for a new pit assignment");
+        if (cave) {
+            level.setBlockAndUpdate(dock, OwnedAndroidStationMenus.block().defaultBlockState());
+            var base = level.getBlockEntity(dock);
+            var link = base.saveWithoutMetadata(level.registryAccess());
+            link.putUUID("owner", owner.getUUID());
+            link.putUUID("android0", blade.getUUID());
+            base.loadWithComponents(link, level.registryAccess());
+            data.put("home", NbtUtils.writeBlockPos(dock));
+            data.putString("home_dimension", level.dimension().location().toString());
+        }
         data.putInt("charge", 1600);
         blade.readAdditionalSaveData(data);
         level.setBlockAndUpdate(ore.above(), Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(ore.above(2), Blocks.AIR.defaultBlockState());
         blade.setPos(ore.getX() + .5, ore.getY() + 1, ore.getZ() + .5);
         owner.addTag("pit-ore-denied");
-        level.addFreshEntity(blade);
+        h.assertTrue(blade.isPersistenceRequired() && level.addFreshEntity(blade), "Miner was not persistent");
         h.assertTrue(!blade.setWorkEnabled(guest, false) && blade.setWorkEnabled(owner, false)
                 && !blade.canStartPitWork(owner.getUUID()) && blade.setWorkEnabled(owner, true)
                 && blade.canStartPitWork(owner.getUUID()), "Owned work opt-in or guest authority was not preserved");
-        h.startSequence()
+        var cycle = h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(owner.getTags().contains("pit-ore-attempted"), "Worker never reached protection check"))
                 .thenExecute(() -> {
                     h.assertTrue(station.mined() == 0 && station.power().getAmount() == 2000 && station.output(0).isEmpty()
@@ -397,7 +448,49 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                     station.loadWithComponents(saved, level.registryAccess());
                     h.assertTrue(station.discarded() == 1 && station.mined() == 1 && station.output(0).isEmpty()
                             && station.job().paused(), "Filtered ore count or paused state was not restored");
-                }).thenSucceed();
+                });
+        if (cave) {
+            cycle.thenIdle(40).thenExecute(() -> h.assertTrue(!blade.hasPitAssignment(station)
+                    && snapshot(blade).getBoolean("mining_return") && blade.getY() < pos.getY() - 3,
+                    "Empty pit failed to release a trapped miner"));
+            if (persistent) {
+                cycle.thenExecute(() -> {
+                    // Unload before the rescue timer can expire. No injected departure flag or manual NBT replay.
+                    owner.setPos(Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO)));
+                    guest.setPos(Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO)));
+                    level.setChunkForced(key.x, key.z, false);
+                    System.out.println("SINGULO_MINED_TRIP seed pending " + blade.getUUID());
+                });
+            } else checkReturn(h, cycle, station, () -> blade, dock, phase);
+        }
+        cycle.thenSucceed();
+    }
+
+    private static void checkReturn(GameTestHelper h, net.minecraft.gametest.framework.GameTestSequence sequence,
+                                    OpenPitStationBlockEntity station, java.util.function.Supplier<RuinAndroid> worker,
+                                    BlockPos dock, String phase) {
+        var gate = station.getBlockPos().south();
+        sequence.thenIdle(200).thenExecute(() -> {
+                    var unit = worker.get();
+                    h.assertTrue(unit != null && unit.isAlive() && h.getLevel().getEntity(unit.getUUID()) == unit,
+                            unit == null ? "Missing miner" : "Miner lost at " + unit.position()
+                            + " reason=" + unit.getRemovalReason() + " health=" + unit.getHealth()
+                            + " ticks=" + unit.tickCount + " damage=" + unit.getLastDamageSource());
+                    h.assertTrue(unit.getY() < gate.getY() - 3, "Rescued before the 300-tick stall window");
+                })
+                .thenWaitUntil(() -> h.assertTrue(worker.get().blockPosition().equals(gate)
+                        && !snapshot(worker.get()).contains("fabric_return_pit"),
+                        "Mined worker did not leave via the gate, state=" + worker.get().state()))
+                .thenWaitUntil(() -> h.assertTrue(worker.get().position().distanceTo(Vec3.atBottomCenterOf(dock)) < 2
+                        && !snapshot(worker.get()).getBoolean("mining_return"), "Did not complete the walk home"))
+                .thenExecute(() -> {
+                    h.assertTrue(station.mined() == 1 && station.power().getAmount() == 1000
+                            && station.output(0).is(net.minecraft.world.item.Items.RAW_IRON)
+                            && station.output(0).getCount() == 1 && worker.get().charge() == 1597,
+                            "Returning repeated the mining transaction");
+                    System.out.println("SINGULO_MINED_TRIP " + phase + " gate and dock " + worker.get().getUUID());
+                    worker.get().discard();
+                });
     }
 
     private static CompoundTag snapshot(RuinAndroid unit) {
@@ -422,7 +515,7 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
         link.putUUID("owner", owner);
         link.putUUID("android0", unit.getUUID());
         station.loadWithComponents(link, level.registryAccess());
-        var tag = new CompoundTag();
+        var tag = snapshot(unit);
         tag.putBoolean("guard", true);
         tag.putUUID("owner", owner);
         tag.put("home", NbtUtils.writeBlockPos(station.getBlockPos()));
