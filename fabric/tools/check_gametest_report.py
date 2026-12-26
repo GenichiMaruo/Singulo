@@ -26,6 +26,8 @@ expected = {
     "monitorcapturefollowsposeandviewrevocation", "monitorkeepsmetadataforpanoramicandunloadedsources",
     "replacinglocalcamerainvalidatesonlycapture",
     "monitorsurvivesclockcorrectionandhonorsclose",
+    "closesharedcaptureownerbeforenextrefresh",
+    "tworoutedmonitorsshareuntilcaptureownerunlinks",
     "cameraownersettingssurvivereopen", "cameraeditsrequireliveownerandpreserveroster",
     "originalvideocableandrepeatercrafting", "videocableconnectsandsupportswaterandframe",
     "panoramicpresetislocalandrequiresauthorizedsource", "controllerinteractionfiltersappliesandcloses",

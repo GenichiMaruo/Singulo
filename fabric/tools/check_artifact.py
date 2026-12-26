@@ -117,10 +117,20 @@ with zipfile.ZipFile(path) as jar:
         "Isolated placed-charge terrain and drop suppression must stay out of the mod jar")
     require(not any(name.endswith("/CameraTransportGameTestRegistration.class") for name in names),
             "Camera integration fixtures must stay out of the production JAR")
+    # Check nested classes too. Client capture and display trials have no normal render entrypoint.
+    probe_root = Path(__file__).resolve().parents[1] / "src/clientprobe/java"
+    probe_types = {source.relative_to(probe_root).with_suffix("").as_posix()
+                   for source in probe_root.rglob("*.java")}
+    require("io/github/genichimaruo/singulo/client/DirectionalTerrainCapture" in probe_types,
+            "Missing client probe source inventory")
+    leaked = {name for name in names if name.endswith(".class")
+              and (name[:-6].split("$", 1)[0] in probe_types
+                   or name[:-6].split("$", 1)[0].endswith(("GameTests", "GameTestRegistration")))}
+    require(not leaked, f"Test or capture classes leaked into normal jar: {sorted(leaked)}")
     transport = "io/github/genichimaruo/singulo/camera/"
     for cls in ("CameraNetwork", "CameraRepeaterBlock", "CameraRepeaterBlockEntity", "VideoCableBlock",
                 "CameraControlSession", "CameraViewSession", "CameraControllerBlock", "CameraControllerBlockEntity",
-                "CameraMonitorBlock", "CameraMonitorBlockEntity",
+                "CameraMonitorBlock", "CameraMonitorBlockEntity", "MonitorCaptureSession", "MonitorSubscriptions",
                 "CameraTransportWire", "CameraTransportServer", "CameraTransportNetworking", "CameraControllerRegistration"):
         require(transport + cls + ".class" in names, f"Missing video transport logic: {cls}")
     require(not names.intersection({f"{prefix}/{device}.json"
@@ -138,6 +148,8 @@ with zipfile.ZipFile(path) as jar:
     require(any((transport + "CameraControllerRegistration").encode() in entrypoint for entrypoint in entrypoints["main"]),
             "Missing directional controller/monitor registration")
     client_transport = "io/github/genichimaruo/singulo/fabric/client/CameraTransportClient.class"
+    require(client_transport in names and (transport + "MonitorSubscriptions").encode() in jar.read(client_transport),
+            "Monitor subscription transport is not connected")
     screen = "io/github/genichimaruo/singulo/client/CameraControlScreen"
     require(screen + ".class" in names and client_transport in names and screen.encode() in jar.read(client_transport),
             "The directional controller must open the authenticated stock screen")
