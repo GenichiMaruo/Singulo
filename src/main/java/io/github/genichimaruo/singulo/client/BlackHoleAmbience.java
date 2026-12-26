@@ -13,10 +13,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent.ClientTickEvent;
 
 /**
- * ブラックホール（稼働中の炉心と野良ブラックホール）が出すうなり（くり返し）。炉心の位置から鳴り、離れるほど小さくなる（32ブロックまで）。
+ * ブラックホール（稼働中の炉心と野良ブラックホール）が出すうなり（くり返し）。炉心の位置から鳴り、離れるほど小さくなる。
  * 炉心が重いほど少し大きく低い音になる。止まったり読み込みが外れたりすると消える。
  */
-final class BlackHoleAmbience {
+public final class BlackHoleAmbience {
     private static final Map<BlockPos, Loop> PLAYING = new HashMap<>();
 
     private BlackHoleAmbience() {}
@@ -35,6 +35,15 @@ final class BlackHoleAmbience {
         double mass();
 
         boolean alive();
+
+        default float gain() {
+            return 1.0F;
+        }
+    }
+
+    /** 元の音量は距離減衰にも使うため、ゲーム側で音量の上限を適用した後に補正する。 */
+    public static float applyGain(SoundInstance sound, float volume) {
+        return sound instanceof Loop loop ? volume * loop.source.gain() : volume;
     }
 
     static void onClientTick(ClientTickEvent event) {
@@ -55,6 +64,11 @@ final class BlackHoleAmbience {
 
                 public double mass() {
                     return r.mass();
+                }
+
+                @Override
+                public float gain() {
+                    return 0.8F;
                 }
 
                 public boolean alive() {
