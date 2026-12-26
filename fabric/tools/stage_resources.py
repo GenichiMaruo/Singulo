@@ -441,6 +441,7 @@ for name in ("liquid_nitrogen", "superconducting_coil", "superconducting_wire", 
 copy(data / "recipe/compressor/helium.json")
 copy(data / "tags/item/helium_bearing_stone.json")
 for station, name in (
+    ("catalytic_reactor", "muon_bundle_recycled"),
     ("crafting", "cosmic_muon_collector"), ("crafting", "catalytic_reactor"), ("catalytic_reactor", "copper_ingot_refined"), ("catalytic_reactor", "quartz_from_sand"), ("catalytic_reactor", "muon_catalyst"),
     ("kiln", "meteoric_iron_ingot_from_kiln"), ("kiln", "bismuth_crystal_block"), ("crafting", "glowing_bismuth_crystal"),
 ):

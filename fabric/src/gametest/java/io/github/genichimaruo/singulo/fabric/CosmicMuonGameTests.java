@@ -8,7 +8,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
@@ -107,6 +109,88 @@ public final class CosmicMuonGameTests implements FabricGameTest {
         var p = h.absolutePos(new BlockPos(2, 1, 2)).atY(201);
         collectCatalyst(h, p, muon -> assembleWithCollectedCatalyst(h, p.east(2), muon,
                 (PortCatalystItem) muon.getItem()));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700)
+    public void spentMuonCasingsReturnBundlesToTheCatalystLine(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(pos, SinguloFabric.CATALYTIC_REACTOR.defaultBlockState());
+        var first = (ProcessingMachine) level.getBlockEntity(pos);
+        var current = new java.util.concurrent.atomic.AtomicReference<>(first);
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var catalyst = (PortCatalystItem) items.get(SinguloFabric.id("muon_catalyst"));
+        var spent = ItemVariant.of(catalyst.spend(new ItemStack(catalyst), 24_000));
+        var port = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(port.insert(spent, 3, tx) == 3 && first.energy().insert(200, tx) == 200, "Recycling inlet");
+            tx.commit();
+        }
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        first.inventory().setItem(1, new ItemStack(catalyst));
+        long[] paid = {200};
+        h.onEachTick(() -> {
+            var m = current.get();
+            if (m.energy().getAmount() != 0 || !m.inventory().getItem(5).isEmpty()) return;
+            try (var tx = Transaction.openOuter()) {
+                paid[0] += m.energy().insert(200, tx);
+                tx.commit();
+            }
+        });
+        h.startSequence().thenIdle(4).thenExecute(() -> {
+            h.assertTrue(first.progress() == 0 && first.energy().getAmount() == 200
+                    && first.inventory().removeItem(1, 1).is(catalyst), "Active catalyst counted as spent");
+            first.inventory().setItem(5, new ItemStack(CosmicMuonCollector.BUNDLE, 63));
+            var menu = first.createMenu(1, player.getInventory(), player);
+            player.getInventory().setItem(9, spent.toStack());
+            menu.clicked(menu.slots.size() - 36, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(player.getInventory().getItem(9).isEmpty(), "Fourth casing rejected by reactor menu");
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(first.energy().getAmount() == 200 && first.inventory().getItem(0).getCount() == 4
+                    && first.inventory().removeItem(5, 63).getCount() == 63, "Partial output space charged");
+        }).thenWaitUntil(() -> h.assertTrue(first.progress() >= 100, "Dry recycling did not start"))
+        .thenExecute(() -> {
+            var saved = first.saveWithoutMetadata(level.registryAccess());
+            level.removeBlockEntity(pos);
+            var m = new ProcessingMachine(pos, level.getBlockState(pos));
+            level.setBlockEntity(m);
+            m.loadWithComponents(saved, level.registryAccess());
+            h.assertTrue(m.progress() == first.progress() && m.inventory().getItem(0).getCount() == 4, "Reload lost work");
+            current.set(m);
+        }).thenWaitUntil(() -> h.assertTrue(current.get().inventory().getItem(5).is(CosmicMuonCollector.BUNDLE), "No bundles"))
+        .thenExecute(() -> {
+            var m = current.get();
+            var inv = m.inventory();
+            var menu = m.createMenu(2, player.getInventory(), player);
+            menu.clicked(5, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(player.getInventory().countItem(CosmicMuonCollector.BUNDLE) == 2 && inv.isEmpty()
+                    && paid[0] - m.energy().getAmount() == 40000, "Expected two bundles for four shells and 40000 FE");
+            var bundleSlot = menu.slots.stream().filter(slot -> slot.getItem().is(CosmicMuonCollector.BUNDLE))
+                    .findFirst().orElseThrow();
+            menu.clicked(bundleSlot.index, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(player.getInventory().countItem(CosmicMuonCollector.BUNDLE) == 0
+                    && inv.getItem(0).getCount() == 2, "Could not return recycled bundles to the reactor");
+            inv.setItem(1, new ItemStack(items.get(SinguloFabric.id("ceramic_substrate"))));
+            inv.setItem(2, new ItemStack(Items.COPPER_INGOT, 2));
+            inv.setItem(3, new ItemStack(Items.REDSTONE));
+            inv.setItem(4, new ItemStack(items.get(SinguloFabric.id("data_card_observation_log"))));
+        }).thenIdle(4).thenExecute(() -> {
+            h.assertTrue(current.get().progress() == 0 && current.get().inventory().getItem(0).getCount() == 2,
+                    "Recycled bundles bypassed nitrogen");
+            var tank = net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage.SIDED.find(level, pos, Direction.NORTH);
+            var nitrogen = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(SinguloFabric.NITROGEN);
+            long dose = net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants.BUCKET / 50;
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(tank.insert(nitrogen, dose, tx) == dose, "Nitrogen inlet");
+                tx.commit();
+            }
+        }).thenWaitUntil(() -> h.assertTrue(current.get().inventory().getItem(5).is(catalyst), "Missing new catalyst"))
+        .thenExecute(() -> {
+            var m = current.get();
+            var result = m.inventory().removeItem(5, 64);
+            h.assertTrue(result.getCount() == 1 && catalyst.data(result).remaining() == 24000 && m.inventory().isEmpty()
+                    && m.nitrogenAmount() == 0 && paid[0] - m.energy().getAmount() == 120000, "Catalyst line balance");
+        }).thenSucceed();
     }
 
     /** Supply the actual reactor product, never a default catalyst stack. */

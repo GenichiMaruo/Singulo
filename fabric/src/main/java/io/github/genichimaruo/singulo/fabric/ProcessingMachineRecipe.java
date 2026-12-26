@@ -119,7 +119,7 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             boolean muonRecipe = EntanglementSynthesizer.matches(recipe.result, "muon_catalyst", 1)
                     && recipe.onlyFluid("singulo:liquid_nitrogen") && recipe.fluidIngredients.getFirst().amount() == 20
                     && recipe.time == 400 && recipe.energy == 200 && recipe.ingredients.size() == 5 && recipe.byproduct.isEmpty();
-            return recipe.stage == 2 && (waterRecipe || muonRecipe)
+            return recipe.stage == 2 && (waterRecipe || muonRecipe || recipe.recyclesMuonCasings())
                     && !recipe.ingredients.isEmpty() && recipe.ingredients.stream().noneMatch(part -> part.uses() > 0)
                     && recipe.fluidResults.isEmpty() && recipe.mass.isEmpty() && recipe.restore.isEmpty() && recipe.shape.isEmpty()
                     ? DataResult.success(recipe) : DataResult.error(() -> "Unsupported catalytic reactor recipe");
@@ -334,6 +334,19 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
             if (part.tier() > 0) speed = 1 + 0.25 * Math.min(c.stage - part.tier(), 2);
         }
         return new Plan(consumed, uses, speed);
+    }
+
+    // This is the only dry reactor operation. Do not admit arbitrary item-only recipes
+    // or a tag that also accepts charged catalysts.
+    private boolean recyclesMuonCasings() {
+        if (time != 200 || energy != 200 || priority != 0 || !fluidIngredients.isEmpty()
+                || !byproduct.isEmpty() || ingredients.size() != 1 || ingredients.getFirst().count() != 4
+                || !EntanglementSynthesizer.matches(result, "muon_bundle", 2)
+                || !result.getComponentsPatch().isEmpty()) return false;
+        var spent = BuiltInRegistries.ITEM.get(SinguloFabric.id("spent_muon_catalyst"));
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        var actual = Ingredient.CODEC_NONEMPTY.encodeStart(ops, ingredients.getFirst().ingredient()).result();
+        return actual.isPresent() && actual.equals(Ingredient.CODEC_NONEMPTY.encodeStart(ops, Ingredient.of(spent)).result());
     }
 
     private boolean onlyFluid(String id) {

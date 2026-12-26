@@ -205,7 +205,7 @@ with zipfile.ZipFile(path) as jar:
     require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
     handbook_recipe = "data/singulo/recipe/crafting/handbook.json"
     require(handbook_recipe in recipes, "Missing ordinary Handbook recipe")
-    expected_base_recipes = 153 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
+    expected_base_recipes = 154 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -233,6 +233,9 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    recycling = "data/singulo/recipe/catalytic_reactor/muon_bundle_recycled.json"
+    require(recycling in recipes and jar.read(recycling) == (upstream / recycling).read_bytes(),
+            "Missing or altered original spent muon catalyst recycling recipe")
     for metal_asset in ("data/singulo/recipe/compressor/compressed_metal_block_1.json", "data/singulo/tags/item/metal_core.json"):
         require(metal_asset in names and jar.read(metal_asset) == (upstream / metal_asset).read_bytes(), f"Missing original metal compression data: {metal_asset}")
     for entry in (handbook_recipe, "assets/singulo/models/item/handbook.json",
