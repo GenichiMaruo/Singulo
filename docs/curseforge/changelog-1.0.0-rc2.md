@@ -1,6 +1,6 @@
 ## Singulo 1.0.0-rc2
 
-This Beta for Minecraft 1.21.1 (NeoForge) includes fixes since 1.0.0-rc1. Back up your world before updating. If you use add-ons, use Singulo Arsenal 0.5.0 and Applied Singulo 0.3.0 for the same Minecraft version and loader.
+This Beta for Minecraft 1.21.1 (NeoForge) includes fixes since 1.0.0-rc1. Back up your world before updating. Singulo Arsenal 0.5.0 and Applied Singulo 0.3.0 require RC1. If you use either, wait until its RC2-compatible update is available for your Minecraft version and loader, then update them together.
 
 ### Machines and transport
 - Item and fluid transfers now check that the destination is still connected. If a chest or tank is replaced mid-transfer, the sender keeps the undelivered portion.
