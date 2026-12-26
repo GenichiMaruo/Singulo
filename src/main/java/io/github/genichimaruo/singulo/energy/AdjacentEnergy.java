@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 
 /**
@@ -16,7 +17,33 @@ import net.minecraftforge.energy.IEnergyStorage;
 public final class AdjacentEnergy {
     @Nullable
     public IEnergyStorage get(Level level, BlockPos pos, Direction direction) {
-        return level instanceof ServerLevel server
-                ? LoadedChunks.capability(server, pos.relative(direction), Capabilities.EnergyStorage.BLOCK, direction.getOpposite()) : null;
+        var source = receiver(level, pos, direction);
+        return source == null ? null : source.storage();
+    }
+
+    @Nullable
+    public Receiver receiver(Level level, BlockPos pos, Direction direction) {
+        if (!(level instanceof ServerLevel)) return null;
+        var receiver = Receiver.at(LoadedChunks.target(level, pos.relative(direction)), direction.getOpposite());
+        return receiver != null && receiver.connected() ? receiver : null;
+    }
+
+    /** 撤去のほか、同じ機械の面だけが無効になった場合も送電を止める。リスナーは登録しない。 */
+    public record Receiver(LoadedChunks.Target block, LazyOptional<IEnergyStorage> port, IEnergyStorage storage) {
+        @Nullable
+        public static Receiver at(@Nullable LoadedChunks.Target block, Direction from) {
+            if (block == null || block.entity() == null || block.entity().isRemoved()) return null;
+            var port = block.entity().getCapability(Capabilities.EnergyStorage.BLOCK, from);
+            var energy = port.orElse(null);
+            return energy == null ? null : new Receiver(block, port, energy);
+        }
+
+        public boolean connected() {
+            return port.isPresent() && block.connected();
+        }
+
+        public boolean canReceive() {
+            return connected() && storage.canReceive() && connected();
+        }
     }
 }

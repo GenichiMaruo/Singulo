@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
@@ -78,7 +79,8 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
             if (target.equals(controller)) continue;
             Direction from = dir.getOpposite();
             if (hasPower(energy)) {
-                pushEnergy(energy, destination(level, target, from, controller, Capabilities.EnergyStorage.BLOCK));
+                var receiver = AdjacentEnergy.Receiver.at(destination(level, target, controller), from);
+                if (receiver != null) port.pushEnergy(owner, energy, receiver);
             }
             if (items != null && !port.isRemoved() && !owner.isRemoved()) {
                 pushItems(level, target, items, destination(level, target, from, controller, Capabilities.ItemHandler.BLOCK));
@@ -92,16 +94,20 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
 
     /** 自分の部品への逆流を防ぐ。別の構造物のポートには送れる。転送中の交換に備え、次の種類を送る前に取り直す。 */
     @Nullable
-    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, net.minecraftforge.common.capabilities.Capability<T> type) {
-        var chunk = LoadedChunks.get(level, target);
-        if (chunk == null) return null;
-        var state = chunk.getBlockState(target);
-        var entity = state.hasBlockEntity() ? chunk.getBlockEntity(target, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.IMMEDIATE) : null;
-        if (state.getBlock() instanceof MultiblockPart
-                && !(entity instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
+    private static LoadedChunks.Target destination(Level level, BlockPos target, BlockPos controller) {
+        var block = LoadedChunks.target(level, target);
+        if (block == null) return null;
+        if (block.state().getBlock() instanceof MultiblockPart
+                && !(block.entity() instanceof PortBlockEntity other && other.controllerPos() != null && !other.controllerPos().equals(controller))) {
             return null;
         }
-        return io.github.genichimaruo.singulo.compat.Capabilities.get(level, type, target, state, entity, from);
+        return block;
+    }
+
+    @Nullable
+    private static <T> T destination(Level level, BlockPos target, Direction from, BlockPos controller, net.minecraftforge.common.capabilities.Capability<T> type) {
+        var block = destination(level, target, controller);
+        return block == null ? null : block.capability(type, from);
     }
 
     /** 正面や充電枠と同じ上限・残量を使う蓄電器では、送り元に送電を任せる。 */
@@ -116,20 +122,20 @@ public class MultiblockPortBlockEntity extends PortBlockEntity {
         return energy != null && energy.canExtract() && (!(energy instanceof EnergyOutput output) || output.hasOutput());
     }
 
-    private static void pushEnergy(IEnergyStorage source, @Nullable IEnergyStorage dest) {
-        if (dest == null || !dest.canReceive()) {
-            return;
-        }
+    private boolean linked(BlockEntity owner) {
+        return !isRemoved() && !owner.isRemoved() && owner.getBlockPos().equals(controllerPos());
+    }
+
+    private void pushEnergy(BlockEntity owner, IEnergyStorage source, AdjacentEnergy.Receiver dest) {
+        if (!dest.canReceive() || !linked(owner)) return;
         if (source instanceof EnergyOutput output) {
-            output.pushTo(dest);
+            output.pushTo(dest.storage());
             return;
         }
         int offer = source.extractEnergy(Integer.MAX_VALUE, true);
-        if (offer > 0) {
-            int taken = dest.receiveEnergy(offer, false);
-            if (taken > 0) {
-                source.extractEnergy(taken, false);
-            }
+        if (offer > 0 && linked(owner) && dest.connected()) {
+            int taken = dest.storage().receiveEnergy(offer, false);
+            if (taken > 0) source.extractEnergy(taken, false);
         }
     }
 
