@@ -201,16 +201,23 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
 
     /** Report each accessible face with the identity of its backing inventory. */
     static void visitItemStores(Level level, BlockPos from, java.util.function.BiConsumer<BlockPos, IItemHandler> visit) {
+        visitAdjacentStores(level, from, (pos, store) -> visit.accept(store.key, store.handler));
+    }
+
+    /** 共有倉庫をまとめる印とは別に、実際に触れる隣のブロックの位置も渡す。 */
+    static void visitAdjacentStores(Level level, BlockPos from, java.util.function.BiConsumer<BlockPos, ItemStore> visit) {
         if (!LoadedChunks.at(level, from)) return;
         var owner = level.getBlockEntity(from);
         AdjacentItemStores cache = owner instanceof WorkConsoleBlockEntity console ? console.adjacentItems
                 : owner instanceof WorkLinkedBlockEntity linked ? linked.adjacentItems : null;
         for (Direction d : Direction.values()) {
             var store = itemStore(level, from, d, cache);
-            if (store == null || !StorageAccess.adjacent(level, from, from.relative(d))) continue;
+            if (store == null) continue;
+            var pos = from.relative(d);
+            if (!StorageAccess.adjacent(level, from, pos)) continue;
             // 権限イベントで面設定や共有先を変えた場合、古い窓口には触らない。
             var current = itemStore(level, from, d, cache);
-            if (current != null && current.key.equals(store.key)) visit.accept(current.key, current.handler);
+            if (current != null && current.key.equals(store.key)) visit.accept(pos, current);
         }
     }
 

@@ -152,7 +152,11 @@ public final class ItemExportGameTests {
         transfer(h, be.items(), DronePortBlockEntity.SLOT_RECEIVE, be.automationItems());
     }
 
-    private static void workshop(GameTestHelper h, boolean console, boolean remove) {
+    private enum Removal { NONE, SOURCE, RECEIVER }
+
+    private static void workshop(GameTestHelper h, boolean console, Removal removal) {
+        boolean remove = removal == Removal.SOURCE;
+        boolean removeReceiver = removal == Removal.RECEIVER;
         var level = h.getLevel();
         h.setBlock(AT, console ? SinguloBlocks.ANDROID_WORK_CONSOLE.get() : SinguloBlocks.ANDROID_DELIVERY_PORT.get());
         var pos = h.absolutePos(AT);
@@ -164,11 +168,15 @@ public final class ItemExportGameTests {
             var target = AT.east();
             h.setBlock(target.below(), Blocks.STONE);
             h.setBlock(target, Blocks.OAK_SIGN);
-            var sink = new Sink(source, 0);
+            var sink = new Sink(source, 0, removeReceiver ? 2 : 1);
             if (remove) sink.action = () -> h.setBlock(AT, Blocks.AIR);
+            if (removeReceiver) sink.action = () -> h.setBlock(target, Blocks.STONE);
             level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
             level.invalidateCapabilities(h.absolutePos(target));
             h.assertTrue(source.insertItem(0, new ItemStack(Items.IRON_INGOT, 10), false).isEmpty(), "納品箱を準備できない");
+            if (removeReceiver) {
+                h.assertTrue(source.insertItem(1, new ItemStack(Items.GOLD_INGOT), false).isEmpty(), "次の枠を準備できない");
+            }
             if (block instanceof WorkConsoleBlockEntity be) WorkConsoleBlockEntity.serverTick(level, pos, be.getBlockState(), be);
             else DeliveryPortBlockEntity.serverTick(level, pos, block.getBlockState(), (DeliveryPortBlockEntity) block);
             int received = sink.getStackInSlot(0).getCount();
@@ -176,6 +184,10 @@ public final class ItemExportGameTests {
             int dropped = dropped(h);
             h.assertTrue(received == 4 && sink.pulled == 0 && left == (remove ? 0 : 6) && dropped == (remove ? 6 : 0),
                     "搬出中の納品箱で過不足 受入=" + received + " 引出=" + sink.pulled + " 残=" + left + " 撤去=" + dropped);
+            if (removeReceiver) {
+                h.assertTrue(h.getBlockState(target).is(Blocks.STONE) && sink.getStackInSlot(1).isEmpty()
+                        && source.getStackInSlot(1).getCount() == 1, "撤去した納品先へ残りや次の枠も渡した");
+            }
             if (remove) {
                 var offer = new ItemStack(Items.GOLD_INGOT, 3);
                 h.assertTrue(source.insertItem(0, offer, false).getCount() == 3, "取り外した納品箱への搬入を受け付けた");
@@ -185,22 +197,32 @@ public final class ItemExportGameTests {
 
     @GameTest(template = "empty")
     public static void consoleOutboxCannotBeExtractedTwice(GameTestHelper h) {
-        workshop(h, true, false);
+        workshop(h, true, Removal.NONE);
     }
 
     @GameTest(template = "empty")
     public static void deliveryPortCannotBeExtractedTwice(GameTestHelper h) {
-        workshop(h, false, false);
+        workshop(h, false, Removal.NONE);
     }
 
     @GameTest(template = "empty")
     public static void breakingAnExportingConsoleDropsOnlyTheRemainder(GameTestHelper h) {
-        workshop(h, true, true);
+        workshop(h, true, Removal.SOURCE);
     }
 
     @GameTest(template = "empty")
     public static void breakingAnExportingDeliveryPortDropsOnlyTheRemainder(GameTestHelper h) {
-        workshop(h, false, true);
+        workshop(h, false, Removal.SOURCE);
+    }
+
+    @GameTest(template = "empty")
+    public static void deliveryPortStopsAfterReceiverRemoval(GameTestHelper h) {
+        workshop(h, false, Removal.RECEIVER);
+    }
+
+    @GameTest(template = "empty")
+    public static void workConsoleStopsAfterReceiverRemoval(GameTestHelper h) {
+        workshop(h, true, Removal.RECEIVER);
     }
 
     private static int dropped(GameTestHelper h) {
