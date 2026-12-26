@@ -218,6 +218,7 @@ public final class SinguloClient {
                 FluidPipeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.RAYLEIGH_PANEL.get(),
                 RayleighPanelRenderer::new);
+        ArtificialSkyTexture.registerAll(net.minecraft.client.Minecraft.getInstance().getTextureManager());
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ARTIFICIAL_SKY_PANEL.get(),
                 ArtificialSkyPanelRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SECURITY_CAMERA.get(),

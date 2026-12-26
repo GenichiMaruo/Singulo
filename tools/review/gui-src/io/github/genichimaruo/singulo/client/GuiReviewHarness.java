@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.*;
 import io.github.genichimaruo.singulo.android.work.*;
+import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlock.Sky;
 import io.github.genichimaruo.singulo.registry.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,9 +26,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
 
@@ -44,6 +47,28 @@ public final class GuiReviewHarness {
     private static String bootScreen = "";
     private static ItemStack item(String name) {
         return new ItemStack(BuiltInRegistries.ITEM.getValue(Singulo.id(name)));
+    }
+
+    // 描画側が作られる前に、初回のリロード対象として天球が登録されていること。
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void checkSkyRegistration(EntityRenderersEvent.RegisterRenderers event) {
+        checkSkies(Minecraft.getInstance(), "registered", false);
+    }
+
+    private static void checkSkies(Minecraft mc, String stage, boolean uploaded) {
+        for (var sky : Sky.values()) {
+            var id = Singulo.id("artificial_sky/" + sky.getSerializedName());
+            if (!(mc.getTextureManager().getTexture(id) instanceof ArtificialSkyTexture texture)) {
+                throw new IllegalStateException(stage + ": missing artificial sky projection " + id);
+            }
+            if (uploaded) {
+                var image = texture.getTexture();
+                if (image.isClosed() || image.getWidth(0) != 1024 || image.getHeight(0) != 512) {
+                    throw new IllegalStateException(stage + ": invalid artificial sky texture " + id);
+                }
+            }
+        }
+        Singulo.LOGGER.info("SINGULO_SKY_TEXTURES_COMPLETE {} {}", stage, Sky.values().length);
     }
 
     // 小さい画面では進捗の達成通知が装置の状態アイコンを覆う。撮影用クライアントでのみ除外する。
@@ -295,8 +320,10 @@ public final class GuiReviewHarness {
                 phase = 99;
                 mc.getLanguageManager().setSelected("en_us");
                 GlassModelReviewHarness.check(mc, "before-reload");
+                checkSkies(mc, "before-reload", true);
                 mc.reloadResourcePacks().thenRun(() -> mc.execute(() -> {
                     GlassModelReviewHarness.check(mc, "after-reload");
+                    checkSkies(mc, "after-reload", true);
                     ready = 0;
                     phase = 18;
                 }));

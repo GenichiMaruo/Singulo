@@ -8,7 +8,6 @@ import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity;
 import java.util.EnumMap;
 import java.util.function.ToIntFunction;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -99,8 +98,7 @@ public final class ArtificialSkyPanelRenderer extends SnapshotBlockRenderer<Arti
     }
 
     public ArtificialSkyPanelRenderer(BlockEntityRendererProvider.Context context) {
-        var manager = Minecraft.getInstance().getTextureManager();
-        for (Sky sky : Sky.values()) textures.put(sky, ArtificialSkyTexture.register(manager, sky));
+        for (Sky sky : Sky.values()) textures.put(sky, ArtificialSkyTexture.id(sky));
     }
 
     @Override
