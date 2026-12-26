@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.pipe;
 
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraftforge.energy.IEnergyStorage;
 import io.github.genichimaruo.singulo.machine.DeviceMenu;
@@ -34,6 +35,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMenu.Host {
     private static final Direction[] FACES = Direction.values();
     private final PowerInput energy = new PowerInput();
+    private final AdjacentEnergy powerSources = new AdjacentEnergy();
     // 旧版の蓄電と、外部電源へ返し切れなかった支払い。通常の受電で蓄電はしない。
     private int reserveFe;
     @Nullable private Transfer transfer;
@@ -241,18 +243,23 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 if (requested.isEmpty()) return FluidStack.EMPTY;
                 // A pull-only consumer can pay at the moment of extraction from an adjacent FE source.
                 IEnergyStorage supplier = null;
+                Direction supplierSide = null;
                 int offered = 0;
                 for (Direction side : FACES) {
                     if (price.affordable((long) reserveFe + offered) >= requested.getAmount()) break;
-                    BlockPos pos = worldPosition.relative(side);
-                    if (!LoadedChunks.at(level, pos)) continue;
-                    var cap = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, pos, side.getOpposite());
+                    var cap = powerSources.get(level, worldPosition, side);
                     if (cap == null || !cap.canExtract()) continue;
                     int quote = cap.extractEnergy(Integer.MAX_VALUE, true);
-                    if (quote > offered) { supplier = cap; offered = quote; }
+                    if (quote > offered && powerSources.get(level, worldPosition, side) == cap) {
+                        supplier = cap;
+                        supplierSide = side;
+                        offered = quote;
+                    }
                 }
                 long limit = price.affordable((long) reserveFe + offered);
                 FluidStack result = draw(requested, (int) Math.min(limit, requested.getAmount()), FluidAction.SIMULATE);
+                if (isRemoved() || !open(face) || supplier != null && powerSources.get(level, worldPosition, supplierSide) != supplier)
+                    return FluidStack.EMPTY;
                 if (action.simulate() || result.isEmpty()) return result;
                 if (pending.isEmpty()) {
                     pending = draw(result, result.getAmount(), FluidAction.EXECUTE).copy();
@@ -261,12 +268,16 @@ public final class FluidPumpBlockEntity extends BlockEntity implements DeviceMen
                 }
                 int deliver = Math.min(result.getAmount(), pending.getAmount());
                 int due = Math.max(0, price.charge(deliver) - reserveFe);
+                // 取水による隣接更新で電源が外れたら、液体は保留して次の引き出しに使う。
+                if (isRemoved() || !open(face)) return FluidStack.EMPTY;
                 if (due > 0) {
+                    if (supplier == null || powerSources.get(level, worldPosition, supplierSide) != supplier) return FluidStack.EMPTY;
                     int paid = io.github.genichimaruo.singulo.compat.Legacy.clamp(supplier.extractEnergy(due, false), 0, due);
                     if (paid < due) {
                         deliver = (int) Math.min(deliver, price.affordable((long) reserveFe + paid));
                         int unused = paid - Math.max(0, price.charge(deliver) - reserveFe);
-                        int refunded = unused > 0 && supplier.canReceive()
+                        int refunded = unused > 0 && powerSources.get(level, worldPosition, supplierSide) == supplier
+                                && supplier.canReceive()
                                 ? io.github.genichimaruo.singulo.compat.Legacy.clamp(supplier.receiveEnergy(unused, false), 0, unused) : 0;
                         // 既存分 + 支払いは最大でも今回の請求額。settle が実際に渡した分をここから引く。
                         reserveFe += paid - refunded;
