@@ -345,7 +345,7 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
             } finally { busy = false; }
         }
 
-        /** 取水が隣接更新を起こして受け手が替わったら、取水ごと取り消す。 */
+        /** 取水中も受け入れ中も、隣接更新で受け手が替わったら取水ごと取り消す。 */
         int sendTo(ResourceHandler<FluidResource> target, FluidResource fluid, int max, TransactionContext tx,
                    java.util.function.BooleanSupplier connected) {
             if (!available() || transfer == null || !PipeFluidFilter.accepts(target, fluid.toStack(1))) return 0;
@@ -361,7 +361,8 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
                 }
                 if (want <= 0 || want > limit) return 0;
                 try (var work = Transaction.open(tx)) {
-                    if (draw(fluid, want, work) != want || !connected.getAsBoolean() || target.insert(fluid, want, work) != want) return 0;
+                    if (draw(fluid, want, work) != want || isRemoved() || !connected.getAsBoolean()) return 0;
+                    if (target.insert(fluid, want, work) != want || isRemoved() || !connected.getAsBoolean()) return 0;
                     work.commit();
                     transfer.moved += want;
                     return want;

@@ -567,4 +567,68 @@ public final class FluidPumpGameTests {
                 "再読込後に新しいタンクへ過不足なく送れない");
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void pumpRollsBackWhenNeighbourChangesDuringFinalInsert(GameTestHelper h) {
+        replaceDuringFinalInsert(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRollsBackWhenPipeReceiverChangesDuringFinalInsert(GameTestHelper h) {
+        replaceDuringFinalInsert(h, true);
+    }
+
+    /** 見積もりまでは同じタンク。実際に受け取ったときだけ、隣接更新で交換する。 */
+    private static void replaceDuringFinalInsert(GameTestHelper h, boolean viaPipe) {
+        var source = port(h, PUMP.north()).receiveTank();
+        source.fill(lava(500), FluidAction.EXECUTE);
+        var at = PUMP.east(viaPipe ? 2 : 1);
+        var replacement = new TransactionalFluidTank(1000);
+        var old = new TransactionalFluidTank(1000) {
+            int fills;
+            @Override public int insert(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                int inserted = super.insert(index, fluid, amount, tx);
+                if (inserted > 0 && ++fills == 2) attach(h, at, replacement);
+                return inserted;
+            }
+        };
+        attach(h, at, old);
+        if (viaPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var pump = pump(h);
+        int spent = pump.energy().receiveEnergy(10_000, false);
+        h.assertTrue(old.fills == 2 && source.getFluidAmount() == 500 && old.isEmpty() && replacement.isEmpty() && spent == 0,
+                "受け入れ中に交換されたタンクへ送液した " + old.getFluidAmount() + " mB、消費 " + spent + " FE");
+        int quote = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(quote > 0 && pump.energy().receiveEnergy(10_000, false) == quote && source.isEmpty()
+                && old.isEmpty() && replacement.getFluidAmount() == 500 && pump.energy().receiveEnergy(10_000, false) == 0,
+                "交換後のタンクに1回分だけ送液・課金できない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpFillsAdjacentCauldronOnce(GameTestHelper h) {
+        fillCauldron(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpFillsCauldronThroughPipeOnce(GameTestHelper h) {
+        fillCauldron(h, true);
+    }
+
+    /** 大釜が空から溶岩入りに変わるのは、受け手の撤去とは区別する。 */
+    private static void fillCauldron(GameTestHelper h, boolean viaPipe) {
+        var source = port(h, PUMP.north()).receiveTank();
+        source.fill(lava(2000), FluidAction.EXECUTE);
+        var at = PUMP.east(viaPipe ? 2 : 1);
+        h.setBlock(at, Blocks.CAULDRON);
+        if (viaPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var pump = pump(h);
+        int quote = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(quote > 0 && source.getFluidAmount() == 2000 && h.getBlockState(at).is(Blocks.CAULDRON),
+                "空の大釜を見積もれないか、見積もりだけで送液した");
+        h.assertTrue(pump.energy().receiveEnergy(10_000, false) == quote && h.getBlockState(at).is(Blocks.LAVA_CAULDRON)
+                && pump.energy().receiveEnergy(10_000, false) == 0 && source.getFluidAmount() == 1000,
+                "大釜1杯分だけ送液・課金できない");
+        h.succeed();
+    }
 }

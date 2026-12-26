@@ -30,6 +30,7 @@ import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.fluids.CauldronFluidContent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -452,7 +453,7 @@ public final class FluidPipeNetwork {
                     try (var work = Transaction.open(tx)) {
                         sent = target.insert(fluid, room, work);
                         // 受け手が受け入れ中に自分を取り替えたら、消えたタンクには残さない。
-                        if (sent <= 0 || sent > room || !valid || entity != null && entity.isRemoved()) continue;
+                        if (sent <= 0 || sent > room || !connected(e, state, entity, receiver)) continue;
                         work.commit();
                     }
                 }
@@ -472,7 +473,12 @@ public final class FluidPipeNetwork {
     // 経路が残っていても、見積もりやポンプの取水が隣接更新を起こし、タンクだけが替わることがある。
     private boolean connected(Endpoint e, BlockState state, @Nullable BlockEntity entity, BlockPos receiver) {
         if (!valid) return false;
-        if (entity == null) return LoadedChunks.state(level, e.pos) == state;
+        if (entity == null) {
+            var current = LoadedChunks.state(level, e.pos);
+            // 大釜は取引中に水位や中身に応じてブロック自体が替わり、取り消しで元に戻る。
+            return current == state || current != null && CauldronFluidContent.getForBlock(state.getBlock()) != null
+                    && CauldronFluidContent.getForBlock(current.getBlock()) != null;
+        }
         return !entity.isRemoved() && entity.getBlockState() == state && ownerOf(e.pos, entity).equals(receiver);
     }
 
