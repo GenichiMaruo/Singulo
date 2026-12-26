@@ -228,6 +228,7 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
     /** Experimental ore-only crew: one eligible nearby worker, with no chunk tickets. */
     void recruit(ServerLevel server) {
         if (!oreJobReady() || server.getGameTime() % 20 != 0) return;
+        if (veins.left() == 0) { crew = null; return; }
         if (crew != null && server.getEntity(crew) instanceof io.github.genichimaruo.singulo.android.RuinAndroid worker
                 && worker.hasPitAssignment(this)) return;
         crew = null;
@@ -237,6 +238,13 @@ public final class OpenPitStationBlockEntity extends BlockEntity {
             if (worker.bindPit(this, owner)) return;
         }
         crew = null;
+    }
+
+    /** Resolve the current entrance from the live owner and orientation, never from saved destination coordinates. */
+    public BlockPos returnGate(io.github.genichimaruo.singulo.android.RuinAndroid worker) {
+        return level instanceof ServerLevel server && worker.level() == server && owner != null && owner.equals(worker.owner())
+                && !isRemoved() && server.isLoaded(worldPosition) && server.getBlockEntity(worldPosition) == this
+                ? plan(server).gate : null;
     }
 
     public boolean employs(io.github.genichimaruo.singulo.android.RuinAndroid worker) {

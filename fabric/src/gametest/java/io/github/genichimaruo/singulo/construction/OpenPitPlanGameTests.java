@@ -1,7 +1,12 @@
 package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.construction.OpenPitPlan.Settings;
+import io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
 import java.util.HashSet;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -386,12 +391,116 @@ public final class OpenPitPlanGameTests implements FabricGameTest, net.fabricmc.
                 && blade.charge() == 1597 && level.getBlockState(ore).is(Blocks.STONE),
                 "Owned Android did not complete a conserved mining cycle: " + station.mined() + "/" + blade.charge()))
                 .thenExecute(() -> {
+                    h.assertTrue(snapshot(blade).getBoolean("mining_return"), "Accepted pit job did not record departure");
                     if (!discardIron) return;
                     var saved = station.saveWithoutMetadata(level.registryAccess());
                     station.loadWithComponents(saved, level.registryAccess());
                     h.assertTrue(station.discarded() == 1 && station.mined() == 1 && station.output(0).isEmpty()
                             && station.job().paused(), "Filtered ore count or paused state was not restored");
                 }).thenSucceed();
+    }
+
+    private static CompoundTag snapshot(RuinAndroid unit) {
+        var tag = new CompoundTag();
+        unit.addAdditionalSaveData(tag);
+        return tag;
+    }
+
+    private static final BlockPos DOCK = new BlockPos(2, 9, 5);
+
+    private static RuinAndroid returnWorker(GameTestHelper h, boolean cave) {
+        var level = h.getLevel();
+        for (var pos : BlockPos.betweenClosed(1, 0, 1, 10, 8, 10)) h.setBlock(pos, Blocks.STONE);
+        for (var pos : BlockPos.betweenClosed(5, 1, 5, 9, 3, 5)) h.setBlock(pos, Blocks.AIR);
+        h.setBlock(DOCK, OwnedAndroidStationMenus.block());
+        var station = level.getBlockEntity(h.absolutePos(DOCK));
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id("blade_android"));
+        var unit = (RuinAndroid) type.create(level);
+        var owner = java.util.UUID.randomUUID();
+        var link = station.saveWithoutMetadata(level.registryAccess());
+        link.putUUID("owner", owner);
+        link.putUUID("android0", unit.getUUID());
+        station.loadWithComponents(link, level.registryAccess());
+        var tag = new CompoundTag();
+        tag.putBoolean("guard", true);
+        tag.putUUID("owner", owner);
+        tag.put("home", NbtUtils.writeBlockPos(station.getBlockPos()));
+        tag.putString("home_dimension", level.dimension().location().toString());
+        unit.readAdditionalSaveData(tag);
+        unit.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(9, cave ? 1 : 9, 5))));
+        h.assertTrue(level.addFreshEntity(unit), "Worker missing");
+        return unit;
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 1200)
+    public void onlyMinersReturnFromCaveAcrossReload(GameTestHelper h) {
+        var unit = returnWorker(h, true);
+        var dock = Vec3.atBottomCenterOf(h.absolutePos(DOCK));
+        h.startSequence().thenIdle(400).thenExecute(() -> {
+            h.assertTrue(unit.getY() < dock.y - 4 && unit.home() != null && !snapshot(unit).getBoolean("mining_return"),
+                    "Rescued a guard that never departed");
+            var trip = snapshot(unit);
+            trip.putBoolean("mining_return", true);
+            unit.readAdditionalSaveData(trip);
+            var saved = snapshot(unit);
+            var assigned = saved.copy();
+            assigned.put("work_console", NbtUtils.writeBlockPos(h.absolutePos(DOCK.offset(4, 0, 0))));
+            unit.readAdditionalSaveData(assigned);
+        }).thenIdle(360).thenExecute(() -> {
+            var saved = snapshot(unit);
+            h.assertTrue(unit.getY() < dock.y - 4 && saved.getBoolean("mining_return") && saved.contains("work_console"),
+                    "Lost pending trip or overrode unresolved console custody");
+            saved.remove("work_console");
+            unit.readAdditionalSaveData(saved);
+        }).thenIdle(240).thenExecute(() -> h.assertTrue(unit.getY() < dock.y - 4, "Rescued before progress window"))
+                .thenWaitUntil(() -> h.assertTrue(unit.onGround() && unit.position().distanceTo(dock) < 3.5
+                        && !snapshot(unit).getBoolean("mining_return"), "Did not finish pending trip at the linked dock"))
+                .thenExecute(() -> {
+                    unit.readAdditionalSaveData(snapshot(unit));
+                    h.assertTrue(!snapshot(unit).getBoolean("mining_return"), "Rearmed completed trip");
+                    unit.discard();
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 300)
+    public void returningMinerWalksOnOpenGround(GameTestHelper h) {
+        var unit = returnWorker(h, false);
+        var dock = Vec3.atBottomCenterOf(h.absolutePos(DOCK));
+        var tag = snapshot(unit);
+        tag.putBoolean("mining_return", true);
+        unit.readAdditionalSaveData(tag);
+        h.startSequence().thenWaitUntil(() -> {
+            double distance = unit.position().distanceTo(dock);
+            h.assertTrue(distance > 2 && distance < 6 && !unit.getNavigation().isDone(), "No intermediate walking position");
+        }).thenWaitUntil(() -> h.assertTrue(unit.position().distanceTo(dock) < 2 && !snapshot(unit).getBoolean("mining_return"),
+                "Failed to arrive on foot")).thenExecute(unit::discard).thenSucceed();
+    }
+
+    @GameTest(template = "singulo:open_pit_survey", timeoutTicks = 500)
+    public void minerExitsAtOwnedPitBeforeDock(GameTestHelper h) {
+        var unit = returnWorker(h, true);
+        var pit = new BlockPos(9, 9, 4);
+        h.setBlock(pit, stationBlock.defaultBlockState().setValue(
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        OpenPitStationBlockEntity site = h.getBlockEntity(pit);
+        var data = site.saveWithoutMetadata(h.getLevel().registryAccess());
+        data.putUUID("owner", java.util.UUID.randomUUID());
+        site.loadWithComponents(data, h.getLevel().registryAccess());
+        h.assertTrue(site.returnGate(unit) == null, "Foreign pit authorized a destination");
+        data.putUUID("owner", unit.owner());
+        site.loadWithComponents(data, h.getLevel().registryAccess());
+        var gate = h.absolutePos(pit.south());
+        h.assertTrue(gate.equals(site.returnGate(unit)), "Wrong entrance");
+        var tag = snapshot(unit);
+        tag.putBoolean("mining_return", true);
+        tag.put("fabric_return_pit", NbtUtils.writeBlockPos(site.getBlockPos()));
+        tag.putString("fabric_return_dimension", h.getLevel().dimension().location().toString());
+        unit.readAdditionalSaveData(tag);
+        unit.readAdditionalSaveData(snapshot(unit));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(unit.blockPosition().equals(gate)
+                && !snapshot(unit).contains("fabric_return_pit"), "Bypassed the saved pit entrance"))
+                .thenExecute(unit::discard).thenSucceed();
     }
 
     private static final BlockPos STATION = new BlockPos(103, 64, -57);

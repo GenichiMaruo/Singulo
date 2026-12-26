@@ -159,6 +159,7 @@ public abstract class RuinAndroid extends Monster {
     }
 
     private AndroidPitOreGoal pitOre;
+    private final MiningReturn miningReturn = new MiningReturn();
 
     private boolean canContinuePitWork() {
         return canContinueConstruction() && work.enabled && !work.hasConstructionCargo() && constructionStation() == null;
@@ -175,7 +176,9 @@ public abstract class RuinAndroid extends Monster {
     }
     public boolean bindPit(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity station, UUID builder) {
         if (!canStartPitWork(builder) || !station.employs(this)) return false;
+        if (!(level() instanceof ServerLevel server)) return false;
         pitOre.station = station;
+        miningReturn.depart(server, station.getBlockPos());
         return true;
     }
 
@@ -993,6 +996,11 @@ public abstract class RuinAndroid extends Monster {
         super.aiStep();
         if (!(level() instanceof ServerLevel server) || !isAlive() || lifecycle.dismantling()) return;
         construction.reconcile(server);
+        if (miningReturn.due(this) && isGuard() && owner() != null && active() && ownedMode != MODE_FOLLOW
+                && getTarget() == null && pitOre.station == null && constructionStation() == null
+                && !hasConstructionCargo() && !work.hasOtherWork() && !isPassenger() && !isVehicle() && !isNoAi()) {
+            miningReturn.tick(server, this);
+        }
         if (isGuard()) {
             if (getTarget() != null && !targetPolicy(getTarget())) setTarget(null);
             BlockPos pos = home();
@@ -1060,6 +1068,7 @@ public abstract class RuinAndroid extends Monster {
             tag.putInt("retreat", retreatPercent);
             tag.putBoolean("escort", escort);
         }
+        miningReturn.save(tag);
         work.save(tag, constructionStation() != null, registryAccess());
         if (originStage > 0) tag.putInt(ORIGIN_STAGE, originStage);
         if (!upgrades.isEmpty()) tag.put("upgrades", upgrades.copy());
@@ -1069,6 +1078,7 @@ public abstract class RuinAndroid extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lifecycle.load(tag, level().dimension(), maxCharge());
+        miningReturn.load(tag);
         work.load(tag, registryAccess());
         if (lifecycle.owner() != null && (work.enabled || work.hasConstructionCargo()) && !work.hasOtherWork()) construction.load(tag);
         else construction.release();
