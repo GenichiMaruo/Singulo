@@ -10,6 +10,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntit
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.UUID;
@@ -117,6 +118,17 @@ public final class AndroidConstructionGameTests {
         worker.clearConstruction();
         h.assertTrue(ItemStack.matches(personal, worker.inventory().getItem(slots[0]))
                 && worker.carrySlots().length == slots.length, "解除後の私物・持ち物の枠が元に戻らない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void constructionCargoSkipsDamagedNotices(GameTestHelper h) {
+        var registries = h.getLevel().registryAccess();
+        var valid = new CompoundTag();
+        valid.store("owner", net.minecraft.core.UUIDUtil.CODEC, new UUID(111, 222));
+        valid.put("stack", NbtCompat.save(new ItemStack(Items.COBBLESTONE, 37), registries));
+        PendingNoticeCheck.check(h, valid, tag -> PendingConstructionCargo.load(tag, registries)
+                .save(new CompoundTag(), registries), "owner", "stack");
         h.succeed();
     }
 
