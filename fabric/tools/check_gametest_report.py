@@ -5,6 +5,11 @@ import xml.etree.ElementTree as ET
 report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
+    "cablesettingskeeplongratesandrejectinvalidvalues",
+    "spentmuoncasingsreturnbundlestothecatalystline",
+    "stationcrouchuseloadssupplieswithoutopeningmenu",
+    "stationhopperssupplybutcannotdrainorchangepermit",
+    "worldcablefilecontrolsactualsmesdelivery",
     "originalfoodcartridgecraftsandpreservespaste", "originalfoodskeepnutritionandrejectreprocessing",
     "foodprinterresumespaidjob", "foodprinterblockedoutputkeepspaste", "foodprinterautomationandmenu", "foodprinteroriginalcrafting",
     "coolantcartridgesmoveonlywholedoses",
