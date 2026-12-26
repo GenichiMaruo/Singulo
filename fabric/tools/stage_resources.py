@@ -170,7 +170,7 @@ copy(assets / "blockstates/fulgurite_block.json")
 copy(assets / "textures/models/armor/gravity_layer_1.png")
 
 # Only the RC1 observation path. The root background is artwork, not a block registration.
-for goal in ("root", "steel", "circuit", "archive", "ruin_observation"):
+for goal in ("root", "steel", "circuit", "archive", "ruin_observation", "records"):
     copy(data / "advancement" / f"{goal}.json")
 copy(assets / "textures/block/degenerate_furnace_frame.png")
 

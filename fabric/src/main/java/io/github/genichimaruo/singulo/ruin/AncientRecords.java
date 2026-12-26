@@ -24,7 +24,12 @@ public final class AncientRecords {
     public static void register() {}
 
     public static String learnNext(ServerPlayer player) {
-        return learnNext(player, RECORDS);
+        String learned = learnNext(player, RECORDS);
+        // Hidden entries share the history but do not count towards the public archive.
+        if (learned != null && decoded(player).containsAll(RECORDS)) {
+            RuinDiscovery.recordsComplete(player);
+        }
+        return learned;
     }
 
     public static List<String> decoded(net.minecraft.world.entity.player.Player player) {

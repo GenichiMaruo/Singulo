@@ -62,6 +62,44 @@ public final class SealedRecordGameTests implements ModInitializer, FabricGameTe
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void archiveCompletionRequiresAllPublicRecords(GameTestHelper h) {
+        var goal = h.getLevel().getServer().getAdvancements().get(SinguloFabric.id("records"));
+        h.assertTrue(goal != null, "Missing archive challenge");
+        var owner = UUID.randomUUID();
+        session(h, owner, GameType.SURVIVAL, p -> {
+            var progress = p.getAdvancements().getOrStartProgress(goal);
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(record));
+            read(h, p, 0, "h01");
+            var decoded = BuiltInRegistries.ITEM.get(SinguloFabric.id("decoded_record"));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(decoded, 21));
+            for (int i = 1; i <= 20; i++) {
+                h.assertTrue(!progress.isDone(), "Premature award before public entry " + i);
+                var result = p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+                var history = AncientRecords.decoded(p);
+                h.assertTrue(result == InteractionResult.CONSUME && p.getMainHandItem().getCount() == 21 - i
+                        && history.size() == i + 1 && history.get(i).equals(i < 10 ? "r0" + i : "r" + i),
+                        "Expected exactly one paid public entry " + i);
+            }
+            h.assertTrue(progress.isDone(), "Final decoded record did not complete the challenge");
+        });
+        session(h, UUID.randomUUID(), GameType.SURVIVAL, other -> h.assertTrue(
+                !other.getAdvancements().getOrStartProgress(goal).isDone(), "Another owner received credit"));
+        session(h, owner, GameType.SURVIVAL, p -> {
+            var progress = p.getAdvancements().getOrStartProgress(goal);
+            var history = AncientRecords.decoded(p);
+            h.assertTrue(progress.isDone() && history.size() == 21 && p.getMainHandItem().getCount() == 1,
+                    "Challenge or history lost on login");
+            h.assertTrue(p.getAdvancements().revoke(goal, "done"), "Expected completed challenge");
+            var held = p.getMainHandItem().copy();
+            var result = p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+            h.assertTrue(result == InteractionResult.FAIL && ItemStack.matches(held, p.getMainHandItem())
+                    && history.equals(AncientRecords.decoded(p)) && !progress.isDone(),
+                    "A redundant read consumed an item or replayed the milestone");
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void sealedRecordResumesOwnerHistoryAndStack(GameTestHelper h) {
         var owner = PHASE.equals("standard") ? UUID.randomUUID() : UUID.fromString("2d0b8e22-87c9-4b87-8f64-ac1e3ad54405");
         if (!PHASE.equals("reopen")) {

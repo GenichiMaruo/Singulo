@@ -38,7 +38,11 @@ public final class RuinDiscovery {
         Registry.register(BuiltInRegistries.TRIGGER_TYPES, SinguloFabric.id("milestone"), MILESTONE);
     }
 
-    // RC1 SinguloTriggers.Milestone. Only the observation event is emitted by this port.
+    static void recordsComplete(ServerPlayer player) {
+        MILESTONE.trigger(player, "records_all");
+    }
+
+    // RC1 SinguloTriggers.Milestone, shared by discovery and archive completion.
     private static final class Milestone extends SimpleCriterionTrigger<Milestone.Instance> {
         @Override
         public Codec<Instance> codec() {

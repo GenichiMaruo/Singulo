@@ -241,7 +241,7 @@ with zipfile.ZipFile(path) as jar:
     for entry in (handbook_recipe, "assets/singulo/models/item/handbook.json",
                   "assets/singulo/textures/item/handbook.png", "assets/singulo/guide/advancements.json"):
         require(jar.read(entry) == (upstream / entry).read_bytes(), f"Changed Handbook asset: {entry}")
-    observation_goals = ("root", "steel", "circuit", "archive", "ruin_observation")
+    observation_goals = ("root", "steel", "circuit", "archive", "ruin_observation", "records")
     advancements = {f"data/singulo/advancement/{goal}.json" for goal in observation_goals}
     require({name for name in names if name.startswith("data/singulo/advancement/") and name.endswith(".json")} == advancements,
             "Expected only the Observation Post advancement path")

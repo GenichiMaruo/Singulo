@@ -182,6 +182,7 @@ expected = {
     "archivespendsandrepairsobservationlog",
     "archivereturnsonlyitsownexhaustedfragment",
     "archivedecodesmemoryandlearnsrecord",
+    "archivecompletionrequiresallpublicrecords",
     "sealedrecordresumesownerhistoryandstack",
     "sealedrecordfillsfirstgapwithoutchargingcreative",
     "pocketitemsharesonemenuinventoryacrossrestart",
