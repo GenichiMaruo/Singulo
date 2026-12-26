@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.data.PackBalance;
 
@@ -12,6 +13,8 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import io.github.genichimaruo.singulo.machine.SideConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -89,7 +92,7 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
     public static final int[] AUTO_THRESHOLDS = {0, 1, 64, 256, AUTO_FULL};
     static final int AUTO_SETTLE = 40;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, MAX_RECEIVE, 0, this::setChanged) {
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, MAX_RECEIVE, 0) {
         @Override public int getMaxEnergyStored() {
             return Math.max(CAPACITY, Math.max(DroneCrateItem.capacity(1),
                     Math.max(DroneCrateItem.capacity(2), DroneCrateItem.capacity(3))));
@@ -102,7 +105,7 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
             return super.receiveEnergy(Math.min(amount, refundableRoom), simulate);
         }
     };
-    private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler items = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(SLOTS) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(this, SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
             problemStale = true;
@@ -923,40 +926,57 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
         };
     }
 
-    /** 自動排出: 「出力」を含み自動排出がオンの面の隣へ、受け取りの欄と、着荷箱の欄に残った空の箱を押し出す。 */
+    private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
+
+    private boolean hasUnpackedCargo() {
+        for (int i = 0; i < RECEIVE; i++) {
+            if (!items.getStackInSlot(SLOT_RECEIVE + i).isEmpty()) return true;
+        }
+        for (int i = 0; i < ARRIVED; i++) {
+            var crate = items.getStackInSlot(SLOT_ARRIVED + i);
+            if (!crate.isEmpty() && !DroneCrateItem.packed(crate)) return true;
+        }
+        return false;
+    }
+
+    /** 中身の残る箱は開梱を待つ。液体だけを送る tick にアイテムの搬入先は調べない。 */
     private void autoEject(ServerLevel level, boolean itemTick) {
+        boolean cargo = itemTick && sides.ejectEnabled() && hasUnpackedCargo();
+        boolean crates = itemTick && crateSides.ejectEnabled() && !items.getStackInSlot(SLOT_CRATES).isEmpty();
+        boolean fluid = sides.ejectEnabled() && hasFluidToEject();
         Direction facing = facing();
-        for (SideConfig.Face f : SideConfig.Face.values()) {
-            boolean cargo = sides.ejectEnabled() && sides.eject(f) && sides.canExtract(f);
-            boolean crates = itemTick && crateSides.ejectEnabled() && crateSides.eject(f) && crateSides.canExtract(f);
-            if (!cargo && !crates) {
-                continue;
-            }
+        for (SideConfig.Face f : EJECT_FACES) {
+            if ((!cargo && !crates && !fluid) || isRemoved()) return;
+            boolean output = (cargo || fluid) && sides.eject(f) && sides.canExtract(f);
+            boolean sendCrates = crates && crateSides.eject(f) && crateSides.canExtract(f);
+            if (!output && !sendCrates) continue;
             Direction dir = SideConfig.directionOf(facing, f);
-            if (!level.isLoaded(worldPosition.relative(dir))) continue;
-            if (cargo) {
+            BlockPos target = worldPosition.relative(dir);
+            if (!LoadedChunks.at(level, target)) continue;
+            if (output && fluid) {
                 ejectExtra(level, dir);
+                if (isRemoved()) return;
+                fluid = hasFluidToEject();
             }
-            if (!itemTick) continue;
-            IItemHandler dest = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level,
-                    worldPosition.relative(dir), dir.getOpposite());
-            if (dest == null) {
-                continue;
+            if (!(output && cargo) && !sendCrates) continue;
+            IItemHandler handler = io.github.genichimaruo.singulo.compat.ItemResourceView.of(
+                    LoadedChunks.capability(level, target, Capabilities.Item.BLOCK, dir.getOpposite()));
+            if (handler == null) continue;
+            var dest = ItemOutlet.Target.at(level, target, handler);
+            if (sendCrates) {
+                eject(dest, SLOT_CRATES);
+                crates = !items.getStackInSlot(SLOT_CRATES).isEmpty();
             }
-            if (crates) eject(dest, SLOT_CRATES);
-            if (!cargo) continue;
-            for (int i = 0; i < RECEIVE; i++) {
-                eject(dest, SLOT_RECEIVE + i);
-            }
+            if (!output || !cargo) continue;
+            for (int i = 0; i < RECEIVE; i++) eject(dest, SLOT_RECEIVE + i);
             for (int i = 0; i < ARRIVED; i++) {
-                if (!DroneCrateItem.packed(items.getStackInSlot(SLOT_ARRIVED + i))) {
-                    eject(dest, SLOT_ARRIVED + i);
-                }
+                if (!DroneCrateItem.packed(items.getStackInSlot(SLOT_ARRIVED + i))) eject(dest, SLOT_ARRIVED + i);
             }
+            cargo = hasUnpackedCargo();
         }
     }
 
-    private void eject(IItemHandler dest, int slot) {
+    private void eject(ItemOutlet.Target dest, int slot) {
         SideConfig.pushOut(items, slot, dest);
     }
 
@@ -1251,6 +1271,7 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
     /** 壊されたら: 中身を落とす。積み込み待ちは梱包済みの箱のまま落とし、ここへ向かう便は発送元へ戻す。 */
     @Override
     public void onBroken(Level level) {
+        if (items.deferRemoval(() -> onBroken(level))) return;
         for (int i = 0; i < items.getSlots(); i++) {
             Block.popResource(level, worldPosition, items.getStackInSlot(i));
             items.setStackInSlot(i, ItemStack.EMPTY);

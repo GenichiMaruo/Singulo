@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.signal import fftconvolve
 
-from bank import recipe, machine, BOSS, BIG, LOOP
+from bank import recipe, machine, mastered, BOSS, BIG, LOOP
 from dsp import (SR, bandpass, crackle, env, fade, fm, glide, highpass, lfo, lowpass,
                  mix, partials, perc, rng, sine, t_axis, white)
 
@@ -121,15 +121,8 @@ def assembled(d, seed):
                      (_plate(635, 1.22, seed) * 0.47, 0.31)), seed, 0.77)
 
 
-@recipe('jet_forge.warning', level=-16)
-def warning(d, seed):
-    # PRIME の間は毎秒鳴る。押し戻された時の低い再生速度でも次の警報と重ならない。
-    d = 0.69
-    horn = fm(373 + 137 * (1 - np.exp(-t_axis(d) / 0.07)), 1.5, 0.85)
-    light = env([(0, 0), (0.036, 1), (0.153, 0.81), (0.186, 0), (0.264, 0),
-                 (0.282, 1), (0.42, 0.86), (0.56, 0)], d)
-    return _wake((horn + sine(255, d) * 0.54 + _band(d, seed, 800, 1780) * 0.12) * light,
-                 seed, 0.25, 0.105)
+# PRIME で毎秒鳴る上昇サイレン。ピッチ 0.8 でも 1 秒以内に鳴り終わる。
+mastered('jet_forge.warning')
 
 
 @recipe('jet_forge.spool', level=BOSS)

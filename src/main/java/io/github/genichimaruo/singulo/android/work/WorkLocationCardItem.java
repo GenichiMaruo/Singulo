@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -77,7 +78,8 @@ public class WorkLocationCardItem extends io.github.genichimaruo.singulo.compat.
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!player.isSecondaryUseActive() || pos(stack) == null) {
+        var custom = stack.get(DataComponents.CUSTOM_DATA);
+        if (!player.isSecondaryUseActive() || custom == null || !custom.contains(KEY)) {
             return io.github.genichimaruo.singulo.compat.Interactions.pass(stack);
         }
         if (!level.isClientSide()) {
@@ -111,11 +113,10 @@ public class WorkLocationCardItem extends io.github.genichimaruo.singulo.compat.
     @Nullable
     private static CompoundTag data(ItemStack card) {
         CustomData data = card.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
-            return null;
-        }
-        CompoundTag tag = data.copyTag();
-        return tag.contains(KEY) ? tag.getCompoundOrEmpty(KEY) : null;
+        if (data == null || !data.contains(KEY)) return null;
+        CompoundTag location = data.copyTag().getCompoundOrEmpty(KEY);
+        // 欠けた座標を getLong の既定値 0（原点）として使わない。
+        return location.contains("pos") ? location : null;
     }
 
     /** 記録した位置（記録がなければ null）。 */
@@ -145,7 +146,7 @@ public class WorkLocationCardItem extends io.github.genichimaruo.singulo.compat.
         return stack.getItem() instanceof WorkLocationCardItem;
     }
 
-    /** Decode the dimension and position together without opening the recorded world. */
+    /** 記録したワールドを開かずに次元と座標を読み取る。 */
     public static java.util.Optional<net.minecraft.core.GlobalPos> recordedLocation(ItemStack card) {
         CompoundTag t = isCard(card) ? data(card) : null;
         if (t == null || !(t.get("pos") instanceof net.minecraft.nbt.LongTag)) return java.util.Optional.empty();

@@ -156,6 +156,8 @@ public final class SinguloCapabilities {
                 (be, side) -> be.output());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.DEEP_SEA_COLLECTOR.get(), (be, side) -> be.transferItems());
         event.registerBlockEntity(Capabilities.Item.BLOCK, SinguloBlockEntities.VOID_COLLECTOR.get(), (be, side) -> be.transferItems());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.BEAM_TURRET.get(), (be, side) -> be.energy());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.JAMMER_TOWER.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.ANTI_AIR_LASER_TOWER.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.FACTORY_CONTROLLER.get(), (be, side) -> be.energy());
         event.registerBlockEntity(Capabilities.Energy.BLOCK, SinguloBlockEntities.OBSERVATORY.get(), (be, side) -> be.energy());

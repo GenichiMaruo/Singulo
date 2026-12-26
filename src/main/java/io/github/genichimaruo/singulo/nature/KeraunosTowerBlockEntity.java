@@ -3,6 +3,8 @@ package io.github.genichimaruo.singulo.nature;
 import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import java.util.Comparator;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import java.util.Comparator;
@@ -50,7 +52,7 @@ public class KeraunosTowerBlockEntity extends io.github.genichimaruo.singulo.com
     /** 放電球の中心（ブロックの底からの高さ）。 */
     public static final double ORB_HEIGHT = 1.35;
 
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(4_000_000, 200_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 4_000_000, 200_000, 0);
     /** ため始めた時刻（-1 はためていない）と、雷を撃った時刻。 */
     private long chargeStart = -1;
     private long boltAt = -1000;
@@ -102,7 +104,7 @@ public class KeraunosTowerBlockEntity extends io.github.genichimaruo.singulo.com
         int maxY = Math.min(y + RANGE, (level.getMaxY() + 1) - 1);
         for (BlockPos sectionPos : BlockPos.betweenClosed((x - RANGE) >> 4, minY >> 4, (z - RANGE) >> 4,
                 (x + RANGE) >> 4, maxY >> 4, (z + RANGE) >> 4)) {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(sectionPos.getX(), sectionPos.getZ());
+            LevelChunk chunk = LoadedChunks.get(level, sectionPos.getX(), sectionPos.getZ());
             if (chunk == null) continue;
             LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionPos.getY()));
             if (section.hasOnlyAir() || !section.maybeHas(s -> s.is(Blocks.LIGHTNING_ROD))) continue;
@@ -164,14 +166,15 @@ public class KeraunosTowerBlockEntity extends io.github.genichimaruo.singulo.com
             be.discharge((ServerLevel) level);
         }
         boolean lit = be.chargeStart >= 0 || level.getGameTime() - be.boltAt < BOLT_TICKS;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
     }
 
     private void discharge(ServerLevel level) {
+        // 放電分はすでに支払っている。対象が読めるまで開始時刻と避雷針の座標を残す。
+        LevelChunk chunk = target == null ? null : LoadedChunks.get(level, target);
+        if (chunk == null && target != null && level.isInWorldBounds(target)) return;
         chargeStart = -1;
-        if (target == null || !level.getBlockState(target).is(Blocks.LIGHTNING_ROD)) {
+        if (chunk == null || !chunk.getBlockState(target).is(Blocks.LIGHTNING_ROD)) {
             target = null;
             sync();
             return;

@@ -3,9 +3,11 @@ package io.github.genichimaruo.singulo.reactor;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -42,6 +44,21 @@ public class BlackHoleBomb extends ThrowableItemProjectile {
 
     public BlackHoleBomb(Level level, LivingEntity owner) {
         super(SinguloEntities.BLACK_HOLE_BOMB.get(), owner, level, new net.minecraft.world.item.ItemStack(SinguloItems.BLACK_HOLE_BOMB.get()));
+    }
+
+    /** 出現処理中に手から投げる物がなくなった場合は、飛び始める前に取り消す。 */
+    public static boolean launch(Level level, Player player, InteractionHand hand) {
+        var stack = player.getItemInHand(hand);
+        if (!stack.is(SinguloItems.BLACK_HOLE_BOMB.get())) return false;
+        BlackHoleBomb bomb = new BlackHoleBomb(level, player);
+        bomb.setItem(stack.copyWithCount(1));
+        bomb.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.2F, 1.0F);
+        if (!level.addFreshEntity(bomb) || bomb.isRemoved()) return false;
+        if (stack.isEmpty() || player.getItemInHand(hand) != stack) {
+            bomb.finish();
+            return false;
+        }
+        return true;
     }
 
     /** ウォーデンが打ち返した印をつける（同じウォーデンはもう打ち返さない）。 */

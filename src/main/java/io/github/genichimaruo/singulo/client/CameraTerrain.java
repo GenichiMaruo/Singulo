@@ -175,33 +175,39 @@ final class CameraTerrain implements AutoCloseable {
 
     /** 期限まで組み立てを進める。1列（最大16×16）が最小の単位で、呼べば少なくとも1列は進む。 */
     void update(long now, long deadline) {
-        do {
-            if (active == null) {
-                Piece piece = next(now);
-                if (piece == null) return;
-                active = new Build(piece);
-            }
-            if (active.step()) {
-                Build done = active;
-                active = null;
-                try (done) {
-                    done.finish(now);
+        // 同じ更新中は隣の列でも明るさを使い回す。次のフレームへは持ち越さない。
+        BlockModelLighter.enableCaching();
+        try {
+            do {
+                if (active == null) {
+                    Piece piece = next(now);
+                    if (piece == null) return;
+                    active = new Build(piece);
                 }
-            }
-        } while (System.nanoTime() < deadline);
+                if (active.step()) {
+                    Build done = active;
+                    active = null;
+                    try (done) {
+                        done.finish(now);
+                    }
+                }
+            } while (System.nanoTime() < deadline);
+        } finally {
+            BlockModelLighter.clearCache();
+        }
     }
 
     /** 1区画の組み立て。途中の頂点はコマをまたいで持ち越し、完成するまで前の地形を映す。 */
     private final class Build implements AutoCloseable {
         private final Piece piece;
-        private final ByteBufferBuilder solidMemory = new ByteBufferBuilder(64 * 1024), glassMemory = new ByteBufferBuilder(16 * 1024);
-        private final BufferBuilder solid = new BufferBuilder(solidMemory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-        private final BufferBuilder glass = new BufferBuilder(glassMemory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-        private final FluidVertices glassFluid = new FluidVertices(glass), solidFluid = new FluidVertices(solid);
-        private final FluidRenderer.Output fluidOutput = layer -> layer == ChunkSectionLayer.TRANSLUCENT ? glassFluid : solidFluid;
+        private final Layer solid = new Layer(false), glass = new Layer(true);
+        private FluidVertices glassFluid, solidFluid;
+        private final FluidRenderer.Output fluidOutput = this::fluid;
         private final BlockQuadOutput quads = (x, y, z, quad, instance) ->
-                (quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT ? glass : solid)
+                (quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT ? glass : solid).vertices()
                         .putBlockBakedQuad(x, y, z, quad, instance);
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private final BlockStateModelSet models;
         private final ModelBlockRenderer blocks;
         private final FluidRenderer fluids;
@@ -220,12 +226,7 @@ final class CameraTerrain implements AutoCloseable {
         }
 
         boolean step() {
-            BlockModelLighter.enableCaching();
-            try {
-                row(z);
-            } finally {
-                BlockModelLighter.clearCache();
-            }
+            row(z);
             return ++z > piece.z1;
         }
 
@@ -236,8 +237,6 @@ final class CameraTerrain implements AutoCloseable {
             var section = chunk.getSection(level.getSectionIndex(piece.y0));
             // デバッグワールドでは空のセクションにも仮想のブロックがある。
             if (!level.isDebug() && section.hasOnlyAir()) return;
-            var pos = new BlockPos.MutableBlockPos();
-            var neighbor = new BlockPos.MutableBlockPos();
             int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
             int radiusSq = RADIUS * RADIUS - (z - oz) * (z - oz);
             for (int y = piece.y0; y <= piece.y1; y++) {
@@ -256,10 +255,22 @@ final class CameraTerrain implements AutoCloseable {
             }
         }
 
+        /** 液体を描く区画でだけ、その層の入れ物を用意する。 */
+        private VertexConsumer fluid(ChunkSectionLayer layer) {
+            FluidVertices vertices;
+            if (layer == ChunkSectionLayer.TRANSLUCENT) {
+                if (glassFluid == null) glassFluid = new FluidVertices(glass.vertices());
+                vertices = glassFluid;
+            } else {
+                if (solidFluid == null) solidFluid = new FluidVertices(solid.vertices());
+                vertices = solidFluid;
+            }
+            vertices.offset(pos, origin);
+            return vertices;
+        }
+
         private void block(BlockPos pos, BlockState state) {
             if (!state.getFluidState().isEmpty()) {
-                glassFluid.offset(pos, origin);
-                solidFluid.offset(pos, origin);
                 fluids.tesselate(level, pos, fluidOutput, state, state.getFluidState());
             }
             if (state.getRenderShape() == RenderShape.MODEL) {
@@ -281,9 +292,9 @@ final class CameraTerrain implements AutoCloseable {
         }
 
         void finish(long now) {
-            CameraTerrainMesh a = CameraTerrainMesh.upload(solid, solidMemory, false), b;
+            CameraTerrainMesh a = solid.upload(), b;
             try {
-                b = CameraTerrainMesh.upload(glass, glassMemory, true);
+                b = glass.upload();
             } catch (RuntimeException ex) {
                 if (a != null) a.close();
                 throw ex;
@@ -305,8 +316,8 @@ final class CameraTerrain implements AutoCloseable {
 
         @Override
         public void close() {
-            solidMemory.close();
-            glassMemory.close();
+            solid.close();
+            glass.close();
         }
     }
 
@@ -338,6 +349,35 @@ final class CameraTerrain implements AutoCloseable {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             return super.addVertex(x + dx, y + dy, z + dz);
+        }
+    }
+
+    /** 実際に頂点を書く区画でだけ領域を確保する。半透明の面のない区画では通常の面だけでよい。 */
+    private static final class Layer implements AutoCloseable {
+        private final boolean translucent;
+        private ByteBufferBuilder memory;
+        private BufferBuilder builder;
+
+        Layer(boolean translucent) {
+            this.translucent = translucent;
+        }
+
+        BufferBuilder vertices() {
+            if (builder == null) {
+                memory = new ByteBufferBuilder((translucent ? 16 : 64) * 1024);
+                builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            }
+            return builder;
+        }
+
+        @Nullable
+        CameraTerrainMesh upload() {
+            return builder == null ? null : CameraTerrainMesh.upload(builder, memory, translucent);
+        }
+
+        @Override
+        public void close() {
+            if (memory != null) memory.close();
         }
     }
 

@@ -96,7 +96,7 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
             return items.isItemValid(slot, stack);
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(500_000, 50_000, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, 500_000, 50_000, 0);
     private final int[] progress = new int[2];
     private final ItemStackHandler reserved = new ItemStackHandler(4);
 
@@ -131,9 +131,7 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
         for (int i = 0; i < 2; i++) {
             active |= be.tickSlot(level, i);
         }
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
     }
 
     private boolean tickSlot(Level level, int i) {
@@ -148,12 +146,16 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
                 items.setStackInSlot(i, ItemStack.EMPTY);
                 return false;
             }
-            if (items.getStackInSlot(SLOT_FUEL).getCount() < MATTER_PER_MOUTH
-                    || items.getStackInSlot(SLOT_CASING).getCount() < CASING_PER_MOUTH || !energy.consume(FE_PER_TICK)) {
+            // 満杯で返せなかった材料はこの枠の次の口に使い、返した分だけ取り直す。
+            boolean needFuel = reserved.getStackInSlot(i * 2).isEmpty();
+            boolean needCasing = reserved.getStackInSlot(i * 2 + 1).isEmpty();
+            if ((needFuel && items.getStackInSlot(SLOT_FUEL).getCount() < MATTER_PER_MOUTH)
+                    || (needCasing && items.getStackInSlot(SLOT_CASING).getCount() < CASING_PER_MOUTH)
+                    || !energy.consume(FE_PER_TICK)) {
                 return false;
             }
-            reserved.setStackInSlot(i * 2, items.extractItem(SLOT_FUEL, MATTER_PER_MOUTH, false));
-            reserved.setStackInSlot(i * 2 + 1, items.extractItem(SLOT_CASING, CASING_PER_MOUTH, false));
+            if (needFuel) reserved.setStackInSlot(i * 2, items.extractItem(SLOT_FUEL, MATTER_PER_MOUTH, false));
+            if (needCasing) reserved.setStackInSlot(i * 2 + 1, items.extractItem(SLOT_CASING, CASING_PER_MOUTH, false));
             progress[i] = 1;
             return true;
         }
@@ -175,8 +177,13 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
 
     private void refund(int mouth) {
         for (int part = 0; part < 2; part++) {
-            ItemStack stack = reserved.extractItem(mouth * 2 + part, Integer.MAX_VALUE, false);
-            if (!stack.isEmpty()) Block.popResource(level, worldPosition, items.insertItem(SLOT_FUEL + part, stack, false));
+            int slot = mouth * 2 + part;
+            ItemStack stack = reserved.getStackInSlot(slot);
+            // 一品目ごとに全量が戻るまで保留。枠が空いたときに tickSlot から再試行する。
+            if (!stack.isEmpty() && items.insertItem(SLOT_FUEL + part, stack, true).isEmpty()) {
+                reserved.setStackInSlot(slot, ItemStack.EMPTY);
+                items.insertItem(SLOT_FUEL + part, stack, false);
+            }
         }
     }
 
@@ -219,8 +226,10 @@ public class WormholeStabilizerBlockEntity extends io.github.genichimaruo.singul
 
     @Override
     public void onBroken(Level level) {
-        refund(0);
-        refund(1);
+        java.util.Arrays.fill(progress, 0);
+        for (int i = 0; i < reserved.getSlots(); i++) {
+            Block.popResource(level, worldPosition, reserved.extractItem(i, Integer.MAX_VALUE, false));
+        }
         // できた口・燃料・筐体は落とす（不安定な口は装置の外では保てない）
         for (int i = 0; i < SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);

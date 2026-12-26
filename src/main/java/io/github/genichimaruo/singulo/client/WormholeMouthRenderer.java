@@ -41,11 +41,11 @@ public class WormholeMouthRenderer extends SnapshotBlockRenderer<WormholeMouthBl
         }
         if(be.traversable())seam(be,partialTick,pose,buffers);
         float r = throatRadius(size);
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
         pose.pushPose();
         pose.translate(0.5, WormholeMouthBlockEntity.MOUTH_HEIGHT, 0.5);
         sphere(pose.last(), buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entitySolid(WHITE)), r);
-        pose.mulPose(Axis.YP.rotationDegrees(time * 4));
+        pose.mulPose(Axis.YP.rotationDegrees(AnimationTime.degrees(time * 4)));
         pose.mulPose(Axis.XP.rotationDegrees(20));
         VertexConsumer glow = GlowDepth.of(buffers, WHITE);
         FxDraw.ring(pose.last(), glow, r * 1.15F, r * 2.0F, 0xC8C8FF, 230, 230);

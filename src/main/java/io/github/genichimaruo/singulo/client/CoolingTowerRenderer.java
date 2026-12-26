@@ -40,24 +40,24 @@ public class CoolingTowerRenderer extends SnapshotBlockRenderer<CoolingTowerCont
         int h = shape.size();
         BlockPos bottom = shape.pos(be.getBlockPos(), 2, 1, 2);
         Vec3 base = Vec3.atLowerCornerOf(bottom.subtract(be.getBlockPos())).add(0.5, 0, 0.5);
-        float time = level.getGameTime() + partialTick;
+        double time = AnimationTime.at(level.getGameTime(), partialTick);
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         var camera = CameraCapture.facing();
         float top = h - 2;                                                // コアの列の高さ（y=1〜h−2）
         pose.pushPose();
         pose.translate(base.x, base.y, base.z);
         // コアを包む青い光（コアより少し外側の薄い殻）
-        float breathe = 0.5F + 0.5F * Mth.sin(time * 0.05F);
+        float breathe = 0.5F + 0.5F * AnimationTime.sin(time * 0.05);
         FxDraw.box(pose, glow, -0.53F, 0, -0.53F, 0.53F, top, 0.53F, LightCoordsUtil.FULL_BRIGHT, 0x7FD8FF, (int) (40 + 30 * breathe));
         // 昇っていく霜の帯
         for (int i = 0; i < 3; i++) {
-            float y = ((time * 0.04F + i / 3F) % 1F) * top;
+            float y = (float) ((time * 0.04 + i / 3F) % 1F) * top;
             float a = Mth.sin((y / top) * Mth.PI);
             FxDraw.box(pose, glow, -0.6F, y, -0.6F, 0.6F, y + 0.18F, 0.6F, LightCoordsUtil.FULL_BRIGHT, 0xDAF6FF, (int) (110 * a));
         }
         // てっぺんの上に立つ蒸気（ふくらみながら昇る、やわらかい白）
         for (int i = 0; i < 6; i++) {
-            float f = ((time * 0.012F + i / 6F) % 1F);
+            float f = (float) ((time * 0.012 + i / 6F) % 1F);
             float drift = f * f * 1.6F;
             pose.pushPose();
             pose.translate(drift * 0.6F, h - 1 + 0.6F + f * 4.5F, drift * 0.35F);

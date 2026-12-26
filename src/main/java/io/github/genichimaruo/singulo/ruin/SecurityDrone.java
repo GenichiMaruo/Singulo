@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.android.PendingAndroidLosses;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -124,6 +125,17 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
 
     public int tier() {
         return entityData.get(TIER);
+    }
+
+    public final DroneRotation clientRotation = new DroneRotation(0.05, 1.8);
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level().isClientSide() && (STATE.equals(key) || JAMMED.equals(key))) {
+            boolean alert = state() == STATE_RAM_WINDUP || state() == STATE_PULSE;
+            clientRotation.changeSpeed(tickCount, jammed() ? 0 : alert ? 0.6 : 0.05);
+        }
     }
 
     public int state() {
@@ -321,6 +333,9 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     @Override
     public void remove(RemovalReason reason) {
         super.remove(reason);
+        if (!dead && facilitySpawned && reason.shouldDestroy() && hasHome() && level() instanceof ServerLevel level) {
+            PendingAndroidLosses.facility(level, getHomePosition(), getUUID(), false);
+        }
         if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);
         }
@@ -421,7 +436,9 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             if (stuck > CARRY_STUCK && lowering == 0) {
                 lowering = 1;
             }
-            if (dist > drop + 1.5 && lowering == 0) {
+            // 高所の降下足場の上に現れたら、縁までの距離によらず、そこへ降ろす
+            boolean overPad = io.github.genichimaruo.singulo.raid.RaidLandingPad.under(level, beacon.getBlockPos(), position());
+            if (dist > drop + 1.5 && lowering == 0 && !overPad) {
                 // まだ遠い: ビーコンへ向かって、地面からぶら下げた高さで飛ぶ
                 double k = (dist - drop) / Math.max(1e-3, dist);
                 getMoveControl().setWantedPosition(getX() - dx * k, ground + riderHeight + CARRY_CLEARANCE, getZ() - dz * k, 1.2);
@@ -453,9 +470,8 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     double groundBelow() {
         net.minecraft.core.BlockPos.MutableBlockPos p = blockPosition().mutable();
         for (int i = 0; i <= GROUND_SEARCH; i++) {
-            if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) {
-                return p.getY() + level().getBlockState(p).getCollisionShape(level(), p).max(net.minecraft.core.Direction.Axis.Y);
-            }
+            var shape = level().getBlockState(p).getCollisionShape(level(), p);
+            if (!shape.isEmpty()) return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
             p.move(net.minecraft.core.Direction.DOWN);
         }
         return getY() - GROUND_SEARCH;
@@ -467,7 +483,12 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             return groundBelow() + (rider == null ? 0 : rider.getBbHeight()) + CARRY_CLEARANCE;
         }
         double height = crippled() ? LOW_FLIGHT : MAX_FLIGHT;
-        double ceiling = groundBelow() + height;
+        double ground = groundBelow(), ceiling = ground + height;
+        // 高い所のビーコンへ攻めるときは、足もとに地面がない・はるか下でも、ビーコンを撃てる高さまで上がれる
+        if (raidBeacon != null && !crippled() && (ground <= getY() - GROUND_SEARCH
+                || io.github.genichimaruo.singulo.raid.RaidBridgeGoal.tooLow(raidBeacon.pos(), ground))) {
+            ceiling = Math.max(ceiling, raidBeacon.pos().getY() + 0.5 + RAID_HOVER + 0.5);
+        }
         LivingEntity target = getTarget();
         return target != null && target.isAlive() ? Math.min(ceiling, target.getY() + height) : ceiling;
     }
@@ -605,13 +626,17 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         boolean wasDead = dead;
+        super.die(source);
+        if (wasDead || !dead) return;
         if (isVehicle()) {
             ejectPassengers();                            // 運び手が落とされたら、アンドロイドはその場に落ちる
         }
-        super.die(source);
-        if (facilitySpawned && source.getEntity() instanceof net.minecraft.world.entity.player.Player && hasHome()
-                && level().getBlockEntity(getHomePosition()) instanceof GuardDockBlockEntity dock) {
-            dock.recordKill(getUUID());
+        if (!(level() instanceof ServerLevel level)) return;
+        if (raidBeacon != null) {
+            io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(level, this, source);
+        }
+        if (facilitySpawned && hasHome()) {
+            PendingAndroidLosses.facility(level, getHomePosition(), getUUID(), source.getEntity() instanceof Player);
         }
     }
 

@@ -1,15 +1,16 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
-import java.util.ArrayDeque;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
@@ -42,6 +43,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -75,6 +78,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     public static final double PIT_RADIUS = 2.5, PIT_HEIGHT = 9;
     /** 抜く水の上限（ブロック）。 */
     static final int DRAIN_LIMIT = 24_000;
+    private static final Direction[] SIDES = Direction.values();
     /** 構造物の外（テストや、コマンドで建てたとき）に、同じ施設と見なす広さ。 */
     static final int FALLBACK_RADIUS = 64;
     static final List<ResourceKey<Structure>> FACILITIES = List.of(
@@ -88,7 +92,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     private boolean guardDefeated;
     @Nullable
     private UUID guardId;
-    private int lostChecks;
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
     private int charge;
     /** 隔壁を開け終えたか（起動済みの中継器が、開け直しをやめる）。 */
     private boolean bulkheadsOpen;
@@ -149,7 +153,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
             return;
         }
         if (GUARDED.equals(mode) && !guardDefeated) {
-            if (guardAlive(level) == null && !player.isCreative() && !player.isSpectator()) {
+            if (guardId == null && !player.isCreative() && !player.isSpectator()) {
                 summon(level, player instanceof ServerPlayer sp ? sp : null);
             }
             player.sendOverlayMessage(Component.translatable("gui.singulo.relay.boss"));
@@ -182,10 +186,13 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
         Vec3 c = Vec3.atCenterOf(worldPosition);
         level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 0.6, c.z, 30, 0.3, 0.6, 0.3, 0.08);
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.4F, 1.2F);
-        if (DRAIN.equals(mode) && drainStep(level) > 0) {
-            draining = true;                         // 残りは上の段から少しずつ抜ける（serverTick）
-            level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 2.0F, 0.6F);
-            tell(level, Component.translatable("gui.singulo.relay.drained"));
+        if (DRAIN.equals(mode)) {
+            int removed = drainLayer(level);
+            draining = removed != 0; // 未読み込みなら serverTick で再開
+            if (removed > 0) {
+                level.playSound(null, worldPosition, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 2.0F, 0.6F);
+                tell(level, Component.translatable("gui.singulo.relay.drained"));
+            }
         }
         int[] count = count(level);
         tell(level, Component.translatable("gui.singulo.relay.activated", count[0], count[1]));
@@ -217,6 +224,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     /** pos を含む、前室のある遺構（生成された構造物）の範囲。構造物の外なら null。 */
     @Nullable
     static BoundingBox structureAt(ServerLevel level, BlockPos pos) {
+        if (!LoadedChunks.at(level, pos)) return null;
         var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         for (ResourceKey<Structure> key : FACILITIES) {
             Structure structure = registry.get(key).map(net.minecraft.core.Holder::value).orElse(null);
@@ -239,7 +247,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     public static int[] facilityLock(ServerLevel level, BlockPos pos) {
         BoundingBox box = structureAt(level, pos);
         PressureRoomSeal.Room room = PressureRoomSeal.Room.of(level, pos);
-        boolean closedDoor = PressureRoomSeal.exit(level, pos, room, Vec3.atCenterOf(pos)) != null;
+        boolean closedDoor = PressureRoomSeal.locked(level, pos, room);
         if (box == null) {
             return closedDoor ? new int[]{0, room.relays} : null;
         }
@@ -303,7 +311,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
         List<RuinRelayBlockEntity> out = new ArrayList<>();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -323,7 +331,8 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
             int on = 0;
             BlockPos door = wiredPosition(doorOffset);
             for (BlockPos offset : stationOffsets) {
-                if (level.isLoaded(wiredPosition(offset)) && level.getBlockEntity(wiredPosition(offset)) instanceof RuinRelayBlockEntity peer && peer.active
+                BlockPos pos = wiredPosition(offset);
+                if (LoadedChunks.at(level, pos) && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity peer && peer.active
                         && peer.doorOffset != null && peer.wiredPosition(peer.doorOffset).equals(door)) on++;
             }
             return new int[]{on, Math.max(1, stationOffsets.size())};
@@ -336,7 +345,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
                 on++;
             }
         }
-        boolean complete = structureAt(level, worldPosition) == null || level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ());
+        boolean complete = structureAt(level, worldPosition) == null || LoadedChunks.area(level, box.minX(), box.minZ(), box.maxX(), box.maxZ());
         return new int[] {on, Math.max(1, all.size() + (complete ? 0 : 1))};
     }
 
@@ -347,6 +356,9 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
             if (progress[0] < progress[1]) return 0;
             Direction across = getBlockState().getValue(RuinRelayBlock.FORWARD).getClockWise();
             BlockPos base = wiredPosition(doorOffset);
+            // 端だけ後から読み込まれる場合も含め、幅3マスがそろってからまとめて開く。
+            if (!LoadedChunks.at(level, base) || !LoadedChunks.at(level, base.relative(across))
+                    || !LoadedChunks.at(level, base.relative(across.getOpposite()))) return 0;
             int opened = 0;
             for (int x = -1; x <= 1; x++) {
                 for (int y = 0; y < 4; y++) {
@@ -369,7 +381,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) {
                     continue;
                 }
@@ -413,45 +425,61 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     }
 
     /**
-     * つながった水（中継器のまわりから、施設の範囲の中だけ）のうち、いちばん上の段だけを抜く。抜いた数を返す（0 なら抜き終わり）。
+     * つながった水（中継器のまわりから、施設の範囲の中だけ）のうち、いちばん上の段だけを抜く。抜いた数を返す（未読み込みなら 0）。
      * はしごや中継器のような水没したブロックは、水だけ抜く。
      */
     public int drainStep(ServerLevel level) {
+        return Math.max(0, drainLayer(level));
+    }
+
+    /** 水面を確定できないときは -1。途中の水を抜いて未読込の先とのつながりを切らない。 */
+    private int drainLayer(ServerLevel level) {
+        if (!LoadedChunks.at(level, worldPosition)) return -1;
         BoundingBox box = facility(level);
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> seen = new HashSet<>();
-        List<BlockPos> water = new ArrayList<>();
-        queue.add(worldPosition);                   // 水没した中継器そのもの
-        for (Direction d : Direction.values()) {
-            queue.add(worldPosition.relative(d));
-        }
-        queue.add(worldPosition.above(2));
-        int top = Integer.MIN_VALUE;
-        while (!queue.isEmpty() && water.size() < DRAIN_LIMIT) {
-            BlockPos p = queue.poll();
-            if (!seen.add(p) || !box.isInside(p) || !level.isLoaded(p) || !wet(level.getBlockState(p))) {
-                continue;
+        var queue = new LongArrayFIFOQueue();
+        var seen = new LongOpenHashSet();
+        var surface = new LongArrayList();
+        // チャンク参照はこの探索中だけ。水の更新を始めたら必ず現物を取り直す。
+        var chunks = new Long2ObjectOpenHashMap<LevelChunk>();
+        var p = new BlockPos.MutableBlockPos();
+        enqueue(queue, seen, worldPosition.asLong());
+        for (Direction side : SIDES) enqueue(queue, seen, BlockPos.offset(worldPosition.asLong(), side));
+        enqueue(queue, seen, worldPosition.above(2).asLong());
+        int top = Integer.MIN_VALUE, water = 0;
+        while (!queue.isEmpty() && water < DRAIN_LIMIT) {
+            long cell = queue.dequeueLong();
+            p.set(cell);
+            if (!box.isInside(p) || level.isOutsideBuildHeight(p)) continue;
+            long key = ChunkPos.pack(p);
+            var chunk = chunks.get(key);
+            if (chunk == null) {
+                chunk = LoadedChunks.get(level, p);
+                if (chunk == null) return -1;
+                chunks.put(key, chunk);
             }
-            water.add(p);
-            top = Math.max(top, p.getY());
-            for (Direction d : Direction.values()) {
-                queue.add(p.relative(d));
+            if (!wet(chunk.getBlockState(p))) continue;
+            water++;
+            if (p.getY() > top) {
+                surface.clear();
+                top = p.getY();
             }
+            if (p.getY() == top) surface.add(cell);
+            for (Direction side : SIDES) enqueue(queue, seen, BlockPos.offset(cell, side));
         }
         int drained = 0;
-        for (BlockPos p : water) {
-            if (p.getY() != top) {
-                continue;
-            }
-            BlockState s = level.getBlockState(p);
-            if (s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED)) {
-                level.setBlock(p, s.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_CLIENTS);
-            } else {
-                level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-            drained++;
+        for (int i = 0; i < surface.size(); i++) {
+            var pos = BlockPos.of(surface.getLong(i));
+            var state = LoadedChunks.state(level, pos);
+            if (state == null || !wet(state)) continue;
+            var dry = state.hasProperty(BlockStateProperties.WATERLOGGED)
+                    ? state.setValue(BlockStateProperties.WATERLOGGED, false) : Blocks.AIR.defaultBlockState();
+            if (level.setBlock(pos, dry, Block.UPDATE_CLIENTS)) drained++;
         }
         return drained;
+    }
+
+    private static void enqueue(LongArrayFIFOQueue queue, LongOpenHashSet seen, long cell) {
+        if (seen.add(cell)) queue.enqueue(cell);
     }
 
     private static boolean wet(BlockState s) {
@@ -463,11 +491,9 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
 
     /** つながった水をすべて一度に抜く（段ごとに {@link #drainStep} をくり返す）。抜いた数を返す。 */
     public int drain(ServerLevel level) {
-        int total = 0;
-        for (int step; (step = drainStep(level)) > 0; ) {
-            total += step;
-        }
-        draining = false;
+        int total = 0, step;
+        while ((step = drainLayer(level)) > 0) total += step;
+        draining = step < 0;
         setChanged();
         return total;
     }
@@ -477,23 +503,28 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     public static void serverTick(Level level, BlockPos pos, BlockState state, RuinRelayBlockEntity be) {
         if (be.draining && level.getGameTime() % DRAIN_INTERVAL == 0) {
             ServerLevel server = (ServerLevel) level;
-            if (be.drainStep(server) > 0) {
+            int removed = be.drainLayer(server);
+            if (removed > 0) {
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.6F, 0.5F + level.getRandom().nextFloat() * 0.2F);
-            } else {
+            } else if (removed == 0) {
                 be.draining = false;
                 level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.4F, 0.5F);
+                be.setChanged();
             }
-            be.setChanged();
         }
         if (be.active) {
             // 最後の中継器を起動したとき、隔壁のチャンクが読み込まれていなかったときのために、ときどき開け直す
-            if (be.doorOffset == null && !be.bulkheadsOpen && level.getGameTime() % 100 == Math.floorMod(pos.asLong(), 100)) {
+            if (!be.bulkheadsOpen && level.getGameTime() % 100 == Math.floorMod(pos.asLong(), 100)) {
                 ServerLevel server = (ServerLevel) level;
-                int[] count = be.count(server);
-                if (count[0] >= count[1]) {
-                    be.openBulkheads(server);
-                    be.bulkheadsOpen = true;
-                    be.setChanged();
+                if (be.doorOffset != null) {
+                    be.openBulkheads(server); // 配線先と全中継器を確認できたときだけ開放済みにする
+                } else {
+                    int[] count = be.count(server);
+                    if (count[0] >= count[1]) {
+                        be.openBulkheads(server);
+                        be.bulkheadsOpen = true;
+                        be.setChanged();
+                    }
                 }
             }
             return;
@@ -572,20 +603,14 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
 
     /** 挑戦者が近づいたら中ボスを起こし、いなくなったら（倒されずに消えたら）また起こせるようにする。 */
     public void tickGuard(ServerLevel level) {
-        Entity guard = guardAlive(level);
-        if (guard == null && guardId != null) {
-            // チャンクの読み込みが遅れているだけのこともあるので、しばらく待ってから忘れる
-            if (++lostChecks >= LOST_CHECKS) {
-                guardId = null;
-                lostChecks = 0;
-                setChanged();
+        if (guardId != null) {
+            // チャンクの読み込みが遅れているだけのこともあるので、しばらく待ってから忘れる。
+            if (summon.lost(level, worldPosition, Math.max(HullRepairer.ARENA, ContainmentHauler.ARENA), guardAlive(level) == null)) {
+                onGuardReset(level);
             }
             return;
         }
-        lostChecks = 0;
-        if (guard != null || level.getDifficulty() == Difficulty.PEACEFUL) {
-            return;
-        }
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return;
         Player player = level.getNearestPlayer(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
                 WAKE_RADIUS, p -> !p.isSpectator() && !((Player) p).isCreative());
         if (player != null) {
@@ -604,7 +629,7 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
 
     /** 中ボスを中継器の上に起こす。起こしたら true。 */
     public boolean summon(ServerLevel level, @Nullable ServerPlayer player) {
-        if (!RuinGuards.canSummon(level, player) || guardAlive(level) != null) {
+        if (!GUARDED.equals(mode) || guardDefeated || guardId != null || !RuinGuards.canSummon(level, player)) {
             return false;
         }
         Mob guard = switch (guardian) {
@@ -620,9 +645,8 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
             boss.awaken(worldPosition);
             boss.startEmerging();
         }
-        level.addFreshEntity(guard);
+        if (!summon.add(level, this, guard)) return false;
         guardId = guard.getUUID();
-        lostChecks = 0;
         setChanged();
         tell(level, Component.translatable("gui.singulo.relay.awakened." + guardian));
         return true;
@@ -640,17 +664,6 @@ public class RuinRelayBlockEntity extends io.github.genichimaruo.singulo.compat.
     public void onGuardReset(ServerLevel level) {
         guardId = null;
         setChanged();
-    }
-
-    /** pos の中継器に中ボスの結果を知らせる。 */
-    public static void notifyGuard(ServerLevel level, @Nullable BlockPos pos, boolean defeated) {
-        if (pos != null && level.getBlockEntity(pos) instanceof RuinRelayBlockEntity relay) {
-            if (defeated) {
-                relay.onGuardDefeated(level);
-            } else {
-                relay.onGuardReset(level);
-            }
-        }
     }
 
     // ------------------------------------------------------------------ 保存

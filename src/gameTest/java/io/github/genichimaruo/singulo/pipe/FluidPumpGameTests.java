@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import io.github.genichimaruo.singulo.compat.TransactionalFluidTank;
@@ -53,7 +54,17 @@ public final class FluidPumpGameTests {
         return io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, at);
     }
 
+    private static final class BatteryChest extends ChestBlockEntity {
+        Runnable onQuery;
+        final SimpleEnergyHandler energy;
+        BatteryChest(BlockPos pos, SimpleEnergyHandler energy) {
+            super(pos, Blocks.CHEST.defaultBlockState());
+            this.energy = energy;
+        }
+    }
+
     private static final class TankChest extends ChestBlockEntity {
+        Runnable onQuery;
         final TransactionalFluidTank tank;
         TankChest(BlockPos pos, TransactionalFluidTank tank) {
             super(pos, Blocks.CHEST.defaultBlockState());
@@ -64,13 +75,155 @@ public final class FluidPumpGameTests {
     @net.neoforged.bus.api.SubscribeEvent
     public static void registerTestTank(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.CHEST,
-                (chest, face) -> chest instanceof TankChest test ? test.tank : null);
+                (chest, face) -> {
+                    if (!(chest instanceof TankChest test)) return null;
+                    if (test.onQuery != null) test.onQuery.run();
+                    return test.tank;
+                });
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST,
+                (chest, face) -> {
+                    if (!(chest instanceof BatteryChest test)) return null;
+                    if (test.onQuery != null) test.onQuery.run();
+                    return test.energy;
+                });
     }
 
-    private static void attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
+    private static TankChest attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
         h.setBlock(at, Blocks.CHEST);
-        h.getLevel().setBlockEntity(new TankChest(h.absolutePos(at), tank));
+        var holder = new TankChest(h.absolutePos(at), tank);
+        h.getLevel().setBlockEntity(holder);
         h.getLevel().invalidateCapabilities(h.absolutePos(at));
+        return holder;
+    }
+
+    private static void removeTankDuringQuery(GameTestHelper h, boolean inlet) {
+        var pump = pump(h);
+        var source = new TransactionalFluidTank(1000);
+        source.fill(lava(500), FluidAction.EXECUTE);
+        var dest = new TransactionalFluidTank(1000);
+        var from = attach(h, PUMP.north(), source);
+        var to = attach(h, PUMP.east(), dest);
+        var old = inlet ? from : to;
+        var at = inlet ? PUMP.north() : PUMP.east();
+        old.onQuery = () -> h.setBlock(at, Blocks.STONE);
+        for (int step = 1; step <= 2; step++) {
+            int paid = pump.energy().receiveEnergy(4000, false);
+            h.assertTrue(old.isRemoved() && h.getBlockState(at).is(Blocks.STONE), "照会中にタンクを撤去できなかった");
+            h.assertTrue(paid == 0 && source.getFluidAmount() == 500 && dest.isEmpty(),
+                    "照会中に撤去したタンクを使った 回=" + step + " 支払=" + paid
+                            + " 元=" + source.getFluidAmount() + " 先=" + dest.getFluidAmount());
+        }
+        var fresh = new TransactionalFluidTank(1000);
+        if (inlet) fresh.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, at, fresh);
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(pump.energy().receiveEnergy(4000, false) == cost
+                        && (inlet ? fresh : source).isEmpty() && (inlet ? dest : fresh).getFluidAmount() == 500
+                        && (inlet ? source.getFluidAmount() == 500 : dest.isEmpty()),
+                "再接続したタンクとの間で一度だけ送液できない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpChecksInletAfterLookup(GameTestHelper h) {
+        removeTankDuringQuery(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpChecksOutletAfterLookup(GameTestHelper h) {
+        removeTankDuringQuery(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRejectsBatteryReplacedDuringLookup(GameTestHelper h) {
+        var at = PUMP.south();
+        var pos = h.absolutePos(at);
+        var source = new TransactionalFluidTank(1000);
+        source.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, PUMP.north(), source);
+        h.setBlock(at, Blocks.CHEST);
+        var old = new SimpleEnergyHandler(4000, 0, 4000, 4000) {
+            int calls;
+
+            @Override public int extract(int amount, TransactionContext tx) {
+                calls++;
+                return super.extract(amount, tx);
+            }
+        };
+        var battery = new BatteryChest(pos, old);
+        var next = new SimpleEnergyHandler(4000, 0, 4000, 4000);
+        h.getLevel().setBlockEntity(battery);
+        h.getLevel().invalidateCapabilities(pos);
+        battery.onQuery = () -> {
+            battery.onQuery = null;
+            h.getLevel().setBlockEntity(new BatteryChest(pos, next));
+            h.getLevel().invalidateCapabilities(pos);
+        };
+        var outlet = pump(h).outlet(Direction.EAST);
+        var delivered = outlet.drain(500, FluidAction.EXECUTE);
+        h.assertTrue(battery.isRemoved(), "照会中に電源が交換されなかった");
+        h.assertTrue(delivered.isEmpty() && old.calls == 0 && source.getFluidAmount() == 500
+                        && old.getAmountAsInt() == 4000 && next.getAmountAsInt() == 4000,
+                "照会中に外れた電源から引き出した 呼出=" + old.calls + " 旧=" + old.getAmountAsInt()
+                        + " 新=" + next.getAmountAsInt() + " 送液=" + delivered.getAmount());
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(outlet.drain(500, FluidAction.EXECUTE).getAmount() == 500 && old.calls == 0
+                        && next.getAmountAsInt() == 4000 - cost && source.isEmpty(),
+                "交換した電源で送液できない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRejectsBatteryReplacedDuringQuote(GameTestHelper h) {
+        replaceBattery(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRechecksBatteryAfterIntake(GameTestHelper h) {
+        replaceBattery(h, false);
+    }
+
+    private static void replaceBattery(GameTestHelper h, boolean duringQuote) {
+        var at = PUMP.south();
+        var source = new TransactionalFluidTank(1000) {
+            boolean quoted;
+            @Override public int extract(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                int taken = super.extract(index, fluid, amount, tx);
+                if (taken > 0 && quoted && !duringQuote) {
+                    quoted = false;
+                    h.setBlock(at, Blocks.STONE);
+                }
+                return taken;
+            }
+        };
+        var energy = new SimpleEnergyHandler(4000, 0, 4000, 4000) {
+            @Override public int extract(int amount, TransactionContext tx) {
+                if (amount == Integer.MAX_VALUE) {
+                    if (duringQuote) h.setBlock(at, Blocks.STONE);
+                    else source.quoted = true;
+                }
+                return super.extract(amount, tx);
+            }
+        };
+        source.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, PUMP.north(), source);
+        h.setBlock(at, Blocks.CHEST);
+        var battery = new BatteryChest(h.absolutePos(at), energy);
+        h.getLevel().setBlockEntity(battery);
+        h.getLevel().invalidateCapabilities(battery.getBlockPos());
+        var outlet = pump(h).outlet(Direction.EAST);
+        var delivered = outlet.drain(500, FluidAction.EXECUTE);
+        h.assertTrue(battery.isRemoved(), "引き出しの途中で電源を撤去できない");
+        h.assertTrue(delivered.isEmpty() && energy.getAmountAsInt() == 4000,
+                "撤去した電源から支払った " + (4000 - energy.getAmountAsInt()) + " FE、送液 " + delivered.getAmount() + " mB");
+        h.assertTrue(source.getFluidAmount() == 500, "中止した取水を巻き戻せない");
+        var next = cell(h, at, Direction.NORTH);
+        next.energy().setEnergy(4000);
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(outlet.drain(500, FluidAction.EXECUTE).getAmount() == 500 && source.isEmpty()
+                && outlet.drain(500, FluidAction.EXECUTE).isEmpty() && next.energy().getEnergyStored() == 4000 - cost,
+                "再接続後の送液量か支払いが1回分と違う");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
@@ -459,4 +612,176 @@ public final class FluidPumpGameTests {
         h.succeed();
     }
 
+
+    @GameTest(template = "empty")
+    public static void pipeRejectsReceiverReplacedWhileQuoting(GameTestHelper h) {
+        replaceWhileQuoting(h, FluidAction.SIMULATE);
+    }
+
+    @GameTest(template = "empty")
+    public static void pipeRejectsReceiverReplacedBeforeFilling(GameTestHelper h) {
+        replaceWhileQuoting(h, FluidAction.EXECUTE);
+    }
+
+    /** 最初の受け入れ（ポンプでは見積もり）の途中で、別のタンクに置き換わる。 */
+    private static TransactionalFluidTank changingSink(GameTestHelper h, TransactionalFluidTank replacement) {
+        var at = PUMP.east();
+        var old = new TransactionalFluidTank(1000) {
+            boolean changed;
+            @Override public int insert(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                if (!changed) {
+                    changed = true;
+                    attach(h, at, replacement);
+                }
+                return super.insert(index, fluid, amount, tx);
+            }
+        };
+        attach(h, at, old);
+        return old;
+    }
+
+    private static void replaceWhileQuoting(GameTestHelper h, FluidAction action) {
+        var replacement = new TransactionalFluidTank(1000);
+        var old = changingSink(h, replacement);
+        h.setBlock(PUMP, SinguloBlocks.FLUID_PIPE.get());
+        FluidPipeBlockEntity pipe = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, PUMP);
+        var input = pipe.inlet(Direction.WEST);
+        int sent = input.fill(lava(500), action);
+        h.assertTrue(sent == 0 && old.isEmpty() && replacement.isEmpty(), "交換前のタンクに対する受け渡し量が残った " + sent + " mB");
+        h.assertTrue(input.fill(lava(500), FluidAction.EXECUTE) == 500 && replacement.getFluidAmount() == 500,
+                "次の送液で新しいタンクに届かない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpDoesNotQuoteOrDrawForReplacedReceiver(GameTestHelper h) {
+        var source = port(h, PUMP.north()).receiveTank();
+        source.fill(lava(500), FluidAction.EXECUTE);
+        var pump = pump(h);
+        var replacement = new TransactionalFluidTank(1000);
+        for (boolean simulate : new boolean[]{true, false}) {
+            var old = changingSink(h, replacement);
+            h.assertTrue(pump.energy().receiveEnergy(10_000, simulate) == 0 && source.getFluidAmount() == 500
+                    && old.isEmpty() && replacement.isEmpty(), "消えた受け手を見積もりに含めたか取水した");
+        }
+        h.assertTrue(pump.energy().receiveEnergy(10_000, false) > 0 && source.isEmpty()
+                && replacement.getFluidAmount() == 500, "次回も交換後の受け手に送れない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpKeepsLiquidWhenNeighbourChangesDuringIntake(GameTestHelper h) {
+        replaceWhilePumping(h, false, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpKeepsLiquidWhenPipeReceiverChangesDuringIntake(GameTestHelper h) {
+        replaceWhilePumping(h, true, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpKeepsLiquidWhenPipeBreaksDuringIntake(GameTestHelper h) {
+        replaceWhilePumping(h, true, true);
+    }
+
+    private static void replaceWhilePumping(GameTestHelper h, boolean viaPipe, boolean cutPipe) {
+        var at = PUMP.east(viaPipe ? 2 : 1);
+        var old = new TransactionalFluidTank(1000);
+        var replacement = cutPipe ? old : new TransactionalFluidTank(1000);
+        boolean[] armed = {false};
+        var source = new TransactionalFluidTank(1000) {
+            @Override public int extract(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                int taken = super.extract(index, fluid, amount, tx);
+                // 取水の途中で隣接更新が起き、受け側を交換するか、経路を切る。
+                if (taken > 0 && armed[0]) {
+                    armed[0] = false;
+                    if (cutPipe) h.setBlock(PUMP.east(), Blocks.AIR);
+                    else attach(h, at, replacement);
+                }
+                return taken;
+            }
+        };
+        source.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, PUMP.north(), source);
+        attach(h, at, old);
+        if (viaPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var pump = pump(h);
+        int expected = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(expected > 0 && source.getFluidAmount() == 500, "事前の見積もりが違う");
+        armed[0] = true;
+        int spent = pump.energy().receiveEnergy(10_000, false);
+        h.assertTrue(!armed[0] && source.getFluidAmount() == 500 && old.isEmpty() && replacement.isEmpty() && spent == 0,
+                "切断した経路に送った " + old.getFluidAmount() + " mB 支払い " + spent + " FE");
+        if (cutPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var registries = h.getLevel().registryAccess();
+        io.github.genichimaruo.singulo.test.harness.TestNbt.loadCustom(pump, pump.saveCustomOnly(registries), registries);
+        h.assertTrue(pump.energy().receiveEnergy(10_000, false) == expected && (cutPipe || old.isEmpty())
+                && source.isEmpty() && replacement.getFluidAmount() == 500 && pump.energy().receiveEnergy(10_000, false) == 0,
+                "再読込後に新しいタンクへ過不足なく送れない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRollsBackWhenNeighbourChangesDuringFinalInsert(GameTestHelper h) {
+        replaceDuringFinalInsert(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpRollsBackWhenPipeReceiverChangesDuringFinalInsert(GameTestHelper h) {
+        replaceDuringFinalInsert(h, true);
+    }
+
+    /** 見積もりまでは同じタンク。実際に受け取ったときだけ、隣接更新で交換する。 */
+    private static void replaceDuringFinalInsert(GameTestHelper h, boolean viaPipe) {
+        var source = port(h, PUMP.north()).receiveTank();
+        source.fill(lava(500), FluidAction.EXECUTE);
+        var at = PUMP.east(viaPipe ? 2 : 1);
+        var replacement = new TransactionalFluidTank(1000);
+        var old = new TransactionalFluidTank(1000) {
+            int fills;
+            @Override public int insert(int index, FluidResource fluid, int amount, TransactionContext tx) {
+                int inserted = super.insert(index, fluid, amount, tx);
+                if (inserted > 0 && ++fills == 2) attach(h, at, replacement);
+                return inserted;
+            }
+        };
+        attach(h, at, old);
+        if (viaPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var pump = pump(h);
+        int spent = pump.energy().receiveEnergy(10_000, false);
+        h.assertTrue(old.fills == 2 && source.getFluidAmount() == 500 && old.isEmpty() && replacement.isEmpty() && spent == 0,
+                "受け入れ中に交換されたタンクへ送液した " + old.getFluidAmount() + " mB、消費 " + spent + " FE");
+        int quote = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(quote > 0 && pump.energy().receiveEnergy(10_000, false) == quote && source.isEmpty()
+                && old.isEmpty() && replacement.getFluidAmount() == 500 && pump.energy().receiveEnergy(10_000, false) == 0,
+                "交換後のタンクに1回分だけ送液・課金できない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpFillsAdjacentCauldronOnce(GameTestHelper h) {
+        fillCauldron(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpFillsCauldronThroughPipeOnce(GameTestHelper h) {
+        fillCauldron(h, true);
+    }
+
+    /** 大釜が空から溶岩入りに変わるのは、受け手の撤去とは区別する。 */
+    private static void fillCauldron(GameTestHelper h, boolean viaPipe) {
+        var source = port(h, PUMP.north()).receiveTank();
+        source.fill(lava(2000), FluidAction.EXECUTE);
+        var at = PUMP.east(viaPipe ? 2 : 1);
+        h.setBlock(at, Blocks.CAULDRON);
+        if (viaPipe) h.setBlock(PUMP.east(), SinguloBlocks.FLUID_PIPE.get());
+        var pump = pump(h);
+        int quote = pump.energy().receiveEnergy(10_000, true);
+        h.assertTrue(quote > 0 && source.getFluidAmount() == 2000 && h.getBlockState(at).is(Blocks.CAULDRON),
+                "空の大釜を見積もれないか、見積もりだけで送液した");
+        h.assertTrue(pump.energy().receiveEnergy(10_000, false) == quote && h.getBlockState(at).is(Blocks.LAVA_CAULDRON)
+                && pump.energy().receiveEnergy(10_000, false) == 0 && source.getFluidAmount() == 1000,
+                "大釜1杯分だけ送液・課金できない");
+        h.succeed();
+    }
 }

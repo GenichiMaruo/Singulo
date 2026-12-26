@@ -16,6 +16,7 @@ import io.github.genichimaruo.singulo.ruin.lab.LabTerminalBlock;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import io.github.genichimaruo.singulo.ruin.lab.ReactorConsoleBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.SlidingDoorBlock;
+import io.github.genichimaruo.singulo.test.harness.PendingChunks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -195,6 +196,67 @@ public final class LabGameTests {
     }
 
     // ------------------------------------------------------------------ 電力
+
+    @GameTest(template = EMPTY)
+    public static void labPowerKeepsStagesSeparate(GameTestHelper h) {
+        var level = h.getLevel();
+        var core = new BlockPos(1, 2, 3);
+        var cable = core.east();
+        var lamp = cable.east();
+        var hull = lamp.east();
+        var door = hull.east();
+        h.setBlock(core, SinguloBlocks.REACTOR_CORE.get());
+        h.setBlock(cable, SinguloBlocks.POWER_CONDUIT.get());
+        h.setBlock(lamp, SinguloBlocks.FACILITY_LIGHT.get());
+        h.setBlock(hull, SinguloBlocks.PRESSURE_HULL.get().defaultBlockState().setValue(PressureHullBlock.SEALED, true));
+        h.setBlock(door, SinguloBlocks.BULKHEAD.get().defaultBlockState().setValue(BulkheadBlock.WIRED, true));
+        var box = BoundingBox.fromCorners(h.absolutePos(core), h.absolutePos(door));
+        h.assertTrue(LabPower.ignite(level, box) == 2 && h.getBlockState(core).getValue(LabPoweredBlock.POWERED)
+                && h.getBlockState(cable).getValue(LabPoweredBlock.POWERED)
+                && !h.getBlockState(lamp).getValue(LabPoweredBlock.POWERED), "点火は炉心と動力導管だけ");
+        h.assertTrue(LabPower.restore(level, box) == 1 && h.getBlockState(lamp).getValue(LabPoweredBlock.POWERED)
+                && !h.getBlockState(door).getValue(BulkheadBlock.OPEN) && PressureHullBlock.isSealed(h.getBlockState(hull)),
+                "復電時に有線隔壁か耐圧殻まで変化した");
+        h.assertTrue(LabPower.unseal(level, box) == 1 && !PressureHullBlock.isSealed(h.getBlockState(hull)),
+                "封じを解けなかった");
+        h.assertTrue(LabPower.ignite(level, box) == 0 && LabPower.restore(level, box) == 0 && LabPower.unseal(level, box) == 0,
+                "同じ操作で変更数が増えた");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "lab_lamp_boundary")
+    public static void powerWaitsForLabChunkToReturn(GameTestHelper h) {
+        var level = h.getLevel();
+        var lamp = new BlockPos(3, 1, 3);
+        var abs = h.absolutePos(lamp);
+        h.setBlock(lamp, SinguloBlocks.FACILITY_LIGHT.get());
+        var chunk = level.getChunkAt(abs);
+        PendingChunks.outside(h, abs, () -> {
+            int n = LabPower.restore(level, new BoundingBox(abs));
+            LabPower.tick(new net.neoforged.neoforge.event.tick.LevelTickEvent.Post(() -> true, level));
+            h.assertTrue(n == 0 && !chunk.getBlockState(abs).getValue(LabPoweredBlock.POWERED),
+                    "読み取り範囲外の施設灯に電力を戻した");
+        });
+        h.succeedWhen(() -> h.assertTrue(h.getBlockState(lamp).getValue(LabPoweredBlock.POWERED),
+                "読み取り範囲に戻っても施設灯に電力が届かない"));
+    }
+
+    @GameTest(template = EMPTY, batch = "lab_hull_boundary")
+    public static void unsealWaitsForLabChunkToReturn(GameTestHelper h) {
+        var level = h.getLevel();
+        var hull = new BlockPos(2, 2, 2);
+        var abs = h.absolutePos(hull);
+        h.setBlock(hull, SinguloBlocks.PRESSURE_HULL.get().defaultBlockState().setValue(PressureHullBlock.SEALED, true));
+        var chunk = level.getChunkAt(abs);
+        PendingChunks.outside(h, abs, () -> {
+            int n = LabPower.unseal(level, new BoundingBox(abs));
+            LabPower.tick(new net.neoforged.neoforge.event.tick.LevelTickEvent.Post(() -> true, level));
+            h.assertTrue(n == 0 && PressureHullBlock.isSealed(chunk.getBlockState(abs)),
+                    "読み取り範囲外の耐圧殻の封じを解いた");
+        });
+        h.succeedWhen(() -> h.assertFalse(PressureHullBlock.isSealed(h.getBlockState(hull)),
+                "読み取り範囲に戻っても耐圧殻の封じが解けない"));
+    }
 
     /** 動力炉を起動すると: 施設灯が光り、非常灯が消え、隔壁が開いて通れるようになり、制御盤も動いている形になる。範囲の外は変わらない。 */
     @GameTest(template = EMPTY, timeoutTicks = ReactorConsoleBlockEntity.STARTUP + 40)

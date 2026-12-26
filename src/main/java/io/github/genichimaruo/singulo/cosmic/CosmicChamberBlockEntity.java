@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.cosmic;
 
 import io.github.genichimaruo.singulo.storage.FixedInventory;
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
@@ -11,10 +13,13 @@ import io.github.genichimaruo.singulo.machine.MachineRecipeIndex;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.registry.SinguloRecipes;
+import io.github.genichimaruo.singulo.world.AdjacentPositions;
+import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.multiblock.ShapeSpec;
-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -54,18 +59,21 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     /** ポートの向き。切り替えは 入力 → 出力 → 両方 の順。 */
     public static final int PORT_INPUT=0, PORT_OUTPUT=1, PORT_BOTH=2;
     /** 制御卓の左右のポート（正面から見て 0 が左、1 が右）。はじめは左が入力、右が出力。 */
+    private final AdjacentPositions neighbors = new AdjacentPositions(worldPosition);
     private final int[] portModes={PORT_INPUT,PORT_OUTPUT};
-    private long stored, pendingOutput, budgetTick=Long.MIN_VALUE, tickIn, tickOut;
+    private long stored, budgetTick=Long.MIN_VALUE, tickIn, tickOut;
     private int lastIn, lastOut, progress, duration, cost, status=1;
     private boolean core;
     private boolean retired;
+    /** 充電中の品が出力の口を呼び返しても、まだ差し引いていない電力は渡さない。 */
+    private boolean charging;
     private ShapeSpec.Placement structure;
     private ItemStack reserved=ItemStack.EMPTY;
     /**
      * 物の枠。潮汐紡糸機は 0 素材・1 エキゾチック物質・2 種・3 できた物。核パスタ積層蓄電庫は 0 を「充電する物を入れる枠」、
      * 3 を「充電済みの物が出てくる枠」に使う（{@link io.github.genichimaruo.singulo.energy.ItemCharging}）。
      */
-    private final io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler items = new io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler(4) {
+    private final ItemOutlet.Inventory items = new ItemOutlet.Inventory(this, 4) {
         @Override public int getSlotLimit(int slot) { return slot==2||kind()==ACCUMULATOR&&slot==0?1:64; }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
         @Override public boolean isItemValid(int slot, ItemStack stack) {
@@ -76,7 +84,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
             return slot==3 ? stack : super.insertItem(slot,stack,simulate);
         }
     };
-    private final TransactionalFluidTank tank = new ConfiguredFluidTank(this::tankCapacity, f -> true) {
+    private final ConfiguredFluidTank tank = new ConfiguredFluidTank(this::tankCapacity, f -> true) {
         @Override protected void onContentsChanged() { setChanged(); }
     };
     private final Energy input=new Energy(true,false), output=new Energy(false,true), both=new Energy(true,true);
@@ -92,7 +100,11 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
 
     private final IItemHandler itemInput=new ItemsOneWay(true), itemOutput=new ItemsOneWay(false);
     /** ポート用: 入れるだけ、または完成品を出すだけ。 */
-    private final class ItemsOneWay implements IItemHandler {
+    private final class ItemsOneWay implements ItemOutlet {
+        @Override public void deliver(int slot, ItemStack offer, ItemOutlet.Target dest) {
+            if (!in) items.deliver(slot, offer, dest);
+        }
+
         private final boolean in;
         ItemsOneWay(boolean in){this.in=in;}
         public int getSlots(){return automation.getSlots();}
@@ -176,13 +188,15 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
 
     /** Every external mutation checks the live blocks. The coordinates and expected parts stay fixed until rotation. */
     public boolean ready() {
-        if(level==null || level.isClientSide() || isRemoved())return false;
-        var shape=CosmicLayouts.of(kind());
-        for(int x=0;x<shape.width();x++) for(int z=0;z<shape.depth();z++)
-            if(!level.isLoaded(shape.pos(worldPosition,back(),x,0,z))){status=2;return false;}
-        boolean valid=shape.matches(level,worldPosition,back(),getBlockState().getBlock(),new ArrayList<>());
-        status=valid?0:1;
-        return valid;
+        if (!(level instanceof ServerLevel server) || !menuActive()) return false;
+        if (structure == null) structure = CosmicLayouts.of(kind()).at(worldPosition, back(), getBlockState().getBlock());
+        Boolean formed = structure.matches(server);
+        int next = formed == null ? 2 : formed ? 0 : 1;
+        if (status != next) {
+            status = next;
+            setChanged();
+        }
+        return Boolean.TRUE.equals(formed);
     }
     /** 前の判定で完成していたか（保存しない）と、読み込み後に1回でも判定したか（読み込み直しでは演出しない）。 */
     private boolean wasFormed, checked = true;
@@ -203,11 +217,29 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
         }
         wasFormed=formed;checked=true;
     }
+    /** 同期間隔は従来どおり。停止中に同じデータで保存と再描画を繰り返さない。 */
+    private boolean syncPending = true;
+
+    @Override
+    public void setChanged() {
+        syncPending = true;
+        super.setChanged();
+    }
+
     private void budgets() {
-        long now=level==null?0:level.getGameTime();
-        if(now!=budgetTick){budgetTick=now;lastIn=(int)(tickIn/1_000_000);lastOut=(int)(tickOut/1_000_000);tickIn=0;tickOut=0;}
+        long now = level == null ? 0 : level.getGameTime();
+        if (now == budgetTick) return;
+        budgetTick = now;
+        int in = (int) (tickIn / 1_000_000), out = (int) (tickOut / 1_000_000);
+        tickIn = tickOut = 0;
+        if (in != lastIn || out != lastOut) {
+            lastIn = in;
+            lastOut = out;
+            setChanged();
+        }
     }
     public static void serverTick(Level level,BlockPos pos,BlockState state,CosmicChamberBlockEntity be) {
+        if (!be.menuActive()) return;
         be.budgets();
         boolean formed=be.ready();
         be.formationEffect((ServerLevel)level,formed);
@@ -216,27 +248,32 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
             if(be.kind()==ACCUMULATOR){be.pushPower();be.chargeItems();}
             else if (be.kind() == RESERVOIR && !be.tank.isEmpty()) {
                 Direction front = be.back().getOpposite();
-                BlockPos target = pos.relative(front);
-                if (level.isLoaded(target)) MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
+                BlockPos target = be.neighbors.at(front);
+                MultiblockPortBlockEntity.pushFluids(level, target, front.getOpposite(), be.tank);
             }
             else if(be.kind()==SPINDLE)be.process((ServerLevel)level);
         }
         // 稼働灯と音: 構造が完成していて、中身があるあいだ点く
         boolean lit=be.status==0&&switch(be.kind()){case RESERVOIR->!be.tank.isEmpty();case ACCUMULATOR->be.stored>0;default->be.core;};
-        if(state.getValue(AbstractMachineBlock.LIT)!=lit)level.setBlock(pos,state.setValue(AbstractMachineBlock.LIT,lit),Block.UPDATE_CLIENTS);
-        if(level.getGameTime()%20==0){be.setChanged();level.sendBlockUpdated(pos,state,state,Block.UPDATE_CLIENTS);}
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
+        if (be.syncPending && level.getGameTime() % 20 == 0) {
+            be.syncPending = false;
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        }
     }
     private void pushPower() {
-        Direction front=back().getOpposite();BlockPos next=worldPosition.relative(front);
-        if(stored<=0 || !level.isLoaded(next))return;
-        net.neoforged.neoforge.transfer.energy.EnergyHandler target=level.getCapability(Capabilities.Energy.BLOCK,next,front.getOpposite());
-        if(target==null)return;
-        sendPower(target);
+        if (stored <= 0) return;
+        Direction front = back().getOpposite();
+        var target = AdjacentEnergy.Receiver.at(LoadedChunks.target(level, neighbors.at(front)), front.getOpposite());
+        if (target == null) return;
+        sendPower(target.storage(), () -> menuActive() && front == back().getOpposite() && target.connected());
     }
-    private void sendPower(net.neoforged.neoforge.transfer.energy.EnergyHandler target) {
+
+    private void sendPower(net.neoforged.neoforge.transfer.energy.EnergyHandler target,
+                           java.util.function.BooleanSupplier connected) {
         budgets();
         long offered=Math.min(stored,Math.max(0,rate()-tickOut));
-        io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(output,target,offered);
+        if (offered > 0) io.github.genichimaruo.singulo.energy.EnergyTransfers.moveLong(output, target, offered, connected);
     }
     private void process(ServerLevel server) {
         if(!core) {
@@ -281,23 +318,27 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
     private boolean fits(ItemStack product){ItemStack out=items.getStackInSlot(3);return !product.isEmpty() && product.getCount()<=product.getMaxStackSize() && (out.isEmpty() || ItemStack.isSameItemSameComponents(out,product) && out.getCount()+product.getCount()<=out.getMaxStackSize());}
 
     private final net.neoforged.neoforge.transfer.transaction.SnapshotJournal<long[]> energyJournal = new net.neoforged.neoforge.transfer.transaction.SnapshotJournal<>() {
-        @Override protected long[] createSnapshot(){return new long[]{stored,budgetTick,tickIn,tickOut,lastIn,lastOut,pendingOutput};}
-        @Override protected void revertToSnapshot(long[] v){stored=v[0];budgetTick=v[1];tickIn=v[2];tickOut=v[3];lastIn=(int)v[4];lastOut=(int)v[5];pendingOutput=v[6];}
+        @Override protected long[] createSnapshot(){return new long[]{stored,budgetTick,tickIn,tickOut,lastIn,lastOut};}
+        @Override protected void revertToSnapshot(long[] v){stored=v[0];budgetTick=v[1];tickIn=v[2];tickOut=v[3];lastIn=(int)v[4];lastOut=(int)v[5];}
         @Override protected void onRootCommit(long[] v){if(stored!=v[0])setChanged();}
     };
-    private final class Energy implements io.github.genichimaruo.singulo.energy.LongEnergyHandler {
+    private final class Energy implements MultiblockPortBlockEntity.EnergyOutput {
+        @Override public boolean hasOutput() {
+            return stored > 0 && level != null && (budgetTick != level.getGameTime() || tickOut < rate());
+        }
+
         private final boolean receive,extract;
         Energy(boolean receive,boolean extract){this.receive=receive;this.extract=extract;}
         @Override public long insertLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             if(amount<0)throw new IllegalArgumentException("Negative energy insertion");
             if(!receive||amount==0||kind()==RESERVOIR||!ready())return 0;
             energyJournal.updateSnapshots(tx);budgets();
-            long n=Math.min(amount,Math.min(Math.max(0,capacity()-stored-pendingOutput),Math.max(0,rate()-tickIn)));
+            long n=Math.min(amount,Math.min(Math.max(0,capacity()-stored),Math.max(0,rate()-tickIn)));
             stored+=n;tickIn+=n;return n;
         }
         @Override public long extractLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
             if(amount<0)throw new IllegalArgumentException("Negative energy extraction");
-            if(!extract||kind()!=ACCUMULATOR||amount==0||!ready())return 0;
+            if(charging||!canExtract()||amount==0||!ready())return 0;
             energyJournal.updateSnapshots(tx);budgets();
             long n=Math.min(amount,Math.min(stored,Math.max(0,rate()-tickOut)));stored-=n;tickOut+=n;return n;
         }
@@ -306,12 +347,15 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
         @Override public boolean canReceive(){return receive&&kind()!=RESERVOIR;}
         @Override public boolean canExtract(){return extract&&kind()==ACCUMULATOR;}
     }
-    private final class Fluids implements io.github.genichimaruo.singulo.compat.TankFluidAccess {
+    private final class Fluids implements io.github.genichimaruo.singulo.compat.TankFluidAccess, FluidOutlet {
         public TransactionalFluidTank tankAt(int index) { return tank; }
         public boolean allowsInsert(int index) { return fill && ready(); }
         public boolean allowsExtract(int index) { return drain && kind() == RESERVOIR && ready(); }
         private final boolean fill,drain;
         Fluids(boolean fill,boolean drain){this.fill=fill;this.drain=drain;}
+        @Override public void pushTo(IFluidHandler dest) {
+            if (drain && kind() == RESERVOIR && ready()) tank.pushTo(dest);
+        }
         public int getTanks(){return kind()==ACCUMULATOR?0:1;}
         public FluidStack getFluidInTank(int n){return n==0?tank.getFluid().copy():FluidStack.EMPTY;}
         public int getTankCapacity(int n){return n==0?tankCapacity():0;}
@@ -324,7 +368,7 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
         public FluidStack drain(int n,FluidAction a){return drain&&kind()==RESERVOIR&&ready()?tank.drain(n,a):FluidStack.EMPTY;}
     }
     public BlockPos portPos(int index){
-        return worldPosition.relative(index==0?back().getCounterClockWise():back().getClockWise());
+        return neighbors.at(index==0?back().getCounterClockWise():back().getClockWise());
     }
     public int portMode(int index){return portModes[index];}
     public void cyclePort(int index){
@@ -336,20 +380,30 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
             level.updateNeighborsAt(portPos(index),level.getBlockState(portPos(index)).getBlock());
         }
     }
-    private int modeOf(BlockPos port){return port.equals(portPos(0))?portModes[0]:portModes[1];}
+    /** 回転や建て直しで左右どちらの口でもなくなった座標からは出し入れしない。 */
+    private int modeOf(BlockPos port) {
+        if (port.equals(portPos(0))) return portModes[0];
+        return port.equals(portPos(1)) ? portModes[1] : -1;
+    }
+
+    private boolean outputPort(BlockPos port) {
+        int mode = modeOf(port);
+        return mode == PORT_OUTPUT || mode == PORT_BOTH;
+    }
+
     /** 形が完成している間だけ、ポートをこの制御卓へつなぐ。 */
     private void linkPorts(boolean formed){
         for(int i=0;i<2;i++){
             BlockPos at=portPos(i);
-            if(level.isLoaded(at)&&level.getBlockEntity(at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
+            if(LoadedChunks.blockEntity(level, at) instanceof io.github.genichimaruo.singulo.multiblock.PortBlockEntity port
                     && (formed || worldPosition.equals(port.controllerPos())))
                 port.link(formed?worldPosition:null);
         }
     }
     @SuppressWarnings("unchecked")
     @Override public <T> T portCapability(BlockPos port,net.neoforged.neoforge.capabilities.BlockCapability<T,Direction> capability){
-        if (!port.equals(portPos(0)) && !port.equals(portPos(1))) return null;
-        int mode=modeOf(port);
+        int mode = modeOf(port);
+        if (mode < 0) return null;
         if(capability==Capabilities.Energy.BLOCK){
             if(kind()==RESERVOIR)return null;
             return (T)(mode==PORT_INPUT?input:mode==PORT_OUTPUT?output:both);
@@ -364,13 +418,32 @@ public final class CosmicChamberBlockEntity extends io.github.genichimaruo.singu
         }
         return null;
     }
-    @Override public IItemHandler ejectItems(BlockPos port){return kind()==SPINDLE&&modeOf(port)!=PORT_INPUT?itemOutput:null;}
-    @Override public IFluidHandler ejectFluids(BlockPos port){return kind()==RESERVOIR&&modeOf(port)!=PORT_INPUT?fluidOutput:null;}
+    @Override public IItemHandler ejectItems(BlockPos port) {
+        return kind() == SPINDLE && !items.getStackInSlot(3).isEmpty() && outputPort(port) ? itemOutput : null;
+    }
+
+    @Override public IFluidHandler ejectFluids(BlockPos port) {
+        return kind() == RESERVOIR && !tank.isEmpty() && outputPort(port) ? fluidOutput : null;
+    }
+
     /** 充電の枠の物を充電する（出す電力の上限 rate の残りまで。充電に使った分は出した電力に数える）。 */
     private void chargeItems(){
-        long available=Math.min(stored,Math.max(0,rate()-tickOut));
-        long used=io.github.genichimaruo.singulo.energy.ItemCharging.tick(items,0,3,available);
-        if(used>0){stored-=used;tickOut+=used;setChanged();}
+        if (items.getStackInSlot(0).isEmpty()) return;
+        budgets();
+        // 送電余力がなくても満充電の品は出力枠に移す。
+        long available = Math.min(stored, Math.max(0, rate() - tickOut));
+        long used;
+        charging = true;
+        try {
+            used = Math.clamp(io.github.genichimaruo.singulo.energy.ItemCharging.tick(items, 0, 3, available), 0L, available);
+        } finally {
+            charging = false;
+        }
+        if (used > 0) {
+            stored -= used;
+            tickOut += used;
+            setChanged();
+        }
     }
     @Override public void openMenu(ServerPlayer player){player.openMenu(this,b->{b.writeBlockPos(worldPosition);b.writeVarInt(kind());});}
     @Override public Component getDisplayName(){return Component.translatable(getBlockState().getBlock().getDescriptionId());}

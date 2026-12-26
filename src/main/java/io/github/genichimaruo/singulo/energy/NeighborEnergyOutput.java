@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.energy;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,8 +10,6 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 /** One generator export pass, including all of its ports. Pumps receive the remaining power last. */
@@ -19,7 +18,7 @@ public final class NeighborEnergyOutput {
     private final Level level;
     private final LongSupplier available;
     private final LongConsumer spend;
-    private List<EnergyHandler> pumps;
+    private List<AdjacentEnergy.Receiver> pumps;
 
     public NeighborEnergyOutput(Level level, LongSupplier available, LongConsumer spend) {
         this.level = level;
@@ -32,13 +31,16 @@ public final class NeighborEnergyOutput {
             long offer = available.getAsLong();
             if (offer <= 0) return;
             BlockPos targetPos = pos.relative(face);
-            if (!level.isLoaded(targetPos) || !acceptsPosition.test(targetPos)) continue;
-            var target = level.getCapability(Capabilities.Energy.BLOCK, targetPos, face.getOpposite());
-            if (target instanceof FluidPumpBlockEntity.PowerInput) {
+            var block = LoadedChunks.target(level, targetPos);
+            if (block == null || !acceptsPosition.test(targetPos)) continue;
+            var target = AdjacentEnergy.Receiver.at(block, face.getOpposite());
+            if (target == null) continue;
+            if (target.storage() instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
-            } else if (target != null) {
-                send(target, offer);
+            } else {
+                // 窓口の取得中に送り手が撤去されることがある。
+                send(target, Math.min(offer, available.getAsLong()));
             }
         }
     }
@@ -52,10 +54,11 @@ public final class NeighborEnergyOutput {
         }
     }
 
-    private void send(EnergyHandler target, long offer) {
+    private void send(AdjacentEnergy.Receiver target, long offer) {
+        if (offer <= 0 || !target.connected()) return;
         try (var tx = Transaction.openRoot()) {
-            long sent = LongEnergyHandler.insert(target, offer, tx);
-            if (sent <= 0 || sent > offer) return;
+            long sent = LongEnergyHandler.insert(target.storage(), offer, tx);
+            if (sent <= 0 || sent > offer || !target.connected() || sent > available.getAsLong()) return;
             spend.accept(sent);
             tx.commit();
         }

@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.wormhole.WormholeMouthBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -126,10 +127,9 @@ public final class DroneWormhole {
     /** 同じ次元の中で from から to までの道のり（ワームホールの近道を使うほうが近ければ、その道のり）。 */
     public static double distance(ServerLevel level, Vec3 from, Vec3 to) {
         BlockPos via = shortcut(level, from, to);
-        if (via == null || !(level.getBlockEntity(via) instanceof WormholeMouthBlockEntity here) || here.partner() == null) {
-            return from.distanceTo(to);
-        }
-        return from.distanceTo(gate(via)) + gate(here.partner().getBlockPos()).distanceTo(to);
+        if (via == null || !(LoadedChunks.blockEntity(level, via) instanceof WormholeMouthBlockEntity here)) return from.distanceTo(to);
+        var there = here.partner();
+        return there == null ? from.distanceTo(to) : from.distanceTo(gate(via)) + gate(there.getBlockPos()).distanceTo(to);
     }
 
     /** 同じ次元の中で、ポート from からポート to までの道のり（射程と電力に使う。切り上げ）。 */
@@ -140,7 +140,7 @@ public final class DroneWormhole {
     /** 近道の口 via から、向こうの口の出口（同じ次元。使えなくなっていれば null）。 */
     @Nullable
     static Vec3 shortcutExit(ServerLevel level, BlockPos via) {
-        if (!(level.getBlockEntity(via) instanceof WormholeMouthBlockEntity here) || !here.droneGate()) {
+        if (!(LoadedChunks.blockEntity(level, via) instanceof WormholeMouthBlockEntity here) || !here.droneGate()) {
             return null;
         }
         WormholeMouthBlockEntity there = here.partner();
@@ -176,7 +176,7 @@ public final class DroneWormhole {
      */
     public static boolean cross(ServerLevel level, DroneNetwork net, DroneNetwork.Flight f, @Nullable CargoDrone drone) {
         BlockPos at = f.target();
-        if (!crossing(f) || at == null || !(level.getBlockEntity(at) instanceof WormholeMouthBlockEntity here) || !here.droneGate()) {
+        if (!crossing(f) || at == null || !(LoadedChunks.blockEntity(level, at) instanceof WormholeMouthBlockEntity here) || !here.droneGate()) {
             return false;
         }
         WormholeMouthBlockEntity there = here.partner();
@@ -303,7 +303,7 @@ public final class DroneWormhole {
     static void watch(ServerLevel level, DroneNetwork.Flight f) {
         if (!f.virtual || !f.arrived(level.getGameTime())) return;
         if (!crossing(f) && !f.away() && f.stage == DroneNetwork.DELIVER && !f.crate.isEmpty()
-                && f.to != null && DroneNetwork.get(level).port(f.to) == null && f.station != null && level.isLoaded(f.station)) {
+                && f.to != null && DroneNetwork.get(level).port(f.to) == null && f.station != null && LoadedChunks.at(level, f.station)) {
             Block.popResource(level, f.station, f.crate);
             f.crate = ItemStack.EMPTY;
             DroneNetwork.get(level).advance(f, DroneNetwork.RETURN, level.getGameTime());
@@ -314,7 +314,7 @@ public final class DroneWormhole {
         }
         BlockPos t = f.target();
         if (t == null) return;
-        if (!level.shouldTickBlocksAt(t)) {
+        if (!level.shouldTickBlocksAt(t) || !LoadedChunks.at(level, t)) {
             wake(level, t);
             return;
         }
@@ -330,7 +330,7 @@ public final class DroneWormhole {
 
     /** この位置がワームホールの口か。 */
     public static boolean isMouth(Level level, BlockPos pos) {
-        return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof WormholeMouthBlockEntity;
+        return LoadedChunks.blockEntity(level, pos) instanceof WormholeMouthBlockEntity;
     }
 
     /** 口ごとに10 tick ごと: 見えないまま口に着いた便をくぐらせる（見える所なら、ドローンを出して口の上でくぐらせる）。 */

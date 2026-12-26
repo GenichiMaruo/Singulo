@@ -79,11 +79,11 @@ public final class PendingMilestones extends SavedData {
     public static PendingMilestones load(CompoundTag tag, HolderLookup.Provider registries) {
         PendingMilestones data = new PendingMilestones();
         for (Tag element : tag.getListOrEmpty("pending")) {
-            CompoundTag entry = (CompoundTag) element;
+            if (!(element instanceof CompoundTag entry)) continue;
             String id = entry.getStringOr("id", "");
-            if (entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() && ALLOWED.contains(id)) {
-                data.pending.computeIfAbsent(entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), key -> new HashSet<>()).add(id);
-            }
+            if (!ALLOWED.contains(id)) continue;
+            var owner = entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+            if (owner != null) data.pending.computeIfAbsent(owner, key -> new HashSet<>()).add(id);
         }
         return data;
     }

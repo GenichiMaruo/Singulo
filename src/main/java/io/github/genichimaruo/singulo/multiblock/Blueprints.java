@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.multiblock;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -224,7 +225,8 @@ public final class Blueprints {
     /** 形成済みなら大きさ（冷却塔は高さ、加速器は一辺、ほかは決まった大きさ）、未完成なら 0。ブロックの並びだけで判定する。 */
     public static int formedSize(net.minecraft.world.level.Level level, BlockPos c, Kind kind) {
         Block block = controllerBlock(kind);
-        if (level.getBlockState(c).getBlock() != block) {
+        var state = LoadedChunks.state(level, c);
+        if (state == null || !state.is(block)) {
             return 0;
         }
         return switch (kind) {
@@ -296,8 +298,7 @@ public final class Blueprints {
      * 未読込のチャンクは {@link #controllersOf} が飛ばすので、使用中の機械の部品を持ち主のない部品と取り違える。
      */
     public static boolean controllersLoaded(net.minecraft.world.level.Level level, BlockPos part, Block block) {
-        int reach = partReach(block);
-        return level.hasChunksAt(part.offset(-reach, 0, -reach), part.offset(reach, 0, reach));
+        return LoadedChunks.at(level, part) && LoadedChunks.around(level, part, partReach(block));
     }
 
     /**
@@ -305,7 +306,8 @@ public final class Blueprints {
      * どの部品を右クリックしても画面が開くので、ふつうの 8 ブロックに構造物の大きさを足す。
      */
     public static double menuReach(net.minecraft.world.level.Level level, BlockPos controller) {
-        Kind kind = kindOf(level.getBlockState(controller).getBlock());
+        var state = LoadedChunks.state(level, controller);
+        Kind kind = state == null ? null : kindOf(state.getBlock());
         if (kind == null) {
             return 8;
         }
@@ -339,13 +341,13 @@ public final class Blueprints {
 
     /** 画面は最寄りの1台を使うが、撤去時には同じ部品を使うほかの機械も保護する。 */
     public static List<BlockPos> controllersOf(net.minecraft.world.level.Level level, BlockPos part) {
-        if (!isPartBlock(level.getBlockState(part).getBlock())) {
+        if (!LoadedChunks.at(level, part) || !isPartBlock(level.getBlockState(part).getBlock())) {
             return List.of();
         }
         // 搬入出ポートは、つながっているコントローラーがわかっている（クライアントにも同期している）
         if (level.getBlockEntity(part) instanceof PortBlockEntity port && port.controllerPos() != null) {
             BlockPos c = port.controllerPos();
-            if (!level.isLoaded(c)) return List.of();
+            if (!LoadedChunks.at(level, c)) return List.of();
             Kind kind = kindOf(level.getBlockState(c).getBlock());
             return kind != null && formedSize(level, c, kind) > 0 ? List.of(c) : List.of();
         }
@@ -354,10 +356,9 @@ public final class Blueprints {
         int minCz = (part.getZ() - SEARCH) >> 4, maxCz = (part.getZ() + SEARCH) >> 4;
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
-                if (!level.hasChunk(cx, cz)) {
-                    continue;
-                }
-                for (BlockPos c : level.getChunk(cx, cz).getBlockEntitiesPos()) {
+                var chunk = LoadedChunks.get(level, cx, cz);
+                if (chunk == null) continue;
+                for (BlockPos c : chunk.getBlockEntitiesPos()) {
                     if (Math.abs(c.getX() - part.getX()) > SEARCH || Math.abs(c.getY() - part.getY()) > SEARCH
                             || Math.abs(c.getZ() - part.getZ()) > SEARCH) {
                         continue;
@@ -384,7 +385,8 @@ public final class Blueprints {
             Map<BlockPos, BlockState> layout = layout(kind, c, back, size);
             int score = 0;
             for (Map.Entry<BlockPos, BlockState> e : layout.entrySet()) {
-                if (level.isLoaded(e.getKey()) && matches(e.getValue(), level.getBlockState(e.getKey()))) {
+                var actual = LoadedChunks.state(level, e.getKey());
+                if (actual != null && matches(e.getValue(), actual)) {
                     score++;
                 }
             }

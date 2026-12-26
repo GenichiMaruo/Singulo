@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import net.minecraft.core.Direction;
 
 /**
@@ -26,10 +27,20 @@ public final class SideConfig {
     /** 自動排出: slot の中身を dest へ入るだけ押し出す（入らなかった分は slot に残す）。 */
     public static void pushOut(net.neoforged.neoforge.items.IItemHandlerModifiable items, int slot,
                                net.neoforged.neoforge.items.IItemHandler dest) {
+        pushOut(items, slot, new ItemOutlet.Target(dest, () -> true));
+    }
+
+    public static void pushOut(net.neoforged.neoforge.items.IItemHandlerModifiable items, int slot,
+                               ItemOutlet.Target dest) {
         net.minecraft.world.item.ItemStack stack = items.getStackInSlot(slot);
         if (stack.isEmpty()) return;
         int offered = Math.min(stack.getCount(), stack.getMaxStackSize());
-        var rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(dest, stack.copyWithCount(offered), false);
+        var offer = stack.copyWithCount(offered);
+        if (items instanceof ItemOutlet.Inventory inventory) {
+            inventory.deliver(slot, offer, dest);
+            return;
+        }
+        var rest = dest.insert(offer);
         int moved = offered - rest.getCount();
         if (moved > 0) {
             items.setStackInSlot(slot, stack.copyWithCount(stack.getCount() - moved));

@@ -2392,7 +2392,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/warning",
-        "attenuation_distance": 48
+        "attenuation_distance": 80
       }
     ]
   },

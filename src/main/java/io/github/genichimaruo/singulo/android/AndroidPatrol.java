@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -232,7 +233,7 @@ public final class AndroidPatrol {
     private void alarm(ServerLevel level, int kind, EntityType<?> what, int count, BlockPos at) {
         alarmAt = level.getGameTime();
         BlockPos home = android.home();
-        if (home != null && level.isLoaded(home) && level.getBlockEntity(home) instanceof AndroidStationBlockEntity station) {
+        if (home != null && LoadedChunks.blockEntity(level, home) instanceof AndroidStationBlockEntity station) {
             station.alarm();
         }
         Component name = what.getDescription();

@@ -27,6 +27,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
@@ -44,6 +45,13 @@ import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 public final class FacilityReconstructionGameTests {
     private FacilityReconstructionGameTests() {}
 
+    // 隣の試験の地表高度まで変えてしまうため、上空にも区画外にも施設を作らない。
+    private static void assertInsideFixture(GameTestHelper helper, BoundingBox box) {
+        var area = helper.getBounds();
+        helper.assertTrue(area.contains(box.minX(), box.minY(), box.minZ()) && area.contains(box.maxX(), box.maxY(), box.maxZ()),
+                "再建する施設が試験区画の外にある: " + box + " / " + area);
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
         var level = helper.getLevel();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "rebuild-tester"), false);
@@ -54,7 +62,7 @@ public final class FacilityReconstructionGameTests {
         return TestScope.ownPlayer(helper, player);
     }
 
-    @GameTest(template = "empty", batch = "facility_reconstruction", timeoutTicks = 400)
+    @GameTest(template = "facility_rebuild", batch = "facility_reconstruction", timeoutTicks = 400)
     public static void oldRotatedFacilityRequiresWarningAndRebuildsOnlyOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var manager = level.getStructureManager();
@@ -63,16 +71,18 @@ public final class FacilityReconstructionGameTests {
         var oldTemplate = manager.get(Singulo.id("ruins/final_lab")).orElseThrow();
         var current = manager.get(Singulo.id("ruins/final_lab_antechamber")).orElseThrow();
         var settings = new StructurePlaceSettings().setRotation(Rotation.CLOCKWISE_90).setIgnoreEntities(true);
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO).above(120);
-        BlockPos anchor = oldTemplate.filterBlocks(origin, settings, SinguloBlocks.SEAL_CONSOLE.get()).getFirst().pos();
-        BlockPos vault = oldTemplate.filterBlocks(origin, settings, SinguloBlocks.RUIN_CACHE.get()).getFirst().pos();
-        BlockPos newOrigin = anchor.subtract(current.filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.SEAL_CONSOLE.get()).getFirst().pos());
-        var bounds = current.getBoundingBox(settings, newOrigin);
-        for (int x = bounds.minX() >> 4; x <= bounds.maxX() >> 4; x++)
-            for (int z = bounds.minZ() >> 4; z <= bounds.maxZ() >> 4; z++) level.getChunk(x, z);
+        // 回転した新施設を区画の内側に収め、同じ端末の位置に旧施設の原点を合わせる。
+        var offsets = current.getBoundingBox(settings, BlockPos.ZERO);
+        var newOrigin = helper.absolutePos(new BlockPos(2 - offsets.minX(), 2 - offsets.minY(), 2 - offsets.minZ()));
+        var anchor = current.filterBlocks(newOrigin, settings, SinguloBlocks.SEAL_CONSOLE.get()).getFirst().pos();
+        var origin = anchor.subtract(oldTemplate.filterBlocks(BlockPos.ZERO, settings, SinguloBlocks.SEAL_CONSOLE.get()).getFirst().pos());
+        var vault = oldTemplate.filterBlocks(origin, settings, SinguloBlocks.RUIN_CACHE.get()).getFirst().pos();
+        var oldBounds = oldTemplate.getBoundingBox(settings, origin);
+        assertInsideFixture(helper, oldBounds);
+        assertInsideFixture(helper, current.getBoundingBox(settings, newOrigin));
         var oldElement = StructurePoolElement.single(Singulo.id("ruins/final_lab").toString()).apply(StructureTemplatePool.Projection.RIGID);
         var oldPiece = new PoolElementStructurePiece(manager, oldElement, origin, 0, settings.getRotation(),
-                oldTemplate.getBoundingBox(settings, origin), LiquidSettings.APPLY_WATERLOGGING);
+                oldBounds, LiquidSettings.APPLY_WATERLOGGING);
         ChunkPos startChunk = new ChunkPos(origin.getX() >> 4, origin.getZ() >> 4);
         var start = new StructureStart(ruin, startChunk, 0, new PiecesContainer(List.of(oldPiece)));
         var serialization = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(level);
@@ -153,18 +163,19 @@ public final class FacilityReconstructionGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = "facility_reconstruction_android", timeoutTicks = 400)
+    @GameTest(template = "boss_rebuild", batch = "facility_reconstruction_android", timeoutTicks = 400)
     public static void oldAndroidBossRoomReusesTheSavedRotationAndAnchor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var manager = level.getStructureManager();
         var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, Singulo.id("android_lab"))).value();
-        var min = helper.absolutePos(BlockPos.ZERO).above(170);
+        var min = helper.absolutePos(new BlockPos(2, 2, 2));
         var rotation = Rotation.COUNTERCLOCKWISE_90;
         var template = manager.get(Singulo.id("lab/boss_hall")).orElseThrow();
         var settings = new StructurePlaceSettings().setRotation(rotation);
         var offsets = template.getBoundingBox(settings, BlockPos.ZERO);
         var origin = min.offset(-offsets.minX(), -offsets.minY(), -offsets.minZ());
         var box = template.getBoundingBox(settings, origin);
+        assertInsideFixture(helper, box);
         var room = new io.github.genichimaruo.singulo.ruin.lab.LabPieces.Room(manager, "boss_hall", min, rotation, box);
         var anchor = template.filterBlocks(origin, settings, SinguloBlocks.GUARDIAN_CORE.get()).getFirst().pos();
         helper.assertTrue(room.isBossAnchor(level, anchor), "No deterministic Android boss core marker");
@@ -174,9 +185,6 @@ public final class FacilityReconstructionGameTests {
         var serialization = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(level);
         var reloaded = StructureStart.loadStaticStart(serialization, start.createTag(serialization, chunk), 0);
         helper.assertTrue(reloaded != null && reloaded.isValid(), "Saved Android boss room could not be reloaded");
-        var bounds = reloaded.getBoundingBox();
-        for (int x = bounds.minX() >> 4; x <= bounds.maxX() >> 4; x++)
-            for (int z = bounds.minZ() >> 4; z <= bounds.maxZ() >> 4; z++) level.getChunk(x, z);
         level.getChunk(chunk.x(), chunk.z()).setStartForStructure(structure, reloaded);
         level.getChunkAt(anchor).addReferenceForStructure(structure, chunk.pack());
 

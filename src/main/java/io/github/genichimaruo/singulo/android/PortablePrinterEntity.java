@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -58,6 +59,10 @@ public class PortablePrinterEntity extends Entity {
     private UUID android;
     /** 印刷する組（自己修理キットと装甲板をこの組から渡す）。 */
     private int unit;
+    /** 旧版は設置時に支払い済み。新規の印刷だけ、出現が決まるまでキットと電力を機内に残す。 */
+    private boolean paymentPending;
+    private boolean dropping;
+    private int returnDelay;
 
     public PortablePrinterEntity(EntityType<? extends PortablePrinterEntity> type, Level level) {
         super(type, level);
@@ -67,10 +72,23 @@ public class PortablePrinterEntity extends Entity {
     PortablePrinterEntity(Level level, Vec3 at, float yaw, ItemStack printer, UUID owner, @Nullable AndroidKind kind, int unit) {
         this(SinguloEntities.PORTABLE_PRINTER.get(), level);
         snapTo(at.x, at.y, at.z, yaw, 0);
-        setPrinter(printer);
+        // 出現処理中は描画用の写しだけ。拒否・撤去されても手の実物を落とさない。
+        entityData.set(ITEM, printer.copyWithCount(1));
         this.owner = owner;
         this.kind = kind;
         this.unit = unit;
+    }
+
+    boolean place(ServerPlayer player, InteractionHand hand, ItemStack stack) {
+        if (!level().addFreshEntity(this) || isRemoved()) return false;
+        if (player.getItemInHand(hand) != stack || !ItemStack.matches(stack, shownItem())) {
+            discard();
+            return false;
+        }
+        printer = stack.copy();
+        paymentPending = true;
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        return true;
     }
 
     private void setPrinter(ItemStack stack) {
@@ -119,6 +137,10 @@ public class PortablePrinterEntity extends Entity {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
+        if (age() >= DONE) {
+            if (--returnDelay <= 0) giveBack(level);
+            return;
+        }
         int age = age() + 1;
         entityData.set(AGE, age);
         if (age == 1) {
@@ -136,7 +158,7 @@ public class PortablePrinterEntity extends Entity {
 
     /** 印刷面の上でアンドロイドを印刷する: 使った人の護衛で、ステーションを持たず（身寄りがなく）、追従モード。 */
     private void print(ServerLevel level) {
-        if (kind == null) {
+        if (kind == null || printer.isEmpty() || unit < 0 || unit >= PortableAndroidPrinterItem.units(printer)) {
             return;
         }
         RuinAndroid a = kind.type().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
@@ -145,13 +167,18 @@ public class PortablePrinterEntity extends Entity {
         }
         a.snapTo(getX(), getY() + BED, getZ(), getYRot(), 0);
         a.setCharge(a.maxCharge());
-        PortableAndroidPrinterItem.refill(printer, a, unit);
-        PortableAndroidPrinterItem.equipPlate(printer, a, unit);
-        PortableAndroidPrinterItem.equipWeapon(printer, a, unit);
         a.startPrinting();
         a.makeGuard(owner, blockPosition(), RuinAndroid.MODE_FOLLOW, 30);
         a.loseStation();
-        level.addFreshEntity(a);
+        if (!level.addFreshEntity(a) || a.isRemoved()) return;
+        if (isRemoved() || printer.isEmpty() || paymentPending && !PortableAndroidPrinterItem.payForPrint(printer, unit, kind)) {
+            a.discard();
+            return;
+        }
+        paymentPending = false;
+        PortableAndroidPrinterItem.refill(printer, a, unit);
+        PortableAndroidPrinterItem.equipPlate(printer, a, unit);
+        PortableAndroidPrinterItem.equipWeapon(printer, a, unit);
         android = a.getUUID();
         level.playSound(null, blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
     }
@@ -172,18 +199,32 @@ public class PortablePrinterEntity extends Entity {
 
     /** 閉じたら、印刷機を使った人の持ち物へ戻す（いない・入らなければ、その場に落とす）。 */
     private void giveBack(ServerLevel level) {
+        if (dropping) return;
         if (!printer.isEmpty()) {
             ServerPlayer p = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-            ItemStack stack = printer;
-            printer = ItemStack.EMPTY;
-            if (p == null || !p.isAlive() || p.isRemoved() || p.level() != level || p.distanceToSqr(this) > 64 * 64
-                    || p.getInventory().getFreeSlot() < 0 || !p.getInventory().add(stack)) {
-                level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.3, getZ(), stack));
-            } else {
+            if (p != null && p.isAlive() && !p.isRemoved() && p.level() == level && p.distanceToSqr(this) <= 64 * 64
+                    && p.getInventory().getFreeSlot() >= 0 && p.getInventory().add(printer)) {
+                printer = ItemStack.EMPTY;
                 level.playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
+            } else if (!dropPrinter(level)) {
+                // ドロップも拒否されたら、閉じたまま中身を保存し、1秒後に持ち物の空きから調べ直す。
+                returnDelay = 20;
+                return;
             }
         }
         discard();
+    }
+
+    private boolean dropPrinter(ServerLevel level) {
+        if (dropping) return false;
+        dropping = true;
+        try {
+            if (!level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.3, getZ(), printer.copy()))) return false;
+            printer = ItemStack.EMPTY;
+            return true;
+        } finally {
+            dropping = false;
+        }
     }
 
     // ------------------------------------------------------------------ ふるまい
@@ -211,10 +252,7 @@ public class PortablePrinterEntity extends Entity {
     /** コマンドなどで消されても、印刷機はなくさない（その場に落とす）。読み込みが外れただけなら、そのまま保存される。 */
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && !printer.isEmpty() && level() instanceof ServerLevel level) {
-            level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.3, getZ(), printer));
-            printer = ItemStack.EMPTY;
-        }
+        if (reason.shouldDestroy() && !printer.isEmpty() && level() instanceof ServerLevel level && !dropPrinter(level)) return;
         super.remove(reason);
     }
 
@@ -226,6 +264,7 @@ public class PortablePrinterEntity extends Entity {
         HolderLookup.Provider registries = registryAccess();
         setPrinter(io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries, tag.getCompoundOrEmpty("printer")));
         unit = tag.getIntOr("unit", 0);
+        paymentPending = tag.getBooleanOr("paymentPending", false);
         owner = tag.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         android = tag.read("android", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         kind = null;
@@ -253,7 +292,8 @@ public class PortablePrinterEntity extends Entity {
             tag.putString("kind", kind.id);
         }
         tag.putInt("age", age());
-        values.store(tag);
         tag.putInt("unit", unit);
+        if (paymentPending) tag.putBoolean("paymentPending", true);
+        values.store(tag);
     }
 }

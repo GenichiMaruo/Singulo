@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -184,52 +185,6 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         collect(level, worldPosition, seen, out);
     }
 
-    /** from の隣の、流体を入れておけるブロック（タンクなど。作業のブロックは除く）。 */
-    static void collectFluids(Level level, BlockPos from, Set<BlockPos> seen,
-                              List<net.neoforged.neoforge.fluids.capability.IFluidHandler> out) {
-        for (Direction d : Direction.values()) {
-            BlockPos p = from.relative(d);
-            if (!level.isLoaded(p)) {
-                continue;
-            }
-            if (level.getBlockEntity(p) instanceof WorkLinkedBlockEntity || level.getBlockEntity(p) instanceof WorkConsoleBlockEntity) {
-                continue;
-            }
-            var h = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, p, d.getOpposite());
-            if (h != null && h.getTanks() > 0 && seen.add(p)) {
-                out.add(h);
-            }
-        }
-    }
-
-    /** box の中身を、pos の隣のストレージへ移す（作業のブロックは除く）。1回で1スタックずつ。 */
-    static void pushOut(Level level, BlockPos pos, net.minecraft.world.Container box) {
-        if (box.isEmpty()) {
-            return;
-        }
-        List<IItemHandler> targets = new java.util.ArrayList<>();
-        collect(level, pos, new java.util.HashSet<>(), targets);
-        if (targets.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < box.getContainerSize(); i++) {
-            net.minecraft.world.item.ItemStack s = box.getItem(i);
-            if (s.isEmpty()) {
-                continue;
-            }
-            net.minecraft.world.item.ItemStack rest = s.copy();
-            for (IItemHandler h : targets) {
-                rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, rest, false);
-                if (rest.isEmpty()) {
-                    break;
-                }
-            }
-            if (rest.getCount() != s.getCount()) {
-                box.setItem(i, rest);
-            }
-        }
-    }
-
     /**
      * {@link io.github.genichimaruo.singulo.api.android.AndroidSharedStorage} の印。実際の場所とも QIO の印
      * （x が int の最小値）とも重ならない（x が int の最小値 + 1 の場所）。
@@ -246,12 +201,23 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
 
     /** Report each accessible face with the identity of its backing inventory. */
     static void visitItemStores(Level level, BlockPos from, java.util.function.BiConsumer<BlockPos, IItemHandler> visit) {
-        var owner = level.isLoaded(from) ? level.getBlockEntity(from) : null;
+        visitAdjacentStores(level, from, (pos, store) -> visit.accept(store.key, store.handler));
+    }
+
+    /** 共有倉庫をまとめる印とは別に、実際に触れる隣のブロックの位置も渡す。 */
+    static void visitAdjacentStores(Level level, BlockPos from, java.util.function.BiConsumer<BlockPos, ItemStore> visit) {
+        if (!LoadedChunks.at(level, from)) return;
+        var owner = level.getBlockEntity(from);
         AdjacentItemStores cache = owner instanceof WorkConsoleBlockEntity console ? console.adjacentItems
                 : owner instanceof WorkLinkedBlockEntity linked ? linked.adjacentItems : null;
         for (Direction d : Direction.values()) {
             var store = itemStore(level, from, d, cache);
-            if (store != null && StorageAccess.adjacent(level, from, from.relative(d))) visit.accept(store.key, store.handler);
+            if (store == null) continue;
+            var pos = from.relative(d);
+            if (!StorageAccess.adjacent(level, from, pos)) continue;
+            // 権限イベントで面設定や共有先を変えた場合、古い窓口には触らない。
+            var current = itemStore(level, from, d, cache);
+            if (current != null && current.key.equals(store.key)) visit.accept(pos, current);
         }
     }
 
@@ -266,12 +232,12 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
     @Nullable
     public static ItemStore adjacentStore(ServerLevel level, BlockPos from, Direction d, UUID owner) {
         BlockPos p = from.relative(d);
-        if (owner == null || !level.isLoaded(from) || !level.isLoaded(p) || level.isEmptyBlock(p)) return null;
+        if (owner == null || !LoadedChunks.at(level, from) || !LoadedChunks.at(level, p) || level.isEmptyBlock(p)) return null;
         var store = itemStore(level, from, d, null);
         if (store == null) return null;
         var actor = WorkConsoleBlockEntity.storageActor(level, owner);
         actor.snapTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
-        if (!StorageAccess.allowed(level, p, actor) || !level.isLoaded(from) || !level.isLoaded(p)) return null;
+        if (!StorageAccess.allowed(level, p, actor) || !LoadedChunks.at(level, from) || !LoadedChunks.at(level, p)) return null;
         // 権限イベント中に同じダッシュボードの周波数や機械の面設定が変わることもある。
         var current = itemStore(level, from, d, null);
         if (current == null || !current.key.equals(store.key)) return null;
@@ -281,7 +247,7 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
     @Nullable
     private static ItemStore itemStore(Level level, BlockPos from, Direction d, @Nullable AdjacentItemStores cache) {
         BlockPos p = from.relative(d);
-        if (!level.isLoaded(p)) return null;
+        if (!LoadedChunks.at(level, p)) return null;
         var be = level.getBlockEntity(p);
         if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) return null;
         BlockPos key = p;
@@ -289,7 +255,7 @@ public class SupplyPortBlockEntity extends WorkLinkedBlockEntity {
         if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             // 片割れが未ロードなら、両方を参照する窓口を取得しない。
             BlockPos other = p.relative(ChestBlock.getConnectedDirection(s));
-            if (!level.isLoaded(other)) return null;
+            if (!LoadedChunks.at(level, other)) return null;
             key = other.asLong() < p.asLong() ? other : p;
         }
         IItemHandler h = cache != null ? cache.get(d)

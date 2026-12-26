@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -110,10 +111,9 @@ public record RecordedStructure(int width, int height, int depth, Direction back
         @Nullable
         RecordedStructure readLayer(ServerLevel level) {
             for (var pos : BlockPos.betweenClosed(min.atY(y), max.atY(y))) {
-                if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)) {
-                    throw new Invalid("unloaded", pos);
-                }
-                var state = level.getBlockState(pos);
+                if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)) throw new Invalid("unloaded", pos);
+                var state = LoadedChunks.state(level, pos);
+                if (state == null) throw new Invalid("unloaded", pos);
                 if (state.isAir()) continue;
                 blocks.put(pos.subtract(min).immutable(), state);
             }

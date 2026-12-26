@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.camera;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -48,8 +49,7 @@ public record CameraPermitGrant(BlockPos pos, long revision) implements CustomPa
     public static void handle(CameraPermitGrant payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             var level = context.player().level();
-            if (level.isClientSide() && level.isLoaded(payload.pos)
-                    && level.getBlockEntity(payload.pos) instanceof CameraSettingsBlockEntity device) {
+            if (level.isClientSide() && LoadedChunks.blockEntity(level, payload.pos) instanceof CameraSettingsBlockEntity device) {
                 device.grant(payload.revision);
             }
         });

@@ -3,11 +3,14 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.AndroidKind;
 import io.github.genichimaruo.singulo.generated.GeneratedContent;
+import io.github.genichimaruo.singulo.registry.PendingMilestones;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.AncientRecords;
 import net.minecraft.advancements.AdvancementHolder;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
+import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -176,6 +179,17 @@ public final class GuideGameTests {
         inventory.setItem(0, material);
         net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, material);
         inventory.removeItemNoUpdate(0);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void offlineMilestoneSkipsDamagedNotices(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var valid = new CompoundTag();
+        valid.store("owner", net.minecraft.core.UUIDUtil.CODEC, new java.util.UUID(111, 222));
+        valid.putString("id", "android_order_complete");
+        PendingNoticeCheck.check(helper, valid, tag -> PendingMilestones.load(tag, registries)
+                .save(new CompoundTag(), registries), "owner", "id");
+        helper.succeed();
     }
 
     /** ログアウト中の注文完了を保存し、再起動後のログインで本人だけへ通知する。 */

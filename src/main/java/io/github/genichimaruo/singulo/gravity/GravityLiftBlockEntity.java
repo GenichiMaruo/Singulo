@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.gravity;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,7 +78,7 @@ public class GravityLiftBlockEntity extends io.github.genichimaruo.singulo.compa
     private long lastPress = Long.MIN_VALUE / 2;
 
     private final io.github.genichimaruo.singulo.energy.LongEnergyHandler energy = new io.github.genichimaruo.singulo.energy.MachineEnergyInput(
-            () -> stored, value -> stored = value, this::setChanged, () -> true, CAPACITY, MAX_INTAKE);
+            () -> stored, value -> stored = value, this::setChanged, () -> !isRemoved(), CAPACITY, MAX_INTAKE);
 
     public GravityLiftBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.GRAVITY_LIFT.get(), pos, state);
@@ -239,7 +241,8 @@ public class GravityLiftBlockEntity extends io.github.genichimaruo.singulo.compa
     }
 
     private static boolean open(Level level, BlockPos cell) {
-        return level.isLoaded(cell) && level.getBlockState(cell).getCollisionShape(level, cell).isEmpty();
+        BlockState state = LoadedChunks.state(level, cell);
+        return state != null && state.getCollisionShape(level, cell).isEmpty();
     }
 
     /** 運ぶもの: 観戦者・乗り物に乗ったもの・飛んでいる人は運ばない。 */
@@ -274,9 +277,7 @@ public class GravityLiftBlockEntity extends io.github.genichimaruo.singulo.compa
         be.carried = 0;
         boolean on = !state.getValue(GravityLiftBlock.POWERED) && be.length > 0 && be.stored >= IDLE_FE
                 && be.carry(level, state);
-        if (on != state.getValue(GravityLiftBlock.LIT)) {
-            level.setBlock(pos, state.setValue(GravityLiftBlock.LIT, on), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, on, Block.UPDATE_ALL);
     }
 
     /** 全員分の電力があるときだけ道を出す。プレイヤー自身の移動は点灯を受け取ったクライアントが行う。 */

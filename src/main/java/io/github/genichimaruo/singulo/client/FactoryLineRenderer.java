@@ -42,10 +42,10 @@ public class FactoryLineRenderer extends SnapshotBlockRenderer<FactoryLineBlockE
         if (death >= 0.5F) {
             return;
         }
-        float t = be.getLevel().getGameTime() + partialTick;
+        double t = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
         float e = target.emergeProgress(partialTick);
         float fade = 1 - death / 0.5F;
-        if (death > 0 && ((int) (t * 4)) % 3 == 0) {
+        if (death > 0 && ((long) (t * 4)) % 3 == 0) {
             fade *= 0.2F;
         }
         int color = target.awakened() ? FoundryOverseerRenderer.AWAKENED : FoundryOverseerRenderer.ORANGE;

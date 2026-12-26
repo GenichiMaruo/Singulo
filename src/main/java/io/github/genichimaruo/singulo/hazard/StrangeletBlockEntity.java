@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -79,7 +80,7 @@ public class StrangeletBlockEntity extends io.github.genichimaruo.singulo.compat
             if (p.equals(worldPosition) || worldPosition.distSqr(p) > (double) r * r || !canConvert(level, p)) {
                 continue;
             }
-            level.setBlock(p, SinguloBlocks.SIMPLE.get("strange_matter").get().defaultBlockState(), Block.UPDATE_ALL);
+            if (!level.setBlock(p, SinguloBlocks.SIMPLE.get("strange_matter").get().defaultBlockState(), Block.UPDATE_ALL)) continue;
             level.playSound(null, p, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, 0.8F, 0.6F);
             converted++;
             setChanged();
@@ -89,9 +90,8 @@ public class StrangeletBlockEntity extends io.github.genichimaruo.singulo.compat
     }
 
     static boolean canConvert(ServerLevel level, BlockPos p) {
-        if (!level.isLoaded(p)) return false;
-        BlockState s = level.getBlockState(p);
-        if (s.isAir() || !s.getFluidState().isEmpty() || s.getDestroySpeed(level, p) < 0 || level.getBlockEntity(p) != null
+        BlockState s = LoadedChunks.state(level, p);
+        if (s == null || s.isAir() || !s.getFluidState().isEmpty() || s.getDestroySpeed(level, p) < 0 || level.getBlockEntity(p) != null
                 || io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock.isSealed(s)
                 || s.is(SinguloBlocks.SIMPLE.get("strange_matter").get()) || s.is(SinguloBlocks.STRANGELET.get())) {
             return false;

@@ -7,7 +7,6 @@ import io.github.genichimaruo.singulo.android.StandbyDockBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -31,15 +30,15 @@ public class StandbyDockRenderer extends SnapshotBlockRenderer<StandbyDockBlockE
     public StandbyDockRenderer(BlockEntityRendererProvider.Context context) {}
 
     /** 0〜1 のゆるい呼吸（明るいところで少し長くとどまる）。 */
-    static float breath(float time, float phase) {
-        float s = 0.5F + 0.5F * Mth.sin((time / PERIOD + phase) * Mth.TWO_PI);
+    static float breath(double time, float phase) {
+        float s = 0.5F + 0.5F * AnimationTime.sin((time / PERIOD + phase) * Math.TAU);
         return s * s * (3 - 2 * s);
     }
 
     @Override
     public void render(StandbyDockBlockEntity be, float pt, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (be.getLevel() == null) return;
-        float time = be.getLevel().getGameTime() + pt;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), pt);
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
         boolean linked = be.linked() != null, on = linked && be.occupied();
         float strength = on ? 1F : linked ? 0.55F : 0.3F;

@@ -3463,7 +3463,7 @@ SOUNDS = {
     'jet_forge.formed': ('jet_forge/formed', 'ジェット鍛造炉が組み上がる', 'Jet Forge assembles', 64),
     'jet_forge.jet': ('jet_forge/jet', 'ジェットが轟く', 'Jets thunder', 80),
     'jet_forge.arc': ('jet_forge/arc', '収束リングがうなる', 'Collimators hum', 32),
-    'jet_forge.warning': ('jet_forge/warning', '鍛造炉の起動警報', 'Jet Forge warning', 48),
+    'jet_forge.warning': ('jet_forge/warning', '鍛造炉の起動警報', 'Jet Forge warning', 80),
     'jet_forge.spool': ('jet_forge/spool', 'ジェットが噴き出す', 'Jets ignite', 96),
     'jet_forge.focus': ('jet_forge/focus', '収束リングが入る', 'Collimator engages', 64),
     'jet_forge.beam_start': ('jet_forge/beam_start', 'ビームが素材に届く', 'Beam strikes', 96),

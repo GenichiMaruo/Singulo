@@ -21,13 +21,13 @@ final class DockFx {
 
     private DockFx() {}
 
-    static void render(PoseStack pose, MultiBufferSource buffers, float top, float time, long seed) {
+    static void render(PoseStack pose, MultiBufferSource buffers, float top, double time, long seed) {
         scan(pose, GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW), top, time, seed);
     }
 
-    private static void scan(PoseStack pose, VertexConsumer vc, float top, float time, long seed) {
+    private static void scan(PoseStack pose, VertexConsumer vc, float top, double time, long seed) {
         float period = 70F;
-        float k = (time % period) / period;
+        float k = (float) (time % period) / period;
         float h = (0.5F - 0.5F * Mth.cos(k * Mth.TWO_PI)) * (BODY - 0.2F) + 0.1F;   // 上下に往復
         float band = 0.16F;
         FxVolume.cylinder(pose.last(), vc, 0.45F, top + h - band / 2, top + h + band / 2, 32, 2, CORE, 20, 230, 2.2F,
@@ -45,14 +45,14 @@ final class DockFx {
             for (int r = -2; r <= 2; r++) {
                 float x = s * 1.5F * q, z = s * 1.7320508F * (r + q / 2F);
                 if (x * x + z * z > 0.36F * 0.36F) continue;
-                float flick = 0.5F + 0.5F * Mth.sin(time * 0.25F + FxVolume.hash(seed + q * 31L + r * 7L) * Mth.TWO_PI);
+                float flick = 0.5F + 0.5F * AnimationTime.sin(time * 0.25 + FxVolume.hash(seed + q * 31L + r * 7L) * Mth.TWO_PI);
                 hexCell(pose.last(), vc, x, top + 0.006F, z, s * 0.8F, LIGHT, (int) (25 + 90 * flick));
             }
         }
         // 立ち上る筋
         for (int i = 0; i < 12; i++) {
             float h0 = FxVolume.hash(seed * 19 + i), h1 = FxVolume.hash(seed * 23 + i);
-            float t = ((h0 + time * (0.01F + 0.008F * h1)) % 1F);
+            float t = (float) ((h0 + time * (0.01F + 0.008F * h1)) % 1F);
             float a = Mth.TWO_PI * i / 12;
             float y = top + t * BODY;
             Vec3 p = new Vec3(Mth.cos(a) * 0.46F, y, Mth.sin(a) * 0.46F);

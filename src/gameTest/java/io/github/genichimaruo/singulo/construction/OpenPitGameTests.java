@@ -74,6 +74,8 @@ public final class OpenPitGameTests {
     }
 
     private static Site site(GameTestHelper h, int guards, int depth, int step, Kind... modules) {
+        // 前のバッチで残った落とし物だけを、地形や設備を置く前に取り除く。開始後の落下は全件検査する。
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds()).forEach(ItemEntity::discard);
         for (var p : BlockPos.betweenClosed(0, 0, 0, 14, 5, 14)) h.setBlock(p, Blocks.STONE);
         var owner = new UUID(0x0917, h.absolutePos(STATION).asLong());
         h.setBlock(STATION, SinguloBlocks.OPEN_PIT_STATION.get().defaultBlockState().setValue(OpenPitStationBlock.FACING, Direction.NORTH));
@@ -334,7 +336,12 @@ public final class OpenPitGameTests {
 
     @GameTest(template = "huge", batch = "open_pit_full", timeoutTicks = 2000, skyAccess = true)
     public static void fullStorageWaitsWithoutBreakingAnything(GameTestHelper h) {
+        // 以前のテストの品が同じ区画に残っても、今回の採掘で落とした品とは混同しない。
+        var pos = h.absolutePos(new BlockPos(4, 6, 1));
+        var leftover = new ItemEntity(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, new ItemStack(Items.PAPER));
+        h.assertTrue(h.getLevel().addFreshEntity(leftover), "Could not seed the previous batch drop");
         var site = site(h, 1, 1, 0);
+        h.assertTrue(leftover.isRemoved(), "Previous batch drop survived site setup");
         var be = site.be;
         for (int i = 0; i < OpenPitStationBlockEntity.SLOTS; i++) be.inventory().setStackInSlot(i, new ItemStack(Items.DIAMOND, 64));
         h.assertTrue(be.start(), "Could not start");
@@ -733,6 +740,45 @@ public final class OpenPitGameTests {
             h.assertTrue(most[0] >= 25 && bridged[0], "Expected scaffolds over the cave and a bridge over the ledge, got " + most[0] + " " + bridged[0]);
             noDrops(h);
         }).thenSucceed();
+    }
+
+    /** 採掘場の壁の向こうの、天井がある洞窟。どこへも歩けず、上へも飛べない。 */
+    private static void intoCave(GameTestHelper h, RuinAndroid worker) {
+        for (var p : BlockPos.betweenClosed(13, 1, 6, 13, 2, 8)) h.setBlock(p, Blocks.AIR);
+        worker.getNavigation().stop();
+        worker.setDeltaMovement(Vec3.ZERO);
+        worker.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 1, 7))));
+    }
+
+    private static void returnsFromCave(GameTestHelper h, Site site) {
+        var be = site.be;
+        nothingSkipped(h, site);
+        h.assertTrue(be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mined() >= 10, site.state()))
+                .thenExecute(() -> intoCave(h, site.crew.getFirst()))
+                .thenWaitUntil(() -> h.assertTrue(site.finished() && be.mined() == 64, site.state())).thenSucceed();
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cave", timeoutTicks = 3000, skyAccess = true)
+    public static void guardLostInACaveReturnsToTheScaffolds(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0));
+    }
+
+    @GameTest(template = "huge", batch = "open_pit_cave_flight", timeoutTicks = 3000, skyAccess = true)
+    public static void flyingGuardLostInACaveReturnsToThePit(GameTestHelper h) {
+        returnsFromCave(h, site(h, 1, 1, 0, Kind.ANTIGRAVITY));
+    }
+
+    /** 中止したときに洞窟にいても、担当だけ外して置き去りにしない。 */
+    @GameTest(template = "huge", batch = "open_pit_cave_cancel", timeoutTicks = 1500, skyAccess = true)
+    public static void cancelBringsBackAGuardFromACave(GameTestHelper h) {
+        var site = site(h, 1, 2, 0);
+        h.assertTrue(site.be.start(), "Could not start");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(site.be.mined() >= 10, site.state()))
+                .thenExecute(() -> {
+                    intoCave(h, site.crew.getFirst());
+                    h.assertTrue(site.be.cancel(), "Could not cancel");
+                }).thenWaitUntil(() -> h.assertTrue(site.released(), site.state())).thenSucceed();
     }
 
     /** 担当でない生き物が乗っている床は、降りるまで外さない。 */

@@ -264,13 +264,13 @@ final class GalaxyDraw {
     }
 
     /** 創世炉の窓とエンディングでは、同じ立体を斜め上から見る。 */
-    static void preview(GuiGraphicsExtractor g, float cx, float cy, float radius, float time, long seed, int traits, float brightness) {
+    static void preview(GuiGraphicsExtractor g, float cx, float cy, float radius, double time, long seed, int traits, float brightness) {
         if (radius < 0.1F || brightness <= 0) return;
         Shape shape = shape(seed, traits);
         // 光芒は円盤の外へ伸びるので、描く範囲は余裕を持たせる
         g.submitGuiElementRenderState(new GuiMeshState(g, cx, cy, radius * 2.6F, (pose, vc) -> render(pose, new Vector3f(), vc, new Vector3f(1, 0, 0),
                 new Vector3f(0, 1, 0), new Quaternionf().rotationX(-0.68F), shape, radius,
-                time * 0.004F, brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI)));
+                AnimationTime.radians(time * 0.004), brightness, time, 0, radius < 48 ? 2 : 1, 1, GalaxyView.Target.GUI)));
     }
 
     /** 設定の明るさ。 */
@@ -280,7 +280,7 @@ final class GalaxyDraw {
 
     /** eye は、pose の変換後の座標での目の位置（{@link SnapshotBlockRenderer#eye}。空はカメラが原点、GUI は使わない）。 */
     static void render(PoseStack.Pose pose, Vector3f eye, VertexConsumer vc, Vector3f right, Vector3f up, Quaternionf tilt,
-                       Shape shape, float radius, float spin, float brightness, float time, float heat,
+                       Shape shape, float radius, float spin, float brightness, double time, float heat,
                        int stride, float birth, GalaxyView.Target target) {
         if (radius < 0.0001F || brightness <= 0.003F || birth <= 0) return;
         var view = new GalaxyView(pose, eye, vc, right, up, tilt, shape, radius, spin, (float) (brightness * strength()), target);

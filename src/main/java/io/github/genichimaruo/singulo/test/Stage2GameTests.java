@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.machine.SmesCellBlockEntity;
 import io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.FormationEffect;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
 import net.minecraft.core.BlockPos;
@@ -136,26 +137,22 @@ public final class Stage2GameTests {
     /** コントローラを最後に置いて完成させても、形成の演出が出る（読み込み直したときだけ出さない）。 */
     @GameTest(template = TALL, batch = "controller_last_formation", timeoutTicks = 100)
     public static void placingControllerLastPlaysFormation(GameTestHelper helper) {
-        // The particle queue is global. Wait for older batches and run without other forming structures.
-        helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(
-                        io.github.genichimaruo.singulo.multiblock.FormationEffect.queuedSparks() == 0,
-                        "前の演出が残っている"))
-                .thenExecute(() -> {
-                    buildTower(helper, 7);
-                    BlockPos controller = helper.absolutePos(TOWER_CONTROLLER);
-                    var state = helper.getLevel().getBlockState(controller);
-                    helper.getLevel().setBlockAndUpdate(controller, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                    helper.getLevel().setBlockAndUpdate(controller, state);
-                    MachineBlockEntity fresh = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper,TOWER_CONTROLLER);
-                    fresh.energy().setEnergy(fresh.energy().getMaxEnergyStored());
-                })
-                .thenIdle(2)
-                .thenExecute(() -> {
-                    MachineBlockEntity fresh = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(helper,TOWER_CONTROLLER);
-                    helper.assertTrue(fresh.structureSize() == 7, "形成されない");
-                    helper.assertTrue(io.github.genichimaruo.singulo.multiblock.FormationEffect.queuedSparks() > 0, "形成の演出が出ない");
-                }).thenSucceed();
+        var level = helper.getLevel();
+        var controller = helper.absolutePos(TOWER_CONTROLLER);
+        var old = buildTower(helper, 7);
+        var state = level.getBlockState(controller);
+        level.setBlockAndUpdate(controller, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(controller, state);
+        var fresh = helper.getBlockEntity(TOWER_CONTROLLER, MachineBlockEntity.class);
+        fresh.energy().setEnergy(fresh.energy().getMaxEnergyStored());
+        helper.assertTrue(fresh != old && fresh.structureSize() == 0, "コントローラを新しく置き直せない");
+        helper.assertFalse(FormationEffect.queuedNear(level, controller, 1), "初回の判定より前に演出が出た");
+
+        // テストの経過時間から機械の稼働回数を推測せず、初回の判定と同じ tick にこの塔の演出を調べる。
+        MachineBlockEntity.serverTick(level, controller, state, fresh);
+        helper.assertTrue(fresh.structureSize() == 7, "初回の判定で冷却塔が形成されない");
+        helper.assertTrue(FormationEffect.queuedNear(level, controller, 1), "置き直したコントローラに形成の演出が出ない");
+        helper.succeed();
     }
 
     @GameTest(template = TALL, timeoutTicks = 200)

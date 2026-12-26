@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.ruin.AndroidJam;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Comparator;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
@@ -124,7 +125,7 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     public DefenseDeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, Kind kind) {
         super(type, pos, state);
         this.kind = kind;
-        this.energy = new SinguloEnergyStorage(kind.capacity, MAX_RECEIVE, 0, this::setChanged);
+        this.energy = new SinguloEnergyStorage(this, kind.capacity, MAX_RECEIVE, 0);
     }
 
     public static DefenseDeviceBlockEntity turret(BlockPos pos, BlockState state) {
@@ -234,9 +235,7 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         }
         int cost = cost();
         boolean ready = energy.getEnergyStored() >= cost;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != ready) {
-            level.setBlock(worldPosition, state.setValue(AbstractMachineBlock.LIT, ready), 3);
-        }
+        AbstractMachineBlock.updateLit(this, ready, 3);
         if (kind != Kind.JAMMER) {
             if (!ready || tracked != null && !stillValid(level, tracked)) {
                 setTarget(null);                     // 電力がない・敵を見失った: 狙いを外す
@@ -428,7 +427,7 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 8, 0.15, 0.15, 0.15, 0.25);
         announceShot(level, target);
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 2.0F);
-        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime(), getBlockState().getBlock()));
         target.hurt(level.damageSources().magic(), TURRET_DAMAGE);
     }
 
@@ -452,9 +451,12 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
             return false;
         }
         BlockPos feet = m.blockPosition();
+        var chunk = LoadedChunks.get(level, feet.getX() >> 4, feet.getZ() >> 4);
+        if (chunk == null) return false;
+        var below = feet.mutable();
         for (int dy = 1; dy <= AA_CLEARANCE; dy++) {
-            BlockPos below = feet.below(dy);
-            if (!level.isLoaded(below) || !level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+            below.setY(feet.getY() - dy);
+            if (level.isOutsideBuildHeight(below) || !chunk.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
         }
         return true;
     }
@@ -488,12 +490,12 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
         announceShot(level, target);
         io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "anti_air.fire", 1.0F,
                 0.95F + level.getRandom().nextFloat() * 0.1F);
-        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime()));
+        RECENT_HITS.put(target, new Hit(worldPosition, level.getGameTime(), getBlockState().getBlock()));
         target.hurt(level.damageSources().magic(), AA_DAMAGE);
     }
 
     /** 守りの設備が最後に撃った相手と時刻（防衛記録の撃破を、撃った設備に数えるため。0.26.0）。 */
-    private record Hit(BlockPos device, long time) {}
+    record Hit(BlockPos device, long time, net.minecraft.world.level.block.Block block) {}
     private static final java.util.Map<net.minecraft.world.entity.Entity, Hit> RECENT_HITS = new java.util.WeakHashMap<>();
     /** 撃ってからこの tick 以内に倒れたら、その設備の撃破に数える。 */
     static final int HIT_CREDIT_TICKS = 60;
@@ -501,8 +503,15 @@ public class DefenseDeviceBlockEntity extends io.github.genichimaruo.singulo.com
     /** 少し前に e を撃った守りの設備の位置（なければ null）。 */
     @Nullable
     public static BlockPos lastHitBy(net.minecraft.world.entity.Entity e, long now) {
+        Hit hit = recentHit(e, now);
+        return hit == null ? null : hit.device;
+    }
+
+    /** 着弾後に設備が外されたりチャンクを離れたりしても、撃った設備として記録する。 */
+    @Nullable
+    static Hit recentHit(net.minecraft.world.entity.Entity e, long now) {
         Hit hit = RECENT_HITS.get(e);
-        return hit != null && now - hit.time <= HIT_CREDIT_TICKS ? hit.device : null;
+        return hit != null && now >= hit.time && now - hit.time <= HIT_CREDIT_TICKS ? hit : null;
     }
 
     public static void clearHits() {

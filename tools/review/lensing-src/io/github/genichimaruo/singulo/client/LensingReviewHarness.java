@@ -32,8 +32,7 @@ public final class LensingReviewHarness {
     private static int ticks, frames;
     private static final float[][] screen = new float[HOLES][];
     private static final int SETTLE = 120, SAMPLE = 300;
-    private static int measured;
-    private static long sampleStart;
+    private static final FrameAverage timing = new FrameAverage();
     private static double lensedMs;
     private static boolean requested, complete, checkedFrame, verified;
     private static volatile boolean prepared;
@@ -44,6 +43,7 @@ public final class LensingReviewHarness {
         if (++ticks > 2400) throw new AssertionError("Many-hole rendering review timed out");
         if (mc.level == null || mc.player == null || mc.getOverlay() != null || complete) return;
         if (!requested) {
+            verifyTiming();
             requested = true;
             mc.getSingleplayerServer().execute(() -> {
                 var server = mc.getSingleplayerServer();
@@ -105,15 +105,37 @@ public final class LensingReviewHarness {
         }
     }
 
-    /** Average frame time over SAMPLE frames, after SETTLE frames, with lensing on and then off. */
-    private static boolean measure() {
-        if (++measured <= SETTLE) {
-            sampleStart = System.nanoTime();
-            return false;
+    private static final class FrameAverage {
+        private int frames;
+        private long start;
+
+        double add(long now) {
+            // 準備の最終フレーム終了時から数えるため、計測する間隔はフレーム数と同じ。
+            if (++frames == SETTLE) start = now;
+            if (frames < SETTLE + SAMPLE) return -1;
+            frames = 0;
+            return (now - start) / 1.0e6 / SAMPLE;
         }
-        if (measured < SETTLE + SAMPLE) return false;
-        double ms = (System.nanoTime() - sampleStart) / 1.0e6 / (SAMPLE - 1);
-        measured = 0;
+    }
+
+    /** 準備中の時間が混ざらず、有効・無効を切り替えた後も同じ区間で測れることを調べる。 */
+    private static void verifyTiming() {
+        var sample = new FrameAverage();
+        long now = 0;
+        for (int interval : new int[]{20, 8}) {
+            for (int i = 1; i <= SETTLE + SAMPLE; i++) {
+                now += (i <= SETTLE ? 53L : interval) * 1_000_000L;
+                double ms = sample.add(now);
+                if (ms != (i == SETTLE + SAMPLE ? interval : -1)) {
+                    throw new AssertionError("Frame " + i + ", interval " + interval + " ms, got " + ms);
+                }
+            }
+        }
+    }
+
+    private static boolean measure() {
+        double ms = timing.add(System.nanoTime());
+        if (ms < 0) return false;
         if (lensedMs == 0) {
             lensedMs = ms;
             ClientConfig.GRAVITATIONAL_LENSING.set(false);

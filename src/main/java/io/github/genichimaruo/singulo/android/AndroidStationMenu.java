@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.registry.SinguloMenus;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -303,9 +304,8 @@ public class AndroidStationMenu extends AbstractContainerMenu {
 
     @Nullable
     private AndroidStationBlockEntity accessibleStation(Player player) {
-        if (!player.level().hasChunkAt(pos)
-                || !io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
-                || !(player.level().getBlockEntity(pos) instanceof AndroidStationBlockEntity station)
+        if (!io.github.genichimaruo.singulo.multiblock.Blueprints.withinMenuReach(player, pos)
+                || !(LoadedChunks.blockEntity(player.level(), pos) instanceof AndroidStationBlockEntity station)
                 || !station.mayOperate(player)) return null;
         // A replacement at the same coordinates owns different slots. Client menus use a local slot mirror.
         return player.level().isClientSide() || station.items() == items ? station : null;

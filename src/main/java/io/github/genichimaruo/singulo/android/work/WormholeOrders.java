@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
 import io.github.genichimaruo.singulo.wormhole.WormholeGeneratorBlockEntity;
 import io.github.genichimaruo.singulo.wormhole.WormholeStabilizerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -87,7 +88,7 @@ public final class WormholeOrders {
     }
 
     static RecipeData recipe(Level level, BlockPos location, RecipeData card) {
-        if (!card.processing() || !mouth(card.output()) || !level.isLoaded(location)) return card;
+        if (!card.processing() || !mouth(card.output()) || !LoadedChunks.at(level, location)) return card;
         var controller = MachineWatch.controller(level, location);
         boolean generator = controller instanceof WormholeGeneratorBlockEntity && card.output().getItem() instanceof UnstableMouthItem;
         boolean stabilizer = controller instanceof WormholeStabilizerBlockEntity && card.output().is(SinguloBlocks.WORMHOLE_MOUTH.get().asItem());

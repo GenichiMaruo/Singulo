@@ -218,6 +218,7 @@ public final class SinguloClient {
                 FluidPipeRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.RAYLEIGH_PANEL.get(),
                 RayleighPanelRenderer::new);
+        ArtificialSkyTexture.registerAll(net.minecraft.client.Minecraft.getInstance().getTextureManager());
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.ARTIFICIAL_SKY_PANEL.get(),
                 ArtificialSkyPanelRenderer::new);
         event.registerBlockEntityRenderer(io.github.genichimaruo.singulo.registry.SinguloBlockEntities.SECURITY_CAMERA.get(),
@@ -295,7 +296,7 @@ public final class SinguloClient {
                         if (be.getLevel() == null) {
                             return;
                         }
-                        float scale = be.anomalyScale(be.getLevel().getGameTime() + pt);
+                        float scale = be.anomalyScale(AnimationTime.at(be.getLevel().getGameTime(), pt));
                         if (scale > 0.01F) {
                             net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()).add(0, 3.5, 0);
                             GravitationalLensing.add(c, 0.7F * scale, 0.5F * Math.min(1, scale));

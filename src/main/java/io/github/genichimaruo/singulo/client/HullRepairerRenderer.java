@@ -76,6 +76,13 @@ public class HullRepairerRenderer extends ExtractedMobRenderer<HullRepairer, Hul
             return root;
         }
 
+        private float partialTick;
+
+        @Override
+        public void prepareMobModel(HullRepairer entity, float limbSwing, float limbSwingAmount, float partialTick) {
+            this.partialTick = partialTick;
+        }
+
         @Override
         public void setupAnim(HullRepairer repairer, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
@@ -88,15 +95,10 @@ public class HullRepairerRenderer extends ExtractedMobRenderer<HullRepairer, Hul
             if (grounded) {
                 body.zRot = 0.18F;
             }
-            float spin = switch (state) {
-                case HullRepairer.STATE_WINDUP -> 0.7F;
-                case HullRepairer.STATE_GROUNDED -> 0;
-                case HullRepairer.STATE_REPAIR -> 0.02F;
-                default -> 0.08F;
-            };
-            ring.yRot = ageInTicks * spin;
+            ring.yRot = repairer.clientRotation.ring(repairer.tickCount, partialTick);
+            float spin = repairer.clientRotation.rotor(repairer.tickCount, partialTick);
             for (int i = 0; i < 4; i++) {
-                rotors[i].yRot = grounded ? 0 : ageInTicks * (i % 2 == 0 ? 1.4F : -1.4F);
+                rotors[i].yRot = i % 2 == 0 ? spin : -spin;
             }
         }
     }

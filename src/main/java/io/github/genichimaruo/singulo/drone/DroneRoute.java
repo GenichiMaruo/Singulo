@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.drone;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+import io.github.genichimaruo.singulo.world.MotionChecks;
+
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -11,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -101,7 +105,7 @@ final class DroneRoute {
         BlockPos end = BlockPos.containing(goal.x, goal.y + 0.05, goal.z);
         double hx = goal.x - from.x, hz = goal.z - from.z;
         boolean partial = hx * hx + hz * hz > (double) CRUISE_LEG * CRUISE_LEG;
-        boolean endLoaded = level.isLoaded(end);
+        boolean endLoaded = LoadedChunks.at(level, end);
         if (endLoaded && !free(level, end)) return null;
         if (partial || !endLoaded) {
             if (partial && endLoaded && !sky(level, end) && search(level, end, null) == null) return null;
@@ -181,15 +185,23 @@ final class DroneRoute {
         int n = Math.max(1, (int) Math.ceil(len));
         double[] want = new double[n + 1];
         double known = Math.max(from.y, to.y);
+        int previousX = Integer.MIN_VALUE, previousZ = Integer.MIN_VALUE;
+        LevelChunk chunk = null;
         for (int i = 0; i <= n; i++) {
             double k = i / (double) n;
             int x = Mth.floor(Mth.lerp(k, from.x, to.x));
             int z = Mth.floor(Mth.lerp(k, from.z, to.z));
             // 読み込まれていない所は、わかっている高さで（実体はそこへ入ると見えない飛行になる）
-            want[i] = level.hasChunk(x >> 4, z >> 4)
-                    ? Math.max(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + CLEARANCE,
-                    level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + LEAF_GAP)
-                    : known;
+            int cx = x >> 4, cz = z >> 4;
+            if (cx != previousX || cz != previousZ) {
+                chunk = LoadedChunks.get(level, cx, cz);
+                previousX = cx;
+                previousZ = cz;
+            }
+            // LevelChunk が返すのは地表の高さ。Level.getHeight と同じく1つ上を起点にする。
+            want[i] = chunk == null ? known : Math.max(
+                    chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1 + CLEARANCE,
+                    chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1 + LEAF_GAP);
         }
         double ceiling = (level.getMaxY() + 1) - 2;
         List<Vec3> out = new ArrayList<>();
@@ -214,16 +226,17 @@ final class DroneRoute {
 
     /** ドローンがいられるマスか（読み込まれていて、ぶつかる形がなく、溶岩でない）。 */
     static boolean free(ServerLevel level, BlockPos p) {
-        if (!level.isLoaded(p) || p.getY() < level.getMinY() || p.getY() >= (level.getMaxY() + 1) - 1) {
-            return false;
-        }
-        BlockState s = level.getBlockState(p);
+        if (p.getY() < level.getMinY() || p.getY() >= (level.getMaxY() + 1) - 1) return false;
+        var chunk = LoadedChunks.get(level, p.getX() >> 4, p.getZ() >> 4);
+        if (chunk == null) return false;
+        BlockState s = chunk.getBlockState(p);
         return s.getCollisionShape(level, p).isEmpty() && !s.getFluidState().is(FluidTags.LAVA);
     }
 
     /** 空の見える所か（その列でいちばん高い、動きをさえぎるブロックより上）。 */
     static boolean sky(ServerLevel level, BlockPos p) {
-        return level.hasChunk(p.getX() >> 4, p.getZ() >> 4) && p.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+        var chunk = LoadedChunks.get(level, p.getX() >> 4, p.getZ() >> 4);
+        return chunk != null && p.getY() > chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX() & 15, p.getZ() & 15);
     }
 
     /** 出発のマス（ドローンの足もと。少しめり込んでいれば、すぐ上の空いたマス）。 */
@@ -240,20 +253,21 @@ final class DroneRoute {
 
     /** ドローンが pos（足もと）にいて、ぶつからないか。 */
     static boolean clearAt(ServerLevel level, Vec3 pos) {
-        AABB box = new AABB(pos.x - HALF_WIDTH, pos.y + 0.03, pos.z - HALF_WIDTH, pos.x + HALF_WIDTH, pos.y + HEIGHT, pos.z + HALF_WIDTH);
-        return level.noCollision(box);
+        return MotionChecks.clear(level, null, body(pos));
+    }
+
+    private static AABB body(Vec3 pos) {
+        return new AABB(pos.x - HALF_WIDTH, pos.y + 0.03, pos.z - HALF_WIDTH, pos.x + HALF_WIDTH, pos.y + HEIGHT, pos.z + HALF_WIDTH);
     }
 
     /** a から b へまっすぐ飛んで、ぶつからないか。 */
     static boolean clearLine(ServerLevel level, Vec3 a, Vec3 b) {
         double len = a.distanceTo(b);
         int steps = Math.max(1, (int) Math.ceil(len / 0.2));
-        for (int i = 0; i <= steps; i++) {
-            if (!clearAt(level, a.lerp(b, i / (double) steps))) {
-                return false;
-            }
-        }
-        return true;
+        // 始点とその直後が塞がっていれば、先の区間は調べない。
+        boolean probe = steps >= 4;
+        if (probe && (!clearAt(level, a) || !clearAt(level, a.lerp(b, 1.0 / steps)))) return false;
+        return MotionChecks.clearPath(level, null, probe ? 2 : 0, steps, i -> body(a.lerp(b, i / (double) steps)));
     }
 
     /** マスの並びを、見通しのきく所を飛ばした点の並びにして足す（from は今いる所）。 */

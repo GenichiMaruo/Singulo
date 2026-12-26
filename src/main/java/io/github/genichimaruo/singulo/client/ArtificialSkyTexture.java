@@ -19,10 +19,14 @@ final class ArtificialSkyTexture extends SimpleTexture {
         super(Singulo.id("textures/artificial_sky/" + sky.getSerializedName() + ".png"));
     }
 
-    static Identifier register(TextureManager textures, Sky sky) {
-        Identifier id = Singulo.id("artificial_sky/" + sky.getSerializedName());
-        if (!(textures.getTexture(id) instanceof ArtificialSkyTexture)) textures.registerAndLoad(id, new ArtificialSkyTexture(sky));
-        return id;
+    static Identifier id(Sky sky) {
+        return Singulo.id("artificial_sky/" + sky.getSerializedName());
+    }
+
+    // 26.1 の getTexture は未登録の識別子をそのままファイルとして読む。
+    // 初回のリロード前に登録し、以後も TextureManager に元の PNG から投影し直してもらう。
+    static void registerAll(TextureManager textures) {
+        for (Sky sky : Sky.values()) textures.register(id(sky), new ArtificialSkyTexture(sky));
     }
 
     @Override

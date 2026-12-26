@@ -70,6 +70,8 @@ public class DroneNetwork extends SavedData {
         @Nullable ConstructionAirlift airlift;
         /** 見えない飛行か（実体がいない）。そのときの最後の位置と、着く時刻。 */
         public boolean virtual;
+        /** 出現イベントから同じ便を再度受け取らないための印（保存しない）。 */
+        boolean spawning;
         public Vec3 last = Vec3.ZERO;
         public long arriveAt;
         /** 持ち主（帰りかけのドローンを、同じ持ち主のポートの次の仕事へ回すため）。 */
@@ -142,7 +144,7 @@ public class DroneNetwork extends SavedData {
 
         /** 見えない飛行で、もう目的地に着いているか。 */
         public boolean arrived(long now) {
-            return virtual && now >= arriveAt;
+            return virtual && !spawning && now >= arriveAt;
         }
     }
 

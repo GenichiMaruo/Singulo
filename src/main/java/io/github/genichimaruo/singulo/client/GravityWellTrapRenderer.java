@@ -66,7 +66,7 @@ public class GravityWellTrapRenderer extends SnapshotBlockRenderer<GravityWellTr
     public void render(GravityWellTrapBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (be.getLevel() == null) return;
         boolean armed = be.getBlockState().hasProperty(AbstractMachineBlock.LIT) && be.getBlockState().getValue(AbstractMachineBlock.LIT);
-        double time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         float age = be.clientWaveAt == Long.MIN_VALUE ? Float.MAX_VALUE : (float) (time - be.clientWaveAt);
         float burst = age < 60 ? (float) Math.exp(-age / 10) : 0;
         float dt = Double.isNaN(be.clientSpunAt) ? 0 : (float) Mth.clamp(time - be.clientSpunAt, 0, 5);
@@ -82,7 +82,7 @@ public class GravityWellTrapRenderer extends SnapshotBlockRenderer<GravityWellTr
 
         VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
         if (armed) {
-            float hum = 0.5F + 0.5F * Mth.sin((float) time * 0.2F);
+            float hum = 0.5F + 0.5F * (float) Math.sin(time * 0.2);
             pose.pushPose();
             pose.translate(0.5, 3.4F / 16, 0.5);
             FxVolume.sphere(pose.last(), glow, 0.12F + 0.04F * hum, 6, 12, VIOLET, (int) (20 + 30 * hum), (int) (70 + 60 * hum), 1.6F, null);

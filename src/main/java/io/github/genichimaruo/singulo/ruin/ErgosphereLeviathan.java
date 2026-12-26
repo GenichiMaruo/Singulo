@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -895,18 +896,23 @@ public class ErgosphereLeviathan extends RuinBoss {
     /** 炉心のまわり（半径11〜15）の、床から立つ柱を探して目印にする（向きを変えて置かれた遺構でも合うように）。 */
     private void findPillars(ServerLevel level) {
         pillarMarks.clear();
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        var p = new BlockPos.MutableBlockPos();
+        var below = new BlockPos.MutableBlockPos();
         int y = home.getY() + 6;
         for (int dx = -15; dx <= 15; dx++) {
+            int x = home.getX() + dx;
+            int previousZ = Integer.MIN_VALUE;
+            net.minecraft.world.level.chunk.LevelChunk chunk = null;
             for (int dz = -15; dz <= 15; dz++) {
-                double d = Math.sqrt(dx * dx + dz * dz);
-                if (d < 11 || d > 15) {
-                    continue;
+                int squared = dx * dx + dz * dz;
+                if (squared < 11 * 11 || squared > 15 * 15) continue;
+                int z = home.getZ() + dz;
+                if ((z >> 4) != previousZ) {
+                    previousZ = z >> 4;
+                    chunk = LoadedChunks.get(level, x >> 4, previousZ);
                 }
-                p.set(home.getX() + dx, y, home.getZ() + dz);
-                if (!level.getBlockState(p).isAir() && !level.getBlockState(p.below(2)).isAir()) {
-                    pillarMarks.add(Vec3.atCenterOf(p));
-                }
+                if (chunk != null && !chunk.getBlockState(p.set(x, y, z)).isAir()
+                        && !chunk.getBlockState(below.set(x, y - 2, z)).isAir()) pillarMarks.add(Vec3.atCenterOf(p));
             }
         }
     }

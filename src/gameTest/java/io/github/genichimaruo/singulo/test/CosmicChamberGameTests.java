@@ -245,7 +245,10 @@ public final class CosmicChamberGameTests {
         };
         try{
             // Re-enter in the same transaction; a rejected delivery must roll back BOTH mutations.
-            var send=CosmicChamberBlockEntity.class.getDeclaredMethod("sendPower",net.neoforged.neoforge.transfer.energy.EnergyHandler.class);send.setAccessible(true);send.invoke(be,receiver);
+            var send = CosmicChamberBlockEntity.class.getDeclaredMethod("sendPower",
+                    net.neoforged.neoforge.transfer.energy.EnergyHandler.class, java.util.function.BooleanSupplier.class);
+            send.setAccessible(true);
+            send.invoke(be, receiver, (java.util.function.BooleanSupplier) () -> true);
         }catch(ReflectiveOperationException e){throw new AssertionError(e);}
         h.assertTrue(injected[0]>0&&be.stored()==before,"Rejected delivery failed to roll back extraction and re-entrant insertion");
         h.assertTrue(be.energyFor(null).receiveLong(Long.MAX_VALUE,false)==1_000_000_000L&&be.stored()==be.capacity(),"Rollback lost capacity or input budget");h.succeed();

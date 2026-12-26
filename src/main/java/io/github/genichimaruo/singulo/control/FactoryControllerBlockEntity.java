@@ -1,11 +1,13 @@
 package io.github.genichimaruo.singulo.control;
 
+import com.google.common.collect.MinMaxPriorityQueue;
 import io.github.genichimaruo.singulo.android.AndroidProgram;
 import io.github.genichimaruo.singulo.android.ProgramServerBudget;
 import io.github.genichimaruo.singulo.android.program.Library;
 import io.github.genichimaruo.singulo.android.program.Program;
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
 import io.github.genichimaruo.singulo.android.program.ProgramError;
+import io.github.genichimaruo.singulo.android.program.ProgramSensors;
 import io.github.genichimaruo.singulo.android.program.Values;
 import io.github.genichimaruo.singulo.android.program.Vm;
 import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
@@ -15,13 +17,14 @@ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.FactoryPower;
 import io.github.genichimaruo.singulo.monitor.HoloSignBlockEntity;
 import io.github.genichimaruo.singulo.monitor.StatusLampBlock;
 import io.github.genichimaruo.singulo.monitor.StatusProbe;
 import io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity;
 import io.github.genichimaruo.singulo.reactor.PenroseReactorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
-import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -154,7 +157,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
 
     /** 受け取るだけの電力の入口（下の段のどの面からでも）。 */
     private final io.github.genichimaruo.singulo.energy.LongEnergyHandler energy = new io.github.genichimaruo.singulo.energy.MachineEnergyInput(
-            () -> stored, value -> stored = value, this::setChanged, () -> true, CAPACITY, MAX_INTAKE);
+            () -> stored, value -> stored = value, this::setChanged, () -> !isRemoved(), CAPACITY, MAX_INTAKE);
 
     /** 範囲の装置の写し（1秒ごとに取り直す）。 */
     record Scan(List<Values.Info> machines, Values.Info power) {}
@@ -238,18 +241,6 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
 
     public int racks() {
         return racks;
-    }
-
-    /** そばのサーバーラックの数（読み込まれた場所だけ数える）。 */
-    private int countRacks(ServerLevel level) {
-        int n = 0;
-        int r = FactoryMonitor.RACK_REACH;
-        for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-r, -r, -r), worldPosition.offset(r, r, r))) {
-            if (level.isLoaded(p) && level.getBlockState(p).is(SinguloBlocks.SERVER_RACK.get()) && ++n >= FactoryMonitor.MAX_RACKS) {
-                break;
-            }
-        }
-        return n;
     }
 
     // ------------------------------------------------------------------ 画面
@@ -440,7 +431,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         if (!(level instanceof ServerLevel server)) return;
         long now = level.getGameTime();
         if ((now + pos.hashCode()) % 20 == 0) {
-            int r = be.countRacks(server);
+            int r = FactoryMonitor.racks(server, pos);
             if (r != be.racks) {
                 be.racks = r;
                 be.scan = null;
@@ -452,9 +443,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         // 画面の灯: 動いている（待っているも含む）あいだだけ点ける。変わったときだけ書く
         int s = be.status();
         boolean lit = s == S_RUNNING || s == S_WAITING;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
         if (now % SYNC_TICKS == 0) be.syncViewers(server);
     }
 
@@ -510,7 +499,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         List<String> watch = null;
         for (ServerPlayer p : level.players()) {
             if (p.containerMenu instanceof FactoryControllerMenu menu && menu.boundTo(this)) {
-                if (watch == null) watch = watch();
+                if (menu.watching() && watch == null) watch = watch();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new io.github.genichimaruo.singulo.network.ProgramWatchPayload(
                         menu.containerId, status(), line(), message(), logLines(), menu.watching() ? watch : List.of()));
             }
@@ -538,25 +527,20 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
             case "count_at" -> {
                 BlockPos p = target(args.get(0));
                 Predicate<ItemStack> what = args.size() < 2 ? null : item(args.get(1));
-                if (!level.isLoaded(p) || !mayAccessStorage(level, p)) yield 0L;
+                if (!LoadedChunks.at(level, p) || !mayAccessStorage(level, p)) yield 0L;
                 IItemHandler h = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, p, null);
                 if (h == null) yield 0L;
-                if (h.getSlots() > 4096) throw new ProgramError("too_big");
+                int slots = h.getSlots();
+                if (slots > 4096) throw new ProgramError("too_big");
                 long n = 0;
-                for (int i = 0; i < h.getSlots(); i++) {
+                for (int i = 0; i < slots; i++) {
                     ItemStack s = h.getStackInSlot(i);
                     if (!s.isEmpty() && (what == null || what.test(s))) n += s.getCount();
                 }
                 yield n;
             }
-            case "block" -> {
-                BlockPos p = target(args.get(0));
-                yield level.isLoaded(p) ? BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString() : null;
-            }
-            case "redstone" -> {
-                BlockPos p = target(args.get(0));
-                yield (long) (level.hasChunksAt(p.offset(-2, 0, -2), p.offset(2, 0, 2)) ? level.getBestNeighborSignal(p) : 0);
-            }
+            case "block" -> ProgramSensors.block(level, target(args.get(0)));
+            case "redstone" -> ProgramSensors.redstone(level, target(args.get(0)));
             case "here" -> Values.Pos.of(worldPosition);
             case "point" -> Values.Pos.of(target(args.get(0)));
             case "points" -> {
@@ -582,7 +566,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
             case "machines" -> new Values.PList(new ArrayList<>(scan(level).machines()));
             case "machine" -> {
                 BlockPos p = target(args.get(0));
-                if (!level.isLoaded(p)) yield null;
+                if (!LoadedChunks.at(level, p)) yield null;
                 BlockEntity be = level.getBlockEntity(p);
                 MachineReport r = be == null ? null : FactoryMonitor.report(level, be);
                 yield r == null ? null : machineInfo(be, r);
@@ -591,7 +575,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
             case "set_power" -> {
                 BlockPos p = target(args.get(0));
                 boolean on = Values.truthy(args.get(1));
-                if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof MachineBlockEntity machine) || !mayInteract(level, p)) {
+                if (!LoadedChunks.at(level, p) || !(level.getBlockEntity(p) instanceof MachineBlockEntity machine) || !mayInteract(level, p)) {
                     yield false;
                 }
                 if (machine.enabled() != on) {
@@ -602,7 +586,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
             }
             case "reactor" -> {
                 BlockPos p = target(args.get(0));
-                yield level.isLoaded(p) && level.getBlockEntity(p) instanceof PenroseReactorBlockEntity r ? reactorInfo(level, r) : null;
+                yield LoadedChunks.at(level, p) && level.getBlockEntity(p) instanceof PenroseReactorBlockEntity r ? reactorInfo(level, r) : null;
             }
             case "set_reactor" -> setReactor(level, target(args.get(0)), text(args.get(1)), args.get(2));
             case "beacon" -> {
@@ -611,7 +595,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
                     b = LureBeaconBlockEntity.activeNear(level, Vec3.atCenterOf(worldPosition));
                 } else {
                     BlockPos p = target(args.get(0));
-                    b = level.isLoaded(p) && level.getBlockEntity(p) instanceof LureBeaconBlockEntity l ? l : null;
+                    b = LoadedChunks.at(level, p) && level.getBlockEntity(p) instanceof LureBeaconBlockEntity l ? l : null;
                 }
                 yield b == null ? null : beaconInfo(b);
             }
@@ -736,7 +720,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         if (s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
                 && s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
             BlockPos other = p.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s));
-            return inRange(other) && level.isLoaded(other) && mayInteract(level, other)
+            return inRange(other) && LoadedChunks.at(level, other) && mayInteract(level, other)
                     && !(level.getBlockEntity(other) instanceof BaseContainerBlockEntity c && !c.canOpen(actor(level)));
         }
         return true;
@@ -750,12 +734,14 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         if (scan != null && now - scanTick < SCAN_TICKS) return scan;
         int r = range();
         record Found(BlockEntity be, MachineReport report, double d) {}
-        List<Found> found = new ArrayList<>();
-        long produce = 0, consume = 0, stored = 0, capacity = 0;
+        var order = java.util.Comparator.comparingDouble(Found::d).thenComparing(f -> f.be().getBlockPos());
+        var found = MinMaxPriorityQueue.orderedBy(order).maximumSize(MAX_MACHINES).create();
+        long produce = 0, consume = 0;
+        var power = new FactoryPower();
         int machines = 0, running = 0, stalled = 0;
         for (int cx = (worldPosition.getX() - r) >> 4; cx <= (worldPosition.getX() + r) >> 4; cx++) {
             for (int cz = (worldPosition.getZ() - r) >> 4; cz <= (worldPosition.getZ() + r) >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                LevelChunk chunk = LoadedChunks.get(level, cx, cz);
                 if (chunk == null) continue;
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
                     BlockPos p = be.getBlockPos();
@@ -767,24 +753,26 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
                     if (rep.state().stalled()) stalled++;
                     produce += rep.produce();
                     consume += rep.consume();
-                    stored += rep.energy();
-                    capacity += rep.capacity();
-                    found.add(new Found(be, rep, p.distSqr(worldPosition)));
+                    power.add(rep.energy(), rep.capacity());
+                    // 電力と稼働台数には全台を含め、明細だけを距離と位置の順で絞る。
+                    double distance = p.distSqr(worldPosition);
+                    if (found.size() < MAX_MACHINES || distance <= found.peekLast().d()) {
+                        found.add(new Found(be, rep, distance));
+                    }
                 }
             }
         }
-        found.sort(java.util.Comparator.comparingDouble(Found::d).thenComparing(f -> f.be().getBlockPos()));
-        List<Values.Info> list = new ArrayList<>();
-        for (Found f : found) {
-            if (list.size() >= MAX_MACHINES) break;
+        List<Values.Info> list = new ArrayList<>(found.size());
+        while (!found.isEmpty()) {
+            Found f = found.removeFirst();
             list.add(machineInfo(f.be(), f.report()));
         }
         Map<String, Object> pw = new LinkedHashMap<>();
         pw.put("produce", produce);
         pw.put("consume", consume);
-        pw.put("stored", stored);
-        pw.put("capacity", capacity);
-        pw.put("percent", capacity <= 0 ? 0L : Math.round(100.0 * stored / capacity));
+        pw.put("stored", power.stored());
+        pw.put("capacity", power.capacity());
+        pw.put("percent", power.percent());
         pw.put("machines", (long) machines);
         pw.put("running", (long) running);
         pw.put("stalled", (long) stalled);
@@ -843,7 +831,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
 
     /** P リアクターの設定: "spin"（目標の段 0〜4）・"harvest"（回収運転 True / False）・"feed"（ペレットを入れる間隔の秒）。 */
     private Object setReactor(ServerLevel level, BlockPos p, String setting, Object value) {
-        if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof PenroseReactorBlockEntity r) || !mayInteract(level, p)) return false;
+        if (!LoadedChunks.at(level, p) || !(level.getBlockEntity(p) instanceof PenroseReactorBlockEntity r) || !mayInteract(level, p)) return false;
         switch (setting) {
             case "spin" -> {
                 long i = Values.integer(value);
@@ -918,7 +906,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
 
     /** 状態表示灯の色を決める（"auto" で自動に戻す）。灯がない・読み込まれていない・守られている所は False。 */
     private boolean setLamp(ServerLevel level, BlockPos p, StatusProbe.@Nullable Status status) {
-        if (!level.isLoaded(p)) return false;
+        if (!LoadedChunks.at(level, p)) return false;
         BlockState state = level.getBlockState(p);
         if (!(state.getBlock() instanceof StatusLampBlock) || !mayInteract(level, p)) return false;
         StatusLampBlock.setManual(level, p, state, status);
@@ -945,7 +933,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         }
         if (args.size() >= 4 && release) throw new ProgramError("bad_value", "set_sign");
         String line = args.size() >= 4 && args.get(3) != null ? Values.str(args.get(3)) : "";
-        if (!level.isLoaded(p) || !(level.getBlockEntity(p) instanceof HoloSignBlockEntity sign) || !mayInteract(level, p)) return false;
+        if (!LoadedChunks.at(level, p) || !(level.getBlockEntity(p) instanceof HoloSignBlockEntity sign) || !mayInteract(level, p)) return false;
         if (name != null) sign.setText((String) name);
         if (release) {
             sign.releaseManual();
@@ -963,7 +951,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         long now = level.getGameTime();
         if (owner == null || now - lastOrder < ORDER_COOLDOWN || orders.size() >= MAX_ORDERS) return null;
         lastOrder = now;
-        if (!level.isLoaded(console) || !mayInteract(level, console)) return null;
+        if (!LoadedChunks.at(level, console) || !mayInteract(level, console)) return null;
         UUID request = UUID.randomUUID();
         var receipt = AndroidOrders.submit(level, console, owner, request, new ItemStack(item), count, List.of(), null);
         if (receipt.state() != AndroidOrders.State.RUNNING && !receipt.terminal()) return null;
@@ -987,7 +975,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
         for (Pending p : orders) {
             if (p.ticket() == id) {
                 BlockPos c = consoles.get(p.request());
-                if (c == null || !level.isLoaded(c)) return "running";
+                if (c == null || !LoadedChunks.at(level, c)) return "running";
                 var r = AndroidOrders.status(level, c, owner, p.request());
                 return r.state().name().toLowerCase(java.util.Locale.ROOT);
             }
@@ -1007,7 +995,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
                 changed = true;
                 continue;
             }
-            if (!level.isLoaded(c)) continue;
+            if (!LoadedChunks.at(level, c)) continue;
             var r = AndroidOrders.status(level, c, owner, p.request());
             if (r.terminal() || r.state() == AndroidOrders.State.UNKNOWN || r.state() == AndroidOrders.State.REJECTED
                     || r.state() == AndroidOrders.State.UNAVAILABLE) {
@@ -1154,7 +1142,7 @@ public class FactoryControllerBlockEntity extends io.github.genichimaruo.singulo
 
     /** テスト用: サーバーラックを数え直す。 */
     public void recountRacksForTest(ServerLevel level) {
-        racks = countRacks(level);
+        racks = FactoryMonitor.racks(level, worldPosition);
         scan = null;
     }
 }

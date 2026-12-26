@@ -1,19 +1,22 @@
 package io.github.genichimaruo.singulo.cable;
 
 import io.github.genichimaruo.singulo.energy.LongEnergyHandler;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import io.github.genichimaruo.singulo.data.PackBalance;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 
 import io.github.genichimaruo.singulo.data.ConfigMigration;
 
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.*;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -88,11 +91,39 @@ public final class EnergyNetwork {
             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
         }
     }
-    private record Endpoint(BlockPos pos, Direction side, Node node,
-                            @Nullable BlockCapabilityCache<EnergyHandler, @Nullable Direction> cache) {
+    /** 端点ごとに一つ。照会中の交換通知も記録し、次の要求で新しい相手を引き直す。 */
+    private static final class DeviceCache implements ICapabilityInvalidationListener {
+        private int revision;
+        private boolean resolved;
+        @Nullable private EnergyHandler value;
+
+        @Override
+        public boolean onInvalidate() {
+            revision++;
+            resolved = false;
+            value = null;
+            return true;
+        }
+
+        @Nullable
+        EnergyHandler get(Level level, BlockPos pos, Direction side) {
+            if (resolved) return LoadedChunks.at(level, pos) ? value : null;
+            var block = LoadedChunks.target(level, pos);
+            if (block == null) return null;
+            int before = revision;
+            var found = block.capability(Capabilities.Energy.BLOCK, side);
+            if (before != revision || !block.connected()) return null;
+            value = found;
+            resolved = true;
+            return value;
+        }
+    }
+
+    private record Endpoint(BlockPos pos, Direction side, Node node, @Nullable DeviceCache cache) {
         static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
-            var cache = level instanceof ServerLevel server
-                    ? BlockCapabilityCache.create(Capabilities.Energy.BLOCK, server, pos, side) : null;
+            if (!(level instanceof ServerLevel server)) return new Endpoint(pos, side, node, null);
+            var cache = new DeviceCache();
+            server.registerCapabilityListener(pos, cache);
             return new Endpoint(pos, side, node, cache);
         }
     }
@@ -109,15 +140,29 @@ public final class EnergyNetwork {
         int fromA = Integer.MAX_VALUE, fromB = Integer.MAX_VALUE;
     }
 
-    /** Per-tick accounting; simulation copies only this small endpoint/segment state, never cables. */
+    /** tick ごとの集計表。見積もりも同じ表に記録し、確定しなければ控えに戻す。ノード・区間・接続先以外は記録しない。 */
     private static final class State {
-        final Map<Budget, Long> used = new IdentityHashMap<>();
-        final Map<BlockPos, Long> sourceLimits = new HashMap<>(), paid = new HashMap<>();
-        final Map<BlockPos, Long> receiverLimits = new HashMap<>(), received = new HashMap<>();
+        final Reference2LongOpenHashMap<Budget> used = new Reference2LongOpenHashMap<>(4);
+        final Object2LongOpenHashMap<BlockPos> sourceLimits = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> paid = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> receiverLimits = new Object2LongOpenHashMap<>(2);
+        final Object2LongOpenHashMap<BlockPos> received = new Object2LongOpenHashMap<>(2);
+
         State() {}
         State(State other) {
-            used.putAll(other.used); sourceLimits.putAll(other.sourceLimits); paid.putAll(other.paid);
-            receiverLimits.putAll(other.receiverLimits); received.putAll(other.received);
+            used.putAll(other.used);
+            sourceLimits.putAll(other.sourceLimits);
+            paid.putAll(other.paid);
+            receiverLimits.putAll(other.receiverLimits);
+            received.putAll(other.received);
+        }
+
+        void clear() {
+            used.clear();
+            sourceLimits.clear();
+            paid.clear();
+            receiverLimits.clear();
+            received.clear();
         }
     }
 
@@ -135,6 +180,7 @@ public final class EnergyNetwork {
     private final Set<BlockPos> lit = new HashSet<>();
     private final long configRevision = ConfigMigration.revision();
     private boolean valid = true;
+    private boolean routing;
     private long tick = -1, windowStart = -1, nextVisual;
     private State state = new State();
     /** Counts are exposed to GameTests to verify that a long run stays a single constraint. */
@@ -161,6 +207,7 @@ public final class EnergyNetwork {
     }
 
     static void build(Level level, BlockPos start) {
+        if (!LoadedChunks.at(level, start)) return;
         Map<BlockPos, CableBlockEntity> cables = new HashMap<>();
         Map<BlockPos, CableBlock> blocks = new HashMap<>();
         Map<BlockPos, List<BlockPos>> adjacent = new HashMap<>();
@@ -172,25 +219,36 @@ public final class EnergyNetwork {
             BlockPos pos = queue.remove();
             if (!(level.getBlockEntity(pos) instanceof CableBlockEntity be)
                     || !(level.getBlockState(pos).getBlock() instanceof CableBlock cable)) continue;
+            // 受け渡し中に接続が変わっても、支払額が決まるまでは同じ導線を別の網へ渡さない。
+            if (be.network != null && be.network.routing) return;
             cables.put(pos,be); blocks.put(pos,cable);
             List<BlockPos> neighbors = new ArrayList<>();
             adjacent.put(pos,neighbors);
             for (Direction dir : Direction.values()) {
                 BlockPos next = pos.relative(dir);
-                if (!level.isLoaded(next)) continue;
-                if (level.getBlockEntity(next) instanceof CableBlockEntity) {
+                var chunk = LoadedChunks.get(level, next);
+                if (chunk == null) continue;
+                var neighbor = chunk.getBlockEntity(next);
+                if (neighbor instanceof CableBlockEntity) {
                     neighbors.add(next);
                     if (seen.add(next)) queue.add(next);
-                } else if (level.getBlockEntity(next) != null
-                        || level.getCapability(Capabilities.Energy.BLOCK,next,dir.getOpposite()) != null) {
+                } else if (neighbor != null || level.getCapability(Capabilities.Energy.BLOCK,
+                        next, chunk.getBlockState(next), null, dir.getOpposite()) != null) {
                     // Keep potential endpoints: a port can acquire its capability after forming.
                     devices.computeIfAbsent(pos,p -> new ArrayList<>()).add(Map.entry(next,dir.getOpposite()));
                 }
             }
         }
+        long now = level.getGameTime();
+        boolean resume = false;
+        for (var cable : cables.values()) {
+            if (cable.network != null) cable.network.invalidate();
+            resume |= cable.usedIn(now) > 0;
+        }
         Map<BlockPos,Node> nodes = new HashMap<>();
         for (BlockPos pos : cables.keySet()) {
-            if (pos.equals(start) || adjacent.get(pos).size() != 2 || devices.containsKey(pos)) {
+            if (pos.equals(start) || adjacent.get(pos).size() != 2 || devices.containsKey(pos)
+                    || resume && cables.get(pos).usageBoundary(now, cables, adjacent.get(pos))) {
                 nodes.put(pos,new Node(pos,blocks.get(pos)));
             }
         }
@@ -217,18 +275,40 @@ public final class EnergyNetwork {
         devices.forEach((pos, ds) -> ds.forEach(d -> endpoints.add(Endpoint.device(level,d.getKey(),d.getValue(),nodes.get(pos)))));
         endpoints.sort(Comparator.comparingLong((Endpoint e) -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
         EnergyNetwork network = new EnergyNetwork(level,cables,nodes,List.copyOf(endpoints),blocks);
+        if (resume) {
+            network.tick = now;
+            for (var node : nodes.values()) {
+                long used = cables.get(node.pos).usedIn(now);
+                if (used > 0) network.state.used.put(node.budget, used);
+            }
+            for (var segment : network.segments) {
+                long used = MeteredConduitBlockEntity.runUsage(now, cables, segment.cables);
+                if (used > 0) network.state.used.put(segment.budget, used);
+            }
+        }
         cables.values().forEach(be -> be.network = network);
     }
 
     boolean isValid() { return valid && configRevision == ConfigMigration.revision(); }
+    boolean routing() { return routing; }
+
+    private void detach() {
+        if (routing) return;
+        if (tick == level.getGameTime() && !state.used.isEmpty()) {
+            for (var node : nodes.values()) cables.get(node.pos).rememberUsage(tick, state.used.getLong(node.budget));
+            for (var segment : segments) {
+                MeteredConduitBlockEntity.rememberRun(tick, cables, segment.cables, state.used.getLong(segment.budget));
+            }
+        }
+        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
+    }
+
     void invalidate() {
         if (!valid) return;
         valid = false;
         // Cut the light immediately, rather than leaving the last ten-tick sample visible.
         clearVisuals();
-        // Release unloaded cable BEs even when the rest of an idle network stays loaded.
-        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
-        // No energy is buffered in the network, so splitting/removing it cannot lose stored energy.
+        detach();
     }
     /** Replaced because a neighbouring non-cable block changed: no cable was cut, so hand the light to the next network. */
     void invalidateKeepingLight() {
@@ -241,7 +321,7 @@ public final class EnergyNetwork {
             for (BlockPos pos : cables.keySet()) handed.put(pos, new Handover(this, until, lit.contains(pos)));
         }
         lit.clear(); samples.clear();
-        for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
+        detach();
     }
     /** The topology owner is retained only until these cables are adopted or the short handover expires. */
     static EnergyNetwork handoverOwner(Level level, BlockPos pos) {
@@ -255,7 +335,7 @@ public final class EnergyNetwork {
         handed.entrySet().removeIf(entry -> {
             // Never erase a cable already adopted by another network or by a newer handover.
             if (entry.getValue().owner() != this) return false;
-            if (entry.getValue().lit() && level.isLoaded(entry.getKey())
+            if (entry.getValue().lit() && LoadedChunks.at(level, entry.getKey())
                     && level.getBlockEntity(entry.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
             return true;
         });
@@ -266,12 +346,13 @@ public final class EnergyNetwork {
         return !devicePositions.contains(pos);
     }
     boolean topologyChanged(BlockPos pos) {
-        if (!level.isLoaded(pos)) return true;
+        if (!LoadedChunks.at(level, pos)) return true;
         if (cables.containsKey(pos)) {
             return level.getBlockEntity(pos) != cables.get(pos) || level.getBlockState(pos).getBlock() != cableTypes.get(pos);
         }
-        if (level.getBlockEntity(pos) instanceof CableBlockEntity) return true;
-        boolean endpoint = level.getBlockEntity(pos) != null;
+        var neighbor = level.getBlockEntity(pos);
+        if (neighbor instanceof CableBlockEntity) return true;
+        boolean endpoint = neighbor != null;
         if (!endpoint) for (Direction d : Direction.values()) {
             if (level.getCapability(Capabilities.Energy.BLOCK,pos,d) != null) { endpoint = true; break; }
         }
@@ -282,7 +363,7 @@ public final class EnergyNetwork {
     }
     /** A capability may be called directly on a run interior, without a physical adjacent device. */
     void ensureEntry(BlockPos pos) {
-        if (nodes.containsKey(pos) || !valid || !cableTypes.containsKey(pos)) return;
+        if (routing || nodes.containsKey(pos) || !valid || !cableTypes.containsKey(pos)) return;
         roll();
         Segment old = null;
         int at = -1;
@@ -299,8 +380,7 @@ public final class EnergyNetwork {
         old.a.edges.remove(old); old.b.edges.remove(old);
         old.a.edges.add(first); entry.edges.add(first); entry.edges.add(second); old.b.edges.add(second);
         nodes.put(pos,entry); segments.remove(old); segments.add(first); segments.add(second);
-        long used = state.used.getOrDefault(old.budget,0L);
-        state.used.remove(old.budget);
+        long used = state.used.removeLong(old.budget);
         if (used > 0) {
             state.used.put(first.budget,used); state.used.put(entry.budget,used); state.used.put(second.budget,used);
         }
@@ -313,11 +393,11 @@ public final class EnergyNetwork {
 
     private void roll() {
         long now = level.getGameTime();
-        if (now != tick) { state = new State(); tick = now; }
+        if (now != tick) { state.clear(); tick = now; }
     }
     private EnergyHandler capability(Endpoint e) {
-        if (e.cache != null) return e.cache.getCapability();
-        return level.isLoaded(e.pos) ? level.getCapability(Capabilities.Energy.BLOCK,e.pos,e.side) : null;
+        return e.cache != null ? e.cache.get(level, e.pos, e.side)
+                : LoadedChunks.capability(level, e.pos, Capabilities.Energy.BLOCK, e.side);
     }
     private static long probeExtract(EnergyHandler source, long amount, TransactionContext parent) {
         try (var tx = Transaction.open(parent)) { return LongEnergyHandler.extract(source, amount, tx); }
@@ -326,18 +406,34 @@ public final class EnergyNetwork {
         try (var tx = Transaction.open(parent)) { return LongEnergyHandler.insert(target, amount, tx); }
     }
     private long sourceLeft(State s, Endpoint e, EnergyHandler cap, long offer, TransactionContext tx) {
-        long limit = s.sourceLimits.computeIfAbsent(e.pos,k -> cap != null ? probeExtract(cap,Long.MAX_VALUE,tx) : Long.MAX_VALUE);
-        if (offer > limit) { limit = offer; s.sourceLimits.put(e.pos,limit); }
-        long available = Math.max(0,limit - s.paid.getOrDefault(e.pos,0L));
-        return offer == 0 && cap != null ? Math.min(available,probeExtract(cap,Long.MAX_VALUE,tx)) : available;
+        long limit = s.sourceLimits.getOrDefault(e.pos, -1L);
+        // 供給元を試すのは一度だけ。問い合わせ中に外れた窓口に二度目の引き出しを頼まない。
+        long extractable = Long.MAX_VALUE;
+        if (cap != null && (limit < 0 || offer == 0)) {
+            extractable = probeExtract(cap, Long.MAX_VALUE, tx);
+            if (!valid || offer == 0 && (extractable <= 0 || capability(e) != cap)) return 0;
+        }
+        if (limit < 0) {
+            limit = Math.max(extractable, offer);
+            s.sourceLimits.put(e.pos, limit);
+        } else if (offer > limit) {
+            limit = offer;
+            s.sourceLimits.put(e.pos, limit);
+        }
+        long available = Math.max(0, limit - s.paid.getLong(e.pos));
+        return offer == 0 ? Math.min(available, extractable) : available;
     }
     private long receiverLeft(State s, Endpoint e, EnergyHandler cap, TransactionContext tx) {
-        long limit = probeInsert(cap,Long.MAX_VALUE,tx);
-        limit = Math.max(limit,s.receiverLimits.getOrDefault(e.pos,0L));
-        s.receiverLimits.put(e.pos,limit);
-        return Math.max(0,limit-s.received.getOrDefault(e.pos,0L));
+        if (!valid || capability(e) != cap) return 0;
+        long limit = probeInsert(cap, Long.MAX_VALUE, tx);
+        if (!valid || capability(e) != cap) return 0;
+        limit = Math.max(limit, s.receiverLimits.getLong(e.pos));
+        s.receiverLimits.put(e.pos, limit);
+        return Math.max(0, limit - s.received.getLong(e.pos));
     }
-    private static long remaining(State s, Budget b) { return b.capacity-s.used.getOrDefault(b,0L); }
+    private static long remaining(State s, Budget b) {
+        return b.capacity - s.used.getLong(b);
+    }
     private static long available(State s, Path path) {
         long available = Long.MAX_VALUE;
         for (Node n : path.nodes) available = Math.min(available,remaining(s,n.budget));
@@ -345,26 +441,32 @@ public final class EnergyNetwork {
         return available;
     }
     private static void account(State s, Path path, Endpoint source, Endpoint target, long paid, long received) {
-        for (Node n : path.nodes) s.used.merge(n.budget,paid,Long::sum);
-        for (Segment edge : path.segments) s.used.merge(edge.budget,paid,Long::sum);
-        s.paid.merge(source.pos,paid,Long::sum); s.received.merge(target.pos,received,Long::sum);
+        for (Node n : path.nodes) s.used.addTo(n.budget, paid);
+        for (Segment edge : path.segments) s.used.addTo(edge.budget, paid);
+        s.paid.addTo(source.pos, paid);
+        s.received.addTo(target.pos, received);
     }
 
     /** Immediate FE compatibility, with receiver-side nearest-source priority independent of push order. */
-    private boolean distributing;
     long distribute(BlockPos entry, @Nullable BlockPos source, long amount, TransactionContext transaction) {
         if (amount < 0) throw new IllegalArgumentException("Negative energy insertion");
-        // A remote port can lead back into the same network. Never recursively mutate its accounting.
-        if (distributing) return 0;
-        distributing = true;
-        try { return distributeOnce(entry, source, amount, transaction); }
-        finally { distributing = false; }
-    }
-    private long distributeOnce(BlockPos entry, @Nullable BlockPos source, long amount, TransactionContext transaction) {
-        if (amount <= 0 || !valid) return 0;
+        if (amount == 0 || !valid || routing) return 0;
         Node node = nodes.get(entry);
         if (node == null) return 0;
+        // 受け手が同じ導線網に折り返すと、まだ差し引いていない容量を再び使えてしまう。見積もりの循環もここで止める。
+        routing = true;
+        try {
+            return route(node, source, amount, transaction);
+        } finally {
+            routing = false;
+            if (!valid) detach();
+        }
+    }
+
+    private long route(Node node, @Nullable BlockPos source, long amount, TransactionContext transaction) {
+        BlockPos entry = node.pos;
         roll();
+        // 見積もりも実送電も同じ集計表に記録する。確定しなかった分は取引の巻き戻しで元に戻る。
         flowJournal.updateSnapshots(transaction);
         State s = state;
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
@@ -372,34 +474,23 @@ public final class EnergyNetwork {
         Endpoint caller = new Endpoint(source == null ? entry : source,face,node,null);
         EnergyHandler callerCap = source == null ? null : capability(caller);
         long callerLeft = Math.min(amount,sourceLeft(s,caller,callerCap,amount,transaction));
+        if (callerLeft <= 0) return 0;
         long callerPaid = 0;
-        List<Endpoint> targets = targetOrder.computeIfAbsent(node,n -> {
-            List<Endpoint> ordered = new ArrayList<>(endpoints);
-            ordered.sort(Comparator.comparingInt((Endpoint e) -> tree(n).distance.get(e.node))
-                    .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
-            return List.copyOf(ordered);
-        });
-        Map<Endpoint,EnergyHandler> caps = new HashMap<>();
         List<Endpoint> pumps = null;
-        for (Endpoint target : targets) {
+        for (Endpoint target : orderedTargets(node)) {
+            if (!valid) break;
             if (target.pos.equals(caller.pos)) continue;
-            EnergyHandler receiver = caps.computeIfAbsent(target,this::capability);
+            EnergyHandler receiver = capability(target);
             if (receiver instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
                 continue;
             }
             if (receiver == null || receiverLeft(s,target,receiver,transaction) <= 0) continue;
-            List<Candidate> candidates = preferences.computeIfAbsent(target,t -> {
-                List<Candidate> choices = new ArrayList<>();
-                for (Endpoint e : endpoints) if (!e.pos.equals(t.pos)) choices.add(new Candidate(e,tree(t.node).distance.get(e.node)));
-                choices.sort(Comparator.comparingInt(Candidate::distance)
-                        .thenComparingLong(c -> c.endpoint.pos.asLong()).thenComparingInt(c -> c.endpoint.side.ordinal()));
-                return List.copyOf(choices);
-            });
+            List<Candidate> candidates = orderedSources(target);
             Path callerPath = path(node,target.node);
             boolean offered = false;
-            for (int i = 0; i <= candidates.size(); i++) {
+            for (int i = 0; valid && i <= candidates.size(); i++) {
                 Candidate candidate = i == candidates.size() ? null : candidates.get(i);
                 // Insert the offered FE into the same deterministic order, including synthetic FE callers.
                 boolean before = candidate == null || compare(caller,callerPath,candidate) <= 0;
@@ -408,22 +499,55 @@ public final class EnergyNetwork {
                     long paid = transfer(s,caller,callerCap,target,receiver,callerPath,callerLeft,transaction,true);
                     callerLeft -= paid; callerPaid += paid;
                 }
-                if (receiverLeft(s,target,receiver,transaction) <= 0) break;
                 if (candidate == null || candidate.endpoint.pos.equals(caller.pos)) continue;
-                EnergyHandler supplier = caps.computeIfAbsent(candidate.endpoint,this::capability);
-                if (supplier == null || probeExtract(supplier,Long.MAX_VALUE,transaction) <= 0) continue;
+                if (receiverLeft(s,target,receiver,transaction) <= 0) break;
+                EnergyHandler supplier = capability(candidate.endpoint);
+                if (supplier == null) continue;
+                long supply = sourceLeft(s,candidate.endpoint,supplier,0,transaction);
+                if (supply <= 0) continue;
                 transfer(s,candidate.endpoint,supplier,target,receiver,path(candidate.endpoint.node,target.node),
-                        sourceLeft(s,candidate.endpoint,supplier,0,transaction),transaction,false);
+                        supply,transaction,false);
             }
         }
         // Pumps spend only what this source still offers after ordinary consumers have been served.
         if (pumps != null) for (Endpoint target : pumps) {
-            if (callerLeft <= 0) break;
-            long paid = supplyPump(s, caller, target, caps.get(target), path(node, target.node), callerLeft, transaction);
+            if (callerLeft <= 0 || !valid) break;
+            if (!(capability(target) instanceof FluidPumpBlockEntity.PowerInput pump) || !valid) continue;
+            long paid = supplyPump(s, caller, target, pump, path(node, target.node), callerLeft, transaction);
             callerLeft -= paid;
             callerPaid += paid;
         }
         return callerPaid;
+    }
+
+    // 順序と距離は接続が変わるまで一定。照会のたびに並べ替え用の関数を作らない。
+    private List<Endpoint> orderedTargets(Node node) {
+        if (endpoints.size() < 2) return endpoints;
+        List<Endpoint> known = targetOrder.get(node);
+        if (known != null) return known;
+        List<Endpoint> ordered = new ArrayList<>(endpoints);
+        var distances = tree(node).distance;
+        ordered.sort(Comparator.comparingInt((Endpoint e) -> distances.get(e.node))
+                .thenComparingLong(e -> e.pos.asLong()).thenComparingInt(e -> e.side.ordinal()));
+        known = List.copyOf(ordered);
+        targetOrder.put(node, known);
+        return known;
+    }
+
+    private List<Candidate> orderedSources(Endpoint target) {
+        if (endpoints.size() < 2) return List.of();
+        List<Candidate> known = preferences.get(target);
+        if (known != null) return known;
+        List<Candidate> choices = new ArrayList<>();
+        var distances = tree(target.node).distance;
+        for (Endpoint e : endpoints) {
+            if (!e.pos.equals(target.pos)) choices.add(new Candidate(e, distances.get(e.node)));
+        }
+        choices.sort(Comparator.comparingInt(Candidate::distance)
+                .thenComparingLong(c -> c.endpoint.pos.asLong()).thenComparingInt(c -> c.endpoint.side.ordinal()));
+        known = List.copyOf(choices);
+        preferences.put(target, known);
+        return known;
     }
 
     private static int compare(Endpoint caller, Path path, Candidate other) {
@@ -448,7 +572,7 @@ public final class EnergyNetwork {
         if (request <= 0) return 0;
         try (var transfer = Transaction.open(tx)) {
             int received = pump.insert(request, transfer);
-            if (received <= 0 || received > request) return 0;
+            if (received <= 0 || received > request || capability(target) != pump) return 0;
             long paid = Math.min(budget, chargeFor(received, path.efficiency));
             transfer.commit();
             return recordTransfer(s, source, target, path, paid, received);
@@ -458,15 +582,22 @@ public final class EnergyNetwork {
     private long transfer(State s, Endpoint source, EnergyHandler supplier, Endpoint target, EnergyHandler receiver,
                           Path path, long offer, TransactionContext transaction, boolean offered) {
         long budget = Math.min(offer,available(s,path));
-        if (budget <= 0 || path.efficiency <= 0) return 0;
+        if (!valid || budget <= 0 || path.efficiency <= 0) return 0;
         long wanted = Math.min(receiverLeft(s,target,receiver,transaction),delivered(budget, path.efficiency));
+        if (wanted <= 0) return 0;
         long received = probeInsert(receiver,wanted,transaction);
+        if (!valid || capability(target) != receiver || !offered && capability(source) != supplier) return 0;
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
         // A transfer is atomic even when a third-party handler rejects a previously simulated amount.
         try (var transfer = Transaction.open(transaction)) {
-            if (!offered && LongEnergyHandler.extract(supplier,paid,transfer) != paid) return 0;
+            if (!offered) {
+                if (LongEnergyHandler.extract(supplier,paid,transfer) != paid) return 0;
+                if (!valid || capability(target) != receiver || capability(source) != supplier) return 0;
+            }
             if (LongEnergyHandler.insert(receiver,received,transfer) != received) return 0;
+            // 別の導線の増減だけなら、受け手が残る限り今回分を確定する。窓口が消えたら引き出しごと戻す。
+            if (capability(target) != receiver || !offered && capability(source) != supplier) return 0;
             transfer.commit();
         }
         return recordTransfer(s, source, target, path, paid, received);
@@ -475,6 +606,7 @@ public final class EnergyNetwork {
     private long recordTransfer(State s, Endpoint source, Endpoint target, Path path, long paid, long received) {
         if (paid <= 0) return 0;
         account(s,path,source,target,paid,received);
+        if (!valid) return paid;
         Sample sample = samples.computeIfAbsent(new SampleKey(path,source.pos,target),k -> new Sample());
         sample.amount += paid;
         if (windowStart < 0) windowStart = level.getGameTime();
@@ -495,7 +627,7 @@ public final class EnergyNetwork {
             windowStart = snapshot.windowStart;
         }
         @Override protected void onRootCommit(AccountingSnapshot previous) {
-            if (!samples.isEmpty()) ACTIVE.add(EnergyNetwork.this);
+            if (valid && !samples.isEmpty()) ACTIVE.add(EnergyNetwork.this);
         }
     };
     private Tree tree(Node root) {
@@ -545,7 +677,7 @@ public final class EnergyNetwork {
             e.getValue().entrySet().removeIf(h -> {
                 if (h.getValue().until() > now) return false;
                 // No network adopted this cable in time (nothing flows any more): put its light out
-                if (h.getValue().lit() && level.isLoaded(h.getKey()) && level.getBlockEntity(h.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
+                if (h.getValue().lit() && LoadedChunks.at(level, h.getKey()) && level.getBlockEntity(h.getKey()) instanceof CableBlockEntity be) be.showFlow(null);
                 return true;
             });
             if (e.getValue().isEmpty()) levels.remove();
@@ -568,7 +700,7 @@ public final class EnergyNetwork {
     private void clearVisuals() {
         for (BlockPos pos : lit) {
             CableBlockEntity be = cables.get(pos);
-            if (!be.isRemoved() && level.isLoaded(pos)) be.showFlow(null);
+            if (!be.isRemoved() && LoadedChunks.at(level, pos)) be.showFlow(null);
         }
         lit.clear(); samples.clear();
     }
@@ -614,7 +746,7 @@ public final class EnergyNetwork {
         });
         for (BlockPos old : lit) if (!current.contains(old)) {
             CableBlockEntity be = cables.get(old);
-            if (!be.isRemoved() && level.isLoaded(old)) be.showFlow(null);
+            if (!be.isRemoved() && LoadedChunks.at(level, old)) be.showFlow(null);
         }
         lit.clear(); lit.addAll(current); samples.clear(); windowStart = now+1;
     }
@@ -624,7 +756,7 @@ public final class EnergyNetwork {
     private void show(BlockPos pos, Flow flow, Set<BlockPos> current) {
         flow.generation = generation;
         CableBlockEntity be = cables.get(pos);
-        if (be != null && !be.isRemoved() && level.isLoaded(pos)) { be.showFlow(flow); current.add(pos); }
+        if (be != null && !be.isRemoved() && LoadedChunks.at(level, pos)) { be.showFlow(flow); current.add(pos); }
     }
     private static long saturatedAdd(long a, long b) { return Long.MAX_VALUE-a < b ? Long.MAX_VALUE : a+b; }
     private static int bit(@Nullable Direction d) { return d == null ? 0 : 1 << d.get3DDataValue(); }

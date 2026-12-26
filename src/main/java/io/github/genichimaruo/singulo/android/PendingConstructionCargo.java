@@ -80,11 +80,11 @@ public final class PendingConstructionCargo extends SavedData {
     static PendingConstructionCargo load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new PendingConstructionCargo();
         for (Tag raw : tag.getListOrEmpty("pending")) {
-            CompoundTag entry = (CompoundTag) raw;
+            if (!(raw instanceof CompoundTag entry)) continue;
+            var owner = entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+            if (owner == null) continue;
             ItemStack stack = io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries, entry.getCompoundOrEmpty("stack"));
-            if (entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).isPresent() && !stack.isEmpty()) {
-                data.pending.computeIfAbsent(entry.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), id -> new ArrayList<>()).add(stack);
-            }
+            if (!stack.isEmpty()) data.pending.computeIfAbsent(owner, id -> new ArrayList<>()).add(stack);
         }
         return data;
     }

@@ -557,7 +557,7 @@ public final class GeneratedSoundEvents {
             64,
             80,
             32,
-            48,
+            80,
             96,
             64,
             96,

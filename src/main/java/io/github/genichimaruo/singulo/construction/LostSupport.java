@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.construction;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -61,8 +63,9 @@ public final class LostSupport implements LevelReader, net.minecraft.world.level
             var from = queue.get(i);
             for (var side : Direction.values()) {
                 var pos = from.relative(side);
-                if (!level.isLoaded(pos)) return null;
-                var state = view.getBlockState(pos);
+                if (view.gone.contains(pos.asLong())) continue;
+                var state = LoadedChunks.state(level, pos);
+                if (state == null) return null;
                 if (state.isAir() || stays.test(pos, state) || !view.falls(state, pos, side.getOpposite(), from)) continue;
                 if (falling.size() == LIMIT || !allowed.test(pos, state)) return null;
                 view.gone.add(pos.asLong());
@@ -115,7 +118,7 @@ public final class LostSupport implements LevelReader, net.minecraft.world.level
     @SuppressWarnings("deprecation")
     @Override
     public boolean hasChunk(int x, int z) {
-        return level.hasChunk(x, z);
+        return LoadedChunks.ready(level, x, z);
     }
 
     @Override

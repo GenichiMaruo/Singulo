@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntit
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
+import io.github.genichimaruo.singulo.test.harness.TestReports;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -125,6 +126,9 @@ public final class ConstructionSweepGameTests {
                     h.assertTrue(previous[i] == null || previous[i].distSqr(p) <= 25, "Long detour " + previous[i] + " -> " + p);
                     previous[i] = p;
                     placed[i]++;
+                    int verified = Arrays.stream(placed).sum();
+                    h.assertTrue(verified <= 1024, "More placements than floor blocks");
+                    if (verified % 128 == 0) TestReports.checkpoint(h, verified, 1024);
                 }
                 var step = be.instruction(worker);
                 pending[i] = step != null && step.action() == Action.PLACE ? step.target() : null;

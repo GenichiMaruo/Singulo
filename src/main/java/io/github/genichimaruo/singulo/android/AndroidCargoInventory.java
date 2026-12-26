@@ -15,10 +15,11 @@ final class AndroidCargoInventory extends io.github.genichimaruo.singulo.compat.
 
     int room(int[] slots, ItemStack item) {
         int room = 0;
+        int limit = getMaxStackSize(item);
         for (int slot : slots) {
             ItemStack held = getItem(slot);
             if (held.isEmpty() || ItemStack.isSameItemSameComponents(held, item)) {
-                room += Math.max(0, getMaxStackSize(item) - held.getCount());
+                room += Math.max(0, limit - held.getCount());
             }
         }
         return room;
@@ -26,34 +27,66 @@ final class AndroidCargoInventory extends io.github.genichimaruo.singulo.compat.
 
     /** Merge into like stacks first, then split across empty slots. The source stack stays with its caller. */
     ItemStack insertCargo(int[] slots, ItemStack source, boolean pickedUp) {
-        ItemStack rest = source.copy();
-        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
+        int left = source.getCount();
+        if (left == 0) return ItemStack.EMPTY;
+        int limit = getMaxStackSize(source);
+        for (int pass = 0; pass < 2 && left > 0; pass++) {
             for (int slot : slots) {
                 ItemStack held = getItem(slot);
                 if (held.isEmpty() != (pass == 1)) continue;
-                if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, rest)) continue;
-                int moved = Math.min(rest.getCount(), getMaxStackSize(rest) - held.getCount());
+                if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, source)) continue;
+                int moved = Math.min(left, limit - held.getCount());
                 if (moved <= 0) continue;
                 int collected = pickedUp ? moved : 0;
                 if (held.isEmpty()) {
-                    setItem(slot, rest.copyWithCount(moved));
+                    setItem(slot, source.copyWithCount(moved));
                     setPickups(slot, collected);
                 } else {
                     growCargo(slot, moved, collected);
                 }
-                rest.shrink(moved);
-                if (rest.isEmpty()) break;
+                left -= moved;
+                if (left == 0) break;
             }
         }
-        if (rest.getCount() != source.getCount()) setChanged();
-        return rest;
+        if (left != source.getCount()) setChanged();
+        return left == 0 ? ItemStack.EMPTY : source.copyWithCount(left);
     }
 
+    /** 空き枠の数と、同じ種類を重ねられる余地だけで見積もる。元のスタックには触れない。 */
     boolean fits(int[] slots, Iterable<ItemStack> items) {
-        AndroidCargoInventory copy = new AndroidCargoInventory();
-        for (int slot : slots) copy.setItem(slot, getItem(slot).copy());
+        if (items instanceof java.util.List<ItemStack> list) {
+            if (list.isEmpty()) return true;
+            if (list.size() == 1) return room(slots, list.getFirst()) >= list.getFirst().getCount();
+        }
+        int empty = 0, partial = 0;
+        ItemStack[] kinds = new ItemStack[slots.length];
+        int[] space = new int[slots.length];
+        for (int slot : slots) {
+            ItemStack held = getItem(slot);
+            if (held.isEmpty()) {
+                empty++;
+            } else if (held.getCount() < getMaxStackSize(held)) {
+                kinds[partial] = held;
+                space[partial++] = getMaxStackSize(held) - held.getCount();
+            }
+        }
         for (ItemStack item : items) {
-            if (!copy.insertCargo(slots, item, false).isEmpty()) return false;
+            int left = item.getCount();
+            for (int i = 0; i < partial && left > 0; i++) {
+                if (space[i] <= 0 || !ItemStack.isSameItemSameComponents(kinds[i], item)) continue;
+                int moved = Math.min(left, space[i]);
+                space[i] -= moved;
+                left -= moved;
+            }
+            if (left <= 0) continue;
+            int limit = getMaxStackSize(item);
+            if (limit <= 0) return false;
+            empty -= 1 + (left - 1) / limit;
+            if (empty < 0) return false;
+            if (left % limit != 0) {
+                kinds[partial] = item;
+                space[partial++] = limit - left % limit;
+            }
         }
         return true;
     }

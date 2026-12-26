@@ -94,9 +94,7 @@ public final class StrangeMatterCollectorBlockEntity extends io.github.genichima
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, StrangeMatterCollectorBlockEntity be) {
         boolean lit = be.ringSize() > 0 && !be.full();
-        if (state.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
     }
 
     @Override

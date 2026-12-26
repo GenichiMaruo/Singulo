@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -61,10 +60,10 @@ public class DegenerateCompactorRenderer extends SnapshotBlockRenderer<FixedShap
         BlockPos center = shape.pos(be.getBlockPos(), 2, 2, 2);
         Vec3 offset = Vec3.atLowerCornerOf(center.subtract(be.getBlockPos())).add(0.5, 0.5, 0.5);
         boolean running = be.getBlockState().getValue(AbstractMachineBlock.LIT);
-        float time = level.getGameTime() + partialTick;
-        float phase = running ? time % STROKE : STROKE - 1;
+        double time = AnimationTime.at(level.getGameTime(), partialTick);
+        float phase = running ? (float) (time % STROKE) : STROKE - 1;
         // 塊の上面（アンビルの上に乗った塊）
-        float squeeze = running ? 0.06F * Mth.sin(time * 0.01F) : 0F;
+        float squeeze = running ? 0.06F * AnimationTime.sin(time * 0.01) : 0F;
         float lumpTop = -WALL + 0.5F - squeeze;
         float tip = ramTip(phase, lumpTop);
         float flash = running ? flash(phase) : 0F;
@@ -111,7 +110,7 @@ public class DegenerateCompactorRenderer extends SnapshotBlockRenderer<FixedShap
                 pose.popPose();
             }
             // 冷却口へ抜ける、ほのかな紫の熱
-            float breathe = 0.5F + 0.5F * Mth.sin(time * 0.15F);
+            float breathe = 0.5F + 0.5F * AnimationTime.sin(time * 0.15);
             FxDraw.beam(pose.last(), glow, new Vec3(0, lumpTop, 0), new Vec3(0, tip, 0), 0.08F + 0.1F * flash, 0xC8A0FF,
                     (int) (30 + 60 * breathe + 120 * flash));
         }
@@ -136,9 +135,9 @@ public class DegenerateCompactorRenderer extends SnapshotBlockRenderer<FixedShap
         return phase < SLAM ? 0F : (float) Math.exp(-(phase - SLAM) / 5.0);
     }
 
-    private static void sparks(FixedShapeControllerBlockEntity.Compactor be, Level level, Vec3 at, float time) {
+    private static void sparks(FixedShapeControllerBlockEntity.Compactor be, Level level, Vec3 at, double time) {
         long cycle = (long) (time / STROKE);
-        float phase = time % STROKE;
+        float phase = (float) (time % STROKE);
         if (phase < SLAM || phase > SLAM + 4) {
             return;
         }

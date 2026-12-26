@@ -95,9 +95,7 @@ public abstract class EnvironmentCollectorBlockEntity extends io.github.genichim
         }
         be.setChanged();
         boolean active = be.rate > 0;
-        if (state.hasProperty(AbstractMachineBlock.LIT) && state.getValue(AbstractMachineBlock.LIT) != active) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, active), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(be, active, Block.UPDATE_ALL);
     }
 
     @Override

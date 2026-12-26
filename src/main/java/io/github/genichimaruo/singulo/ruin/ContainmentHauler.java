@@ -553,15 +553,6 @@ public class ContainmentHauler extends RuinBoss {
         if (wasDead || !dead) return;
         rings.clear();
         fields.clear();
-        if (level() instanceof ServerLevel level) {
-            RuinRelayBlockEntity.notifyGuard(level, home(), true);
-        }
-    }
-
-    @Override
-    protected void onAbandoned(ServerLevel level) {
-        super.onAbandoned(level);
-        RuinRelayBlockEntity.notifyGuard(level, home(), false);
     }
 
     @Override

@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.item.ExplorerCompassItem;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -55,7 +56,7 @@ public final class AndroidJam {
         int rank = defender.getPersistentData().getIntOr(ORIGIN_STAGE, 0);
         if (rank == 0) {
             if (defender instanceof RuinAndroid a && a.factoryMade()) rank = stage(ExplorerCompassItem.BRANCH);
-            else if (origin != null && level.hasChunkAt(origin)) rank = recordOrigin(level, defender, origin);
+            else if (origin != null && LoadedChunks.at(level, origin)) rank = recordOrigin(level, defender, origin);
         }
         return Math.round(baseTicks * ((6 - Mth.clamp(rank, 1, 5)) / 5F));
     }

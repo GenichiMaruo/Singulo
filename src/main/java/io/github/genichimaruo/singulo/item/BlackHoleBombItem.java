@@ -18,15 +18,18 @@ public class BlackHoleBombItem extends SinguloItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.6F, 0.5F);
-        if (!level.isClientSide()) {
-            BlackHoleBomb bomb = new BlackHoleBomb(level, player);
-            bomb.setItem(stack.copyWithCount(1));
-            bomb.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.2F, 1.0F);
-            level.addFreshEntity(bomb);
+        var cooldowns = player.getCooldowns();
+        if (!stack.is(this) || cooldowns.isOnCooldown(stack)) return io.github.genichimaruo.singulo.compat.Interactions.fail(stack);
+        if (level.isClientSide()) return io.github.genichimaruo.singulo.compat.Interactions.success(stack);
+        // 出現イベント中の再投擲も防ぐ。拒否された場合は待ち時間を戻し、消費や投擲音を発生させない。
+        var group = cooldowns.getCooldownGroup(stack);
+        cooldowns.addCooldown(group, 30);
+        if (!BlackHoleBomb.launch(level, player, hand)) {
+            cooldowns.removeCooldown(group);
+            return io.github.genichimaruo.singulo.compat.Interactions.fail(player.getItemInHand(hand));
         }
-        player.getCooldowns().addCooldown(stack, 30);
         stack.consume(1, player);
-        return io.github.genichimaruo.singulo.compat.Interactions.sidedSuccess(stack, level.isClientSide());
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 0.6F, 0.5F);
+        return io.github.genichimaruo.singulo.compat.Interactions.consume(stack);
     }
 }
