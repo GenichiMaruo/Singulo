@@ -1,5 +1,9 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.compat.TransactionalFluidTank;
+import io.github.genichimaruo.singulo.compat.TransactionalItemStackHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import io.github.genichimaruo.singulo.Singulo;
@@ -17,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -42,8 +47,54 @@ public final class WormholeRouteGameTests {
         }
     }
 
+    /** 最初の取引の途中で受け手自身を撤去する。 */
+    private static final class TemporaryStore extends SignBlockEntity {
+        final SimpleEnergyHandler energy;
+        final TransactionalItemStackHandler items;
+        final TransactionalFluidTank tank;
+
+        TemporaryStore(GameTestHelper h) {
+            super(h.absolutePos(SINK), Blocks.OAK_SIGN.defaultBlockState());
+            energy = new SimpleEnergyHandler(1000) {
+                @Override public int insert(int amount, TransactionContext tx) {
+                    int sent = super.insert(amount, tx);
+                    if (sent > 0) h.setBlock(SINK, Blocks.STONE);
+                    return sent;
+                }
+            };
+            items = new TransactionalItemStackHandler(1) {
+                @Override public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
+                    int got = super.extract(index, resource, amount, tx);
+                    if (got > 0) h.setBlock(SINK, Blocks.STONE);
+                    return got;
+                }
+            };
+            items.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 3));
+            tank = new TransactionalFluidTank(1000) {
+                @Override public int insert(int index, FluidResource resource, int amount, TransactionContext tx) {
+                    int sent = super.insert(index, resource, amount, tx);
+                    if (sent > 0) h.setBlock(SINK, Blocks.STONE);
+                    return sent;
+                }
+            };
+        }
+
+        void install(GameTestHelper h) {
+            h.setBlock(SINK.below(), Blocks.STONE);
+            h.setBlock(SINK, Blocks.OAK_SIGN);
+            h.getLevel().setBlockEntity(this);
+            h.getLevel().invalidateCapabilities(getBlockPos());
+        }
+    }
+
     @SubscribeEvent
     public static void registerPowerChest(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.SIGN,
+                (sign, face) -> sign instanceof TemporaryStore store ? store.energy : null);
+        event.registerBlockEntity(Capabilities.Item.BLOCK, BlockEntityType.SIGN,
+                (sign, face) -> sign instanceof TemporaryStore store ? store.items : null);
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.SIGN,
+                (sign, face) -> sign instanceof TemporaryStore store ? store.tank : null);
         event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST, (chest, face) -> {
             if (!(chest instanceof PowerChest test)) return null;
             test.queries++;
@@ -171,6 +222,45 @@ public final class WormholeRouteGameTests {
             h.assertTrue(port.energy().receiveEnergy(40, false) == 40 && another.energy().receiveEnergy(60, false) == 60
                     && chest.queries == 2 && old.getAmountAsInt() == 0 && chest.input.getAmountAsInt() == 100,
                     "電力の口の変更を同じ番号のポートに反映できない");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void wormholeRollsBackEnergyOnReceiverRemoval(GameTestHelper h) {
+        var store = new TemporaryStore(h);
+        link(h, 1, () -> store.install(h), port -> {
+            WormholeMouthBlockEntity a = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, A);
+            WormholeMouthBlockEntity b = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, B);
+            long from = a.energyBudget(), to = b.energyBudget();
+            int paid = port.energy().receiveEnergy(100, false);
+            h.assertTrue(store.isRemoved() && paid == 0 && store.energy.getAmountAsInt() == 0
+                    && a.energyBudget() == from && b.energyBudget() == to, "撤去済みの受け手に送電した " + paid);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void wormholeRollsBackItemsOnSourceRemoval(GameTestHelper h) {
+        var store = new TemporaryStore(h);
+        link(h, 1, () -> store.install(h), port -> {
+            WormholeMouthBlockEntity a = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, A);
+            WormholeMouthBlockEntity b = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, B);
+            int from = a.itemBudget(), to = b.itemBudget();
+            var got = port.items().extractItem(0, 1, false);
+            h.assertTrue(store.isRemoved() && got.isEmpty() && store.items.getStackInSlot(0).getCount() == 3
+                    && a.itemBudget() == from && b.itemBudget() == to, "撤去済みの倉庫から取り出した " + got);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void wormholeRollsBackFluidOnReceiverRemoval(GameTestHelper h) {
+        var store = new TemporaryStore(h);
+        link(h, 1, () -> store.install(h), port -> {
+            WormholeMouthBlockEntity a = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, A);
+            WormholeMouthBlockEntity b = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, B);
+            int from = a.fluidBudget(), to = b.fluidBudget();
+            int sent = port.fluids().fill(ContainmentTankBlockEntity.darkMatter(250), FluidAction.EXECUTE);
+            h.assertTrue(store.isRemoved() && sent == 0 && store.tank.isEmpty()
+                    && a.fluidBudget() == from && b.fluidBudget() == to, "撤去済みの受け手に送液した " + sent);
         });
     }
 }

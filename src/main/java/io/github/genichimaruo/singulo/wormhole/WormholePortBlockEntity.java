@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.wormhole;
 
+import io.github.genichimaruo.singulo.energy.LongEnergyHandler;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.pipe.PipeFluidFilter;
 import io.github.genichimaruo.singulo.pipe.PipeInputOnly;
@@ -25,6 +26,12 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 /**
  * ワームホール・ポート（段階5）。ワームホールの口から PORT_RANGE ブロック以内に置くと、向こう側の口の近くにある
@@ -67,7 +74,7 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
         super(SinguloBlockEntities.WORMHOLE_PORT.get(), pos, state);
     }
 
-    public io.github.genichimaruo.singulo.energy.LongEnergyHandler energy() {
+    public LongEnergyHandler energy() {
         return energy;
     }
 
@@ -271,23 +278,55 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
 
     // ------------------------------------------------------------------ エネルギー（いちばん大きい喉では上限なし）
 
-    private final class Energy implements io.github.genichimaruo.singulo.energy.LongEnergyHandler {
-        public long insertLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
-            if(amount<0)throw new IllegalArgumentException("Negative energy insertion");
-            WormholeMouthBlockEntity m=mouth();WormholeMouthBlockEntity partner=m==null?null:m.partner();
-            if(busy||partner==null||amount==0)return 0;var route=targets;
-            long budget=Math.min(amount,Math.min(m.energyBudget(),partner.energyBudget())),sent=0;busy=true;
-            try{for(var target:route.energy){if(sent>=budget||!route.valid())break;sent+=io.github.genichimaruo.singulo.energy.LongEnergyHandler.insert(target,budget-sent,tx);}}
-            finally{busy=false;}m.useEnergy(sent,tx);partner.useEnergy(sent,tx);return sent;
+    /** 別の搬送先の撤去で一覧全体が無効になっても、両端の口と今回の窓口が残れば受け渡せる。 */
+    private PortTargets currentTargets(WormholeMouthBlockEntity local, WormholeMouthBlockEntity remote) {
+        return mouth() == local && local.partner() == remote ? targets : PortTargets.EMPTY;
+    }
+
+    private final class Energy implements LongEnergyHandler {
+        @Override
+        public long insertLong(long amount, TransactionContext tx) {
+            return transfer(amount, tx, true);
         }
-        public long extractLong(long amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
-            if(amount<0)throw new IllegalArgumentException("Negative energy extraction");
-            WormholeMouthBlockEntity m=mouth();WormholeMouthBlockEntity partner=m==null?null:m.partner();
-            if(busy||partner==null||amount==0)return 0;var route=targets;
-            long budget=Math.min(amount,Math.min(m.energyBudget(),partner.energyBudget())),got=0;busy=true;
-            try{for(var target:route.energy){if(got>=budget||!route.valid())break;got+=io.github.genichimaruo.singulo.energy.LongEnergyHandler.extract(target,budget-got,tx);}}
-            finally{busy=false;}m.useEnergy(got,tx);partner.useEnergy(got,tx);return got;
+
+        @Override
+        public long extractLong(long amount, TransactionContext tx) {
+            return transfer(amount, tx, false);
         }
+
+        private long transfer(long amount, TransactionContext tx, boolean insert) {
+            if (amount < 0) throw new IllegalArgumentException("Negative energy transfer");
+            if (busy || amount == 0) return 0;
+            var local = mouth();
+            var remote = local == null ? null : local.partner();
+            if (remote == null) return 0;
+            var route = targets;
+            long limit = Math.min(amount, Math.min(local.energyBudget(), remote.energyBudget()));
+            long moved = 0;
+            busy = true;
+            try {
+                for (var target : route.energy) {
+                    if (moved >= limit || !route.valid()) break;
+                    try (var step = Transaction.open(tx)) {
+                        long room = limit - moved;
+                        long sent = insert ? LongEnergyHandler.insert(target, room, step)
+                                : LongEnergyHandler.extract(target, room, step);
+                        if (sent <= 0 || sent > room) continue;
+                        if (!route.valid() && !currentTargets(local, remote).energy.contains(target)) break;
+                        step.commit();
+                        moved += sent;
+                    }
+                }
+                if (moved > 0) {
+                    local.useEnergy(moved, tx);
+                    remote.useEnergy(moved, tx);
+                }
+                return moved;
+            } finally {
+                busy = false;
+            }
+        }
+
         public long getAmountAsLong(){refreshTargets();long sum=0;for(var t:targets.energy){long n=t.getAmountAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
         public long getCapacityAsLong(){refreshTargets();long sum=0;for(var t:targets.energy){long n=t.getCapacityAsLong();sum=Long.MAX_VALUE-sum<n?Long.MAX_VALUE:sum+n;}return sum;}
         public boolean canReceive(){return mouth()!=null&&!targets.energy.isEmpty();}
@@ -297,37 +336,62 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
     // ------------------------------------------------------------------ アイテム（向こうの入れ物のスロットを並べて見せる）
 
 
-    private final class Items implements IItemHandler, net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> {
-        private net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler(int index,int[] local) {
+    private final class Items implements IItemHandler, ResourceHandler<ItemResource> {
+        private ResourceHandler<ItemResource> handler(int index,int[] local) {
             if(index < 0) return null;
             for(var h:targets.items) { int count=h.size(); if(index<count){local[0]=index;return h;} index-=count; }
             return null;
         }
-        public int size(){if(mouth()==null)return 0;return targets.items.stream().mapToInt(net.neoforged.neoforge.transfer.ResourceHandler::size).sum();}
-        public net.neoforged.neoforge.transfer.item.ItemResource getResource(int index){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?net.neoforged.neoforge.transfer.item.ItemResource.EMPTY:h.getResource(local[0]);}
+        public int size(){if(mouth()==null)return 0;return targets.items.stream().mapToInt(ResourceHandler::size).sum();}
+        public ItemResource getResource(int index){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?ItemResource.EMPTY:h.getResource(local[0]);}
         public long getAmountAsLong(int index){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?0:h.getAmountAsLong(local[0]);}
-        public long getCapacityAsLong(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?0:h.getCapacityAsLong(local[0],resource);}
-        public boolean isValid(int index,net.neoforged.neoforge.transfer.item.ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h!=null&&h.isValid(local[0],resource);}
-        public int insert(int index,net.neoforged.neoforge.transfer.item.ItemResource resource,int amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
-            net.neoforged.neoforge.transfer.TransferPreconditions.checkNonEmptyNonNegative(resource,amount);
-            var m=mouth();WormholeMouthBlockEntity partner=m==null?null:m.partner();int[] local={0};var h=handler(index,local);if(busy||partner==null||h==null)return 0;
-            int budget=Math.min(amount,Math.min(m.itemBudget(),partner.itemBudget()));if(budget<=0)return 0;busy=true;
-            try{int moved=h.insert(local[0],resource,budget,tx);m.useItems(moved,tx);partner.useItems(moved,tx);return moved;}finally{busy=false;}
+        public long getCapacityAsLong(int index,ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h==null?0:h.getCapacityAsLong(local[0],resource);}
+        public boolean isValid(int index,ItemResource resource){refreshTargets();int[] local={0};var h=handler(index,local);return h!=null&&h.isValid(local[0],resource);}
+        @Override
+        public int insert(int index, ItemResource resource, int amount, TransactionContext tx) {
+            return transfer(index, resource, amount, tx, true);
         }
-        public int extract(int index,net.neoforged.neoforge.transfer.item.ItemResource resource,int amount,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){
-            net.neoforged.neoforge.transfer.TransferPreconditions.checkNonEmptyNonNegative(resource,amount);
-            var m=mouth();WormholeMouthBlockEntity partner=m==null?null:m.partner();int[] local={0};var h=handler(index,local);if(busy||partner==null||h==null)return 0;
-            int budget=Math.min(amount,Math.min(m.itemBudget(),partner.itemBudget()));if(budget<=0)return 0;busy=true;
-            try{int moved=h.extract(local[0],resource,budget,tx);m.useItems(moved,tx);partner.useItems(moved,tx);return moved;}finally{busy=false;}
+
+        @Override
+        public int extract(int index, ItemResource resource, int amount, TransactionContext tx) {
+            return transfer(index, resource, amount, tx, false);
         }
+
+        private int transfer(int index, ItemResource resource, int amount, TransactionContext tx, boolean insert) {
+            TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+            if (busy || amount == 0) return 0;
+            var local = mouth();
+            var remote = local == null ? null : local.partner();
+            if (remote == null) return 0;
+            int limit = Math.min(amount, Math.min(local.itemBudget(), remote.itemBudget()));
+            if (limit <= 0) return 0;
+            var route = targets;
+            int[] slot = {0};
+            var target = handler(index, slot);
+            if (target == null || !route.valid()) return 0;
+            busy = true;
+            try (var step = Transaction.open(tx)) {
+                int moved = insert ? target.insert(slot[0], resource, limit, step)
+                        : target.extract(slot[0], resource, limit, step);
+                if (moved <= 0 || moved > limit) return 0;
+                if (!route.valid() && !currentTargets(local, remote).items.contains(target)) return 0;
+                local.useItems(moved, step);
+                remote.useItems(moved, step);
+                step.commit();
+                return moved;
+            } finally {
+                busy = false;
+            }
+        }
+
         public int getSlots(){return size();}
         public ItemStack getStackInSlot(int index){return getResource(index).toStack(getAmountAsInt(index));}
         public ItemStack insertItem(int index,ItemStack stack,boolean simulate){return new io.github.genichimaruo.singulo.compat.ItemResourceView(this).insertItem(index,stack,simulate);}
         public ItemStack extractItem(int index,int amount,boolean simulate){return new io.github.genichimaruo.singulo.compat.ItemResourceView(this).extractItem(index,amount,simulate);}
-        public int getSlotLimit(int index){return getCapacityAsInt(index,net.neoforged.neoforge.transfer.item.ItemResource.EMPTY);}
-        public boolean isItemValid(int index,ItemStack stack){return !stack.isEmpty()&&isValid(index,net.neoforged.neoforge.transfer.item.ItemResource.of(stack));}
+        public int getSlotLimit(int index){return getCapacityAsInt(index,ItemResource.EMPTY);}
+        public boolean isItemValid(int index,ItemStack stack){return !stack.isEmpty()&&isValid(index,ItemResource.of(stack));}
     }
-    public net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> transferItems(){return items;}
+    public ResourceHandler<ItemResource> transferItems(){return items;}
 
     @Override
     protected void saveAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
@@ -346,7 +410,7 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
     // ------------------------------------------------------------------ 液体
 
     public final class Fluids implements IFluidHandler,
-            net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>,
+            ResourceHandler<FluidResource>,
             io.github.genichimaruo.singulo.pipe.PipeFluidFilter {
         private final boolean fromPipe;
         Fluids(boolean fromPipe) { this.fromPipe = fromPipe; }
@@ -356,43 +420,41 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
             for (var h : targets.fluids) if (PipeFluidFilter.accepts(h, fluid)) return true;
             return false;
         }
-        private record Slot(net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> handler, int local) {}
+        private record Slot(ResourceHandler<FluidResource> handler, int local) {}
         private Slot slot(int index) {
             if (index < 0 || mouth() == null) return null;
             for (var h : targets.fluids) { int count = h.size(); if (index < count) return new Slot(h, index); index -= count; }
             return null;
         }
-        public int size() { if (mouth() == null) return 0; return targets.fluids.stream().mapToInt(net.neoforged.neoforge.transfer.ResourceHandler::size).sum(); }
-        public net.neoforged.neoforge.transfer.fluid.FluidResource getResource(int index) {
-            var s = slot(index); return s == null ? net.neoforged.neoforge.transfer.fluid.FluidResource.EMPTY : s.handler.getResource(s.local);
+        public int size() { if (mouth() == null) return 0; return targets.fluids.stream().mapToInt(ResourceHandler::size).sum(); }
+        public FluidResource getResource(int index) {
+            var s = slot(index); return s == null ? FluidResource.EMPTY : s.handler.getResource(s.local);
         }
         public long getAmountAsLong(int index) { var s = slot(index); return s == null ? 0 : s.handler.getAmountAsLong(s.local); }
-        public long getCapacityAsLong(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid) { var s = slot(index); return s == null ? 0 : s.handler.getCapacityAsLong(s.local, fluid); }
-        public boolean isValid(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid) { var s = slot(index); return s != null && s.handler.isValid(s.local, fluid); }
-        public int insert(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) { return transfer(index, fluid, amount, tx, true); }
-        public int extract(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) { return transfer(index, fluid, amount, tx, false); }
-        public int insert(net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) { return transfer(-1, fluid, amount, tx, true); }
-        public int extract(net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx) { return transfer(-1, fluid, amount, tx, false); }
-        private int transfer(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext tx, boolean insert) {
-            net.neoforged.neoforge.transfer.TransferPreconditions.checkNonEmptyNonNegative(fluid, amount);
+        public long getCapacityAsLong(int index, FluidResource fluid) { var s = slot(index); return s == null ? 0 : s.handler.getCapacityAsLong(s.local, fluid); }
+        public boolean isValid(int index, FluidResource fluid) { var s = slot(index); return s != null && s.handler.isValid(s.local, fluid); }
+        public int insert(int index, FluidResource fluid, int amount, TransactionContext tx) { return transfer(index, fluid, amount, tx, true); }
+        public int extract(int index, FluidResource fluid, int amount, TransactionContext tx) { return transfer(index, fluid, amount, tx, false); }
+        public int insert(FluidResource fluid, int amount, TransactionContext tx) { return transfer(-1, fluid, amount, tx, true); }
+        public int extract(FluidResource fluid, int amount, TransactionContext tx) { return transfer(-1, fluid, amount, tx, false); }
+        private int transfer(int index, FluidResource fluid, int amount, TransactionContext tx, boolean insert) {
+            TransferPreconditions.checkNonEmptyNonNegative(fluid, amount);
             var mouth = mouth();
             var partner = mouth == null ? null : mouth.partner();
             if (busy || partner == null || amount == 0) return 0;
             int limit = Math.min(amount, Math.min(mouth.fluidBudget(), partner.fluidBudget())), moved = 0;
+            if (limit <= 0) return 0;
+            var route = targets;
             Slot selected = index < 0 ? null : slot(index);
             if (index >= 0 && selected == null) return 0;
-            var route = targets;
             busy = true;
             try {
                 if (selected != null) {
-                    if (fromPipe && (insert ? !PipeFluidFilter.accepts(selected.handler, fluid.toStack(1)) : route.pipeInputOnly.contains(selected.handler))) return 0;
-                    if (!route.valid()) return 0;
-                    moved = insert ? selected.handler.insert(selected.local, fluid, limit, tx) : selected.handler.extract(selected.local, fluid, limit, tx);
+                    moved = move(route, mouth, partner, selected.handler, selected.local, fluid, limit, tx, insert);
                 } else {
-                    for (var h : route.fluids) {
+                    for (var target : route.fluids) {
                         if (moved >= limit || !route.valid()) break;
-                        if (fromPipe && (insert ? !PipeFluidFilter.accepts(h, fluid.toStack(1)) || !route.valid() : route.pipeInputOnly.contains(h))) continue;
-                        moved += insert ? h.insert(fluid, limit - moved, tx) : h.extract(fluid, limit - moved, tx);
+                        moved += move(route, mouth, partner, target, -1, fluid, limit - moved, tx, insert);
                     }
                 }
                 if (moved > 0) {
@@ -400,8 +462,30 @@ public class WormholePortBlockEntity extends io.github.genichimaruo.singulo.comp
                     partner.useFluid(moved, tx);
                 }
                 return moved;
-            } finally { busy = false; }
+            } finally {
+                busy = false;
+            }
         }
+
+        private int move(PortTargets route, WormholeMouthBlockEntity local, WormholeMouthBlockEntity remote,
+                         ResourceHandler<FluidResource> target, int index, FluidResource fluid, int limit,
+                         TransactionContext tx, boolean insert) {
+            if (fromPipe && (insert ? !PipeFluidFilter.accepts(target, fluid.toStack(1)) : route.pipeInputOnly.contains(target))) return 0;
+            if (!route.valid()) return 0;
+            try (var step = Transaction.open(tx)) {
+                int sent;
+                if (index < 0) {
+                    sent = insert ? target.insert(fluid, limit, step) : target.extract(fluid, limit, step);
+                } else {
+                    sent = insert ? target.insert(index, fluid, limit, step) : target.extract(index, fluid, limit, step);
+                }
+                if (sent <= 0 || sent > limit) return 0;
+                if (!route.valid() && !currentTargets(local, remote).fluids.contains(target)) return 0;
+                step.commit();
+                return sent;
+            }
+        }
+
         public int getTanks() { return size(); }
         public FluidStack getFluidInTank(int index) { return legacy.getFluidInTank(index); }
         public int getTankCapacity(int index) { return legacy.getTankCapacity(index); }
