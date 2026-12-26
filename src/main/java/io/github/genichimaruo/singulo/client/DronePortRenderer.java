@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 
 /**
  * ドローン発着ポートの動く部分: 天井の2枚の扉、昇降台（と下の柱）、台に載った梱包箱、扉のまわりの誘導灯。
@@ -48,6 +49,13 @@ public class DronePortRenderer implements BlockEntityRenderer<DronePortBlockEnti
     @Override
     public int getViewDistance() {
         return 96;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(DronePortBlockEntity be) {
+        // 起き上がる扉と昇降台の梱包箱が天井よりも上に出るため、本体が画面の下に隠れても上の1マスは判定に含める。
+        AABB body = new AABB(be.getBlockPos());
+        return be.anim() != DronePortBlockEntity.ANIM_NONE ? body.expandTowards(0, 1, 0) : body;
     }
 
     @Override

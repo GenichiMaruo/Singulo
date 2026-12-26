@@ -70,6 +70,7 @@ final class CosmicGeometryReviewHarness {
         verifyPipeChevrons();
         verifyJetGlowDepth();
         JetTubeMeshReview.verify();
+        JetTintReview.verify();
     }
 
     private static void verifyPipeChevrons() throws Exception {

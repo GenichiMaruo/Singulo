@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -32,10 +33,13 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     private UUID warden;
     @Nullable
     private UUID archivist;
+    /** 撃破直後に部屋の一部が未読込なら、読み込み後に一度だけ封鎖を解く。 */
+    private boolean pendingUnseal;
     /** 重力異常点が縮み始めた・戻り始めたゲーム時刻（描画用。0 ならずっと今の状態）。 */
     private long anomalyChangedAt;
     /** 中継器がそろう前に入り込まれたときの警報。 */
     private final IntrusionAlarm alarm = new IntrusionAlarm();
+    private final RuinGuards.Summon summon = new RuinGuards.Summon();
 
     /** ボスが現れてから、重力異常点が縮んで消えるまでの tick。 */
     public static final int ANOMALY_SHRINK_TICKS = 40;
@@ -47,6 +51,13 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     }
 
     void serverTick(ServerLevel level) {
+        if (pendingUnseal && roomLoaded(level)) unsealVault(level);
+        if (bossAwake() && level.getGameTime() % 20 == 0 && summon.lost(level, worldPosition,
+                HorizonWarden.ARENA_RADIUS, activeWarden(level) == null && activeArchivist(level) == null)) {
+            warden = null;
+            archivist = null;
+            anomalyChanged();
+        }
         alarm.tick(level, worldPosition, this);
     }
 
@@ -58,7 +69,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     @Override
     @Nullable
     public HorizonWarden spawnIntruderGuard(ServerLevel level) {
-        if (!RuinGuards.canSummon(level, null) || activeWarden(level) != null || activeArchivist(level) != null) return null;
+        if (!RuinGuards.canSummon(level, null) || pendingUnseal || bossAwake()) return null;
         HorizonWarden w = SinguloEntities.HORIZON_WARDEN.get().create(level);
         if (w == null) {
             return null;
@@ -68,7 +79,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.awaken(worldPosition, worldPosition);
         w.makeIntruderGuard();
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         return w;
@@ -97,19 +108,11 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     /** 近くの、守護機に守られた保管庫。 */
     @Nullable
     public RuinCacheBlockEntity vault(ServerLevel level) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int r = VAULT_SEARCH_RADIUS;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -4; dy <= 4; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    p.set(worldPosition.getX() + dx, worldPosition.getY() + dy, worldPosition.getZ() + dz);
-                    if (level.getBlockEntity(p) instanceof RuinCacheBlockEntity cache && cache.guarded() && "final_lab".equals(cache.ruin())) {
-                        return cache;
-                    }
-                }
-            }
-        }
-        return null;
+        return RuinCacheBlockEntity.findGuardedVault(level, worldPosition, VAULT_SEARCH_RADIUS, true);
+    }
+
+    private boolean roomLoaded(ServerLevel level) {
+        return LoadedChunks.around(level, worldPosition, VAULT_SEARCH_RADIUS);
     }
 
     @Nullable
@@ -122,9 +125,9 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
     }
 
     private boolean canActivate(ServerLevel level, @Nullable ServerPlayer player) {
-        if (!RuinGuards.canSummon(level, player)) return false;
+        if (!RuinGuards.canSummon(level, player) || pendingUnseal || !roomLoaded(level)) return false;
         if (RuinRelayBlockEntity.refuseWhileLocked(level, worldPosition, player)) return false;
-        if (activeWarden(level) != null || activeArchivist(level) != null) {
+        if (bossAwake()) {
             tell(player, "gui.singulo.console.active");
             return false;
         }
@@ -156,7 +159,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
         w.awaken(worldPosition, worldPosition);
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         broadcast(level, "gui.singulo.console.awakened");
@@ -191,7 +194,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         w.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
         w.awaken(worldPosition, worldPosition, true);
         w.startEmerging();
-        if (!level.addFreshEntity(w)) return null;
+        if (!summon.add(level, this, w)) return null;
         warden = w.getUUID();
         anomalyChanged();
         broadcast(level, "gui.singulo.console.awakened_rematch");
@@ -233,13 +236,27 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         a.moveTo(at.x, at.y, at.z, 180, 0);
         a.awaken(worldPosition);
         a.startEmerging();
-        if (!level.addFreshEntity(a)) return null;
+        if (!summon.add(level, this, a)) return null;
         archivist = a.getUUID();
         anomalyChanged();
         return a;
     }
 
-    void bossRemoved(UUID id) {
+    boolean finish(ServerLevel level, UUID id, PendingRuinFights.End end) {
+        if (!id.equals(warden) && !id.equals(archivist)) return false;
+        if (end == PendingRuinFights.End.REMOVED) {
+            bossRemoved(id);
+        } else if (id.equals(warden)) {
+            if (end == PendingRuinFights.End.DEFEATED) onWardenDefeated(level);
+            else onWardenReset(level);
+        } else {
+            if (end == PendingRuinFights.End.DEFEATED) onArchivistDefeated(level);
+            else onArchivistReset(level);
+        }
+        return true;
+    }
+
+    private void bossRemoved(UUID id) {
         if (id.equals(warden)) {
             warden = null;
         } else if (id.equals(archivist)) {
@@ -263,13 +280,20 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
 
     void onWardenDefeated(ServerLevel level) {
         warden = null;
+        pendingUnseal = !roomLoaded(level);
         anomalyChanged();
+        if (!pendingUnseal) unsealVault(level);
+        broadcast(level, "gui.singulo.console.defeated");
+    }
+
+    private void unsealVault(ServerLevel level) {
+        pendingUnseal = false;
+        setChanged();
         RuinCacheBlockEntity vault = vault(level);
         if (vault != null) {
             vault.setSealed(false);
             level.playSound(null, vault.getBlockPos(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("vault.unseal"), net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.0F);
         }
-        broadcast(level, "gui.singulo.console.defeated");
     }
 
     void onWardenReset(ServerLevel level) {
@@ -288,7 +312,11 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
      * 倒される・封印に戻ると、ゆっくり元の大きさへ戻る。time はゲーム時刻（部分 tick を含む）。
      */
     public float anomalyScale(float time) {
-        float since = anomalyChangedAt <= 0 ? Float.MAX_VALUE : time - anomalyChangedAt;
+        return anomalyScale((double) time);
+    }
+
+    public float anomalyScale(double time) {
+        float since = anomalyChangedAt <= 0 ? Float.MAX_VALUE : (float) (time - anomalyChangedAt);
         if (bossAwake()) {
             float k = Math.min(1, Math.max(0, since / ANOMALY_SHRINK_TICKS));
             return (1 - k) * (1 - k);                          // 速く縮み始め、最後はすっと消える
@@ -337,6 +365,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         if (archivist != null) {
             tag.putUUID("archivist", archivist);
         }
+        if (pendingUnseal) tag.putBoolean("pending_unseal", true);
         tag.putLong("anomaly_changed", anomalyChangedAt);
         alarm.save(tag);
     }
@@ -346,6 +375,7 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         super.loadAdditional(tag, registries);
         warden = tag.hasUUID("warden") ? tag.getUUID("warden") : null;
         archivist = tag.hasUUID("archivist") ? tag.getUUID("archivist") : null;
+        pendingUnseal = tag.getBoolean("pending_unseal");
         anomalyChangedAt = tag.getLong("anomaly_changed");
         alarm.load(tag);
     }

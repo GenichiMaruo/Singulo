@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.drone;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.machine.SideConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -39,7 +40,7 @@ public class FluidDronePortBlockEntity extends DronePortBlockEntity {
             cargoChanged();
         }
     };
-    private final FluidTank receive = new ConfiguredFluidTank(FluidDronePortBlockEntity::receiveCapacity, f -> true) {
+    private final ConfiguredFluidTank receive = new ConfiguredFluidTank(FluidDronePortBlockEntity::receiveCapacity, f -> true) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -149,11 +150,8 @@ public class FluidDronePortBlockEntity extends DronePortBlockEntity {
         if (receive.isEmpty()) {
             return;
         }
-        IFluidHandler dest = level.getCapability(Capabilities.FluidHandler.BLOCK, getBlockPos().relative(dir), dir.getOpposite());
-        if (dest != null && io.github.genichimaruo.singulo.pipe.PipeFluidFilter.accepts(dest, receive.getFluid())) {
-            int moved = dest.fill(receive.getFluid().copy(), IFluidHandler.FluidAction.EXECUTE);
-            if (moved > 0) receive.drain(moved, IFluidHandler.FluidAction.EXECUTE);
-        }
+        IFluidHandler dest = LoadedChunks.capability(level, getBlockPos().relative(dir), Capabilities.FluidHandler.BLOCK, dir.getOpposite());
+        if (dest != null) receive.pushTo(dest);
     }
 
     // ------------------------------------------------------------------ 液体の口

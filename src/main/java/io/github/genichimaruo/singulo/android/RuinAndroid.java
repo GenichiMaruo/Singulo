@@ -8,9 +8,12 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.world.item.ItemStack;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.android.work.StorageAccess;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import io.github.genichimaruo.singulo.ruin.RuinGuards;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -138,15 +141,20 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /**
      * 無線充電器から ticks tick 分を speed 倍の速さで受け取る（満タンを超える分は充電器から取らない）。増えた充電の量を返す。
      */
-    int receiveWireless(net.minecraft.world.item.ItemStack charger, int ticks, int speed) {
+    int receiveWireless(ItemStack charger, int ticks, int speed) {
         int rate = PackBalance.value(ServerConfig.PORTABLE_CHARGE_PER_TICK);
         int missing = maxCharge() - charge();
-        if (rate <= 0 || missing <= 0) return 0;
-        long want = Math.min((long) CHARGER_FE_PER_TICK * ticks * speed, Math.ceilDiv((long) missing * CHARGER_FE_PER_TICK, rate));
-        int got = AndroidChargerItem.energy(charger).extractEnergy((int) want, false);
-        long added = Math.min(missing, (long) rate * got / CHARGER_FE_PER_TICK);
+        if (rate <= 0 || missing <= 0 || ticks <= 0 || speed <= 0) return 0;
+        var battery = AndroidChargerItem.energy(charger);
+        long budget = Math.min(Integer.MAX_VALUE, (long) ticks * speed) * CHARGER_FE_PER_TICK;
+        long available = Math.min(budget, battery.getEnergyStored());
+        int units = (int) Math.min(missing, available * rate / CHARGER_FE_PER_TICK);
+        if (units == 0) return 0;
+        // 充電器がほぼ空でも、次の1単位に届かない残りの FE は充電器に残す。
+        int paid = battery.extractEnergy((int) AndroidChargerItem.cost(units, rate), false);
+        int added = (int) Math.min(units, (long) rate * paid / CHARGER_FE_PER_TICK);
         addCharge(added);
-        return (int) added;
+        return added;
     }
 
     /** 無線充電器から1 tick にもらう電力（満充電 PER_ANDROID を 100 tick、5秒で）。 */
@@ -401,6 +409,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 割り当てられた作業の、作業指令台と注文（なければ null と -1）。 */
     @Nullable
     private BlockPos workConsole;
+    @Nullable private UUID workConsoleIdentity;
     private int workOrder = -1;
     @Nullable private UUID escrowRequest;
     @Nullable private UUID escrowOwner;
@@ -436,6 +445,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** Recover actual cargo only; never synthesize consumed ingredients or share private leftovers. */
     public boolean recoverEscrowCargo() {
         if (escrowRequest==null) return true;
+        if (movingCargo()) return false;
         if (!(level() instanceof ServerLevel server) || !server.getServer().isSameThread()) return false;
         var custodyLevel=escrowLevel();
         var data=io.github.genichimaruo.singulo.android.work.AndroidEscrowData.get(custodyLevel==null?server:custodyLevel);
@@ -443,20 +453,20 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (entry==null || data.quarantined(escrowRequest) || !java.util.Objects.equals(escrowOwner,entry.owner) || !getUUID().equals(entry.worker)) {
             // Unknown owners remain forensic-only; never infer a new refund recipient.
             var cargo=new java.util.ArrayList<ItemStack>();
-            for (int slot:carrySlots()) if(!inventory.getItem(slot).isEmpty()) cargo.add(inventory.getItem(slot).copy());
+            for (int slot:workSlots()) if(!inventory.getItem(slot).isEmpty()) cargo.add(inventory.getItem(slot).copy());
             var fluidCargo=tankFluids();
             for (var fluid:fluidCargo) cargo.add(io.github.genichimaruo.singulo.android.work.FluidSamples.of(fluid));
             if (!data.quarantineCargo(escrowRequest,escrowOwner,getUUID(),cargo)) return false;
-            for (int slot:carrySlots()) inventory.setItem(slot,ItemStack.EMPTY);
+            for (int slot:workSlots()) inventory.setItem(slot,ItemStack.EMPTY);
             for (var fluid:fluidCargo) drainTanks(fluid,fluid.getAmount(),false);
             escrowRequest=null; escrowOwner=null; escrowDimension=null; return true;
         }
         if (entry.state==io.github.genichimaruo.singulo.android.work.AndroidEscrowData.State.RUNNING)
             data.markTerminal(entry,io.github.genichimaruo.singulo.api.android.AndroidOrders.State.CANCELLED,entry.delivered);
-        if (custodyLevel!=null && custodyLevel.isLoaded(entry.console)
-                && custodyLevel.getBlockEntity(entry.console) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
-                && entry.consoleIdentity.equals(c.escrowConsoleIdentity())) c.cancel(entry.orderId,null);
-        for (int slot:carrySlots()) {
+        if (LoadedChunks.blockEntity(custodyLevel, entry.console) instanceof WorkConsoleBlockEntity c) {
+            c.cancelEscrow(entry);
+        }
+        for (int slot:workSlots()) {
             var stack=inventory.getItem(slot);
             if (stack.isEmpty()) continue;
             var rest=data.returnCargo(entry,stack.copy());
@@ -482,6 +492,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private AndroidConstructionGoal construction;
     /** 露天採掘。掘った物はステーションに直接入るので、護衛の持ち物には触れない。 */
     private AndroidMiningGoal mining;
+    private final AndroidReturn homeward = new AndroidReturn(this);
     /** 今進めている作業（作業指令台に毎秒知らせる）。 */
     @Nullable
     io.github.genichimaruo.singulo.android.work.WorkJob workJob;
@@ -520,6 +531,57 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private int retreatCooldown;
     /** 解体中（印刷を逆にたどって消えていく）。 */
     private boolean dismantling;
+    @Nullable private CargoTransfer cargoTransfer;
+
+    /**
+     * 倉庫が受け取り・取り出しの途中で別の搬送や解体を呼ぶことがある。
+     * 同じ個体の搬送は重ねず、確定した個数と作業の進捗を反映してから持ち物を引き渡す。
+     */
+    @Nullable
+    public CargoTransfer beginCargoTransfer() {
+        if (cargoTransfer != null || dismantling || !isAlive()) return null;
+        return cargoTransfer = new CargoTransfer();
+    }
+
+    public final class CargoTransfer implements AutoCloseable {
+        private boolean dismantleRequested;
+        private boolean dropInventory;
+        private boolean reportDeath;
+
+        private CargoTransfer() {}
+
+        int insert(net.neoforged.neoforge.items.IItemHandler target, int slot, long limit) {
+            if (cargoTransfer != this || dismantleRequested || !isAlive() || limit <= 0) return 0;
+            ItemStack stack = inventory.getItem(slot);
+            int give = (int) Math.min(stack.getCount(), limit);
+            if (give <= 0) return 0;
+            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(target, stack.copyWithCount(give), false);
+            int moved = give - rest.getCount();
+            if (moved > 0) inventory.removeItem(slot, moved);
+            return moved;
+        }
+
+        @Override
+        public void close() {
+            if (cargoTransfer != this) return;
+            if (workGoal.updating() && (dismantleRequested || dropInventory || reportDeath)) return;
+            cargoTransfer = null;
+            if (level() instanceof ServerLevel level && (dropInventory || reportDeath)) {
+                if (dropInventory) releaseInventory(level);
+                if (reportDeath) notifyStation(level);
+            } else if (dismantleRequested) {
+                dismantle();
+            }
+        }
+    }
+
+    boolean movingCargo() {
+        return cargoTransfer != null;
+    }
+
+    void finishWorkTransfers() {
+        if (cargoTransfer != null) cargoTransfer.close();
+    }
 
     public boolean dismantling() {
         return dismantling;
@@ -579,7 +641,12 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (stack.isEmpty()) {
             return 0;
         }
-        return switch (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()) {
+        return backpackSize(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+    }
+
+    static int backpackSize(ResourceLocation id) {
+        if (!io.github.genichimaruo.singulo.Singulo.MODID.equals(id.getNamespace())) return 0;
+        return switch (id.getPath()) {
             case "android_backpack_upgrade" -> BACKPACK_SLOTS_BASIC;
             case "android_reinforced_backpack_upgrade" -> BACKPACK_SLOTS_REINFORCED;
             case "android_large_backpack_upgrade" -> PACK_SLOTS;
@@ -633,6 +700,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 昼寝しているか（クライアントでも見える）。 */
     public boolean napping() {
         return entityData.get(NAPPING);
+    }
+
+    /** クライアント: 眠り込んでいるか（まぶたを閉じ、頭を垂らす）。片付けてから眠る型は、昼寝に入ってから少し遅れる。 */
+    public boolean dozing() {
+        return napping();
     }
 
     private float napLids, napLidsO;
@@ -1284,6 +1356,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public boolean assignMining(BlockPos station, BlockPos gate) {
         if (miningStation() != null) return station.equals(miningStation());
         if (!canMine(owner)) return false;
+        homeward.depart();
         mining.assign(station, gate);
         entityData.set(WORKING, true);
         setActivity(ACT_WAIT);
@@ -1308,6 +1381,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (restoreFlight) updateFlight();
         entityData.set(WORKING, false);
         setActivity(ACT_NONE);
+    }
+
+    /** 採掘の帰り道。 */
+    AndroidReturn homeward() {
+        return homeward;
     }
 
     /** 採掘に使う道具。採掘アップグレードを積んでいれば、そのエンチャントが効く。 */
@@ -1342,7 +1420,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public List<ItemStack> constructionCargo() {
         if (constructionStation() == null) return List.of();
         List<ItemStack> cargo = new ArrayList<>();
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             ItemStack stack = inventory.getItem(slot);
             if (!stack.isEmpty()) cargo.add(stack.copy());
         }
@@ -1356,25 +1434,25 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 空き枠と同じ建材の端数に追加できる個数。私物のスタックには重ねない。 */
     public int constructionCapacity(ItemStack stack) {
-        return canLoadConstruction() && !stack.isEmpty() ? inventory.room(carrySlots(), stack) : 0;
+        return canLoadConstruction() && !stack.isEmpty() ? inventory.room(workSlots(), stack) : 0;
     }
 
     /** 建材に使える未使用の枠。端数の余地は含めない。 */
     public int constructionFreeSlots() {
         if (!canLoadConstruction()) return 0;
         int free = 0;
-        for (int slot : carrySlots()) if (inventory.getItem(slot).isEmpty()) free++;
+        for (int slot : workSlots()) if (inventory.getItem(slot).isEmpty()) free++;
         return free;
     }
 
     public boolean fitsConstruction(List<ItemStack> stacks) {
-        return canLoadConstruction() && inventory.fits(carrySlots(), stacks);
+        return canLoadConstruction() && inventory.fits(workSlots(), stacks);
     }
 
     /** 一度に受け取る分をまとめて試してから積む。渡した側のスタックには触れない。 */
     public boolean loadConstruction(List<ItemStack> stacks) {
         if (!fitsConstruction(stacks)) return false;
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         for (ItemStack stack : stacks) inventory.insertCargo(slots, stack, false);
         return true;
     }
@@ -1391,11 +1469,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         BlockPos pos = constructionStation();
         if (pos == null) return;
         if (level() instanceof ServerLevel server) {
-            if (server.isLoaded(pos) && server.getBlockEntity(pos) instanceof ConstructionStationBlockEntity builder
+            if (LoadedChunks.blockEntity(server, pos) instanceof ConstructionStationBlockEntity builder
                     && !builder.isRemoved()) builder.recoverCargo(this, true);
             // 回収先がなくても、倒れたり解体されたりする護衛の建材は地面に落とさない。
             if (losingInventory && owner != null && pos.equals(constructionStation())) {
-                for (int slot : carrySlots()) {
+                for (int slot : workSlots()) {
                     if (!inventory.getItem(slot).isEmpty()) {
                         PendingConstructionCargo.get(server.getServer()).keep(owner, inventory.removeItemNoUpdate(slot));
                     }
@@ -1452,9 +1530,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 作業指令台の注文を割り当てる（作業中は戦わず、持ち物を取り出せない）。 */
     public void assignWork(BlockPos console, int order) {
+        assignWork(console, order, null);
+    }
+
+    public void assignWork(BlockPos console, int order, @Nullable UUID identity) {
         if (constructionStation() != null || miningStation() != null) return;
         if (escrowRequest != null && (!console.equals(workConsole) || order != workOrder)) return;
         this.workConsole = console.immutable();
+        this.workConsoleIdentity = identity;
         this.workOrder = order;
         this.workJob = null;
         workGoal.loadWork(new CompoundTag());
@@ -1472,6 +1555,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 死亡後の転送・再印刷でも、持ち主の物と作業用の物を区別して復元する。 */
     public CompoundTag saveWorkState() {
         CompoundTag t = workGoal.saveWork();
+        if (workConsoleIdentity != null) t.putUUID("work_console_identity", workConsoleIdentity);
         t.putInt("personal", personal);
         if (usesPersonalTanks()) {
             var balances = new net.minecraft.nbt.ListTag();
@@ -1519,6 +1603,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     public void restoreWorkState(CompoundTag t) {
+        workConsoleIdentity = t.hasUUID("work_console_identity") ? t.getUUID("work_console_identity") : null;
         if (t.hasUUID("escrow_request")) escrowRequest=t.getUUID("escrow_request");
         if (t.hasUUID("escrow_owner")) escrowOwner=t.getUUID("escrow_owner");
         if (t.contains("escrow_dimension")) escrowDimension=t.getString("escrow_dimension");
@@ -1538,6 +1623,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (escrowRequest != null && !recoverEscrowCargo()) return;
         workGoal.loadWork(new CompoundTag());
         this.workConsole = null;
+        this.workConsoleIdentity = null;
         this.workOrder = -1;
         this.workJob = null;
         this.personal = 0;
@@ -1552,6 +1638,12 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Nullable
     public BlockPos workConsole() {
         return workConsole;
+    }
+
+    /** 再印刷で担当者のUUIDが変わっても、元の指令台だけで続きを引き受ける。旧記録は従来どおり位置で判定する。 */
+    public boolean worksFor(WorkConsoleBlockEntity console) {
+        return console.getLevel() == level() && !console.isRemoved() && console.getBlockPos().equals(workConsole)
+                && (workConsoleIdentity == null || console.escrowConsoleIdentity().equals(workConsoleIdentity));
     }
 
     public int workOrder() {
@@ -1771,7 +1863,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (!hasPickups()) {
             return;
         }
-        BlockPos depot = findDepot(store == STORE_WORK);
+        BlockPos depot = findDepot(true);
         if (depot != null) {
             stashTarget = depot;
             stashPickupsOnly = true;
@@ -1788,17 +1880,25 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 預け先の種類: 0 預けられない、1 チェスト類、2 作業指令台・資材口。 */
     private int depotKind(BlockPos p) {
-        var be = level().getBlockEntity(p);
+        var be = LoadedChunks.blockEntity(level(), p);
         if (be == null) {
             return 0;
         }
         if (be instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity
-                || be instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity) {
+                || be instanceof WorkConsoleBlockEntity) {
             return 2;
         }
         // まだ開けていない戦利品の箱（遺構・村など）には入れない
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null) {
             return 0;
+        }
+        // 片側からの試し入れでも両方の中身が開かれる。反対側の未開封の戦利品も守る。
+        var state = be.getBlockState();
+        if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+                && state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+            var adjacent = p.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+            if (!(LoadedChunks.blockEntity(level(), adjacent) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity other)
+                    || other.getLootTable() != null) return 0;
         }
         boolean box = be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
                 || be instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity
@@ -1811,19 +1911,56 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return box ? 1 : 0;
     }
 
-    /** 預け先（work なら作業指令台と資材口を優先、でなければチェスト類を優先。なければもう一方）。なければ null。 */
+    /** 自動なら設定した種類を優先し、手動なら種類に関係なく最寄りに預ける。 */
     @Nullable
-    private BlockPos findDepot(boolean work) {
-        BlockPos[] best = new BlockPos[3];
-        for (BlockPos p : BlockPos.betweenClosed(blockPosition().offset(-STASH_RANGE, -STASH_HEIGHT, -STASH_RANGE),
-                blockPosition().offset(STASH_RANGE, STASH_HEIGHT, STASH_RANGE))) {
-            int kind = depotKind(p);
-            if (kind > 0 && (best[kind] == null || p.distSqr(blockPosition()) < best[kind].distSqr(blockPosition())) && accepts(p, true)) {
-                best[kind] = p.immutable();
+    private BlockPos findDepot(boolean pickupsOnly) {
+        var center = blockPosition();
+        int preferred = pickupsOnly ? (store == STORE_WORK ? 2 : 1) : 0;
+        BlockPos best = null;
+        boolean preferredFound = false;
+        int minX = center.getX() - STASH_RANGE, maxX = center.getX() + STASH_RANGE;
+        int minZ = center.getZ() - STASH_RANGE, maxZ = center.getZ() + STASH_RANGE;
+        int low = Math.max(level().getMinBuildHeight(), center.getY() - STASH_HEIGHT);
+        int high = Math.min(level().getMaxBuildHeight() - 1, center.getY() + STASH_HEIGHT);
+        if (low > high) return null;
+        for (int x = minX >> 4; x <= maxX >> 4; x++) {
+            for (int z = minZ >> 4; z <= maxZ >> 4; z++) {
+                var chunk = LoadedChunks.get(level(), x, z);
+                if (chunk == null || !hasContainers(chunk, low, high)) continue;
+                // 生成待ちの保存データも含む座標の写し。権限の確認中に箱を交換しても反復を壊さない。
+                for (var p : chunk.getBlockEntitiesPos()) {
+                    if (p.getX() < minX || p.getX() > maxX || p.getZ() < minZ || p.getZ() > maxZ
+                            || p.getY() < low || p.getY() > high) continue;
+                    int kind = depotKind(p);
+                    if (kind == 0) continue;
+                    boolean priority = kind == preferred;
+                    if (best != null && (priority != preferredFound ? !priority : !closer(p, best, center))) continue;
+                    if (pickupsOnly ? accepts(p, true) : stashable(p)) {
+                        best = p.immutable();
+                        preferredFound = priority;
+                    }
+                }
             }
         }
-        int first = work ? 2 : 1, second = work ? 1 : 2;
-        return best[first] != null ? best[first] : best[second];
+        return best;
+    }
+
+    /** 候補がない高さでは、チャンク全体のブロックエンティティ一覧を作らない。 */
+    private static boolean hasContainers(net.minecraft.world.level.chunk.LevelChunk chunk, int low, int high) {
+        for (int i = chunk.getSectionIndex(low); i <= chunk.getSectionIndex(high); i++) {
+            var section = chunk.getSection(i);
+            if (!section.hasOnlyAir() && section.maybeHas(net.minecraft.world.level.block.state.BlockState::hasBlockEntity)) return true;
+        }
+        return false;
+    }
+
+    /** 同距離なら従来の betweenClosed（x、y、z の順に進む）で先に出会う方。 */
+    private static boolean closer(BlockPos pos, BlockPos best, BlockPos center) {
+        double d = pos.distSqr(center), previous = best.distSqr(center);
+        if (d != previous) return d < previous;
+        if (pos.getZ() != best.getZ()) return pos.getZ() < best.getZ();
+        if (pos.getY() != best.getY()) return pos.getY() < best.getY();
+        return pos.getX() < best.getX();
     }
 
     /** 預けに行く箱を探す範囲（横・上下、ブロック）と、たどり着くまで待つ時間（tick）。 */
@@ -1850,13 +1987,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (!any) {
             return net.minecraft.network.chat.Component.translatable("gui.singulo.android.stash.empty");
         }
-        BlockPos best = null;
-        for (BlockPos p : BlockPos.betweenClosed(blockPosition().offset(-STASH_RANGE, -STASH_HEIGHT, -STASH_RANGE),
-                blockPosition().offset(STASH_RANGE, STASH_HEIGHT, STASH_RANGE))) {
-            if (stashable(p) && (best == null || p.distSqr(blockPosition()) < best.distSqr(blockPosition()))) {
-                best = p.immutable();
-            }
-        }
+        BlockPos best = findDepot(false);
         if (best == null) {
             return net.minecraft.network.chat.Component.translatable("gui.singulo.android.stash.none");
         }
@@ -1868,7 +1999,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 預ける箱にしてよい所か（入れ物のブロック・作業指令台・資材口で、物を入れられる）。かまどなどの装置には入れない。 */
     private boolean stashable(BlockPos p) {
-        return depotKind(p) > 0 && accepts(p, false);
+        return accepts(p, false);
     }
 
     /** 持ち物の何かを、そこへ入れられるか。 */
@@ -1889,17 +2020,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return pickupsOnly ? stack.copyWithCount(inventory.pickups(slot)) : stack.copy();
     }
 
-    private java.util.List<net.neoforged.neoforge.items.IItemHandler> stashStorages(BlockPos pos) {
-        java.util.List<net.neoforged.neoforge.items.IItemHandler> out = new java.util.ArrayList<>();
-        if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port) {
-            port.storages(level(), new java.util.HashSet<>(), out);
-        } else if (level().getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity console) {
-            out.addAll(console.storages());               // 指令台の隣と、リンクした資材口の倉庫
-        } else {
-            var handler = level().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, null);
-            if (handler != null) out.add(handler);
+    private List<net.neoforged.neoforge.items.IItemHandler> stashStorages(BlockPos pos) {
+        // 探したときから到着までに、種類や許可が変わることがある。試し入れでも両側を確認する。
+        if (!(level() instanceof ServerLevel server) || depotKind(pos) == 0
+                || !StorageAccess.allowed(server, pos, program.actor(server))) return List.of();
+        var box = server.getBlockEntity(pos);
+        if (box instanceof io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity port) {
+            var out = new ArrayList<net.neoforged.neoforge.items.IItemHandler>();
+            port.storages(server, new java.util.HashSet<>(), out);
+            return out;
         }
-        return out;
+        if (box instanceof WorkConsoleBlockEntity console) {
+            return console.storages();                    // 指令台の隣とリンクした資材口の倉庫
+        }
+        var handler = server.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pos, null);
+        return handler == null ? List.of() : List.of(handler);
     }
 
     /** 箱へ預けに行く（ほかの動きより先。戦い・作業・充電が始まったらやめる）。 */
@@ -1945,52 +2080,60 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 return;
             }
             getNavigation().stop();
-            var handlers = stashStorages(at);
-            if (!handlers.isEmpty()) {
-                for (int slot : allCarrySlots()) {
-                    ItemStack rest = stashOffer(slot, stashPickupsOnly);
-                    int offered = rest.getCount();
-                    for (var handler : handlers) {
-                        if (rest.isEmpty()) break;
-                        rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, rest, false);
+            try (var transfer = beginCargoTransfer()) {
+                if (transfer == null) return;
+                var handlers = stashStorages(at);
+                if (!handlers.isEmpty()) {
+                    for (int slot : allCarrySlots()) {
+                        int left = stashPickupsOnly ? inventory.pickups(slot) : inventory.getItem(slot).getCount();
+                        for (var handler : handlers) {
+                            if (left <= 0) break;
+                            left -= transfer.insert(handler, slot, left);
+                        }
                     }
-                    int stored = offered - rest.getCount();
-                    if (stored > 0) inventory.removeItem(slot, stored);
+                    playSound(net.minecraft.sounds.SoundEvents.CHEST_CLOSE, 0.5F, 1.3F);
+                    gesture(GESTURE_NOD, null);
                 }
-                playSound(net.minecraft.sounds.SoundEvents.CHEST_CLOSE, 0.5F, 1.3F);
-                gesture(GESTURE_NOD, null);
             }
             stashTarget = null;                        // 入りきらなかった物は、持ったまま
         }
     }
 
-    /** 持ち物の5つと、バックパックがあればそのティアの枠。 */
-    private int[] allCarrySlots() {
-        int n = RuinAndroid.CARRY_SLOTS + packSlots();
-        int[] out = new int[n];
-        for (int i = 0; i < n; i++) {
-            out[i] = i < CARRY_SLOTS ? CARRY_START + i : PACK_START + (i - CARRY_SLOTS);
+    /** 枠番号だけを共有する。中身は持ち物から毎回読む。 */
+    private static final int[][] CARRY_BY_PACK = java.util.stream.IntStream.rangeClosed(0, PACK_SLOTS)
+            .mapToObj(extra -> slotsForMask((1 << (CARRY_SLOTS + extra)) - 1)).toArray(int[][]::new);
+
+    private static int[] slotsForMask(int mask) {
+        int[] slots = new int[Integer.bitCount(mask)];
+        for (int i = 0; mask != 0; i++, mask &= mask - 1) {
+            int index = Integer.numberOfTrailingZeros(mask);
+            slots[i] = index < CARRY_SLOTS ? CARRY_START + index : PACK_START + index - CARRY_SLOTS;
         }
-        return out;
+        return slots;
     }
 
-    /** 作業で運ぶ物を入れるスロット: 持ち物とバックパックのうち、作業を始めたときに空いていた所。 */
-    public int[] carrySlots() {
+    private int[] allCarrySlots() {
+        return CARRY_BY_PACK[packSlots()];
+    }
+
+    private int lastWorkMask;
+    @Nullable private int[] lastWorkSlots;
+
+    /** 個人用の枠を除いた並びは個体ごとに直近の一組だけ保持する。装備と作業開始時の私物に追従。 */
+    private int[] workSlots() {
         int[] all = allCarrySlots();
-        int n = 0;
-        for (int i = 0; i < all.length; i++) {
-            if ((personal & (1 << i)) == 0) {
-                n++;
-            }
+        if (personal == 0) return all;
+        int mask = ((1 << all.length) - 1) & ~personal;
+        if (lastWorkSlots == null || lastWorkMask != mask) {
+            lastWorkMask = mask;
+            lastWorkSlots = slotsForMask(mask);
         }
-        int[] out = new int[n];
-        n = 0;
-        for (int i = 0; i < all.length; i++) {
-            if ((personal & (1 << i)) == 0) {
-                out[n++] = all[i];
-            }
-        }
-        return out;
+        return lastWorkSlots;
+    }
+
+    /** 呼び出し側が並べ替えても持ち物の順番は変わらない。 */
+    public int[] carrySlots() {
+        return workSlots().clone();
     }
 
     /** 持ち物とバックパックの空いているスロットの数（作業に使える場所。作業を始める前の見積もり）。 */
@@ -2005,11 +2148,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     }
 
     public int carryCapacity() {
-        return carrySlots().length;
+        return workSlots().length;
     }
 
     public boolean carryEmpty() {
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             if (!inventory.getItem(slot).isEmpty()) {
                 return false;
             }
@@ -2019,25 +2162,25 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 持ち物に入れる（同じ物に重ねてから、空きへ）。入りきらなかった分を返す。 */
     public ItemStack addToCarry(ItemStack stack) {
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         compactCarry(slots);
         return inventory.insertCargo(slots, stack, false);
     }
 
     public boolean fitsInCarry(Iterable<ItemStack> items) {
-        int[] slots = carrySlots();
+        int[] slots = workSlots();
         compactCarry(slots);
         return inventory.fits(slots, items);
     }
 
     int carryRoom(ItemStack item) {
-        return inventory.room(carrySlots(), item);
+        return inventory.room(workSlots(), item);
     }
 
     /** 持ち物から、見本と同じ物を count 個取り出す（足りなければ取らずに false）。 */
     public boolean takeFromCarry(net.minecraft.world.item.ItemStack like, int count) {
         int have = 0;
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(inventory.getItem(slot), like)) {
                 have += inventory.getItem(slot).getCount();
             }
@@ -2045,7 +2188,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (have < count) {
             return false;
         }
-        for (int slot : carrySlots()) {
+        for (int slot : workSlots()) {
             net.minecraft.world.item.ItemStack s = inventory.getItem(slot);
             if (count > 0 && net.minecraft.world.item.ItemStack.isSameItemSameComponents(s, like)) {
                 int take = Math.min(count, s.getCount());
@@ -2063,7 +2206,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      * 作業の計画は、同じ物は同じスタックにまとまるとして枠を数えるので、まとめないと、できた物が入りきらなくなる。
      */
     public void compactCarry() {
-        compactCarry(carrySlots());
+        compactCarry(workSlots());
     }
 
     private void compactCarry(int[] slots) {
@@ -2160,7 +2303,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (!dismantling && level() instanceof ServerLevel level
                 && (guard || shouldDropLoot() && level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
-            releaseInventory(level);
+            if (cargoTransfer != null) cargoTransfer.dropInventory = true;
+            else releaseInventory(level);
         }
     }
 
@@ -2186,9 +2330,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             java.util.Arrays.fill(chemIds, "");
             java.util.Arrays.fill(chemAmounts, 0L);
         }
-        if (station == null && workConsole != null && level.isLoaded(workConsole)
-                && level.getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c) {
-            c.cancel(workOrder, null);           // 消費済みの作業を別の個体に最初からやり直させない
+        if (station == null && workConsole != null) {
+            PendingAndroidLosses.worker(level, workConsole, getUUID(), workOrder, workConsoleIdentity);
         }
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             net.minecraft.world.item.ItemStack stack = inventory.removeItemNoUpdate(i);
@@ -2288,6 +2431,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      */
     public void dismantle() {
         if (dismantling || !guard || !printed()) {
+            return;
+        }
+        if (cargoTransfer != null) {
+            cargoTransfer.dismantleRequested = true;
             return;
         }
         if (escrowRequest != null) {
@@ -2489,8 +2636,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (zones == null) {
             return false;
         }
-        for (var box : zones) {
-            if (io.github.genichimaruo.singulo.android.work.PathRule.inside(box, x + 0.5, y, z + 0.5)) {
+        for (int i = 0; i < zones.size(); i++) {
+            if (io.github.genichimaruo.singulo.android.work.PathRule.inside(zones.get(i), x + 0.5, y, z + 0.5)) {
                 return true;
             }
         }
@@ -2905,8 +3052,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 切り替えた設定を、ステーションに伝える（読み込まれていれば）。 */
     private void pushEscort() {
         BlockPos home = home();
-        if (escortPending && home != null && level().isLoaded(home)
-                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity station && station.manages(getUUID())) {
+        if (escortPending && home != null && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity station && station.manages(getUUID())) {
             station.setEscort(escort);
             escortPending = false;
         }
@@ -2964,6 +3110,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (printed() && state() != STATE_RETREAT && !charging(state())) {
             setTarget(null);
             setState(STATE_RETREAT);
+            homeward.depart();                         // 歩いて戻れない所にいれば、転送で戻す
         }
     }
 
@@ -3307,6 +3454,15 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 旧保存の座標を各次元で一度照合する。通常 tick はディスクを待たず、読み取り中もリンクを保留する。 */
     private void resolveLegacyHome(ServerLevel current, boolean waitForDisk) {
         BlockPos pos = homeAddress.pos();
+        // 読み込み途中の同じ座標を撤去済みと見なさない。死亡・解体時の装備転送だけは従来どおり照合を終える。
+        if (!waitForDisk) {
+            for (var level : current.getServer().getAllLevels()) {
+                if (level.isLoaded(pos) && !LoadedChunks.at(level, pos)) {
+                    legacyHomeCheckAt = tickCount + 20;
+                    return;
+                }
+            }
+        }
         if (legacyHomeReads == null) {
             if (resolveLoadedLegacyHome(current)) return;
             legacyHomeReads = new ArrayList<>();
@@ -3493,7 +3649,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         super.tick();
         if (level().isClientSide) {
             napLidsO = napLids;
-            napLids = Mth.approach(napLids, napping() ? 1 : 0, .5F);
+            napLids = Mth.approach(napLids, dozing() ? 1 : 0, .5F);
             tickThrusters();
             return;
         }
@@ -3542,7 +3698,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         BlockPos home = home();
         if (guard && legacyHomeCheckAt < 0 && homeAddress != null && tickCount % 20 == 0) {
             ServerLevel origin = ((ServerLevel) level()).getServer().getLevel(homeAddress.dimension());
-            if (origin != null && origin.isLoaded(homeAddress.pos())) {
+            if (origin != null && LoadedChunks.at(origin, homeAddress.pos())) {
                 AndroidStationBlockEntity station = registeredStation(origin, homeAddress.pos());
                 if (station == null) {
                     // 元のステーションが壊された。同じ座標に置き直したステーションはこの UUID を知らない。
@@ -3568,7 +3724,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         if (guard && printed() && active() && mode != MODE_FOLLOW && getTarget() == null && !busy() && home != null
                 && retreatCooldown <= 0 && tickCount % 20 == 7 && getHealth() < getMaxHealth()
-                && tickCount - getLastHurtByMobTimestamp() > 100 && level().getBlockEntity(home) instanceof AndroidStationBlockEntity) {
+                && tickCount - getLastHurtByMobTimestamp() > 100 && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity) {
             // 傷ついていて、手が空いている（戦っていない・作業していない）: ステーションへ戻って直す
             setState(STATE_RETREAT);
         }
@@ -3576,12 +3732,13 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 && retreatCooldown <= 0 && tickCount % 20 == 13 && charge() < maxCharge()
                 && tickCount - getLastHurtByMobTimestamp() > 100
                 && Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()) < TOP_UP_RANGE * TOP_UP_RANGE
-                && level().getBlockEntity(home) instanceof AndroidStationBlockEntity
+                && LoadedChunks.blockEntity(level(), home) instanceof AndroidStationBlockEntity
                 && (standbyDock == null || standbyDock((ServerLevel) level()) == null)) {
             // 手が空いていて、ステーションの近くにいて、充電が減っている: 満タンにしに戻る（暇なときは満タンを目指す）。
             // 待機ドックと紐づいていれば、ドックで充電しながら待つ（傷ついたとき・充電切れのときは、これまでどおりステーションへ）
             setState(STATE_RETREAT);
         }
+        homeward.tick((ServerLevel) level());
         if (program != null) {
             program.watch();                           // プログラムの attack: 相手が倒れたか・範囲を出たか
         }
@@ -3620,8 +3777,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             greetings((ServerLevel) level());
         }
         // 作業中は、作業指令台に毎秒知らせる（充電で作業の手を止めている間も、作業を取り上げられないように）
-        if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null && level().isLoaded(workConsole)
-                && level().getBlockEntity(workConsole) instanceof io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity c
+        if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null
+                && LoadedChunks.blockEntity(level(), workConsole) instanceof WorkConsoleBlockEntity c
                 && !c.heartbeat(this, workJob)) {
             workJob = null;
         }
@@ -4055,7 +4212,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (constructionStation() != null && constructionStation().equals(peer.constructionStation())) return;
             if (miningStation() != null && miningStation().equals(peer.miningStation())) return;
         }
+        // 防衛戦の橋は1マス幅。後から来る部隊が、前の仲間を空中の足場から押し落とさない。
+        if (raidBeacon != null && other instanceof RuinAndroid peer && peer.raidSession == raidSession && raidBeacon.equals(peer.raidBeacon)
+                && (onHologram() || peer.onHologram())) return;
         super.push(other);
+    }
+
+    private boolean onHologram() {
+        return level().getBlockState(getOnPos()).is(io.github.genichimaruo.singulo.registry.SinguloBlocks.RAID_HOLOGRAM.get());
     }
 
     private boolean walking() {
@@ -4110,9 +4274,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.onDeath(raidLevel, this, source);   // 取り返し・指揮官の報酬はすぐ
         }
         if (!wasDead && dead && level() instanceof ServerLevel level) {
-            AndroidStationBlockEntity station = homeStation(level);
-            if (station != null) station.onAndroidDied(getUUID());
+            if (cargoTransfer != null) cargoTransfer.reportDeath = true;
+            else notifyStation(level);
         }
+    }
+
+    private void notifyStation(ServerLevel level) {
+        AndroidStationBlockEntity station = homeStation(level);
+        if (station != null) station.onAndroidDied(getUUID());
     }
 
     @Override
@@ -4131,9 +4300,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
         super.remove(reason);
         BlockPos home = home();
-        if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level && level.isLoaded(home)
-                && level.getBlockEntity(home) instanceof AndroidFabricatorBlockEntity fabricator) {
-            fabricator.forget(getUUID(), reason == RemovalReason.KILLED);
+        if (!guard && home != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
+            PendingAndroidLosses.facility(level, home, getUUID(), reason == RemovalReason.KILLED);
         }
         if (raidBeacon != null && reason.shouldDestroy() && level() instanceof ServerLevel level) {
             io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity.forget(level, this, reason == RemovalReason.KILLED);
@@ -4274,6 +4442,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         if (escrowDimension != null) tag.putString("escrow_dimension",escrowDimension);
         if (construction != null) construction.save(tag);
         if (mining != null) mining.save(tag);
+        if (homeward.away()) tag.putBoolean("mining_return", true);
         if (constructionStation() != null) tag.putInt("construction_personal", personal);
         if (workConsole != null) {
             tag.put("work_console", NbtUtils.writeBlockPos(workConsole));
@@ -4381,6 +4550,8 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             entityData.set(WORKING, true);
             setActivity(ACT_WAIT);
         }
+        if (tag.getBoolean("mining_return")) homeward.depart();
+        else homeward.arrive();
         if (mining != null && guard && workConsole == null && escrowRequest == null && constructionStation() == null && mining.load(tag)) {
             entityData.set(WORKING, true);
             setActivity(ACT_WAIT);
@@ -4412,7 +4583,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** Test the android's complete body with its own collision context, including glass walls and slabs. */
     boolean safeFollowLanding(Vec3 at) {
         var box = getBoundingBox().move(at.subtract(position()));
-        if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+        if (!LoadedChunks.between(level(), BlockPos.containing(box.minX, box.minY - 1, box.minZ),
                 BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !level().getWorldBorder().isWithinBounds(box)
                 || !level().noCollision(this, box)) return false;
         return level().getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)
@@ -4635,7 +4806,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 紐づけたドック（読み込まれていて、この体と紐づいていて、持ち場の範囲にある。ドックが壊された・ほかの体と紐づけ直されたら紐づけを消す）。 */
     @Nullable
     StandbyDockBlockEntity standbyDock(ServerLevel level) {
-        if (standbyDock == null || !level.isLoaded(standbyDock)) return null;
+        if (standbyDock == null || !LoadedChunks.at(level, standbyDock)) return null;
         if (level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity d && getUUID().equals(d.linked())) {
             Vec3 anchor = guardAnchor();
             return anchor == null || anchor.distanceToSqr(d.stand()) <= guardRange() * guardRange() ? d : null;
@@ -4688,7 +4859,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         @Override
         public void tick() {
             if (!(level() instanceof ServerLevel level) || standbyDock == null
-                    || !(level.getBlockEntity(standbyDock) instanceof StandbyDockBlockEntity dock)) {
+                    || !(LoadedChunks.blockEntity(level, standbyDock) instanceof StandbyDockBlockEntity dock)) {
                 return;
             }
             Vec3 c = dock.stand();
@@ -4817,10 +4988,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
             if (state() == STATE_LOW_POWER) {
                 // 充電器を持った持ち主のほうがステーションより近いか、ステーションが遠すぎれば、持ち主のそばで充電する
                 // （追従中は遠くの持ち主へも、ほかのときは近くにいれば）
-                Player p = chargerOwner();
+                Player p = nearbyOwner();
                 double dock = home == null ? Double.MAX_VALUE : Math.sqrt(Vec3.atBottomCenterOf(home.above()).distanceToSqr(position()));
                 boolean near = guard && mode == MODE_FOLLOW || p != null && distanceTo(p) < CHARGER_NEAR;
-                if (p != null && near && (dock > DOCK_RANGE || distanceTo(p) < dock)) {
+                if (p != null && near && (dock > DOCK_RANGE || distanceTo(p) < dock) && !AndroidChargerItem.find(p).isEmpty()) {
                     setState(STATE_CHARGING_FOLLOW);
                     return;
                 }
@@ -5057,25 +5228,23 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                     a -> a != RuinAndroid.this && a.isAlive() && (charging(a.state()) || !a.printed()) && a.onDock(dock)).isEmpty();
         }
 
-        /** 電力の残っている無線充電器を持っている持ち主（近くにいなければ null）。 */
         @Nullable
-        private Player chargerOwner() {
+        private Player nearbyOwner() {
             Player p = ownerPlayer();
-            return p != null && p.isAlive() && p.distanceToSqr(RuinAndroid.this) < 64 * 64 && !AndroidChargerItem.find(p).isEmpty()
-                    ? p : null;
+            return p != null && p.isAlive() && p.distanceToSqr(RuinAndroid.this) < 64 * 64 ? p : null;
         }
 
         /** 持ち主のそばへ寄って、ついて歩きながら充電器から充電する（5秒で満タン）。 */
         private void followCharge(ServerLevel level) {
-            Player p = chargerOwner();
-            if (p == null) {
+            Player p = nearbyOwner();
+            ItemStack charger = p == null ? ItemStack.EMPTY : AndroidChargerItem.find(p);
+            if (p == null || charger.isEmpty()) {
                 // 充電器が切れた・持ち主がいない: ふつうの充電切れに戻る
                 setState(STATE_LOW_POWER);
                 return;
             }
             entityData.set(CHARGER_LINK, p.getId());
             double d = distanceTo(p);
-            net.minecraft.world.item.ItemStack charger = AndroidChargerItem.find(p);
             AndroidChargerItem.Tier tier = AndroidChargerItem.tierOf(charger);
             // 上の段の充電器ほど、離れたまま充電できる（寄っていくのは届く所まで）
             if (d > Math.max(2.5, tier.range - 1.5)) {

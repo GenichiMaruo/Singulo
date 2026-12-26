@@ -38,7 +38,7 @@ public final class ConstructionWorkerGameTests {
         return guard(h, owner, HOME);
     }
 
-    static RuinAndroid guard(GameTestHelper h, UUID owner, BlockPos dock) {
+    public static RuinAndroid guard(GameTestHelper h, UUID owner, BlockPos dock) {
         var level = h.getLevel();
         h.setBlock(dock, SinguloBlocks.ANDROID_STATION.get());
         AndroidStationBlockEntity home = h.getBlockEntity(dock);

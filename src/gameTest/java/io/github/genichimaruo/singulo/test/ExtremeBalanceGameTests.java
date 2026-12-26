@@ -47,6 +47,25 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class ExtremeBalanceGameTests {
+    @GameTest(template = "empty", batch = "energy_text")
+    public static void energyLabelsKeepRoundingAndExactDigits(GameTestHelper h) {
+        h.assertTrue(EnergyText.shortForm(1_005).equals("1.01K") && EnergyText.shortForm(9_995).equals("10K")
+                && EnergyText.shortForm(-99_950).equals("-100K") && EnergyText.shortForm(999_499).equals("999K")
+                && EnergyText.shortForm(999_500).equals("1M") && EnergyText.shortForm(-0.05).equals("-0.1"),
+                "小数の丸めか単位の繰り上がりが変わった");
+        var before = EnergyText.detail;
+        try {
+            EnergyText.detail = () -> true;
+            h.assertTrue(EnergyText.of(Long.MIN_VALUE).equals("-9,223,372,036,854,775,808")
+                    && EnergyText.of(-123_456.0).equals("-123,456") && EnergyText.of(1_234.5).equals("1234.5")
+                    && EnergyText.of(-0.0).equals("-0") && EnergyText.of(1.2345e19).equals("12,345,000,000,000,000,000"),
+                    "詳細表示の桁区切りまたは有効桁が変わった");
+        } finally {
+            EnergyText.detail = before;
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty", batch = "extreme_balance")
     public static void externalRecipeUsesItsOwnStageAndKeepsJsonValues(GameTestHelper h) {
         var time = ServerConfig.STAGE2_TIME_MULTIPLIER.get();

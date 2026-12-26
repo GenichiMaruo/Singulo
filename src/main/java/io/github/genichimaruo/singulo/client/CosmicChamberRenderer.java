@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -83,10 +85,14 @@ public final class CosmicChamberRenderer implements BlockEntityRenderer<CosmicCh
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-be.back().toYRot()));
         ports(be, pose, buffers, time);
-        switch (be.kind()) {
-            case CosmicChamberBlockEntity.RESERVOIR -> reservoir(be, v, pose, buffers, light, time, dt, near);
-            case CosmicChamberBlockEntity.ACCUMULATOR -> accumulator(be, v, pose, buffers, light, time, dt, near);
-            default -> spindle(be, v, pose, buffers, light, time, dt, near);
+        // 不透過の制御卓内には天空光が届かない。スプールまたは槽内の描画位置で明るさを調べる。
+        int kind = be.kind();
+        Vec3 center = kind == CosmicChamberBlockEntity.SPINDLE ? world(be, SPOOL_Y, SPOOL_Z) : world(be, 4.5, AXIS_Z);
+        int ambient = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(center));
+        switch (kind) {
+            case CosmicChamberBlockEntity.RESERVOIR -> reservoir(be, v, pose, buffers, ambient, time, dt, near);
+            case CosmicChamberBlockEntity.ACCUMULATOR -> accumulator(be, v, pose, buffers, ambient, time, dt, near);
+            default -> spindle(be, v, pose, buffers, ambient, time, dt, near);
         }
         pose.popPose();
     }

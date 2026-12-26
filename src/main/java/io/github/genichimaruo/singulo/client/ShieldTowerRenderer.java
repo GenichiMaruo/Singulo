@@ -35,7 +35,7 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
         if (be.getLevel() == null || !be.shownFormed()) {                // 塔ができるまでは何も描かない
             return;
         }
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         boolean active = be.shownProtection() > 0;
         boolean core = be.shownProtection() >= 5;
         VertexConsumer vc = GlowDepth.of(buffers, WHITE);
@@ -44,17 +44,19 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
         pose.pushPose();
         pose.translate(axis.getX() - be.getBlockPos().getX(), axis.getY() - be.getBlockPos().getY(), axis.getZ() - be.getBlockPos().getZ());
         float deploy = be.deployTicks(partialTick);
+        float turns = be.chargeTurns(partialTick);
         if (active) {
-            renderEnergy(pose, vc, time, core, deploy);
+            renderEnergy(pose, vc, time, core, deploy, turns);
         }
-        renderCrown(be, pose, vc, time, active, core, deploy);
-
         float progress = be.domeProgress(partialTick);
-        if (progress <= 0) {
-            pose.popPose();
-            return;
+        if (progress > 0) {
+            renderDome(pose, vc, time, core, deploy, progress, be.shownRadius());
         }
-        float r = be.shownRadius();
+        renderCrown(be, pose, buffers, vc, time, active, core, deploy, turns, be.activeTicks(partialTick));
+        pose.popPose();
+    }
+
+    private static void renderDome(PoseStack pose, VertexConsumer vc, double time, boolean core, float deploy, float progress, float r) {
         int red = core ? 230 : 120;
         int green = core ? 240 : 210;
         int blue = 255;
@@ -91,11 +93,10 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
             }
         }
         pose.popPose();
-        pose.popPose();
     }
 
     /** 胴の中心を昇るエネルギーの脈（展開の充電のあいだは速く、太くなっていく）。 */
-    private static void renderEnergy(PoseStack pose, VertexConsumer vc, float time, boolean core, float deploy) {
+    private static void renderEnergy(PoseStack pose, VertexConsumer vc, double time, boolean core, float deploy, float turns) {
         int rgb = core ? 0xEAF4FF : 0x9ED8FF;
         float charge = deploy < 0 ? 1 : Mth.clamp(deploy / ShieldTowerBlockEntity.DEPLOY_BEAM, 0, 1);
         float rush = deploy >= 0 && deploy < ShieldTowerBlockEntity.DEPLOY_DOME ? 1 + 2 * charge : 1;
@@ -105,7 +106,7 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
         FxDraw.beam(pose.last(), vc, new net.minecraft.world.phys.Vec3(0, 1, 0), new net.minecraft.world.phys.Vec3(0, CROWN_HEIGHT, 0),
                 0.08F + 0.08F * charge * rush / 3, rgb, (int) (60 + 60 * charge));
         for (int i = 0; i < 4; i++) {
-            float f = (time * 0.03F * rush + i / 4F) % 1F;
+            float f = (float) ((time * 0.03 + 2 * turns + i / 4F) % 1);
             float y = 1 + f * (CROWN_HEIGHT - 1);
             pose.pushPose();
             pose.translate(0, y, 0);
@@ -119,35 +120,43 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
      * 放射冠の上: 回る正八面体の結晶と、それを囲んで別々の軸で回る3本の光の輪（ジャイロ）、やわらかい光。
      * 展開のときは、輪が速さを増し（充電）、結晶から空へ光の柱が立ち、まぶしく光る。止まっている間は暗く、ゆっくり。
      */
-    private static void renderCrown(ShieldTowerBlockEntity be, PoseStack pose, VertexConsumer vc, float time, boolean active,
-                                    boolean core, float deploy) {
+    private static void renderCrown(ShieldTowerBlockEntity be, PoseStack pose, MultiBufferSource buffers, VertexConsumer vc,
+                                    double time, boolean active, boolean core, float deploy, float turns, double activeTicks) {
         int rgb = core ? 0xEAF4FF : 0x9ED8FF;
         var camera = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         float charge = deploy < 0 ? (active ? 1 : 0) : Mth.clamp(deploy / ShieldTowerBlockEntity.DEPLOY_BEAM, 0, 1);
         float spinUp = deploy >= 0 && deploy < ShieldTowerBlockEntity.DEPLOY_DOME ? 1 + 4 * charge : 1;
-        float crystalY = CROWN_HEIGHT + 1.4F + Mth.sin(time * 0.05F) * 0.12F;
+        float crystalY = CROWN_HEIGHT + 1.4F + (float) Math.sin(time * 0.05) * 0.12F;
         pose.pushPose();
         pose.translate(0.5, crystalY, 0.5);
         // やわらかい光と結晶
         FxDraw.billboard(pose, vc, camera, (active ? 2.2F : 1.2F) + 1.2F * charge * (spinUp - 1) / 4, rgb, active ? 120 : 50);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(time * (active ? 2.5F : 0.6F) * spinUp));
+        pose.mulPose(Axis.YP.rotationDegrees(360 * turns));
+        pose.pushPose();
+        // 待機時の等速回転に、稼働した時間だけ増速分を足す。切替の瞬間に角度が跳ばない。
+        pose.mulPose(Axis.YP.rotationDegrees((float) ((time * 0.6 + activeTicks * 1.9) % 360)));
         FxDraw.octahedron(pose.last(), vc, 0.32F, 0.55F, active ? 0xFFFFFF : 0x9AB8D0, active ? 230 : 140);
         pose.popPose();
         // 3本の光の輪
-        FxDraw.gyroRings(pose, vc, 0.95F, 0.07F, time * (active ? 1.5F : 0.3F) * spinUp, rgb, active ? 200 : 90);
+        // 軸ごとの係数は 3、4.7、6.4。共通周期の3600で折り返してから float にする。
+        float spin = (float) ((time * 0.3 + activeTicks * 1.2) % 3600);
+        FxDraw.gyroRings(pose, vc, 0.95F, 0.07F, spin, rgb, active ? 200 : 90);
+        pose.popPose();
         // 展開: 結晶から空へ立つ光の柱と、まぶしい光
         if (deploy >= ShieldTowerBlockEntity.DEPLOY_BEAM && deploy < ShieldTowerBlockEntity.DEPLOY_DOME + 10) {
             float k = (deploy - ShieldTowerBlockEntity.DEPLOY_BEAM) / (ShieldTowerBlockEntity.DEPLOY_DOME + 10 - ShieldTowerBlockEntity.DEPLOY_BEAM);
             float height = be.shownRadius() * Math.min(1, k * 3);
             int a = (int) (230 * (1 - k));
-            FxDraw.beam(pose.last(), vc, net.minecraft.world.phys.Vec3.ZERO, new net.minecraft.world.phys.Vec3(0, height, 0),
-                    0.5F * (1 - k) + 0.1F, 0xFFFFFF, a);
-            FxDraw.beam(pose.last(), vc, net.minecraft.world.phys.Vec3.ZERO, new net.minecraft.world.phys.Vec3(0, height, 0),
-                    1.2F * (1 - k) + 0.2F, rgb, a / 2);
-            FxDraw.billboard(pose, vc, camera, 6F * (1 - k) + 1, 0xFFFFFF, a);
+            // 縦の光柱は面の法線が水平で、通常の照明では灰色に沈む。加算描画で白い芯と薄い外光を重ねる。
+            // beam は4枚の板を両面に描くので、中心では最大8面分が足される。
+            VertexConsumer glow = GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW);
+            var tip = new net.minecraft.world.phys.Vec3(0, height, 0);
+            FxDraw.beam(pose.last(), glow, net.minecraft.world.phys.Vec3.ZERO, tip, 0.5F * (1 - k) + 0.1F, 0xFFFFFF, a / 4);
+            FxDraw.beam(pose.last(), glow, net.minecraft.world.phys.Vec3.ZERO, tip, 1.2F * (1 - k) + 0.2F, rgb, a / 24);
+            FxDraw.billboard(pose, glow, camera, 6F * (1 - k) + 1, rgb, a / 2);
             for (int i = 0; i < 4; i++) {
-                FxDraw.flare(pose, vc, camera, 7F * (1 - k) + 2, 0.15F, i * 45 + time * 0.5F, rgb, a);
+                FxDraw.flare(pose, glow, camera, 7F * (1 - k) + 2, 0.15F, i * 45 + (float) (time * 0.5 % 360), rgb, a);
             }
         }
         pose.popPose();
@@ -164,9 +173,9 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
     }
 
     /** 縁ほど濃く、ゆっくり降りる明るい帯が流れる。 */
-    private static int alpha(float theta, float time) {
+    private static int alpha(float theta, double time) {
         float rim = Mth.sin(theta);                                       // 赤道（横から見た縁）ほど濃い
-        float band = Mth.sin(theta * 6 - time * 0.05F) * 0.5F + 0.5F;
+        float band = (float) Math.sin(theta * 6 - time * 0.05) * 0.5F + 0.5F;
         return (int) (12 + 40 * rim * rim + 14 * band);
     }
 

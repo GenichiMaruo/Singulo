@@ -36,8 +36,8 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         return menu.value(i);
     }
 
-    private float time(float partialTick) {
-        return (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + partialTick;
+    private double time(float partialTick) {
+        return (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + (double) partialTick;
     }
 
     private static Component tr(String key, Object... args) {
@@ -209,7 +209,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         clearStats();
         drawFrame(g, mouseX, mouseY);
-        float t = time(partialTick);
+        double t = time(partialTick);
         switch (kind) {
             case WORMHOLE_GENERATOR -> drawGenerator(g, t);
             case WORMHOLE_MOUTH -> drawMouth(g, t, mouseX, mouseY);
@@ -265,13 +265,14 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
     // ------------------------------------------------------------------ 絵の部品
 
     /** 渦（ワームホール）。r は大きさ、speed は回る速さ、bright は明るさ（0〜1）。 */
-    private static void vortex(GuiGraphics g, int cx, int cy, float r, float t, float speed, float bright) {
+    private static void vortex(GuiGraphics g, int cx, int cy, float r, double t, float speed, float bright) {
         int arms = 4;
         int steps = (int) (r * 1.8F);
+        float rotation = (float) (t * speed % Math.TAU);
         for (int a = 0; a < arms; a++) {
             for (int k = 0; k < steps; k++) {
                 float rr = 3 + k * (r - 3) / steps;
-                float ang = a * Mth.TWO_PI / arms + k * (8F / steps) + t * speed;
+                float ang = a * Mth.TWO_PI / arms + k * (8F / steps) + rotation;
                 int px = cx + Math.round(Mth.cos(ang) * rr);
                 int py = cy + Math.round(Mth.sin(ang) * rr * 0.82F);
                 float fade = 1 - (float) k / steps;
@@ -374,7 +375,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         return phase == 0 ? 0 : forgeStart(phase) + v(DeviceMenu.Forge.PHASE_TICK);
     }
 
-    private void drawForge(GuiGraphics g, float t, int mouseX, int mouseY) {
+    private void drawForge(GuiGraphics g, double t, int mouseX, int mouseY) {
         int phase = v(DeviceMenu.Forge.PHASE);
         int hold = v(DeviceMenu.Forge.HOLD);
         boolean stalled = hold != F_OK;
@@ -428,18 +429,18 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         // 照射室の枠
         g.renderOutline(cx(cage0), cy(ay - 8), cage1 - cage0 + 1, 17, phase >= 1 && phase <= 5 ? 0xFF7FD0FF : 0xFF3A4660);
         // ジェットとビーム
-        float flicker = stalled ? 0.4F + 0.3F * Mth.sin(t * 2.3F) : 1;
+        float flicker = stalled ? 0.4F + 0.3F * (float) Math.sin(t * 2.3) : 1;
         if (phase >= 2 && phase <= 5) {
             int reach = phase == 2 ? bh + 22 : phase == 3 ? rings[Math.max(0, lit - 1)] + 14 : mat;
             int wide = phase == 2 ? 3 : phase == 3 ? 2 : 1;
-            int col = phase >= 4 ? lerp(0xFFBFE6FF, 0xFFFFFFFF, 0.5F + 0.5F * Mth.sin(t * 0.6F)) : 0xFF7E90FF;
+            int col = phase >= 4 ? lerp(0xFFBFE6FF, 0xFFFFFFFF, 0.5F + 0.5F * (float) Math.sin(t * 0.6)) : 0xFF7E90FF;
             g.fill(cx(bh + 2), cy(ay - wide), cx(Math.min(reach, mat)), cy(ay + wide + 1), (col & 0xFFFFFF) | ((int) (255 * flicker) << 24));
             g.fill(cx(sink + 2), cy(ay - 3), cx(bh - 2), cy(ay + 4), 0x7E70FF | ((int) (160 * flicker) << 24));
         }
         // 点火中: 種が光りながら膨らみ、満ちると一点へ崩れる
         if (igniting) {
             float pct = v(DeviceMenu.Forge.IGNITION_PCT) / 100F;
-            int r = 1 + Math.round(5 * pct * (0.85F + 0.15F * Mth.sin(t * 0.8F)));
+            int r = 1 + Math.round(5 * pct * (0.85F + 0.15F * (float) Math.sin(t * 0.8)));
             for (int dy = -r; dy <= r; dy++) {
                 int half = (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
                 g.fill(cx(bh) - half, cy(ay + dy), cx(bh) + half + 1, cy(ay + dy + 1), lerp(0xFFFF9040, 0xFFFFFFFF, pct));
@@ -534,7 +535,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
 
     // ------------------------------------------------------------------ ワームホール生成器
 
-    private void drawGenerator(GuiGraphics g, float t) {
+    private void drawGenerator(GuiGraphics g, double t) {
         float p = v(DeviceMenu.Gen.PROGRESS) / (float) io.github.genichimaruo.singulo.wormhole.WormholeGeneratorBlockEntity.GENERATE_TICKS;
         boolean running = p > 0;
         vortex(g, cx(100), cy(46), 20, t, running ? 0.05F + 0.25F * p : 0.02F, running ? 0.5F + 0.5F * p : 0.3F);
@@ -563,7 +564,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
     private static final int MOUTH_PLUS_X = 174;
     private static final int BTN = 16;
 
-    private void drawMouth(GuiGraphics g, float t, int mouseX, int mouseY) {
+    private void drawMouth(GuiGraphics g, double t, int mouseX, int mouseY) {
         int passage=v(DeviceMenu.Mouth.PASSAGE);
         if (passage > 0) {
             // 縫合した口: 渦のまわりを、光る糸の縫い目が四隅から囲む
@@ -674,7 +675,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         }
     }
 
-    private void drawPort(GuiGraphics g, float t, int mouseX, int mouseY) {
+    private void drawPort(GuiGraphics g, double t, int mouseX, int mouseY) {
         int state = v(DeviceMenu.Port.STATE);
         vortex(g, cx(40), cy(56), 18, t, state == 2 ? 0.06F : 0.015F, state == 2 ? 0.9F : 0.3F);
         if (state == DeviceMenu.Port.STATE_OVER_LIMIT) {
@@ -685,7 +686,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         }
         if (state == 2) {
             for (int px = 62; px < 180; px++) {
-                float k = ((cx(px)) * 0.35F - t * 0.6F) % 4;
+                double k = (cx(px) * 0.35 - t * 0.6) % 4;
                 if ((k < 0 ? k + 4 : k) < 2) {
                     g.fill(cx(px), cy(76), cx(px) + 1, cy(77), CYAN);
                 }
@@ -720,7 +721,9 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
 
     // ------------------------------------------------------------------ 重力閉じ込めタンク
 
-    private void drawTank(GuiGraphics g, float t, int mouseX, int mouseY) {
+    private void drawTank(GuiGraphics g, double time, int mouseX, int mouseY) {
+        // 波と輪の角速度は 1/8、1/20、1/5 rad/tick。画素のループの前に共通の周期に収める。
+        float t = (float) (time % (40 * Math.TAU));
         int amount = v(DeviceMenu.Tank.AMOUNT);
         int cap = Math.max(1, v(DeviceMenu.Tank.CAPACITY));
         // 大きな縦のタンク: ゆっくり渦を巻くダークマター
@@ -763,14 +766,14 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
 
     // ------------------------------------------------------------------ ハロー捕集器
 
-    private void drawHalo(GuiGraphics g, float t) {
+    private void drawHalo(GuiGraphics g, double t) {
         boolean core = v(DeviceMenu.Halo.CORE) != 0;
         int x0 = cx(40);
         int y0 = cy(56);
         // 炉心へ流れ込む暗黒物質の粒
         for (int i = 0; i < 40; i++) {
             float ang = i * 2.4F;
-            float r = 30 - ((t * (core ? 0.6F : 0.1F) + i * 3.7F) % 26);
+            float r = 30 - (float) ((t * (core ? 0.6 : 0.1) + i * 3.7) % 26);
             int px = x0 + Math.round(Mth.cos(ang) * r);
             int py = y0 + Math.round(Mth.sin(ang) * r);
             g.fill(px, py, px + 1, py + 1, core ? DARK_MATTER : 0xFF8890A0);
@@ -790,7 +793,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
 
     // ------------------------------------------------------------------ 宇宙線ミュオン収集器
 
-    private void drawMuon(GuiGraphics g, float t) {
+    private void drawMuon(GuiGraphics g, double t) {
         // 高さの目盛り（Y=100 で0、Y=200 で最大）と、今の高さの印
         int bx = cx(24);
         int by = cy(20);
@@ -870,7 +873,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
     private static final int OBSERVE_W = 40;
     private static final int OBSERVE_H = 18;
 
-    private void drawDetector(GuiGraphics g, float t, int mouseX, int mouseY) {
+    private void drawDetector(GuiGraphics g, double t, int mouseX, int mouseY) {
         int x0 = cx(52);
         int y0 = cy(60);
         // 方位の盤（北が上）
@@ -887,7 +890,7 @@ public class DeviceScreen extends FramedScreen<DeviceMenu> {
         // 観測した向きへの針（脈打つ）
         if (found) {
             float ang = -Mth.HALF_PI + v(DeviceMenu.Detector.DIRECTION) * Mth.TWO_PI / 8;
-            float pulse = 0.7F + 0.3F * Mth.sin(t * 0.3F);
+            float pulse = 0.7F + 0.3F * (float) Math.sin(t * 0.3);
             for (int s = 0; s < 28; s++) {
                 int px = x0 + Math.round(Mth.cos(ang) * s);
                 int py = y0 + Math.round(Mth.sin(ang) * s * 0.9F);

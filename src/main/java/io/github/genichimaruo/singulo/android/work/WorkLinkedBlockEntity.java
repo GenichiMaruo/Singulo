@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -59,8 +60,8 @@ public abstract class WorkLinkedBlockEntity extends BlockEntity implements Abstr
     /** つながっている作業指令台（読み込まれていなければ null）。 */
     @Nullable
     public WorkConsoleBlockEntity consoleEntity() {
-        return console != null && level != null && level.isLoaded(console)
-                && level.getBlockEntity(console) instanceof WorkConsoleBlockEntity c ? c : null;
+        return console != null && level != null && LoadedChunks.blockEntity(level, console) instanceof WorkConsoleBlockEntity c
+                && !c.isRemoved() ? c : null;
     }
 
     /** 開いた後の許可証変更と、指令台未読込の間も権限を維持する。 */
@@ -68,16 +69,17 @@ public abstract class WorkLinkedBlockEntity extends BlockEntity implements Abstr
         if (player.level().isClientSide || console == null) {
             return true;
         }
-        if (level != null && level.isLoaded(console) && !(level.getBlockEntity(console) instanceof WorkConsoleBlockEntity)) {
-            setConsole(null);                   // 指令台が壊された場合は、永続的な締め出しにしない
-            return true;
+        // 読み込みの途中で指令台を見失っても、リンクと操作権限は解除しない。
+        if (level == null || !LoadedChunks.at(level, console)) return false;
+        if (level.getBlockEntity(console) instanceof WorkConsoleBlockEntity linked) {
+            return !linked.isRemoved() && linked.mayOperate(player);
         }
-        WorkConsoleBlockEntity linked = consoleEntity();
-        return linked != null && linked.mayOperate(player);
+        setConsole(null);                       // 破壊を確認できたときだけ単独で使えるように戻す
+        return true;
     }
 
     void setConsole(@Nullable BlockPos console) {
-        this.console = console;
+        this.console = console == null ? null : console.immutable();
         setChanged();
     }
 
@@ -95,7 +97,7 @@ public abstract class WorkLinkedBlockEntity extends BlockEntity implements Abstr
         }
         BlockPos target = WorkLocationCardItem.pos(stack);
         if (target == null || !WorkLocationCardItem.sameDimension(stack, player.level())
-                || !(player.level().getBlockEntity(target) instanceof WorkConsoleBlockEntity c)) {
+                || !(LoadedChunks.blockEntity(player.level(), target) instanceof WorkConsoleBlockEntity c) || c.isRemoved()) {
             player.displayClientMessage(Component.translatable("message.singulo.work_link.not_console"), true);
             return true;
         }

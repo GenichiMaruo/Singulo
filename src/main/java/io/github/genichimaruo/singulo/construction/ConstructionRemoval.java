@@ -14,6 +14,7 @@ import io.github.genichimaruo.singulo.multiblock.MultiblockPart;
 import io.github.genichimaruo.singulo.multiblock.PartBlock;
 import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -78,8 +79,8 @@ final class ConstructionRemoval {
 
     /** 仮設床や先に外した部品で未形成になっても、元のコントローラーが残っていれば保護する。 */
     static boolean towerSafe(ServerLevel level, BlockPos controller) {
-        if (!level.isLoaded(controller)) return false;
-        var state = level.getBlockState(controller);
+        var state = LoadedChunks.state(level, controller);
+        if (state == null) return false;
         if (!state.is(Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER))
                 && !state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR))) return true;
         return pristineController(level, controller, state);
@@ -100,8 +101,8 @@ final class ConstructionRemoval {
     /** 承認時に機械と部品との対応を控える。撤去直前は現在の接続先も再確認する。 */
     static boolean eligible(ServerLevel level, BlockPos pos, BlockState state,
                             @Nullable BiConsumer<BlockPos, BlockPos> rememberTower) {
-        if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.isLoaded(pos)
-                || state.isAir() || !state.getFluidState().isEmpty() || level.getBlockState(pos) != state
+        if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || state.isAir() || !state.getFluidState().isEmpty() || LoadedChunks.state(level, pos) != state
                 || state.getDestroySpeed(level, pos) < 0 || state.is(Tags.Blocks.ORES)
                 || state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.GILDED_BLACKSTONE)
                 || state.is(Blocks.PETRIFIED_OAK_SLAB)) return false;
@@ -123,7 +124,8 @@ final class ConstructionRemoval {
                 if (controls.isEmpty()) return true;
                 controller = controls.iterator().next();
             }
-            if (!pristineController(level, controller, level.getBlockState(controller))) return false;
+            var control = LoadedChunks.state(level, controller);
+            if (control == null || !pristineController(level, controller, control)) return false;
             if (rememberTower != null) rememberTower.accept(pos, controller);
             return true;
         }
@@ -136,7 +138,7 @@ final class ConstructionRemoval {
 
     /** 支えを失う可能性のある付属物は、保護判定を経ずに一緒に壊してしまわないよう残す。 */
     private static boolean safeNeighbors(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!level.hasChunksAt(pos.north().west(), pos.south().east())
+        if (!LoadedChunks.around(level, pos, 1)
                 || !level.getEntitiesOfClass(BlockAttachedEntity.class, new AABB(pos).inflate(0.125)).isEmpty()) return false;
         for (var direction : Direction.values()) {
             var neighbor = pos.relative(direction);
@@ -192,7 +194,7 @@ final class ConstructionRemoval {
         var server = storage.level();
         var owner = storage.owner();
         if (owner == null) return Result.PROTECTED;
-        if (!valid.getAsBoolean() || !server.isLoaded(pos)) return Result.BLOCKED;
+        if (!valid.getAsBoolean() || !LoadedChunks.at(server, pos)) return Result.BLOCKED;
         var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
         var item = recovery(expected);
         var original = server.getBlockEntity(pos);

@@ -720,11 +720,22 @@ public final class GravitationalLensing {
     private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, int[] passes,
                                   int passCount, boolean useDepth, boolean writeDepth, boolean weaponLayer) {
         shader.safeGetUniform("WeaponLayer").set(weaponLayer ? 1 : 0);
+        // 最初は全画面を写す。それ以降、前のパスで描いた長方形の外はコピーと同じ色・奥行きのまま。
+        // 武器の層に移るときも、この範囲を全画面からやり直す。
+        float minX = 0, minY = 0, maxX = 1, maxY = 1;
         for (int pass = 0; pass < passCount; pass++) {
-            // With depth writes, each pass must see the previous pass's occluders.
-            copyScreen(target, depthSource, target.width, target.height, useDepth && (pass == 0 || writeDepth));
+            copyScreen(target, depthSource, minX, minY, maxX, maxY, useDepth && (pass == 0 || writeDepth));
+            minX = minY = 1;
+            maxX = maxY = 0;
             for (int i = 0; i < passes.length; i++) {
-                if (passes[i] == pass) drawLens(draws.get(i));
+                if (passes[i] != pass) continue;
+                Draw d = draws.get(i);
+                drawLens(d);
+                if (pass + 1 == passCount) continue;
+                minX = Math.min(minX, d.minX);
+                minY = Math.min(minY, d.minY);
+                maxX = Math.max(maxX, d.maxX);
+                maxY = Math.max(maxY, d.maxY);
             }
         }
     }
@@ -757,14 +768,20 @@ public final class GravitationalLensing {
     }
 
     /** 今の画面をコピーに写す（これを歪めて元の画面に描き直す）。 */
-    private static void copyScreen(RenderTarget main, RenderTarget depthSource, int w, int h, boolean depth) {
+    private static void copyScreen(RenderTarget main, RenderTarget depthSource, float minX, float minY,
+                                   float maxX, float maxY, boolean depth) {
+        // UV をピクセル境界へ外向きに丸め、頂点の座標変換で生じる誤差に1画素の余白を取る。
+        int x0 = Math.max(0, (int) (minX * main.width) - 1);
+        int y0 = Math.max(0, (int) (minY * main.height) - 1);
+        int x1 = Math.min(main.width, (int) Math.ceil(maxX * main.width) + 1);
+        int y1 = Math.min(main.height, (int) Math.ceil(maxY * main.height) + 1);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
-        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h,
+        GlStateManager._glBlitFrameBuffer(x0, y0, x1, y1, x0, y0, x1, y1,
                 depth && depthSource == main ? GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT : GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
         if (depth && depthSource != main) {
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, depthSource.frameBufferId);
-            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            GlStateManager._glBlitFrameBuffer(x0, y0, x1, y1, x0, y0, x1, y1, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         }
         GlStateManager._bindTexture(copy.getColorTextureId());
         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);

@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.multiblock;
 
-import java.util.ArrayDeque;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
+
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -13,12 +15,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** 粒子加速器とペンローズ・リアクターの形の判定（ほかの決まった形は Shapes）。コントローラの位置から探す。 */
 public final class Structures {
     public static final int RING_MIN_SIDE = 8;
     public static final int RING_MAX_SIDE = 32;
+    private static final Direction[] AROUND = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
 
     private Structures() {}
 
@@ -47,19 +51,19 @@ public final class Structures {
         Ring first = null;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos start = controller.relative(dir);
-            if (!level.isLoaded(start)) continue;
-            BlockState state = level.getBlockState(start);
-            BoundingBox bounds;
+            BlockState state = LoadedChunks.state(level, start);
+            if (state == null) continue;
+            RingScan scan;
             if (refreshTracks && level instanceof ServerLevel server && state.getBlock() instanceof AcceleratorPartBlock) {
                 // Also repair disconnected tracks and old saves, even after finding the working ring.
-                bounds = AcceleratorPartBlock.refreshAndFindBounds(server, start);
+                scan = AcceleratorPartBlock.refreshAndInspect(server, start);
             } else if (first == null && isRingBlock(state)) {
-                bounds = ringBounds(level, start);
+                scan = scanRing(level, start, ScanKind.RING);
             } else {
                 continue;
             }
-            if (first == null && bounds != null && isRingBlock(state) && !hasOtherController(level, bounds, controller)) {
-                first = new Ring(dir, bounds.getXSpan(), bounds);
+            if (first == null && scan.bounds != null && isRingBlock(state) && !scan.hasOther(controller)) {
+                first = new Ring(dir, scan.bounds.getXSpan(), scan.bounds);
                 if (!refreshTracks) return first;
             }
         }
@@ -79,51 +83,18 @@ public final class Structures {
         }
     }
 
-    /** 内側の四隅では同じ1台が2本の辺に接する。座標は一度だけ調べる。 */
-    private static List<BlockPos> otherControllers(Level level, BoundingBox bounds, BlockPos self) {
-        var block = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
-        var result = new ArrayList<BlockPos>();
-        Consumer<BlockPos> check = p -> {
-            if (!p.equals(self) && level.isLoaded(p) && level.getBlockState(p).is(block)) result.add(p);
-        };
-        forEachOuter(bounds, check);
-        int y = bounds.minY();
-        for (int x = bounds.minX() + 1; x < bounds.maxX(); x++) {
-            check.accept(new BlockPos(x, y, bounds.minZ() + 1));
-            check.accept(new BlockPos(x, y, bounds.maxZ() - 1));
-        }
-        for (int z = bounds.minZ() + 2; z < bounds.maxZ() - 1; z++) {
-            check.accept(new BlockPos(bounds.minX() + 1, y, z));
-            check.accept(new BlockPos(bounds.maxX() - 1, y, z));
-        }
-        return result;
-    }
-
     /** 解体中の未形成な区間もたどる。境界の先を確認できない場合は撤去を許可しない。 */
     @Nullable
     public static Set<BlockPos> trackControllers(Level level, BlockPos start) {
-        var parts = connectedParts(level, start);
-        if (parts == null) return null;
-        var controllers = new HashSet<BlockPos>();
-        var block = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
-        for (var p : parts) {
-            for (var side : Direction.Plane.HORIZONTAL) {
-                var neighbor = p.relative(side);
-                if (level.getBlockState(neighbor).is(block)) controllers.add(neighbor);
-            }
-        }
-        return controllers;
-    }
-
-    private static boolean hasOtherController(Level level, BoundingBox bounds, BlockPos self) {
-        return !otherControllers(level, bounds, self).isEmpty();
+        var scan = scanRing(level, start, ScanKind.COMPONENT);
+        return scan.complete ? scan.controllers : null;
     }
 
     /** 設置前の空きマスから、隣接するすべてのリングを確認する。 */
     public static boolean controllerConflict(Level level, BlockPos pos) {
         for (var side : Direction.Plane.HORIZONTAL) {
-            var bounds = ringBounds(level, pos.relative(side));
-            if (bounds != null && hasOtherController(level, bounds, pos)) return true;
+            var scan = scanRing(level, pos.relative(side), ScanKind.RING);
+            if (scan.bounds != null && scan.hasOther(pos)) return true;
         }
         return false;
     }
@@ -131,19 +102,19 @@ public final class Structures {
     /** コマンド等で直接追加・撤去されても、既存の制御装置は次の稼働判定で再確認する。 */
     static void controllerChanged(ServerLevel level, BlockPos pos) {
         for (var side : Direction.Plane.HORIZONTAL) {
-            var bounds = ringBounds(level, pos.relative(side));
-            if (bounds != null) invalidateControllers(level, bounds, pos);
+            var scan = scanRing(level, pos.relative(side), ScanKind.RING);
+            if (scan.bounds != null) invalidateControllers(level, scan.controllers);
         }
     }
 
     /** 既に外した1マスも出発点として含め、切断前の輪に接していた制御装置を探す。 */
     static void trackRemoved(ServerLevel level, BlockPos pos) {
-        var parts = connectedParts(level, pos);
-        if (parts != null) invalidateControllers(level, BoundingBox.encapsulatingPositions(parts).orElseThrow(), pos);
+        var scan = scanRing(level, pos, ScanKind.COMPONENT);
+        if (scan.complete) invalidateControllers(level, scan.controllers);
     }
 
-    private static void invalidateControllers(ServerLevel level, BoundingBox bounds, BlockPos changed) {
-        for (var p : otherControllers(level, bounds, changed)) {
+    private static void invalidateControllers(ServerLevel level, Set<BlockPos> controllers) {
+        for (var p : controllers) {
             if (level.getBlockEntity(p) instanceof AcceleratorControllerBlockEntity machine) machine.invalidateRing();
         }
     }
@@ -153,7 +124,8 @@ public final class Structures {
         List<BlockPos> out = new ArrayList<>();
         for (Direction side : new Direction[]{toRing.getClockWise(), toRing.getCounterClockWise()}) {
             BlockPos p = controller.relative(side);
-            if (level.isLoaded(p) && role(level.getBlockState(p)) == MultiblockPart.Role.MULTIBLOCK_PORT) {
+            BlockState state = LoadedChunks.state(level, p);
+            if (state != null && role(state) == MultiblockPart.Role.MULTIBLOCK_PORT) {
                 out.add(p.immutable());
             }
         }
@@ -163,60 +135,93 @@ public final class Structures {
     /** 軌道の形だけを検査。制御装置がない場合や、複数接続で停止中の輪でも境界を返す。 */
     @Nullable
     public static BoundingBox ringBounds(Level level, BlockPos start) {
-        if (!level.isLoaded(start) || !isRingBlock(level.getBlockState(start))) return null;
-        var ring = connectedParts(level, start);
-        if (ring == null) return null;
-        var bounds = BoundingBox.encapsulatingPositions(ring).orElseThrow();
-        return ringSide(level, ring, bounds) > 0 ? bounds : null;
+        return scanRing(level, start, ScanKind.RING).bounds;
+    }
+
+    /** COMPONENT は撤去済みの起点も含む。TRACK は描画用の部品だけをたどる。 */
+    enum ScanKind { RING, COMPONENT, TRACK }
+
+    record RingScan(List<BlockPos> parts, Set<BlockPos> controllers, boolean complete, boolean sameRoles,
+                    @Nullable BoundingBox bounds) {
+        private static final RingScan EMPTY = new RingScan(List.of(), Set.of(), false, true, null);
+
+        boolean hasOther(BlockPos self) {
+            return controllers.size() > 1 || !controllers.isEmpty() && !controllers.contains(self);
+        }
+    }
+
+    /**
+     * 隣を調べるときに制御装置も記録する。正方形の内側の角では同じ1台に2度出会う。
+     * 機能の判定では不明な境界があれば中止、軌道の更新では読み込めた部分を残す。
+     */
+    static RingScan scanRing(Level level, BlockPos start, ScanKind kind) {
+        BlockState first = LoadedChunks.state(level, start);
+        if (first == null) return RingScan.EMPTY;
+        boolean tracks = kind == ScanKind.TRACK;
+        if (tracks && !(first.getBlock() instanceof AcceleratorPartBlock)
+                || kind == ScanKind.RING && !isRingBlock(first)) return RingScan.EMPTY;
+        int limit = 4 * (RING_MAX_SIDE - 1);
+        boolean complete = true, sameRoles = !tracks || isRingBlock(first);
+        int magnets = role(first) == MultiblockPart.Role.FOCUSING_MAGNET ? 1 : 0;
+        var controller = Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR);
+        var controllers = new HashSet<BlockPos>();
+        // 部品の一覧をそのまま探索キューにする。空気や訪問済みの隣接マスには座標を割り当てない。
+        var parts = new ArrayList<BlockPos>(32);
+        var seen = new ObjectOpenHashSet<BlockPos>(32);
+        parts.add(start.immutable());
+        seen.add(parts.getFirst());
+        var cursor = new BlockPos.MutableBlockPos();
+        // 一辺32の輪と前後1マスは各軸で最大4チャンク。探索中だけ参照を使い回す。
+        LevelChunk[] chunks = new LevelChunk[16];
+        for (int i = 0; i < parts.size(); i++) {
+            BlockPos p = parts.get(i);
+            for (Direction dir : AROUND) {
+                cursor.setWithOffset(p, dir);
+                if (seen.contains(cursor)) continue;
+                int x = cursor.getX() >> 4, z = cursor.getZ() >> 4;
+                int index = (x & 3) | ((z & 3) << 2);
+                LevelChunk chunk = chunks[index];
+                if (chunk == null || chunk.getPos().x != x || chunk.getPos().z != z) {
+                    chunk = LoadedChunks.get(level, x, z);
+                    if (chunk == null) {
+                        if (!tracks) return RingScan.EMPTY;
+                        complete = false;
+                        continue;
+                    }
+                    chunks[index] = chunk;
+                }
+                BlockState state = chunk.getBlockState(cursor);
+                if (state.is(controller)) controllers.add(cursor.immutable());
+                var role = role(state);
+                boolean functional = role == MultiblockPart.Role.ACCELERATOR_TUBE || role == MultiblockPart.Role.FOCUSING_MAGNET;
+                boolean track = state.getBlock() instanceof AcceleratorPartBlock;
+                if (tracks && track != functional) sameRoles = false;
+                if (!(tracks ? track : functional)) continue;
+                BlockPos next = cursor.immutable();
+                parts.add(next);
+                seen.add(next);
+                if (role == MultiblockPart.Role.FOCUSING_MAGNET) magnets++;
+                if (parts.size() > limit) return new RingScan(parts, controllers, false, sameRoles, null);
+            }
+        }
+        BoundingBox bounds = complete && sameRoles && kind != ScanKind.COMPONENT ? validateRing(level, parts, magnets) : null;
+        return new RingScan(parts, controllers, complete, sameRoles, bounds);
     }
 
     @Nullable
-    private static Set<BlockPos> connectedParts(Level level, BlockPos start) {
-        int limit = 4 * (RING_MAX_SIDE - 1);
-        Set<BlockPos> ring = new HashSet<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        ring.add(start);
-        queue.add(start);
-        while (!queue.isEmpty()) {
-            BlockPos p = queue.poll();
-            for (Direction dir : Direction.Plane.HORIZONTAL) {
-                BlockPos n = p.relative(dir);
-                if (!level.hasChunkAt(n)) {
-                    return null;
-                }
-                if (!ring.contains(n) && isRingBlock(level.getBlockState(n))) {
-                    if (ring.size() >= limit) {
-                        return null;
-                    }
-                    ring.add(n);
-                    queue.add(n);
-                }
-            }
-        }
-        return ring;
-    }
-
-    static int ringSide(Level level, Set<BlockPos> ring, BoundingBox bounds) {
+    private static BoundingBox validateRing(Level level, List<BlockPos> ring, int magnets) {
+        if (magnets < RING_MIN_SIDE - 1 || ring.size() % 4 != 0) return null;
+        var bounds = BoundingBox.encapsulatingPositions(ring).orElseThrow();
         int side = bounds.getXSpan();
-        if (side != bounds.getZSpan() || side < RING_MIN_SIDE || side > RING_MAX_SIDE || ring.size() != 4 * (side - 1)) {
-            return 0;
-        }
-        int magnets = 0;
+        if (side != bounds.getZSpan() || side < RING_MIN_SIDE || side > RING_MAX_SIDE
+                || ring.size() != 4 * (side - 1) || magnets < side - 1) return null;
         for (BlockPos p : ring) {
             boolean edgeX = p.getX() == bounds.minX() || p.getX() == bounds.maxX();
             boolean edgeZ = p.getZ() == bounds.minZ() || p.getZ() == bounds.maxZ();
-            if (!edgeX && !edgeZ) {
-                return 0;
-            }
-            boolean magnet = role(level.getBlockState(p)) == MultiblockPart.Role.FOCUSING_MAGNET;
-            if (edgeX && edgeZ && !magnet) {
-                return 0;
-            }
-            if (magnet) {
-                magnets++;
-            }
+            if (!edgeX && !edgeZ) return null;
+            if (edgeX && edgeZ && role(level.getBlockState(p)) != MultiblockPart.Role.FOCUSING_MAGNET) return null;
         }
-        return magnets >= side - 1 ? side : 0;
+        return bounds;
     }
 
     static boolean isRingBlock(BlockState s) {
@@ -281,8 +286,7 @@ public final class Structures {
     public record Reactor(BlockPos center, List<BlockPos> ports, List<BlockPos> alarms) {}
 
     public static boolean reactorAreaLoaded(Level level, BlockPos controller) {
-        int x = controller.getX(), z = controller.getZ();
-        return level.hasChunksAt(x - REACTOR_RADIUS, z - REACTOR_RADIUS, x + REACTOR_RADIUS, z + REACTOR_RADIUS);
+        return LoadedChunks.around(level, controller, REACTOR_RADIUS);
     }
 
     /**

@@ -279,6 +279,31 @@ public final class RuinGameTests {
         helper.succeed();
     }
 
+    /** /place で完成したチャンクに遺構を置く経路。今の地表から削り、生成途中の高さを作らない。 */
+    @GameTest(template = EMPTY)
+    public static void placingPostUsesLiveSurface(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = new BlockPos(3, 2, 3);
+        var floor = helper.absolutePos(at);
+        var area = new net.minecraft.world.level.levelgen.structure.BoundingBox(floor);
+        var chunk = level.getChunkAt(floor);
+        var generation = net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG;
+        boolean primed = chunk.hasPrimedHeightmap(generation);
+        var structure = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                .get(Singulo.id("observation_post"));
+        var template = net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement.single("singulo:ruins/observation_post")
+                .apply(net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID);
+        var piece = new net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece(level.getStructureManager(), template,
+                floor, 0, net.minecraft.world.level.block.Rotation.NONE, area,
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        helper.setBlock(at.above(3), net.minecraft.world.level.block.Blocks.DIRT);
+        structure.afterPlace(level, level.structureManager(), level.getChunkSource().getGenerator(), level.random, area,
+                chunk.getPos(), new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(List.of(piece)));
+        helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.AIR, at.above(3));
+        helper.assertTrue(primed == chunk.hasPrimedHeightmap(generation), "地上遺構の整地で生成用の高さを作り直した");
+        helper.succeed();
+    }
+
     /**
      * 地上の遺構の周りをならす: 箱の中は床の1段下より上の地面がなくなり（型紙のブロックは残る）、箱の外は離れるほど1段ずつ
      * 高い斜面になる。上に出た土は草ブロックに戻る。

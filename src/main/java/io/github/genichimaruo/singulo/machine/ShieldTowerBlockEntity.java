@@ -183,6 +183,9 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
     private int shownProtection;
     private int shownRadius = 32;
     private long activatedAt;
+    /** 待機に戻っても回転角を保つ。クライアントが見ていた稼働時間と、充電が途中で止まった分の回転数。 */
+    private long previousActiveTicks;
+    private float previousChargeTurns;
 
     public int shownProtection() {
         return shownProtection;
@@ -201,6 +204,19 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
             return -1;
         }
         return getLevel().getGameTime() - activatedAt + partialTick;
+    }
+
+    public double activeTicks(float partialTick) {
+        if (shownProtection <= 0 || getLevel() == null) return previousActiveTicks;
+        return previousActiveTicks + Math.max(0, getLevel().getGameTime() - activatedAt) + (double) partialTick;
+    }
+
+    /** 光柱までは等加速、その後は等速で、球が降り始めるときちょうど1周を追加する。 */
+    public float chargeTurns(float partialTick) {
+        float deploy = deployTicks(partialTick);
+        if (deploy <= 0 || deploy >= DEPLOY_DOME) return previousChargeTurns;
+        float area = deploy < DEPLOY_BEAM ? deploy * deploy / (2 * DEPLOY_BEAM) : deploy - DEPLOY_BEAM / 2F;
+        return previousChargeTurns + area / (DEPLOY_DOME - DEPLOY_BEAM / 2F);
     }
 
     /** 球が降りきった割合（0〜1）。 */
@@ -238,6 +254,9 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
             int p = tag.getInt("protection");
             if (shownProtection == 0 && p > 0 && getLevel() != null) {
                 activatedAt = getLevel().getGameTime();
+            } else if (shownProtection > 0 && p == 0 && getLevel() != null) {
+                previousChargeTurns = chargeTurns(0) % 1;
+                previousActiveTicks += Math.max(0, getLevel().getGameTime() - activatedAt);
             }
             shownProtection = p;
             shownRadius = tag.getInt("radius");

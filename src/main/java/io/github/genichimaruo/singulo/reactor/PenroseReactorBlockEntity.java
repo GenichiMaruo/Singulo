@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.multiblock.Structures;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -196,6 +197,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private boolean ignitionCharged;
     /** 点火の演出の長さ（16秒）。点火の音も同じ長さで、演出の最初の tick に鳴り始め、鳴り終わる瞬間に炉心ができる。 */
     public static final int IGNITION_SEQUENCE_TICKS = 320;
+    /** サーバー設定 ignitionWindowSeconds の上限。 */
+    private static final int MAX_IGNITION_TICKS = 600 * 20;
     private double pelletCarry;
     private int jetTimer;
     private int hawkingTimer;
@@ -304,6 +307,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         if (level.getGameTime() >= nextCheck) {
             nextCheck = level.getGameTime() + CHECK_INTERVAL;
             checkStructure(level);
+            if (isRemoved()) return;
         }
         if (!formed) {
             if (state == State.IGNITING) {
@@ -347,10 +351,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             TimeFields.remove(level, worldPosition);
         }
         boolean lit = state == State.RUNNING;
-        BlockState bs = getBlockState();
-        if (bs.hasProperty(AbstractMachineBlock.LIT) && bs.getValue(AbstractMachineBlock.LIT) != lit) {
-            level.setBlock(worldPosition, bs.setValue(AbstractMachineBlock.LIT, lit), Block.UPDATE_ALL);
-        }
+        AbstractMachineBlock.updateLit(this, lit, Block.UPDATE_ALL);
         // 点火中は進み具合を描くので、こまめに送る
         if (state != before || level.getGameTime() % 20 == 0 || state == State.IGNITING && level.getGameTime() % 4 == 0) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -358,6 +359,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private void checkStructure(ServerLevel level) {
+        if (isRemoved() || LoadedChunks.blockEntity(level, worldPosition) != this) return;
         Structures.Reactor r = Structures.findReactor(level, worldPosition);
         List<BlockPos> newPorts = r == null ? List.of() : r.ports();
         alarms = r == null ? List.of() : r.alarms();
@@ -368,7 +370,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         } else {
             // 同じ位置でも、ポートを壊して置き直すと新しいポートはつながっていない
             for (BlockPos p : ports) {
-                if (level.isLoaded(p) && level.getBlockEntity(p) instanceof PortBlockEntity port && !worldPosition.equals(port.controllerPos())) {
+                if (LoadedChunks.blockEntity(level, p) instanceof PortBlockEntity port && !worldPosition.equals(port.controllerPos())) {
                     port.link(worldPosition);
                 }
             }
@@ -377,13 +379,15 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         firstCheck = false;
         formed = r != null;
         center = r == null ? worldPosition.above(Structures.CONTROLLER_BELOW_CENTER) : r.center();
-        if (formed && level.getBlockEntity(center) instanceof RogueBlackHoleBlockEntity rogue) {
-            // 野良ブラックホールを炉心として取り込む（崩壊したリアクターを組み直したとき）
-            mass = Math.min(MAX_MASS, rogue.mass());
-            spin = rogue.spin();
+        if (formed && !isRemoved() && LoadedChunks.blockEntity(level, center) instanceof RogueBlackHoleBlockEntity rogue) {
+            // ポート更新の通知中に制御核が交換されることがある。取り込めた質量だけを現役の炉心に反映する。
+            double capturedMass = rogue.mass(), capturedSpin = rogue.spin();
+            if (LoadedChunks.blockEntity(level, worldPosition) != this || LoadedChunks.blockEntity(level, center) != rogue
+                    || !level.removeBlock(center, false) || isRemoved()) return;
+            mass = Math.min(MAX_MASS, capturedMass);
+            spin = capturedSpin;
             state = State.RUNNING;
             ignitedBefore = true;
-            level.removeBlock(center, false);
             broadcast(level, "gui.singulo.reactor.recaptured");
             setChanged();
         }
@@ -392,7 +396,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private static void link(Level level, List<BlockPos> ports, @Nullable BlockPos controller) {
         for (BlockPos p : ports) {
             // 読み込まれていないチャンクには触れない（読み込み直しが起きる）
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof PortBlockEntity port) {
+            if (LoadedChunks.blockEntity(level, p) instanceof PortBlockEntity port) {
                 port.link(controller);
             }
         }
@@ -421,6 +425,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     private void abortIgnition(ServerLevel level) {
         state = State.DORMANT;
         stopIgnitionSound(level);
+        level.blockEntityChanged(worldPosition);
     }
 
     private void stopIgnitionSound(ServerLevel level) {
@@ -457,6 +462,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
     private void tickIgnition(ServerLevel level) {
         ignitionElapsed++;
+        // 残り時間の保存だけなら、周りの比較器を毎回更新する必要はない。
+        level.blockEntityChanged(worldPosition);
         // 前の tick に受け取った量（ケーブルは装置の tick の合間に押し込んでくる）
         ignitionBandwidth = receivedThisTick;
         ignitionPeak = Math.max(ignitionPeak, receivedThisTick);
@@ -762,9 +769,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (BlockPos o : DEVOUR_OFFSETS) {
             q.setWithOffset(at, o);
-            if (!level.isLoaded(q)) continue;
-            BlockState s = level.getBlockState(q);
-            if (!EventHorizonTargets.edibleBlock(level, q, s, true) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(q), 4)) {
+            BlockState s = LoadedChunks.state(level, q);
+            if (s == null || !EventHorizonTargets.edibleBlock(level, q, s, true) || ShieldTowerBlockEntity.shielded(level, Vec3.atCenterOf(q), 4)) {
                 continue;
             }
             picked.add(q.immutable());
@@ -777,11 +783,13 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         for (int k = 0; k < picked.size(); k++) {
             BlockPos p = picked.get(k);
             BlockState s = states.get(k);
+            // 一つ前の隣接更新で入れ替わったブロックを巻き込まない。
+            if (!EventHorizonTargets.edibleBlock(level, p, s, true) || ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) continue;
             boolean liquid = s.getBlock() instanceof LiquidBlock;
             if (s.hasProperty(BlockStateProperties.WATERLOGGED)) {
                 s = s.setValue(BlockStateProperties.WATERLOGGED, false);
             }
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (!level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)) continue;
             Vec3 from = Vec3.atCenterOf(p);
             if (liquid) {
                 level.sendParticles(ParticleTypes.SPLASH, from.x, from.y, from.z, 6, 0.3, 0.3, 0.3, 0.1);
@@ -939,8 +947,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         int signal = alarmSignal();
         boolean blink = signal > 0 && (signal == 1 || level.getGameTime() % 20 < 10);
         for (BlockPos p : alarms) {
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof io.github.genichimaruo.singulo.multiblock.SignalPartBlock
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && s.getBlock() instanceof io.github.genichimaruo.singulo.multiblock.SignalPartBlock
                     && (s.getValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.POWER) != signal
                     || s.getValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.LIT) != blink)) {
                 level.setBlock(p, s.setValue(io.github.genichimaruo.singulo.multiblock.SignalPartBlock.POWER, signal)
@@ -990,18 +998,17 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         BlockPos c = center != null ? center : worldPosition.above(Structures.CONTROLLER_BELOW_CENTER);
         java.util.Set<BlockPos> picked = new java.util.LinkedHashSet<>();
         for (BlockPos p : Structures.reactorLayout(c).keySet()) {
-            if (!p.equals(worldPosition) && level.isLoaded(p) && !level.getBlockState(p).isAir()) {
+            BlockState s = LoadedChunks.state(level, p);
+            if (!p.equals(worldPosition) && s != null && !s.isAir()) {
                 picked.add(p.immutable());
             }
         }
         // まわりの物も巻き込む（壊せない物と、入れ物などのブロックエンティティは残す）
         int r = COLLAPSE_RADIUS;
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) {
-            if (p.distSqr(c) > r * r || picked.contains(p) || p.equals(worldPosition) || !level.isLoaded(p)
-                    || !EventHorizonTargets.edibleBlock(level, p, level.getBlockState(p), false)) {
-                continue;
-            }
-            picked.add(p.immutable());
+            if (p.distSqr(c) > r * r || picked.contains(p) || p.equals(worldPosition)) continue;
+            BlockState s = LoadedChunks.state(level, p);
+            if (s != null && EventHorizonTargets.edibleBlock(level, p, s, false)) picked.add(p.immutable());
         }
         List<BlockPos> list = new ArrayList<>(picked);
         list.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(c)));
@@ -1031,8 +1038,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         applyHazards(level);
         while (collapseDone < n - 1 && collapseDelay(collapseDone, n) <= t) {
             BlockPos p = collapseBlocks.get(collapseDone);
-            if (!level.isLoaded(p)) return;
-            BlockState live = level.getBlockState(p);
+            BlockState live = LoadedChunks.state(level, p);
+            if (live == null) return;
             if (live == collapseState(collapseDone) && EventHorizonTargets.edibleBlock(level, p, live, false)
                     && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, p.getCenter(), 4)) {
                 level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -1186,7 +1193,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             Predicate<BlockPos> external = pos -> !pos.equals(worldPosition) && !Structures.isReactorPart(level.getBlockState(pos));
             for (BlockPos port : ports) {
                 if (remainingOutput() <= 0) break;
-                if (level.isLoaded(port)) output.pushFrom(port, external);
+                if (LoadedChunks.at(level, port)) output.pushFrom(port, external);
             }
             output.pushFrom(worldPosition, external);
             output.sendSurplusToPumps();
@@ -1204,6 +1211,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     }
 
     private long remainingOutput() {
+        if (isRemoved()) return 0;
         resetOutputIfNewTick();
         return Math.max(0, Math.min(buffer, maxOutput() - lastOutput));
     }
@@ -1354,9 +1362,10 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
                 return 0;
             }
             long take = Math.min(amount, Math.max(0, ignitionEnergy() - ignitionStored));
-            if (!simulate) {
+            if (!simulate && take > 0) {
                 ignitionStored += take;
                 receivedThisTick += take;
+                if (level != null) level.blockEntityChanged(worldPosition);
             }
             return take;
         }
@@ -1391,12 +1400,12 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
 
         @Override
         public boolean canExtract() {
-            return state == State.RUNNING && !pushingEnergy;
+            return !isRemoved() && state == State.RUNNING && !pushingEnergy;
         }
 
         @Override
         public boolean canReceive() {
-            return state == State.IGNITING;
+            return !isRemoved() && formed && state == State.IGNITING && !ignitionCharged;
         }
     }
 
@@ -1522,6 +1531,14 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("hawking", hawkingTimer);
         tag.putInt("ergo", ergoTimer);
         tag.putBoolean("ignited_before", ignitedBefore);
+        if (state == State.IGNITING) {
+            tag.putLong("ignition_stored", ignitionStored);
+            tag.putInt("ignition_left", ignitionTicks);
+            tag.putInt("ignition_elapsed", ignitionElapsed);
+            tag.putBoolean("ignition_charged", ignitionCharged);
+            tag.putLong("ignition_received", receivedThisTick);
+            tag.putLong("ignition_peak", ignitionPeak);
+        }
         tag.putInt("feed_interval", feedInterval);
         tag.putBoolean("harvest_mode", harvestMode);
         if (collapseStart >= 0) {
@@ -1565,9 +1582,24 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
         } catch (IllegalArgumentException e) {
             state = State.UNFORMED;
         }
-        // 保存から読み込むとき、点火の途中だったものは止まった状態に戻す（描画のための同期では戻さない）
+        // 受電量と制限時間は一緒に復元する。記録のない旧版では、これまでどおり停止状態に戻す。
         if (state == State.IGNITING && !tag.getBoolean("sync")) {
-            state = State.DORMANT;
+            int left = tag.getInt("ignition_left");
+            int elapsed = tag.getInt("ignition_elapsed");
+            if (left <= 0 || left > MAX_IGNITION_TICKS || elapsed < 0 || elapsed >= MAX_IGNITION_TICKS
+                    || !tag.contains("ignition_elapsed") || !tag.contains("ignition_stored")) {
+                state = State.DORMANT;
+            } else {
+                ignitionStored = Math.max(0L, tag.getLong("ignition_stored"));
+                ignitionTicks = left;
+                ignitionElapsed = elapsed;
+                ignitionCharged = tag.getBoolean("ignition_charged") && ignitionStored >= ignitionEnergy();
+                receivedThisTick = Math.clamp(tag.getLong("ignition_received"), 0L, ignitionStored);
+                ignitionPeak = Math.clamp(tag.getLong("ignition_peak"), 0L, ignitionStored);
+                // 形が確認できるまで新たな電力を受け取らない。
+                formed = false;
+                nextCheck = 0;
+            }
         }
         clientIgnition = tag.getFloat("ignition");
         clientCharge = tag.getFloat("charge");

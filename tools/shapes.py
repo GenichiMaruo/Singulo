@@ -7,7 +7,7 @@
 - 操作盤のある装置は、画面を1ドットだけ奥に下げる
 
 くぼみは「面の手前の層」を、穴の部分を除いた長方形に分けて作る。座標はすべて整数で、1マス（0〜16）からはみ出さない。
-同じ向きの面が同じ平面で重ならないように作る（tools/check_models.py で確かめる）。面の UV は書かず、
+同じ向きの面が同じ平面で重ならないように作る（tools/check_models.py で確かめる）。小窓のガラス以外の UV は書かず、
 マインクラフトの既定（要素の座標から決まる）に任せる。正面は北（z=0）。
 """
 
@@ -153,7 +153,12 @@ def machine_elements(iid, on=False):
             els.append(e)
             if glass:
                 gf, gt = _to_box(face, a0, b0, a1, b1, 0.5, 0.5)
-                els.append({'from': gf, 'to': gt, 'faces': {face: {'texture': '#glass'}, OPPOSITE[face]: {'texture': '#glass'}}})
+                pane = {'texture': '#glass'}
+                # 小窓も標準窓の左上から等倍で切り出す。中央の6×6は映り込みがなく、全て透明。
+                width, height = a1 - a0, b1 - b0
+                if max(width, height) <= 8 and min(width, height) < 8:
+                    pane['uv'] = [4, 4, 4 + width, 4 + height]
+                els.append({'from': gf, 'to': gt, 'faces': {face: pane, OPPOSITE[face]: pane.copy()}})
         # 残りの箱を縮める
         if face == 'north':
             box[2] += depth

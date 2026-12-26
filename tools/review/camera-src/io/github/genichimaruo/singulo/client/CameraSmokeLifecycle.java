@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraControllerBlockEntity;
+import io.github.genichimaruo.singulo.camera.CameraSmokeLink;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
@@ -60,6 +61,16 @@ public final class CameraSmokeLifecycle {
         dome = mc.player.blockPosition().offset(3, 4, 4);
         mc.level.setBlock(dome.south(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         mc.level.setBlock(dome, mc.level.getBlockState(sky.cameraPos()), Block.UPDATE_ALL);
+        // 地表の2台はここまでで確認済み。置き直しの検査では空中に同じ向きのカメラを置き、
+        // 5フレームの間に平地一面を組む速度と、古い地形が残る不具合を切り分ける。
+        BlockPos old = sky.cameraPos(), isolated = old.above(48);
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        mc.level.setBlock(isolated.south(), Blocks.STONE.defaultBlockState(), flags);
+        mc.level.setBlock(isolated.north(), Blocks.LIME_CONCRETE.defaultBlockState(), flags);
+        mc.level.setBlock(isolated, mc.level.getBlockState(old), flags);
+        mc.level.setBlock(old, Blocks.AIR.defaultBlockState(), flags);
+        if (!CameraFeeds.image(sky).equals(CameraFeeds.black())) throw new AssertionError("removed ground camera retained a frame");
+        CameraSmokeLink.set(sky, isolated, 0);
         turn(mc, false);
         // Remove the displays so no BER requests an image, regardless of camera frustum or chunk boundaries.
         for (BlockPos p : new BlockPos[]{normal.getBlockPos().west(), normal.getBlockPos().west(2), sky.getBlockPos().east(2)})
@@ -69,7 +80,11 @@ public final class CameraSmokeLifecycle {
 
     static boolean step(Minecraft mc, CameraControllerBlockEntity normal, CameraControllerBlockEntity sky) {
         if (frame < 0) {
-            if (!CameraFeeds.image(sky).equals(CameraFeeds.black())) frame = 0;
+            NativeImage image = CameraSmoke.image(mc, sky);
+            if (image == null) return false;
+            if (!CameraSmoke.green(CameraSmoke.rgb(image, image.getWidth() / 4, 2)))
+                throw new AssertionError("wrong initial color before replacement");
+            frame = 0;
             return false;
         }
         frame++;

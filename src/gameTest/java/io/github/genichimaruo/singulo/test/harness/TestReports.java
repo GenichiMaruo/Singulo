@@ -9,15 +9,20 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Development-only, per-test evidence. Missing/duplicate results fail validation. */
 @EventBusSubscriber(modid = Singulo.MODID)
 public final class TestReports implements TestReporter {
+    private static final long NO_PROGRESS_NANOS = 120_000_000_000L;
     private static TestReports active;
     private long lastProgress = System.nanoTime();
     private final List<Result> results = new ArrayList<>();
@@ -45,8 +50,53 @@ public final class TestReports implements TestReporter {
         // Vanilla timeout counting only begins after structure chunks are ticking.
         // A lost chunk ticket can otherwise wait forever without a timeout failure.
         if (active != null && event.getServer() instanceof GameTestServer
-                && System.nanoTime() - active.lastProgress > 120_000_000_000L) {
-            throw new IllegalStateException("GameTests made no completion progress for 120 seconds; inspect chunk tickets and fixture cleanup");
+                && System.nanoTime() - active.lastProgress > NO_PROGRESS_NANOS) {
+            throw new IllegalStateException("GameTests made no progress for 120 seconds; inspect chunk tickets and fixture cleanup");
+        }
+    }
+
+    /** 長い試験で実際に検証を終えた区間を記録する。空回りするサーバーの tick は進捗に含めない。 */
+    public static void checkpoint(GameTestHelper helper, int completed, int total) {
+        if (active == null) return;
+        active.lastProgress = System.nanoTime();
+        Singulo.LOGGER.info("GameTest {} tick {}: verified {}/{}", helper.testInfo.getTestName(),
+                helper.getTick(), completed, total);
+    }
+
+    /**
+     * テスト会場の切り替えで、解放待ちのチャンクがもう一度生成に使われることがある。
+     * 生成がサーバースレッドを待ったまま終了処理に入ると、1.21.1 の ChunkMap は解放を再登録し続ける。
+     * 通常のワールドとテストの tick は進めず、要求済みの生成を先に終わらせる。
+     */
+    @SubscribeEvent
+    public static void beforeShutdown(ServerStoppingEvent event) {
+        if (event.getServer() instanceof GameTestServer server) {
+            for (var level : server.getAllLevels()) finishGeneration(level);
+        }
+    }
+
+    public static void finishGeneration(ServerLevel level) {
+        var source = level.getChunkSource();
+        long since = active != null ? active.lastProgress : System.nanoTime();
+        try {
+            var chunks = ChunkMap.class.getDeclaredMethod("getChunks");
+            chunks.setAccessible(true);
+            level.getServer().managedBlock(() -> {
+                if (System.nanoTime() - since > NO_PROGRESS_NANOS) {
+                    throw new IllegalStateException("GameTest chunk generation did not finish before shutdown");
+                }
+                if (source.pollTask()) return false;
+                try {
+                    for (var holder : (Iterable<?>) chunks.invoke(source.chunkMap)) {
+                        if (((ChunkHolder) holder).getGenerationRefCount() != 0) return false;
+                    }
+                    return true;
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("Cannot inspect GameTest chunks", e);
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot inspect GameTest chunks", e);
         }
     }
 

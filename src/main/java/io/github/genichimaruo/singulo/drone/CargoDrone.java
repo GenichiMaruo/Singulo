@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.drone;
 
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -150,15 +151,14 @@ public class CargoDrone extends Mob {
         if (printing) {
             d.entityData.set(PRINT, 0);
         }
-        level.addFreshEntity(d);
-        return d;
+        return level.addFreshEntity(d) && d.isAlive() ? d : null;
     }
 
     /**
      * 見えないまま行き先の近くまで来た便に、ドローンの実体を出す（行き先の手前の、見えている高い所から降りてくる）。出せたら true。
      */
     public static boolean materialize(ServerLevel level, DroneNetwork net, DroneNetwork.Flight f) {
-        if (f.station == null && f.stage == DroneNetwork.RETURN) {
+        if (!f.virtual || f.spawning || f.station == null && f.stage == DroneNetwork.RETURN) {
             return false;
         }
         BlockPos goal = f.target();
@@ -181,19 +181,8 @@ public class CargoDrone extends Mob {
             if (d == null) {
                 return false;
             }
-            d.station = f.station;
-            d.unit = f.unit;
-            d.home = f.homeDim;
             d.moveTo(at.x, at.y, at.z, (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG) + 180, 0);
-            d.showCrate(f.crate);
-            d.flightId = f.id;
-            d.phase = f.phase;
-            d.entityData.set(KIND, f.kind.ordinal());
-            level.addFreshEntity(d);
-            f.virtual = false;
-            f.drone = d.getUUID();
-            net.setDirty();
-            return true;
+            return d.joinFlight(level, net, f, f.homeDim);
         }
         return false;
     }
@@ -208,23 +197,39 @@ public class CargoDrone extends Mob {
         if (d == null) {
             return false;
         }
-        d.station = f.station;
-        d.unit = f.unit;
-        d.home = home;
         BlockPos goal = f.target();
         float yaw = goal == null ? 0 : (float) (Mth.atan2(goal.getZ() + 0.5 - at.z, goal.getX() + 0.5 - at.x) * Mth.RAD_TO_DEG) - 90;
         d.moveTo(at.x, at.y, at.z, yaw, 0);
         d.yBodyRot = yaw;
         d.yHeadRot = yaw;
-        d.showCrate(f.crate);
-        d.flightId = f.id;
-        d.phase = f.phase;
-        d.entityData.set(KIND, f.kind.ordinal());
-        level.addFreshEntity(d);
-        f.virtual = false;
-        f.drone = d.getUUID();
-        net.setDirty();
-        return true;
+        return d.joinFlight(level, net, f, home);
+    }
+
+    /** 出現を拒否されても、ポートやワームホールが元の便のまま荷物を運べるようにする。 */
+    private boolean joinFlight(ServerLevel level, DroneNetwork net, DroneNetwork.Flight f,
+            @Nullable net.minecraft.resources.ResourceKey<Level> home) {
+        if (f.spawning || f.drone != null || net.flight(f.id) != f) return false;
+        station = f.station;
+        unit = f.unit;
+        this.home = home;
+        showCrate(f.crate);
+        flightId = f.id;
+        phase = f.phase;
+        entityData.set(KIND, f.kind.ordinal());
+        f.spawning = true;
+        try {
+            if (!level.addFreshEntity(this) || !isAlive()) return false;
+            if (net.flight(f.id) != f || f.drone != null) {
+                discard();
+                return false;
+            }
+            f.virtual = false;
+            f.drone = getUUID();
+            net.setDirty();
+            return true;
+        } finally {
+            f.spawning = false;
+        }
     }
 
     // ------------------------------------------------------------------ 状態
@@ -399,7 +404,7 @@ public class CargoDrone extends Mob {
         int print = entityData.get(PRINT);
         if (dismantling()) {
             // ステーションの上に降りてから、印刷を逆にたどって上から消える
-            if (flyTo(level, Vec3.atBottomCenterOf(station.above()))) {
+            if (flyTo(level, Vec3.atBottomCenterOf(station.above())) && LoadedChunks.at(level, station)) {
                 entityData.set(PRINT, print - 1);
                 if (print < PRINT_TICKS && print % 4 == 0) {
                     playSound(io.github.genichimaruo.singulo.registry.SinguloSounds.get("drone.print"), 0.5F, 0.9F + print / (float) PRINT_TICKS * 0.3F);
@@ -433,7 +438,7 @@ public class CargoDrone extends Mob {
         }
         DroneNetwork net = DroneNetwork.get(level);
         DroneNetwork.Flight f = flight(net);
-        if (station != null && !away() && tickCount % 20 == 0 && level.isLoaded(station) && level.getBlockEntity(station) instanceof DroneStationBlockEntity s) {
+        if (station != null && !away() && tickCount % 20 == 0 && LoadedChunks.blockEntity(level, station) instanceof DroneStationBlockEntity s) {
             phase = s.hasPhaseUpgrade();
         } else if (f != null) {
             phase = f.phase;
@@ -460,7 +465,7 @@ public class CargoDrone extends Mob {
             if (station == null || away()) { discard(); return; }   // 別の次元で便がなくなった: 帰る道がない
             showCrate(ItemStack.EMPTY);
             entityData.set(DOCKED, false);
-            if (tickCount % 20 == 0 && level.isLoaded(station)) {
+            if (tickCount % 20 == 0 && LoadedChunks.at(level, station)) {
                 if (!(level.getBlockEntity(station) instanceof DroneStationBlockEntity s) || !s.manages(getUUID(), unit)) {
                     discard();                            // ステーションがない、または別のドローンを受け持っている
                     return;
@@ -477,7 +482,7 @@ public class CargoDrone extends Mob {
         }
         if (f.airlift != null) {
             ConstructionAirlift lift = f.airlift;
-            if (f.station == null || !lift.requested(level.getGameTime()) || !level.isLoaded(target)) {
+            if (f.station == null || !lift.requested(level.getGameTime()) || !LoadedChunks.at(level, target)) {
                 lift.abort(net, level.getGameTime());
                 return;
             }
@@ -500,7 +505,7 @@ public class CargoDrone extends Mob {
             // ワームホール便: 口の真上まで飛んで、口をくぐる（向こうの口から出てくる）
             entityData.set(DOCKED, false);
             f.docked = false;
-            if (travel(level, DroneWormhole.gate(target)) && level.isLoaded(target)) {
+            if (travel(level, DroneWormhole.gate(target)) && LoadedChunks.at(level, target)) {
                 if (DroneWormhole.isMouth(level, target)) {
                     DroneWormhole.cross(level, net, f, this);
                 } else if (f.away()) {
@@ -520,7 +525,7 @@ public class CargoDrone extends Mob {
             return;
         }
         Vec3 over = new Vec3(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5);
-        boolean targetLoaded = level.isLoaded(target);
+        boolean targetLoaded = LoadedChunks.at(level, target);
         DronePortBlockEntity port = targetLoaded && level.getBlockEntity(target) instanceof DronePortBlockEntity p ? p : null;
         if (port != null && port.handling(f)) {
             // 受け渡しの間は、ポートの時間に合わせて上下する（扉が動く間は高く待ち、台と同じ高さで箱を受け渡す）

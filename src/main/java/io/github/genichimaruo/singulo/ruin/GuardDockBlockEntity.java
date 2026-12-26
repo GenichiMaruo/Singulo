@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.data.SavedUuids;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -39,6 +40,10 @@ public class GuardDockBlockEntity extends BlockEntity {
     /** 今の波でプレイヤーに倒されたドローンと、出撃させた数（全部倒されたときだけメモリが出る）。 */
     private final java.util.Set<UUID> killed = new java.util.HashSet<>();
     private int launched;
+    private boolean launching;
+    /** 旧セーブにだけ残った機体の記録は、警備範囲を読み込める状態で5分探してから打ち切る。 */
+    private static final int LOST_TIMEOUT = 6000;
+    private int missing;
 
     public GuardDockBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.GUARD_DOCK.get(), pos, state);
@@ -59,18 +64,34 @@ public class GuardDockBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GuardDockBlockEntity be) {
-        if (level.getGameTime() % CHECK_INTERVAL != 0 || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (level.getGameTime() % CHECK_INTERVAL != 0 || be.launching || level.getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         be.tick((ServerLevel) level);
     }
 
     private void tick(ServerLevel level) {
-        boolean hadDrones = !drones.isEmpty();
-        drones.removeIf(id -> {
-            Entity e = level.getEntity(id);
-            return e == null || !e.isAlive();
-        });
+        boolean hadDrones = launched > 0 || !drones.isEmpty();
+        boolean found = false;
+        for (int i = drones.size() - 1; i >= 0; i--) {
+            UUID id = drones.get(i);
+            Entity drone = level.getEntity(id);
+            // 旧版の撃破直後は同じIDが両方の一覧にある。読み書きでは保持し、点検時に撃破済みの記録を整理する。
+            if (drone == null && !killed.contains(id)) continue;
+            if (drone != null && drone.isAlive()) {
+                found = true;
+            } else {
+                drones.remove(i);
+                setChanged();
+            }
+        }
+        // 未読込の機体を撃破扱いしない。撃破・消滅の通知はドックを再読込した際にも届く。
+        if (!drones.isEmpty() && !found && LoadedChunks.around(level, worldPosition, HOME_RADIUS)) {
+            missing += CHECK_INTERVAL;
+            if (missing >= LOST_TIMEOUT) drones.clear();
+        } else {
+            missing = 0;
+        }
         if (hadDrones && drones.isEmpty()) {
             nextWave = level.getGameTime() + COOLDOWN;
             setChanged();
@@ -88,30 +109,46 @@ public class GuardDockBlockEntity extends BlockEntity {
 
     /** ドローンを出撃させる。 */
     public void launch(ServerLevel level) {
+        if (launching || isRemoved()) return;
+        launching = true;
+        try {
+            launchWave(level, waveSize());
+        } finally {
+            launching = false;
+        }
+    }
+
+    private void launchWave(ServerLevel level, int size) {
         killed.clear();
         launched = 0;
-        for (int i = 0; i < waveSize(); i++) {
+        missing = 0;
+        for (int i = 0; i < size; i++) {
             SecurityDrone drone = SinguloEntities.SECURITY_DRONE.get().create(level);
             if (drone == null) {
                 continue;
             }
-            double angle = Math.PI * 2 * i / waveSize();
+            double angle = Math.PI * 2 * i / size;
             drone.moveTo(worldPosition.getX() + 0.5 + Math.cos(angle), worldPosition.getY() + 1.5,
                     worldPosition.getZ() + 0.5 + Math.sin(angle), level.random.nextFloat() * 360, 0);
             drone.setTier(tier);
             AndroidJam.recordOrigin(level, drone, worldPosition);
             drone.markFacilitySpawned();                           // 倒すと部品を少し落とす（ドックの個体だけ）
             drone.restrictTo(worldPosition, HOME_RADIUS);
-            level.addFreshEntity(drone);
+            if (!level.addFreshEntity(drone) || !drone.isAlive()) continue;
+            if (isRemoved()) {
+                drone.discard();
+                return;
+            }
             drones.add(drone.getUUID());
             launched++;
         }
         setChanged();
     }
 
-    /** ドックのドローンがプレイヤーに倒された。 */
-    public void recordKill(UUID id) {
-        if (drones.contains(id) && killed.add(id)) {
+    /** 撃破または消滅。出撃記録にある機体だけを一度ずつ数える。 */
+    public void forget(UUID id, boolean playerKill) {
+        if (drones.remove(id)) {
+            if (playerKill) killed.add(id);
             setChanged();
         }
     }
@@ -123,7 +160,8 @@ public class GuardDockBlockEntity extends BlockEntity {
 
     /** 一波を全滅させたとき: 段階ごとの確率で、ドローン用クリスタルメモリがドックの上に出る（型も段階で選ぶ: DroneKind.rollMemory）。 */
     private void cleared(ServerLevel level) {
-        boolean all = launched > 0 && killed.size() >= launched;
+        // 一部しか出現しなかった波を少ない撃破数で達成できないようにする。
+        boolean all = launched >= waveSize() && killed.size() >= launched;
         killed.clear();
         launched = 0;
         float chance = memoryChance >= 0 ? memoryChance : io.github.genichimaruo.singulo.drone.DroneKind.memoryChance(tier);
@@ -178,5 +216,6 @@ public class GuardDockBlockEntity extends BlockEntity {
             if (id != null) killed.add(id);
         }
         launched = tag.getInt("launched");
+        missing = 0;
     }
 }

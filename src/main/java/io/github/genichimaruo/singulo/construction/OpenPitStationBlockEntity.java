@@ -12,6 +12,7 @@ import io.github.genichimaruo.singulo.machine.SyncedInts;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -112,7 +113,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     public record Target(BlockPos stand, BlockPos block) {}
 
     // 最大の鉱石抽出費（速度強化4個で2倍）と無線給電用の余裕。設定変更後も同じ受電口を使う。
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(CAPACITY, RECEIVE, 0, this::setChanged) {
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, CAPACITY, RECEIVE, 0) {
         @Override public int getMaxEnergyStored() {
             return Math.max(CAPACITY, mineFe() * StationModules.ORE_FE * 2 + RECEIVE);
         }
@@ -458,7 +459,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
 
     private boolean ready(ServerLevel server) {
         for (long key : plan().chunks()) {
-            if (!server.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) return false;
+            if (!LoadedChunks.ready(server, ChunkPos.getX(key), ChunkPos.getZ(key))) return false;
         }
         return true;
     }
@@ -599,7 +600,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
     }
 
     static boolean passable(ServerLevel server, BlockPos pos) {
-        return server.isLoaded(pos) && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty();
+        return LoadedChunks.at(server, pos) && server.getBlockState(pos).getCollisionShape(server, pos).isEmpty();
     }
 
     /**
@@ -1120,7 +1121,7 @@ public class OpenPitStationBlockEntity extends BlockEntity implements MenuProvid
             if (!forward(storage, inventory.extractItem(slot, stack.getCount(), false))) return;
         }
         // 待っている間にプレイヤーが松明などを外したときも、残った物だけで調べ直す。
-        if (active() && waitingForSpace != null && server.isLoaded(waitingForSpace.pos())
+        if (active() && waitingForSpace != null && LoadedChunks.at(server, waitingForSpace.pos())
                 && (!unchanged(server, waitingForSpace.pos(), waitingForSpace.state(), null, waitingForSpace.falling()) || fits(server, waitingForSpace.drops()))) {
             waitingForSpace = null;
         }

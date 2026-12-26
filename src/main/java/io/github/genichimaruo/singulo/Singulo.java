@@ -74,6 +74,10 @@ public final class Singulo {
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock::onBreak);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onExplosion);
         NeoForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);
+        io.github.genichimaruo.singulo.android.PendingAndroidLosses.register();
+        io.github.genichimaruo.singulo.ruin.PendingRuinFights.register();
+        io.github.genichimaruo.singulo.ruin.PendingBrakeStops.register();
+        io.github.genichimaruo.singulo.raid.PendingRaidReturns.register();
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.RuinAndroid::onChangeTarget);
         NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionStart);
         NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionDetonate);
@@ -99,8 +103,7 @@ public final class Singulo {
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.changed(e));
+        io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.register();
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onServerTick);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onLevelUnload);

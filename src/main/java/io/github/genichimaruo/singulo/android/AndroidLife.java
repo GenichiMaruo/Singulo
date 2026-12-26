@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
+import io.github.genichimaruo.singulo.world.MotionChecks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -332,7 +335,7 @@ final class AndroidLife extends Goal {
     }
 
     private boolean seatClear(ServerLevel level, Vec3 position) {
-        return level.noCollision(android, android.getBoundingBox().move(position.subtract(android.position())));
+        return MotionChecks.clear(level, android, android.getBoundingBox().move(position.subtract(android.position())));
     }
 
     /** ステーションのそばの、座れる物（下半分の階段・ハーフブロック、名前に chair・seat・bench・stool が入るブロック）。仲間が使っている物は除く。 */
@@ -345,7 +348,7 @@ final class AndroidLife extends Goal {
             }
         }
         return findBlock(level, (p, s) -> {
-            if (taken.contains(p)) {
+            if (s.isAir() || taken.contains(p)) {
                 return false;
             }
             if (s.getBlock() instanceof StairBlock) {
@@ -377,13 +380,21 @@ final class AndroidLife extends Goal {
     private BlockPos findBlock(ServerLevel level, java.util.function.BiPredicate<BlockPos, BlockState> ok) {
         BlockPos center = anchor(), best = null;
         double bestD = Double.MAX_VALUE;
+        var source = level.getChunkSource();
+        LevelChunk chunk = null;
+        int lastX = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE;
+        BlockPos from = android.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-RANGE, -3, -RANGE), center.offset(RANGE, 3, RANGE))) {
-            BlockState s = level.getBlockState(p);
-            if (!ok.test(p, s)) {
-                continue;
+            double d = p.distSqr(from);
+            if (d >= bestD) continue;
+            // 候補の順番を保ち、同じチャンクの連続部分だけ読み込み状態を使い回す。
+            int x = p.getX() >> 4, z = p.getZ() >> 4;
+            if (x != lastX || z != lastZ) {
+                chunk = source.hasChunk(x, z) ? source.getChunkNow(x, z) : null;
+                lastX = x;
+                lastZ = z;
             }
-            double d = p.distSqr(android.blockPosition());
-            if (d < bestD) {
+            if (chunk != null && ok.test(p, chunk.getBlockState(p))) {
                 bestD = d;
                 best = p.immutable();
             }
@@ -398,7 +409,9 @@ final class AndroidLife extends Goal {
         BlockPos center = anchor();
         for (int i = 0; i < 24; i++) {
             BlockPos p = center.offset(rnd.nextInt(RANGE * 2 + 1) - RANGE, rnd.nextInt(5) - 2, rnd.nextInt(RANGE * 2 + 1) - RANGE);
-            if (level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) && level.getBlockState(p).isAir()
+            if (!LoadedChunks.at(level, p)) continue;
+            BlockPos floor = p.below();
+            if (level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && level.getBlockState(p).isAir()
                     && level.getBlockState(p.above()).isAir() && ok.test(p) && !p.equals(center.above())) {
                 return p;
             }
@@ -465,10 +478,13 @@ final class AndroidLife extends Goal {
     /** 座る（座る物の上に。なければ地面に座る）。昼寝なら目を閉じて、ときどき Z。 */
     private void sit(ServerLevel level) {
         if (seat == null) {
-            BlockState s = level.getBlockState(spot);
+            BlockState s = spot == null ? null : LoadedChunks.state(level, spot);
+            if (s == null) {
+                left = 0;
+                return;
+            }
             boolean chair = !s.isAir() && !s.canBeReplaced();
-            BlockPos stand = chair ? spot : spot;
-            if (!near(stand, chair ? 2.0 : 1.6)) {
+            if (!near(spot, chair ? 2.0 : 1.6)) {
                 return;
             }
             if (chair) {
@@ -580,10 +596,13 @@ final class AndroidLife extends Goal {
         if (chest == null || !near(chest, 1.9)) {
             return;
         }
-        var handler = level.isLoaded(chest) && android.program.mayAccessStorage(level, chest)
-                ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, chest, null) : null;
-        ItemStack rest = handler == null ? held : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, held, false);
-        held = ItemStack.EMPTY;
+        var at = chest;
+        var handler = LoadedChunks.at(level, at) && android.program.mayAccessStorage(level, at)
+                ? level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, null) : null;
+        if (held.isEmpty() || chest != at) return;
+        ItemStack cargo = held;
+        held = ItemStack.EMPTY;                    // 受け取り側が片付けを中断しても、同じ物を二度落とさない
+        ItemStack rest = handler == null ? cargo : net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler, cargo, false);
         if (!rest.isEmpty()) {
             android.spawnAtLocation(rest);                  // 入りきらない: 足元に置く
         }
@@ -633,9 +652,6 @@ final class AndroidLife extends Goal {
 
     void load(CompoundTag t) {
         held = t.contains("held") ? ItemStack.parseOptional(android.registryAccess(), t.getCompound("held")) : ItemStack.EMPTY;
-        if (!held.isEmpty()) {
-            android.spawnAtLocation(held);                  // 読み込み直したら、足元に置き直す
-            held = ItemStack.EMPTY;
-        }
+        dropHeld();                                      // 読み込み直したら、足元に置き直す
     }
 }

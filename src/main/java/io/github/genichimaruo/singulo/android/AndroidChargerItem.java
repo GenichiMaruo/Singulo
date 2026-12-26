@@ -88,28 +88,35 @@ public class AndroidChargerItem extends Item {
         return new ComponentEnergyStorage(stack, SinguloComponents.ENERGY.get(), tierOf(stack).capacity);
     }
 
-    /** プレイヤーの持ち物の中で、電力の残っている充電器（いちばん上の段のもの。なければ空）。 */
+    /** 端数のある最後の1 tick も、実際に増える充電量から支払いを求める。 */
+    static long cost(int units, int rate) {
+        return rate <= 0 ? Long.MAX_VALUE : Math.ceilDiv((long) units * RuinAndroid.CHARGER_FE_PER_TICK, rate);
+    }
+
+    /** 1単位でも充電できるいちばん上の段。倍率で変わるのは1 tick の上限だけ。 */
     public static ItemStack find(Player player) {
         int rate = PackBalance.value(ServerConfig.PORTABLE_CHARGE_PER_TICK);
-        if (rate == 0) return ItemStack.EMPTY;
+        if (rate <= 0) return ItemStack.EMPTY;
+        long minimum = cost(1, rate);
         ItemStack best = ItemStack.EMPTY;
-        for (ItemStack s : chargers(player)) {
-            long minEnergy = Math.ceilDiv((long) RuinAndroid.CHARGER_FE_PER_TICK * tierOf(s).speed, rate);
-            if (energy(s).getEnergyStored() >= minEnergy && (best.isEmpty() || tierOf(s).ordinal() > tierOf(best).ordinal())) {
-                best = s;
-            }
+        var items = player.getInventory().items;
+        for (int i = 0; i <= items.size(); i++) {
+            ItemStack stack = i == items.size() ? player.getOffhandItem() : items.get(i);
+            if (!(stack.getItem() instanceof AndroidChargerItem charger)) continue;
+            if (!best.isEmpty() && charger.tier.ordinal() <= tierOf(best).ordinal()) continue;
+            if (energy(stack).getEnergyStored() < minimum) continue;
+            if (charger.tier == Tier.MK3) return stack;
+            best = stack;
         }
         return best;
     }
 
-    private static List<ItemStack> chargers(Player player) {
-        List<ItemStack> out = new java.util.ArrayList<>();
-        for (ItemStack s : player.getInventory().items) {
-            if (s.getItem() instanceof AndroidChargerItem) out.add(s);
+    private static ItemStack firstTopUp(Player player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (tierOf(stack).topUp) return stack;
         }
-        ItemStack off = player.getOffhandItem();
-        if (off.getItem() instanceof AndroidChargerItem) out.add(off);
-        return out;
+        ItemStack offhand = player.getOffhandItem();
+        return tierOf(offhand).topUp ? offhand : ItemStack.EMPTY;
     }
 
     /**
@@ -122,8 +129,7 @@ public class AndroidChargerItem extends Item {
                 || level.getGameTime() % TOP_UP_INTERVAL != 0) {
             return;
         }
-        ItemStack first = chargers(player).stream().filter(s -> tierOf(s).topUp).findFirst().orElse(ItemStack.EMPTY);
-        if (first != stack) return;
+        if (firstTopUp(player) != stack) return;
         topUp(server, player, stack);
     }
 
@@ -131,13 +137,17 @@ public class AndroidChargerItem extends Item {
     public static int topUp(ServerLevel level, Player player, ItemStack charger) {
         Tier t = tierOf(charger);
         int rate = PackBalance.value(ServerConfig.PORTABLE_CHARGE_PER_TICK);
-        if (!t.topUp || rate == 0) return 0;
+        if (!t.topUp || rate <= 0) return 0;
+        long minimum = cost(1, rate);
+        IEnergyStorage battery = energy(charger);
+        if (battery.getEnergyStored() < minimum) return 0;
         int n = 0;
         for (RuinAndroid a : level.getEntitiesOfClass(RuinAndroid.class, player.getBoundingBox().inflate(t.range),
                 a -> a.isAlive() && a.printed() && a.isGuard() && player.getUUID().equals(a.owner())
                         && a.distanceToSqr(player) <= t.range * t.range && a.chargeFraction() < TOP_UP_BELOW
                         && !RuinAndroid.charging(a.state()))) {
             if (a.receiveWireless(charger, TOP_UP_INTERVAL, 1) > 0) n++;
+            if (battery.getEnergyStored() < minimum) break;
         }
         return n;
     }
@@ -189,8 +199,7 @@ public class AndroidChargerItem extends Item {
             tooltip.add(io.github.genichimaruo.singulo.energy.EnergyText.hint());
         }
         int rate = PackBalance.value(ServerConfig.PORTABLE_CHARGE_PER_TICK);
-        long perCharge = rate == 0 ? Long.MAX_VALUE : Math.ceilDiv((long) PackBalance.value(ServerConfig.ANDROID_BATTERY_CAPACITY), rate)
-                * RuinAndroid.CHARGER_FE_PER_TICK;
+        long perCharge = cost(PackBalance.value(ServerConfig.ANDROID_BATTERY_CAPACITY), rate);
         tooltip.add(Component.translatable("tooltip.singulo.android_charger.charges", stored / perCharge).withStyle(ChatFormatting.AQUA));
         if (tier != Tier.MK1) {
             tooltip.add(Component.translatable("tooltip.singulo.android_charger.reach", (int) tier.range, tier.speed).withStyle(ChatFormatting.GRAY));

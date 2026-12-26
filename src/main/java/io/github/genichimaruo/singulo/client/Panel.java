@@ -40,10 +40,20 @@ final class Panel {
 
     private Panel() {}
 
+    /** 同じ部品の矩形は順番を変えずにまとめて描く。1.21.1 の GuiGraphics は通常 fill のたびに描画を確定する。 */
+    @SuppressWarnings("deprecation")
+    private static void batch(GuiGraphics g, Runnable draw) {
+        g.drawManaged(draw);
+    }
+
     // ------------------------------------------------------------------ 骨格
 
     /** 枠: 右下に2段の落ち影、角を欠いた輪郭、上が少し明るい面、左上の明るい線と右下の暗い線。 */
     static void frame(GuiGraphics g, GuiSkin s, int x, int y, int w, int h) {
+        batch(g, () -> drawFrame(g, s, x, y, w, h));
+    }
+
+    private static void drawFrame(GuiGraphics g, GuiSkin s, int x, int y, int w, int h) {
         g.fill(x + 2, y + h, x + w + 1, y + h + 1, SHADOW);
         g.fill(x + w, y + 2, x + w + 1, y + h, SHADOW);
         g.fill(x + 3, y + h + 1, x + w + 1, y + h + 2, SHADOW_SOFT);
@@ -99,9 +109,11 @@ final class Panel {
             g.fill(x, y, x + w, y + 1, s.glow());
             return;
         }
-        for (int i = 0; i < w; i++) {
-            g.fill(x + i, y, x + i + 1, y + 1, GuiSkin.mix(s.glow(), s.glow2(), (float) i / Math.max(1, w - 1)));
-        }
+        batch(g, () -> {
+            for (int i = 0; i < w; i++) {
+                g.fill(x + i, y, x + i + 1, y + 1, GuiSkin.mix(s.glow(), s.glow2(), (float) i / Math.max(1, w - 1)));
+            }
+        });
     }
 
     /** 区切りの溝（暗い1pxと明るい1px）。 */
@@ -112,6 +124,10 @@ final class Panel {
 
     /** 浮いた板（設定やレシピ選択など、装置の部分にかぶせる画面）。 */
     static void sheet(GuiGraphics g, GuiSkin s, int x, int y, int w, int h) {
+        batch(g, () -> drawSheet(g, s, x, y, w, h));
+    }
+
+    private static void drawSheet(GuiGraphics g, GuiSkin s, int x, int y, int w, int h) {
         g.fill(x + 1, y + h, x + w + 1, y + h + 1, SHADOW);
         g.fill(x + w, y + 1, x + w + 1, y + h, SHADOW);
         g.fill(x, y, x + w, y + h, s.outline());
@@ -124,6 +140,10 @@ final class Panel {
 
     /** 凹んだ入れ物。x, y, w, h は縁を含む外側。 */
     static void inset(GuiGraphics g, GuiSkin s, int x, int y, int w, int h, int fill) {
+        batch(g, () -> drawInset(g, s, x, y, w, h, fill));
+    }
+
+    private static void drawInset(GuiGraphics g, GuiSkin s, int x, int y, int w, int h, int fill) {
         g.fill(x, y, x + w, y + 1, s.dark());
         g.fill(x, y, x + 1, y + h, s.dark());
         g.fill(x + 1, y + h - 1, x + w, y + h, s.slotHi());
@@ -132,9 +152,11 @@ final class Panel {
     }
 
     static void slot(GuiGraphics g, GuiSkin s, int x, int y) {
-        inset(g, s, x - 1, y - 1, 18, 18, s.fill());
-        g.fill(x, y, x + 16, y + 1, s.shade());
-        g.fill(x, y, x + 1, y + 16, s.shade());
+        batch(g, () -> {
+            drawInset(g, s, x - 1, y - 1, 18, 18, s.fill());
+            g.fill(x, y, x + 16, y + 1, s.shade());
+            g.fill(x, y, x + 1, y + 16, s.shade());
+        });
     }
 
     /** 中身（x, y, w, h）の周りに1pxの縁をつけた凹み。 */
@@ -247,6 +269,11 @@ final class Panel {
         if (state != Press.DISABLED) {
             clickable(g, x, y, w, h);
         }
+        batch(g, () -> drawButton(g, s, x, y, w, h, state));
+        return state == Press.PRESSED ? 1 : 0;
+    }
+
+    private static void drawButton(GuiGraphics g, GuiSkin s, int x, int y, int w, int h, Press state) {
         int edge = state == Press.HOVER ? s.accent() : state == Press.DISABLED ? s.lo() : s.outline();
         g.fill(x + 1, y, x + w - 1, y + 1, edge);
         g.fill(x + 1, y + h - 1, x + w - 1, y + h, edge);
@@ -262,7 +289,6 @@ final class Panel {
                 g.fill(ix, iy, ix + iw, iy + ih, s.button2());
                 g.fill(ix, iy, ix + iw, iy + 1, s.buttonLo());
                 g.fill(ix, iy, ix + 1, iy + ih, s.buttonLo());
-                return 1;
             }
             case ON -> {
                 g.fillGradient(ix, iy, ix + iw, iy + ih, s.accent(), s.accent2());
@@ -279,7 +305,6 @@ final class Panel {
                 g.fill(ix + iw - 1, iy + 1, ix + iw, iy + ih, s.buttonLo());
             }
         }
-        return 0;
     }
 
     /** 文字のボタン。選択中の文字色はスキンが決める（明るいアクセントでは濃い色）。 */
@@ -368,6 +393,10 @@ final class Panel {
 
     /** 文字列の点絵（x の位置を塗る）。 */
     static void sprite(GuiGraphics g, int x, int y, String[] rows, int c) {
+        batch(g, () -> drawSprite(g, x, y, rows, c));
+    }
+
+    private static void drawSprite(GuiGraphics g, int x, int y, String[] rows, int c) {
         for (int j = 0; j < rows.length; j++) {
             for (int i = 0; i < rows[j].length(); i++) {
                 if (rows[j].charAt(i) == 'x') {

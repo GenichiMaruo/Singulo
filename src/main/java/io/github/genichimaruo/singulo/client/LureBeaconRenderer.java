@@ -81,8 +81,9 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
         mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(core), ItemStack.EMPTY,
                 lit ? LightTexture.FULL_BRIGHT : light, overlay, pose, buffers.getBuffer(Sheets.solidBlockSheet()));
         pose.popPose();
-        drawMarks(be, pose, buffers, now + partialTick);
-        drawWarnings(be, pose, buffers, now + partialTick);
+        double t = AnimationTime.at(now, partialTick);
+        drawMarks(be, pose, buffers, t);
+        drawWarnings(be, pose, buffers, t);
         if (!be.preview()) return;
         Heights h = HEIGHTS.get(be);
         if (h == null || now - h.at() >= 20 || now < h.at() || h.zoneRadius() != be.zoneRadius()) {
@@ -91,7 +92,6 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
                     measure(level, be.getBlockPos(), be.zoneRadius()));
             HEIGHTS.put(be, h);
         }
-        float t = now + partialTick;
         VertexConsumer vc = FxDraw.lateGlow(buffers);       // 上へ消える幕: 雲と天気のあとで描く（雲が重ならない）
         circle(pose, vc, be.getBlockPos(), (float) LureBeaconBlockEntity.DROP_MIN, h.inner(), INNER, 200, t);
         circle(pose, vc, be.getBlockPos(), (float) LureBeaconBlockEntity.DROP_MAX, h.outer(), OUTER, 150, t);
@@ -104,7 +104,7 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
     private static final float PILLAR = 26;
 
     /** 落ちる場所の予告: 空へ伸びる光の柱と、着くまでに縮む地面の輪。 */
-    private static void drawWarnings(LureBeaconBlockEntity be, PoseStack pose, MultiBufferSource buffers, float t) {
+    private static void drawWarnings(LureBeaconBlockEntity be, PoseStack pose, MultiBufferSource buffers, double t) {
         var warnings = be.warnings();
         if (warnings.isEmpty()) {
             return;
@@ -112,11 +112,11 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
         BlockPos origin = be.getBlockPos();
         VertexConsumer late = FxDraw.lateGlow(buffers);
         for (LureBeaconBlockEntity.Warning w : warnings) {
-            float left = w.land() - t;
+            float left = (float) (w.land() - t);
             if (left < -2) continue;
             float remain = Mth.clamp(left / LureBeaconBlockEntity.WARN_TICKS, 0, 1), urgency = 1 - remain;
             int rgb = w.commander() ? 0xFF4060 : 0xFF9A50;
-            float pulse = 0.75F + 0.25F * Mth.sin(t * (0.25F + 0.5F * urgency));
+            float pulse = 0.75F + 0.25F * AnimationTime.sin(t * 0.25 + 0.25 * LureBeaconBlockEntity.WARN_TICKS * urgency * urgency);
             net.minecraft.world.phys.Vec3 base = w.at().subtract(origin.getX(), origin.getY(), origin.getZ());
             net.minecraft.world.phys.Vec3 mid = base.add(0, PILLAR * 0.45, 0), top = base.add(0, PILLAR, 0);
             float width = 0.3F + 0.35F * urgency;
@@ -134,14 +134,14 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
     }
 
     /** 建て直しの印: 半分の大きさの見本ブロックと、脈打つ水色の枠。 */
-    private static void drawMarks(LureBeaconBlockEntity be, PoseStack pose, MultiBufferSource buffers, float t) {
+    private static void drawMarks(LureBeaconBlockEntity be, PoseStack pose, MultiBufferSource buffers, double t) {
         var marks = be.marks();
         if (marks.isEmpty()) {
             return;
         }
         var renderer = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         BlockPos origin = be.getBlockPos();
-        float pulse = 0.55F + 0.45F * Mth.sin(t * 0.15F);
+        float pulse = 0.55F + 0.45F * AnimationTime.sin(t * 0.15);
         for (var m : marks) {
             BlockPos p = m.pos();
             pose.pushPose();
@@ -176,7 +176,7 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
     }
 
     /** 地表に沿った光の幕の円（両面）。 */
-    private static void circle(PoseStack pose, VertexConsumer vc, BlockPos center, float r, int[] heights, int rgb, int alpha, float t) {
+    private static void circle(PoseStack pose, VertexConsumer vc, BlockPos center, float r, int[] heights, int rgb, int alpha, double t) {
         int n = heights.length;
         PoseStack.Pose last = pose.last();
         int lit = FxDraw.FULL_BRIGHT;
@@ -190,7 +190,7 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
             float x1 = 0.5F + Mth.cos(a1) * r, z1 = 0.5F + Mth.sin(a1) * r;
             float y0 = heights[i] + 0.05F, y1 = heights[j] + 0.05F;
             // 光の筋がゆっくり円を回る（明るさを少し揺らす）
-            float wave = 0.75F + 0.25F * Mth.sin(a0 * 6 - t * 0.08F);
+            float wave = 0.75F + 0.25F * AnimationTime.sin(a0 * 6 - t * 0.08);
             int base = (int) (alpha * wave);
             float nx = Mth.cos((a0 + a1) / 2), nz = Mth.sin((a0 + a1) / 2);
             FxDraw.vertex(vc, last, x0, y0, z0, rgb, base, lit, nx, 0, nz);

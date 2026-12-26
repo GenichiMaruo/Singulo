@@ -1415,9 +1415,6 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
         if (level() instanceof ServerLevel level) {
             clearTide(level);
             if (reason.shouldDestroy()) {
-                if (home != null && level.isLoaded(home) && level.getBlockEntity(home) instanceof SealConsoleBlockEntity console) {
-                    console.bossRemoved(getUUID());
-                }
                 clearFloor(level);                     // 倒されて演出が終わったとき・消されたとき（チャンクの読み込み直しでは残す）
             }
         }
@@ -1442,12 +1439,7 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
         lowerShield(false);
         clearTide(level);
         clearFloor(level);
-        if (home != null) {
-            if (level.getBlockEntity(home) instanceof SealConsoleBlockEntity console) {
-                console.onArchivistReset(level);
-            }
-            net.minecraft.world.level.block.Block.popResource(level, home.above(), new ItemStack(SealConsoleBlockEntity.terminusRecord()));
-        }
+        endFight(level, PendingRuinFights.End.ABANDONED, SealConsoleBlockEntity.terminusRecord());
     }
 
     @Override
@@ -1461,9 +1453,6 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
             clearTide(level);
             playSound(SinguloSounds.get("last_archivist.death"), 4.0F, 1.0F);
             broadcastLine(level, "gui.singulo.archivist.death_1");
-            if (home != null && level.getBlockEntity(home) instanceof SealConsoleBlockEntity console) {
-                console.onArchivistDefeated(level);
-            }
         }
     }
 

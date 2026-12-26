@@ -1,14 +1,19 @@
 package io.github.genichimaruo.singulo.test;
 
+import io.github.genichimaruo.singulo.android.program.Values;
+import io.github.genichimaruo.singulo.control.FactoryControllerBlockEntity;
 import io.github.genichimaruo.singulo.drone.DroneStationBlockEntity;
 import io.github.genichimaruo.singulo.genesis.GenesisCoreBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.monitor.FactoryMonitor;
+import io.github.genichimaruo.singulo.monitor.FactoryMonitorBlockEntity;
+import io.github.genichimaruo.singulo.monitor.FactoryPower;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -142,5 +147,73 @@ public final class FactoryMonitorGameTests {
                     && back.stalled().get(0).reason().getString().equals(s.stalled().get(0).reason().getString())
                     && back.drones().size() == s.drones().size() && back.produce() == s.produce(), "The snapshot changes when sent");
         });
+    }
+
+    private static final class HugeBuffer extends net.minecraft.world.level.block.entity.ChestBlockEntity implements MachineReport.Source {
+        HugeBuffer(BlockPos p) {
+            super(p, Blocks.CHEST.defaultBlockState());
+        }
+
+        @Override
+        public MachineReport report() {
+            return MachineReport.simple(MachineReport.State.IDLE, net.minecraft.network.chat.Component.empty(),
+                    Long.MAX_VALUE / 2 + 1, Long.MAX_VALUE);
+        }
+    }
+
+    @GameTest(template = "empty")
+    public static void largeBuffersKeepTheirChargeRatioAndNeverWrap(GameTestHelper h) {
+        var at = new BlockPos(3, 2, 3);
+        var level = h.getLevel();
+        var center = h.absolutePos(at);
+        var sites = List.of(at.west(), at.east());
+        try {
+            for (var p : sites) {
+                h.setBlock(p, Blocks.CHEST);
+                level.setBlockEntity(new HugeBuffer(h.absolutePos(p)));
+            }
+            var controller = new FactoryControllerBlockEntity(center,
+                    SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState());
+            controller.setLevel(level);
+            var power = ((Values.Info) controller.call("power", List.of())).fields();
+            h.assertTrue(Long.valueOf(50).equals(power.get("percent")) && Long.valueOf(Long.MAX_VALUE).equals(power.get("capacity"))
+                    && Long.valueOf(Long.MAX_VALUE).equals(power.get("stored")), "複数の大容量設備の充電率か合計が変わった " + power);
+            var result = FactoryMonitor.scan(level, center);
+            h.assertTrue(result.stored() == Long.MAX_VALUE && result.capacity() == Long.MAX_VALUE,
+                    "大容量設備が複数あると蓄電量の合計が一周した " + result.stored() + "/" + result.capacity());
+        } finally {
+            for (var p : sites) h.setBlock(p, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void largeChargeDoesNotTriggerASpuriousShortage(GameTestHelper h) {
+        long capacity = Long.MAX_VALUE;
+        for (long stored : new long[] {capacity / 10, capacity / 10 + 1, capacity / 2, capacity}) {
+            var sample = new FactoryMonitorBlockEntity.Sample(1, 2, stored, capacity, 0, 0);
+            h.assertTrue(sample.shortage() == (stored == capacity / 10), "1割を切ったかの判定が逆転した " + stored);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void capacityRoundingUsesWholeFeEvenAtTheLimit(GameTestHelper h) {
+        for (long size : new long[] {1, 3, 50, 200, 999, 1_000_000_000L, Long.MAX_VALUE - 7, Long.MAX_VALUE}) {
+            var exact = java.math.BigInteger.valueOf(size);
+            for (int step = 1; step < 200; step += 2) {
+                long threshold = exact.multiply(java.math.BigInteger.valueOf(step)).divide(java.math.BigInteger.valueOf(200)).longValue();
+                for (long amount = threshold; amount <= Math.min(size, threshold + 1); amount++) {
+                    var totals = new FactoryPower();
+                    long percent = java.math.BigDecimal.valueOf(amount).movePointRight(2)
+                            .divide(java.math.BigDecimal.valueOf(size), 0, java.math.RoundingMode.HALF_UP).longValueExact();
+                    for (int count = 1; count <= 3; count++) {
+                        totals.add(amount, size);
+                        h.assertTrue(totals.percent() == percent, "充電率の丸めが違う " + count + "台 " + amount + "/" + size);
+                    }
+                }
+            }
+        }
+        h.succeed();
     }
 }

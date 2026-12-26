@@ -8,16 +8,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 /**
  * アンドロイド納品口。注文の完成品を、アンドロイドがここへ届ける（作業指令台の注文で、納品先に選ぶ）。
@@ -26,20 +22,7 @@ import net.neoforged.neoforge.items.wrapper.InvWrapper;
 public class DeliveryPortBlockEntity extends WorkLinkedBlockEntity {
     public static final int SLOTS = 27;
 
-    private final SimpleContainer contents = new SimpleContainer(SLOTS) {
-        @Override
-        public void setChanged() {
-            super.setChanged();
-            DeliveryPortBlockEntity.this.setChanged();
-        }
-
-        @Override
-        public boolean stillValid(Player player) {
-            return level != null && level.getBlockEntity(worldPosition) == DeliveryPortBlockEntity.this
-                    && player.distanceToSqr(worldPosition.getCenter()) < 8 * 8;
-        }
-    };
-    private final IItemHandler handler = new InvWrapper(contents);
+    private final DeliveryBox contents = new DeliveryBox(this, SLOTS);
     /** 名前（空なら、場所で呼ぶ）。 */
     private String name = "";
 
@@ -56,17 +39,21 @@ public class DeliveryPortBlockEntity extends WorkLinkedBlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, DeliveryPortBlockEntity be) {
         be.eyes.tick(level, pos, state);
         if ((level.getGameTime() + 5) % 10 == 0) {
-            SupplyPortBlockEntity.pushOut(level, pos, be.contents);
+            be.pushOut(level);
         }
     }
 
+    void pushOut(Level level) {
+        contents.pushOut(level);
+    }
+
     public IItemHandler handler() {
-        return handler;
+        return contents.handler;
     }
 
     /** 完成品を入れる。入りきらなかった分を返す。 */
     public ItemStack insert(ItemStack stack) {
-        return ItemHandlerHelper.insertItemStacked(handler, stack, false);
+        return ItemHandlerHelper.insertItemStacked(contents.handler, stack, false);
     }
 
     public String name() {
@@ -110,9 +97,7 @@ public class DeliveryPortBlockEntity extends WorkLinkedBlockEntity {
     @Override
     public void onBroken(Level level) {
         super.onBroken(level);
-        for (int i = 0; i < SLOTS; i++) {
-            Block.popResource(level, worldPosition, contents.removeItemNoUpdate(i));
-        }
+        contents.onBroken(level);
     }
 
     @Override

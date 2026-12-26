@@ -338,74 +338,62 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
 
     @Nullable
     private Plan plan(List<ItemStack> slots, boolean assemblyBoard) {
-        int n = slots.size();
-        int[] left = new int[n];
-        int[] consume = new int[n];
-        int[] uses = new int[n];
-        boolean[] claimed = new boolean[n];
-        for (int i = 0; i < n; i++) {
-            int count = slots.get(i).getCount();
-            left[i] = assemblyBoard && i < ASSEMBLY_CELLS ? Math.min(1, count) : count;
+        if (restore.isEmpty()) return plan(slots, assemblyBoard, -1);
+        for (int i = 0; i < slots.size(); i++) {
+            if (!canRestoreFrom(slots.get(i))) continue;
+            Plan candidate = plan(slots, assemblyBoard, i);
+            if (candidate != null) return candidate;
         }
-        int restoreSlot = -1;
-        if (restore.isPresent()) {
-            for (int i = 0; i < n; i++) {
-                ItemStack s = slots.get(i);
-                if (!claimed[i] && canRestoreFrom(s)) {
-                    restoreSlot = i;
-                    claimed[i] = true;
-                    consume[i] = 1;
-                    left[i] -= 1;
-                    break;
-                }
-            }
-            if (restoreSlot < 0) {
-                return null;
-            }
+        return null;
+    }
+
+    @Nullable
+    private Plan plan(List<ItemStack> slots, boolean assemblyBoard, int restoreSlot) {
+        int n = slots.size();
+        // 最初の材料がない候補には配列を作らない。消費数と使用回数をそのまま予約の記録に使う。
+        int[] consume = null, uses = null;
+        if (restoreSlot >= 0) {
+            consume = new int[n];
+            consume[restoreSlot] = 1;
         }
         double speed = 1;
-        for (ItemInput in : ingredients) {
+        for (int part = 0; part < ingredients.size(); part++) {
+            ItemInput in = ingredients.get(part);
             if (in.uses() > 0) {
                 // 払えるもののうち、ティアのいちばん低い触媒で払う（上位の触媒はとっておく）
-                int found = -1;
-                int foundTier = 0;
+                int found = -1, foundTier = 0, cost = 0;
                 for (int i = 0; i < n; i++) {
-                    ItemStack s = slots.get(i);
-                    if (claimed[i] || in.usesFrom(s) == 0) {
-                        continue;
-                    }
-                    int tier = CatalystHelper.tierOf(s);
+                    if ((consume != null && consume[i] > 0) || (uses != null && uses[i] > 0)) continue;
+                    ItemStack stack = slots.get(i);
+                    int pay = in.usesFrom(stack);
+                    if (pay == 0) continue;
+                    int tier = CatalystHelper.tierOf(stack);
                     if (found < 0 || tier < foundTier) {
                         found = i;
                         foundTier = tier;
+                        cost = pay;
                     }
                 }
-                if (found < 0) {
-                    return null;
-                }
-                claimed[found] = true;
-                uses[found] = in.usesFrom(slots.get(found));
-                if (in.tier() > 0) {
-                    speed *= CatalystHelper.higherSpeed(foundTier - in.tier());
-                }
+                if (found < 0) return IngredientAllocation.retry(ingredients, part, slots, assemblyBoard, restoreSlot);
+                if (uses == null) uses = new int[n];
+                uses[found] = cost;
+                if (in.tier() > 0) speed *= CatalystHelper.higherSpeed(foundTier - in.tier());
                 continue;
             }
             int need = in.count();
             for (int i = 0; i < n && need > 0; i++) {
-                ItemStack s = slots.get(i);
-                if (claimed[i] || left[i] <= 0 || !in.ingredient().test(s)) {
-                    continue;
-                }
-                int take = Math.min(need, left[i]);
-                left[i] -= take;
+                if (i == restoreSlot || uses != null && uses[i] > 0) continue;
+                ItemStack stack = slots.get(i);
+                int left = IngredientAllocation.available(stack, i, assemblyBoard) - (consume == null ? 0 : consume[i]);
+                if (left <= 0 || !in.ingredient().test(stack)) continue;
+                int take = Math.min(need, left);
+                if (consume == null) consume = new int[n];
                 consume[i] += take;
                 need -= take;
             }
-            if (need > 0) {
-                return null;
-            }
+            if (need > 0) return IngredientAllocation.retry(ingredients, part, slots, assemblyBoard, restoreSlot);
         }
-        return new Plan(consume, uses, restoreSlot, speed);
+        return new Plan(consume == null ? new int[n] : consume, uses == null ? new int[n] : uses, restoreSlot, speed);
     }
 
     public boolean isMassRecipe() {
@@ -420,6 +408,11 @@ public record MachineRecipe(String station, int stage, int time, int energy, Lis
     @Override
     public ItemStack assemble(Input input, HolderLookup.Provider registries) {
         return assemble(input.items(), plan(input.items()));
+    }
+
+    /** 仕上がりが材料のデータに依存せず、出力の空きを result そのもので調べられるか。 */
+    public boolean fixedResult() {
+        return restore.isEmpty() && mass.isEmpty() && (result.getCount() != 1 || upgradeFor(result.getItem()) == null);
     }
 
     public ItemStack assemble(List<ItemStack> inputs, @Nullable Plan plan) {

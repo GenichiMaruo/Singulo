@@ -104,7 +104,7 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
             return slot != OUTPUT && accepts(slot, stack);
         }
     };
-    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(ENERGY_CAPACITY, MAX_RECEIVE, 0, this::setChanged);
+    private final SinguloEnergyStorage energy = new SinguloEnergyStorage(this, ENERGY_CAPACITY, MAX_RECEIVE, 0);
     /** 選んでいる食品（{@link #AUTO} なら自動）、いま印刷している食品（-1 なら印刷していない）と、その進み（tick）。 */
     private int selected = AUTO, printing = -1, progress;
     private boolean enabled = true;
@@ -242,9 +242,7 @@ public class FoodPrinterBlockEntity extends BlockEntity implements AbstractMachi
             }
         }
         be.state = be.computeState(working);
-        if (state.getValue(AbstractMachineBlock.LIT) != working) {
-            level.setBlock(pos, state.setValue(AbstractMachineBlock.LIT, working), Block.UPDATE_CLIENTS);
-        }
+        AbstractMachineBlock.updateLit(be, working, Block.UPDATE_CLIENTS);
     }
 
     /** クライアント: 電力がある間（LIT）、サーバーの合わせ直しを待たずに印刷を進めて見せる。 */

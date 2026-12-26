@@ -16,7 +16,7 @@ public class RogueBlackHoleRenderer implements BlockEntityRenderer<RogueBlackHol
         if (be.getLevel() == null) {
             return;
         }
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = AnimationTime.at(be.getLevel().getGameTime(), partialTick);
         float horizon = (float) be.horizonRadius();
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);

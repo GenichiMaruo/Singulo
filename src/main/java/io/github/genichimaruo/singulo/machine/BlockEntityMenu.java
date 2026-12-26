@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.machine;
 
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,7 +15,7 @@ public abstract class BlockEntityMenu extends AbstractContainerMenu {
     protected BlockEntityMenu(MenuType<?> type, int id, Inventory inventory, BlockPos pos) {
         super(type, id);
         var level = inventory.player.level();
-        menuOwner = level.isLoaded(pos) ? level.getBlockEntity(pos) : null;
+        menuOwner = LoadedChunks.blockEntity(level, pos);
     }
 
     /** 開いたときのブロックエンティティ（なければ null。サーバー）。 */
@@ -26,6 +27,6 @@ public abstract class BlockEntityMenu extends AbstractContainerMenu {
     public boolean stillValid(Player player) {
         var level = player.level();
         return level.isClientSide || menuOwner != null && !menuOwner.isRemoved() && menuOwner.getLevel() == level
-                && level.isLoaded(menuOwner.getBlockPos()) && level.getBlockEntity(menuOwner.getBlockPos()) == menuOwner;
+                && LoadedChunks.blockEntity(level, menuOwner.getBlockPos()) == menuOwner;
     }
 }

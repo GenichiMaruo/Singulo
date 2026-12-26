@@ -41,6 +41,7 @@ public class StandbyDockBlockEntity extends BlockEntity implements MachineReport
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override
         public int receiveEnergy(int amount, boolean simulate) {
+            if (!canReceive()) return 0;
             int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
             if (!simulate && take > 0) {
                 stored += take;
@@ -71,7 +72,7 @@ public class StandbyDockBlockEntity extends BlockEntity implements MachineReport
 
         @Override
         public boolean canReceive() {
-            return true;
+            return !isRemoved();
         }
     };
 

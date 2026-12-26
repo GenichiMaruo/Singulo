@@ -52,9 +52,24 @@ public final class CableShapeGameTests {
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             if (state.getValue(BlockStateProperties.WATERLOGGED) || ConduitCover.of(state) != ConduitCover.State.NONE) continue;
             VoxelShape expected = core.apply(state.getValue(CableBlock.STRAIGHT));
+            var connected = java.util.EnumSet.noneOf(Direction.class);
             for (var e : CableBlock.CONNECTIONS.entrySet()) {
-                if (state.getValue(e.getValue())) expected = Shapes.or(expected, arm.apply(e.getKey()));
+                if (state.getValue(e.getValue())) {
+                    connected.add(e.getKey());
+                    expected = Shapes.or(expected, arm.apply(e.getKey()));
+                }
             }
+            CableProfile.Straight straight = CableProfile.Straight.NONE;
+            if (connected.size() == 2) {
+                var side = connected.iterator().next();
+                if (connected.contains(side.getOpposite())) straight = switch (side.getAxis()) {
+                    case X -> CableProfile.Straight.X;
+                    case Y -> CableProfile.Straight.Y;
+                    case Z -> CableProfile.Straight.Z;
+                };
+            }
+            helper.assertTrue(CableBlock.withStraight(state).getValue(CableBlock.STRAIGHT) == straight,
+                    "直線の向きが両端のつながりと合わない: " + state);
             VoxelShape shape = state.getShape(helper.getLevel(), BlockPos.ZERO, CollisionContext.empty());
             helper.assertTrue(!Shapes.joinIsNotEmpty(shape, expected, BooleanOp.NOT_SAME), "形が中心と腕に合わない: " + state);
             helper.assertTrue(shape == state.getShape(helper.getLevel(), BlockPos.ZERO, CollisionContext.empty()),

@@ -22,7 +22,7 @@ public final class TimeFields {
     public static final double DILATION_WEAR = 0.5;
     public static final double ACCELERATION_SPEED = 2.0;
 
-    private record Field(BlockPos owner, BlockPos center, int radius, boolean accelerate) {
+    private record Field(BlockPos owner, BlockPos center, int radius, boolean accelerate, long order) {
         boolean covers(BlockPos pos) {
             return !pos.equals(owner) && center.distSqr(pos) <= (double) radius * radius;
         }
@@ -35,6 +35,7 @@ public final class TimeFields {
 
     /** 場の索引: 持ち主ごとと、場がかかるチャンクごと（その場所にかかる場だけを調べるため）。 */
     private static final class Index {
+        long nextOrder;
         final Map<BlockPos, Field> owners = new HashMap<>();
         final Map<Long, Map<BlockPos, Field>> chunks = new HashMap<>();
         /** チャンクごとに登録しない大きな場（ふつうの設定の半径なら、かかるチャンクは81まで）。 */
@@ -90,7 +91,7 @@ public final class TimeFields {
                 && previous.accelerate == accelerate) {
             return;
         }
-        Field field = new Field(owner.immutable(), center.immutable(), radius, accelerate);
+        Field field = new Field(owner.immutable(), center.immutable(), radius, accelerate, index.nextOrder++);
         if (previous != null) {
             index.index(previous, false);
         }
@@ -143,6 +144,27 @@ public final class TimeFields {
             }
         }
         return found;
+    }
+
+    /**
+     * バニラの装置や作物はシリンダー自身が余分に動かす。重なる場所では先に稼働した1台だけが受け持つ。
+     * 新しい場が後から加わっても担当は変わらず、停止したら残りの場が引き継ぐ。時間膨張があれば全台が見送る。
+     */
+    static boolean drivesVanilla(Level level, BlockPos owner, BlockPos pos) {
+        Index index = FIELDS.get(level);
+        if (index == null) return false;
+        Field source = index.owners.get(owner);
+        if (source == null || !source.accelerate || !source.covers(pos)) return false;
+        var nearby = index.chunks.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        return !overridden(nearby, source, pos) && !overridden(index.wide, source, pos);
+    }
+
+    private static boolean overridden(Map<BlockPos, Field> fields, Field source, BlockPos pos) {
+        if (fields == null || fields.isEmpty()) return false;
+        for (var f : fields.values()) {
+            if ((!f.accelerate || f.order < source.order) && f.covers(pos)) return true;
+        }
+        return false;
     }
 
     /** 処理速度の倍率。 */

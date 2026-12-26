@@ -274,13 +274,15 @@ def pipe_models(write_json, assets):
         textures = {'particle': f'{tex}_full', 'c': tex, 'g': f'{tex}_glass', 'f': f'{tex}_flange', 'r': f'{tex}_rim', 'j': f'{tex}_joint'}
 
         def tube(z0, z1, key='#c'):
-            def side(rot=None):
-                s = {'uv': [z0, lo, z1, hi], 'texture': key}
+            def side(rot=None, reverse=False):
+                # 東面と90度回した下面は +Z 側から始まる。左右対称の管の絵を反対端から切り出して窓と帯をそろえる。
+                u0, u1 = (16 - z1, 16 - z0) if reverse else (z0, z1)
+                s = {'uv': [u0, lo, u1, hi], 'texture': key}
                 if rot:
                     s['rotation'] = rot
                 return s
             return {'from': [lo, lo, z0], 'to': [hi, hi, z1],
-                    'faces': {'east': side(), 'west': side(), 'up': side(90), 'down': side(90)}}
+                    'faces': {'east': side(reverse=True), 'west': side(), 'up': side(90), 'down': side(90, reverse=True)}}
 
         flange = {'from': [flo, flo, 0], 'to': [fhi, fhi, 1], 'faces': {
             'north': {'uv': [flo, flo, fhi, fhi], 'texture': '#f'},

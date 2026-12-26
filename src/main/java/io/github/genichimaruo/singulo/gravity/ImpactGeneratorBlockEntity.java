@@ -39,6 +39,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
         @Override
         public int extractEnergy(int amount, boolean simulate) {
+            if (pushing) return 0;
             int take = (int) Math.max(0, Math.min(amount, outputLeft()));
             if (!simulate && take > 0) {
                 spend(take);
@@ -58,7 +59,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
         @Override
         public boolean canExtract() {
-            return true;
+            return !isRemoved();
         }
 
         @Override
@@ -70,6 +71,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
     /** 外へ出した量を数えている tick と、その tick に出した量。 */
     private long outputTick = Long.MIN_VALUE;
     private long outputUsed;
+    private boolean pushing;
 
     public ImpactGeneratorBlockEntity(BlockPos pos, BlockState state) {
         super(SinguloBlockEntities.IMPACT_GENERATOR.get(), pos, state);
@@ -103,6 +105,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
     /** この tick にまだ外へ出せる量（パネルのために残す分と、1 tick の上限の小さいほう）。 */
     public long outputLeft() {
+        if (isRemoved()) return 0;
         long now = level == null ? 0 : level.getGameTime();
         if (now != outputTick) {
             outputTick = now;
@@ -120,10 +123,15 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
 
     @Override
     protected void afterDistribute(Level level) {
-        if (outputLeft() <= 0) return;
-        var output = new NeighborEnergyOutput(level, this::outputLeft, this::spend);
-        output.pushFrom(worldPosition, pos -> !(level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity));
-        output.sendSurplusToPumps();
+        if (pushing || outputLeft() <= 0) return;
+        pushing = true;
+        try {
+            var output = new NeighborEnergyOutput(level, this::outputLeft, this::spend);
+            output.pushFrom(worldPosition, pos -> !(level.getBlockEntity(pos) instanceof GravityReceiverBlockEntity));
+            output.sendSurplusToPumps();
+        } finally {
+            pushing = false;
+        }
     }
 
     /** 落ちてきた（fallDistance ブロック）。ためた量を返す。 */

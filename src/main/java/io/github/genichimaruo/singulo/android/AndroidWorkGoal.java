@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.android.work.AndroidAssembly;
 import io.github.genichimaruo.singulo.android.work.BucketCrafting;
 import io.github.genichimaruo.singulo.android.work.FluidSamples;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.android.work.LiquidStores;
 import io.github.genichimaruo.singulo.android.work.MachineWatch;
 import io.github.genichimaruo.singulo.android.work.RecipeData;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
@@ -14,6 +15,7 @@ import io.github.genichimaruo.singulo.android.work.WorkAreaSearch;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.android.work.WormholeOrders;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -114,6 +116,9 @@ final class AndroidWorkGoal extends Goal {
     /** 採掘: 掘っているブロックと、掘った時間・かかる時間、掘る物がない時間、たどり着けなかったブロック。 */
     @Nullable
     private BlockPos mineTarget;
+    /** 向かう途中で戻れなくなり、転送で戻ったブロック。もう一度たどり着けなければ飛ばす。 */
+    @Nullable
+    private BlockPos mineRescue;
     private int mineTimer, mineNeed, mineIdle;
     /** 掘るブロックのそばに着いた（これ以上は近づかない）。 */
     private boolean mineSettled;
@@ -274,10 +279,10 @@ final class AndroidWorkGoal extends Goal {
     @Nullable
     private WorkConsoleBlockEntity console(ServerLevel level) {
         BlockPos p = android.workConsole();
-        if (p == null || !level.isLoaded(p)) {
+        if (p == null || !LoadedChunks.at(level, p)) {
             return null;
         }
-        if (level.getBlockEntity(p) instanceof WorkConsoleBlockEntity c) {
+        if (LoadedChunks.blockEntity(level, p) instanceof WorkConsoleBlockEntity c && android.worksFor(c)) {
             if (android.escrowRequest()!=null) {
                 var e=io.github.genichimaruo.singulo.android.work.AndroidEscrowData.get(level).find(android.escrowRequest());
                 if (e==null || !e.consoleIdentity.equals(c.escrowConsoleIdentity())) {
@@ -287,7 +292,7 @@ final class AndroidWorkGoal extends Goal {
             }
             return c;
         }
-        android.clearWork();                  // 作業指令台が壊された
+        android.clearWork();                  // 作業指令台が壊されたか置き直された
         return null;
     }
 
@@ -324,12 +329,30 @@ final class AndroidWorkGoal extends Goal {
         stopMining();
         mineIdle = 0;
         mineSkip.clear();
+        mineRescue = null;
         ranchTarget = null;
         ranchSkip.clear();
     }
 
+    private boolean updating;
+
+    boolean updating() {
+        return updating;
+    }
+
     @Override
     public void tick() {
+        if (updating || android.movingCargo()) return;
+        updating = true;
+        try {
+            updateWork();
+        } finally {
+            updating = false;
+            android.finishWorkTransfers();      // 作業の個数を保存できる時点で引き渡す
+        }
+    }
+
+    private void updateWork() {
         if (android.escrowRequest()!=null && android.level() instanceof ServerLevel escrowLevel) {
             if (android.escrowLevel()!=escrowLevel) {
                 if (android.recoverEscrowCargo()) android.clearWork();
@@ -822,11 +845,17 @@ final class AndroidWorkGoal extends Goal {
     }
 
     private boolean collectFromFace(ServerLevel level, BlockPos at, Direction outFace, RecipeData r, List<ItemStack> liquidOutputs, long want) {
+        try (var transfer = android.beginCargoTransfer()) {
+            return transfer != null && collectOutputs(level, at, outFace, r, liquidOutputs, want);
+        }
+    }
+
+    private boolean collectOutputs(ServerLevel level, BlockPos at, Direction outFace, RecipeData r, List<ItemStack> liquidOutputs, long want) {
         boolean moved = false;
         var out = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, outFace);
         // 液体・化学物質の出てくる物: 装置の出口から、タンクへ（主な物は要る分だけ、ほかの物は全部）
         if (!liquidOutputs.isEmpty()) {
-            io.github.genichimaruo.singulo.android.work.LiquidStores liquids = io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, at, outFace);
+            LiquidStores liquids = LiquidStores.machine(level, at, outFace);
             for (ItemStack o : liquidOutputs) {
                 boolean main = o == r.output();
                 long limit = Math.min(main ? want - collected : Long.MAX_VALUE, android.liquidSpace(o));
@@ -1125,25 +1154,12 @@ final class AndroidWorkGoal extends Goal {
         long moved;
         if (FluidSamples.liquid(what)) {
             Direction face = insert ? Direction.UP : Direction.DOWN;
-            if (!io.github.genichimaruo.singulo.android.work.LiquidStores.handles(level, ps.pos(), face)) {
+            var liquids = LiquidStores.machine(level, ps.pos(), face);
+            if (!liquids.handles(what)) {
                 fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
                 return;
             }
-            io.github.genichimaruo.singulo.android.work.LiquidStores liquids = io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, ps.pos(), face);
-            long limit = want - progress;
-            if (insert) {
-                long can = android.drainLiquid(what, limit, true);
-                long put = liquids.fill(what, can, false);
-                android.consumeWorkLiquid(what, put);
-                moved = put;
-            } else {
-                long got = liquids.drain(what, Math.min(limit, android.liquidSpace(what)), false);
-                long in = android.fillLiquid(what, got, false);
-                if (in < got) {
-                    liquids.fill(what, got - in, false);
-                }
-                moved = in;
-            }
+            moved = transferLiquid(liquids, what, want - progress, insert);
         } else {
             net.neoforged.neoforge.items.IItemHandler h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                     ps.pos(), insert ? Direction.UP : Direction.DOWN);
@@ -1173,75 +1189,96 @@ final class AndroidWorkGoal extends Goal {
             if (s.kind() != io.github.genichimaruo.singulo.android.work.ProcedureStep.INSERT || s.item().isEmpty()) {
                 continue;
             }
-            net.neoforged.neoforge.items.IItemHandler h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
-                    s.pos(), Direction.UP);
-            if (h != null && holdsAny(h, java.util.List.of(new ItemCount(s.item(), 1)))) {
-                return false;
+            // 投入先を確認できない間は「使い切った」と推測して同じ材料をもう一度徴収しない。
+            if (!s.isIn(level) || !LoadedChunks.at(level, s.pos())) return false;
+            if (FluidSamples.liquid(s.item())) {
+                var tanks = LiquidStores.machine(level, s.pos(), Direction.UP);
+                if (!tanks.handles(s.item()) || tanks.amount(s.item()) > 0) return false;
+            } else {
+                var h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, s.pos(), Direction.UP);
+                if (h == null || holdsAny(h, java.util.List.of(new ItemCount(s.item(), 1)))) return false;
             }
         }
         return true;
     }
 
+    private long transferLiquid(LiquidStores storage, ItemStack what, long limit, boolean insert) {
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            if (insert) {
+                long available = android.drainLiquid(what, limit, true);
+                if (available <= 0) return 0;
+                long put = storage.fill(what, available, false);
+                android.consumeWorkLiquid(what, put);
+                return put;
+            }
+            long got = storage.drain(what, Math.min(limit, android.liquidSpace(what)), false);
+            long in = android.fillLiquid(what, got, false);
+            if (in < got) storage.fill(what, got - in, false);
+            return in;
+        }
+    }
+
     /** 持ち物から what を最大 limit 個、装置へ入れる。入れた数。 */
     private long insertFromCarry(net.neoforged.neoforge.items.IItemHandler h, ItemStack what, long limit) {
-        long moved = 0;
-        for (int slot : android.carrySlots()) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit || s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            long moved = 0;
+            for (int slot : android.carrySlots()) {
+                ItemStack s = android.inventory().getItem(slot);
+                if (moved >= limit || s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
+                    continue;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     /** 持ち物から need に合う物を最大 limit 個、装置へ入れる（触媒は寿命の短いものから）。入れた数。 */
     private long insertFromCarry(net.neoforged.neoforge.items.IItemHandler h, ItemCount need, long limit) {
-        java.util.List<Integer> slots = new java.util.ArrayList<>();
-        for (int slot : android.carrySlots()) {
-            if (WormholeOrders.matchesInput(need, android.inventory().getItem(slot))) {
-                slots.add(slot);
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            java.util.List<Integer> slots = new java.util.ArrayList<>();
+            for (int slot : android.carrySlots()) {
+                if (WormholeOrders.matchesInput(need, android.inventory().getItem(slot))) {
+                    slots.add(slot);
+                }
             }
-        }
-        slots.sort(java.util.Comparator.comparingInt(slot -> ItemCount.lifeOrder(android.inventory().getItem(slot))));
-        long moved = 0;
-        for (int slot : slots) {
-            ItemStack s = android.inventory().getItem(slot);
-            if (moved >= limit) {
-                break;
+            slots.sort(java.util.Comparator.comparingInt(slot -> ItemCount.lifeOrder(android.inventory().getItem(slot))));
+            long moved = 0;
+            for (int slot : slots) {
+                if (moved >= limit) {
+                    break;
+                }
+                moved += transfer.insert(h, slot, limit - moved);
             }
-            int give = (int) Math.min(s.getCount(), limit - moved);
-            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copyWithCount(give), false);
-            int in = give - rest.getCount();
-            moved += in;
-            if (in > 0) android.inventory().removeItem(slot, in);
+            android.compactCarry();
+            return moved;
         }
-        android.compactCarry();
-        return moved;
     }
 
     /** 装置から what を最大 limit 個、持ち物へ取り出す。取り出した数。 */
     private long extractToCarry(net.neoforged.neoforge.items.IItemHandler h, ItemStack what, long limit) {
-        long moved = 0;
-        for (int i = 0; i < h.getSlots() && moved < limit; i++) {
-            ItemStack s = h.getStackInSlot(i);
-            if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
-                continue;
+        try (var transfer = android.beginCargoTransfer()) {
+            if (transfer == null) return 0;
+            long moved = 0;
+            for (int i = 0; i < h.getSlots() && moved < limit; i++) {
+                ItemStack s = h.getStackInSlot(i);
+                if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, what)) {
+                    continue;
+                }
+                int take = (int) Math.min(s.getCount(), limit - moved);
+                take = Math.min(take, outputCapacity(s.copyWithCount(take), true));
+                if (take <= 0) {
+                    continue;
+                }
+                ItemStack got = h.extractItem(i, take, false);
+                moved += keepOutput(got, true);
             }
-            int take = (int) Math.min(s.getCount(), limit - moved);
-            take = Math.min(take, outputCapacity(s.copyWithCount(take), true));
-            if (take <= 0) {
-                continue;
-            }
-            ItemStack got = h.extractItem(i, take, false);
-            moved += keepOutput(got, true);
+            return moved;
         }
-        return moved;
     }
 
     /**
@@ -1282,6 +1319,7 @@ final class AndroidWorkGoal extends Goal {
                 }
                 return;
             }
+            android.homeward().depart();
             BlockState state = level.getBlockState(mineTarget);
             mineNeed = android.workTicks(breakTicks(level, mineTarget, state, tool));
         }
@@ -1301,6 +1339,10 @@ final class AndroidWorkGoal extends Goal {
                 if (++travel > GIVE_UP_TICKS) {
                     if (reach) {
                         mineSettled = true;
+                    } else if (!target.equals(mineRescue) && android.homeward().rescue()) {
+                        mineRescue = target;
+                        travel = 0;
+                        return;
                     } else {
                         mineSkip.add(target);
                         stopMining();
@@ -1308,7 +1350,10 @@ final class AndroidWorkGoal extends Goal {
                     }
                 } else if (pathRetry.allow(target, android.level().getGameTime(), android.getNavigation().isDone() ? 10 : 20)) {
                     net.minecraft.world.level.pathfinder.Path path = android.getNavigation().createPath(target, 1);   // ブロックの隣まで
-                    if (path != null && android.getNavigation().moveTo(path, 1.0)) {
+                    if (path != null && AndroidReturn.leadsBelow(android.position(), path, center, MINE_REACH)) {
+                        android.getNavigation().stop();
+                        travel = Math.max(travel, GIVE_UP_TICKS - 60);   // 下の洞窟へ降りるだけの道: 行かずに、早めに飛ばす
+                    } else if (path != null && android.getNavigation().moveTo(path, 1.0)) {
                         return;
                     }
                     if (reach) {
@@ -1382,7 +1427,7 @@ final class AndroidWorkGoal extends Goal {
     @Nullable
     private BlockPos nearestInArea(net.minecraft.world.level.levelgen.structure.BoundingBox box, java.util.function.Predicate<BlockPos> ok) {
         return areaSearch.find(box, WorkAreaSearch.Order.NEAREST, android.blockPosition(), android.level().getGameTime(),
-                p -> android.level().isLoaded(p) && !mineSkip.contains(p) && ok.test(p));
+                p -> LoadedChunks.at(android.level(), p) && !mineSkip.contains(p) && ok.test(p));
     }
 
     /** 作業範囲の中の探しもの（採掘・伐採の場所と、育ちきった作物）。何 tick かに分けて探す。 */
@@ -1487,7 +1532,7 @@ final class AndroidWorkGoal extends Goal {
         switch (ps.kind()) {
             case io.github.genichimaruo.singulo.android.work.ProcedureStep.HARVEST, io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL -> {
                 BlockPos found = growthSearch.find(box, WorkAreaSearch.Order.ANY, android.blockPosition(), level.getGameTime(),
-                        p -> level.isLoaded(p) && grows(level, p, ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL));
+                        p -> LoadedChunks.at(level, p) && grows(level, p, ps.kind() == io.github.genichimaruo.singulo.android.work.ProcedureStep.FELL));
                 return found != null || growthSearch.pending();
 
             }
@@ -2062,7 +2107,7 @@ final class AndroidWorkGoal extends Goal {
             // 一番下の段の原木（同じ段では近い順）を根元にする
             net.minecraft.world.level.levelgen.structure.BoundingBox box = ps.area();
             mineTarget = areaSearch.find(box, WorkAreaSearch.Order.BOTTOM_UP, android.blockPosition(), level.getGameTime(),
-                    p -> level.isLoaded(p) && !mineSkip.contains(p) && level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
+                    p -> LoadedChunks.at(level, p) && !mineSkip.contains(p) && level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
                             && !level.getBlockState(p.below()).is(net.minecraft.tags.BlockTags.LOGS));
             travel = 0;
             if (mineTarget == null) {
@@ -2541,7 +2586,7 @@ final class AndroidWorkGoal extends Goal {
                                     WorkConsoleBlockEntity c) {
         net.minecraft.world.level.levelgen.structure.BoundingBox box = ps.area();
         return areaSearch.find(box, WorkAreaSearch.Order.TOP_DOWN, android.blockPosition(), level.getGameTime(),
-                p -> level.isLoaded(p) && mineable(level, p, tool, c));
+                p -> LoadedChunks.at(level, p) && mineable(level, p, tool, c));
     }
 
     /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
@@ -2565,13 +2610,13 @@ final class AndroidWorkGoal extends Goal {
             return face == null ? null : level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at, face);
         }, item -> {
             Direction face = io.github.genichimaruo.singulo.android.work.MachineWatch.inputFace(level, at, r, item);
-            return face == null ? null : io.github.genichimaruo.singulo.android.work.LiquidStores.machine(level, at, face);
+            return face == null ? null : LiquidStores.machine(level, at, face);
         }, r);
     }
 
     /** 素材ごとに入れる先（items: 物の入れ口、liquids: 液体・化学物質の入れ口。なければ null）を決めて、1回分を順に投入する。 */
     private boolean insertOnce(java.util.function.Function<ItemStack, net.neoforged.neoforge.items.IItemHandler> items,
-                               java.util.function.Function<ItemStack, io.github.genichimaruo.singulo.android.work.LiquidStores> liquids,
+                               java.util.function.Function<ItemStack, LiquidStores> liquids,
                                RecipeData r) {
         processingMoved = false;
         if (processingPending == null) {
@@ -2605,7 +2650,7 @@ final class AndroidWorkGoal extends Goal {
             }
             long moved = 0;
             boolean liquid = FluidSamples.liquid(need.item);
-            io.github.genichimaruo.singulo.android.work.LiquidStores fin = liquid ? liquids.apply(need.item) : null;
+            LiquidStores fin = liquid ? liquids.apply(need.item) : null;
             ItemStack input = need.item;
             if (WormholeOrders.pattern(input)) {
                 for (int slot : android.carrySlots()) {
@@ -2618,12 +2663,7 @@ final class AndroidWorkGoal extends Goal {
             }
             net.neoforged.neoforge.items.IItemHandler in = liquid ? null : items.apply(input);
             if (liquid && fin != null) {
-                long available = android.drainLiquid(need.item, need.count, true);
-                if (available > 0) {
-                    long put = fin.fill(need.item, available, false);
-                    android.consumeWorkLiquid(need.item, put);
-                    moved = put;
-                }
+                moved = transferLiquid(fin, need.item, need.count, true);
             } else if (in != null && !liquid) {
                 if (WormholeOrders.pattern(need.item) && need.item.getItem() instanceof UnstableMouthItem) {
                     var mouth = WormholeOrders.nextMouth(android, in, need.item);
@@ -2815,6 +2855,7 @@ final class AndroidWorkGoal extends Goal {
             arrived++;
             return false;
         }
+        android.homeward().arrive();
         return true;
     }
 
@@ -2838,6 +2879,7 @@ final class AndroidWorkGoal extends Goal {
     private Boolean giveUp() {
         travel = 0;
         goalBlock = null;
+        if (android.homeward().rescue()) return false;   // 採掘の帰りに洞窟などから出られない: 作業場へ戻ってやり直す
         return null;
     }
 

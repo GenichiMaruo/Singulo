@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.nature;
 
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -28,15 +29,20 @@ public final class Fulgurite {
 
     /** strikeAt に雷が落ちた。避雷針ならその下、そうでなければ真下の砂を雷ガラス塊にする。作ったら true。 */
     public static boolean strike(ServerLevel level, BlockPos strikeAt) {
+        // 避雷針が建築限界の最上段なら、落雷の起点はその1段上になる。
+        var chunk = LoadedChunks.get(level, strikeAt.getX() >> 4, strikeAt.getZ() >> 4);
+        if (chunk == null) return false;
         BlockPos p = strikeAt;
-        for (int i = 0; i < 2 && !level.getBlockState(p).is(Blocks.LIGHTNING_ROD) && level.getBlockState(p).isAir(); i++) {
+        BlockState base = chunk.getBlockState(p);
+        for (int i = 0; i < 2 && base.isAir(); i++) {
             p = p.below();
+            base = chunk.getBlockState(p);
         }
         // 避雷針（重ねてあってもよい）の根元へ
-        while (level.getBlockState(p).is(Blocks.LIGHTNING_ROD)) {
+        while (base.is(Blocks.LIGHTNING_ROD)) {
             p = p.below();
+            base = chunk.getBlockState(p);
         }
-        BlockState base = level.getBlockState(p);
         if (!base.is(BlockTags.SAND)) {
             return false;
         }

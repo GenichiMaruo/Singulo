@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.camera.CameraSettingsBlockEntity.Access;
 import io.github.genichimaruo.singulo.item.ShieldPermitItem;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +61,7 @@ public record CameraAccess(BlockPos origin, String name, int range, Access view,
     }
 
     public static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        return level.isLoaded(pos) && level.mayInteract(player, pos) && !ShieldTowerBlockEntity.locked(level, pos, player);
+        return LoadedChunks.at(level, pos) && level.mayInteract(player, pos) && !ShieldTowerBlockEntity.locked(level, pos, player);
     }
 
     public static void handle(CameraAccess payload, IPayloadContext context) {

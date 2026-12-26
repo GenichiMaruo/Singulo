@@ -4,6 +4,7 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -12,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -37,6 +39,12 @@ public final class RaidBreach {
     /** 破砕型が振り切りの構えになるまでに受ける妨害の数と、振り切りの予告の長さ（tick）。 */
     public static final int SHRUG_AFTER = 3, SHRUG_WARN = 40;
 
+    /** 壁を探す短い視線（最長7ブロック）。clip が端点の外側へ少し伸ばす分も含む。 */
+    static boolean rayLoaded(ServerLevel level, Vec3 from, Vec3 to) {
+        return LoadedChunks.area(level, Mth.floor(Math.min(from.x, to.x) - 1.0E-6), Mth.floor(Math.min(from.z, to.z) - 1.0E-6),
+                Mth.floor(Math.max(from.x, to.x) + 1.0E-6), Mth.floor(Math.max(from.z, to.z) + 1.0E-6));
+    }
+
     static boolean enabled() {
         return !ServerConfig.SPEC.isLoaded() || ServerConfig.RAID_BLOCK_BREAKING.get();
     }
@@ -47,14 +55,16 @@ public final class RaidBreach {
 
     /** 衝突は候補選びで、採掘の可否は起動者の権限で判定する。 */
     public static boolean mayBreak(ServerLevel level, Raider r, LureBeaconBlockEntity beacon, BlockPos pos) {
-        if (!enabled() || pos.equals(beacon.getBlockPos()) || !beacon.inZone(pos) || !level.isLoaded(pos)) {
+        long expected = beacon.session();
+        if (!enabled() || !beacon.commands(r, expected) || pos.equals(beacon.getBlockPos()) || !beacon.inZone(pos) || !LoadedChunks.at(level, pos)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || state.liquid() || state.getDestroySpeed(level, pos) < 0 || state.is(UNBREAKABLE)) {
             return false;
         }
-        if (level.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity box
+        var contents = level.getBlockEntity(pos);
+        if (contents instanceof io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity box
                 && box.phase() != io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity.Phase.OPEN) return false;
         if (state.getBlock() instanceof RaidArmorWallBlock && !RaidArmorWallBlock.standing(state)) return false;
         if (!otherModContents() && state.hasBlockEntity()) {
@@ -68,8 +78,11 @@ public final class RaidBreach {
                 || ShieldTowerBlockEntity.isActiveCrown(level, pos)) {
             return false;
         }
+        // 同じ向き・同じ種類のチェストにも別の中身があり得る。許可が出た現物だけを対象にする。
         return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-                new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, state, player)).isCanceled();
+                new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
+                && beacon.commands(r, expected) && beacon.inZone(pos) && LoadedChunks.state(level, pos) == state
+                && level.getBlockEntity(pos) == contents;
     }
 
     static boolean obstructs(ServerLevel level, BlockPos pos, RuinAndroid android) {
@@ -91,6 +104,7 @@ public final class RaidBreach {
 
     /** 壊して持ち去る（装甲壁は崩すだけ）。壊したら true。 */
     public static boolean breakAndCarry(ServerLevel level, Raider r, LureBeaconBlockEntity beacon, BlockPos pos) {
+        long expected = beacon.session();
         if (!mayBreak(level, r, beacon, pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof RaidArmorWallBlock) {
@@ -100,6 +114,7 @@ public final class RaidBreach {
         }
         BlockEntity contents = level.getBlockEntity(pos);
         List<ItemStack> carried = pack(level, pos, state, contents);
+        if (!beacon.commands(r, expected) || LoadedChunks.state(level, pos) != state || level.getBlockEntity(pos) != contents) return false;
         boolean packed = contents != null && carried.stream().anyMatch(stack -> stack.is(state.getBlock().asItem()));
         if (packed) level.removeBlockEntity(pos);
         if (!level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL)) {
@@ -116,10 +131,20 @@ public final class RaidBreach {
             }
         }
         level.levelEvent(2001, pos, Block.getId(state));
-        beacon.mark(pos, state);
-        beacon.noteBreach(pos);
-        r.raidLoot().addAll(carried);
-        r.noteRaidProgress();
+        // 撤去に伴う隣接更新で担当者が消えたり、防衛戦が終わったりすることがある。
+        if (LoadedChunks.blockEntity(level, beacon.getBlockPos()) != beacon || beacon.isRemoved()) {
+            for (var stack : carried) Block.popResource(level, pos, stack);
+        } else {
+            beacon.mark(pos, state);
+            if (beacon.commands(r, expected)) {
+                beacon.noteBreach(pos);
+                if (!carried.isEmpty()) beacon.rememberSource(r);
+                r.raidLoot().addAll(carried);
+                r.noteRaidProgress();
+            } else {
+                for (var stack : carried) beacon.deposit(stack);
+            }
+        }
         return true;
     }
 

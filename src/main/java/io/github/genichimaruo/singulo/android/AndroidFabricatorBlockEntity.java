@@ -46,6 +46,7 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
     private boolean waveActive;
     private int waveSize;
     private int printed;
+    private boolean printing;
     private long lastPrint;
     private long nextWave;
     /** 設計メモリが出る確率（テストで決め打ちにする。保存しない）。 */
@@ -75,7 +76,7 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AndroidFabricatorBlockEntity be) {
-        if (level.getGameTime() % 5 != 0 || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (level.getGameTime() % 5 != 0 || be.printing || level.getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         be.tick((ServerLevel) level);
@@ -87,8 +88,17 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
             setKind(all[level.random.nextInt(all.length)]);
         }
         // 見つからない（読み込まれていない）だけのものは、倒されたとは限らないので残す。消えたものは forget で外れる
-        androids.removeIf(id -> level.getEntity(id) instanceof RuinAndroid a && !a.isAlive());
-        if (!androids.isEmpty() && androids.stream().noneMatch(id -> level.getEntity(id) != null)) {
+        boolean found = false;
+        for (int i = androids.size() - 1; i >= 0; i--) {
+            var entity = level.getEntity(androids.get(i));
+            if (entity instanceof RuinAndroid a && !a.isAlive()) {
+                androids.remove(i);
+                setChanged();
+            } else if (entity != null) {
+                found = true;
+            }
+        }
+        if (!androids.isEmpty() && !found) {
             missing += 5;
             if (missing >= LOST_TIMEOUT) {
                 androids.clear();
@@ -101,7 +111,8 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
         long now = level.getGameTime();
         if (waveActive) {
             if (printed < waveSize) {
-                if (now - lastPrint >= RuinAndroid.PRINT_TICKS + NEXT_PRINT_DELAY || topClear(level) && now - lastPrint >= RuinAndroid.PRINT_TICKS) {
+                long elapsed = now - lastPrint;
+                if (elapsed >= RuinAndroid.PRINT_TICKS && (elapsed >= RuinAndroid.PRINT_TICKS + NEXT_PRINT_DELAY || topClear(level))) {
                     print(level);
                 }
             } else if (androids.isEmpty()) {
@@ -170,7 +181,16 @@ public class AndroidFabricatorBlockEntity extends BlockEntity {
         AndroidJam.recordOrigin(level, a, worldPosition);
         a.markFacilitySpawned();                                   // 倒すと部品を少し落とす（印刷台の個体だけ）
         a.startPrinting();
-        level.addFreshEntity(a);
+        printing = true;
+        try {
+            if (!level.addFreshEntity(a) || !a.isAlive()) return;
+        } finally {
+            printing = false;
+        }
+        if (isRemoved()) {
+            a.discard();
+            return;
+        }
         androids.add(a.getUUID());
         printed++;
         lastPrint = level.getGameTime();

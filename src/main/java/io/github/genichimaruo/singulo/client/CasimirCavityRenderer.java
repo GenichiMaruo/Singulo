@@ -43,7 +43,7 @@ public class CasimirCavityRenderer implements BlockEntityRenderer<FixedShapeCont
         }
         BlockPos center = shape.pos(be.getBlockPos(), 2, 2, 2);
         Vec3 offset = Vec3.atLowerCornerOf(center.subtract(be.getBlockPos())).add(0.5, 0.5, 0.5);
-        float time = level.getGameTime() + partialTick;
+        double time = AnimationTime.at(level.getGameTime(), partialTick);
         VertexConsumer glow = GlowDepth.of(buffers, FxDraw.WHITE);
         var camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
         pose.pushPose();
@@ -52,21 +52,21 @@ public class CasimirCavityRenderer implements BlockEntityRenderer<FixedShapeCont
         // 定在波の膜: 鏡の間の4枚。腹と節がゆっくり入れ替わる
         for (int n = 1; n <= 4; n++) {
             float y = -MIRROR + 2 * MIRROR * n / 5F;
-            float a = 0.5F + 0.5F * Mth.sin(time * 0.06F + n * 1.7F);
-            sheet(pose, glow, y + 0.03F * Mth.sin(time * 0.1F + n), 1.45F, 0x8CE6FF, (int) (12 + 34 * a));
+            float a = 0.5F + 0.5F * AnimationTime.sin(time * 0.06 + n * 1.7F);
+            sheet(pose, glow, y + 0.03F * AnimationTime.sin(time * 0.1 + n), 1.45F, 0x8CE6FF, (int) (12 + 34 * a));
         }
         // 鏡と鏡をつなぐ細い光の筋（四隅寄りで、ゆっくり明滅）
         for (int k = 0; k < 4; k++) {
             float ang = k * Mth.HALF_PI + Mth.PI / 4;
             float x = Mth.cos(ang) * 0.95F, z = Mth.sin(ang) * 0.95F;
-            float a = 0.5F + 0.5F * Mth.sin(time * 0.09F + k * 2.1F);
+            float a = 0.5F + 0.5F * AnimationTime.sin(time * 0.09 + k * 2.1F);
             FxDraw.beam(pose.last(), glow, new Vec3(x, -MIRROR, z), new Vec3(x, MIRROR, z), 0.03F, 0xBFF4FF, (int) (30 + 70 * a));
         }
         // 仮想粒子の対: 生まれて離れ、また寄って消える
         for (int i = 0; i < PAIRS; i++) {
-            float t = time + i * (PAIR_LIFE / PAIRS);
+            double t = time + i * (PAIR_LIFE / PAIRS);
             long gen = (long) Math.floor(t / PAIR_LIFE);
-            float f = (t - gen * PAIR_LIFE) / PAIR_LIFE;
+            float f = (float) (t % PAIR_LIFE) / PAIR_LIFE;
             long seed = gen * 7919L + i * 104729L + be.getBlockPos().asLong();
             float px = (hash(seed) - 0.5F) * 2.4F;
             float py = (hash(seed + 1) - 0.5F) * 2.4F;

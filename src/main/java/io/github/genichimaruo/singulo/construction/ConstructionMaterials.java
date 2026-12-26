@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.construction;
 
 import io.github.genichimaruo.singulo.android.PendingConstructionCargo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -166,7 +167,7 @@ final class ConstructionMaterials {
     /** 外部が閉じられていれば本体へ。外部との受け渡し中に撤去された本体の古い枠には入れない。 */
     private ItemStack restore(ConstructionStorage storage, Source src, ItemStack part, boolean dismantling) {
         var rest = src.side == null ? part : storage.giveBack(new ConstructionStorage.Withdrawal(src.side, src.key, part));
-        if (rest.isEmpty() || dismantling || !storage.level().isLoaded(storage.station())
+        if (rest.isEmpty() || dismantling || !LoadedChunks.at(storage.level(), storage.station())
                 || !(storage.level().getBlockEntity(storage.station()) instanceof ConstructionStationBlockEntity be)
                 || be.isRemoved() || be.inventory() != inventory) return rest;
         return storeLocal(rest, src.slot);

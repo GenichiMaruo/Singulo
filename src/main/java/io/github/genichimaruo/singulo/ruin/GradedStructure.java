@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.genichimaruo.singulo.registry.SinguloWorldgen;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -69,7 +70,9 @@ public class GradedStructure extends Structure {
         }
         BoundingBox box = pieces.calculateBoundingBox();
         int floor = pieces.pieces().get(0).getBoundingBox().minY();
-        gradeAround(level, box, floor, margin, chunkBox, Heightmap.Types.WORLD_SURFACE_WG);
+        // /place で既存の地形をならすときは、生成用の表を作らず現在の地表を使う。
+        gradeAround(level, box, floor, margin, chunkBox,
+                level instanceof ServerLevel ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.WORLD_SURFACE_WG);
     }
 
     /**

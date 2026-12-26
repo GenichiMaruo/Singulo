@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,6 +25,54 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PortablePrinterStorageGameTests {
     private static ItemStack item(String id, int count) {
         return new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(id)), count);
+    }
+
+    @GameTest(template = "empty")
+    public static void memoryRequiresSinguloNamespace(GameTestHelper h) {
+        for (var kind : AndroidKind.values()) {
+            var id = kind.memoryId();
+            h.assertTrue(AndroidStationBlockEntity.memoryKind(item(id, 1)) == kind, "メモリの型が一致しない " + id);
+            h.assertTrue(AndroidStationBlockEntity.memoryType(ResourceLocation.fromNamespaceAndPath("example_pack", id)) == null,
+                    "別のMODの同名アイテムを設計メモリとして受け付けた " + id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void backpackRequiresSinguloNamespace(GameTestHelper h) {
+        for (var id : List.of("android_backpack_upgrade", "android_reinforced_backpack_upgrade", "android_large_backpack_upgrade")) {
+            h.assertTrue(RuinAndroid.backpackSlots(item(id, 1)) > 0, "バックパックを認識しない " + id);
+            h.assertTrue(RuinAndroid.backpackSize(ResourceLocation.fromNamespaceAndPath("example_pack", id)) == 0,
+                    "別のMODの同名アイテムで積載枠が増えた " + id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void missingPrinterSlotsAreEmptyAndReadOnly(GameTestHelper h) {
+        var printer = new ItemStack(SinguloItems.PORTABLE_ANDROID_PRINTER_2.get());
+        var upgraded = item("android_memory_gunner", 1);
+        var upgrades = new AndroidUpgrades(1, 0, 0, 0);
+        AndroidUpgrades.set(upgraded, upgrades);
+        PortableAndroidPrinterItem.setContents(printer, List.of(upgraded, item("android_kit", 3),
+                item("android_repair_kit", 2), ItemStack.EMPTY, item("android_memory_blade", 1), item("android_kit", 1)));
+        var before = printer.copy();
+        h.assertTrue(PortableAndroidPrinterItem.capacity(printer) == 400_000
+                && PortableAndroidPrinterItem.kind(printer, 2) == null
+                && PortableAndroidPrinterItem.upgrades(printer, 0).equals(upgrades)
+                && PortableAndroidPrinterItem.upgrades(printer, 2).equals(AndroidUpgrades.NONE)
+                && PortableAndroidPrinterItem.kits(printer) == 1 && PortableAndroidPrinterItem.repairKits(printer) == 2,
+                "省略された末尾の枠や改良段数を読み違えた");
+        h.assertTrue(PortableAndroidPrinterItem.readyUnit(printer) == -1
+                && "gui.singulo.portable_printer.wrong_kit".equals(PortableAndroidPrinterItem.problem(printer))
+                && "gui.singulo.portable_printer.no_energy".equals(PortableAndroidPrinterItem.problem(printer, 1))
+                && "gui.singulo.portable_printer.no_memory".equals(PortableAndroidPrinterItem.problem(printer, 2)),
+                "印刷できない理由または優先順位が違う");
+        h.assertTrue(ItemStack.matches(before, printer), "中身の参照で印刷機が書き換わった");
+        PortableAndroidPrinterItem.energy(printer).receiveEnergy(80_000, false);
+        h.assertTrue(PortableAndroidPrinterItem.readyUnit(printer) == 1 && PortableAndroidPrinterItem.problem(printer) == null,
+                "充電したのに次の組に移らない");
+        h.succeed();
     }
 
     @GameTest(template = "empty")
