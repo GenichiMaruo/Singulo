@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.cable;
 
+import io.github.genichimaruo.singulo.compat.Capabilities;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import io.github.genichimaruo.singulo.data.PackBalance;
@@ -16,7 +17,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import io.github.genichimaruo.singulo.compat.Capabilities;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
@@ -357,15 +359,27 @@ public final class EnergyNetwork {
         long now = level.getGameTime();
         if (now != tick) { state.clear(); tick = now; }
     }
-    private IEnergyStorage capability(Endpoint e) {
-        // 口は毎回引き直す。1.20.1 の LazyOptional を覚えると、無効化後の窓口が残り得る。
-        return LoadedChunks.capability(level, e.pos, Capabilities.EnergyStorage.BLOCK, e.side);
+    // 転送中だけ、見積もった機械と面の両方を追う。窓口を毎回作る機械にも対応する。
+    private record Connection(BlockEntity owner, LazyOptional<IEnergyStorage> port, IEnergyStorage storage) {
+        boolean open() {
+            return !owner.isRemoved() && port.isPresent();
+        }
+    }
+
+    @Nullable
+    private Connection connection(Endpoint e) {
+        var owner = LoadedChunks.blockEntity(level, e.pos);
+        if (owner == null || owner.isRemoved()) return null;
+        var port = owner.getCapability(Capabilities.EnergyStorage.BLOCK, e.side);
+        var storage = port.orElse(null);
+        return storage == null ? null : new Connection(owner, port, storage);
     }
     private static long extract(IEnergyStorage source, long amount, boolean simulate) {
         return source instanceof LongEnergyStorage big ? big.extractLong(amount,simulate)
                 : source.extractEnergy((int)Math.min(Integer.MAX_VALUE,amount),simulate);
     }
-    private long sourceLeft(State s, Endpoint e, IEnergyStorage cap, long offer) {
+    private long sourceLeft(State s, Endpoint e, @Nullable Connection source, long offer) {
+        IEnergyStorage cap = source == null ? null : source.storage;
         long limit = s.sourceLimits.getOrDefault(e.pos, -1L);
         if (limit < 0 && s.settled != null) limit = s.settled.sourceLimits.getOrDefault(e.pos, -1L);
         if (limit < 0) {
@@ -379,12 +393,14 @@ public final class EnergyNetwork {
         long paid = s.paid.getLong(e.pos);
         if (s.settled != null) paid += s.settled.paid.getLong(e.pos);
         long available = Math.max(0, limit - paid);
-        return offer == 0 && cap != null && cap.canExtract() ? Math.min(available,extract(cap,Long.MAX_VALUE,true)) : available;
+        if (offer > 0 || source == null) return available;
+        if (!valid || !source.open() || !cap.canExtract()) return 0;
+        return Math.min(available, extract(cap, Long.MAX_VALUE, true));
     }
-    private long receiverLeft(State s, Endpoint e, IEnergyStorage cap) {
-        if (!valid) return 0;
-        long limit = LongEnergyStorage.receive(cap,Long.MAX_VALUE,true);
-        if (!valid) return 0;
+    private long receiverLeft(State s, Endpoint e, Connection receiver) {
+        if (!valid || !receiver.open()) return 0;
+        long limit = LongEnergyStorage.receive(receiver.storage,Long.MAX_VALUE,true);
+        if (!valid || !receiver.open()) return 0;
         long received = s.received.getLong(e.pos);
         if (s.settled != null) {
             limit = Math.max(limit, s.settled.receiverLimits.getLong(e.pos));
@@ -438,7 +454,7 @@ public final class EnergyNetwork {
         Direction face = source == null ? Direction.DOWN : direction(source,entry);
         if (face == null) face = Direction.DOWN;
         Endpoint caller = new Endpoint(source == null ? entry : source,face,node);
-        IEnergyStorage callerCap = source == null ? null : capability(caller);
+        Connection callerCap = source == null ? null : connection(caller);
         long callerLeft = Math.min(amount,sourceLeft(s,caller,callerCap,amount));
         if (simulate && callerLeft <= 0) return 0;
         long callerPaid = 0;
@@ -446,13 +462,14 @@ public final class EnergyNetwork {
         for (Endpoint target : orderedTargets(node)) {
             if (!valid) break;
             if (target.pos.equals(caller.pos)) continue;
-            IEnergyStorage receiver = capability(target);
-            if (receiver instanceof FluidPumpBlockEntity.PowerInput) {
+            Connection receiver = connection(target);
+            if (receiver == null) continue;
+            if (receiver.storage instanceof FluidPumpBlockEntity.PowerInput) {
                 if (pumps == null) pumps = new ArrayList<>();
                 pumps.add(target);
                 continue;
             }
-            if (receiver == null || !receiver.canReceive() || receiverLeft(s,target,receiver) <= 0) continue;
+            if (!receiver.storage.canReceive() || receiverLeft(s,target,receiver) <= 0) continue;
             List<Candidate> candidates = orderedSources(target);
             Path callerPath = path(node,target.node);
             boolean offered = false;
@@ -462,23 +479,24 @@ public final class EnergyNetwork {
                 boolean before = candidate == null || compare(caller,callerPath,candidate) <= 0;
                 if (!offered && before) {
                     offered = true;
-                    long paid = transfer(s,caller,callerCap,target,receiver,callerPath,callerLeft,simulate,true);
+                    long paid = transfer(s,caller,null,target,receiver,callerPath,callerLeft,simulate);
                     callerLeft -= paid; callerPaid += paid;
                     // 実送電では他の供給元も動かす。見積もりは呼び出し元の全量が決まれば十分。
                     if (simulate && callerLeft == 0) return valid ? callerPaid : 0;
                 }
                 if (candidate == null || candidate.endpoint.pos.equals(caller.pos)) continue;
                 if (receiverLeft(s,target,receiver) <= 0) break;
-                IEnergyStorage supplier = capability(candidate.endpoint);
-                if (supplier == null || !supplier.canExtract()) continue;
+                Connection supplier = connection(candidate.endpoint);
+                if (supplier == null || !supplier.storage.canExtract()) continue;
                 transfer(s,candidate.endpoint,supplier,target,receiver,path(candidate.endpoint.node,target.node),
-                        sourceLeft(s,candidate.endpoint,supplier,0),simulate,false);
+                        sourceLeft(s,candidate.endpoint,supplier,0),simulate);
             }
         }
         // Pumps spend only what this source still offers after ordinary consumers have been served.
         if (pumps != null) for (Endpoint target : pumps) {
             if (callerLeft <= 0 || !valid) break;
-            if (!(capability(target) instanceof FluidPumpBlockEntity.PowerInput pump) || !valid) continue;
+            var receiver = connection(target);
+            if (!valid || receiver == null || !(receiver.storage instanceof FluidPumpBlockEntity.PowerInput pump)) continue;
             long paid = supplyPump(s, caller, target, pump, path(node, target.node), callerLeft, simulate);
             callerLeft -= paid;
             callerPaid += paid;
@@ -542,26 +560,28 @@ public final class EnergyNetwork {
         return recordTransfer(s, source, target, path, Math.min(budget, chargeFor(received, path.efficiency)), received, simulate);
     }
 
-    private long transfer(State s, Endpoint source, IEnergyStorage supplier, Endpoint target, IEnergyStorage receiver,
-                          Path path, long offer, boolean simulate, boolean offered) {
+    private long transfer(State s, Endpoint source, @Nullable Connection supplier, Endpoint target, Connection receiver,
+                          Path path, long offer, boolean simulate) {
+        boolean offered = supplier == null;
         long budget = Math.min(offer,available(s,path));
         if (!valid || budget <= 0 || path.efficiency <= 0) return 0;
         long wanted = Math.min(receiverLeft(s,target,receiver),delivered(budget, path.efficiency));
         if (wanted <= 0) return 0;
-        long received = LongEnergyStorage.receive(receiver,wanted,true);
-        if (!valid) return 0;
+        long received = LongEnergyStorage.receive(receiver.storage,wanted,true);
+        if (!valid || !receiver.open() || (supplier != null && !supplier.open())) return 0;
         long paid = Math.min(budget,chargeFor(received, path.efficiency));
         if (paid <= 0) return 0;
         var inlet = cables.get(source.node.pos);
         if (!offered && inlet.pullPending()) return 0;
         if (!simulate && offered) {
-            received = LongEnergyStorage.receive(receiver, received, false);
+            received = LongEnergyStorage.receive(receiver.storage, received, false);
             paid = Math.min(paid, chargeFor(received, path.efficiency));
         } else if (!simulate) {
             inlet.pulling = true;
             try {
-                long extracted = extract(supplier, paid, false);
-                received = valid ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
+                long extracted = extract(supplier.storage, paid, false);
+                received = valid && receiver.open()
+                        ? LongEnergyStorage.receive(receiver.storage, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
                 paid = Math.min(extracted, chargeFor(received, path.efficiency));
                 inlet.retainPower(extracted - paid);
             } finally {

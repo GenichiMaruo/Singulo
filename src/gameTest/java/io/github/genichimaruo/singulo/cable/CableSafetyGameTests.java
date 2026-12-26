@@ -26,6 +26,11 @@ public final class CableSafetyGameTests {
         Runnable change = () -> {};
         final IEnergyStorage energy;
 
+        Sink(BlockPos pos, IEnergyStorage storage) {
+            super(pos, Blocks.CHEST.defaultBlockState());
+            energy = storage;
+        }
+
         Sink(BlockPos pos, IEnergyStorage input, boolean duringSimulation) {
             super(pos, Blocks.CHEST.defaultBlockState());
             energy = new EnergyStorage(10_000_000) {
@@ -94,6 +99,81 @@ public final class CableSafetyGameTests {
                 && receiver.energy.getEnergyStored() == paid, "送電先が導線を足すと処理中の経路を再使用できた");
         h.assertTrue(input.receiveEnergy(1_000_000, false) == 600_000, "受け渡し中の再接続で送電済みの量を失った");
         h.succeed();
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void cableRejectsReceiverReplacedDuringQuote(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var input = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, h.absolutePos(AT), Direction.WEST);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var receiver = new Sink(h.absolutePos(AT.east()), input, true);
+        var next = new Sink(receiver.getBlockPos(), input, false);
+        level.setBlockEntity(receiver);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, receiver.getBlockPos());
+        receiver.change = () -> {
+            level.setBlockEntity(next);
+            io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, next.getBlockPos());
+        };
+        int paid = input.receiveEnergy(400_000, false);
+        h.assertTrue(receiver.isRemoved() && paid == 0 && receiver.energy.getEnergyStored() == 0
+                && next.energy.getEnergyStored() == 0, "見積もり中に入れ替わった相手に送電した " + paid);
+        h.assertTrue(input.receiveEnergy(1_000_000, false) == 1_000_000 && next.energy.getEnergyStored() == 1_000_000
+                && input.receiveEnergy(1, false) == 0, "送電の取り消しで同じ tick の送電枠が変わった");
+        h.succeed();
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void cableSkipsSupplierReplacedDuringQuote(GameTestHelper h) {
+        replaceDuringPull(h, true);
+    }
+
+    @GameTest(setupTicks = 20, template = "empty")
+    public static void cableRetainsPowerWhenPullReplacesReceiver(GameTestHelper h) {
+        replaceDuringPull(h, false);
+    }
+
+    private static void replaceDuringPull(GameTestHelper h, boolean replaceSupplier) {
+        var level = h.getLevel();
+        var junction = AT.east();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        h.setBlock(junction, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var input = io.github.genichimaruo.singulo.compat.Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, h.absolutePos(AT), Direction.WEST);
+        h.setBlock(junction.north(), Blocks.CHEST);
+        h.setBlock(junction.east(), Blocks.CHEST);
+        var near = h.absolutePos(junction.north());
+        var receiver = new Sink(h.absolutePos(junction.east()), new EnergyStorage(10_000, 10_000, 0));
+        var next = new Sink(replaceSupplier ? near : receiver.getBlockPos(), new EnergyStorage(10_000, 10_000, 0));
+        var supplier = new Sink(near, new EnergyStorage(4_000, 0, 4_000, 4_000) {
+            @Override
+            public int extractEnergy(int amount, boolean simulate) {
+                if (simulate == replaceSupplier && level.getBlockEntity(next.getBlockPos()) != next) {
+                    level.setBlockEntity(next);
+                    io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, next.getBlockPos());
+                }
+                return super.extractEnergy(amount, simulate);
+            }
+        });
+        level.setBlockEntity(receiver);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, receiver.getBlockPos());
+        level.setBlockEntity(supplier);
+        io.github.genichimaruo.singulo.test.harness.TestFixtures.invalidate(level, near);
+        int paid = input.receiveEnergy(1, false);
+        if (replaceSupplier) {
+            h.assertTrue(supplier.isRemoved() && supplier.energy.getEnergyStored() == 4_000
+                    && paid == 1 && receiver.energy.getEnergyStored() == 1,
+                    "見積もり中に外れた供給元から引き出した " + supplier.energy.getEnergyStored());
+            h.succeed();
+            return;
+        }
+        var inlet = (CableBlockEntity) h.getBlockEntity(junction);
+        h.assertTrue(receiver.isRemoved() && supplier.energy.getEnergyStored() == 0 && paid == 0
+                && receiver.energy.getEnergyStored() == 0 && next.energy.getEnergyStored() == 0 && inlet.pullPending(),
+                "引き出す間に外れた受け手への送電を保留しなかった " + receiver.energy.getEnergyStored());
+        h.startSequence().thenExecuteAfter(1, () -> {
+            h.assertTrue(!inlet.pullPending() && next.energy.getEnergyStored() == 4_000,
+                    "保留分が新しい受け手に過不足なく届かなかった");
+        }).thenSucceed();
     }
 
     @GameTest(setupTicks = 20, template = "empty")
