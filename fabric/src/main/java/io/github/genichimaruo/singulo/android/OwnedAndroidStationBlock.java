@@ -1,6 +1,8 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.fabric.SinguloFabric;
+import io.github.genichimaruo.singulo.fabric.ShieldTower;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
@@ -88,6 +90,21 @@ public final class OwnedAndroidStationBlock extends BaseEntityBlock {
                     @Override protected boolean useOriginalSharing() { return true; }
                 }, block).build());
         EnergyStorage.SIDED.registerForBlockEntity((station, side) -> station.powerInput(), block.type);
+        // Vanilla bypasses block use when crouching with an item. Only intercept station supplies.
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            var pos = hit.getBlockPos();
+            if (!player.isSecondaryUseActive() || player.isSpectator() || !player.isAlive()
+                    || !world.isLoaded(pos) || !world.getBlockState(pos).is(block)) return InteractionResult.PASS;
+            var held = player.getItemInHand(hand);
+            int slot = OwnedAndroidStation.quickSlot(held);
+            if (slot < 0 || player.getCooldowns().isOnCooldown(held.getItem())) return InteractionResult.PASS;
+            if (world.isClientSide) return InteractionResult.SUCCESS;
+            if (!(player instanceof ServerPlayer server) || !player.canInteractWithBlock(pos, 1.0)
+                    || !world.mayInteract(player, pos) || ShieldTower.locked(world, pos, player)
+                    || !(world.getBlockEntity(pos) instanceof OwnedAndroidStation station)) return InteractionResult.FAIL;
+            station.quickInsert(server, held, slot);
+            return InteractionResult.CONSUME;
+        });
         return block;
     }
 

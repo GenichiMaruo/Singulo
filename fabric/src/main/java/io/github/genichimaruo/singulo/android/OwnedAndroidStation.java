@@ -93,6 +93,32 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         return cache != null && cache.get(owner).map(profile -> team.getPlayers().contains(profile.getName())).orElse(false);
     }
 
+    static int quickSlot(ItemStack stack) {
+        if (stack.isEmpty()) return -1;
+        if (accepts(MEMORY, stack)) return MEMORY;
+        return accepts(KIT, stack) ? KIT : -1;
+    }
+
+    final void quickInsert(ServerPlayer player, ItemStack held, int slot) {
+        if (slot < 0 || slot != quickSlot(held)) return;
+        if (!mayOperate(player)) {
+            player.displayClientMessage(Component.translatable("gui.singulo.android_station.locked"), true);
+            return;
+        }
+        var existing = items.getItem(slot);
+        int limit = slot == MEMORY ? 1 : Math.min(64, held.getMaxStackSize());
+        int moved = Math.min(held.getCount(), limit - existing.getCount());
+        var name = held.getHoverName();
+        if (moved <= 0 || !existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, held)) {
+            player.displayClientMessage(Component.translatable("message.singulo.android_station.full", name), true);
+            return;
+        }
+        items.setItem(slot, held.copyWithCount(existing.getCount() + moved));
+        if (!player.hasInfiniteMaterials()) held.shrink(moved);
+        player.displayClientMessage(Component.translatable("message.singulo.android_station.inserted", name, moved), true);
+        level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.2F);
+    }
+
     static boolean accepts(int slot, ItemStack stack) {
         return switch (slot) {
             case MEMORY -> RuinAndroidMemories.kindOf(stack) != null;

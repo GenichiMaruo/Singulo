@@ -663,6 +663,7 @@ with zipfile.ZipFile(path) as jar:
     tools = json.loads(jar.read("data/minecraft/tags/block/mineable/pickaxe.json"))
     require("singulo:android_station" in tools["values"], "The Android station lost its pickaxe harvest tag")
     pump_labels = {
+        "message.singulo.android_station.inserted", "message.singulo.android_station.full",
         "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
         "block.singulo.android_station", "item.singulo.shield_permit", "gui.singulo.android_station.status.waiting",
         "block.singulo.ruin_android_fabricator",

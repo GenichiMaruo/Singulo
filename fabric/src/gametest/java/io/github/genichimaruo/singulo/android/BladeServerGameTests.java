@@ -10,6 +10,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -470,6 +474,73 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         } finally {
             board.removePlayerTeam(team);
             level.getServer().getPlayerList().remove(owner);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void stationCrouchUseLoadsSuppliesWithoutOpeningMenu(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(2, 1, 2);
+        h.setBlock(pos, realStation);
+        OwnedAndroidStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        var player = stationPlayer(h, "quick-owner", home);
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        try {
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.teleportTo(home.getX() + 2, home.getY(), home.getZ());
+            realStation.setPlacedBy(level, home, station.getBlockState(), player, ItemStack.EMPTY);
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(home), net.minecraft.core.Direction.EAST, home, false);
+            var use = UseBlockCallback.EVENT.invoker();
+            var main = InteractionHand.MAIN_HAND;
+            var off = InteractionHand.OFF_HAND;
+            var memory = new ItemStack(BuiltInRegistries.ITEM.get(RuinAndroidKind.SABER.memoryId));
+            player.setItemInHand(main, memory.copy());
+            h.assertTrue(use.interact(player, level, main, hit) == InteractionResult.PASS, "Normal menu use intercepted");
+            player.setShiftKeyDown(true);
+            h.assertTrue(use.interact(player, level, main, hit).consumesAction() && player.getMainHandItem().isEmpty()
+                    && ItemStack.matches(memory, station.slots().getItem(OwnedAndroidStation.MEMORY)), "Memory insertion");
+            player.setItemInHand(main, new ItemStack(permitItem));
+            h.assertTrue(use.interact(player, level, main, hit) == InteractionResult.PASS
+                    && station.slots().getItem(OwnedAndroidStation.PERMIT).isEmpty(), "Quick permit bypass");
+            var kit = BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT));
+            player.setItemInHand(off, new ItemStack(kit, 63));
+            h.assertTrue(use.interact(player, level, off, hit).consumesAction() && player.getOffhandItem().isEmpty(),
+                    "Offhand insertion");
+            player.setItemInHand(off, new ItemStack(kit, 3));
+            use.interact(player, level, off, hit);
+            use.interact(player, level, off, hit);
+            h.assertTrue(station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 64
+                    && player.getOffhandItem().getCount() == 2 && player.containerMenu == player.inventoryMenu,
+                    "Full station lost or duplicated kits or opened a menu");
+            station.loadWithComponents(station.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            h.assertTrue(station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 64
+                    && ItemStack.matches(memory, station.slots().getItem(OwnedAndroidStation.MEMORY)), "Reload lost supplies");
+            station.slots().removeItem(OwnedAndroidStation.KIT, 2);
+            var restricted = pos.north();
+            h.setBlock(restricted, realStation);
+            OwnedAndroidStation locked = h.getBlockEntity(restricted);
+            var other = stationPlayer(h, "quick-other", locked.getBlockPos());
+            realStation.setPlacedBy(level, locked.getBlockPos(), locked.getBlockState(), other, ItemStack.EMPTY);
+            var permit = new ItemStack(permitItem);
+            io.github.genichimaruo.singulo.item.ShieldPermitItem.add(permit, other);
+            locked.slots().setItem(OwnedAndroidStation.PERMIT, permit);
+            var denied = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(locked.getBlockPos()),
+                    net.minecraft.core.Direction.EAST, locked.getBlockPos(), false);
+            h.assertTrue(!locked.mayOperate(player) && use.interact(player, level, off, denied).consumesAction()
+                    && locked.slots().getItem(OwnedAndroidStation.KIT).isEmpty() && player.getOffhandItem().getCount() == 2,
+                    "Restricted station accepted a quick supply");
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.setShiftKeyDown(true);
+            use.interact(player, level, off, hit);
+            h.assertTrue(player.getOffhandItem().getCount() == 2
+                    && station.slots().getItem(OwnedAndroidStation.KIT).getCount() == 64, "Creative supply changed hand");
+        } finally {
+            level.getServer().getPlayerList().remove(player);
         }
         h.succeed();
     }

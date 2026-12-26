@@ -213,6 +213,7 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         *(f"item.singulo.android_memory_{kind}" for kind in ("blade", "saber", "whip")),
         "block.singulo.food_printer", "desc.singulo.food_printer",
         "block.singulo.ruin_android_fabricator", "block.singulo.android_station",
+        "message.singulo.android_station.inserted", "message.singulo.android_station.full",
         "gui.singulo.android_station.mode.0", "gui.singulo.android_station.mode.1", "gui.singulo.android_station.mode.2",
         "gui.singulo.android_station.follow_only", "gui.singulo.android_station.escort", "gui.singulo.android_station.recall",
         "gui.singulo.android_station.locked", "item.singulo.shield_permit", "stage.singulo.5",
