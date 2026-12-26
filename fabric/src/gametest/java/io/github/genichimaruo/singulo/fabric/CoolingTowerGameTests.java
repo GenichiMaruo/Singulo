@@ -52,8 +52,34 @@ public final class CoolingTowerGameTests implements FabricGameTest {
     @GameTest(template = "singulo:cold_chain")
     public void coolingProgressFollowsActualPickupAndFormation(GameTestHelper h) {
         var level = h.getLevel();
-        var players = level.getServer().getPlayerList();
         var pos = h.absolutePos(new BlockPos(4, 2, 5));
+        // Both teleports leave the test structure. The milestone queries tracked players.
+        var outside = pos.offset(34, 0, 0);
+        var diagonal = pos.offset(24, 0, 24);
+        var destinations = java.util.List.of(outside, diagonal);
+        var added = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (var target : destinations) {
+            var chunk = new net.minecraft.world.level.ChunkPos(target);
+            System.out.println("SINGULO_TOWER_TRACKING beforeTicket offset=" + target.subtract(pos)
+                    + " loaded=" + level.areEntitiesLoaded(chunk.toLong()) + " ticking=" + level.isPositionEntityTicking(target));
+            if (level.setChunkForced(chunk.x, chunk.z, true)) added.add(chunk);
+        }
+        h.startSequence().thenWaitUntil(() -> {
+            for (var target : destinations) h.assertTrue(
+                    level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(target))
+                            && level.isPositionEntityTicking(target), "Waiting for cooling milestone player tracking");
+        }).thenExecute(() -> {
+            try {
+                checkTowerMilestone(h, pos);
+            } finally {
+                for (var chunk : added) level.setChunkForced(chunk.x, chunk.z, false);
+            }
+        }).thenSucceed();
+    }
+
+    private static void checkTowerMilestone(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        var players = level.getServer().getPlayerList();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "CoolingPath"), false);
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
@@ -87,6 +113,8 @@ public final class CoolingTowerGameTests implements FabricGameTest {
             // Re-read the real controller save to perform a fresh recognition on this tick.
             Runnable reload = () -> tower.loadWithComponents(tower.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
             player.teleportTo(pos.getX() + 34.5, pos.getY(), pos.getZ() + .5);
+            h.assertTrue(level.getEntitiesOfClass(ServerPlayer.class, player.getBoundingBox()).contains(player),
+                    "Cooling milestone player not tracked at destination");
             level.setBlockAndUpdate(corner, drawing.get(corner));
             reload.run();
             tick.run();
@@ -94,6 +122,8 @@ public final class CoolingTowerGameTests implements FabricGameTest {
             checkCoolingProgress(h, player, 2);
             // Inside the original expanded box but outside a spherical 32-block radius.
             player.teleportTo(pos.getX() + 24.5, pos.getY(), pos.getZ() + 24.5);
+            h.assertTrue(level.getEntitiesOfClass(ServerPlayer.class, player.getBoundingBox()).contains(player),
+                    "Cooling milestone player not tracked at destination");
             tick.run();
             checkCoolingProgress(h, player, 2);
             reload.run();
@@ -103,7 +133,6 @@ public final class CoolingTowerGameTests implements FabricGameTest {
             players.remove(player);
             channel.finishAndReleaseAll();
         }
-        h.succeed();
     }
 
     @GameTest(template = "singulo:cold_chain")

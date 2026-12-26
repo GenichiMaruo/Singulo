@@ -269,6 +269,7 @@ public final class SinguloFabric implements ModInitializer {
         RuinAndroidMemories.register();
         items.add(io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.block().asItem());
         AndroidParts.register(items);
+        io.github.genichimaruo.singulo.android.FieldWorkshop.register(items);
         items.add(io.github.genichimaruo.singulo.item.NeutrinoScannerItem.register());
         items.add(ORE_EXTRACTION_MODULE);
         MeteorMaterials.registerItems(items);
@@ -321,8 +322,7 @@ public final class SinguloFabric implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ThermalData.INSTANCE);
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(MassValues.INSTANCE);
         EnergyStorage.SIDED.registerForBlockEntity((generator, side) -> generator.energy(), GENERATOR_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity((cell, side) -> cell.energy(), FUEL_CELL_ENTITY);
-        FluidStorage.SIDED.registerForBlockEntity((cell, side) -> side == null ? null : cell.fluids(), FUEL_CELL_ENTITY);
+        MachinePorts.register(FUEL_CELL_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage::port, SMES_CELL_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(SmesStorage.Module::port, SMES_MODULE_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),
@@ -330,14 +330,12 @@ public final class SinguloFabric implements ModInitializer {
         ItemStorage.SIDED.registerForBlockEntity((smes, side) -> side == null ? null : InventoryStorage.of(smes.chargeSlots(), side),
                 SMES_MODULE_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity(CableBlockEntity::energyFor, CABLE_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), MACHINE_ENTITY);
+        MachinePorts.register(MACHINE_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null || machine.inventory().getContainerSize() == 0 ? null : machine.inventory().itemPort(side),
                 MACHINE_ENTITY);
-        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), MACHINE_ENTITY);
-        EnergyStorage.SIDED.registerForBlockEntity((machine, side) -> machine.energy(), COOLING_TOWER_ENTITY);
+        MachinePorts.register(COOLING_TOWER_ENTITY);
         ItemStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : InventoryStorage.of(machine.inventory(), side),
                 COOLING_TOWER_ENTITY);
-        FluidStorage.SIDED.registerForBlockEntity((machine, side) -> side == null ? null : machine.fluidPort(), COOLING_TOWER_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPipe::inlet, FLUID_PIPE_ENTITY);
         FluidStorage.SIDED.registerForBlockEntity(FluidPump::outlet, FLUID_PUMP_ENTITY);
         EnergyStorage.SIDED.registerForBlockEntity((pump, side) -> pump.energy(), FLUID_PUMP_ENTITY);

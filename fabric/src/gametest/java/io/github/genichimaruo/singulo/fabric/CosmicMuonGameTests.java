@@ -62,6 +62,16 @@ public final class CosmicMuonGameTests implements FabricGameTest {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
             h.assertTrue(!world.getBlockState(p).getValue(CosmicMuonCollector.LIT)
                 && collector.saveWithoutMetadata(world.registryAccess()).getDouble("progress") == 0, "Covered collector must not tick");
+            var viewer = h.makeMockPlayer(GameType.SURVIVAL);
+            var display = collector.createMenu(1, viewer.getInventory(), viewer);
+            h.assertTrue(CosmicMuonMenu.WIDTH == 212 && CosmicMuonMenu.HEIGHT == 206 && display.slots.size() == 37
+                            && display.getSlot(0).x == 156 && display.getSlot(0).y == 60
+                            && !display.getSlot(0).mayPlace(glass)
+                            && display.getSlot(1).x == 26 && display.getSlot(1).y == 124
+                            && display.getSlot(28).x == 26 && display.getSlot(28).y == 182,
+                    "Original RC2 collector output, inventory and hotbar layout");
+            h.assertTrue(!display.sky() && display.rate() == 0 && display.altitude() == 201 && display.progress() == 0,
+                    "Covered collector header must warn about sky access");
             world.setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
         }).thenWaitUntil(() -> h.assertTrue(world.canSeeSky(p.above()), "Waiting for full sky light after roof removal"))
           .thenExecute(() -> {
@@ -75,7 +85,12 @@ public final class CosmicMuonGameTests implements FabricGameTest {
         })
           .thenIdle(600).thenExecute(() -> {
             var collector = (CosmicMuonCollector) world.getBlockEntity(p);
+            var viewer = h.makeMockPlayer(GameType.SURVIVAL);
+            var display = collector.createMenu(2, viewer.getInventory(), viewer);
             var state = collector.saveWithoutMetadata(world.registryAccess());
+            h.assertTrue(display.sky() && display.rate() == 100 && display.altitude() == 201
+                            && display.progress() == Math.round(state.getDouble("progress") * 100),
+                    "Visible-sky collector stats and progress arrow must follow synchronized values");
             h.assertTrue(world.getBlockState(p).getValue(CosmicMuonCollector.LIT)
                     && collector.isEmpty() && Math.abs(state.getDouble("progress") - 0.5) < 0.05,
                     "Original collection rate before first bundle; progress=" + state.getDouble("progress")

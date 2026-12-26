@@ -18,22 +18,21 @@ final class EnergyTransfer {
     }
 
     static void pushToNeighbors(Level level, BlockPos pos, EnergyStorage energy, long perFace) {
-        java.util.List<EnergyStorage> pumps = null;
+        java.util.List<Direction> pumps = null;
         for (Direction face : Direction.values()) {
             if (energy.getAmount() <= 0) return;
-            BlockPos neighbor = pos.relative(face);
-            if (!level.isLoaded(neighbor)) continue;
-            var target = EnergyStorage.SIDED.find(level, neighbor, face.getOpposite());
+            var target = MachineTransfer.neighbor(EnergyStorage.SIDED, level, pos, face);
             if (target instanceof FluidPump.PowerInput) {
                 if (pumps == null) pumps = new java.util.ArrayList<>();
-                pumps.add(target);
+                pumps.add(face);
             } else {
                 move(energy, target, perFace);
             }
         }
-        if (pumps != null) for (EnergyStorage pump : pumps) {
+        if (pumps != null) for (Direction face : pumps) {
             if (energy.getAmount() <= 0) break;
-            move(energy, pump, perFace);
+            var pump = MachineTransfer.neighbor(EnergyStorage.SIDED, level, pos, face);
+            if (pump instanceof FluidPump.PowerInput) move(energy, pump, perFace);
         }
     }
 

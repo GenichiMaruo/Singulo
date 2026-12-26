@@ -1,19 +1,16 @@
 package io.github.genichimaruo.singulo.fabric;
 
-import io.github.genichimaruo.singulo.machine.GuiFrame;
 import io.github.genichimaruo.singulo.machine.SyncedInts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** One extract-only slot followed by the standard player inventory. */
-public final class CosmicMuonMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 176, HEIGHT = 180;
+public final class CosmicMuonMenu extends DeviceMenu {
     private final Container output;
     private final SyncedInts data;
 
@@ -21,13 +18,10 @@ public final class CosmicMuonMenu extends AbstractContainerMenu {
         super(CosmicMuonCollector.MENU, id);
         this.output = output;
         this.data = data;
-        addSlot(new Slot(output, 0, 80, 66) {
+        addSlot(new Slot(output, 0, CONTENT_X + 150, 60) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
-        int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(HEIGHT);
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
-            addSlot(new Slot(inventory, row * 9 + col + 9, x + col * 18, y + row * 18));
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, x + col * 18, GuiFrame.hotbarY(HEIGHT)));
+        addPlayerSlots(inventory);
         addDataSlots(data);
     }
 

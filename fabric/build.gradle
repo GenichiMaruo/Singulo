@@ -354,10 +354,40 @@ if (anomalyEmitter) {
     }
 }
 
+def itemSupplyEnabled = providers.gradleProperty('devItemSupply').map { it == 'true' }.getOrElse(false)
+if (itemSupplyEnabled) {
+    sourceSets {
+        itemSupply {
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
+    }
+    def supplyAssets = layout.buildDirectory.dir('generated/itemSupplyAssets')
+    tasks.register('stageItemSupply', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_item_supply.py')
+        def manifest = layout.projectDirectory.file('src/itemSupply/java/io/github/genichimaruo/singulo/dev/ItemSupply.java')
+        def supplement = layout.projectDirectory.dir('src/itemSupply/rc2')
+        inputs.dir(supplement)
+        inputs.files(script, manifest)
+        inputs.dir(portResourceRoot)
+        outputs.dir(supplyAssets)
+        doFirst { delete(supplyAssets) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                script.asFile, portResourceRoot.asFile, manifest.asFile, supplyAssets.get().asFile, supplement.asFile
+    }
+    tasks.named('processItemSupplyResources') {
+        from(tasks.named('stageItemSupply'))
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
+}
+
 loom {
     mixin { useLegacyMixinAp = false }
     mods {
         singulo { sourceSet sourceSets.main }
+        if (itemSupplyEnabled) {
+            'singulo-item-supply' { sourceSet sourceSets.itemSupply }
+        }
         'singulo-fabric-test' { sourceSet sourceSets.gametest }
         if (sunkenProbePhase != null) {
             'singulo-fabric-sunken-probe' { sourceSet sourceSets.sunkenProbe }
@@ -369,6 +399,14 @@ loom {
         'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
     }
     runs {
+        if (itemSupplyEnabled) {
+            itemSupplyClient {
+                inherit client
+                source sourceSets.itemSupply
+                runDir "build/run-item-supply-${UUID.randomUUID()}"
+                vmArg '-Dsingulo.dev.itemSupply=true'
+            }
+        }
         if (anomalyEmitter) {
             anomalyProbe {
                 inherit server
@@ -625,6 +663,41 @@ tasks.named('runClientProbe') {
                     ? 'lang:ja_jp\nguiScale:2\noverrideWidth:1200\noverrideHeight:760\nsoundCategory_master:0.0\n'
                     : launchAccelerator ? 'lang:ja_jp\nguiScale:2\noverrideWidth:854\noverrideHeight:480\nsoundCategory_master:0.0\n' : ''
             options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n' + extra, 'UTF-8')
+        }
+    }
+}
+
+// RC2 extra boards require the private itemSupply candidate. Never wire them to main or GameTest.
+if (providers.gradleProperty('devMachineBoards').getOrElse('false') == 'true') {
+    if (providers.gradleProperty('devItemSupply').getOrElse('false') != 'true' || sourceSets.findByName('itemSupply') == null) {
+        throw new GradleException('devMachineBoards requires the itemSupply development source set')
+    }
+    sourceSets.itemSupply.java.srcDir('src/machineBoards/java')
+    def boards = layout.buildDirectory.dir('generated/machineBoards')
+    tasks.register('stageMachineBoards', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_rc2_boards.py')
+        def manifest = layout.projectDirectory.file('src/itemSupply/java/io/github/genichimaruo/singulo/dev/ItemSupply.java')
+        inputs.files(script, manifest, layout.projectDirectory.file('tools/rc2_board_catalog.json'))
+        inputs.dir(portResourceRoot.dir('data/singulo/recipe/precision_assembler'))
+        outputs.dir(boards)
+        doFirst { delete(boards) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                script.asFile, portResourceRoot.asFile, manifest.asFile, boards.get().asFile
+    }
+    tasks.named('processItemSupplyResources') {
+        inputs.property('devMachineBoards', true)
+        from(tasks.named('stageMachineBoards'))
+        filesMatching('fabric.mod.json') {
+            filter { String line ->
+                line.trim() == '"io.github.genichimaruo.singulo.dev.ItemSupply"' ?
+                        line + ', "io.github.genichimaruo.singulo.fabric.DevelopmentBoards"' : line
+            }
+        }
+        doLast {
+            def metadata = new groovy.json.JsonSlurper().parse(new File(destinationDir, 'fabric.mod.json'))
+            if (metadata.entrypoints.main != ['io.github.genichimaruo.singulo.dev.ItemSupply', 'io.github.genichimaruo.singulo.fabric.DevelopmentBoards']) {
+                throw new GradleException('Development supply must precede the board validator')
+            }
         }
     }
 }

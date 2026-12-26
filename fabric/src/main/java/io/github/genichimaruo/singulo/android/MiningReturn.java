@@ -25,6 +25,26 @@ final class MiningReturn {
         restartWatch();
     }
 
+    void departForWork() {
+        away = true;
+        pit = null;
+        restartWatch();
+    }
+
+    boolean rescueWorker(ServerLevel level, RuinAndroid unit, BlockPos console) {
+        if (!away || pit != null || level != unit.level() || !level.isLoaded(console)
+                || !console.equals(NbtUtils.readBlockPos(unit.work.assignment(), "work_console").orElse(null))
+                || (!unit.onGround() && !unit.isInWater())) return false;
+        for (var at : new BlockPos[]{console, unit.home()}) {
+            if (at == null || !level.isLoaded(at) || (!at.equals(console) && !unit.validChargeDock(level, at))) continue;
+            var path = unit.getNavigation().createPath(at, 2);
+            if (path != null && path.canReach()) return false;
+        }
+        if (!bring(level, unit, console)) return false;
+        arrive();
+        return true;
+    }
+
     private void restartWatch() {
         waited = 0;
         nearest = Double.MAX_VALUE;

@@ -19,6 +19,10 @@ path = Path(sys.argv[1])
 with zipfile.ZipFile(path) as jar:
     require(jar.testzip() is None, "Corrupt resource in Fabric jar")
     names = set(jar.namelist())
+    require(not any("/android/" + prefix in name for name in names
+                    for prefix in ("AndroidFieldWorkGameTests",)),
+            "Isolated field procedure leaked into the normal jar")
+    require(not any("/fabric/FieldOrderParts" in name for name in names), "Workshop test supplier leaked into jar")
     mod = json.loads(jar.read("fabric.mod.json"))
     require(mod["id"] == "singulo" and mod["depends"]["minecraft"] == "=1.21.1",
             "Wrong mod ID or Minecraft target")
@@ -39,6 +43,10 @@ with zipfile.ZipFile(path) as jar:
                     or name in {"data/singulo/loot_table/entities/gravity_remnant.json",
                                 "data/singulo/loot_table/ruins/culture_facility.json"} for name in names),
             "The isolated culture encounter or its loot escaped into the normal jar")
+    require("singulo.catalyst.gametest.mixins.json" not in names and not any(
+        name.startswith("io/github/genichimaruo/singulo/fabric/CatalystDevice")
+        or name.endswith("/StabilizerExplosionMixin.class") for name in names),
+        "Isolated catalyst devices must stay out of the normal jar")
     require("singulo.accelerator.gametest.mixins.json" not in names and not any(
         name.endswith(("/AcceleratorBoardMixin.class", "/strange_matter_collector.json", "/strange_matter.json",
                        "/degenerate_precursor.json", "/nihonium_frame.json", "/nihonium_frame.png",
@@ -218,7 +226,10 @@ with zipfile.ZipFile(path) as jar:
     require(vessel_recipes <= recipes, f"Missing empty vessel recipes: {sorted(vessel_recipes - recipes)}")
     handbook_recipe = "data/singulo/recipe/crafting/handbook.json"
     require(handbook_recipe in recipes, "Missing ordinary Handbook recipe")
-    expected_base_recipes = 154 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
+    field_recipes = {f"data/singulo/recipe/{name}.json" for name in (
+        "precision_assembler/android_work_console", "crafting/android_recipe_rack",
+        "crafting/android_delivery_port", "crafting/procedure_card", "crafting/work_location_card")}
+    expected_base_recipes = len(field_recipes) + 154 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
     def rc2_digest(path):
         # Compare Git line endings for JSON checked out on Windows. PNGs must match byte for byte.
         data = jar.read(path)
@@ -279,6 +290,23 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for part in ("FieldWorkshop", "FieldMiningGoal", "FieldLocationCard", "FieldMenu"):
+        require(f"io/github/genichimaruo/singulo/android/{part}.class" in names, f"Missing workshop {part}")
+    require("io/github/genichimaruo/singulo/client/FieldScreen.class" in names, "Missing workshop screen")
+    for field_asset in field_recipes:
+        require(field_asset in recipes and jar.read(field_asset) == (upstream / field_asset).read_bytes(), f"Changed workshop recipe {field_asset}")
+    for part in ("android_recipe_rack", "android_work_console", "android_delivery_port"):
+        for field_asset in (f"data/singulo/loot_table/blocks/{part}.json", f"assets/singulo/textures/block/{part}_front.png"):
+            require(field_asset in names and jar.read(field_asset) == (upstream / field_asset).read_bytes(), f"Missing workshop asset {field_asset}")
+    for locale in ("ja_jp", "en_us", "ko_kr", "zh_cn", "zh_tw"):
+        field_asset = f"assets/singulo/lang/{locale}.json"
+        lang = json.loads(jar.read(field_asset))
+        raw = json.loads((upstream / field_asset).read_bytes())
+        for key in ("block.singulo.android_work_console", "block.singulo.android_delivery_port",
+                    "block.singulo.android_recipe_rack", "item.singulo.procedure_card", "item.singulo.work_location_card",
+                    "gui.singulo.work_console.start", "gui.singulo.work_console.cancel",
+                    "gui.singulo.recipe_encoder.kind.mine", "gui.singulo.recipe_encoder.encode"):
+            require(lang.get(key) == raw[key], f"Incorrect {locale} workshop label {key}")
     for asset in ("data/singulo/tags/block/scanner_tier_2.json", "data/singulo/tags/block/scanner_tier_3.json",
                   "assets/singulo/models/item/neutrino_scanner.json", "assets/singulo/textures/item/neutrino_scanner.png"):
         require(jar.read(asset) == (upstream / asset).read_bytes(), f"Changed scanner resource: {asset}")

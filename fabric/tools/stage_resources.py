@@ -10,7 +10,8 @@ source = Path(sys.argv[1]).resolve()
 target = Path(sys.argv[2]).resolve()
 orbital_items = ("program_card", "particle_focus_lens", "gravity_well_core", "regenerative_plating",
                  "jamming_signal_core", "tactical_composite")
-items = (*orbital_items, "thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
+field_nodes = ("android_work_console", "android_recipe_rack", "android_delivery_port")
+items = ("work_location_card", "procedure_card", *orbital_items, "thermocouple_module", "basic_circuit", "basic_frame", "white_ceramic_composite",
          "unfired_ceramic", "steel_ingot", "steel_blend", "limestone_powder", "steel_plate",
          "ceramic_substrate", "unfired_teacup", "android_teacup", "carbon_dust", "zinc_dust",
          "zinc_ingot", "unfired_phosphor", "mass_pellet", "fluid_canister", "control_unit", "degraded_control_unit", "observation_log", "crystal_memory", "blank_data_card", "data_card_observation_log", "decoded_record", "raw_meteoric_iron", "meteoric_iron_ingot", "stardust", "meteor_compass", "magnetic_key", "overclock_chip", "capacity_upgrade_1", "superconducting_coil", "superconducting_wire", "empty_coolant_cartridge", "coolant_cartridge", "helium_cartridge", "bismuth_ingot", "security_drone_spawn_egg", "android_repair_kit", "drone_memory", "drone_memory_jet", "drone_memory_gravity", "void_dust", "pressure_crystal", *ANDROID_PARTS, *RUIN_BLUEPRINTS)
@@ -26,7 +27,7 @@ opaque_pair_slabs = ("white_panel_slab", "black_reinforced_panel_slab")
 opaque_pair_items = ("black_reinforced_panel", *opaque_pair_slabs)
 pressure_shell = ("pressure_hull", "pressure_glass", "welded_hatch")
 gravity_blocks = ("zero_gravity_block", "gravity_panel_receiver")
-blocks = ("gravity_lift", *gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
+blocks = (*field_nodes, "gravity_lift", *gravity_blocks, *white_panels, *opaque_pair_items, *machines, "food_printer", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", *cables, *pipes, "cover_frame", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "ruin_cache", "ruin_guard_dock", "sealed_container_1", *meteor_blocks, *RUIN_BLOCKS, *FACILITY_BLOCKS)
 blocks += ("status_lamp", "compressed_metal_block_1")
 assets = Path("assets/singulo")
 data = Path("data/singulo")
@@ -87,7 +88,7 @@ for name in (*items, *blocks):
 for name in blocks:
     path = assets / "blockstates" / f"{name}.json"
     state = read(path)
-    if name in (*machines, "cooling_tower_controller", "cosmic_muon_collector"):
+    if name in (*field_nodes, *machines, "cooling_tower_controller", "cosmic_muon_collector"):
         # Time-field boosts are not part of the current Fabric build.
         state["multipart"] = [part for part in state["multipart"] if "boosted" not in part["when"]]
     elif name in (*cables, *pipes):
@@ -244,6 +245,10 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "block.singulo.construction_station", "block.singulo.jet_forge_core"})
     names.update(key for key in read(filename) if key.startswith(("guide.singulo.", "gui.singulo.handbook.",
                                                                  "gui.singulo.supporters.", "advancement.singulo.")))
+    names.update(key for key in read(filename) if key.startswith(("message.singulo.work_location.",
+                 "tooltip.singulo.work_location.", "message.singulo.work_link.")))
+    names.update({"gui.singulo.work_console.start", "gui.singulo.work_console.cancel",
+                  "gui.singulo.recipe_encoder.kind.mine", "gui.singulo.recipe_encoder.encode"})
     names.update(orbital_keys - {"program.singulo.error.cannot_attack"})
     names.update(f"desc.singulo.{name}" for name in (*orbital_items, "status_lamp"))
     names.update({f"item.singulo.{name}" for name in isolated_echo_items} |
@@ -353,7 +358,7 @@ copy(Path("data/c/tags/item/plates/steel.json"))
 # Keep the original harvest and shape tag membership for the ported ruin blocks.
 ruin_ids = {f"singulo:{name}" for name in ("status_lamp", *RUIN_BLOCKS, *FACILITY_BLOCKS, *meteor_blocks, *white_panels, *opaque_pair_items, "mixed_panel_slab", *pressure_shell, *gravity_blocks)}
 for name, existing in (
-    ("mineable/pickaxe", [*machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "compressed_metal_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
+    ("mineable/pickaxe", [*field_nodes, *machines, "fulgurite_block", "cooling_tower_controller", *tower_parts, "bismuth_crystal_block", "glowing_bismuth_crystal", "fluid_pump", "cosmic_muon_collector", "compressed_block_1", "compressed_metal_block_1", "sealed_container_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", "android_station", "food_printer", "laser_cooler", "entanglement_synthesizer", "gravity_lift", *video_devices]),
     ("needs_iron_tool", ["compressed_block_1", "compressed_metal_block_1", "soundproof_panel", "security_camera", "panoramic_camera", "motion_camera", *video_devices]),
     ("needs_diamond_tool", []),
     ("slabs", []), ("stairs", []), ("walls", []),
@@ -409,6 +414,11 @@ for name in ("phase_sync_plate", "ender_pearl_from_entanglement"):
 model_ref("singulo:item/phase_sync_plate")
 copy(data / "tags/item/muon_catalysts.json")
 copy(data / "loot_table/blocks/laser_cooler.json")
+for name in field_nodes:
+    copy(assets / f"textures/block/{name}_front_on.png.mcmeta")
+copy(data / "recipe/precision_assembler/android_work_console.json")
+for name in (*field_nodes[1:], "procedure_card", "work_location_card"):
+    copy(data / f"recipe/crafting/{name}.json")
 copy(data / "loot_table/blocks/android_station.json")
 copy(data / "recipe/precision_assembler/android_station.json")
 # RC2 moves the two existing boards to stage 2. Its new stage-3 lift board

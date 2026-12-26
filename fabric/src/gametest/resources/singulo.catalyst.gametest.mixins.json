@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.genichimaruo.singulo.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["StabilizerExplosionMixin"],
+  "injectors": {"defaultRequire": 1}
+}

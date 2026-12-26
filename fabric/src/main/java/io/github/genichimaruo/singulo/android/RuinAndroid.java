@@ -1,5 +1,7 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.android.work.PathRule;
+import io.github.genichimaruo.singulo.gravity.ZeroGravity;
 import io.github.genichimaruo.singulo.construction.ConstructionStationBlockEntity;
 
 import java.util.EnumSet;
@@ -72,7 +74,7 @@ public abstract class RuinAndroid extends Monster {
     private boolean escort = true;
     public static final int STATE_FLOAT_REST = 94, STATE_SEABED_REST = 95;
     private static final int LAND_SEARCH = 12, LAND_GIVE_UP = 100;
-    private boolean swimming;
+    private boolean swimming, floating;
     private int dryTicks;
     private PathNavigation groundNavigation, flightNavigation;
     private MoveControl groundMove, flightMove;
@@ -87,7 +89,26 @@ public abstract class RuinAndroid extends Monster {
                     io.github.genichimaruo.singulo.fabric.SinguloFabric.id("entities/facility_android"));
     private final AndroidLifecycle lifecycle = new AndroidLifecycle(CHARGE_MAX);
 
-    private final AndroidWorkState work = new AndroidWorkState();
+    final AndroidWorkState work = new AndroidWorkState();
+
+    boolean hasPitAssignmentForGear() { return pitOre.station != null; }
+
+    @Override protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (!isGuard() || player.isShiftKeyDown()) return super.mobInteract(player, hand);
+        if (player instanceof net.minecraft.server.level.ServerPlayer p) FieldMenu.open(p, null, this);
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override protected void dropEquipment() {
+        super.dropEquipment();
+        if (level() instanceof ServerLevel && !lifecycle.dismantling()) FieldMenu.onDeath(this);
+    }
+
+    boolean canTakeFieldOrder(UUID owner) {
+        return pitOre.station == null && canBuild(owner) && work.enabled;
+    }
+
+    MiningReturn workReturn() { return miningReturn; }
     private AndroidConstructionGoal construction;
 
     public boolean workEnabled() { return work.enabled; }
@@ -462,6 +483,7 @@ public abstract class RuinAndroid extends Monster {
         goalSelector.addGoal(2, construction);
         pitOre = new AndroidPitOreGoal(this);
         goalSelector.addGoal(2, pitOre);
+        goalSelector.addGoal(2, new FieldMiningGoal(this));
         registerCombat();
         goalSelector.addGoal(3, new OwnedGuardGoal());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
@@ -625,9 +647,147 @@ public abstract class RuinAndroid extends Monster {
         setDeltaMovement(v.x * 0.5, dy, v.z * 0.5);
     }
 
-    private boolean swimmable(int x, int y, int z) {
+    private java.util.List<PathRule> workRules = java.util.List.of(),
+            patrolRules = java.util.List.of();
+    /** 今の移動の行き先と、通る経由地点の決まり（なければ null）、もう通ったか、最後に {@link #moveVia} した時刻。 */
+    private Vec3 viaGoal;
+    private PathRule viaRule;
+    private boolean viaPassed;
+    private int viaTick;
+    /** 今の移動で避ける進入禁止ゾーン（出発した所・行き先を含むゾーンは除いたもの）。 */
+    private java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> avoidZones = java.util.List.of();
+
+    public void setWorkRules(java.util.List<PathRule> rules) {
+        workRules = java.util.List.copyOf(rules);
+    }
+
+    public void setPatrolRules(java.util.List<PathRule> rules) {
+        patrolRules = java.util.List.copyOf(rules);
+    }
+
+    public java.util.List<PathRule> workRules() {
+        return workRules;
+    }
+
+    public java.util.List<PathRule> patrolRules() {
+        return patrolRules;
+    }
+
+    /**
+     * 経路の決まりに従って goal へ向かう（毎 tick 呼ぶ）。対象範囲の中と外を行き来する移動なら、まず経由地点へ寄り、
+     * そのあいだ進入禁止ゾーンを避ける。repath なら経路を探し直す（経由地点を通ったときも探し直す）。経由地点を今通ったら true。
+     */
+    public boolean moveVia(Vec3 goal, double speed, java.util.List<PathRule> rules, boolean repath) {
+        viaTick = tickCount;
+        if (viaGoal == null || viaGoal.distanceToSqr(goal) > 1) {
+            // 新しい移動: 対象範囲をまたぐ決まりのうち、経由地点が一番近いもの
+            viaGoal = goal;
+            viaPassed = false;
+            viaRule = null;
+            for (var r : rules) {
+                if (r.crosses(position(), goal) && (viaRule == null || r.stand().distanceToSqr(position()) < viaRule.stand().distanceToSqr(position()))) {
+                    viaRule = r;
+                }
+            }
+            java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> zones = new java.util.ArrayList<>();
+            if (viaRule != null) {
+                for (var z : viaRule.zones()) {
+                    boolean exempt = PathRule.inside(z, getX(), getY(), getZ())
+                            || PathRule.inside(z, goal.x, goal.y, goal.z);
+                    if (!exempt) {
+                        zones.add(z);
+                    }
+                }
+            }
+            avoidZones = java.util.List.copyOf(zones);
+            repath = true;
+        }
+        boolean passed = false;
+        Vec3 dest = goal;
+        if (viaRule != null && !viaPassed) {
+            Vec3 w = viaRule.stand();
+            Vec3 d = w.subtract(position());
+            if (d.horizontalDistance() < 1.5 && Math.abs(d.y) < 2) {
+                viaPassed = true;                  // 経由地点を通った: 行き先へ
+                passed = true;
+                repath = true;
+            } else {
+                dest = w;
+            }
+        }
+        if (repath || getNavigation().isDone()) {
+            getNavigation().moveTo(dest.x, dest.y, dest.z, speed);
+        }
+        return passed;
+    }
+
+    /** 経路探しで、このブロックに入ってはいけないか（今の移動で避ける進入禁止ゾーンの中）。 */
+    boolean forbidden(int x, int y, int z) {
+        java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> zones = avoidZones;
+        if (zones == null) {
+            return false;
+        }
+        for (int i = 0; i < zones.size(); i++) {
+            if (PathRule.inside(zones.get(i), x + 0.5, y, z + 0.5)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 経路探しで、進入禁止ゾーンを通れないところとして扱う。 */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new AndroidPathing.Ground(this, level) {
+            @Override
+            protected net.minecraft.world.level.pathfinder.PathFinder createPathFinder(int maxVisitedNodes) {
+                this.nodeEvaluator = new net.minecraft.world.level.pathfinder.WalkNodeEvaluator() {
+                    @Override
+                    public net.minecraft.world.level.pathfinder.PathType getPathTypeOfMob(
+                            net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
+                        return avoidsPeer(x, y, z) || mob instanceof RuinAndroid a
+                                && a.forbidden(x, y, z)
+                                ? net.minecraft.world.level.pathfinder.PathType.BLOCKED
+                                : super.getPathTypeOfMob(context, x, y, z, mob);
+                    }
+                };
+                this.nodeEvaluator.setCanPassDoors(true);
+                return new net.minecraft.world.level.pathfinder.PathFinder(this.nodeEvaluator, maxVisitedNodes);
+            }
+        };
+    }
+
+
+    @Override
+    public void push(Entity other) {
+        if (other instanceof RuinAndroid peer && isAlliedTo(peer) && peer.isAlliedTo(this)
+                && getTarget() != peer && peer.getTarget() != this) {
+            boolean moving = walking(), peerMoving = peer.walking();
+            if (moving || peerMoving) {
+                // 止まっている仲間を優先する。互いに歩いている場合も、同じ1体だけが道を譲る。
+                RuinAndroid yielding = moving && (!peerMoving || getUUID().compareTo(peer.getUUID()) < 0) ? this : peer;
+                if (yielding.getNavigation() instanceof AndroidPathing.Ground ground) {
+                    ground.yieldTo(yielding == this ? peer : this);
+                }
+                // 迂回できない幅の通路でも、互いを押し戻さずにすれ違う。
+                return;
+            }
+            // 工事の受け渡し口や昇降路は1マス。待機・昇降中の仲間を足場から押し出さない。
+            if (constructionStation() != null && constructionStation().equals(peer.constructionStation())) return;
+            if (pitOre.station != null && pitOre.station == peer.pitOre.station) return;
+        }
+        super.push(other);
+    }
+
+    private boolean walking() {
+        // 持ち場に寄る最後の数歩は、経路を終えてから MoveControl で直接歩く。
+        return !getNavigation().isDone() || getMoveControl().hasWanted() || zza != 0 || xxa != 0;
+    }
+
+    boolean flyable(int x, int y, int z) {
         BlockPos pos = new BlockPos(x, y, z);
-        return level().getFluidState(pos).is(FluidTags.WATER) || AndroidPathing.blocks(level(), pos.below(), this);
+        return ZeroGravity.inZone(level(), x + 0.5, y, z + 0.5)
+                || level().getFluidState(pos).is(FluidTags.WATER) || AndroidPathing.blocks(level(), pos.below(), this);
     }
 
     @Override public boolean isPushedByFluid() { return false; }
@@ -645,21 +805,22 @@ public abstract class RuinAndroid extends Monster {
         super.travel(input);
     }
 
-    /** Preserve the original wet/dry hysteresis; zero-gravity and construction lifts are separate ports. */
-    private void updateWaterFlight() {
+    /** Recompute the navigation mode even when the save already had NoGravity. */
+    private void updateFlight() {
         double depth = getFluidHeight(FluidTags.WATER);
-        boolean previous = swimming;
         if (swimming ? depth < 0.15 : depth > 0.6) {
             if (!swimming || ++dryTicks >= 6) {
                 swimming = !swimming;
                 dryTicks = 0;
             }
         } else dryTicks = 0;
-        if (isNoGravity() != swimming) setNoGravity(swimming);
-        if (swimming) resetFallDistance();
-        if (previous == swimming) return;
+        boolean zero = swimming || ZeroGravity.inZone(level(), getX(), getY(), getZ());
+        if (isNoGravity() != zero) setNoGravity(zero);
+        if (zero) resetFallDistance();
+        if (zero == floating) return;
+        floating = zero;
         getNavigation().stop();
-        if (swimming) {
+        if (zero) {
             if (flightNavigation == null) {
                 groundNavigation = navigation;
                 groundMove = moveControl;
@@ -693,7 +854,7 @@ public abstract class RuinAndroid extends Monster {
                     path.setNextNodeIndex(path.getNodeCount());   // 着いた（途中の点を飛ばしても、道を終わりにする）
                     return;
                 }
-                if (clearTo(end)) {
+                if (avoidZones.isEmpty() && clearTo(end)) {
                     mob.getMoveControl().setWantedPosition(end.x, end.y, end.z, speedModifier);
                 }
             }
@@ -717,7 +878,7 @@ public abstract class RuinAndroid extends Monster {
                     @Override
                     public net.minecraft.world.level.pathfinder.PathType getPathTypeOfMob(
                             net.minecraft.world.level.pathfinder.PathfindingContext context, int x, int y, int z, net.minecraft.world.entity.Mob mob) {
-                        return !swimmable(x, y, z)
+                        return forbidden(x, y, z) || !flyable(x, y, z)
                                 ? net.minecraft.world.level.pathfinder.PathType.BLOCKED : super.getPathTypeOfMob(context, x, y, z, mob);
                     }
                 };
@@ -907,7 +1068,7 @@ public abstract class RuinAndroid extends Monster {
 
         private boolean onDock(Vec3 dock) {
             return Math.abs(getX() - dock.x) < 0.5 && Math.abs(getZ() - dock.z) < 0.5
-                    && Math.abs(getY() - dock.y) < 0.125;
+                    && Math.abs(getY() - dock.y) < (floating ? 0.5 : 0.125);
         }
     }
 
@@ -993,7 +1154,15 @@ public abstract class RuinAndroid extends Monster {
 
     @Override
     public void aiStep() {
-        if (!level().isClientSide && isAlive()) updateWaterFlight();
+        if (!level().isClientSide && isAlive()) {
+            if (viaGoal != null && tickCount - viaTick > 40) {
+                // 経路に従った移動が終わった（着いた・ほかの動きになった）: 進入禁止ゾーンを避けるのをやめる
+                viaGoal = null;
+                viaRule = null;
+                avoidZones = java.util.List.of();
+            }
+            updateFlight();
+        }
         super.aiStep();
         if (!(level() instanceof ServerLevel server) || !isAlive() || lifecycle.dismantling()) return;
         construction.reconcile(server);
@@ -1080,6 +1249,11 @@ public abstract class RuinAndroid extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        // Route cards belong to the issuer. Never retain a previous transient path on an in-place reload.
+        viaGoal = null;
+        viaRule = null;
+        workRules = patrolRules = java.util.List.of();
+        avoidZones = java.util.List.of();
         lifecycle.load(tag, level().dimension(), maxCharge());
         miningReturn.load(tag);
         work.load(tag, registryAccess());

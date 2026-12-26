@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-item-supply",
+  "version": "1.0.0",
+  "name": "Singulo development material supply",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "io.github.genichimaruo.singulo.dev.ItemSupply"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.1",
+    "fabricloader": ">=0.16.14",
+    "singulo": "*"
+  }
+}

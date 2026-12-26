@@ -18,6 +18,132 @@ public final class HydrogenFuelCellGameTests implements FabricGameTest {
     private static final long MB = HydrogenFuelCell.MB;
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void sharedMachinePortsRespectFacesAndTransactions(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = h.absolutePos(CENTER);
+        var q = p.east();
+        h.setBlock(CENTER, SinguloFabric.ELECTROLYZER);
+        h.setBlock(CENTER.east(), SinguloFabric.FUEL_CELL);
+        h.setBlock(CENTER.south(), SinguloFabric.SMES_CELL);
+        var water = FluidVariant.of(Fluids.WATER);
+        var gas = FluidVariant.of(SinguloFabric.HYDROGEN);
+        var input = EnergyStorage.SIDED.find(level, p, Direction.WEST);
+        var liquid = FluidStorage.SIDED.find(level, p, Direction.UP);
+        var output = EnergyStorage.SIDED.find(level, q, Direction.EAST);
+        var gases = FluidStorage.SIDED.find(level, q, Direction.DOWN);
+        h.assertTrue(input.getCapacity() == 20_000 && output.getCapacity() == 50_000
+                && FluidStorage.SIDED.find(level, p, null) == null && FluidStorage.SIDED.find(level, q, null) == null
+                && EnergyStorage.SIDED.find(level, p, null) == input, "Changed capacity or unsided access");
+        for (var side : Direction.values()) {
+            h.assertTrue(EnergyStorage.SIDED.find(level, p, side) == input
+                    && EnergyStorage.SIDED.find(level, q, side) == output
+                    && FluidStorage.SIDED.find(level, p, side) == liquid
+                    && FluidStorage.SIDED.find(level, q, side) == gases, "Split machine buffer on " + side);
+        }
+        var front = MachineTransfer.neighbor(EnergyStorage.SIDED, level, p, Direction.SOUTH);
+        var rear = MachineTransfer.neighbor(EnergyStorage.SIDED, level, p.south(2), Direction.NORTH);
+        h.assertTrue(front.supportsExtraction() && !front.supportsInsertion()
+                && !rear.supportsExtraction() && rear.supportsInsertion(), "Lookup did not reverse the queried face");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(input.insert(700, tx) == 700 && input.extract(700, tx) == 0
+                    && output.insert(1, tx) == 0 && liquid.insert(gas, 1, tx) == 0
+                    && gases.insert(water, 1, tx) == 0, "Port direction or resource filter");
+            try (var nested = tx.openNested()) {
+                h.assertTrue(input.insert(Long.MAX_VALUE, nested) == 1_300
+                        && liquid.insert(water, Long.MAX_VALUE, nested) == 8_000 * MB
+                        && gases.insert(gas, Long.MAX_VALUE, nested) == 16_000 * MB
+                        && gases.extract(gas, 1, nested) == 0, "Capacity or gas backflow");
+            }
+            h.assertTrue(input.getAmount() == 700 && input.insert(1_300, tx) == 1_300
+                    && liquid.insert(water, 1, tx) == 1 && gases.insert(gas, 1, tx) == 1, "Nested rollback");
+        }
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(input.insert(2_000, tx) == 2_000
+                    && EnergyStorage.SIDED.find(level, p, Direction.UP).insert(1, tx) == 0
+                    && liquid.insert(water, Long.MAX_VALUE, tx) == 8_000 * MB
+                    && gases.insert(gas, Long.MAX_VALUE, tx) == 16_000 * MB, "Rollback or per-face budget duplication");
+        }
+        var isolated = p.above(2);
+        h.setBlock(CENTER.above(2), SinguloFabric.FUEL_CELL);
+        var generator = cell(level, isolated);
+        feed(h, generator, 1_000 * MB, 500 * MB);
+        for (int step = 0; step < 20; step++) tick(level, isolated, generator);
+        try (var tx = Transaction.openOuter()) {
+            var top = EnergyStorage.SIDED.find(level, isolated, Direction.UP);
+            var bottom = EnergyStorage.SIDED.find(level, isolated, Direction.DOWN);
+            h.assertTrue(top.extract(Long.MAX_VALUE, tx) == 2_000 && bottom.extract(Long.MAX_VALUE, tx) == 2_000
+                    && bottom.getAmount() == 800, "Fuel cell export is limited per call, not per tick");
+        }
+        h.assertTrue(generator.energy().getAmount() == 4_800, "Aborted fuel cell export lost FE");
+        var origin = CENTER.above(2);
+        h.setBlock(origin.east(3), SinguloFabric.ELECTROLYZER);
+        h.setBlock(origin.east(2), SinguloFabric.COPPER_WIRE);
+        h.setBlock(origin.east(), SinguloFabric.COPPER_WIRE);
+        tick(level, isolated, generator);
+        var receiver = EnergyStorage.SIDED.find(level, isolated.east(3), Direction.WEST);
+        h.assertTrue(generator.energy().getAmount() == 2_800 && receiver.getAmount() == 1_998,
+                "Two copper links must debit 2,000 FE and deliver 1,998 FE once");
+        h.setBlock(CENTER, net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(CENTER, SinguloFabric.ELECTROLYZER);
+        try (var tx = Transaction.openOuter()) {
+            var current = MachineTransfer.neighbor(EnergyStorage.SIDED, level, q, Direction.WEST);
+            h.assertTrue(input.insert(1, tx) == 0 && liquid.insert(water, 1, tx) == 0
+                    && current != input && current.insert(1, tx) == 1, "Removed machine view remained live");
+        }
+        var cold = new BlockPos(1_000_000, p.getY(), 1_000_000);
+        var chunks = level.getChunkSource();
+        h.assertTrue(!chunks.hasChunk(cold.getX() >> 4, cold.getZ() >> 4)
+                && MachineTransfer.neighbor(EnergyStorage.SIDED, level, cold.west(), Direction.EAST) == null
+                && MachineTransfer.neighbor(FluidStorage.SIDED, level, cold.west(), Direction.EAST) == null
+                && !chunks.hasChunk(cold.getX() >> 4, cold.getZ() >> 4), "Cold neighbor lookup loaded a chunk");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void sharedMachineLoopAcrossChunksAfterRestart(GameTestHelper h) {
+        var phase = System.getProperty("singulo.fabric.persistencePhase", "standard");
+        var level = h.getLevel();
+        var p = phase.equals("standard") ? h.absolutePos(CENTER) : new BlockPos(47, -57, 119);
+        var q = p.east();
+        if (!phase.equals("standard")) {
+            h.assertTrue((p.getX() >> 4) != (q.getX() >> 4), "Expected a chunk edge");
+            level.getChunkAt(p);
+            level.getChunkAt(q);
+        }
+        if (!phase.equals("reopen")) {
+            level.setBlockAndUpdate(p, SinguloFabric.ELECTROLYZER.defaultBlockState());
+            level.setBlockAndUpdate(q, SinguloFabric.FUEL_CELL.defaultBlockState());
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(EnergyStorage.SIDED.find(level, p, Direction.UP).insert(1_600, tx) == 1_600
+                        && FluidStorage.SIDED.find(level, p, Direction.NORTH).insert(
+                                FluidVariant.of(Fluids.WATER), 200 * MB + 1, tx) == 200 * MB + 1, "Initial charge");
+                tx.commit();
+            }
+        }
+        var electro = (ProcessingMachine) level.getBlockEntity(p);
+        var fuel = cell(level, q);
+        if (phase.equals("reopen")) checkLoop(h, electro, fuel);
+        // Leave the initial receipt tick before the fuel cell returns power on the opposite face.
+        h.runAfterDelay(2, () -> {
+            for (int i = 0; i < 21; i++) ProcessingMachine.tick(level, p, level.getBlockState(p), electro);
+            for (int i = 0; i < 5; i++) tick(level, q, fuel);
+            checkLoop(h, electro, fuel);
+            h.succeed();
+        });
+    }
+
+    private static void checkLoop(GameTestHelper h, ProcessingMachine electro, HydrogenFuelCell fuel) {
+        var registries = h.getLevel().registryAccess();
+        var machine = electro.saveWithoutMetadata(registries);
+        var cell = fuel.saveWithoutMetadata(registries);
+        h.assertTrue(machine.getLong("water_droplets") == 1 && machine.getInt("energy") == 960
+                && machine.getLong("hydrogen_droplets") == 0 && machine.getLong("oxygen_droplets") == 0
+                && cell.getLong("hydrogen_droplets") == 0 && cell.getLong("oxygen_droplets") == 0
+                && cell.getInt("energy") == 0 && cell.getInt("generation_fraction_units") == 0,
+                "One 1,600 FE batch must return exactly 960 FE once and preserve the last droplet");
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void electrolysisFeedsFuelCellAndCable(GameTestHelper h) {
         var p = h.absolutePos(CENTER);
         var level = h.getLevel();

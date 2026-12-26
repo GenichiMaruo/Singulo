@@ -1,5 +1,8 @@
 package io.github.genichimaruo.singulo.android;
 
+import io.github.genichimaruo.singulo.gravity.ZeroGravity;
+import io.github.genichimaruo.singulo.android.work.PathRule;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -883,6 +886,93 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
                             && stock.getCount() == 2 && kit.equals(ItemVariant.of(stock)), "Reload changed delivered supplies");
             h.succeed();
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void androidPanelFlightRechecksSavedGravity(GameTestHelper h) {
+        var level = h.getLevel();
+        var unit = blade(h);
+        var floor = unit.blockPosition().below();
+        unit.setNoAi(true);
+        var ground = unit.getNavigation();
+        ZeroGravity.put(level, floor, 3);
+        try {
+            level.tickNonPassenger(unit);
+            h.assertTrue(unit.isNoGravity() && unit.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation
+                    && unit.flyable(floor.getX(), floor.getY() + 3, floor.getZ())
+                    && !unit.flyable(floor.getX(), floor.getY() + 4, floor.getZ()), "Panel column or flight ceiling changed");
+            var saved = unit.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            unit.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            unit = fixture.create(level);
+            unit.load(saved);
+            h.assertTrue(level.addFreshEntity(unit), "Could not restore flyer");
+            level.tickNonPassenger(unit);
+            h.assertTrue(unit.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation,
+                    "Saved NoGravity prevented flight navigation on reload");
+            ZeroGravity.remove(level, floor);
+            level.tickNonPassenger(unit);
+            h.assertTrue(!unit.isNoGravity() && unit.getNavigation().getClass() == ground.getClass(), "Power loss retained flight");
+            unit.load(saved);
+            level.tickNonPassenger(unit);
+            h.assertTrue(!unit.isNoGravity() && unit.getNavigation().getClass() == ground.getClass(), "Unpowered reload retained flight");
+        } finally {
+            ZeroGravity.remove(level, floor);
+            unit.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void androidRouteChoosesNearestCrossingAndExpires(GameTestHelper h) {
+        var level = h.getLevel();
+        var unit = blade(h);
+        unit.setOnGround(true);
+        var start = unit.blockPosition();
+        var end = start.east(2);
+        var via = start.south(2);
+        var blocked = start.south();
+        var scope = BoundingBox.fromCorners(end, end);
+        var zone = BoundingBox.fromCorners(blocked.below(), blocked.below());
+        var near = new PathRule(via.below(), scope, java.util.List.of(zone, BoundingBox.fromCorners(start, start)));
+        var far = new PathRule(end.north(2).below(), scope, java.util.List.of(scope));
+        var goal = Vec3.atBottomCenterOf(end);
+        unit.setWorkRules(java.util.List.of(far, near));
+        h.assertTrue(!unit.moveVia(goal, 1, unit.workRules(), true) && unit.getNavigation().getPath() != null
+                && via.equals(unit.getNavigation().getPath().getTarget()), "Did not route through nearest crossing");
+        var path = unit.getNavigation().getPath();
+        h.assertTrue(path.canReach(), "The open detour must be reachable");
+        for (int i = 0; i < path.getNodeCount(); ++i)
+            h.assertTrue(!path.getNodePos(i).equals(blocked), "Ground path entered forbidden cell");
+        h.assertTrue(!unit.forbidden(start.getX(), start.getY(), start.getZ())
+                && unit.forbidden(blocked.getX(), blocked.getY() + 1, blocked.getZ())
+                && !unit.forbidden(blocked.getX(), blocked.getY() + 2, blocked.getZ()), "Exemption or height boundary failed");
+        unit.setPos(Vec3.atBottomCenterOf(via));
+        h.assertTrue(unit.moveVia(goal, 1, unit.workRules(), false) && !unit.moveVia(goal, 1, unit.workRules(), false),
+                "Waypoint transition must occur exactly once");
+        unit.setNoAi(true);
+        for (int i = 0; i < 42; ++i) level.tickNonPassenger(unit);
+        h.assertTrue(!unit.forbidden(blocked.getX(), blocked.getY(), blocked.getZ()), "Expired work rule kept blocking other tasks");
+        unit.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void androidMovingAllyDoesNotPushWaitingPeer(GameTestHelper h) {
+        var unit = blade(h);
+        var peer = whipFixture.create(h.getLevel());
+        peer.setPos(unit.position().add(0.35, 0, 0));
+        h.assertTrue(h.getLevel().addFreshEntity(peer), "Could not place peer");
+        unit.getMoveControl().setWantedPosition(unit.getX() + 1, unit.getY(), unit.getZ(), 1);
+        unit.push(peer);
+        peer.push(unit);
+        h.assertTrue(unit.getDeltaMovement().equals(Vec3.ZERO) && peer.getDeltaMovement().equals(Vec3.ZERO),
+                "Walking allies shoved one another off the walkway");
+        unit.setTarget(peer);
+        unit.push(peer);
+        h.assertTrue(peer.getDeltaMovement().horizontalDistance() > 0, "Combat collision was suppressed");
+        unit.discard();
+        peer.discard();
+        h.succeed();
     }
 
     private static BladeAndroid blade(GameTestHelper h) {

@@ -24,6 +24,9 @@ final class AndroidWorkState {
                 || legacy.contains("mining_station");
     }
 
+    // A procedure owns only its reserved base slot. Keep every other entry opaque.
+    CompoundTag assignment() { return legacy; }
+
     int occupiedBaseMask() {
         int mask = 0;
         for (Tag raw : legacy.getCompound("items").getList("Items", Tag.TAG_COMPOUND)) {

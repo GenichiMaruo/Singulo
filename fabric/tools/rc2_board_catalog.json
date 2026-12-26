@@ -1,0 +1,791 @@
+{
+  "source": "349fc2c32fee229776b792273a3d76e20b062702",
+  "ordinary": [
+    "android_backpack_upgrade",
+    "android_kit",
+    "basic_circuit",
+    "capacity_upgrade_1",
+    "ceramic_substrate",
+    "entangled_element",
+    "gravity_well_core",
+    "jamming_signal_core",
+    "optical_lattice_substrate",
+    "particle_focus_lens",
+    "regenerative_plating",
+    "stardust",
+    "superconducting_coil",
+    "tactical_composite",
+    "topological_wire",
+    "void_dust"
+  ],
+  "boards": {
+    "advanced_worldline_anchor": [
+      "54a6c228d367cfd2fd4970b2bb81ed22de0e60ad85de02e048426f8fa823de35",
+      [
+        "advanced_worldline_anchor",
+        "exotic_matter",
+        "nihonium_frame",
+        "quantum_computing_module"
+      ]
+    ],
+    "android_armor_plate_2": [
+      "fab73a773ae86ab7f20525110eb8f47b9f3dbf224629effa83cb47e4bd44e0ce",
+      [
+        "android_armor_plate_2",
+        "nihonium_plate"
+      ]
+    ],
+    "android_armor_plate_3": [
+      "7325805ba7e36ee90329b310093d2c07fd8254b52f57487a65b9e3bbb3abab23",
+      [
+        "android_armor_plate_2",
+        "android_armor_plate_3",
+        "collapsar_ingot",
+        "collapsar_lining",
+        "degenerate_nucleus"
+      ]
+    ],
+    "android_charger": [
+      "b5cc2491f99cf7dd031d752a857c166bbc0f4da6ba5d276ad14d302c60e14544",
+      [
+        "android_charger"
+      ]
+    ],
+    "android_charger_2": [
+      "63bcb8a7e1ce653e971b090a778a0a4be73ede6ff5721e0440e0ab29711ef585",
+      [
+        "android_charger",
+        "android_charger_2",
+        "nihonium_plate"
+      ]
+    ],
+    "android_charger_3": [
+      "7c6f5464d255c06e18bad57ae17a5535d78eb5c401c2473eadac4f788c553456",
+      [
+        "android_charger_2",
+        "android_charger_3",
+        "collapsar_ingot",
+        "exotic_matter"
+      ]
+    ],
+    "android_factory_print_unit": [
+      "5c666ba518014f64ba65084894fa637baf87faad31719dd6392f331a935a6b49",
+      []
+    ],
+    "android_large_backpack_upgrade": [
+      "ccd5b2b2816a0b9ef7ae394cff7e176c98e074f6cf407f998c6432aece50ee06",
+      []
+    ],
+    "android_reinforced_backpack_upgrade": [
+      "945abdc265fb3797ee2fb7b8c327e557d5b38a70427f2fdc074a730cc33a35de",
+      []
+    ],
+    "android_transfer_upgrade": [
+      "f5e1a2cc8c4da57de745437ab01a9abfd1516c30673d39b1aa64202c2d530bdd",
+      []
+    ],
+    "android_upgrade_bench": [
+      "75906bfdb8a82e4b5cd32b43ceceb277197734a56c218ca6a0d9cd8e76441be4",
+      [
+        "android_upgrade_bench",
+        "nihonium_frame",
+        "quantum_computing_module"
+      ]
+    ],
+    "android_weapon_module_2": [
+      "906939c57f8b7da02a5f11b86a33a6ae09f6871545a2f5cf9323e5758b16c2d7",
+      [
+        "android_weapon_module_2",
+        "nihonium_plate",
+        "quantum_computing_module"
+      ]
+    ],
+    "android_weapon_module_3": [
+      "6fd8b0a3f9e3f4262c921086810a3111b4303986e90469c2b4554fd818d34070",
+      [
+        "android_weapon_module_2",
+        "android_weapon_module_3",
+        "collapsar_ingot",
+        "exotic_matter",
+        "jet_condensate"
+      ]
+    ],
+    "android_work_console": [
+      "bc2019645ea77fca8f3c39fed3aa1a4dffebba920c6516ad406fcf2ee1095261",
+      [
+        "android_work_console"
+      ]
+    ],
+    "anti_air_laser_tower": [
+      "b8772c496f6457f6d138dfa14dafbd81eccbb65b56ff6670b384fc39b24157c3",
+      [
+        "accelerator_focusing_magnet",
+        "anti_air_laser_tower",
+        "quantum_computing_module"
+      ]
+    ],
+    "antigravity_module": [
+      "011345023b31938ffe29be1fdf71347e3980ddc8e16abdafdc9a194965ec7aac",
+      [
+        "antigravity_module",
+        "degenerate_matter_shell",
+        "exotic_matter",
+        "quantum_computing_module"
+      ]
+    ],
+    "black_hole_charge": [
+      "e1e54c05c2270b045f340e1a0232a6f935632c3bfac37a5c631f2538d1108036",
+      [
+        "black_hole_bomb",
+        "black_hole_charge",
+        "collapsar_ingot",
+        "gravity_field_stabilizer",
+        "nihonium_plate",
+        "quantum_computing_module"
+      ]
+    ],
+    "capacity_upgrade_2": [
+      "1b47ea7051bb0cfdbeea080ee9e7e9b311cfc9c61b7f4fd91d88144b84e926e2",
+      []
+    ],
+    "capacity_upgrade_3": [
+      "d4970cd4840b5b429841905c3a66d7a44b7339aedf7953865bc1084af9f58b79",
+      [
+        "exotic_matter",
+        "time_crystal_module"
+      ]
+    ],
+    "collapsar_android_kit": [
+      "8fb9a4d72471e5b3f46c6a559ff74cb7c92432de7f50cb5103d1f8c18590f2a4",
+      [
+        "collapsar_ingot",
+        "collapsar_lining"
+      ]
+    ],
+    "cosmic_frame": [
+      "b9779f65e1c3af37e4aeb23923fcc4c61c3a293ced617fac312b4e761e7cfc9a",
+      [
+        "cosmic_frame",
+        "nihonium_plate"
+      ]
+    ],
+    "discard_filter_module": [
+      "ef1ee8d1238f919ac1d8034f20eb61f948f9aca1d7d9373d7830853d4592b640",
+      [
+        "discard_filter_module",
+        "quantum_computing_module"
+      ]
+    ],
+    "drain_module": [
+      "0e54f595cc72b6706033152273bbcabc5fb76d339b816934bfb9eb9b94a4a46b",
+      [
+        "drain_module"
+      ]
+    ],
+    "drone_phase_upgrade": [
+      "9e1b45b87120de2fa795067679ad6780ea7c69c4aa9da619c97a0ea356660c50",
+      [
+        "exotic_matter"
+      ]
+    ],
+    "ergosphere_ring": [
+      "a282e50fd972ea87ca7186ff7d32e91a458871286861a39abd85e6fc28282b00",
+      [
+        "exotic_matter",
+        "quantum_computing_module"
+      ]
+    ],
+    "facility_imprinter_2": [
+      "d8742cdcf8b0691a5307d865ca267bc4b2b57bb6583744135a35450c050da924",
+      [
+        "facility_imprinter_2"
+      ]
+    ],
+    "facility_imprinter_3": [
+      "f2a55528bed85626a8d7c9dda8c1a5cf32af2a7b26746f6c1d4660edd2db31cf",
+      [
+        "facility_imprinter_2",
+        "facility_imprinter_3",
+        "quantum_computing_module"
+      ]
+    ],
+    "facility_imprinter_4": [
+      "ffb739ab47a49a37e0d1ae193615159e3f0ba6a15c39f1790aee1b3139e97f24",
+      [
+        "facility_imprinter_3",
+        "facility_imprinter_4",
+        "quantum_computing_module"
+      ]
+    ],
+    "facility_imprinter_5": [
+      "ece14336b2c34cc59b9d12924434e8d8b9c12c47d798b2bccd9166e9e4070f23",
+      [
+        "exotic_matter",
+        "facility_imprinter_4",
+        "facility_imprinter_5",
+        "hawking_condensate",
+        "quantum_computing_module"
+      ]
+    ],
+    "factory_controller": [
+      "fbb5a5a8580a7c21ab4866ff430bfefd74f310b9a83e4bd1cb0117b3971048ee",
+      [
+        "desk_monitor",
+        "factory_controller",
+        "nihonium_frame",
+        "quantum_computing_module"
+      ]
+    ],
+    "frost_module": [
+      "b0d7a3074ddd529e0b8a152559ea148f1c4fac8bfd4f5756d06b228b33a00c42",
+      [
+        "frost_module"
+      ]
+    ],
+    "galaxy_projector": [
+      "1325ef3d85ed72294fc79573b2ffac2720938d3cb45135c13a49bb54347c93b9",
+      [
+        "galaxy_projector",
+        "holo_projector"
+      ]
+    ],
+    "genesis_frame": [
+      "917367f89c06ebf58420242133fcba131791ca72cef9246d44dcec688a078419",
+      [
+        "degenerate_matter_shell",
+        "exotic_matter",
+        "genesis_frame",
+        "reactor_shell"
+      ]
+    ],
+    "grand_galaxy_projector": [
+      "cb2c02b9f38e22e3fff6ab8e84c8b0bcd217c6ec5dad108d502d770e14914c12",
+      [
+        "galaxy_projector",
+        "genesis_frame",
+        "grand_galaxy_projector"
+      ]
+    ],
+    "gravitational_containment_tank": [
+      "fb403355a266aad91d2a22d628e8a3453b678710b530fa777fbf9d3f27c22524",
+      [
+        "exotic_matter",
+        "gravitational_containment_tank",
+        "nihonium_frame",
+        "quantum_computing_module"
+      ]
+    ],
+    "graviton_manipulator": [
+      "4ba1e504e7291fc4911cdd6efd96209848a47eca23d8f52395a40c34b1f8e2fe",
+      [
+        "degenerate_nucleus",
+        "exotic_matter",
+        "graviton_manipulator",
+        "inertial_control_gauntlet",
+        "micro_black_hole_vessel",
+        "quantum_computing_module",
+        "time_crystal_module"
+      ]
+    ],
+    "heavy_strike_module": [
+      "fc345ed47c89f67c78d9b7bf61730fce7e4b792ec4f1b594d1598a2d64722d3b",
+      [
+        "degenerate_matter_shell",
+        "heavy_strike_module"
+      ]
+    ],
+    "high_gravity_panel": [
+      "ec7e0accb572201792b3a26f52f44e14e79369716e329f5eb965b44c4d6e2338",
+      [
+        "high_gravity_panel"
+      ]
+    ],
+    "high_threat_lure_catalyst_2": [
+      "007cd13e340023753dc6608475b64fed01809e4de8ff91a32d9d3e2e64f12741",
+      []
+    ],
+    "high_threat_lure_catalyst_3": [
+      "f97c9d298d36b161097fbe1d57c2b825e43282a293f5cb075c1897f36d04407a",
+      []
+    ],
+    "high_threat_lure_catalyst_4": [
+      "4ccaf3caa05ef4086fecc0693bd7e010b5c8b709ce3301cbc2f60a41fa54f7ac",
+      []
+    ],
+    "high_threat_lure_catalyst_5": [
+      "148f4218b3f7af94a809f5308799ab420869c7b03a3dc77db7e3422862daaba7",
+      []
+    ],
+    "horizon_vault": [
+      "e0da0f03886a76208f80def3ed3efbfeae7ff8da94fc31d8608696505046f390",
+      [
+        "collapsar_ingot",
+        "horizon_vault",
+        "nihonium_plate",
+        "nuclear_pasta"
+      ]
+    ],
+    "impact_generator_panel": [
+      "9a27971839b8c8654aa6dddc2c87221fa4b33f1a44fe797bfce9be529e571e6b",
+      [
+        "impact_generator_panel"
+      ]
+    ],
+    "improved_android_kit": [
+      "e3cc405bc786bda1370871f0b68a83e761e129181e7c63a7fc6ba9fbeecc4143",
+      []
+    ],
+    "inertial_control_gauntlet": [
+      "7898cd0726e5d6e5997aff7f445a82d4f6394cac3dd244ea1e58b53a4926a2c6",
+      [
+        "inertial_control_gauntlet"
+      ]
+    ],
+    "inertial_stabilizer": [
+      "e856c392baec05cec5d8d0d0e817e2db855fde961db47ddfdfd56241d541db1f",
+      [
+        "inertial_stabilizer"
+      ]
+    ],
+    "interferometer_arm": [
+      "628ea4f85a5548315e77d151fc2ce3f93ddb67609e319fcdf67edf01d36e7671",
+      [
+        "interferometer_arm"
+      ]
+    ],
+    "jet_forge_collimator": [
+      "16475f484a81d7368a2c2a6caff15a1d2c5bae1f534d16556af4b1675d319a8e",
+      [
+        "jet_forge_collimator",
+        "jet_forge_truss"
+      ]
+    ],
+    "jet_forge_confinement_coil": [
+      "de5c30ee78d33d6cf1d9ae916b3cf69d788add80d4c32fb66aa191fb1db6586b",
+      [
+        "jet_forge_confinement_coil",
+        "jet_forge_truss"
+      ]
+    ],
+    "jet_forge_core": [
+      "4740945b4cf9261c95c28ad88a87d1a6a581a68021f097ad2c994cbc76ddc10d",
+      [
+        "gravity_field_stabilizer",
+        "jet_forge_core",
+        "jet_forge_foundation",
+        "nihonium_frame",
+        "quantum_computing_module",
+        "time_crystal_module"
+      ]
+    ],
+    "jet_forge_heat_sink": [
+      "fc2bc0c5ca8c0d750ee8717af41c433b7da8f915c606ff462dc7ff9101cb4009",
+      [
+        "jet_forge_heat_sink",
+        "jet_forge_truss",
+        "reactor_shell"
+      ]
+    ],
+    "jet_forge_levitator": [
+      "179ae8dec710998abe45bf6fbae224e1eb8d2c914400482c66bf93f047708c7d",
+      [
+        "gravity_field_stabilizer",
+        "jet_forge_levitator",
+        "jet_forge_truss"
+      ]
+    ],
+    "large_battery_fluid_capsule": [
+      "419b58084ab98c384c9485b92f5bb4935bd1b87a68b0128d452db995077d53f9",
+      [
+        "battery_fluid_capsule",
+        "large_battery_fluid_capsule"
+      ]
+    ],
+    "large_battery_packing_crate": [
+      "a7b9bc217605243718b5b7e7b94d9b754fb09d81d6b9500f68bf5963b0d412f0",
+      [
+        "battery_packing_crate",
+        "large_battery_packing_crate"
+      ]
+    ],
+    "low_gravity_panel": [
+      "c5071b0d33b924f9bb7b904ba6bf871138beb74b5c600c630ee66d62d95a4796",
+      [
+        "low_gravity_panel"
+      ]
+    ],
+    "magnetic_bottle": [
+      "3b53dbc060db50b8c4570f80b881f68dd48ea1ff81dbba93ee58a1374d90ab49",
+      [
+        "magnetic_bottle"
+      ]
+    ],
+    "mass_pellet_module": [
+      "5cdb9ccc9f4e3206b1660f65f4d39a2d7df669b802cf114f0f126593f4d0f05e",
+      [
+        "discard_filter_module",
+        "mass_pellet_module",
+        "quantum_computing_module"
+      ]
+    ],
+    "metric_drive": [
+      "3c8bc5c2a28956fe919e931f8b28b72af8d4afca4ae23d59b13475162c062654",
+      [
+        "exotic_matter",
+        "metric_drive"
+      ]
+    ],
+    "mining_speed_module": [
+      "55f86dcb6a5185ed8b6fde6a23e820af56f7a8bdfaf5cdb1ce4c884411b38d03",
+      [
+        "mining_speed_module",
+        "quantum_computing_module"
+      ]
+    ],
+    "neutrino_scanner_module_2": [
+      "ead12b0aedde72cd472db9c3fdf8ea8ef4edbdbce6dbc19c10e82dc9cfcb53c6",
+      [
+        "exotic_matter",
+        "neutrino_scanner_module_2"
+      ]
+    ],
+    "neutrino_scanner_module_3": [
+      "a82c8adbc52356efa4fe4852c66cea8302ce2bc078ca88f8e16af6e6870000bb",
+      [
+        "degenerate_matter_shell",
+        "gravity_field_stabilizer",
+        "neutrino_scanner_module_2",
+        "neutrino_scanner_module_3"
+      ]
+    ],
+    "observatory_core": [
+      "86c1e16d7b5df5cfb6d38d015b0f7e62b863522ed2ef52b9e38f645b270e4622",
+      [
+        "desk_monitor",
+        "gravitational_wave_detector",
+        "observatory_core",
+        "observatory_deck",
+        "quantum_computing_module"
+      ]
+    ],
+    "observatory_deck": [
+      "e7968bd4e225fa1e350212121321d79d0bdfdaaa5b5f4ccd9523db35f086a896",
+      [
+        "casimir_cavity_mirror_plate",
+        "observatory_deck"
+      ]
+    ],
+    "pasta_accumulator": [
+      "b032f137bbcffbb2863e30df843b94b0ac8155da7f8afcf2c9c797144c9580c7",
+      [
+        "degenerate_matter_shell",
+        "nuclear_pasta",
+        "pasta_accumulator",
+        "pasta_laminate"
+      ]
+    ],
+    "pasta_conductor": [
+      "e6575f205e8ed6432e006009273299a7e46286de3d6aeafcd86eee431124962f",
+      [
+        "cosmic_frame",
+        "pasta_conductor"
+      ]
+    ],
+    "pasta_laminate": [
+      "15f5aa952ce1b135edc2aff97856470e40daef642a53b741d1ac6be2be58477a",
+      [
+        "cosmic_frame",
+        "exotic_matter",
+        "nihonium_plate",
+        "nuclear_pasta",
+        "pasta_laminate"
+      ]
+    ],
+    "piercing_module": [
+      "e9da646a83373e3be567883263fce52dd380dc425eb27844dab841a04be13585",
+      [
+        "nihonium_ingot",
+        "piercing_module"
+      ]
+    ],
+    "portable_android_printer": [
+      "02980c65c9d4ce0d507a1cd107a34fee67bd920f3693798b8737300cfa2aa1ff",
+      [
+        "portable_android_printer"
+      ]
+    ],
+    "portable_android_printer_2": [
+      "92a1d1db534a1fc2662b24ef3f6643cf2b630c360cc6e5fde13253189516f434",
+      [
+        "portable_android_printer",
+        "portable_android_printer_2",
+        "quantum_computing_module"
+      ]
+    ],
+    "rapid_strike_module": [
+      "837e169ac8e166aba3d099cf6d1ce9f00fef3de80e2e72ccfc840a3f73e7d074",
+      [
+        "rapid_strike_module",
+        "time_crystal_module"
+      ]
+    ],
+    "reactor_extraction_port": [
+      "faa620736e8247e648662fd7790a7c0523e2617fcba639371a91fee6e839b099",
+      [
+        "reactor_extraction_port",
+        "reactor_shell"
+      ]
+    ],
+    "reactor_mass_alarm": [
+      "2445e0bf766abf43df237d914ceb44b30e2f13822547a683790f9d246bd1f7b7",
+      [
+        "reactor_mass_alarm",
+        "reactor_shell"
+      ]
+    ],
+    "sealed_container_3": [
+      "4b974ad7108ca9dceb20f18c4b71f03834660f60b495bbc7a931fff7f2440393",
+      [
+        "degenerate_matter_shell",
+        "exotic_matter",
+        "sealed_container_2",
+        "sealed_container_3"
+      ]
+    ],
+    "sealed_container_4": [
+      "76a4c53a11376193d95a702105fb52c346117b3b5f805ac3b301557ba0158e7f",
+      [
+        "gravity_field_stabilizer",
+        "sealed_container_3",
+        "sealed_container_4"
+      ]
+    ],
+    "shield_permit": [
+      "c416018f4237c28ef65ceee5df97e325961fd2314858a896e5554fb549095e9c",
+      [
+        "shield_permit"
+      ]
+    ],
+    "shield_tower_body": [
+      "eaf6598a01b9152aab2af2cd5826a901f0e34e53054ea006d1e3119b4d871b1a",
+      [
+        "shield_tower_body",
+        "shield_tower_plinth",
+        "time_crystal_module"
+      ]
+    ],
+    "shield_tower_core": [
+      "0219abd835db1d8a9301886a399c40b02e69b36dc4526e52f2fa623c78bd1c1d",
+      [
+        "exotic_matter",
+        "nihonium_frame",
+        "quantum_computing_module",
+        "shield_tower_core",
+        "shield_tower_plinth",
+        "time_crystal_module"
+      ]
+    ],
+    "shield_tower_crown": [
+      "9909d9d7c90602111ff0671f6d5f7c120fc5c6529991c0db29db21d7f52665d8",
+      [
+        "exotic_matter",
+        "shield_tower_crown",
+        "shield_tower_plinth"
+      ]
+    ],
+    "smes_module": [
+      "1319d0e92254be5c9450fe7ce8e441052c64b7a20eb5c03a4d631abe4f2fe5b2",
+      [
+        "time_crystal_module"
+      ]
+    ],
+    "stellar_lure_catalyst": [
+      "a98e376e506056b068b00a5eba44d19a9c39e6f0e2e34d519fa23fed28a2bef5",
+      []
+    ],
+    "suspension_crown": [
+      "e9a538da11caef41c7383356948acaa0257447f727fecdb777b2e8f0aecd94f4",
+      [
+        "cosmic_frame",
+        "nihonium_plate",
+        "suspension_crown"
+      ]
+    ],
+    "suspension_reservoir": [
+      "a87986ea2fd19802c97481d16023b20a079cbf1a5ab061ea4732d6317a514840",
+      [
+        "cosmic_frame",
+        "suspension_reservoir"
+      ]
+    ],
+    "suspension_strut": [
+      "632efad5813839c65c303b36f5b55bf04f5467488c3983bd85643a08a2c269d8",
+      [
+        "cosmic_frame",
+        "nihonium_plate",
+        "suspension_strut"
+      ]
+    ],
+    "telescope_mount": [
+      "f242107764cb652c2c3ad2b7d0b87e004aec3a6a02b5ca7e5e9662bd49478bac",
+      [
+        "telescope_mount"
+      ]
+    ],
+    "telescope_objective": [
+      "5c086d657e136330cd1edba602bf1fd4d43596d3d0e20b21a011c878acdc9dd4",
+      [
+        "telescope_objective"
+      ]
+    ],
+    "telescope_tube": [
+      "14b84a9d9f8cff0a0dd77e9e9c34ed8b795f1b8473bf554b0f56723c6141dbea",
+      [
+        "telescope_tube"
+      ]
+    ],
+    "temporal_key": [
+      "eab2b3aa4ec5b6d5cad18686be44a720854a0891f7a3a5f1d8562806d5ecb8a2",
+      [
+        "exotic_matter"
+      ]
+    ],
+    "tidal_draw_ring": [
+      "afe977c8d6e556b03592c4b4dbe0c5dc0cf6c1442f83852f21b017f9f3a18b4b",
+      [
+        "cosmic_frame",
+        "nihonium_plate",
+        "tidal_draw_ring"
+      ]
+    ],
+    "tidal_spindle": [
+      "86493cb38fe5516b9503941bfa7b7efb8854a4ee3a5aa15f8442561dc0721342",
+      [
+        "collapsar_ingot",
+        "exotic_matter",
+        "gravity_field_stabilizer",
+        "tidal_draw_ring",
+        "tidal_spindle"
+      ]
+    ],
+    "tidal_spindle_cradle": [
+      "28ae6aed8c0265b314cfcfca2589f9d7de2c32d41a7b26d56c5a4f8fe655590c",
+      [
+        "cosmic_frame",
+        "nihonium_plate",
+        "tidal_spindle_cradle"
+      ]
+    ],
+    "tipler_core": [
+      "ab0db29043b6ce17f4031c35a6abc057e6fe29a6f12a1244455acfd9d85a1478",
+      [
+        "exotic_matter",
+        "nihonium_frame",
+        "quantum_computing_module",
+        "time_crystal_module",
+        "tipler_core",
+        "tipler_frame"
+      ]
+    ],
+    "tipler_holder": [
+      "89dd3d944887efbddf0038521d58def87383dee7b193968bc27998d47f3226fa",
+      [
+        "time_crystal_module",
+        "tipler_frame",
+        "tipler_holder"
+      ]
+    ],
+    "toroidal_magnetic_coil": [
+      "6971fa49af5acfb52ee6e9d1208167a015b655e28cd6e60b966225c419937c4e",
+      []
+    ],
+    "warden_breaker_module": [
+      "4b0d5344d0bd14f24157b609353b5a5ce0593a298a14f9ba031fbda09653cfb1",
+      [
+        "exotic_matter",
+        "warden_breaker_module"
+      ]
+    ],
+    "wireless_power_module": [
+      "a3a9e1b21a544ce7a49d220433d982cad6a3a5b3ba1f505360bdbb670e6ed5ca",
+      [
+        "android_charger",
+        "wireless_power_module"
+      ]
+    ],
+    "wormhole_drone_beacon": [
+      "258104a50dd6384b309f66a8e6c09c64f6496ee941c5cd27bd183e96410ba01b",
+      [
+        "collapsar_ingot",
+        "nihonium_plate",
+        "wormhole_drone_beacon"
+      ]
+    ],
+    "wormhole_generator_core": [
+      "8508d7c14fed82e775e8f8d974a89505d5f932c87fe83d340fa8b2dfb8bbc5fa",
+      [
+        "exotic_matter",
+        "nihonium_frame",
+        "quantum_computing_module",
+        "time_crystal_module",
+        "wormhole_generator_core",
+        "wormhole_generator_shell"
+      ]
+    ],
+    "wormhole_generator_focuser": [
+      "8a99ef64c7f38fea688075310606db2465c0e7252c3a9c7271724b8c8b520602",
+      [
+        "exotic_matter",
+        "wormhole_generator_focuser",
+        "wormhole_generator_shell"
+      ]
+    ],
+    "wormhole_generator_port": [
+      "144152eea6fdca70eccf7547655ad0a8e7f4720c11617823a976867b33697323",
+      [
+        "wormhole_generator_port",
+        "wormhole_generator_shell"
+      ]
+    ],
+    "wormhole_generator_shell": [
+      "02805d34ecc2694a093623844744f5f1f43ed15d619d19047c38ea3ad79c02be",
+      [
+        "nihonium_frame",
+        "time_crystal_module",
+        "wormhole_generator_shell"
+      ]
+    ],
+    "wormhole_mouth_casing": [
+      "231d41cf20e055d47dcbd3c305986a324f678eaa63cbe516a151f459791dddf0",
+      []
+    ],
+    "wormhole_port": [
+      "f10e9eb7b4471a7f6cec4f56b513919c5a681ad30affed6df0a4eecde9682093",
+      [
+        "exotic_matter",
+        "wormhole_port"
+      ]
+    ],
+    "wormhole_seam_upgrade": [
+      "ce5da68590293a9c35e277a5e8c9087385c423d06872be317492ecbc793f15c0",
+      [
+        "collapsar_ingot"
+      ]
+    ],
+    "wormhole_stabilizer": [
+      "3c01084a4b835f59b518ce9b4c3bb5393e12616ed6b36f87ddddd8153ae7e4a7",
+      [
+        "exotic_matter",
+        "nihonium_frame",
+        "quantum_computing_module",
+        "wormhole_stabilizer"
+      ]
+    ],
+    "zero_gravity_controller": [
+      "18613e6dbb0f75f1db6d974e0efbd56bcfd271936f36f155f4f7e2942f91e13c",
+      [
+        "zero_gravity_controller"
+      ]
+    ]
+  }
+}

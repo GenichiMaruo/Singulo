@@ -43,6 +43,13 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        for (var kind : io.github.genichimaruo.singulo.android.FieldMenu.Kind.values())
+            MenuScreens.register(io.github.genichimaruo.singulo.android.FieldMenu.type(kind), io.github.genichimaruo.singulo.client.FieldScreen::new);
+        net.minecraft.client.renderer.item.ItemProperties.register(
+                io.github.genichimaruo.singulo.android.FieldWorkshop.LOCATION,
+                io.github.genichimaruo.singulo.fabric.SinguloFabric.id("recorded"),
+                (stack, level, entity, seed) -> stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        net.minecraft.world.item.component.CustomData.EMPTY).copyTag().contains("work_location") ? 1F : 0F);
         ClientPlayNetworking.registerGlobalReceiver(ScanPayload.TYPE,
                 (scan, context) -> NeutrinoOverlay.show(scan.ores(), scan.ruins()));
         WorldRenderEvents.AFTER_TRANSLUCENT.register(NeutrinoOverlay::onRenderStage);

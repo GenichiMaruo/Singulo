@@ -1,18 +1,14 @@
 package io.github.genichimaruo.singulo.fabric;
 
 import io.github.genichimaruo.singulo.machine.SyncedInts;
-import io.github.genichimaruo.singulo.machine.GuiFrame;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.inventory.Slot;
 
 /** Sync intake, valve mask and original whole-mB/FE display without changing transport precision. */
-public final class FluidPumpMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 212, HEIGHT = 206, CONTENT_X = (WIDTH - 200) / 2;
+public final class FluidPumpMenu extends DeviceMenu {
     static final int INTAKE = 0, CLOSED = 1, ACTIVE = 2, FLOW = 3, POWER = 5, COUNT = 7;
     private final BlockPos pos;
     private final FluidPump source;
@@ -23,13 +19,7 @@ public final class FluidPumpMenu extends AbstractContainerMenu {
         this.pos = pos.immutable();
         this.source = source;
         this.data = data;
-        int x = GuiFrame.inventoryX(WIDTH), y = GuiFrame.inventoryY(HEIGHT);
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, row * 9 + col + 9, x + col * 18, y + row * 18));
-        }
-        for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, x + col * 18, GuiFrame.hotbarY(HEIGHT)));
-        }
+        addPlayerSlots(inventory);
         addDataSlots(data);
     }
 
