@@ -42,11 +42,19 @@ final class AdjacentItemStores {
                     () -> !owner.isRemoved() && owner.getLevel() == level, () -> views.remove(direction));
             caches.put(direction, cache);
         }
-        if (!LoadedChunks.at(level, cache.pos())) return null;
-        if (!views.containsKey(direction)) {
-            views.put(direction, androidView(level, cache.pos(), cache.context(), cache.getCapability()));
+        var pos = cache.pos();
+        if (views.containsKey(direction)) return LoadedChunks.at(level, pos) ? views.get(direction) : null;
+        var block = LoadedChunks.target(level, pos);
+        if (block == null) return null;
+        var handler = cache.getCapability();
+        var view = block.connected() ? androidView(level, pos, direction.getOpposite(), handler) : null;
+        if (owner.isRemoved() || !block.connected()) {
+            // 照会中の交換は、次回も古い窓口を返さないようキャッシュごと破棄する。
+            caches.remove(direction, cache);
+            return null;
         }
-        return views.get(direction);
+        views.put(direction, view);
+        return view;
     }
 
     /**

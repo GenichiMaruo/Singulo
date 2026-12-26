@@ -47,7 +47,9 @@ public final class LoadedChunks {
 
         @Nullable
         public <T> T capability(BlockCapability<T, Direction> type, Direction side) {
-            return level.getCapability(type, pos, state, entity, side);
+            // 連携先が照会中に外れた場合、取り外し前の窓口を呼び出し元に渡さない。
+            var result = level.getCapability(type, pos, state, entity, side);
+            return result != null && connected() ? result : null;
         }
     }
 
