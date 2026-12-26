@@ -651,6 +651,110 @@ public final class BladeServerGameTests implements FabricGameTest, ModInitialize
         });
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 1600)
+    public void recallWaitsForAnOpenRouteAroundCornerAndOverSlab(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = new BlockPos(0, 1, 1);
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        }
+        // Solid partition initially. Opening only its far end forces a turn on each side.
+        for (int z = 0; z < 5; z++) for (int y = 2; y <= 4; y++) {
+            h.setBlock(new BlockPos(2, y, z), Blocks.STONE);
+        }
+        h.setBlock(pos, realStation);
+        OwnedAndroidStation station = h.getBlockEntity(pos);
+        var home = station.getBlockPos();
+        var owner = stationPlayer(h, "route-owner", home);
+        realStation.setPlacedBy(level, home, station.getBlockState(), owner, net.minecraft.world.item.ItemStack.EMPTY);
+        var menu = (OwnedAndroidStationMenu) station.createMenu(1, owner.getInventory(), owner);
+        owner.containerMenu = menu;
+        var registry = BuiltInRegistries.ITEM;
+        station.slots().setItem(OwnedAndroidStation.MEMORY, new net.minecraft.world.item.ItemStack(registry.get(RuinAndroidKind.SABER.memoryId)));
+        station.slots().setItem(OwnedAndroidStation.KIT, new net.minecraft.world.item.ItemStack(registry.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id(AndroidUpgrades.KIT))));
+        var saved = station.saveWithoutMetadata(level.registryAccess());
+        saved.putInt("energy", OwnedAndroidStation.PRINT_FE + 500);
+        station.loadWithComponents(saved, level.registryAccess());
+        h.runAfterDelay(10 - Math.floorMod(level.getGameTime(), 10), () -> {
+            station.tick(level);
+            var unit = (SaberAndroid) level.getEntity(station.linkedAndroid());
+            h.assertTrue(unit != null && station.serves(unit), "Missing linked Saber");
+            for (int i = 0; i < RuinAndroid.PRINT_TICKS; i++) level.tickNonPassenger(unit);
+            unit.setPos(Vec3.atBottomCenterOf(home.above().east(4)));
+            unit.spend(unit.charge());
+            h.assertTrue(menu.clickMenuButton(owner, 5) && unit.state() == RuinAndroid.STATE_RETREAT,
+                    "Station did not recall the depleted Saber");
+            h.runAfterDelay(1, new Runnable() {
+                int elapsed, blockedPaths;
+                boolean crossedSlab;
+                net.minecraft.world.level.pathfinder.Path last;
+
+                @Override public void run() {
+                    elapsed++;
+                    var path = unit.getNavigation().getPath();
+                    if (elapsed <= 80) {
+                        if (path != null && path != last) blockedPaths++;
+                        last = path;
+                        h.assertTrue(unit.getX() > home.getX() + 3 && unit.state() == RuinAndroid.STATE_RETREAT
+                                && unit.charge() == 0 && station.powerInput().getAmount() == 500,
+                                "Blocked recall crossed the wall or consumed power");
+                        if (elapsed == 80) {
+                            h.assertTrue(blockedPaths > 0 && blockedPaths <= 8, "Unexpected blocked path count " + blockedPaths);
+                            for (int z = 3; z <= 4; z++) {
+                                h.setBlock(new BlockPos(2, 2, z), Blocks.STONE_SLAB);
+                                for (int y = 3; y <= 4; y++) h.setBlock(new BlockPos(2, y, z), Blocks.AIR);
+                            }
+                        }
+                    } else {
+                        h.assertTrue(elapsed < 290, "Did not reach the reopened dock");
+                        if (unit.blockPosition().getX() == home.getX() + 2 && unit.getZ() >= home.getZ() + 2
+                                && unit.getY() >= home.getY() + 1.49) crossedSlab = true;
+                        if (unit.charge() > 0) {
+                            h.assertTrue(crossedSlab && station.serves(unit) && unit.blockPosition().equals(home.above())
+                                    && unit.state() == RuinAndroid.STATE_CHARGING && station.powerInput().getAmount() == 400,
+                                    "Recall missed the slab route or did not begin paid charging on its own dock");
+                            System.out.println("SINGULO_RECALL_ROUTE_OK blockedTicks=80 observedPaths=" + blockedPaths
+                                    + " openTicks=" + (elapsed - 80) + " slab=true paidFE=100");
+                            // Repeat from the same start, this time with the partition closed throughout.
+                            for (int z = 3; z <= 4; z++) for (int y = 2; y <= 4; y++) {
+                                h.setBlock(new BlockPos(2, y, z), Blocks.STONE);
+                            }
+                            unit.getNavigation().stop();
+                            unit.setDeltaMovement(Vec3.ZERO);
+                            unit.setPos(Vec3.atBottomCenterOf(home.above().east(4)));
+                            unit.spend(unit.charge());
+                            h.assertTrue(menu.clickMenuButton(owner, 5) && unit.state() == RuinAndroid.STATE_RETREAT,
+                                    "Second recall did not start");
+                            h.runAfterDelay(1, this::checkTimeout);
+                            return;
+                        }
+                    }
+                    // GameTest removes the currently running Runnable by identity after it returns.
+                    h.runAfterDelay(1, this::run);
+                }
+
+                int closedTicks;
+
+                private void checkTimeout() {
+                    closedTicks++;
+                    h.assertTrue(unit.getX() > home.getX() + 3 && unit.charge() == 0 && station.serves(unit)
+                            && station.powerInput().getAmount() == 400, "Inaccessible dock granted charge or lost its link");
+                    if (unit.state() == RuinAndroid.STATE_RETREAT) {
+                        h.assertTrue(closedTicks <= 1202, "Inaccessible return exceeded the guard timeout");
+                        h.runAfterDelay(1, this::checkTimeout);
+                        return;
+                    }
+                    h.assertTrue(closedTicks >= 1200 && (unit.state() == RuinAndroid.STATE_SOLAR
+                                    || unit.state() == RuinAndroid.STATE_RESTING) && unit.getNavigation().isDone(),
+                            "Blocked guard did not stop navigating and fall back to local charging at the timeout");
+                    System.out.println("SINGULO_RECALL_TIMEOUT_OK ticks=" + closedTicks + " state=" + unit.state());
+                    unit.discard();
+                    h.succeed();
+                }
+            });
+        });
+    }
+
     private static BladeAndroid blade(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         var blade = fixture.create(h.getLevel());
