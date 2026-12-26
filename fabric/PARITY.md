@@ -2256,7 +2256,10 @@ enable additional server routes.
 The normal profile still lacks a renderer consuming these requests. Continuous
 display requires visible tile selection, off-screen capture with render-state
 restoration, texture reuse and cleanup, and in-game checks of the original
-monitor layout. The separate pixel probe uses its own test-only capture path.
+monitor layout. The isolated two-image probe consumes the ordinary capture requests.
+An unchanged pose may keep its last issued image visible across a timely
+renewal until the next request is consumed. A change of pose, expiry or
+loss of either device invalidates that image. Rendering remains probe-only.
 
 ##### Isolated artificial-sky power
 

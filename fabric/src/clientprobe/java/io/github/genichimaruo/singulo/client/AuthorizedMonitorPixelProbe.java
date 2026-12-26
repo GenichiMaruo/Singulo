@@ -7,6 +7,7 @@ import io.github.genichimaruo.singulo.camera.CameraBlock;
 import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraMonitorBlockEntity;
 import io.github.genichimaruo.singulo.camera.CameraOptics;
+import io.github.genichimaruo.singulo.camera.MonitorCaptureSession;
 import io.github.genichimaruo.singulo.fabric.client.CameraTransportClient;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -63,6 +64,7 @@ public final class AuthorizedMonitorPixelProbe {
                     : r >= 30 && r >= Math.max(g, b) + 12;
         }
     }
+    private MonitorCaptureSession.Capture uploadedRequest;
     private DynamicTexture texture;
 
     public AuthorizedMonitorPixelProbe(BlockPos monitorPos) {
@@ -71,7 +73,7 @@ public final class AuthorizedMonitorPixelProbe {
             var client = Minecraft.getInstance();
             drew = false;
             var session = CameraTransportClient.monitor();
-            if (capturing || texture == null || uploaded == null || client.level != world || session == null
+            if (capturing || !CameraTransportClient.canDisplay(uploadedRequest) || texture == null || uploaded == null || client.level != world || session == null
                     || !monitorPos.equals(session.position()) || session.liveMetadata() == null
                     || !source.equals(session.liveMetadata().source())
                     || yaw != session.liveMetadata().yaw() || pitch != session.liveMetadata().pitch()
@@ -119,10 +121,12 @@ public final class AuthorizedMonitorPixelProbe {
         // A late refresh can leave an open subscription temporarily without a usable frame.
         // Retain only the allocation and the completed PNG proof for these same devices.
         // Never draw the expired image or count it towards the next capture.
-        if (frame == null && session != null && monitorPos.equals(session.position())
+        if ((frame == null || (uploaded != null && !CameraTransportClient.canDisplay(uploadedRequest)))
+                && session != null && monitorPos.equals(session.position())
                 && world != null && client.level == world && world.getBlockEntity(monitorPos) == monitorDevice
                 && world.getBlockEntity(source) == cameraDevice) {
             if (uploaded != null) gaps++;
+            uploadedRequest = null;
             uploaded = grabbed = null;
             drew = false;
             renderFrames = 0;
@@ -131,6 +135,7 @@ public final class AuthorizedMonitorPixelProbe {
         }
         if (client.level == null || frame == null
                 || !(client.level.getBlockEntity(monitorPos) instanceof CameraMonitorBlockEntity monitor)
+                || !client.level.isLoaded(frame.source())
                 || !(client.level.getBlockEntity(frame.source()) instanceof CameraBlockEntity camera)) {
             reset(client);
             return;
@@ -162,8 +167,14 @@ public final class AuthorizedMonitorPixelProbe {
         if (firstReadyAt == Long.MIN_VALUE) firstReadyAt = now;
         if (now - firstReadyAt < CAPTURE_INTERVAL_TICKS
                 || (lastCaptureAt != Long.MIN_VALUE && now - lastCaptureAt < CAPTURE_INTERVAL_TICKS)) return;
+        var request = CameraTransportClient.pollCapture(monitorPos);
+        if (request == null) return;
+        if (request.camera() != camera || request.yaw() != yaw || request.pitch() != pitch)
+            throw new IllegalStateException("Monitor capture request disagrees with live metadata");
         capturing = true;
-        try (NativeImage pixels = DirectionalTerrainCapture.capture(camera, yaw, pitch, 1F)) {
+        try (NativeImage pixels = DirectionalTerrainCapture.capture(
+                request.camera(), request.yaw(), request.pitch(), 1F)) {
+            if (!CameraTransportClient.isCurrent(request)) return;
             int abgr = pixels.getPixelRGBA(160, 90);
             if (!next.matches(abgr & 255, (abgr >>> 8) & 255, (abgr >>> 16) & 255)) {
                 throw new IllegalStateException("Authorized " + next + " capture has wrong center color: "
@@ -178,6 +189,7 @@ public final class AuthorizedMonitorPixelProbe {
             if (backing == null) throw new IllegalStateException("Authorized monitor lost its texture backing");
             backing.copyFrom(pixels);
             texture.upload();
+            uploadedRequest = request;
             uploaded = next;
             firstReadyAt = Long.MIN_VALUE;
             lastCaptureAt = now;
@@ -266,6 +278,7 @@ public final class AuthorizedMonitorPixelProbe {
         monitorDevice = null;
         drew = false;
         renderFrames = 0;
+        uploadedRequest = null;
         uploaded = null;
         awaited = null;
         grabbed = null;

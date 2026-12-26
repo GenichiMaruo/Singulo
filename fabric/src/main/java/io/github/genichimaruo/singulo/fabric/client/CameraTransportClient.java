@@ -94,6 +94,10 @@ public final class CameraTransportClient {
         return inWorld(Minecraft.getInstance()) && VIEW.isCurrent(world, capture);
     }
 
+    public static boolean canDisplay(MonitorCaptureSession.Capture capture) {
+        return inWorld(Minecraft.getInstance()) && VIEW.canDisplay(world, capture);
+    }
+
     public static boolean query() { return control(ControlAction.QUERY, null); }
 
     public static boolean apply(CameraControlSession.Selection selection) {

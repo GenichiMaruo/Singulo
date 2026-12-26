@@ -348,7 +348,8 @@ public final class CameraSessionGameTests implements FabricGameTest {
                     && client.poll(world, tile) == null, "Expected one local capture with the authorized pose");
             // Same coordinates and token in another world cannot revive a previously issued request.
             var other = world.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
-            h.assertTrue(other != null && !client.isCurrent(other, capture) && client.position(world) == null,
+            h.assertTrue(other != null && !client.isCurrent(other, capture) && !client.canDisplay(other, capture)
+                    && client.position(world) == null,
                     "Changing levels retained the previous world's request");
             transport.disconnect(actor);
             h.assertTrue(transport.view(actor, fetch) == null, "Disconnected session still held a monitor");
@@ -364,11 +365,18 @@ public final class CameraSessionGameTests implements FabricGameTest {
                 h.assertTrue(next != null && next.frame() != null, "The new session failed to renew");
                 client.receive(world, next);
                 var second = client.poll(world, tile);
-                h.assertTrue(second != null && client.isCurrent(world, second) && !client.isCurrent(world, capture),
+                h.assertTrue(second != null && client.canDisplay(world, second)
+                        && !client.canDisplay(world, capture) && client.isCurrent(world, second)
+                        && !client.isCurrent(world, capture),
                         "The same camera and pose reused the previous session's capture");
+                client.receive(world, next);
+                h.assertTrue(!client.isCurrent(world, second) && client.canDisplay(world, second)
+                        && client.poll(world, tile) == null,
+                        "Equal pose renewal blanked the texture or bypassed the capture cooldown");
                 h.runAfterDelay(2 * CameraViewSession.MIN_REFRESH_TICKS, () -> {
                     advance(client, 2 * CameraViewSession.MIN_REFRESH_TICKS);
-                    h.assertTrue(client.metadata(world) == null && !client.isCurrent(world, second)
+                    h.assertTrue(client.metadata(world) == null && !client.canDisplay(world, second)
+                            && !client.isCurrent(world, second)
                             && client.poll(world, tile) == null, "A stale frame remained available for display or capture");
                     client.clear();
                     client.receive(world, next);
@@ -432,6 +440,7 @@ public final class CameraSessionGameTests implements FabricGameTest {
                 advance(client, 6);
                 var update = server.view(viewer, client.refresh(world, false));
                 client.receive(world, update);
+                h.assertTrue(!client.canDisplay(world, before), "Prior pose visible before the next capture");
                 var after = client.poll(world, tile);
                 h.assertTrue(!client.isCurrent(world, before) && client.isCurrent(world, after)
                         && after.yaw() == 40 && after.pitch() == 12, "Old pose survived a live update");
@@ -442,7 +451,8 @@ public final class CameraSessionGameTests implements FabricGameTest {
                     h.assertTrue(closed.status() == CameraTransportWire.ViewStatus.CLOSED, "Server did not revoke viewing");
                     client.receive(world, closed);
                     client.receive(world, update);
-                    h.assertTrue(!client.isCurrent(world, after) && client.position(world) == null
+                    h.assertTrue(!client.isCurrent(world, after) && !client.canDisplay(world, after)
+                            && client.position(world) == null
                             && client.poll(world, tile) == null, "A late frame revived a revoked monitor");
                     owner.discard();
                     viewer.discard();
@@ -523,7 +533,8 @@ public final class CameraSessionGameTests implements FabricGameTest {
             h.assertTrue(client.isCurrent(world, issued), "Initial directional capture was missing");
             h.setBlock(lens, Blocks.AIR);
             h.setBlock(lens, state);
-            h.assertTrue(!client.isCurrent(world, issued) && frame.equals(client.metadata(world))
+            h.assertTrue(!client.isCurrent(world, issued) && !client.canDisplay(world, issued)
+                    && frame.equals(client.metadata(world))
                     && tile.equals(client.position(world)), "Camera replacement invalidated the wrong state");
             h.runAfterDelay(6, () -> {
                 advance(client, 6);

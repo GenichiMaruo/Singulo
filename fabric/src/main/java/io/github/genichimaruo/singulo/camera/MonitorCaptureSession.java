@@ -23,7 +23,7 @@ public final class MonitorCaptureSession {
     private CameraViewSession.Frame metadata;
     // The server session is bound to one source instance. A replacement needs a fresh OPEN.
     private CameraBlockEntity boundCamera;
-    private Capture latest;
+    private Capture latest, issued;
     private boolean pending;
 
     /** Advance once per client world tick. Server time corrections and render passes do not age a view. */
@@ -51,13 +51,17 @@ public final class MonitorCaptureSession {
         var frame = reply.frame();
         lastReply = clientTick;
         metadata = frame;
-        discardCapture();
         if (!level.isLoaded(frame.source())
                 || !(level.getBlockEntity(frame.source()) instanceof CameraBlockEntity camera)
                 || !(camera.getBlockState().getBlock() instanceof CameraBlock) || camera.isRemoved() || camera.panoramic()
-                || (boundCamera != null && boundCamera != camera)) return;
+                || (boundCamera != null && boundCamera != camera)) {
+            discardCapture();
+            return;
+        }
         boundCamera = camera;
         latest = new Capture(display.getBlockPos(), camera, frame.yaw(), frame.pitch());
+        // Equal pose renewals need not blank a texture while its replacement is pending.
+        if (!latest.equals(issued)) issued = null;
         pending = true; // Coalesce replies while the client is too busy to capture.
     }
 
@@ -76,11 +80,17 @@ public final class MonitorCaptureSession {
         if (!pending || clientTick - lastCapture < MIN_REFRESH_TICKS) return null;
         pending = false;
         lastCapture = clientTick;
-        return latest;
+        issued = latest;
+        return issued;
     }
 
     public boolean isCurrent(Level level, Capture capture) {
         return capture != null && active(level) && latest == capture && !pending;
+    }
+
+    /** Only for previously captured pixels. Never authorizes a new capture. */
+    public boolean canDisplay(Level level, Capture capture) {
+        return capture != null && active(level) && issued == capture;
     }
 
     public BlockPos position(Level level) {
@@ -107,7 +117,7 @@ public final class MonitorCaptureSession {
     }
 
     private void discardCapture() {
-        latest = null;
+        latest = issued = null;
         pending = false;
     }
 
