@@ -85,4 +85,18 @@ public final class AndroidSearchBoundaryGameTests {
         h.assertFalse(level.isLoaded(edge.east()), "ステーション上の確認で隣を読み込んだ");
         h.succeed();
     }
+
+    /** 足場のない空中で候補をすべて調べても、東隣の読み込みを要求しない。 */
+    @GameTest(template = "empty")
+    public static void minerReturnStaysInLoadedChunks(GameTestHelper h) {
+        var level = h.getLevel();
+        var edge = PendingChunks.loadedEdge(h, 282_000);
+        var worker = SinguloEntities.BLADE_ANDROID.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        worker.setPos(edge.getCenter());
+        worker.homeward().depart();
+        h.assertFalse(worker.homeward().bring(edge), "足場のない空中に帰還した");
+        h.assertTrue(worker.homeward().away(), "帰還できないまま採掘から戻ったことにした");
+        h.assertFalse(level.isLoaded(edge.east()), "採掘からの帰還場所を探すために隣を読み込んだ");
+        h.succeed();
+    }
 }

@@ -98,8 +98,10 @@ final class AndroidReturn {
         // ステーションや作業台の上より、横を先に選ぶ。
         spots.sort(Comparator.comparingInt(p -> Math.abs(p.getX() - at.getX()) + Math.abs(p.getZ() - at.getZ()) + 3 * Math.abs(p.getY() - at.getY())));
         for (BlockPos p : spots) {
+            var state = LoadedChunks.state(level, p);
+            if (state == null || !state.getFluidState().isEmpty() || android.forbidden(p.getX(), p.getY(), p.getZ())) continue;
             Vec3 feet = Vec3.atBottomCenterOf(p);
-            if (android.forbidden(p.getX(), p.getY(), p.getZ()) || !level.getFluidState(p).isEmpty() || !android.safeFollowLanding(feet)) continue;
+            if (!android.safeFollowLanding(feet)) continue;
             android.getNavigation().stop();
             android.sparks(level, android.position().add(0, 0.9, 0), 16, 0.4);
             android.setDeltaMovement(Vec3.ZERO);
