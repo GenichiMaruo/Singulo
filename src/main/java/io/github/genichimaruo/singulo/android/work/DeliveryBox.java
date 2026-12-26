@@ -1,8 +1,10 @@
 package io.github.genichimaruo.singulo.android.work;
 
+import io.github.genichimaruo.singulo.storage.ItemOutlet;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.ArrayList;
 import java.util.HashSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -64,8 +66,11 @@ final class DeliveryBox extends SimpleContainer {
         if (broken || exporting || owner.isRemoved() || isEmpty()) return;
         exporting = true;
         try {
-            var targets = new ArrayList<IItemHandler>();
-            SupplyPortBlockEntity.collect(level, owner.getBlockPos(), new HashSet<>(), targets);
+            var targets = new ArrayList<ItemOutlet.Target>();
+            var seen = new HashSet<BlockPos>();
+            SupplyPortBlockEntity.visitAdjacentStores(level, owner.getBlockPos(), (pos, store) -> {
+                if (seen.add(store.key())) targets.add(ItemOutlet.Target.at(level, pos, store.handler()));
+            });
             if (targets.isEmpty()) return;
             for (int slot = 0; slot < getContainerSize() && !broken && !owner.isRemoved(); slot++) {
                 var stack = getItem(slot);
@@ -74,7 +79,7 @@ final class DeliveryBox extends SimpleContainer {
                 sending = slot;
                 try {
                     for (var target : targets) {
-                        rest = ItemHandlerHelper.insertItemStacked(target, rest, false);
+                        rest = sendTo(target, rest);
                         if (rest.isEmpty() || broken || owner.isRemoved()) break;
                     }
                 } finally {
@@ -87,6 +92,31 @@ final class DeliveryBox extends SimpleContainer {
             exporting = false;
             if (broken) dropRemaining(level);
         }
+    }
+
+    private boolean connected(ItemOutlet.Target target) {
+        return !broken && !owner.isRemoved() && target.connected().getAsBoolean();
+    }
+
+    /** 同じ品の枠を先に埋め、残りを空き枠に入れる。途中でどちらかが壊れたら、次の枠には触らない。 */
+    private ItemStack sendTo(ItemOutlet.Target target, ItemStack rest) {
+        if (!connected(target)) return rest;
+        var handler = target.handler();
+        int slots = handler.getSlots();
+        boolean stackable = rest.isStackable();
+        for (int pass = 0; pass < (stackable ? 2 : 1); pass++) {
+            for (int i = 0; i < slots; i++) {
+                if (!connected(target)) return rest;
+                if (stackable) {
+                    var current = handler.getStackInSlot(i);
+                    if (pass == 0 ? !ItemHandlerHelper.canItemStacksStackRelaxed(current, rest) : !current.isEmpty()) continue;
+                    if (!connected(target)) return rest;
+                }
+                rest = handler.insertItem(i, rest, false);
+                if (rest.isEmpty()) return rest;
+            }
+        }
+        return rest;
     }
 
     void onBroken(Level level) {
