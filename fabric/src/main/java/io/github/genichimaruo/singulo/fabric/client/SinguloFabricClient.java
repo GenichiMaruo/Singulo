@@ -1,5 +1,11 @@
 package io.github.genichimaruo.singulo.fabric.client;
 
+import io.github.genichimaruo.singulo.client.NeutrinoOverlay;
+import io.github.genichimaruo.singulo.network.ScanPayload;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import io.github.genichimaruo.singulo.client.ThermoelectricGeneratorScreen;
 import io.github.genichimaruo.singulo.client.ProcessingMachineScreen;
 import io.github.genichimaruo.singulo.client.SmesScreen;
@@ -37,6 +43,11 @@ public final class SinguloFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(ScanPayload.TYPE,
+                (scan, context) -> NeutrinoOverlay.show(scan.ores(), scan.ruins()));
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(NeutrinoOverlay::onRenderStage);
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, level) -> NeutrinoOverlay.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> NeutrinoOverlay.clear());
         CompressorTooltip.register();
         net.fabricmc.fabric.api.event.client.player.ClientPickBlockGatherCallback.EVENT.register((player, hit) -> {
             if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit

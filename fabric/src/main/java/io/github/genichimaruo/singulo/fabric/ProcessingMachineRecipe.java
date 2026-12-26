@@ -250,8 +250,38 @@ record ProcessingMachineRecipe(String station, int stage, int time, int energy, 
                 || result.is(VoidCollector.Kind.DEEP_SEA.block.asItem()) && result.getCount() == 1);
     }
 
+    // RC2 uses ordinary, uncharged parts. Keep the common tags as tags even before a data reload binds them.
+    private static Part boardItem(String id, int count) {
+        return new Part(Ingredient.of(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id))), count, 0);
+    }
+
+    private static Part boardTag(String id, int count) {
+        return new Part(Ingredient.of(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.parse(id))), count, 0);
+    }
+
+    private boolean validExtractionBoard(boolean scanner) {
+        if (energy != 100 || priority != 0 || minSize != 0 || result.getCount() != 1
+                || !result.getComponentsPatch().isEmpty()) return false;
+        if (scanner) return stage == 3 && time == 160
+                && shape.equals(List.of("     ", " ABA ", " DCD ", " D D ", "     "))
+                && ingredients.equals(List.of(boardItem("singulo:entangled_element", 2),
+                        boardItem("singulo:superconducting_coil", 1), boardItem("minecraft:ender_eye", 1),
+                        boardTag("c:plates/steel", 4)));
+        return stage == 4 && time == 240
+                && shape.equals(List.of("     ", " DAD ", " CBC ", " E E ", "     "))
+                && ingredients.equals(List.of(boardItem("singulo:neutrino_scanner", 1),
+                        boardItem("singulo:android_mining_upgrade", 1), boardItem("singulo:entangled_element", 2),
+                        boardTag("c:ender_pearls", 2), boardItem("singulo:phase_sync_plate", 2)));
+    }
+
     private DataResult<ProcessingMachineRecipe> validateAssembly() {
-        boolean lateAssembly = stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
+        boolean scanner = result.getItem() instanceof io.github.genichimaruo.singulo.item.NeutrinoScannerItem;
+        boolean extractionBoard = scanner || result.getItem() instanceof io.github.genichimaruo.singulo.construction.StationModuleItem module
+                && module.kind == io.github.genichimaruo.singulo.construction.StationModuleItem.Kind.ORE_EXTRACTION;
+        if (extractionBoard && !validExtractionBoard(scanner))
+            return DataResult.error(() -> "Invalid neutrino scanner or ore extraction module board");
+        boolean lateAssembly = extractionBoard || stage == 3 && (EntanglementSynthesizer.matches(result, "quantum_key", 1)
                 || EntanglementSynthesizer.matches(result, "sealed_container_2", 1));
         boolean blueprintBoard = stage == 3 && energy == 100
                 && (time == 200 && (EntanglementSynthesizer.matches(result, "quantum_computing_module", 1)

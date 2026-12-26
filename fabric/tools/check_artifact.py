@@ -1,4 +1,5 @@
 """Check the exact remapped artifact without extracting it or running any binary."""
+import hashlib
 import io
 import json
 import sys
@@ -218,6 +219,39 @@ with zipfile.ZipFile(path) as jar:
     handbook_recipe = "data/singulo/recipe/crafting/handbook.json"
     require(handbook_recipe in recipes, "Missing ordinary Handbook recipe")
     expected_base_recipes = 154 + len(ANDROID_PARTS) + len(vessel_recipes) + 1
+    def rc2_digest(path):
+        # Compare Git line endings for JSON checked out on Windows. PNGs must match byte for byte.
+        data = jar.read(path)
+        if path.endswith(".json"):
+            data = data.replace(b"\r\n", b"\n")
+        return hashlib.sha256(data).hexdigest()
+
+    scanner_boards = {
+        "neutrino_scanner": "eb0a2b81d9eb5600a668b8b2756fec924454f6515bc87f83ffc066525aec553d",
+        "ore_extraction_module": "4306b9cf5dd334e6fcbbfade23d860de7cb51ff5a336b41a0bcbca8c9d061c55",
+    }
+    for item_id, sha in scanner_boards.items():
+        board = f"data/singulo/recipe/precision_assembler/{item_id}.json"
+        require(board in recipes and rc2_digest(board) == sha,
+                f"Missing or changed RC2 board: {item_id}")
+        require(all(f"assets/singulo/{kind}/item/{item_id}.{ext}" in names
+                    for kind, ext in (("models", "json"), ("textures", "png"))), f"Missing {item_id} assets")
+    for asset, sha in (
+        ("assets/singulo/models/item/ore_extraction_module.json", "73bde640f3fac9e1af09125233db21c8565c1e910315edc219cfbd3c20c1f7cf"),
+        ("assets/singulo/textures/item/ore_extraction_module.png", "6c9e7fb2f0115c923eb3b99fcc123c6b8d751f1204aea1d5030360f1867c238f"),
+    ):
+        require(rc2_digest(asset) == sha, f"Changed RC2 module asset: {asset}")
+    require(not any(name.startswith("station_module_recipes/") for name in names)
+            and not recipes.intersection({f"data/singulo/recipe/precision_assembler/{part}.json" for part in (
+                "mining_speed_module", "wireless_power_module", "antigravity_module", "discard_filter_module",
+                "mass_pellet_module", "neutrino_scanner_module_2", "neutrino_scanner_module_3")}),
+            "An unrelated module recipe or GameTest resource leaked")
+    require(any(b"NeutrinoScannerItem" in body and b"registerOreExtraction" in body for body in entrypoints["main"])
+            and any(b"ScanPayload" in body and b"NeutrinoOverlay" in body for body in entrypoints["client"])
+            and all("io/github/genichimaruo/singulo/" + cls + ".class" in names
+                    for cls in ("item/NeutrinoScannerItem", "network/ScanPayload", "client/NeutrinoOverlay",
+                                "construction/StationModuleItem")), "Scanner entrypoints or bindings missing")
+    expected_base_recipes += len(scanner_boards)
     actual_base_recipes = len(recipes - RUIN_RECIPES)
     require(actual_base_recipes == expected_base_recipes,
             f"Base recipe count: found {actual_base_recipes}, expected {expected_base_recipes}")
@@ -245,6 +279,15 @@ with zipfile.ZipFile(path) as jar:
     require(all(asset in names and jar.read(asset) == (food_source / asset).read_bytes() for asset in food_assets),
             "Food item recipe, assets or ingredient tags are missing or altered")
     upstream = Path(__file__).resolve().parents[2] / "src/generated/resources"
+    for asset in ("data/singulo/tags/block/scanner_tier_2.json", "data/singulo/tags/block/scanner_tier_3.json",
+                  "assets/singulo/models/item/neutrino_scanner.json", "assets/singulo/textures/item/neutrino_scanner.png"):
+        require(jar.read(asset) == (upstream / asset).read_bytes(), f"Changed scanner resource: {asset}")
+    ruin_tag = "data/singulo/tags/block/ruin_blocks.json"
+    targets = json.loads((upstream / ruin_tag).read_bytes())
+    optional = {"singulo:seal_console", "singulo:guardian_core", "singulo:echo_projector",
+                "singulo:factory_line", "singulo:anomaly_emitter"}
+    targets["values"] = [{"id": name, "required": False} if name in optional else name for name in targets["values"]]
+    require(json.loads(jar.read(ruin_tag)) == targets, "Wrong scanner ruin targets")
     recycling = "data/singulo/recipe/catalytic_reactor/muon_bundle_recycled.json"
     require(recycling in recipes and jar.read(recycling) == (upstream / recycling).read_bytes(),
             "Missing or altered original spent muon catalyst recycling recipe")
@@ -555,7 +598,8 @@ with zipfile.ZipFile(path) as jar:
     camera_recipes = {f"data/singulo/recipe/crafting/{name}.json" for name in ("security_camera", "panoramic_camera", "motion_camera")}
     require(camera_recipes <= recipes, "Missing original camera crafting recipes")
     for name in sorted((recipes - {panel_recipe} - camera_recipes - video_recipes - rc1_boards) | {*(f"data/singulo/loot_table/blocks/{name}.json" for name in ("meteorite_crust", "meteoric_iron_chunk", "stardust_cluster", "meteorite_core")), *(f"data/singulo/{folder}/meteor_crater.json" for folder in ("worldgen/structure", "worldgen/structure_set", "tags/worldgen/biome/has_structure")),"data/c/tags/item/plates/steel.json", "data/singulo/tags/item/carbon.json", "data/singulo/mass_values/default.json", "data/singulo/loot_table/ruins/observation_post.json"}):
-        original = (fabric_resources if name in (flint_recipe, lift) else upstream) / name
+        original = (fabric_resources if name in (flint_recipe, lift,
+                    "data/singulo/recipe/precision_assembler/ore_extraction_module.json") else upstream) / name
         if name in gravity_boards:
             expected = json.loads(original.read_bytes()) | {"stage": 2}
             require(json.loads(jar.read(name)) == expected, f"Missing or altered RC2 board: {name}")
@@ -741,11 +785,19 @@ with zipfile.ZipFile(path) as jar:
         *("gui.singulo.sides.mode." + str(n) for n in range(3)),
         *("direction.singulo." + d for d in ("north", "south", "west", "east")),
     }
+    station_labels = json.loads(Path(__file__).with_name("station_module_lang.json").read_bytes())
     for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
         lang = f"assets/singulo/lang/{locale}.json"
         require(lang in names, f"Missing locale: {locale}")
         original = json.loads((upstream / lang).read_bytes())
         translated = json.loads(jar.read(lang))
+        for key in ("item.singulo.neutrino_scanner", "gauntlet.singulo.no_energy", "gauntlet.singulo.charged",
+                    "message.singulo.neutrino_scan", "message.singulo.neutrino_hidden", "tooltip.singulo.scanner_tier",
+                    "tooltip.singulo.energy", "gui.singulo.shift_detail"):
+            require(translated.get(key) == original[key], f"Wrong scanner text in {locale}: {key}")
+        for key in ("item.singulo.ore_extraction_module", "tooltip.singulo.ore_extraction_module",
+                    "tooltip.singulo.station_module.pit_slot"):
+            require(translated.get(key) == station_labels[locale][key], f"Wrong extraction text in {locale}: {key}")
         for goal in (*observation_goals, *power_goals):
             for field in ("title", "description"):
                 key = f"advancement.singulo.{goal}.{field}"

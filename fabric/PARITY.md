@@ -2025,18 +2025,36 @@ replacement, or chunk-ticket lifecycle is enabled by this class.
 
 ### 0.29 station module storage and filter foundation
 
-The isolated test profile registers all six original module IDs and the
-original filter component and discard tag. A separate six-slot store
+The isolated test profile registers the five other module IDs and the
+original filter component and discard tag. It reuses the ore extraction
+module registered by the normal profile. A separate six-slot store
 preserves the upstream sparse `modules` save format and leaves material
 slots untouched. Insertion, extraction locks, stack limits, exclusion of
 the two filter types and independent whitelist/blacklist settings are
 covered by tests. Speed and power arithmetic uses the original default
 values; server-config wiring and FE transfer are not active here. Original
 models, icons and five-language tooltips are staged without visual approval
-claims. The six exact assembly diagrams and recipes are preserved as inert
-fixtures, not installed crafting data. The station menus, actual upgrades,
+claims. Five station module recipes remain inert fixtures. The station menus, other upgrades,
 filter screen and preserving filter settings during assembly are still
 gated along with the incomplete recipes and mining lifecycle.
+
+### RC2 neutrino scanner and ore extraction module
+
+The two original precision assembler recipes are ordinary resources. The
+scanner takes 160 ticks at 100 FE/t. The stage-four module takes that
+scanner, a mining upgrade, two entangled elements, two ender pearls and
+two phase sync plates for another 240 ticks at 100 FE/t. The ore extraction
+module fits one slot on the open pit only. This does not register the pit,
+its recipe, a quantum module or new sources of quantum fragments.
+
+The handheld scanner uses the original energy and scanner_tier components,
+charged through a sided output while sneaking or through an item energy
+port. It scans loaded chunks within 24 blocks, reports up to 600 marks
+and spends 10,000 FE per Survival scan. Five missing ruin tag entries are
+optional until registered. Sensitivity upgrade recipes are separate work.
+The two server tests exercise supplied inputs, save/load in the same JVM
+and Survival use. A full Survival acquisition, restart and visual check
+still require separate verification.
 
 ### Open-pit pellet conversion
 

@@ -1,6 +1,11 @@
 package io.github.genichimaruo.singulo.fabric;
 
+import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.item.NeutrinoScannerItem;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,8 +13,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import team.reborn.energy.api.EnergyStorage;
 
 public final class PrecisionAssemblyGameTests implements FabricGameTest {
     private static final ProcessingStation ASSEMBLER = ProcessingStation.PRECISION_ASSEMBLER;
@@ -465,6 +480,112 @@ public final class PrecisionAssemblyGameTests implements FabricGameTest {
         h.assertTrue(amplifier.getMaxStackSize() == 1 && amplifier.is(net.minecraft.tags.ItemTags.SWORD_ENCHANTABLE) && !sharpness.isSupportedItem(amplifier) && looting.isSupportedItem(amplifier)
                 && !fortune.isSupportedItem(amplifier) && luck.isSupportedItem(item("android_fishing_upgrade", 1)),
                 "Combat/fishing support did not match original categories");
+        h.succeed();
+    }
+
+    private static void arrangeExtraction(ProcessingMachine machine, String grid, ItemStack... ingredients) {
+        for (int cell = 0; cell < 21; cell++) {
+            char part = grid.charAt(ProcessingStation.assemblySquare(cell));
+            machine.inventory().setItem(cell, part == ' ' ? ItemStack.EMPTY : ingredients[part - 'A'].copy());
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void originalScannerFeedsOreExtractionBoard(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var level = h.getLevel();
+        level.setBlockAndUpdate(pos, SinguloFabric.PRECISION_ASSEMBLER.defaultBlockState());
+        var machine = (ProcessingMachine) level.getBlockEntity(pos);
+        var matter = item("entangled_element", 1);
+        arrangeExtraction(machine, "     " + " ABA " + " DCD " + " D D " + "     ", matter,
+                item("superconducting_coil", 1), new ItemStack(Items.ENDER_EYE), item("steel_plate", 1));
+        supply(h, machine, 40_000);
+        for (int i = 0; i < 160; i++) tick(h, pos, machine);
+        var scanner = machine.inventory().removeItem(machine.outputSlot(), 1);
+        h.assertTrue(scanner.getItem() instanceof NeutrinoScannerItem && scanner.getMaxStackSize() == 1
+                && scanner.getRarity() == net.minecraft.world.item.Rarity.RARE && NeutrinoScannerItem.energy(scanner) == 0
+                && machine.inventory().isEmpty() && machine.energy().getAmount() == 24_000, "Scanner board or 16,000 FE cost");
+        var module = "     " + " DAD " + " CBC " + " E E " + "     ";
+        var upgrade = item("android_mining_upgrade", 1);
+        var sync = item("phase_sync_plate", 1);
+        arrangeExtraction(machine, module, scanner, upgrade, matter, new ItemStack(Items.ENDER_EYE), sync);
+        tick(h, pos, machine);
+        h.assertTrue(machine.progress() == 0 && machine.energy().getAmount() == 24_000, "Eye substituted for pearls");
+        arrangeExtraction(machine, module, scanner, upgrade, matter, new ItemStack(Items.ENDER_PEARL), sync);
+        for (int i = 0; i < 239; i++) tick(h, pos, machine);
+        var slots = machine.inventory();
+        h.assertTrue(machine.progress() == 239 && machine.energy().getAmount() == 100
+                && slots.countItem(scanner.getItem()) == 1, "Scanner consumed before settlement");
+        slots.setItem(machine.outputSlot(), new ItemStack(Items.STONE, 64));
+        tick(h, pos, machine);
+        h.assertTrue(machine.state() == ProcessingMachine.OUTPUT_FULL && machine.energy().getAmount() == 100,
+                "Blocked module spent its last payment");
+        machine = reload(h, pos, machine.saveWithoutMetadata(level.registryAccess()));
+        slots = machine.inventory();
+        slots.setItem(machine.outputSlot(), ItemStack.EMPTY);
+        tick(h, pos, machine);
+        tick(h, pos, machine);
+        var result = slots.removeItem(machine.outputSlot(), 1);
+        h.assertTrue(EntanglementSynthesizer.matches(result, "ore_extraction_module", 1)
+                && slots.isEmpty() && machine.energy().getAmount() == 0, "Lost or duplicated module after reload");
+        io.github.genichimaruo.singulo.construction.StationModuleGameTests.checkAssembledOreModule(h, result);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void scannerChargesFromSmesAndFindsLoadedTargets(GameTestHelper h) {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var cell = new BlockPos(2, 2, 2);
+        var pos = h.absolutePos(cell);
+        h.setBlock(cell, SinguloFabric.SMES_CELL);
+        var source = EnergyStorage.SIDED.find(level, pos, Direction.SOUTH);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(source.insert(20_000, tx) == 20_000, "SMES input");
+            tx.commit();
+        }
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "ScannerTest"), false);
+        var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var channel = new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            player.teleportTo(pos.getX() + .5, pos.getY(), pos.getZ() - 1.5);
+            var hand = InteractionHand.MAIN_HAND;
+            player.setItemInHand(hand, item("neutrino_scanner", 1));
+            var scanner = player.getMainHandItem().getItem();
+            h.assertTrue(player.gameMode.useItem(player, level, player.getMainHandItem(), hand) == InteractionResult.FAIL
+                    && !player.getCooldowns().isOnCooldown(scanner), "Empty scanner fired");
+            var battery = ContainerItemContext.ofPlayerHand(player, hand).find(EnergyStorage.ITEM);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(battery.insert(210_000, tx) == 200_000, "Wrong scanner capacity");
+            }
+            h.assertTrue(NeutrinoScannerItem.energy(player.getMainHandItem()) == 0, "Cancelled charge escaped");
+            player.setShiftKeyDown(true);
+            var hit = new BlockHitResult(pos.getCenter().add(0, 0, -.5), Direction.NORTH, pos, false);
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), hand, hit);
+            player.setShiftKeyDown(false);
+            h.assertTrue(source.getAmount() == 0 && NeutrinoScannerItem.energy(player.getMainHandItem()) == 20_000,
+                    "Sneak-use did not transfer exactly the stored charge");
+            h.setBlock(cell.east(), Blocks.IRON_ORE);
+            h.setBlock(cell.west(), Blocks.DIAMOND_ORE);
+            h.setBlock(cell.above(), BuiltInRegistries.BLOCK.get(SinguloFabric.id("ruin_panel")));
+            var center = player.blockPosition();
+            var scan = NeutrinoScannerItem.scan(level, center, NeutrinoScannerItem.tier(player.getMainHandItem()));
+            h.assertTrue(scan.ores().contains(pos.east()) && !scan.ores().contains(pos.west())
+                    && scan.hidden() > 0 && scan.ruins().contains(pos.above())
+                    && NeutrinoScannerItem.scan(level, center, 2).ores().contains(pos.west()), "Ore tiers or ruin tag");
+            player.gameMode.useItem(player, level, player.getMainHandItem(), hand);
+            player.gameMode.useItem(player, level, player.getMainHandItem(), hand);
+            var saved = player.getMainHandItem().save(level.registryAccess());
+            var loaded = ItemStack.parse(level.registryAccess(), saved).orElseThrow();
+            h.assertTrue(player.getCooldowns().isOnCooldown(scanner) && NeutrinoScannerItem.energy(loaded) == 10_000
+                    && NeutrinoScannerItem.tier(loaded) == 1, "Scan charge, cooldown or component round-trip");
+        } finally {
+            server.getPlayerList().remove(player);
+            channel.finishAndReleaseAll();
+        }
         h.succeed();
     }
 

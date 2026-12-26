@@ -55,11 +55,20 @@ public class StationModuleItem extends Item {
         this.kind = kind;
     }
 
-    /** Register for isolated use until station integration and all recipe prerequisites are ready. */
+    public static StationModuleItem registerOreExtraction() {
+        return Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(Kind.ORE_EXTRACTION.id),
+                new StationModuleItem(Kind.ORE_EXTRACTION, new Properties()));
+    }
+
+    /** Only the other module kinds and filter component are exclusive to GameTest. */
     public static Map<Kind, StationModuleItem> registerIsolated() {
         DiscardFilter.register();
         var values = new EnumMap<Kind, StationModuleItem>(Kind.class);
         for (var kind : Kind.values()) {
+            if (kind == Kind.ORE_EXTRACTION) {
+                values.put(kind, SinguloFabric.ORE_EXTRACTION_MODULE);
+                continue;
+            }
             values.put(kind, Registry.register(BuiltInRegistries.ITEM, SinguloFabric.id(kind.id),
                     new StationModuleItem(kind, kind.filters() ? new Properties().stacksTo(1) : new Properties())));
         }

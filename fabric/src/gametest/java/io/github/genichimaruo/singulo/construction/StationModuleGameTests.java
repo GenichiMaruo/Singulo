@@ -23,6 +23,21 @@ public final class StationModuleGameTests implements FabricGameTest, ModInitiali
 
     private static ItemStack stack(Kind kind, int count) { return new ItemStack(modules.get(kind), count); }
 
+    public static void checkAssembledOreModule(GameTestHelper h, ItemStack result) {
+        var construction = new StationModules(false, () -> {});
+        var pit = new StationModules(true, () -> {});
+        h.assertTrue(!construction.insert(0, result) && pit.insert(0, result) && result.isEmpty()
+                && pit.oresOnly() && !pit.insert(1, stack(Kind.ORE_EXTRACTION, 1)), "Wrong extraction slot or limit");
+        var tag = new CompoundTag();
+        var registries = h.getLevel().registryAccess();
+        pit.save(registries, tag);
+        var restored = new StationModules(true, () -> {});
+        restored.load(registries, tag);
+        h.assertTrue(restored.oresOnly() && restored.remove(0, true).isEmpty()
+                && restored.remove(0, false).is(modules.get(Kind.ORE_EXTRACTION)) && !restored.oresOnly(),
+                "Extraction module save or active lock");
+    }
+
     @GameTest(template = EMPTY_STRUCTURE)
     public void modulesRespectStationLimitsAndLocks(GameTestHelper h) {
         var construction = new StationModules(false, () -> {});

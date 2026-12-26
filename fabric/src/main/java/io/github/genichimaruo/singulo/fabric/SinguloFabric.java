@@ -74,6 +74,9 @@ public final class SinguloFabric implements ModInitializer {
             BuiltInRegistries.DATA_COMPONENT_TYPE, id("canister_fluid"),
             net.minecraft.core.component.DataComponentType.<FluidCanister.Contents>builder()
                     .persistent(FluidCanister.Contents.CODEC).networkSynchronized(FluidCanister.Contents.STREAM_CODEC).build());
+    // Test and product entrypoints can load in either order. Both share the same module.
+    public static final io.github.genichimaruo.singulo.construction.StationModuleItem ORE_EXTRACTION_MODULE =
+            io.github.genichimaruo.singulo.construction.StationModuleItem.registerOreExtraction();
     public static final Item FLUID_CANISTER = Registry.register(BuiltInRegistries.ITEM, id("fluid_canister"), new FluidCanister());
     static final net.minecraft.core.component.DataComponentType<io.github.genichimaruo.singulo.item.UsesData> USES =
             Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id("uses"),
@@ -266,6 +269,8 @@ public final class SinguloFabric implements ModInitializer {
         RuinAndroidMemories.register();
         items.add(io.github.genichimaruo.singulo.android.OwnedAndroidStationMenus.block().asItem());
         AndroidParts.register(items);
+        items.add(io.github.genichimaruo.singulo.item.NeutrinoScannerItem.register());
+        items.add(ORE_EXTRACTION_MODULE);
         MeteorMaterials.registerItems(items);
         io.github.genichimaruo.singulo.nature.Fulgurite.register(items);
         io.github.genichimaruo.singulo.ruin.RuinDiscovery.register();

@@ -64,9 +64,18 @@ write("client/SmesScreen.java", upstream("client/SmesScreen.java")
                "io.github.genichimaruo.singulo.fabric.SmesMenu")
       .replace("io.github.genichimaruo.singulo.energy.ItemCharging.fraction",
                "io.github.genichimaruo.singulo.fabric.SmesStorage.chargeFraction")
-      .replace("new net.minecraft.world.item.ItemStack(\n"
-               "                io.github.genichimaruo.singulo.registry.SinguloItems.NEUTRINO_SCANNER.get())",
-               "net.minecraft.world.item.ItemStack.EMPTY"))
+      .replace("io.github.genichimaruo.singulo.registry.SinguloItems.NEUTRINO_SCANNER.get()",
+               'net.minecraft.core.registries.BuiltInRegistries.ITEM.get(io.github.genichimaruo.singulo.fabric.SinguloFabric.id("neutrino_scanner"))'))
+
+# Keep the original scanner lines, fade, camera transform and expiry. Use the matching Fabric event.
+overlay = upstream("client/NeutrinoOverlay.java")
+write("client/NeutrinoOverlay.java", overlay
+      .replace("net.neoforged.neoforge.client.event.RenderLevelStageEvent",
+               "net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext")
+      .replace("static void onRenderStage(RenderLevelStageEvent event)", "public static void onRenderStage(WorldRenderContext event)")
+      .replace("event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || ", "")
+      .replace("event.getPoseStack()", "event.matrixStack()")
+      .replace("event.getCamera()", "event.camera()"))
 
 
 # The cable collision profiles are loader-neutral and must stay in sync with the original art.

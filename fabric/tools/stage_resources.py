@@ -252,6 +252,9 @@ for locale in ("en_us", "ja_jp", "ko_kr", "zh_cn", "zh_tw"):
                   "item.singulo.capacity_upgrade_1", "item.singulo.gravity_boots", "item.singulo.muon_bundle", "block.singulo.sealed_container_2", "block.singulo.sealed_container_4", "item.singulo.singularity_key", "item.singulo.void_dust", "item.singulo.gravity_field_stabilizer", "item.singulo.confinement_ring", "item.singulo.empty_black_hole_vessel", "item.singulo.nihonium", "item.singulo.nihonium_ingot", "item.singulo.nihonium_plate", "item.singulo.hawking_collector", "item.singulo.singularity_seed", "item.singulo.singularity_core", "item.singulo.hawking_condensate", "block.singulo.reactor_core_controller", "block.singulo.reactor_shell", "block.singulo.reactor_stabilizer", "block.singulo.reactor_gyro_drive", "desc.singulo.void_collector", "subtitles.singulo.void_collector.collect", "desc.singulo.deep_sea_collector", "subtitles.singulo.deep_sea_collector.collect",
                   "subtitles.singulo.gravity_boots.wall_jump", "block.singulo.fulgurite_block",
                   "block.singulo.bulkhead", "block.singulo.pressure_hull", "block.singulo.pressure_glass", "block.singulo.welded_hatch", "block.singulo.frame_drag_floor", "block.singulo.drag_brake", "block.singulo.ruin_relay", "entity.singulo.hull_repairer", "item.singulo.exotic_matter", "item.singulo.optical_lattice_substrate", "item.singulo.phase_sync_plate", "item.singulo.fulgurite", "subtitles.singulo.fulgurite.form"})
+    names.update({"item.singulo.neutrino_scanner", "gauntlet.singulo.no_energy", "gauntlet.singulo.charged",
+                  "message.singulo.neutrino_scan", "message.singulo.neutrino_hidden", "tooltip.singulo.scanner_tier",
+                  "tooltip.singulo.energy", "gui.singulo.shift_detail"})
     write(filename, {"gui.singulo.catalyst.remaining": catalyst_times[locale][0], "tooltip.singulo.ticks": catalyst_times[locale][1],
                      "program.singulo.error.cannot_attack": ORBITAL_ATTACK_ERROR[locale],
                      "block.singulo.soundproof_panel": soundproof_resources["name"][locale], **station_module_lang[locale], **camera_labels[locale], **food_labels[locale], **{key: value for key, value in read(filename).items() if key.startswith(("gui.singulo.food_printer.", "gui.singulo.select."))}, **{key: value for key, value in read(filename).items()
@@ -271,6 +274,20 @@ for label, original in (
     inert = target / assets / "port_prerequisites" / f"research_{label}.json"
     inert.parent.mkdir(parents=True, exist_ok=True)
     inert.write_bytes((source / original).read_bytes())
+
+# RC2 scanner boards. Preserve the complete ruin tag, allowing only missing registry entries
+# to be absent in the normal profile. Optional entries still match if an isolated profile adds them.
+model_ref("singulo:item/neutrino_scanner")
+copy(data / "recipe/precision_assembler/neutrino_scanner.json")
+for sensitivity in ("scanner_tier_2", "scanner_tier_3"):
+    copy(data / f"tags/block/{sensitivity}.json")
+ruin_tag = data / "tags/block/ruin_blocks.json"
+ruin_targets = read(ruin_tag)
+optional_targets = {"singulo:" + name for name in (
+    "seal_console", "guardian_core", "echo_projector", "factory_line", "anomaly_emitter")}
+ruin_targets["values"] = [{"id": value, "required": False} if value in optional_targets else value
+                          for value in ruin_targets["values"]]
+write(ruin_tag, ruin_targets)
 
 # Fabric API supplies the common vanilla tags. Copy Singulo tags byte-for-byte
 # now that every alternative in the carbon tag exists on this build.
