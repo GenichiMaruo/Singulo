@@ -57,7 +57,7 @@ public class WormholeGeneratorBlockEntity extends io.github.genichimaruo.singulo
         }
 
         @Override
-        public void deliver(int slot, ItemStack offer, IItemHandler dest) {
+        public void deliver(int slot, ItemStack offer, ItemOutlet.Target dest) {
             output.deliver(slot, offer, dest);
         }
 

@@ -41,7 +41,11 @@ public final class ItemExportGameTests {
         Runnable action;
 
         Sink(IItemHandler source, int slot) {
-            super(1);
+            this(source, slot, 1);
+        }
+
+        Sink(IItemHandler source, int slot, int slots) {
+            super(slots);
             this.source = source;
             this.slot = slot;
         }
@@ -278,5 +282,60 @@ public final class ItemExportGameTests {
         h.assertTrue(sink.getStackInSlot(0).getCount() == 4 && restored.items().getStackInSlot(slot).getCount() == 61,
                 "搬出済みの品が機械に残った、または残りを失った");
         h.succeed();
+    }
+
+    /** 受け手が1枠目で消えたら、同じ束の残りも次の枠も送り元に残る。 */
+    private static void removeAfterFirst(GameTestHelper h, BlockPos target, ItemStackHandler items, int slot, Runnable eject) {
+        var level = h.getLevel();
+        h.setBlock(target.below(), Blocks.STONE);
+        h.setBlock(target, Blocks.OAK_SIGN);
+        var sink = new Sink(items, slot, 2);
+        level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
+        level.invalidateCapabilities(h.absolutePos(target));
+        sink.action = () -> h.setBlock(target, Blocks.STONE);
+        items.setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 6));
+        items.setStackInSlot(slot + 1, new ItemStack(Items.IRON_INGOT));
+        eject.run();
+        h.assertTrue(h.getBlockState(target).is(Blocks.STONE) && sink.getStackInSlot(0).getCount() == 4, "最初の搬出が行われなかった");
+        h.assertTrue(sink.getStackInSlot(1).isEmpty() && items.getStackInSlot(slot).getCount() == 2
+                && items.getStackInSlot(slot + 1).getCount() == 1, "撤去済みの搬入先へ残りや次の枠も搬出した");
+    }
+
+    @GameTest(template = "empty")
+    public static void machineItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.CATALYTIC_REACTOR).get());
+        MachineBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
+        be.setEjectEnabled(0, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "搬出 tick を待つ"))
+                .thenExecute(() -> removeAfterFirst(h, AT.east(), be.items(), be.type().outputSlot(),
+                        () -> MachineBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be))).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void portItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        var out = AT.east();
+        h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.CATALYTIC_REACTOR).get());
+        h.setBlock(out, SinguloBlocks.MULTIBLOCK_PORT.get());
+        MachineBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
+        MultiblockPortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, out);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue((level.getGameTime() + port.getBlockPos().asLong()) % 8 == 0,
+                "ポートの搬出 tick を待つ")).thenExecute(() -> {
+            port.link(be.getBlockPos());
+            removeAfterFirst(h, out.east(), be.items(), be.type().outputSlot(),
+                    () -> MultiblockPortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port));
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty")
+    public static void droneItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.DRONE_PORT.get());
+        DronePortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
+        port.setEjectEnabled(DronePortBlockEntity.CHANNEL_ITEMS, true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "搬出 tick を待つ"))
+                .thenExecute(() -> removeAfterFirst(h, AT.east(), port.items(), DronePortBlockEntity.SLOT_RECEIVE,
+                        () -> DronePortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port))).thenSucceed();
     }
 }

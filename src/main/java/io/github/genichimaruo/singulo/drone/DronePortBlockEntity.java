@@ -958,8 +958,9 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
                 fluid = hasFluidToEject();
             }
             if (!(output && cargo) && !sendCrates) continue;
-            IItemHandler dest = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, target, dir.getOpposite());
-            if (dest == null) continue;
+            IItemHandler handler = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, target, dir.getOpposite());
+            if (handler == null) continue;
+            var dest = ItemOutlet.Target.at(level, target, handler);
             if (sendCrates) {
                 eject(dest, SLOT_CRATES);
                 crates = !items.getStackInSlot(SLOT_CRATES).isEmpty();
@@ -973,7 +974,7 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
         }
     }
 
-    private void eject(IItemHandler dest, int slot) {
+    private void eject(ItemOutlet.Target dest, int slot) {
         SideConfig.pushOut(items, slot, dest);
     }
 
