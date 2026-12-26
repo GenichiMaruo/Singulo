@@ -178,14 +178,21 @@ public final class FluidPumpBlockEntity extends LegacyBlockEntity implements Dev
     private @Nullable ResourceHandler<FluidResource> neighbour(Direction face) {
         if (!(level instanceof ServerLevel server)) return null;
         BlockPos pos = worldPosition.relative(face);
-        if (!LoadedChunks.at(server, pos)) return null;
-        if (server.getBlockEntity(pos) instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
+        var block = LoadedChunks.target(server, pos);
+        if (block == null) return null;
+        if (block.entity() instanceof io.github.genichimaruo.singulo.wormhole.WormholePortBlockEntity port) return port.pipeFluids();
         var cache = neighbours.get(face);
         if (cache == null) {
             cache = BlockCapabilityCache.create(Capabilities.Fluid.BLOCK, server, pos, face.getOpposite(), () -> !isRemoved(), () -> {});
             neighbours.put(face, cache);
         }
-        return cache.getCapability();
+        var handler = cache.getCapability();
+        // 照会中の無効化通知だけでは、戻り際に有効になった古い窓口が残る。
+        if (!block.connected()) {
+            neighbours.remove(face, cache);
+            return null;
+        }
+        return handler;
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, FluidPumpBlockEntity pump) {

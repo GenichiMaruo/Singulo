@@ -16,7 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -91,11 +91,39 @@ public final class EnergyNetwork {
             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
         }
     }
-    private record Endpoint(BlockPos pos, Direction side, Node node,
-                            @Nullable BlockCapabilityCache<EnergyHandler, @Nullable Direction> cache) {
+    /** 端点ごとに一つ。照会中の交換通知も記録し、次の要求で新しい相手を引き直す。 */
+    private static final class DeviceCache implements ICapabilityInvalidationListener {
+        private int revision;
+        private boolean resolved;
+        @Nullable private EnergyHandler value;
+
+        @Override
+        public boolean onInvalidate() {
+            revision++;
+            resolved = false;
+            value = null;
+            return true;
+        }
+
+        @Nullable
+        EnergyHandler get(Level level, BlockPos pos, Direction side) {
+            if (resolved) return LoadedChunks.at(level, pos) ? value : null;
+            var block = LoadedChunks.target(level, pos);
+            if (block == null) return null;
+            int before = revision;
+            var found = block.capability(Capabilities.Energy.BLOCK, side);
+            if (before != revision || !block.connected()) return null;
+            value = found;
+            resolved = true;
+            return value;
+        }
+    }
+
+    private record Endpoint(BlockPos pos, Direction side, Node node, @Nullable DeviceCache cache) {
         static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
-            var cache = level instanceof ServerLevel server
-                    ? BlockCapabilityCache.create(Capabilities.Energy.BLOCK, server, pos, side) : null;
+            if (!(level instanceof ServerLevel server)) return new Endpoint(pos, side, node, null);
+            var cache = new DeviceCache();
+            server.registerCapabilityListener(pos, cache);
             return new Endpoint(pos, side, node, cache);
         }
     }
@@ -368,8 +396,8 @@ public final class EnergyNetwork {
         if (now != tick) { state.clear(); tick = now; }
     }
     private EnergyHandler capability(Endpoint e) {
-        if (!LoadedChunks.at(level, e.pos)) return null;
-        return e.cache != null ? e.cache.getCapability() : level.getCapability(Capabilities.Energy.BLOCK,e.pos,e.side);
+        return e.cache != null ? e.cache.get(level, e.pos, e.side)
+                : LoadedChunks.capability(level, e.pos, Capabilities.Energy.BLOCK, e.side);
     }
     private static long probeExtract(EnergyHandler source, long amount, TransactionContext parent) {
         try (var tx = Transaction.open(parent)) { return LongEnergyHandler.extract(source, amount, tx); }

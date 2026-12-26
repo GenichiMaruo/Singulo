@@ -64,6 +64,7 @@ public final class FluidPumpGameTests {
     }
 
     private static final class TankChest extends ChestBlockEntity {
+        Runnable onQuery;
         final TransactionalFluidTank tank;
         TankChest(BlockPos pos, TransactionalFluidTank tank) {
             super(pos, Blocks.CHEST.defaultBlockState());
@@ -74,7 +75,11 @@ public final class FluidPumpGameTests {
     @net.neoforged.bus.api.SubscribeEvent
     public static void registerTestTank(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.CHEST,
-                (chest, face) -> chest instanceof TankChest test ? test.tank : null);
+                (chest, face) -> {
+                    if (!(chest instanceof TankChest test)) return null;
+                    if (test.onQuery != null) test.onQuery.run();
+                    return test.tank;
+                });
         event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST,
                 (chest, face) -> {
                     if (!(chest instanceof BatteryChest test)) return null;
@@ -83,10 +88,50 @@ public final class FluidPumpGameTests {
                 });
     }
 
-    private static void attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
+    private static TankChest attach(GameTestHelper h, BlockPos at, TransactionalFluidTank tank) {
         h.setBlock(at, Blocks.CHEST);
-        h.getLevel().setBlockEntity(new TankChest(h.absolutePos(at), tank));
+        var holder = new TankChest(h.absolutePos(at), tank);
+        h.getLevel().setBlockEntity(holder);
         h.getLevel().invalidateCapabilities(h.absolutePos(at));
+        return holder;
+    }
+
+    private static void removeTankDuringQuery(GameTestHelper h, boolean inlet) {
+        var pump = pump(h);
+        var source = new TransactionalFluidTank(1000);
+        source.fill(lava(500), FluidAction.EXECUTE);
+        var dest = new TransactionalFluidTank(1000);
+        var from = attach(h, PUMP.north(), source);
+        var to = attach(h, PUMP.east(), dest);
+        var old = inlet ? from : to;
+        var at = inlet ? PUMP.north() : PUMP.east();
+        old.onQuery = () -> h.setBlock(at, Blocks.STONE);
+        for (int step = 1; step <= 2; step++) {
+            int paid = pump.energy().receiveEnergy(4000, false);
+            h.assertTrue(old.isRemoved() && h.getBlockState(at).is(Blocks.STONE), "照会中にタンクを撤去できなかった");
+            h.assertTrue(paid == 0 && source.getFluidAmount() == 500 && dest.isEmpty(),
+                    "照会中に撤去したタンクを使った 回=" + step + " 支払=" + paid
+                            + " 元=" + source.getFluidAmount() + " 先=" + dest.getFluidAmount());
+        }
+        var fresh = new TransactionalFluidTank(1000);
+        if (inlet) fresh.fill(lava(500), FluidAction.EXECUTE);
+        attach(h, at, fresh);
+        int cost = PumpPowerCost.current(-1, 0).charge(500);
+        h.assertTrue(pump.energy().receiveEnergy(4000, false) == cost
+                        && (inlet ? fresh : source).isEmpty() && (inlet ? dest : fresh).getFluidAmount() == 500
+                        && (inlet ? source.getFluidAmount() == 500 : dest.isEmpty()),
+                "再接続したタンクとの間で一度だけ送液できない");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpChecksInletAfterLookup(GameTestHelper h) {
+        removeTankDuringQuery(h, true);
+    }
+
+    @GameTest(template = "empty")
+    public static void pumpChecksOutletAfterLookup(GameTestHelper h) {
+        removeTankDuringQuery(h, false);
     }
 
     @GameTest(template = "empty")

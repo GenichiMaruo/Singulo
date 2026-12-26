@@ -49,6 +49,7 @@ public final class FluidExportGameTests {
 
     private static final class Sink extends ChestBlockEntity {
         int pulled;
+        Runnable onQuery;
         final TransactionalFluidTank tank;
 
         Sink(BlockPos pos, TransactionalFluidTank target) {
@@ -73,18 +74,33 @@ public final class FluidExportGameTests {
     @SubscribeEvent
     public static void registerFluidSink(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Fluid.BLOCK, BlockEntityType.CHEST,
-                (chest, face) -> chest instanceof Sink sink ? sink.tank : null);
+                (chest, face) -> {
+                    if (!(chest instanceof Sink sink)) return null;
+                    if (sink.onQuery != null) sink.onQuery.run();
+                    return sink.tank;
+                });
     }
 
     private static void transfer(GameTestHelper h, IFluidHandler source, Runnable export) {
+        transfer(h, source, false, export);
+    }
+
+    private static void transfer(GameTestHelper h, IFluidHandler source, boolean removeOnQuery, Runnable export) {
         var pos = h.absolutePos(AT.east());
         h.setBlock(AT.east(), Blocks.CHEST);
         var sink = new Sink(pos, source);
         h.getLevel().setBlockEntity(sink);
         h.getLevel().invalidateCapabilities(pos);
         h.assertTrue(source.drain(100, FluidAction.SIMULATE).getAmount() == 100, "排出元が100 mBを持っていない");
+        if (removeOnQuery) sink.onQuery = () -> h.setBlock(AT.east(), Blocks.STONE);
         export.run();
         int left = source.drain(100, FluidAction.EXECUTE).getAmount();
+        if (removeOnQuery) {
+            h.assertTrue(sink.isRemoved() && h.getBlockState(AT.east()).is(Blocks.STONE), "照会中にタンクを撤去できなかった");
+            h.assertTrue(sink.tank.getFluidAmount() == 0 && sink.pulled == 0 && left == 100,
+                    "照会中に撤去した相手へ送液した 受入=" + sink.tank.getFluidAmount() + " 引出=" + sink.pulled + " 残=" + left);
+            return;
+        }
         h.assertTrue(sink.tank.getFluidAmount() == 40 && sink.pulled == 0 && left == 60,
                 "100 mBの排出中に二重取り出しまたは消失 受入=" + sink.tank.getFluidAmount() + " 引出=" + sink.pulled + " 残=" + left);
     }
@@ -159,15 +175,33 @@ public final class FluidExportGameTests {
 
     @GameTest(template = "empty")
     public static void machineReservesAutoEjectedFluid(GameTestHelper h) {
+        machineFluidTransfer(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void machineFluidChecksReceiverAfterLookup(GameTestHelper h) {
+        machineFluidTransfer(h, true);
+    }
+
+    private static void machineFluidTransfer(GameTestHelper h, boolean removeOnQuery) {
         var be = machine(h);
-        transfer(h, be.automationFluids(), () -> MachineBlockEntity.serverTick(h.getLevel(), be.getBlockPos(), be.getBlockState(), be));
+        transfer(h, be.automationFluids(), removeOnQuery, () -> MachineBlockEntity.serverTick(h.getLevel(), be.getBlockPos(), be.getBlockState(), be));
         h.succeed();
     }
 
     @GameTest(template = "empty")
     public static void machinePortReservesAutoEjectedFluid(GameTestHelper h) {
+        machinePortFluidTransfer(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void machinePortFluidChecksReceiverAfterLookup(GameTestHelper h) {
+        machinePortFluidTransfer(h, true);
+    }
+
+    private static void machinePortFluidTransfer(GameTestHelper h, boolean removeOnQuery) {
         var be = machine(h);
-        transfer(h, be.automationFluids(), () -> MultiblockPortBlockEntity.pushFluids(h.getLevel(), h.absolutePos(AT.east()),
+        transfer(h, be.automationFluids(), removeOnQuery, () -> MultiblockPortBlockEntity.pushFluids(h.getLevel(), h.absolutePos(AT.east()),
                 Direction.WEST, be.ejectFluids()));
         h.succeed();
     }
@@ -184,23 +218,41 @@ public final class FluidExportGameTests {
 
     @GameTest(template = "empty")
     public static void collectorReservesAutoEjectedFluid(GameTestHelper h) {
+        collectorFluidTransfer(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void collectorFluidChecksReceiverAfterLookup(GameTestHelper h) {
+        collectorFluidTransfer(h, true);
+    }
+
+    private static void collectorFluidTransfer(GameTestHelper h, boolean removeOnQuery) {
         h.setBlock(AT, SinguloBlocks.HALO_COLLECTOR.get());
         HaloCollectorBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getLevel().getGameTime() % 5 != 0, "収集と漏出のない tick を待つ"))
                 .thenExecute(() -> {
                     be.tank().fill(ContainmentTankBlockEntity.darkMatter(100), FluidAction.EXECUTE);
-                    transfer(h, be.automationFluids(), () -> HaloCollectorBlockEntity.serverTick(h.getLevel(),
+                    transfer(h, be.automationFluids(), removeOnQuery, () -> HaloCollectorBlockEntity.serverTick(h.getLevel(),
                             be.getBlockPos(), be.getBlockState(), be));
                 }).thenSucceed();
     }
 
     @GameTest(template = "empty")
     public static void dronePortReservesAutoEjectedFluid(GameTestHelper h) {
+        dronePortFluidTransfer(h, false);
+    }
+
+    @GameTest(template = "empty")
+    public static void dronePortFluidChecksReceiverAfterLookup(GameTestHelper h) {
+        dronePortFluidTransfer(h, true);
+    }
+
+    private static void dronePortFluidTransfer(GameTestHelper h, boolean removeOnQuery) {
         h.setBlock(AT, SinguloBlocks.FLUID_DRONE_PORT.get());
         FluidDronePortBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
         be.sides().setEjectEnabled(true);
         be.receiveTank().fill(new FluidStack(Fluids.WATER, 100), FluidAction.EXECUTE);
-        transfer(h, be.sidedFluids(null), () -> DronePortBlockEntity.serverTick(h.getLevel(), be.getBlockPos(), be.getBlockState(), be));
+        transfer(h, be.sidedFluids(null), removeOnQuery, () -> DronePortBlockEntity.serverTick(h.getLevel(), be.getBlockPos(), be.getBlockState(), be));
         h.succeed();
     }
 

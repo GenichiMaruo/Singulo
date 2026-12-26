@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import io.github.genichimaruo.singulo.machine.SideConfig;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -958,7 +959,8 @@ public class DronePortBlockEntity extends io.github.genichimaruo.singulo.compat.
                 fluid = hasFluidToEject();
             }
             if (!(output && cargo) && !sendCrates) continue;
-            IItemHandler handler = io.github.genichimaruo.singulo.compat.ItemResourceView.find(level, target, dir.getOpposite());
+            IItemHandler handler = io.github.genichimaruo.singulo.compat.ItemResourceView.of(
+                    LoadedChunks.capability(level, target, Capabilities.Item.BLOCK, dir.getOpposite()));
             if (handler == null) continue;
             var dest = ItemOutlet.Target.at(level, target, handler);
             if (sendCrates) {

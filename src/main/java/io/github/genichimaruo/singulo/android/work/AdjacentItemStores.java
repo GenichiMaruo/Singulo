@@ -50,13 +50,23 @@ final class AdjacentItemStores {
             sharedCaches.put(direction, sharedCache);
             nativeCaches.put(direction, nativeCache);
         }
-        if (!LoadedChunks.at(level, sharedCache.pos())) return null;
-        if (!views.containsKey(direction)) {
-            var shared = sharedCache.getCapability();
-            IItemHandler handler = shared != null ? shared : io.github.genichimaruo.singulo.compat.ItemResourceView.of(nativeCache.getCapability());
-            views.put(direction, androidView(level, sharedCache.pos(), direction.getOpposite(), handler));
+        var pos = sharedCache.pos();
+        if (views.containsKey(direction)) return LoadedChunks.at(level, pos) ? views.get(direction) : null;
+        var block = LoadedChunks.target(level, pos);
+        if (block == null) return null;
+        IItemHandler handler = sharedCache.getCapability();
+        if (handler == null && block.connected()) {
+            handler = io.github.genichimaruo.singulo.compat.ItemResourceView.of(nativeCache.getCapability());
         }
-        return views.get(direction);
+        var view = block.connected() ? androidView(level, pos, direction.getOpposite(), handler) : null;
+        if (owner.isRemoved() || !block.connected()) {
+            // 照会中の交換は、次回も古い窓口を返さないようキャッシュごと破棄する。
+            sharedCaches.remove(direction, sharedCache);
+            nativeCaches.remove(direction, nativeCache);
+            return null;
+        }
+        views.put(direction, view);
+        return view;
     }
 
     /**

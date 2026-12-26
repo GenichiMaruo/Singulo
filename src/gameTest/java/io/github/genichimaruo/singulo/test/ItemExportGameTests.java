@@ -62,6 +62,7 @@ public final class ItemExportGameTests {
 
     private static final class Receiver extends SignBlockEntity {
         private final Sink sink;
+        Runnable onQuery;
 
         Receiver(BlockPos pos, Sink sink) {
             super(pos, Blocks.OAK_SIGN.defaultBlockState());
@@ -72,7 +73,11 @@ public final class ItemExportGameTests {
     @SubscribeEvent
     public static void registerItemSink(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, BlockEntityType.SIGN,
-                (sign, face) -> sign instanceof Receiver receiver ? receiver.sink : null);
+                (sign, face) -> {
+                    if (!(sign instanceof Receiver receiver)) return null;
+                    if (receiver.onQuery != null) receiver.onQuery.run();
+                    return receiver.sink;
+                });
     }
 
     private static void transfer(GameTestHelper h, ItemStackHandler source, int slot, IItemHandler automation) {
@@ -151,7 +156,7 @@ public final class ItemExportGameTests {
         transfer(h, be.items(), DronePortBlockEntity.SLOT_RECEIVE, be.automationItems());
     }
 
-    private enum Removal { NONE, SOURCE, RECEIVER }
+    private enum Removal { NONE, SOURCE, RECEIVER, LOOKUP }
 
     private static void workshop(GameTestHelper h, boolean console, Removal removal) {
         boolean remove = removal == Removal.SOURCE;
@@ -170,8 +175,10 @@ public final class ItemExportGameTests {
             var sink = new Sink(source, 0, removeReceiver ? 2 : 1);
             if (remove) sink.action = () -> h.setBlock(AT, Blocks.AIR);
             if (removeReceiver) sink.action = () -> h.setBlock(target, Blocks.STONE);
-            level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
+            var receiver = new Receiver(h.absolutePos(target), sink);
+            level.setBlockEntity(receiver);
             level.invalidateCapabilities(h.absolutePos(target));
+            if (removal == Removal.LOOKUP) receiver.onQuery = () -> h.setBlock(target, Blocks.STONE);
             h.assertTrue(source.insertItem(0, new ItemStack(Items.IRON_INGOT, 10), false).isEmpty(), "納品箱を準備できない");
             if (removeReceiver) {
                 h.assertTrue(source.insertItem(1, new ItemStack(Items.GOLD_INGOT), false).isEmpty(), "次の枠を準備できない");
@@ -181,6 +188,12 @@ public final class ItemExportGameTests {
             int received = sink.getStackInSlot(0).getCount();
             int left = source.extractItem(0, 64, false).getCount();
             int dropped = dropped(h);
+            if (removal == Removal.LOOKUP) {
+                h.assertTrue(receiver.isRemoved() && h.getBlockState(target).is(Blocks.STONE), "納品先の照会中に撤去できなかった");
+                h.assertTrue(received == 0 && sink.pulled == 0 && left == 10 && dropped == 0,
+                        "照会中に撤去した納品先に渡した 受入=" + received + " 引出=" + sink.pulled + " 残=" + left);
+                return;
+            }
             h.assertTrue(received == 4 && sink.pulled == 0 && left == (remove ? 0 : 6) && dropped == (remove ? 6 : 0),
                     "搬出中の納品箱で過不足 受入=" + received + " 引出=" + sink.pulled + " 残=" + left + " 撤去=" + dropped);
             if (removeReceiver) {
@@ -222,6 +235,16 @@ public final class ItemExportGameTests {
     @GameTest(template = "empty")
     public static void workConsoleStopsAfterReceiverRemoval(GameTestHelper h) {
         workshop(h, true, Removal.RECEIVER);
+    }
+
+    @GameTest(template = "empty")
+    public static void deliveryPortChecksReceiverAfterLookup(GameTestHelper h) {
+        workshop(h, false, Removal.LOOKUP);
+    }
+
+    @GameTest(template = "empty")
+    public static void workConsoleChecksReceiverAfterLookup(GameTestHelper h) {
+        workshop(h, true, Removal.LOOKUP);
     }
 
     private static int dropped(GameTestHelper h) {
@@ -306,18 +329,29 @@ public final class ItemExportGameTests {
         h.succeed();
     }
 
-    /** 受け手が1枠目で消えたら、同じ束の残りも次の枠も送り元に残る。 */
-    private static void removeAfterFirst(GameTestHelper h, BlockPos target, ItemStackHandler items, int slot, Runnable eject) {
+    /** 照会中の撤去なら全量、1枠目での撤去なら受け取られなかった分を送り元に残す。 */
+    private static void exportDuringRemoval(GameTestHelper h, Removal removal, BlockPos target, ItemStackHandler items,
+                                            int slot, Runnable eject) {
         var level = h.getLevel();
         h.setBlock(target.below(), Blocks.STONE);
         h.setBlock(target, Blocks.OAK_SIGN);
         var sink = new Sink(items, slot, 2);
-        level.setBlockEntity(new Receiver(h.absolutePos(target), sink));
+        var receiver = new Receiver(h.absolutePos(target), sink);
+        level.setBlockEntity(receiver);
         level.invalidateCapabilities(h.absolutePos(target));
-        sink.action = () -> h.setBlock(target, Blocks.STONE);
+        if (removal == Removal.LOOKUP) receiver.onQuery = () -> h.setBlock(target, Blocks.STONE);
+        else sink.action = () -> h.setBlock(target, Blocks.STONE);
         items.setStackInSlot(slot, new ItemStack(Items.IRON_INGOT, 6));
         items.setStackInSlot(slot + 1, new ItemStack(Items.IRON_INGOT));
         eject.run();
+        if (removal == Removal.LOOKUP) {
+            h.assertTrue(receiver.isRemoved() && h.getBlockState(target).is(Blocks.STONE), "照会中に受け手を撤去できなかった");
+            int sent = sink.getStackInSlot(0).getCount() + sink.getStackInSlot(1).getCount();
+            h.assertTrue(sent == 0 && sink.pulled == 0 && items.getStackInSlot(slot).getCount() == 6
+                            && items.getStackInSlot(slot + 1).getCount() == 1,
+                    "照会中に撤去した相手に搬出した 受入=" + sent + " 残=" + items.getStackInSlot(slot).getCount());
+            return;
+        }
         h.assertTrue(h.getBlockState(target).is(Blocks.STONE) && sink.getStackInSlot(0).getCount() == 4, "最初の搬出が行われなかった");
         h.assertTrue(sink.getStackInSlot(1).isEmpty() && items.getStackInSlot(slot).getCount() == 2
                 && items.getStackInSlot(slot + 1).getCount() == 1, "撤去済みの搬入先へ残りや次の枠も搬出した");
@@ -325,17 +359,35 @@ public final class ItemExportGameTests {
 
     @GameTest(template = "empty")
     public static void machineItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        machineItemExportDuringRemoval(h, Removal.RECEIVER);
+    }
+
+    @GameTest(template = "empty")
+    public static void machineItemExportChecksReceiverAfterLookup(GameTestHelper h) {
+        machineItemExportDuringRemoval(h, Removal.LOOKUP);
+    }
+
+    private static void machineItemExportDuringRemoval(GameTestHelper h, Removal removal) {
         var level = h.getLevel();
         h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.CATALYTIC_REACTOR).get());
         MachineBlockEntity be = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
         be.setEjectEnabled(0, true);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "搬出 tick を待つ"))
-                .thenExecute(() -> removeAfterFirst(h, AT.east(), be.items(), be.type().outputSlot(),
+                .thenExecute(() -> exportDuringRemoval(h, removal, AT.east(), be.items(), be.type().outputSlot(),
                         () -> MachineBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be))).thenSucceed();
     }
 
     @GameTest(template = "empty")
     public static void portItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        portItemExportDuringRemoval(h, Removal.RECEIVER);
+    }
+
+    @GameTest(template = "empty")
+    public static void portItemExportChecksReceiverAfterLookup(GameTestHelper h) {
+        portItemExportDuringRemoval(h, Removal.LOOKUP);
+    }
+
+    private static void portItemExportDuringRemoval(GameTestHelper h, Removal removal) {
         var level = h.getLevel();
         var out = AT.east();
         h.setBlock(AT, SinguloBlocks.MACHINES.get(MachineType.CATALYTIC_REACTOR).get());
@@ -345,19 +397,28 @@ public final class ItemExportGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue((level.getGameTime() + port.getBlockPos().asLong()) % 8 == 0,
                 "ポートの搬出 tick を待つ")).thenExecute(() -> {
             port.link(be.getBlockPos());
-            removeAfterFirst(h, out.east(), be.items(), be.type().outputSlot(),
+            exportDuringRemoval(h, removal, out.east(), be.items(), be.type().outputSlot(),
                     () -> MultiblockPortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port));
         }).thenSucceed();
     }
 
     @GameTest(template = "empty")
     public static void droneItemExportStopsAfterReceiverRemoval(GameTestHelper h) {
+        droneItemExportDuringRemoval(h, Removal.RECEIVER);
+    }
+
+    @GameTest(template = "empty")
+    public static void droneItemExportChecksReceiverAfterLookup(GameTestHelper h) {
+        droneItemExportDuringRemoval(h, Removal.LOOKUP);
+    }
+
+    private static void droneItemExportDuringRemoval(GameTestHelper h, Removal removal) {
         var level = h.getLevel();
         h.setBlock(AT, SinguloBlocks.DRONE_PORT.get());
         DronePortBlockEntity port = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
         port.setEjectEnabled(DronePortBlockEntity.CHANNEL_ITEMS, true);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getGameTime() % 10 == 0, "搬出 tick を待つ"))
-                .thenExecute(() -> removeAfterFirst(h, AT.east(), port.items(), DronePortBlockEntity.SLOT_RECEIVE,
+                .thenExecute(() -> exportDuringRemoval(h, removal, AT.east(), port.items(), DronePortBlockEntity.SLOT_RECEIVE,
                         () -> DronePortBlockEntity.serverTick(level, port.getBlockPos(), port.getBlockState(), port))).thenSucceed();
     }
 }

@@ -31,6 +31,7 @@ public final class CableSafetyGameTests {
         /** 上限なしの問い合わせの次に来る、額を決めた受け入れの何回目で経路を変えるか。0 は問い合わせの最中。 */
         int changeAt;
         Runnable change = () -> {};
+        Runnable onQuery;
         final SimpleEnergyHandler energy;
 
         Sink(BlockPos pos, SimpleEnergyHandler storage) {
@@ -61,7 +62,38 @@ public final class CableSafetyGameTests {
     @SubscribeEvent
     public static void registerSink(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, BlockEntityType.CHEST,
-                (chest, side) -> chest instanceof Sink sink ? sink.energy : null);
+                (chest, side) -> {
+                    if (!(chest instanceof Sink sink)) return null;
+                    if (sink.onQuery != null) sink.onQuery.run();
+                    return sink.energy;
+                });
+    }
+
+    @GameTest(template = "empty")
+    public static void cableChecksReceiverAfterLookup(GameTestHelper h) {
+        var level = h.getLevel();
+        h.setBlock(AT, SinguloBlocks.SUPERCONDUCTING_CABLE.get());
+        var at = h.absolutePos(AT);
+        var input = TestEnergy.find(level, at, Direction.WEST);
+        h.setBlock(AT.east(), Blocks.CHEST);
+        var old = new Sink(at.east(), new SimpleEnergyHandler(1_000_000, 1_000_000, 0, 0));
+        var next = new Sink(at.east(), new SimpleEnergyHandler(1_000_000, 1_000_000, 0, 0));
+        level.setBlockEntity(old);
+        level.invalidateCapabilities(at.east());
+        old.onQuery = () -> {
+            old.onQuery = null;
+            level.setBlockEntity(next);
+            level.invalidateCapabilities(at.east());
+        };
+        int paid = input.receiveEnergy(400_000, false);
+        h.assertTrue(old.isRemoved(), "照会中に受電先を交換できなかった");
+        h.assertTrue(paid == 0 && old.energy.getAmountAsInt() == 0 && next.energy.getAmountAsInt() == 0,
+                "照会中に外れた相手に導線が送電した 支払=" + paid + " 旧=" + old.energy.getAmountAsInt()
+                        + " 新=" + next.energy.getAmountAsInt());
+        h.assertTrue(input.receiveEnergy(1_000_000, false) == 1_000_000 && next.energy.getAmountAsInt() == 1_000_000
+                        && old.energy.getAmountAsInt() == 0 && input.receiveEnergy(1, false) == 0,
+                "交換後の送電先か同じ tick の送電枠が正しくない");
+        h.succeed();
     }
 
     private static void cycle(GameTestHelper h, boolean simulate) {

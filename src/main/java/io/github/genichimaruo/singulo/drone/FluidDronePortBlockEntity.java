@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.drone;
 import io.github.genichimaruo.singulo.data.ConfiguredFluidTank;
 
 import io.github.genichimaruo.singulo.machine.SideConfig;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
@@ -149,7 +150,8 @@ public class FluidDronePortBlockEntity extends DronePortBlockEntity {
         if (receive.isEmpty()) {
             return;
         }
-        IFluidHandler dest = io.github.genichimaruo.singulo.compat.FluidResourceView.find(level, getBlockPos().relative(dir), dir.getOpposite());
+        IFluidHandler dest = io.github.genichimaruo.singulo.compat.FluidResourceView.of(
+                LoadedChunks.capability(level, getBlockPos().relative(dir), Capabilities.Fluid.BLOCK, dir.getOpposite()));
         if (dest != null) receive.pushTo(dest);
     }
 
