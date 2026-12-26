@@ -77,6 +77,9 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
     private final IFluidHandler automationFluids;
     @Nullable private final IFluidHandler fluidOutput;
     @Nullable private final IItemHandler itemOutput;
+    // Forge の窓口は返すオブジェクトが替わると無効になる。面の許可が同じ間は再利用する。
+    @Nullable private SidedItems inputOnly, outputOnly;
+    @Nullable private SidedFluids[] fluidViews;
 
     private int progress;
     private int maxProgress;
@@ -440,7 +443,13 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
         }
         boolean in = itemSides.canInsert(f);
         boolean out = itemSides.canExtract(f);
-        return in && out ? automationItems : new SidedItems(in, out);
+        if (in && out) return automationItems;
+        if (in) {
+            if (inputOnly == null) inputOnly = new SidedItems(true, false);
+            return inputOnly;
+        }
+        if (outputOnly == null) outputOnly = new SidedItems(false, true);
+        return outputOnly;
     }
 
     /** 面ごとの設定に従う液体の入れ物。無効の面は null。 */
@@ -464,7 +473,13 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider, Abs
                 }
             }
         }
-        return inTanks == 0 && outTanks == 0 ? null : new SidedFluids(inTanks, outTanks);
+        if (inTanks == 0 && outTanks == 0) return null;
+        if (fluidViews == null) fluidViews = new SidedFluids[EJECT_FACES.length];
+        var view = fluidViews[f.ordinal()];
+        if (view == null || view.inTanks != inTanks || view.outTanks != outTanks) {
+            fluidViews[f.ordinal()] = view = new SidedFluids(inTanks, outTanks);
+        }
+        return view;
     }
 
     private static final SideConfig.Face[] EJECT_FACES = SideConfig.Face.values();
