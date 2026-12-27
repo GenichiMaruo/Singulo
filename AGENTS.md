@@ -71,6 +71,7 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 - Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
 - `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
+- Draw glow and android gear with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`): `FxBatch` shapes them on the GPU. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - A 1.20.1 `BufferBuilder` never gives its native memory back: keep builders static or reuse them (`CameraCapture.buffers`, `CameraTerrain.Memory`).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.

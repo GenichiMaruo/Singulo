@@ -116,7 +116,7 @@ public final class AndroidWeaponLight extends RenderType {
                 if (box[0] == null) box[0] = WeaponArea.box();
                 return new WeaponArea.Tracker(BATCH.getBuffer(role.layered()), box[0]);
             }
-            return original.getBuffer(type);
+            return AndroidBatches.getBuffer(original, type);
         };
     }
 

@@ -183,7 +183,7 @@ final class GlowDepth extends RenderType {
     private static final MultiBufferSource.BufferSource SOURCE = MultiBufferSource.immediate(new BufferBuilder(1 << 18));
     private static final MultiBufferSource.BufferSource COLOR_SOURCE = MultiBufferSource.immediate(new BufferBuilder(1 << 20));
     /** 鍛造炉のジェットとビーム（加算の光）。種類ごとに入れ物を分けて、水や雲まで描き終えてからまとめて描く。 */
-    private static final MultiBufferSource.BufferSource JET_SOURCE = jetSource();
+    private static final LateSource JET_SOURCE = jetSource();
     /** このフレームに描くジェットがあるか。 */
     private static boolean jetsPending;
     // Legacy AFTER_LEVEL exposes the projection stack, not the model-view stack.
@@ -218,19 +218,74 @@ final class GlowDepth extends RenderType {
      */
     private static int lateFramebuffer;
 
-    private static MultiBufferSource.BufferSource jetSource() {
+    private static LateSource jetSource() {
         return jetSource(1 << 20);
     }
 
+    /**
+     * あとで描く光の入れ物。白い半透明の光と足し合わせの光は {@link FxBatch} に集めて GPU で形を作り、模様や絵のある光は頂点で受け取る。
+     */
+    private static final class LateSource implements MultiBufferSource {
+        private final MultiBufferSource.BufferSource rest;
+        private final FxBatch soft = new FxBatch(FxBatch.Look.LIT);
+        private final FxBatch bright = new FxBatch(FxBatch.Look.ADDITIVE);
+        private final FxBatch tubes = new FxBatch(FxBatch.Look.TUBE);
+
+        private LateSource(MultiBufferSource.BufferSource rest) {
+            this.rest = rest;
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            if (FxBatch.available()) {
+                if (type == LATE_COLOR) return soft;
+                if (type == JetForgeRenderTypes.GLOW) return bright;
+            }
+            return rest.getBuffer(type);
+        }
+
+        /** 半透明を先に（足し合わせの光は順によらない）。 */
+        void endBatch() {
+            soft.draw(LATE_COLOR, null);
+            bright.draw(JetForgeRenderTypes.GLOW, null);
+            tubes.draw(JetForgeRenderTypes.BEAM_TYPE, null);
+            rest.endBatch();
+        }
+
+        void close() {
+            soft.close();
+            bright.close();
+            tubes.close();
+        }
+    }
+
+    /** あとで描く光の受け口。どの入れ物に書くかと、書いたことの印を持つ。 */
+    private record Late(MultiBufferSource world, LateSource source, Runnable mark) implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            if (!lateType(type)) return world.getBuffer(type);
+            mark.run();
+            return source.getBuffer(type);
+        }
+    }
+
+    /** ジェットの筒を GPU で作るときの入れ物。使えなければ null（頂点で {@link JetForgeRenderTypes#BEAM_TYPE} に書く）。 */
+    @Nullable
+    static FxBatch tubes(MultiBufferSource buffers) {
+        if (!(buffers instanceof Late late) || !FxBatch.available()) return null;
+        late.mark.run();
+        return late.source.tubes;
+    }
+
     /** size は最初に取る大きさ（足りなければ伸びる）。 */
-    private static MultiBufferSource.BufferSource jetSource(int size) {
+    private static LateSource jetSource(int size) {
         java.util.Map<RenderType, BufferBuilder> buffers = new java.util.LinkedHashMap<>();
-        buffers.put(LATE_COLOR, new BufferBuilder(Math.min(size, 1 << 16)));
+        buffers.put(LATE_COLOR, new BufferBuilder(Math.min(size, 1 << 16)));   // 半透明を先に（足し合わせの光は順によらない）
         buffers.put(JetForgeRenderTypes.GLOW, new BufferBuilder(size));
         buffers.put(JetForgeRenderTypes.BEAM_TYPE, new BufferBuilder(size));
         buffers.put(ARMOR_HEX, new BufferBuilder(1 << 12));
         buffers.put(ARMOR_COLLAPSAR, new BufferBuilder(1 << 12));
-        return MultiBufferSource.immediateWithBuffers(buffers, new BufferBuilder(1 << 10));
+        return new LateSource(MultiBufferSource.immediateWithBuffers(buffers, new BufferBuilder(1 << 10)));
     }
 
     /**
@@ -240,16 +295,13 @@ final class GlowDepth extends RenderType {
      * 加算の光なので、半透明の物やほかの光との前後はほとんど見た目に出ない。
      */
     static MultiBufferSource additive(MultiBufferSource buffers) {
-        return type -> {
-            if (!lateType(type)) {
-                return buffers.getBuffer(type);
-            }
-            if (!active || GravitationalLensing.shaderPackInUse()) {
-                return buffers.getBuffer(type == LATE_COLOR ? RenderType.entityTranslucentEmissive(FxDraw.WHITE) : type);
-            }
-            jetsPending = true;
-            return JET_SOURCE.getBuffer(type);
-        };
+        return late(buffers, JET_SOURCE, () -> jetsPending = true);
+    }
+
+    /** ワールドの外やシェーダーパック使用時は、ふつうの入れ物。 */
+    private static MultiBufferSource late(MultiBufferSource buffers, LateSource source, Runnable mark) {
+        if (active && !GravitationalLensing.shaderPackInUse()) return new Late(buffers, source, mark);
+        return type -> buffers.getBuffer(type == LATE_COLOR ? RenderType.entityTranslucentEmissive(FxDraw.WHITE) : type);
     }
 
     private static boolean lateType(RenderType type) {
@@ -273,8 +325,8 @@ final class GlowDepth extends RenderType {
     static final class JetGroup {
         final Vec3 core;
         final LensGroup lensGroup = new LensGroup();
-        private final MultiBufferSource.BufferSource far;
-        private final MultiBufferSource.BufferSource near;
+        private final LateSource far;
+        private final LateSource near;
         private boolean farPending;
         private boolean nearPending;
         /** 手前の光の前に重ねる立体のプラズマ。 */
@@ -291,7 +343,7 @@ final class GlowDepth extends RenderType {
             return near ? nearPending : farPending;
         }
 
-        private JetGroup(Vec3 core, MultiBufferSource.BufferSource far, MultiBufferSource.BufferSource near) {
+        private JetGroup(Vec3 core, LateSource far, LateSource near) {
             this.core = core;
             this.far = far;
             this.near = near;
@@ -300,7 +352,7 @@ final class GlowDepth extends RenderType {
 
     private static final List<JetGroup> GROUPS = new ArrayList<>();
     /** 炉ごとの入れ物の使い回し（フレームごとに作らない）。 */
-    private static final List<MultiBufferSource.BufferSource> POOL = new ArrayList<>();
+    private static final List<LateSource> POOL = new ArrayList<>();
     private static int pooled;
 
     static void clear() {
@@ -309,7 +361,13 @@ final class GlowDepth extends RenderType {
         GROUPS.clear();
         JET_PATHS.clear();
         pooled = 0;
+        POOL.forEach(LateSource::close);
         POOL.clear();
+        JET_SOURCE.close();
+        LATE_SOURCE.close();
+        GLOW.close();
+        UNDER.close();
+        FxBatch.clear();
         if (solidDepth != null) solidDepth.destroyBuffers();
         if (cloudDepth != null) cloudDepth.destroyBuffers();
         if (beforeClouds != null) beforeClouds.destroyBuffers();
@@ -318,7 +376,7 @@ final class GlowDepth extends RenderType {
         lateFramebuffer = 0;
     }
 
-    private static MultiBufferSource.BufferSource pooledSource() {
+    private static LateSource pooledSource() {
         if (pooled == POOL.size()) {
             POOL.add(jetSource(1 << 16));
         }
@@ -341,17 +399,8 @@ final class GlowDepth extends RenderType {
         if (group == null) {
             return additive(buffers);
         }
-        return type -> {
-            if (!lateType(type)) {
-                return buffers.getBuffer(type);
-            }
-            if (near) {
-                group.nearPending = true;
-                return group.near.getBuffer(type);
-            }
-            group.farPending = true;
-            return group.far.getBuffer(type);
-        };
+        return near ? new Late(buffers, group.near, () -> group.nearPending = true)
+                : new Late(buffers, group.far, () -> group.farPending = true);
     }
 
     /** このフレームの炉ごとのジェットの組。 */
@@ -363,21 +412,12 @@ final class GlowDepth extends RenderType {
      * 重力レンズを掛け終えたあとで足す光（アンドロイドの妖精の羽など、ブラックホールの近くでも歪みの手前に見せたい物）。
      * ジェットと同じく深度は書かず、固体の奥行きと比べて足す。
      */
-    private static final MultiBufferSource.BufferSource LATE_SOURCE = jetSource(1 << 16);
+    private static final LateSource LATE_SOURCE = jetSource(1 << 16);
     private static boolean latePending;
 
     /** 重力レンズのあとで足す光の入れ物（ワールドの外やシェーダーパック使用時は、ふつうの入れ物）。 */
     static MultiBufferSource afterLensing(MultiBufferSource buffers) {
-        return type -> {
-            if (!lateType(type)) {
-                return buffers.getBuffer(type);
-            }
-            if (!active || GravitationalLensing.shaderPackInUse()) {
-                return buffers.getBuffer(type == LATE_COLOR ? RenderType.entityTranslucentEmissive(FxDraw.WHITE) : type);
-            }
-            latePending = true;
-            return LATE_SOURCE.getBuffer(type);
-        };
+        return late(buffers, LATE_SOURCE, () -> latePending = true);
     }
 
     /** このフレームに、レンズの前後に合わせて描く「あとで描く光」があるか。 */
@@ -475,12 +515,30 @@ final class GlowDepth extends RenderType {
         return GLAZED_SOURCE.getBuffer(type);
     }
 
+    /** {@link #of} の光を GPU で作るときの入れ物と、その下に敷く足し合わせの光。 */
+    private static final FxBatch GLOW = new FxBatch(FxBatch.Look.LIT), UNDER = new FxBatch(FxBatch.Look.ADDITIVE);
+
+    /** このフレームに、固体のあとで描く物がある（{@link HangingDrop}）。 */
+    static void needGlowPass() {
+        glowPending = true;
+    }
+
+    /**
+     * {@link #of} の光より先に、固体の上へ足す光（ケーブルの被膜）。奥行きは書かない。まとめて描けないときは type の描き方。
+     */
+    static VertexConsumer under(MultiBufferSource buffers, RenderType type) {
+        if (!active || !FxBatch.available()) return buffers.getBuffer(type);
+        glowPending = true;
+        return UNDER;
+    }
+
     /** 光の入れ物。白い絵の光だけまとめて描く（模様のある絵は透ける所まで深度に書いてしまうので、これまでどおり）。 */
     static VertexConsumer of(MultiBufferSource buffers, ResourceLocation texture) {
         if (!active || shader == null || !FxDraw.WHITE.equals(texture) || GravitationalLensing.shaderPackInUse()) {
             return buffers.getBuffer(RenderType.entityTranslucentEmissive(texture));
         }
         glowPending = true;
+        if (FxBatch.available()) return GLOW;
         return VertexMultiConsumer.create(SOURCE.getBuffer(TYPE), COLOR_SOURCE.getBuffer(COLOR));
     }
 
@@ -615,9 +673,12 @@ final class GlowDepth extends RenderType {
                     AndroidWeaponLight.afterBlockEntities();
                     main.bindWrite(true);
                 }
+                HangingDrop.drawAll();
                 // 管の中の液体: 色を遠い順に重ねてから、深度を書く
                 FLUID_SOURCE.endBatch(FLUID_COLOR);
                 FLUID_SOURCE.endBatch(FLUID_DEPTH);
+                UNDER.draw(JetForgeRenderTypes.GLOW, null);
+                GLOW.draw(COLOR, TYPE);
                 MOUNTED_ANDROID_SOURCE.endBatch();
                 COLOR_SOURCE.endBatch();
                 SOURCE.endBatch();
@@ -671,11 +732,11 @@ final class GlowDepth extends RenderType {
         }
     }
 
-    private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source) {
+    private static void flush(RenderLevelStageEvent event, LateSource source) {
         flush(event, source, List.of());
     }
 
-    private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source, List<PlasmaVolume.Cloud> volumes) {
+    private static void flush(RenderLevelStageEvent event, LateSource source, List<PlasmaVolume.Cloud> volumes) {
         RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         if (!solidDepthFresh) {
             source.endBatch();

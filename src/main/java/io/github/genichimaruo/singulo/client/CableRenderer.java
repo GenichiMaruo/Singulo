@@ -86,10 +86,17 @@ public class CableRenderer implements BlockEntityRenderer<CableBlockEntity> {
         float hi = (8 + w / 2F) / 16F + LIFT;
         VertexConsumer vc = GlowDepth.of(buffers, FxDraw.WHITE);
         PoseStack.Pose last = pose.last();
+        FxBatch batch = FxBatch.of(vc, 0, 0, 0);
         for (Direction d : Direction.values()) {
             boolean in = be.flowsIn(d);
             boolean out = be.flowsOut(d);
             if (!in && !out) {
+                continue;
+            }
+            if (batch != null) {
+                // 波はシェーダーが動かす（道の上の位置は下の along と同じ）
+                float turn = Mth.TWO_PI / WAVELENGTH;
+                batch.cable(last, d, false, w / 32F + LIFT, (0.5F + phase) * turn, out && !in ? turn : -turn, DEPTH, base, alpha);
                 continue;
             }
             for (int i = 0; i < SLICES; i++) {
@@ -107,7 +114,7 @@ public class CableRenderer implements BlockEntityRenderer<CableBlockEntity> {
         if (cable.profile() == io.github.genichimaruo.singulo.cable.CableProfile.HORIZON && flow >= SHEATH_FLOW) {
             // 加算で重ねる（下の芯や周りが透けたまま明るくなり、光の膜に見える）。奥行きは書かない: 書くと、あとから描かれる
             // 芯の光の筋（被膜の内側）が被膜に隠れて、ところどころ欠けて見える
-            VertexConsumer fx = buffers.getBuffer(GlowLayer.TYPE);
+            VertexConsumer fx = GlowDepth.under(buffers, GlowLayer.TYPE);
             sheath(be, last, fx, flow, time, phase);
             if (flow >= FRAME_FLOW) {
                 frames(be, last, fx, flow, time);
@@ -142,6 +149,12 @@ public class CableRenderer implements BlockEntityRenderer<CableBlockEntity> {
                 continue;
             }
             boolean out = be.flowsOut(d) && !be.flowsIn(d);
+            FxBatch batch = FxBatch.of(vc, 0, 0, 0);
+            if (batch != null) {
+                float turn = Mth.TWO_PI / 1.5F;
+                batch.cable(p, d, true, h, (0.5F + phase * 1.6F) * turn, out ? turn : -turn, 0, base, alpha);
+                continue;
+            }
             for (int i = 0; i < SLICES; i++) {
                 float r0 = h + (0.5F - h) * i / SLICES;
                 float r1 = h + (0.5F - h) * (i + 1) / SLICES;
@@ -206,6 +219,11 @@ public class CableRenderer implements BlockEntityRenderer<CableBlockEntity> {
             case X -> { x0 = a0; x1 = a1; y0 = u0; y1 = u1; z0 = v0; z1 = v1; }
             case Y -> { y0 = a0; y1 = a1; x0 = u0; x1 = u1; z0 = v0; z1 = v1; }
             default -> { z0 = a0; z1 = a1; x0 = u0; x1 = u1; y0 = v0; y1 = v1; }
+        }
+        FxBatch batch = FxBatch.of(vc, 0, 0, 0);
+        if (batch != null) {
+            batch.box(p, x0, y0, z0, x1, y1, z1, rgb, alpha);
+            return;
         }
         quad(vc, p, rgb, alpha, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
         quad(vc, p, rgb, alpha, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
@@ -299,6 +317,9 @@ public class CableRenderer implements BlockEntityRenderer<CableBlockEntity> {
         vertex(vc, p, bx, by, bz, rgb, alpha, nx, ny, nz);
         vertex(vc, p, cx, cy, cz, rgb, alpha, nx, ny, nz);
         vertex(vc, p, dx, dy, dz, rgb, alpha, nx, ny, nz);
+        if (vc instanceof FxBatch) {
+            return;     // 裏面も描くので、1枚でどちら側からも見える
+        }
         vertex(vc, p, dx, dy, dz, rgb, alpha, nx, ny, nz);
         vertex(vc, p, cx, cy, cz, rgb, alpha, nx, ny, nz);
         vertex(vc, p, bx, by, bz, rgb, alpha, nx, ny, nz);

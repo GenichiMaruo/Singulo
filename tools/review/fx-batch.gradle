@@ -1,0 +1,16 @@
+// 光と部品の形を GPU で作る描き方（FxBatch・HangingDrop）を、頂点を CPU で作る描き方と画素で比べる。タイトル画面で動き、ワールドは要らない。
+allprojects {
+    afterEvaluate {
+        // Init scripts also visit buildSrc; only the mod project has these runs.
+        if (!plugins.hasPlugin('net.neoforged.moddev.legacyforge')) return
+        sourceSets.main.java.srcDir(file('tools/review/fx-batch-src'))
+        legacyForge.runs.client {
+            gameDirectory = layout.buildDirectory.dir('fx-batch-review').get().asFile
+            systemProperty 'singulo.fxBatchOutput', layout.buildDirectory.dir('fx-batch-review/screenshots').get().asFile.absolutePath
+            programArgument '--width'
+            programArgument '640'
+            programArgument '--height'
+            programArgument '480'
+        }
+    }
+}

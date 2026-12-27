@@ -28,6 +28,7 @@ import org.lwjgl.opengl.GL11;
 final class SkyGalaxyRenderer {
     /** 1.20.1 の AFTER_LEVEL は投影側の行列しか渡さないので、同じコマの AFTER_SKY で受けた視点の行列を使う。 */
     private static final Matrix4f modelView = new Matrix4f();
+    private static final FxBatch BATCH = new FxBatch(FxBatch.Look.PLAIN);
 
     private SkyGalaxyRenderer() {}
 
@@ -73,7 +74,8 @@ final class SkyGalaxyRenderer {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // 半透明・深度テストあり・深度書き込みなし。
         RenderType type = GlowDepth.SKY_COLOR;
-        VertexConsumer vc = buffers.getBuffer(type);
+        boolean batched = GalaxyMesh.available();
+        VertexConsumer vc = batched ? BATCH : buffers.getBuffer(type);
         int[] slots = GalaxySkyLayout.slots(seeds);
         for (int i = 0; i < seeds.size(); i++) {
             long seed = seeds.get(i);
@@ -98,6 +100,10 @@ final class SkyGalaxyRenderer {
             pose.translate(dir.x * dist, dir.y * dist, dir.z * dist);
             GalaxyDraw.render(pose.last(), vc, right, up, tilt, shape, radius, spin, bright, time, 0, 1, appear, GalaxyView.Target.SKY);
             pose.popPose();
+        }
+        if (batched) {
+            BATCH.draw(type, null);
+            return;
         }
         if (!shaderPack) {
             buffers.endBatch(type);

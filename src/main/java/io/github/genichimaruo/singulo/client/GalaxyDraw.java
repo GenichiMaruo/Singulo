@@ -44,6 +44,7 @@ final class GalaxyDraw {
     /** 覚えている形を手放す（ワールドを出るとき）。 */
     static void clear() {
         CACHE.clear();
+        GalaxyMesh.clear();
     }
 
     /** traits は GalaxyTraits（0.21.0。形・腕の色・大きさ）。0 ならそれまでの版と同じ形。 */
