@@ -58,6 +58,8 @@ Minecraft 1.21.1は0.9.0以降NeoForgeのみ。Forge版の最終版は0.8.1。1.
 
 GitHub Releaseには変更履歴とCurseForgeの案内だけを掲載し、配布JARを添付しない。
 
+正式版（Release）の公開が終わると、GitHub Releaseに「Latest」が付く。BetaとAlphaはPre-releaseのままで、「Latest」は付かない。
+
 公開処理は送信前に添付ファイルのないdraftを予約する。失敗時はCurseForgeの登録状態とdraftを確認し、成功済みの送信を再実行しない。送信成功とCurseForgeの審査・一般公開は別なので、公開一覧と配布ファイルも確認する。
 
 

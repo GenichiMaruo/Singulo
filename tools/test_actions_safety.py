@@ -37,6 +37,17 @@ class WorkflowSafetyTests(unittest.TestCase):
         self.assertIn('          fail-mode: fail\n', block)
         self.assertLess(text.index('gh release create '), text.index('uses: Kira-NT/mc-publish@'))
 
+    def test_only_stable_releases_become_latest_after_the_upload(self):
+        text = (WORKFLOWS / 'publish-curseforge.yml').read_text()
+        create, publish = re.findall(r'^ +gh release (?:create|edit) .*$', text, re.M)
+        self.assertIn(' --draft ', create)
+        self.assertIn(' --latest=false ', create)
+        self.assertTrue(publish.endswith(' --draft=false --latest="$latest"'), publish)
+        block = text[text.index('      - name: Publish release notes with CurseForge links only\n'):text.index(publish)]
+        self.assertIn('          TYPE: ${{ steps.version.outputs.type }}\n', block)
+        self.assertIn('          latest=false\n          if [[ "$TYPE" == release ]]; then latest=true; fi\n', block)
+        self.assertGreater(text.index(publish), text.index('uses: Kira-NT/mc-publish@'))
+
     def test_pull_requests_have_read_only_permissions_and_no_publication_secrets(self):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()
         self.assertIn('  pull_request:\n', text)

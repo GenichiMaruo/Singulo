@@ -129,7 +129,12 @@ jobs:
       - name: Publish release notes with CurseForge links only
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+          TYPE: ${{ steps.version.outputs.type }}
+        run: |
+          # Only a stable release may become "Latest"; GitHub rejects it for prereleases.
+          latest=false
+          if [[ "$TYPE" == release ]]; then latest=true; fi
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
       - name: Retain permanent CF lock intent
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
