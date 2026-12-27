@@ -649,18 +649,10 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     }
                     glow = GlowDepth.of(buffers, FxDraw.WHITE);
                 }
-                pose.pushPose();
-                pose.translate(0, 0.02, 0);
-                LastArchivistRenderer.arc(pose, glow, 0.62F, 0.73F, -90, -90 + 360 * android.chargeFraction(), 0xFFFFFF, 190);
-                pose.popPose();
+                chargeGauge(android, partialTick, pose, glow);
             }
             case RuinAndroid.STATE_SOLAR, RuinAndroid.STATE_RESTING -> {
-                // 足元の充電の目盛り（満ちるほど白い弧がのびる）
-                pose.pushPose();
-                pose.translate(0, 0.02, 0);
-                FxDraw.ring(pose.last(), glow, 0.6F, 0.75F, accent, 70, 15);
-                LastArchivistRenderer.arc(pose, glow, 0.62F, 0.73F, -90, -90 + 360 * android.chargeFraction(), 0xFFFFFF, 190);
-                pose.popPose();
+                chargeGauge(android, partialTick, pose, glow);
             }
             case RuinAndroid.STATE_CHARGING -> {
                 // 体を下から上へなぞる充電の輪（満ちるほど明るい）
@@ -674,13 +666,93 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     FxDraw.ring(pose.last(), glow, 0.42F, 0.55F, accent, alpha, alpha / 3);
                     pose.popPose();
                 }
-                pose.translate(0, 0.02, 0);
-                FxDraw.ring(pose.last(), glow, 0.6F, 0.75F, accent, 90, 20);
-                LastArchivistRenderer.arc(pose, glow, 0.62F, 0.73F, -90, -90 + 360 * charge, 0xFFFFFF, 200);
                 pose.popPose();
+                chargeGauge(android, partialTick, pose, glow);
             }
             default -> {
             }
+        }
+    }
+
+    /** 充電の目盛りの半径: 内の縁・溝・外の縁・外へにじむ光。 */
+    private static final float GAUGE_IN = 0.565F, GROOVE_IN = 0.585F, LANE_IN = 0.605F, LANE_OUT = 0.735F, GROOVE_OUT = 0.755F,
+            GAUGE_OUT = 0.775F, GAUGE_GLOW = 0.86F;
+    /** 4分の1ごとの区切りの幅（度。中心から片側）。 */
+    private static final float GAUGE_GAP = 2;
+
+    /**
+     * 足元の充電の目盛り: 型の色の輪にはさまれた暗い溝を、白い弧が時計回りに満たす。溝が暗いので、白い床でも満ちた所と残りが
+     * 見分けられる。始まり（外の小さな印）はいつも見る人の側にあり、満ちかけも満ちる直前も体に隠れない。4分の1ごとに区切りがある。
+     * 光は部品ごとに遠い順に並べ替えられるので、部品どうしを重ねない（重ねると、向きによって弧が溝の下になる）。
+     */
+    private void chargeGauge(RuinAndroid android, float partialTick, PoseStack pose, VertexConsumer glow) {
+        int accent = variant.accent, groove = mix(accent, 0x05070C, 0.9F);
+        Vec3 eye = entityRenderDispatcher.camera.getPosition().subtract(android.getPosition(partialTick));
+        float start = (float) (Mth.atan2(eye.z, eye.x) * Mth.RAD_TO_DEG);
+        float filled = 360 * Mth.clamp(android.chargeFraction(), 0, 1);
+        pose.pushPose();
+        pose.translate(0, 0.02, 0);
+        PoseStack.Pose last = pose.last();
+        FxDraw.ring(last, glow, GAUGE_IN, GROOVE_IN, accent, 190, 190);
+        FxDraw.ring(last, glow, GROOVE_IN, LANE_IN, groove, 200, 200);
+        FxDraw.ring(last, glow, LANE_OUT, GROOVE_OUT, groove, 200, 200);
+        FxDraw.ring(last, glow, GROOVE_OUT, GAUGE_OUT, accent, 190, 190);
+        // 輪と弧は面の分け方が違い、境目に床の色の点が出るので、溝へわずかに食い込ませる
+        float laneIn = LANE_IN - 0.004F, laneOut = LANE_OUT + 0.004F;
+        for (int q = 0; q < 4; q++) {
+            float from = 90 * q + GAUGE_GAP, to = 90 * (q + 1) - GAUGE_GAP, split = Mth.clamp(filled, from, to);
+            if (split > from) FxDraw.sector(last, glow, laneIn, laneOut, start + from, start + split, 0xFFFFFF, 240, 240);
+            if (split < to) FxDraw.sector(last, glow, laneIn, laneOut, start + split, start + to, groove, 170, 170);
+            // 区切り: これから満ちる所は型の色、過ぎた所は溝の色
+            FxDraw.sector(last, glow, laneIn, laneOut, start + 90 * q - GAUGE_GAP, start + from,
+                    filled > 90 * q ? groove : accent, 220, 220);
+        }
+        double time = android.animationAge(partialTick);
+        boolean near = eye.lengthSqr() < GAUGE_DETAIL * GAUGE_DETAIL;
+        gaugeGlow(last, glow, start, filled, near ? time : -1);
+        FxDraw.sector(last, glow, GAUGE_GLOW, GAUGE_GLOW + 0.07F, start - 3, start + 3, accent, 240, 240);
+        if (near) gaugeDetail(last, glow, start, filled, time);
+        pose.popPose();
+    }
+
+    /** 目盛りの飾りを描く距離（ブロック）。これより遠いと細くて見えない。 */
+    private static final double GAUGE_DETAIL = 20;
+
+    /**
+     * 満ちた所だけ外へにじむ光。3秒ごとに、明るい所が始まりから先端へ流れる（time が負か、満ちた所が短いうちは流さない）。
+     * 明るい所はにじみに重ねず、その部分のにじみを明るくする。
+     */
+    private void gaugeGlow(PoseStack.Pose last, VertexConsumer glow, float start, float filled, double time) {
+        int accent = variant.accent, pieces = 6;
+        float inner = GAUGE_OUT - 0.004F, width = 36, from = filled, to = filled;
+        if (time >= 0 && filled > width * 1.5F) {
+            float flow = (float) (time % 60 / 60);
+            from = Mth.lerp(flow * flow * (3 - 2 * flow), 0, filled - width);
+            to = from + width;
+            for (int i = 0; i < pieces; i++) {
+                float k = Mth.sin(Mth.PI * (i + 0.5F) / pieces) * Mth.sin(Mth.PI * flow);
+                FxDraw.sector(last, glow, inner, GAUGE_GLOW, start + from + width * i / pieces, start + from + width * (i + 1) / pieces,
+                        mix(accent, 0xFFFFFF, 0.8F * k), (int) (130 + 115 * k), 0);
+            }
+        }
+        if (from > 0) FxDraw.sector(last, glow, inner, GAUGE_GLOW, start, start + from, accent, 130, 0);
+        if (to < filled) FxDraw.sector(last, glow, inner, GAUGE_GLOW, start + to, start + filled, accent, 130, 0);
+    }
+
+    /** 目盛りの控えめな飾り: 内側の細かい刻みと、ゆっくり回る途切れた外の輪。 */
+    private void gaugeDetail(PoseStack.Pose last, VertexConsumer glow, float start, float filled, double time) {
+        int accent = variant.accent;
+        for (int i = 0; i < 24; i++) {
+            float at = 15 * i;
+            boolean quarter = i % 6 == 0;
+            FxDraw.sector(last, glow, quarter ? 0.5F : 0.52F, 0.545F, start + at - 0.7F, start + at + 0.7F, accent,
+                    at <= filled ? 190 : 70, at <= filled ? 190 : 70);
+        }
+        float turn = (float) (time * 0.5 % 360);
+        for (int i = 0; i < 3; i++) {
+            float from = turn + 120 * i;
+            FxDraw.sector(last, glow, 0.965F, 0.98F, from, from + 62, accent, 110, 110);
+            FxDraw.sector(last, glow, 0.965F, 0.98F, from + 68, from + 74, accent, 170, 170);
         }
     }
 
