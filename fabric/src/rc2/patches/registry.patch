@@ -1,0 +1,686 @@
+--- a/io/github/genichimaruo/singulo/registry/LegacyIds.java
++++ b/io/github/genichimaruo/singulo/registry/LegacyIds.java
+@@ -81,12 +81,17 @@
+         return renamed == null ? id : Singulo.id(renamed);
+     }
+ 
+-    /** 各登録に別名を足す（登録の前、Singulo の初期化で呼ぶ）。 */
++    /** 各登録に別名を足す（Fabric では登録済みの ID に対して呼ぶ）。 */
+     public static void apply() {
+         alias(SinguloBlocks.BLOCKS, BLOCKS);
+         alias(SinguloItems.ITEMS, BLOCKS);
+         alias(SinguloItems.ITEMS, ITEMS);
+         alias(SinguloBlockEntities.REGISTER, BLOCK_ENTITIES);
++        // The Fabric prototype had separate menu IDs for these two DeviceMenu kinds.
++        // The laser cooler and entanglement BE also require a save format conversion,
++        // so those names are handled by the offline importer, never by a blind alias.
++        alias(SinguloMenus.REGISTER, Map.of("fluid_pump", "device", "cosmic_muon_collector", "device"));
++        alias(SinguloCreativeTab.REGISTER, Map.of("singulo", "main"));
+     }
+ 
+     private static void alias(DeferredRegister<?> register, Map<String, String> renames) {
+--- a/io/github/genichimaruo/singulo/registry/PendingMilestones.java
++++ b/io/github/genichimaruo/singulo/registry/PendingMilestones.java
+@@ -1,6 +1,5 @@
+ package io.github.genichimaruo.singulo.registry;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
+ import java.util.HashMap;
+ import java.util.HashSet;
+ import java.util.Map;
+@@ -13,12 +12,8 @@
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+ 
+ /** ログアウト中に完了した印刷・納品は、次のログイン時に通知する。ディメンションに依存しない。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class PendingMilestones extends SavedData {
+     private final Map<UUID, Set<String>> pending = new HashMap<>();
+     private static final Set<String> ALLOWED = Set.of("android_printed", "android_order_complete");
+@@ -54,11 +49,8 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+-        if (event.getEntity() instanceof ServerPlayer player) {
+-            get(player.server).deliver(player);
+-        }
++    public static void onLogin(ServerPlayer player) {
++        get(player.server).deliver(player);
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/registry/SinguloBlockEntities.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloBlockEntities.java
+@@ -48,7 +48,10 @@
+     /** 汎用加工装置すべてで共有する。種類はブロック側の MachineType で決まる。 */
+     public static final Supplier<BlockEntityType<MachineBlockEntity>> MACHINE = REGISTER.register("machine",
+             () -> build(MachineBlockEntity::new,
+-                    SinguloBlocks.MACHINES.values().stream().map(b -> (Block) b.get()).toArray(Block[]::new)));
++                    // Fabric resolves providers by block. The incubator has its own block entity type.
++                    SinguloBlocks.MACHINES.entrySet().stream()
++                            .filter(entry -> entry.getKey() != MachineType.TIME_CRYSTAL_INCUBATOR)
++                            .map(entry -> (Block) entry.getValue().get()).toArray(Block[]::new)));
+ 
+     public static final Supplier<BlockEntityType<CoolingTowerControllerBlockEntity>> COOLING_TOWER_CONTROLLER =
+             REGISTER.register("cooling_tower_controller", () -> build(CoolingTowerControllerBlockEntity::new,
+--- a/io/github/genichimaruo/singulo/registry/SinguloCapabilities.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloCapabilities.java
+@@ -7,6 +7,8 @@
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+ import io.github.genichimaruo.singulo.machine.MachineReport;
+ import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
++import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
++import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+ import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
+@@ -195,11 +197,13 @@
+                 (be, side) -> be.automationItems());
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.KERAUNOS_TOWER.get(),
+                 (be, side) -> be.energy());
+-        // 遺構保管庫と封印コンテナの中身は、ホッパーやパイプからは出し入れできない（空の入れ物に見せる）
+-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.RUIN_CACHE.get(),
+-                (be, side) -> io.github.genichimaruo.singulo.platform.items.wrapper.EmptyItemHandler.INSTANCE);
+-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SinguloBlockEntities.SEALED_CONTAINER.get(),
+-                (be, side) -> io.github.genichimaruo.singulo.platform.items.wrapper.EmptyItemHandler.INSTANCE);
++        // Fabric's default unsided Container lookup skips getSlotsForFace. Both ruin inventories
++        // are opened by hand, even when an automated storage query supplies no direction.
++        ItemStorage.SIDED.registerForBlockEntities((be, side) -> Storage.empty(),
++                SinguloBlockEntities.RUIN_CACHE.get(), SinguloBlockEntities.SEALED_CONTAINER.get());
++        Capabilities.ItemHandler.BLOCK.lookup().registerForBlockEntities(
++                (be, side) -> io.github.genichimaruo.singulo.platform.items.wrapper.EmptyItemHandler.INSTANCE,
++                SinguloBlockEntities.RUIN_CACHE.get(), SinguloBlockEntities.SEALED_CONTAINER.get());
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, SinguloBlockEntities.SMES_MODULE.get(),
+                 (be, side) -> be.energyFor(side));
+         // SMES の充電の枠（ホッパーなどで、入れる枠へ入れ、充電済みの物を取り出す）
+--- a/io/github/genichimaruo/singulo/registry/SinguloComponents.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloComponents.java
+@@ -83,7 +83,7 @@
+ 
+     /** 液体キャニスターの中身。 */
+     public static final Supplier<DataComponentType<io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent>> CANISTER_FLUID =
+-            REGISTER.registerComponentType("canister_fluid", b -> b.persistent(io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent.CODEC)
++            REGISTER.registerComponentType("canister_fluid", b -> b.persistent(io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent.CANISTER_CODEC)
+                     .networkSynchronized(io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent.STREAM_CODEC));
+ 
+     /** 化学物質の見本（Mekanism の化学物質を、作業の自動化で物のように扱う目印）の、化学物質の ID と量。 */
+--- a/io/github/genichimaruo/singulo/registry/SinguloCreativeTab.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloCreativeTab.java
+@@ -13,7 +13,7 @@
+     public static final DeferredRegister<CreativeModeTab> REGISTER =
+             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Singulo.MODID);
+ 
+-    public static final Supplier<CreativeModeTab> MAIN = REGISTER.register("main", () -> CreativeModeTab.builder()
++    public static final Supplier<CreativeModeTab> MAIN = REGISTER.register("main", () -> net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+             .title(Component.translatable("itemGroup.singulo"))
+             .icon(() -> new ItemStack(SinguloBlocks.MACHINES.get(MachineType.KILN).get()))
+             .displayItems((params, output) -> SinguloItems.TAB_ORDER.forEach(item -> {
+--- a/io/github/genichimaruo/singulo/registry/SinguloEntities.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloEntities.java
+@@ -8,7 +8,7 @@
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.world.entity.EntityType;
+ import net.minecraft.world.entity.MobCategory;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityAttributeCreationEvent;
++import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+ 
+ public final class SinguloEntities {
+@@ -16,153 +16,153 @@
+ 
+     public static final Supplier<EntityType<SecurityDrone>> SECURITY_DRONE = REGISTER.register("security_drone",
+             () -> EntityType.Builder.of(SecurityDrone::new, MobCategory.MONSTER)
+-                    .sized(0.6F, 0.6F).clientTrackingRange(8).build(Singulo.id("security_drone").toString()));
++                    .sized(0.6F, 0.6F).clientTrackingRange(8).build(null));
+ 
+     /** 輸送ドローン（ドローン・ステーションが印刷する）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.drone.CargoDrone>> CARGO_DRONE = REGISTER.register("cargo_drone",
+             () -> EntityType.Builder.of(io.github.genichimaruo.singulo.drone.CargoDrone::new, MobCategory.MISC)
+-                    .sized(0.75F, 1.0F).clientTrackingRange(10).updateInterval(2).fireImmune().build(Singulo.id("cargo_drone").toString()));
++                    .sized(0.75F, 1.0F).clientTrackingRange(10).updateInterval(2).fireImmune().build(null));
+ 
+     /** 地面に置いた携帯型アンドロイド印刷機（開いて印刷し、閉じて持ち物へ戻る）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.PortablePrinterEntity>> PORTABLE_PRINTER = REGISTER.register(
+             "portable_printer", () -> EntityType.Builder.<io.github.genichimaruo.singulo.android.PortablePrinterEntity>of(
+                     io.github.genichimaruo.singulo.android.PortablePrinterEntity::new, MobCategory.MISC)
+-                    .sized(0.875F, 0.25F).clientTrackingRange(8).fireImmune().build(Singulo.id("portable_printer").toString()));
++                    .sized(0.875F, 0.25F).clientTrackingRange(8).fireImmune().build(null));
+ 
+     public static final Supplier<EntityType<HorizonWarden>> HORIZON_WARDEN = REGISTER.register("horizon_warden",
+             () -> EntityType.Builder.of(HorizonWarden::new, MobCategory.MONSTER)
+-                    .sized(1.4F, 3.2F).clientTrackingRange(10).fireImmune().build(Singulo.id("horizon_warden").toString()));
++                    .sized(1.4F, 3.2F).clientTrackingRange(10).fireImmune().build(null));
+ 
+     public static final Supplier<EntityType<HorizonBolt>> HORIZON_BOLT = REGISTER.register("horizon_bolt",
+             () -> EntityType.Builder.<HorizonBolt>of(HorizonBolt::new, MobCategory.MISC)
+-                    .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build(Singulo.id("horizon_bolt").toString()));
++                    .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build(null));
+ 
+     /** 投げたブラックホール爆弾。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.reactor.BlackHoleBomb>> BLACK_HOLE_BOMB = REGISTER.register(
+             "black_hole_bomb", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.BlackHoleBomb>of(
+                     io.github.genichimaruo.singulo.reactor.BlackHoleBomb::new, MobCategory.MISC)
+-                    .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build(Singulo.id("black_hole_bomb").toString()));
++                    .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build(null));
+     /** ブラックホール爆弾が開いた小さなブラックホール（保存しない）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.reactor.MicroBlackHole>> MICRO_BLACK_HOLE = REGISTER.register(
+             "micro_black_hole_entity", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.MicroBlackHole>of(
+                     io.github.genichimaruo.singulo.reactor.MicroBlackHole::new, MobCategory.MISC)
+                     .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(20).noSave().fireImmune()
+-                    .build(Singulo.id("micro_black_hole_entity").toString()));
++                    .build(null));
+ 
+     /** 設置型ブラックホール爆弾が開いたブラックホール（保存しない。大きく、飛ばされることもあるので遠くまで見せる）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.reactor.ChargeBlackHole>> CHARGE_BLACK_HOLE = REGISTER.register(
+             "charge_black_hole", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.ChargeBlackHole>of(
+                     io.github.genichimaruo.singulo.reactor.ChargeBlackHole::new, MobCategory.MISC)
+                     .sized(0.5F, 0.5F).clientTrackingRange(12).updateInterval(20).noSave().fireImmune()
+-                    .build(Singulo.id("charge_black_hole").toString()));
++                    .build(null));
+ 
+     /** ホライズン・ウォーデンの小型の特異点（保存しない）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.WardenSingularity>> WARDEN_SINGULARITY = REGISTER.register(
+             "warden_singularity", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.WardenSingularity>of(
+                     io.github.genichimaruo.singulo.ruin.WardenSingularity::new, MobCategory.MISC)
+                     .sized(1.0F, 1.0F).clientTrackingRange(8).updateInterval(10).noSave().fireImmune()
+-                    .build(Singulo.id("warden_singularity").toString()));
++                    .build(null));
+ 
+     /** 研究棟のボス部屋の番人。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.EchoSentinel>> ECHO_SENTINEL = REGISTER.register(
+             "echo_sentinel", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.EchoSentinel::new, MobCategory.MONSTER)
+-                    .sized(0.9F, 2.4F).clientTrackingRange(10).fireImmune().build(Singulo.id("echo_sentinel").toString()));
++                    .sized(0.9F, 2.4F).clientTrackingRange(10).fireImmune().build(null));
+     /** 封鎖培養施設のボス部屋の番人。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.GravityRemnant>> GRAVITY_REMNANT = REGISTER.register(
+             "gravity_remnant", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.GravityRemnant::new, MobCategory.MONSTER)
+-                    .sized(1.8F, 1.8F).clientTrackingRange(10).fireImmune().build(Singulo.id("gravity_remnant").toString()));
++                    .sized(1.8F, 1.8F).clientTrackingRange(10).fireImmune().build(null));
+     /** 重力の澱が撃ち出す瓦礫。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.GravityDebris>> GRAVITY_DEBRIS = REGISTER.register(
+             "gravity_debris", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.GravityDebris>of(
+                     io.github.genichimaruo.singulo.ruin.GravityDebris::new, MobCategory.MISC)
+-                    .sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(2).build(Singulo.id("gravity_debris").toString()));
++                    .sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(2).build(null));
+ 
+     /** リアクターの炉心に崩されて吸い込まれていくブロック（見た目だけ）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.reactor.InfallingBlock>> INFALLING_BLOCK = REGISTER.register(
+             "infalling_block", () -> EntityType.Builder.<io.github.genichimaruo.singulo.reactor.InfallingBlock>of(
+                     io.github.genichimaruo.singulo.reactor.InfallingBlock::new, MobCategory.MISC)
+                     .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+-                    .build(Singulo.id("infalling_block").toString()));
++                    .build(null));
+ 
+     /** 沈んだ炉心区画のボス（体は部位 LeviathanSegment に分かれる）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan>> ERGOSPHERE_LEVIATHAN = REGISTER.register(
+             "ergosphere_leviathan", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan::new, MobCategory.MONSTER)
+                     .sized(2.2F, 2.2F).clientTrackingRange(12).updateInterval(1).fireImmune()
+-                    .build(Singulo.id("ergosphere_leviathan").toString()));
++                    .build(null));
+     /** 廃アンドロイド工場のボス部屋の番人。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.FoundryOverseer>> FOUNDRY_OVERSEER = REGISTER.register(
+             "foundry_overseer", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.FoundryOverseer::new, MobCategory.MONSTER)
+-                    .sized(2.4F, 2.4F).clientTrackingRange(12).fireImmune().build(Singulo.id("foundry_overseer").toString()));
++                    .sized(2.4F, 2.4F).clientTrackingRange(12).fireImmune().build(null));
+     /** 機体格納庫のボス（0.24.0）: 9本の機械の尾と一体化した、暴走したアンドロイド。床から浮かぶ。段階3で素顔になり、少し小さくなる。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.NineTails>> NINE_TAILS = REGISTER.register(
+             "nine_tails", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.NineTails::new, MobCategory.MONSTER)
+                     .sized(io.github.genichimaruo.singulo.ruin.NineTails.WIDTH, io.github.genichimaruo.singulo.ruin.NineTails.HEIGHT)
+-                    .clientTrackingRange(12).updateInterval(1).fireImmune().build(Singulo.id("nine_tails").toString()));
++                    .clientTrackingRange(12).updateInterval(1).fireImmune().build(null));
+     /** 前室の中ボス: 封じ込め搬送機（最終実験施設の格納庫）と、暴走した炉殻修理機（沈んだ炉心区画の整備場）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.ContainmentHauler>> CONTAINMENT_HAULER = REGISTER.register(
+             "containment_hauler", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.ContainmentHauler::new, MobCategory.MONSTER)
+-                    .sized(2.2F, 1.9F).clientTrackingRange(10).fireImmune().build(Singulo.id("containment_hauler").toString()));
++                    .sized(2.2F, 1.9F).clientTrackingRange(10).fireImmune().build(null));
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.HullRepairer>> HULL_REPAIRER = REGISTER.register(
+             "hull_repairer", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.HullRepairer::new, MobCategory.MONSTER)
+-                    .sized(1.6F, 1.4F).clientTrackingRange(10).fireImmune().build(Singulo.id("hull_repairer").toString()));
++                    .sized(1.6F, 1.4F).clientTrackingRange(10).fireImmune().build(null));
+     /** 隠しボス（最終実験施設の封印コンソールで、終焉の記録を使うと目覚める）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.ruin.LastArchivist>> LAST_ARCHIVIST = REGISTER.register(
+             "last_archivist", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.ruin.LastArchivist::new, MobCategory.MONSTER)
+-                    .sized(1.2F, 3.4F).clientTrackingRange(12).fireImmune().build(Singulo.id("last_archivist").toString()));
++                    .sized(1.2F, 3.4F).clientTrackingRange(12).fireImmune().build(null));
+ 
+     /** 光刃型アンドロイド「ルミナ」（プレイヤーより少し小さい）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.BladeAndroid>> BLADE_ANDROID = REGISTER.register(
+             "blade_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.BladeAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("blade_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 鞭型アンドロイド「ヴェルナ」。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.WhipAndroid>> WHIP_ANDROID = REGISTER.register(
+             "whip_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.WhipAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("whip_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 光剣型アンドロイド「ソレイユ」。 */
+     /** 斧型アンドロイド「アルマ」とビット型アンドロイド「ノクス」（地下アンドロイド研究所の試作機）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.AxeAndroid>> AXE_ANDROID = REGISTER.register(
+             "axe_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.AxeAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("axe_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.BitAndroid>> BIT_ANDROID = REGISTER.register(
+             "bit_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.BitAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("bit_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 射撃型アンドロイド「シエル」（まだクリエイティブでだけ出す）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.GunnerAndroid>> GUNNER_ANDROID = REGISTER.register(
+             "gunner_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.GunnerAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("gunner_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 刀型アンドロイド「ルージュ」（まだクリエイティブでだけ出す）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.KatanaAndroid>> KATANA_ANDROID = REGISTER.register(
+             "katana_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.KatanaAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("katana_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 放電型アンドロイド「エクレール」（覚醒したエルゴ球の大蛇の隠し報酬のメモリから印刷する）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SparkAndroid>> SPARK_ANDROID = REGISTER.register(
+             "spark_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SparkAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("spark_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 換装型アンドロイド「ルナール」（機体格納庫の九尾の報酬のメモリから印刷する）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ShiftAndroid>> SHIFT_ANDROID = REGISTER.register(
+             "shift_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ShiftAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("shift_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 支援型アンドロイド「メリス」（0.26.0。拠点防衛戦の報酬のメモリから印刷する）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.MedicAndroid>> MEDIC_ANDROID = REGISTER.register(
+             "medic_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.MedicAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("medic_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 大鎌型アンドロイド「エクリプス」（最後の記録者の光輪から作るメモリで印刷する）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.ScytheAndroid>> SCYTHE_ANDROID = REGISTER.register(
+             "scythe_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.ScytheAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("scythe_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.SaberAndroid>> SABER_ANDROID = REGISTER.register(
+             "saber_android", () -> EntityType.Builder.of(io.github.genichimaruo.singulo.android.SaberAndroid::new, MobCategory.MONSTER)
+-                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(Singulo.id("saber_android").toString()));
++                    .sized(0.55F, 1.65F).eyeHeight(1.46F).clientTrackingRange(10).build(null));
+     /** 光剣型の斬撃波。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.AndroidCrescent>> ANDROID_CRESCENT = REGISTER.register(
+             "android_crescent", () -> EntityType.Builder.<io.github.genichimaruo.singulo.android.AndroidCrescent>of(
+                     io.github.genichimaruo.singulo.android.AndroidCrescent::new, MobCategory.MISC)
+-                    .sized(0.8F, 0.4F).clientTrackingRange(8).updateInterval(1).build(Singulo.id("android_crescent").toString()));
++                    .sized(0.8F, 0.4F).clientTrackingRange(8).updateInterval(1).build(null));
+     /** アンドロイドが床から立てる光の柱。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.android.AndroidLaser>> ANDROID_LASER = REGISTER.register(
+             "android_laser", () -> EntityType.Builder.<io.github.genichimaruo.singulo.android.AndroidLaser>of(
+                     io.github.genichimaruo.singulo.android.AndroidLaser::new, MobCategory.MISC)
+-                    .sized(1.8F, 4.0F).clientTrackingRange(8).updateInterval(10).build(Singulo.id("android_laser").toString()));
++                    .sized(1.8F, 4.0F).clientTrackingRange(8).updateInterval(10).build(null));
+ 
+     /** 実体として作っているが見た目は現象なので、Jade・WTHIT で名前を出さないもの。 */
+     /** 九尾の飛び道具（尾の砲の弾・狐火・曲射の砲弾）。保存しない。 */
+@@ -170,43 +170,43 @@
+             "nine_tails_orb", () -> EntityType.Builder.<io.github.genichimaruo.singulo.ruin.NineTailsOrb>of(
+                     io.github.genichimaruo.singulo.ruin.NineTailsOrb::new, MobCategory.MISC)
+                     .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(1).noSave().fireImmune()
+-                    .build(Singulo.id("nine_tails_orb").toString()));
++                    .build(null));
+ 
+     /** 防衛戦の降下ポッド（0.25.0。見た目だけ。保存しない）。 */
+     public static final Supplier<EntityType<io.github.genichimaruo.singulo.raid.DropPod>> DROP_POD = REGISTER.register(
+             "drop_pod", () -> EntityType.Builder.<io.github.genichimaruo.singulo.raid.DropPod>of(
+                     io.github.genichimaruo.singulo.raid.DropPod::new, MobCategory.MISC)
+                     .sized(1.1F, 1.8F).clientTrackingRange(10).updateInterval(1).noSave().noSummon().fireImmune()
+-                    .build(Singulo.id("drop_pod").toString()));
++                    .build(null));
+ 
+     public static java.util.List<EntityType<?>> hiddenFromTooltips() {
+         return java.util.List.of(MICRO_BLACK_HOLE.get(), CHARGE_BLACK_HOLE.get(), WARDEN_SINGULARITY.get(), INFALLING_BLOCK.get(),
+                 ANDROID_CRESCENT.get(), ANDROID_LASER.get(), NINE_TAILS_ORB.get(), DROP_POD.get());
+     }
+ 
+-    public static void registerAttributes(EntityAttributeCreationEvent event) {
+-        event.put(BLADE_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
+-        event.put(WHIP_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
+-        event.put(SABER_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
+-        event.put(AXE_ANDROID.get(), io.github.genichimaruo.singulo.android.AxeAndroid.createAttributes().build());
+-        event.put(BIT_ANDROID.get(), io.github.genichimaruo.singulo.android.BitAndroid.createAttributes().build());
+-        event.put(GUNNER_ANDROID.get(), io.github.genichimaruo.singulo.android.GunnerAndroid.createAttributes().build());
+-        event.put(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
+-        event.put(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
+-        event.put(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
+-        event.put(SCYTHE_ANDROID.get(), io.github.genichimaruo.singulo.android.ScytheAndroid.createAttributes().build());
+-        event.put(MEDIC_ANDROID.get(), io.github.genichimaruo.singulo.android.MedicAndroid.createAttributes().build());
+-        event.put(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
+-        event.put(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());
+-        event.put(HORIZON_WARDEN.get(), HorizonWarden.createAttributes().build());
+-        event.put(CONTAINMENT_HAULER.get(), io.github.genichimaruo.singulo.ruin.ContainmentHauler.createAttributes().build());
+-        event.put(HULL_REPAIRER.get(), io.github.genichimaruo.singulo.ruin.HullRepairer.createAttributes().build());
+-        event.put(ECHO_SENTINEL.get(), io.github.genichimaruo.singulo.ruin.EchoSentinel.createAttributes().build());
+-        event.put(GRAVITY_REMNANT.get(), io.github.genichimaruo.singulo.ruin.GravityRemnant.createAttributes().build());
+-        event.put(ERGOSPHERE_LEVIATHAN.get(), io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan.createAttributes().build());
+-        event.put(LAST_ARCHIVIST.get(), io.github.genichimaruo.singulo.ruin.LastArchivist.createAttributes().build());
+-        event.put(FOUNDRY_OVERSEER.get(), io.github.genichimaruo.singulo.ruin.FoundryOverseer.createAttributes().build());
+-        event.put(NINE_TAILS.get(), io.github.genichimaruo.singulo.ruin.NineTails.createAttributes().build());
++    public static void registerAttributes() {
++        FabricDefaultAttributeRegistry.register(BLADE_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(WHIP_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(SABER_ANDROID.get(), io.github.genichimaruo.singulo.android.RuinAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(AXE_ANDROID.get(), io.github.genichimaruo.singulo.android.AxeAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(BIT_ANDROID.get(), io.github.genichimaruo.singulo.android.BitAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(GUNNER_ANDROID.get(), io.github.genichimaruo.singulo.android.GunnerAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(KATANA_ANDROID.get(), io.github.genichimaruo.singulo.android.KatanaAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(SPARK_ANDROID.get(), io.github.genichimaruo.singulo.android.SparkAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(SHIFT_ANDROID.get(), io.github.genichimaruo.singulo.android.ShiftAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(SCYTHE_ANDROID.get(), io.github.genichimaruo.singulo.android.ScytheAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(MEDIC_ANDROID.get(), io.github.genichimaruo.singulo.android.MedicAndroid.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(SECURITY_DRONE.get(), SecurityDrone.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(CARGO_DRONE.get(), io.github.genichimaruo.singulo.drone.CargoDrone.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(HORIZON_WARDEN.get(), HorizonWarden.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(CONTAINMENT_HAULER.get(), io.github.genichimaruo.singulo.ruin.ContainmentHauler.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(HULL_REPAIRER.get(), io.github.genichimaruo.singulo.ruin.HullRepairer.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(ECHO_SENTINEL.get(), io.github.genichimaruo.singulo.ruin.EchoSentinel.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(GRAVITY_REMNANT.get(), io.github.genichimaruo.singulo.ruin.GravityRemnant.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(ERGOSPHERE_LEVIATHAN.get(), io.github.genichimaruo.singulo.ruin.ErgosphereLeviathan.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(LAST_ARCHIVIST.get(), io.github.genichimaruo.singulo.ruin.LastArchivist.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(FOUNDRY_OVERSEER.get(), io.github.genichimaruo.singulo.ruin.FoundryOverseer.createAttributes().build());
++        FabricDefaultAttributeRegistry.register(NINE_TAILS.get(), io.github.genichimaruo.singulo.ruin.NineTails.createAttributes().build());
+     }
+ 
+     private SinguloEntities() {}
+--- a/io/github/genichimaruo/singulo/registry/SinguloFluids.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloFluids.java
+@@ -8,24 +8,21 @@
+ import java.util.function.Supplier;
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.world.level.material.Fluid;
+-import io.github.genichimaruo.singulo.platform.fluids.BaseFlowingFluid;
++import io.github.genichimaruo.singulo.platform.fluids.ContainedFluid;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidType;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredHolder;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+-import io.github.genichimaruo.singulo.platform.registries.NeoForgeRegistries;
+ 
+ /**
+  * 液体・ガス。どれも設置できるブロックやバケツは持たず、装置のタンクと配管の中だけに存在する。
+  * ガスは密度を負にして、他modのタンク表示で上に溜まるようにしている。
+  */
+ public final class SinguloFluids {
+-    public static final DeferredRegister<FluidType> FLUID_TYPES =
+-            DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, Singulo.MODID);
+     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, Singulo.MODID);
+ 
+-    public record Entry(FluidDef def, DeferredHolder<FluidType, FluidType> type,
+-                        DeferredHolder<Fluid, BaseFlowingFluid.Source> source,
+-                        DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing) {}
++    public record Entry(FluidDef def, Supplier<FluidType> type,
++                        DeferredHolder<Fluid, ContainedFluid> source,
++                        DeferredHolder<Fluid, ContainedFluid> flowing) {}
+ 
+     public static final Map<String, Entry> ALL = new LinkedHashMap<>();
+ 
+@@ -36,22 +33,12 @@
+     }
+ 
+     private static Entry create(FluidDef def) {
+-        DeferredHolder<FluidType, FluidType> type = FLUID_TYPES.register(def.id(), () -> new FluidType(
+-                FluidType.Properties.create()
+-                        .descriptionId("fluid_type.singulo." + def.id())
+-                        .density(def.gas() ? -1000 : 1000)
+-                        .viscosity(def.gas() ? 200 : 1000)
+-                        .temperature(temperatureOf(def.id()))
+-                        .canSwim(false).canDrown(false).canPushEntity(false)));
+-        @SuppressWarnings("unchecked")
+-        Supplier<BaseFlowingFluid.Properties>[] props = new Supplier[1];
+-        DeferredHolder<Fluid, BaseFlowingFluid.Source> source =
+-                FLUIDS.register(def.id(), () -> new BaseFlowingFluid.Source(props[0].get()));
+-        DeferredHolder<Fluid, BaseFlowingFluid.Flowing> flowing =
+-                FLUIDS.register("flowing_" + def.id(), () -> new BaseFlowingFluid.Flowing(props[0].get()));
+-        BaseFlowingFluid.Properties properties = new BaseFlowingFluid.Properties(type, source, flowing);
+-        props[0] = () -> properties;
+-        return new Entry(def, type, source, flowing);
++        FluidType type = new FluidType(def, temperatureOf(def.id()));
++        var source = FLUIDS.<ContainedFluid>register(def.id(),
++                () -> new ContainedFluid.Source(type, () -> ALL.get(def.id()).flowing().get()));
++        var flowing = FLUIDS.<ContainedFluid>register("flowing_" + def.id(),
++                () -> new ContainedFluid.Flowing(type, source));
++        return new Entry(def, () -> type, source, flowing);
+     }
+ 
+     /** 実在の沸点付近の温度（K）。 */
+--- a/io/github/genichimaruo/singulo/registry/SinguloItems.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloItems.java
+@@ -16,7 +16,7 @@
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.Rarity;
+ import net.minecraft.world.level.block.Block;
+-import io.github.genichimaruo.singulo.platform.common.DeferredSpawnEggItem;
++import net.minecraft.world.item.SpawnEggItem;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredBlock;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredItem;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+@@ -334,50 +334,50 @@
+     /** プログラムカード（0.24.0。アンドロイドの動きを Python に似た文で書く）。 */
+     public static final DeferredItem<io.github.genichimaruo.singulo.android.program.ProgramCardItem> PROGRAM_CARD = ITEMS.register(
+             "program_card", () -> new io.github.genichimaruo.singulo.android.program.ProgramCardItem(new Item.Properties().stacksTo(1)));
+-    public static final DeferredItem<DeferredSpawnEggItem> SECURITY_DRONE_SPAWN_EGG = ITEMS.register("security_drone_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.SECURITY_DRONE, 0xECEEF0, 0x78D2F0, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> BLADE_ANDROID_SPAWN_EGG = ITEMS.register("blade_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.BLADE_ANDROID, 0xF0F2F6, 0x78E1FF, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> WHIP_ANDROID_SPAWN_EGG = ITEMS.register("whip_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.WHIP_ANDROID, 0x2A2A36, 0xFF6AC4, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> SABER_ANDROID_SPAWN_EGG = ITEMS.register("saber_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.SABER_ANDROID, 0xDCE0E8, 0xFFC45A, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> AXE_ANDROID_SPAWN_EGG = ITEMS.register("axe_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.AXE_ANDROID, 0xB86A48, 0xFF6E40, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> BIT_ANDROID_SPAWN_EGG = ITEMS.register("bit_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.BIT_ANDROID, 0x2C345C, 0xB080FF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> SECURITY_DRONE_SPAWN_EGG = ITEMS.register("security_drone_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.SECURITY_DRONE.get(), 0xECEEF0, 0x78D2F0, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> BLADE_ANDROID_SPAWN_EGG = ITEMS.register("blade_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.BLADE_ANDROID.get(), 0xF0F2F6, 0x78E1FF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> WHIP_ANDROID_SPAWN_EGG = ITEMS.register("whip_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.WHIP_ANDROID.get(), 0x2A2A36, 0xFF6AC4, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> SABER_ANDROID_SPAWN_EGG = ITEMS.register("saber_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.SABER_ANDROID.get(), 0xDCE0E8, 0xFFC45A, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> AXE_ANDROID_SPAWN_EGG = ITEMS.register("axe_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.AXE_ANDROID.get(), 0xB86A48, 0xFF6E40, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> BIT_ANDROID_SPAWN_EGG = ITEMS.register("bit_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.BIT_ANDROID.get(), 0x2C345C, 0xB080FF, new Item.Properties()));
+     /** 射撃型のスポーンエッグ（まだクリエイティブでだけ。クリエイティブタブにも JEI にも出さない。/give で取る）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> GUNNER_ANDROID_SPAWN_EGG = ITEMS.register("gunner_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.GUNNER_ANDROID, 0xC8E2F6, 0x6EF0D2, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> GUNNER_ANDROID_SPAWN_EGG = ITEMS.register("gunner_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.GUNNER_ANDROID.get(), 0xC8E2F6, 0x6EF0D2, new Item.Properties()));
+     /** 刀型のスポーンエッグ（射撃型と同じく、まだクリエイティブでだけ。一覧には出さない。/give で取る）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> KATANA_ANDROID_SPAWN_EGG = ITEMS.register("katana_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.KATANA_ANDROID, 0x28222A, 0xFF3A54, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> KATANA_ANDROID_SPAWN_EGG = ITEMS.register("katana_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.KATANA_ANDROID.get(), 0x28222A, 0xFF3A54, new Item.Properties()));
+     /** 放電型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.SPARK_ANDROID, 0x4A4E58, 0xF4F25A, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> SPARK_ANDROID_SPAWN_EGG = ITEMS.register("spark_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.SPARK_ANDROID.get(), 0x4A4E58, 0xF4F25A, new Item.Properties()));
+     /** 換装型のスポーンエッグ（隠し型。一覧には出さない。/give で取る）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.SHIFT_ANDROID, 0xC6E8C8, 0x96E6FF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> SHIFT_ANDROID_SPAWN_EGG = ITEMS.register("shift_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.SHIFT_ANDROID.get(), 0xC6E8C8, 0x96E6FF, new Item.Properties()));
+     /** 大鎌型のスポーンエッグ（一覧には出さない。/give で取る）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> SCYTHE_ANDROID_SPAWN_EGG = ITEMS.register("scythe_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.SCYTHE_ANDROID, 0xF2F0F6, 0x221E2A, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> SCYTHE_ANDROID_SPAWN_EGG = ITEMS.register("scythe_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.SCYTHE_ANDROID.get(), 0xF2F0F6, 0x221E2A, new Item.Properties()));
+     /** 支援型のスポーンエッグ（0.26.0）。 */
+-    public static final DeferredItem<DeferredSpawnEggItem> MEDIC_ANDROID_SPAWN_EGG = ITEMS.register("medic_android_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.MEDIC_ANDROID, 0xF6D6DE, 0x7CFFC0, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.HORIZON_WARDEN, 0xECEEF0, 0xE86060, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.ECHO_SENTINEL, 0xBFEFFF, 0x3A8FB0, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> GRAVITY_REMNANT_SPAWN_EGG = ITEMS.register("gravity_remnant_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.GRAVITY_REMNANT, 0x16121E, 0x9A6CFF, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> ERGOSPHERE_LEVIATHAN_SPAWN_EGG = ITEMS.register("ergosphere_leviathan_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.ERGOSPHERE_LEVIATHAN, 0x1A1424, 0x8A5CFF, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> LAST_ARCHIVIST_SPAWN_EGG = ITEMS.register("last_archivist_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.LAST_ARCHIVIST, 0xECE4D2, 0xFFD27A, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> FOUNDRY_OVERSEER_SPAWN_EGG = ITEMS.register("foundry_overseer_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.FOUNDRY_OVERSEER, 0x2E333D, 0xF08C3C, new Item.Properties()));
+-    public static final DeferredItem<DeferredSpawnEggItem> NINE_TAILS_SPAWN_EGG = ITEMS.register("nine_tails_spawn_egg",
+-            () -> new DeferredSpawnEggItem(SinguloEntities.NINE_TAILS, 0xECECE6, 0x78D2FF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> MEDIC_ANDROID_SPAWN_EGG = ITEMS.register("medic_android_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.MEDIC_ANDROID.get(), 0xF6D6DE, 0x7CFFC0, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> HORIZON_WARDEN_SPAWN_EGG = ITEMS.register("horizon_warden_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.HORIZON_WARDEN.get(), 0xECEEF0, 0xE86060, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> ECHO_SENTINEL_SPAWN_EGG = ITEMS.register("echo_sentinel_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.ECHO_SENTINEL.get(), 0xBFEFFF, 0x3A8FB0, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> GRAVITY_REMNANT_SPAWN_EGG = ITEMS.register("gravity_remnant_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.GRAVITY_REMNANT.get(), 0x16121E, 0x9A6CFF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> ERGOSPHERE_LEVIATHAN_SPAWN_EGG = ITEMS.register("ergosphere_leviathan_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.ERGOSPHERE_LEVIATHAN.get(), 0x1A1424, 0x8A5CFF, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> LAST_ARCHIVIST_SPAWN_EGG = ITEMS.register("last_archivist_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.LAST_ARCHIVIST.get(), 0xECE4D2, 0xFFD27A, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> FOUNDRY_OVERSEER_SPAWN_EGG = ITEMS.register("foundry_overseer_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.FOUNDRY_OVERSEER.get(), 0x2E333D, 0xF08C3C, new Item.Properties()));
++    public static final DeferredItem<SpawnEggItem> NINE_TAILS_SPAWN_EGG = ITEMS.register("nine_tails_spawn_egg",
++            () -> new SpawnEggItem(SinguloEntities.NINE_TAILS.get(), 0xECECE6, 0x78D2FF, new Item.Properties()));
+     /** 封印コンテナからしか出ない道具。 */
+     public static final DeferredItem<io.github.genichimaruo.singulo.item.GravityBootsItem> GRAVITY_BOOTS = ITEMS.register(
+             "gravity_boots", () -> new io.github.genichimaruo.singulo.item.GravityBootsItem(new Item.Properties().rarity(Rarity.RARE), 3));
+--- a/io/github/genichimaruo/singulo/registry/SinguloMenus.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloMenus.java
+@@ -8,89 +8,89 @@
+ import java.util.function.Supplier;
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.world.inventory.MenuType;
+-import io.github.genichimaruo.singulo.platform.common.extensions.IMenuTypeExtension;
++import io.github.genichimaruo.singulo.platform.Menus;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+ 
+ public final class SinguloMenus {
+     public static final DeferredRegister<MenuType<?>> REGISTER = DeferredRegister.create(Registries.MENU, Singulo.MODID);
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.cosmic.CosmicMenu>> COSMIC = REGISTER.register(
+-            "cosmic", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.cosmic.CosmicMenu::client));
++            "cosmic", () -> Menus.create(io.github.genichimaruo.singulo.cosmic.CosmicMenu::client));
+ 
+     public static final Supplier<MenuType<MachineMenu>> MACHINE = REGISTER.register("machine",
+-            () -> IMenuTypeExtension.create(MachineMenu::client));
++            () -> Menus.create(MachineMenu::client));
+ 
+     public static final Supplier<MenuType<ThermoelectricGeneratorMenu>> THERMOELECTRIC_GENERATOR = REGISTER.register(
+-            "thermoelectric_generator", () -> IMenuTypeExtension.create(ThermoelectricGeneratorMenu::client));
++            "thermoelectric_generator", () -> Menus.create(ThermoelectricGeneratorMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionMenu>> CONSTRUCTION_STATION = REGISTER.register(
+-            "construction_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
++            "construction_station", () -> Menus.create(io.github.genichimaruo.singulo.construction.ConstructionMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.OpenPitMenu>> OPEN_PIT_STATION = REGISTER.register(
+-            "open_pit_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
++            "open_pit_station", () -> Menus.create(io.github.genichimaruo.singulo.construction.OpenPitMenu::client));
+     /** 設置型ブラックホール爆弾（0.29.0）。 */
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu>> BLACK_HOLE_CHARGE = REGISTER.register(
+-            "black_hole_charge", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu::client));
++            "black_hole_charge", () -> Menus.create(io.github.genichimaruo.singulo.reactor.BlackHoleChargeMenu::client));
+     /** 廃棄フィルターモジュールの設定（0.29.0）。 */
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.DiscardFilterMenu>> DISCARD_FILTER = REGISTER.register(
+-            "discard_filter", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.DiscardFilterMenu::client));
++            "discard_filter", () -> Menus.create(io.github.genichimaruo.singulo.construction.DiscardFilterMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.construction.ConstructionScannerMenu>> CONSTRUCTION_SCANNER = REGISTER.register(
+-            "construction_scanner", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
++            "construction_scanner", () -> Menus.create(io.github.genichimaruo.singulo.construction.ConstructionScannerMenu::client));
+     /** 重力リフト（0.26.0。流れの向き・斜め・道の高さ）。 */
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.gravity.GravityLiftMenu>> GRAVITY_LIFT = REGISTER.register(
+-            "gravity_lift", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.gravity.GravityLiftMenu::client));
++            "gravity_lift", () -> Menus.create(io.github.genichimaruo.singulo.gravity.GravityLiftMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu>> GENERATOR_SLOTS = REGISTER.register(
+-            "generator_slots", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu::client));
++            "generator_slots", () -> Menus.create(io.github.genichimaruo.singulo.machine.GeneratorSlotsMenu::client));
+ 
+     public static final Supplier<MenuType<CatalystDeviceMenu>> CATALYST_DEVICE = REGISTER.register(
+-            "catalyst_device", () -> IMenuTypeExtension.create(CatalystDeviceMenu::client));
++            "catalyst_device", () -> Menus.create(CatalystDeviceMenu::client));
+ 
+     public static final Supplier<MenuType<PenroseReactorMenu>> PENROSE_REACTOR = REGISTER.register(
+-            "penrose_reactor", () -> IMenuTypeExtension.create(PenroseReactorMenu::client));
++            "penrose_reactor", () -> Menus.create(PenroseReactorMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.machine.SmesMenu>> SMES = REGISTER.register(
+-            "smes", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.machine.SmesMenu::client));
++            "smes", () -> Menus.create(io.github.genichimaruo.singulo.machine.SmesMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.wormhole.WormholeStabilizerMenu>> WORMHOLE_STABILIZER =
+             REGISTER.register("wormhole_stabilizer",
+-                    () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.wormhole.WormholeStabilizerMenu::client));
++                    () -> Menus.create(io.github.genichimaruo.singulo.wormhole.WormholeStabilizerMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.machine.DeviceMenu>> DEVICE = REGISTER.register("device",
+-            () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.machine.DeviceMenu::client));
++            () -> Menus.create(io.github.genichimaruo.singulo.machine.DeviceMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidMenu>> ANDROID = REGISTER.register(
+-            "android", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidMenu::client));
++            "android", () -> Menus.create(io.github.genichimaruo.singulo.android.AndroidMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.WorkConsoleMenu>> ANDROID_WORK_CONSOLE = REGISTER.register(
+-            "android_work_console", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.WorkConsoleMenu::client));
++            "android_work_console", () -> Menus.create(io.github.genichimaruo.singulo.android.work.WorkConsoleMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.dye.RgbDyeStationMenu>> RGB_DYE_STATION = REGISTER.register(
+-            "rgb_dye_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.dye.RgbDyeStationMenu::client));
++            "rgb_dye_station", () -> Menus.create(io.github.genichimaruo.singulo.dye.RgbDyeStationMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu>> ANDROID_UPGRADE_BENCH = REGISTER.register(
+-            "android_upgrade_bench", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu::client));
++            "android_upgrade_bench", () -> Menus.create(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.food.FoodPrinterMenu>> FOOD_PRINTER = REGISTER.register(
+-            "food_printer", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.food.FoodPrinterMenu::client));
++            "food_printer", () -> Menus.create(io.github.genichimaruo.singulo.food.FoodPrinterMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.DeliveryPortMenu>> ANDROID_DELIVERY_PORT = REGISTER.register(
+-            "android_delivery_port", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.DeliveryPortMenu::client));
++            "android_delivery_port", () -> Menus.create(io.github.genichimaruo.singulo.android.work.DeliveryPortMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.PortablePrinterMenu>> PORTABLE_PRINTER = REGISTER.register(
+-            "portable_printer", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.PortablePrinterMenu::client));
++            "portable_printer", () -> Menus.create(io.github.genichimaruo.singulo.android.PortablePrinterMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.SupplyPortMenu>> ANDROID_SUPPLY_PORT = REGISTER.register(
+-            "android_supply_port", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.SupplyPortMenu::client));
++            "android_supply_port", () -> Menus.create(io.github.genichimaruo.singulo.android.work.SupplyPortMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.work.RecipeRackMenu>> ANDROID_RECIPE_RACK = REGISTER.register(
+-            "android_recipe_rack", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.work.RecipeRackMenu::client));
++            "android_recipe_rack", () -> Menus.create(io.github.genichimaruo.singulo.android.work.RecipeRackMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.astro.ObservatoryMenu>> OBSERVATORY = REGISTER.register(
+-            "observatory", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.astro.ObservatoryMenu::client));
++            "observatory", () -> Menus.create(io.github.genichimaruo.singulo.astro.ObservatoryMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.control.FactoryControllerMenu>> FACTORY_CONTROLLER = REGISTER.register(
+-            "factory_controller", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.control.FactoryControllerMenu::client));
++            "factory_controller", () -> Menus.create(io.github.genichimaruo.singulo.control.FactoryControllerMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidStationMenu>> ANDROID_STATION = REGISTER.register(
+-            "android_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidStationMenu::client));
++            "android_station", () -> Menus.create(io.github.genichimaruo.singulo.android.AndroidStationMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.drone.DroneStationMenu>> DRONE_STATION = REGISTER.register(
+-            "drone_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.drone.DroneStationMenu::client));
++            "drone_station", () -> Menus.create(io.github.genichimaruo.singulo.drone.DroneStationMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.drone.DronePortMenu>> DRONE_PORT = REGISTER.register(
+-            "drone_port", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.drone.DronePortMenu::client));
++            "drone_port", () -> Menus.create(io.github.genichimaruo.singulo.drone.DronePortMenu::client));
+ 
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.genesis.GenesisCoreMenu>> GENESIS_CORE = REGISTER.register(
+-            "genesis_core", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.genesis.GenesisCoreMenu::client));
++            "genesis_core", () -> Menus.create(io.github.genichimaruo.singulo.genesis.GenesisCoreMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.raid.LureBeaconMenu>> LURE_BEACON = REGISTER.register(
+-            "lure_beacon", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.raid.LureBeaconMenu::client));
++            "lure_beacon", () -> Menus.create(io.github.genichimaruo.singulo.raid.LureBeaconMenu::client));
+ 
+     private SinguloMenus() {}
+ }
+--- a/io/github/genichimaruo/singulo/registry/SinguloRecipes.java
++++ b/io/github/genichimaruo/singulo/registry/SinguloRecipes.java
+@@ -16,7 +16,9 @@
+             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Singulo.MODID);
+ 
+     public static final Supplier<RecipeType<MachineRecipe>> MACHINE = TYPES.register("machine",
+-            () -> RecipeType.simple(Singulo.id("machine")));
++            () -> new RecipeType<MachineRecipe>() {
++                @Override public String toString() { return "singulo:machine"; }
++            });
+     public static final Supplier<RecipeSerializer<MachineRecipe>> MACHINE_SERIALIZER = SERIALIZERS.register("machine",
+             MachineRecipe.Serializer::new);
+ 

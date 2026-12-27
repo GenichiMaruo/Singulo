@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo",
+  "version": "${version}",
+  "name": "Singulo (Fabric experiment)",
+  "description": "Singulo for Fabric 1.21.1, based on the 1.0.0-rc2 gameplay and content. Use a new world.",
+  "authors": ["Genichi Maruo"],
+  "contact": {
+    "sources": "https://github.com/GenichiMaruo/Singulo/tree/experiment/fabric-1.21.1",
+    "issues": "https://github.com/GenichiMaruo/Singulo/issues"
+  },
+  "license": "All Rights Reserved",
+  "icon": "singulo_logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.genichimaruo.singulo.Singulo"],
+    "client": ["io.github.genichimaruo.singulo.platform.client.FabricClient"],
+    "jade": ["io.github.genichimaruo.singulo.compat.jade.SinguloJadePlugin"],
+    "jei_mod_plugin": ["io.github.genichimaruo.singulo.compat.jei.SinguloJeiPlugin"]
+  },
+  "accessWidener": "singulo.accesswidener",
+  "mixins": ["singulo.mixins.json", {"config": "singulo.client.mixins.json", "environment": "client"}],
+  "suggests": {
+    "jei": ">=19.52.0"
+  },
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "=1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.116.19+1.21.1",
+    "team_reborn_energy": ">=4.1.0"
+  }
+}
