@@ -1,0 +1,157 @@
+--- a/io/github/genichimaruo/singulo/energy/ItemCharging.java
++++ b/io/github/genichimaruo/singulo/energy/ItemCharging.java
+@@ -1,9 +1,14 @@
+ package io.github.genichimaruo.singulo.energy;
+ 
+-import net.minecraft.world.item.ItemStack;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandlerModifiable;
++import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
++import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
++import net.minecraft.world.SimpleContainer;
++import net.minecraft.world.item.ItemStack;
++import team.reborn.energy.api.EnergyStorage;
+ 
+ /**
+  * 電力ストレージの装置（SMES・核パスタ積層蓄電庫）の充電の枠。「充電する物を入れる枠」の物を装置の電力で充電し、
+@@ -18,7 +23,8 @@
+         if (stack.isEmpty()) {
+             return false;
+         }
+-        IEnergyStorage e = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, Capabilities.EnergyStorage.ITEM);
++        // The charging input holds a single item even when automation offers a stack of cells.
++        IEnergyStorage e = Capabilities.get(stack.getCount() == 1 ? stack : stack.copyWithCount(1), Capabilities.EnergyStorage.ITEM);
+         return e != null && e.canReceive();
+     }
+ 
+@@ -28,13 +34,13 @@
+     }
+ 
+     private static boolean isFull(IEnergyStorage e) {
+-        return e == null || !e.canReceive() || e.getEnergyStored() >= e.getMaxEnergyStored();
++        return e == null || !e.canReceive() || e.getStoredLong() >= e.getCapacityLong();
+     }
+ 
+     /** 物の充電の割合（0〜1。電力を持たなければ 0）。 */
+     public static float fraction(ItemStack stack) {
+         IEnergyStorage e = stack.isEmpty() ? null : io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, Capabilities.EnergyStorage.ITEM);
+-        return e == null || e.getMaxEnergyStored() <= 0 ? 0 : (float) e.getEnergyStored() / e.getMaxEnergyStored();
++        return e == null || e.getCapacityLong() <= 0 ? 0 : (float) e.getStoredLong() / e.getCapacityLong();
+     }
+ 
+     /**
+@@ -43,25 +49,39 @@
+      */
+     public static long tick(IItemHandlerModifiable items, int in, int out, long available) {
+         ItemStack stack = items.getStackInSlot(in);
+-        if (stack.isEmpty()) {
+-            return 0;
+-        }
+-        IEnergyStorage e = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, Capabilities.EnergyStorage.ITEM);
+-        if (isFull(e)) {
+-            if (items.getStackInSlot(out).isEmpty()) {
+-                items.setStackInSlot(out, stack);
+-                items.setStackInSlot(in, ItemStack.EMPTY);
++        if (stack.getCount() != 1) return 0;
++        // A Fabric battery may become a different item. The charging slot can keep
++        // exactly one result and has no overflow inventory for byproducts.
++        var slot = new SimpleContainer(stack.copy());
++        var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(slot, null).getSlot(0));
++        var energy = context.find(EnergyStorage.ITEM);
++        if (energy == null || !energy.supportsInsertion() || energy.getAmount() >= energy.getCapacity()) {
++            if (items.getStackInSlot(out).isEmpty() && items.getSlotLimit(out) > 0) {
++                try (var tx = TransferScope.open()) {
++                    if (TransferScope.with(tx, () -> {
++                        items.setStackInSlot(out, stack.copy());
++                        if (!ItemStack.matches(stack, items.getStackInSlot(out))) return false;
++                        items.setStackInSlot(in, ItemStack.EMPTY);
++                        return items.getStackInSlot(in).isEmpty();
++                    })) tx.commit();
++                }
+             }
+             return 0;
+         }
+-        if (available <= 0) {
+-            return 0;
++        if (available <= 0 || items.getSlotLimit(in) < 1) return 0;
++        try (var tx = TransferScope.open()) {
++            long got = energy.insert(available, tx);
++            ItemStack result = slot.getItem(0);
++            if (got <= 0 || got > available || result.getCount() != 1
++                    || !ItemStack.matches(stack, items.getStackInSlot(in))) return 0;
++            // Publish only if the machine retained the exact returned item, including
++            // its components. Both the machine slot and the battery share the commit.
++            if (!TransferScope.with(tx, () -> {
++                items.setStackInSlot(in, result.copy());
++                return ItemStack.matches(result, items.getStackInSlot(in));
++            })) return 0;
++            tx.commit();
++            return got;
+         }
+-        int offer = (int) Math.min(Integer.MAX_VALUE, available);
+-        int got = Math.clamp(e.receiveEnergy(offer, false), 0, offer);
+-        if (got > 0) {
+-            items.setStackInSlot(in, stack);                       // 中身（電力の記録）が変わったことを知らせる
+-        }
+-        return got;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/energy/SinguloEnergyStorage.java
++++ b/io/github/genichimaruo/singulo/energy/SinguloEnergyStorage.java
+@@ -1,6 +1,7 @@
+ package io.github.genichimaruo.singulo.energy;
+ 
+ import org.jetbrains.annotations.Nullable;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+@@ -50,7 +51,7 @@
+         if (energy >= capacity || toReceive <= 0) return 0;
+         int r = super.receiveEnergy(toReceive, simulate);
+         if (r > 0 && !simulate) {
+-            onChange.run();
++            TransferScope.committed(onChange);
+         }
+         return r;
+     }
+@@ -60,7 +61,7 @@
+         if (pushing || toExtract <= 0) return 0;
+         int r = super.extractEnergy(toExtract, simulate);
+         if (r > 0 && !simulate) {
+-            onChange.run();
++            TransferScope.committed(onChange);
+         }
+         return r;
+     }
+@@ -70,8 +71,9 @@
+         if (amount < 0 || energy < amount) {
+             return false;
+         }
++        saveBalance();
+         energy -= amount;
+-        onChange.run();
++        TransferScope.committed(onChange);
+         return true;
+     }
+ 
+@@ -80,7 +82,7 @@
+         int before = energy;
+         energy = (int) Math.max(before, Math.min(capacity, (long) energy + amount));
+         if (energy != before) {
+-            onChange.run();
++            TransferScope.committed(onChange);
+         }
+     }
+ 
+@@ -96,7 +98,7 @@
+         }
+         int before = energy;
+         generate(whole);
+-        if (energy == before) onChange.run();
++        if (energy == before) TransferScope.committed(onChange);
+         return energy - before;
+     }
+ 

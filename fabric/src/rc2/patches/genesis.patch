@@ -1,0 +1,101 @@
+--- a/io/github/genichimaruo/singulo/genesis/GenesisCoreBlockEntity.java
++++ b/io/github/genichimaruo/singulo/genesis/GenesisCoreBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.genesis;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+ import io.github.genichimaruo.singulo.energy.PowerCurve;
+@@ -668,7 +669,7 @@
+         }
+         if (t == BIRTH_ENDING && endingScreen() && !reborn) {
+             for (ServerPlayer p : serverPlayers(level, 64)) {
+-                if (p.connection != null && p.connection.hasChannel(EndingPayload.TYPE)) {
++                if (p.connection != null && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, EndingPayload.TYPE)) {
+                     PacketDistributor.sendToPlayer(p, new EndingPayload(AncientRecords.decoded(p).contains("x01")));
+                 }
+             }
+@@ -1041,10 +1042,15 @@
+             long room = Math.min(maxInput() - receivedThisTick, capacity() - buffer);
+             long accepted = Math.max(0, Math.min(amount, room));
+             if (!simulate && accepted > 0) {
++                TransferScope.rollback(() -> {
++                    buffer -= accepted;
++                    receivedThisTick -= accepted;
++                    receivedSinceTick -= accepted;
++                });
+                 buffer += accepted;
+                 receivedThisTick += accepted;
+                 receivedSinceTick += accepted;
+-                changed();
++                TransferScope.committed(GenesisCoreBlockEntity.this::changed);
+             }
+             return accepted;
+         }
+@@ -1058,6 +1064,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return 0;
+         }
++
++        @Override public long getStoredLong() { return buffer; }
++        @Override public long getCapacityLong() { return capacity(); }
+ 
+         @Override
+         public int getEnergyStored() {
+@@ -1104,11 +1113,13 @@
+             }
+             ItemStack out = output.copyWithCount(Math.min(amount, output.getCount()));
+             if (!simulate) {
++                var before = output.copy();
++                TransferScope.rollback(() -> output = before);
+                 output.shrink(out.getCount());
+                 if (output.isEmpty()) {
+                     output = ItemStack.EMPTY;
+                 }
+-                markSync();
++                TransferScope.committed(GenesisCoreBlockEntity.this::markSync);
+             }
+             return out;
+         }
+--- a/io/github/genichimaruo/singulo/genesis/GenesisGalaxies.java
++++ b/io/github/genichimaruo/singulo/genesis/GenesisGalaxies.java
+@@ -10,7 +10,6 @@
+ import net.minecraft.server.MinecraftServer;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+ /**
+@@ -65,11 +64,11 @@
+ 
+     // 自動化用の擬似プレイヤーなど、銀河を受信できない接続へ送ると NeoForge が送信を拒否する。
+     private static boolean canReceive(ServerPlayer player) {
+-        return player.connection != null && player.connection.hasChannel(GalaxyPayload.TYPE);
++        return player.connection != null && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, GalaxyPayload.TYPE);
+     }
+ 
+-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+-        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null && canReceive(player)) {
++    public static void onLogin(ServerPlayer player) {
++        if (player.getServer() != null && canReceive(player)) {
+             PacketDistributor.sendToPlayer(player, get(player.getServer()).payload(false));
+         }
+     }
+--- a/io/github/genichimaruo/singulo/genesis/MassSynthesis.java
++++ b/io/github/genichimaruo/singulo/genesis/MassSynthesis.java
+@@ -28,7 +28,12 @@
+  * 生成した物を炉に戻しても電力は増えない。表にない物は作れない（mod の圧縮ブロックや質量ペレットなどは載せない）。
+  * アイテム単位の指定がタグより優先し、タグ同士は後に読んだものが優先する。
+  */
+-public final class MassSynthesis extends SimpleJsonResourceReloadListener {
++public final class MassSynthesis extends SimpleJsonResourceReloadListener
++        implements net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener {
++    @Override public ResourceLocation getFabricId() {
++        return io.github.genichimaruo.singulo.Singulo.id("mass_synthesis");
++    }
++
+     public static final MassSynthesis INSTANCE = new MassSynthesis();
+     public static final int MAX_TIER = 4;
+ 

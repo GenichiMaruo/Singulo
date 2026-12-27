@@ -1,0 +1,42 @@
+--- a/io/github/genichimaruo/singulo/cosmic/CosmicChamberBlockEntity.java
++++ b/io/github/genichimaruo/singulo/cosmic/CosmicChamberBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.cosmic;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.storage.ItemOutlet;
+ import io.github.genichimaruo.singulo.data.PackBalance;
+@@ -342,15 +343,30 @@
+         public long receiveLong(long amount,boolean simulate){
+             if(!receive || amount<=0 || kind()==RESERVOIR || !ready())return 0;budgets();
+             long n=Math.min(amount,Math.min(Math.max(0,capacity()-stored-pendingOutput),Math.max(0,rate()-tickIn)));
+-            if(!simulate&&n>0){stored+=n;tickIn+=n;setChanged();}return n;
++            if (!simulate && n > 0) {
++                TransferScope.rollback(() -> { stored -= n; tickIn -= n; });
++                stored += n;
++                tickIn += n;
++                TransferScope.committed(CosmicChamberBlockEntity.this::setChanged);
++            }
++            return n;
+         }
+         public long extractLong(long amount,boolean simulate){
+             if(!extract || kind()!=ACCUMULATOR || amount<=0 || !ready())return 0;budgets();
+             long n=Math.min(amount,Math.min(stored,Math.max(0,rate()-tickOut)));
+-            if(!simulate&&n>0){stored-=n;tickOut+=n;setChanged();}return n;
++            if (!simulate && n > 0) {
++                TransferScope.rollback(() -> { stored += n; tickOut -= n; });
++                stored -= n;
++                tickOut += n;
++                TransferScope.committed(CosmicChamberBlockEntity.this::setChanged);
++            }
++            return n;
+         }
+         public int receiveEnergy(int n,boolean simulate){return(int)receiveLong(n,simulate);}
+         public int extractEnergy(int n,boolean simulate){return(int)extractLong(n,simulate);}
++        @Override public long getStoredLong() { return stored; }
++        @Override public long getCapacityLong() { return capacity(); }
++
+         public int getEnergyStored(){return(int)Math.min(Integer.MAX_VALUE,stored);}
+         public int getMaxEnergyStored(){return(int)Math.min(Integer.MAX_VALUE,capacity());}
+         public boolean canReceive(){return receive&&kind()!=RESERVOIR;}

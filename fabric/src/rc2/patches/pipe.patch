@@ -1,0 +1,302 @@
+--- a/io/github/genichimaruo/singulo/pipe/CreativeFluidTrashBlock.java
++++ b/io/github/genichimaruo/singulo/pipe/CreativeFluidTrashBlock.java
+@@ -11,6 +11,7 @@
+ import net.minecraft.world.phys.BlockHitResult;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidUtil;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
++import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidHandlerItemStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.VoidFluidHandler;
+ 
+ public final class CreativeFluidTrashBlock extends Block {
+@@ -23,7 +24,9 @@
+                                                Player player, InteractionHand hand, BlockHitResult hit) {
+         if (level.isClientSide) {
+             boolean canEmpty = FluidUtil.getFluidHandler(stack.copyWithCount(1))
+-                    .filter(handler -> !handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE).isEmpty()).isPresent();
++                    .filter(handler -> handler instanceof FluidHandlerItemStack canister
++                            ? !canister.content().isEmpty() : !handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE).isEmpty())
++                    .isPresent();
+             return canEmpty ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+         }
+         return FluidUtil.interactWithFluidHandler(player, hand, VoidFluidHandler.INSTANCE)
+--- a/io/github/genichimaruo/singulo/pipe/FluidPipeNetwork.java
++++ b/io/github/genichimaruo/singulo/pipe/FluidPipeNetwork.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.pipe;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import net.minecraft.server.MinecraftServer;
+ import io.github.genichimaruo.singulo.android.work.SurveyGlassesItem;
+ import io.github.genichimaruo.singulo.cable.MeteredConduitBlockEntity;
+ import io.github.genichimaruo.singulo.data.ConfigMigration;
+@@ -28,8 +30,6 @@
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.HitResult;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+@@ -215,15 +215,28 @@
+         detach();
+     }
+ 
++    private void rememberUsage() {
++        for (var node : nodes.values()) pipes.get(node.pos).rememberUsage(capacityCycle, used.getOrDefault(node, 0L));
++        for (var segment : segments) {
++            MeteredConduitBlockEntity.rememberRun(capacityCycle, pipes, segment.pipes, used.getOrDefault(segment, 0L));
++        }
++    }
++
++    private void restoreDetachedUsage() {
++        if (valid || capacityCycle != level.getGameTime() / INTERVAL) return;
++        // A new inlet may have rebuilt the network with provisional reservations.
++        // Detach those successors before replacing the per-pipe counters, including zeroes.
++        for (var pipe : pipes.values()) {
++            var successor = pipe.network;
++            if (successor != null && successor != this) successor.invalidate();
++        }
++        rememberUsage();
++    }
++
+     private void detach() {
+         // 受け渡しの途中に網が切れても、相手が実際に受け取った量が確定してから引き渡す。
+         if (routing) return;
+-        if (capacityCycle == level.getGameTime() / INTERVAL && !used.isEmpty()) {
+-            for (var node : nodes.values()) pipes.get(node.pos).rememberUsage(capacityCycle, used.getOrDefault(node, 0L));
+-            for (var segment : segments) {
+-                MeteredConduitBlockEntity.rememberRun(capacityCycle, pipes, segment.pipes, used.getOrDefault(segment, 0L));
+-            }
+-        }
++        if (capacityCycle == level.getGameTime() / INTERVAL && !used.isEmpty()) rememberUsage();
+         for (FluidPipeBlockEntity pipe : pipes.values()) {
+             if (pipe.network == this) {
+                 pipe.network = null;
+@@ -336,7 +349,7 @@
+         ACTIVE.add(network);
+     }
+ 
+-    public static void onServerTick(ServerTickEvent.Post event) {
++    public static void onServerTick(MinecraftServer server) {
+         for (FluidPipeBlockEntity pipe : List.copyOf(PENDING)) {
+             Level level = pipe.getLevel();
+             if (level == null || pipe.isRemoved() || !LoadedChunks.at(level, pipe.getBlockPos())) {
+@@ -348,7 +361,7 @@
+             }
+         }
+         for (FluidPipeNetwork network : List.copyOf(ACTIVE)) {
+-            if (!network.valid || network.level.getServer() != event.getServer()) {
++            if (!network.valid || network.level.getServer() != server) {
+                 continue;
+             }
+             if (network.configRevision != ConfigMigration.revision()) {
+@@ -362,7 +375,7 @@
+         }
+         // Only the inspected pipe needs exact same-bucket updates for the numerical HUD.
+         if (!ACTIVE.isEmpty()) {
+-            for (var player : event.getServer().getPlayerList().getPlayers()) {
++            for (var player : server.getPlayerList().getPlayers()) {
+                 var level = player.serverLevel();
+                 if (level.getGameTime() % DISPLAY != 0 || !SurveyGlassesItem.wearing(player)) continue;
+                 if (player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit
+@@ -374,9 +387,9 @@
+         }
+     }
+ 
+-    public static void onLevelUnload(LevelEvent.Unload event) {
+-        ACTIVE.removeIf(n -> n.level == event.getLevel());
+-        PENDING.removeIf(p -> p.getLevel() == event.getLevel());
++    public static void onLevelUnload(Level level) {
++        ACTIVE.removeIf(n -> n.level == level);
++        PENDING.removeIf(p -> p.getLevel() == level);
+     }
+ 
+     // ------------------------------------------------------------------ 受け渡し
+@@ -388,6 +401,16 @@
+         if (origin == null) return 0;
+         long cycle = level.getGameTime() / INTERVAL;
+         beginCycle(cycle);
++        if (action.execute() && TransferScope.active()) {
++            var previous = new IdentityHashMap<>(used);
++            boolean hadOffer = offered;
++            TransferScope.rollback(() -> {
++                resetCapacity();
++                used.putAll(previous);
++                offered = hadOffer;
++                restoreDetachedUsage();
++            });
++        }
+         offered |= action.execute();
+         // Every route shares this inlet. A pump can also have reserved it through an earlier simulated delivery.
+         long inletRoom = remaining(origin, origin.capacity);
+@@ -595,8 +618,12 @@
+     // ------------------------------------------------------------------ 見た目
+ 
+     private void sample(Path path, BlockPos from, BlockPos to, FluidStack fluid, long amount) {
+-        moved = true;
+-        samples.computeIfAbsent(new SampleKey(path, from, to), k -> new Sample()).add(fluid, amount);
++        FluidStack sampled = TransferScope.active() ? fluid.copy() : fluid;
++        TransferScope.committed(() -> {
++            if (!valid) return;
++            moved = true;
++            samples.computeIfAbsent(new SampleKey(path, from, to), k -> new Sample()).add(sampled, amount);
++        });
+     }
+ 
+     /** 測量メガネをかけた人が近くにいるか（詰まりを見せるのは、そのときだけ）。 */
+--- a/io/github/genichimaruo/singulo/pipe/FluidPumpBlockEntity.java
++++ b/io/github/genichimaruo/singulo/pipe/FluidPumpBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.pipe;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+@@ -139,6 +140,23 @@
+             pump.pump(0, FluidAction.EXECUTE);
+     }
+ 
++    private void beforeTransfer() {
++        if (!TransferScope.active()) return;
++        FluidStack previous = pending.copy();
++        int reserve = reserveFe, prepaid = prepaidMilliFe, credit = tickCredit, cursor = nextFace;
++        long delivery = lastDelivery, moved = movedThisTick, spent = spentThisTick;
++        TransferScope.rollback(() -> {
++            pending = previous;
++            reserveFe = reserve;
++            prepaidMilliFe = prepaid;
++            tickCredit = credit;
++            nextFace = cursor;
++            lastDelivery = delivery;
++            movedThisTick = moved;
++            spentThisTick = spent;
++        });
++    }
++
+     private void settle(long amount, PumpPowerCost price, int charged) {
+         long now = level.getGameTime();
+         if (now != lastDelivery) {
+@@ -152,7 +170,7 @@
+         spentThisTick += charged;
+         reserveFe -= Math.min(reserveFe, charged);
+         lastDelivery = now;
+-        setChanged();
++        TransferScope.committed(FluidPumpBlockEntity.this::setChanged);
+     }
+ 
+     private int pump(int offered, FluidAction action) {
+@@ -160,6 +178,7 @@
+         PumpPowerCost price = price();
+         long limit = price.affordable((long) offered + reserveFe);
+         if (limit == 0 || pending.isEmpty() && neighbour(intake()) == null) return 0;
++        if (action.execute()) beforeTransfer();
+         Transfer work = new Transfer(limit, action);
+         transfer = work;
+         try {
+@@ -191,8 +210,13 @@
+     }
+ 
+     private FluidStack draw(@Nullable FluidStack type, int limit, FluidAction action) {
++        return draw(type, limit, action, -1);
++    }
++
++    private FluidStack draw(@Nullable FluidStack type, int limit, FluidAction action, int tank) {
+         if (limit <= 0) return FluidStack.EMPTY;
+         if (!pending.isEmpty()) {
++            if (tank > 0) return FluidStack.EMPTY;
+             if (type != null && !FluidStack.isSameFluidSameComponents(type, pending)) return FluidStack.EMPTY;
+             int n = Math.min(limit, pending.getAmount());
+             FluidStack result = pending.copyWithAmount(n);
+@@ -201,7 +225,9 @@
+         }
+         IFluidHandler source = neighbour(intake());
+         if (source == null) return FluidStack.EMPTY;
+-        return type == null ? source.drain(limit, action) : source.drain(type.copyWithAmount(limit), action);
++        if (type == null) return source.drain(limit, action);
++        return tank < 0 ? source.drain(type.copyWithAmount(limit), action)
++                : source.drainFrom(tank, type.copyWithAmount(limit), action);
+     }
+ 
+     final class Outlet implements IFluidHandler {
+@@ -244,17 +270,20 @@
+         }
+         @Override public boolean isFluidValid(int tank, FluidStack stack) { return false; }
+         @Override public int fill(FluidStack stack, FluidAction action) { return 0; }
+-        @Override public FluidStack drain(int amount, FluidAction action) { return pull(null, amount, action); }
++        @Override public FluidStack drain(int amount, FluidAction action) { return pull(null, amount, action, -1); }
+         @Override public FluidStack drain(FluidStack stack, FluidAction action) {
+-            return stack.isEmpty() ? FluidStack.EMPTY : pull(stack, stack.getAmount(), action);
+-        }
+-
+-        private FluidStack pull(@Nullable FluidStack type, int amount, FluidAction action) {
++            return stack.isEmpty() ? FluidStack.EMPTY : pull(stack, stack.getAmount(), action, -1);
++        }
++        @Override public FluidStack drainFrom(int tank, FluidStack stack, FluidAction action) {
++            return tank < 0 || stack.isEmpty() ? FluidStack.EMPTY : pull(stack, stack.getAmount(), action, tank);
++        }
++
++        private FluidStack pull(@Nullable FluidStack type, int amount, FluidAction action, int tank) {
+             if (!available() || transfer != null || amount <= 0) return FluidStack.EMPTY;
+             busy = true;
+             try {
+                 PumpPowerCost price = price();
+-                FluidStack requested = draw(type, amount, FluidAction.SIMULATE);
++                FluidStack requested = draw(type, amount, FluidAction.SIMULATE, tank);
+                 if (requested.isEmpty()) return FluidStack.EMPTY;
+                 // A pull-only consumer can pay at the moment of extraction from an adjacent FE source.
+                 IEnergyStorage supplier = null;
+@@ -272,14 +301,15 @@
+                     }
+                 }
+                 long limit = price.affordable((long) reserveFe + offered);
+-                FluidStack result = draw(requested, (int) Math.min(limit, requested.getAmount()), FluidAction.SIMULATE);
++                FluidStack result = draw(requested, (int) Math.min(limit, requested.getAmount()), FluidAction.SIMULATE, tank);
+                 if (isRemoved() || !open(face) || supplier != null && powerSources.get(level, worldPosition, supplierSide) != supplier)
+                     return FluidStack.EMPTY;
+                 if (action.simulate() || result.isEmpty()) return result;
++                beforeTransfer();
+                 if (pending.isEmpty()) {
+-                    pending = draw(result, result.getAmount(), FluidAction.EXECUTE).copy();
++                    pending = draw(result, result.getAmount(), FluidAction.EXECUTE, tank).copy();
+                     if (pending.isEmpty()) return FluidStack.EMPTY;
+-                    setChanged();
++                    TransferScope.committed(FluidPumpBlockEntity.this::setChanged);
+                 }
+                 int deliver = Math.min(result.getAmount(), pending.getAmount());
+                 int due = Math.max(0, price.charge(deliver) - reserveFe);
+@@ -296,7 +326,7 @@
+                                 ? Math.clamp(supplier.receiveEnergy(unused, false), 0, unused) : 0;
+                         // 既存分 + 支払いは最大でも今回の請求額。settle が実際に渡した分をここから引く。
+                         reserveFe += paid - refunded;
+-                        if (deliver == 0 && paid > refunded) setChanged();
++                        if (deliver == 0 && paid > refunded) TransferScope.committed(FluidPumpBlockEntity.this::setChanged);
+                     }
+                 }
+                 if (deliver <= 0) return FluidStack.EMPTY;
+@@ -324,7 +354,7 @@
+                 if (pending.isEmpty()) {
+                     pending = draw(fluid, want, FluidAction.EXECUTE).copy();
+                     if (pending.isEmpty()) return 0;
+-                    setChanged();
++                    TransferScope.committed(FluidPumpBlockEntity.this::setChanged);
+                     // 取水による隣接更新で配管や受け側が替わったら、液体を保持し、届くまで課金しない。
+                     if (!connected.getAsBoolean()) return 0;
+                 }
+@@ -419,6 +449,7 @@
+         super.saveAdditional(tag, registries);
+         if (reserveFe > 0) tag.putInt("energy", reserveFe);
+         tag.putInt("prepaidMilliFe", prepaidMilliFe);
++        tag.putInt("nextOutlet", nextFace);
+         tag.putInt("closed", closedMask);
+         if (!pending.isEmpty()) tag.put("pending", pending.save(registries));
+     }
+@@ -432,6 +463,7 @@
+         reserveFe = Math.max(0, tag.getInt("energy"));
+         prepaidMilliFe = Math.clamp(tag.getInt("prepaidMilliFe"), 0, PumpPowerCost.MILLI_FE - 1);
+         pending = FluidStack.parseOptional(registries, tag.getCompound("pending"));
++        nextFace = Math.floorMod(tag.getInt("nextOutlet"), FACES.length);
+         int savedMask = tag.getInt("closed") & 63;
+         if (closedMask != savedMask) {
+             closedMask = savedMask;

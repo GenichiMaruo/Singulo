@@ -1,0 +1,70 @@
+--- a/io/github/genichimaruo/singulo/storage/HorizonVaultBlockEntity.java
++++ b/io/github/genichimaruo/singulo/storage/HorizonVaultBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.storage;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import io.github.genichimaruo.singulo.registry.SinguloComponents;
+ import java.util.UUID;
+@@ -59,6 +60,9 @@
+             return type.isEmpty() || count <= 0 ? ItemStack.EMPTY : type.copyWithCount((int) Math.min(Integer.MAX_VALUE, count));
+         }
+ 
++        @Override public long getStoredAmount(int slot) { return count; }
++        @Override public long getStorageCapacity(int slot) { return CAPACITY; }
++
+         @Override
+         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+             return insert(stack, simulate);
+@@ -99,10 +103,20 @@
+ 
+     /** しまえる物か: 空か同じ物。中身を持つ入れ物（梱包済みの箱・中身入りのシュルカーボックスや倉庫）は入れ子にしない。 */
+     public boolean accepts(ItemStack stack) {
+-        if (stack.isEmpty() || !stack.canFitInsideContainerItems() || stack.has(SinguloComponents.VAULT_COUNT.get())) {
++        if (stack.isEmpty() || !io.github.genichimaruo.singulo.platform.ContainerItems.canFit(stack)) {
+             return false;
+         }
+         return type.isEmpty() || ItemStack.isSameItemSameComponents(type, stack);
++    }
++
++    private void beforeTransfer() {
++        if (!TransferScope.active()) return;
++        ItemStack previous = type;
++        long amount = count;
++        TransferScope.rollback(() -> {
++            type = previous;
++            count = amount;
++        });
+     }
+ 
+     /** 入るだけ入れて、残りを返す。 */
+@@ -116,11 +130,12 @@
+             return stack;
+         }
+         if (!simulate) {
++            beforeTransfer();
+             if (type.isEmpty()) {
+                 type = stack.copyWithCount(1);
+             }
+             count += moved;
+-            changed();
++            TransferScope.committed(this::changed);
+         }
+         return moved == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - moved);
+     }
+@@ -133,12 +148,13 @@
+         int n = (int) Math.min(Math.min(amount, type.getMaxStackSize()), count);
+         ItemStack out = type.copyWithCount(n);
+         if (!simulate) {
++            beforeTransfer();
+             count -= n;
+             if (count <= 0) {
+                 count = 0;
+                 type = ItemStack.EMPTY;
+             }
+-            changed();
++            TransferScope.committed(this::changed);
+         }
+         return out;
+     }

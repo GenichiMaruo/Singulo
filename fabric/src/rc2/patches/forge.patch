@@ -1,0 +1,54 @@
+--- a/io/github/genichimaruo/singulo/forge/JetForgeBlockEntity.java
++++ b/io/github/genichimaruo/singulo/forge/JetForgeBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.forge;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.storage.ItemOutlet;
+ import io.github.genichimaruo.singulo.data.PackBalance;
+@@ -1328,9 +1329,13 @@
+ 
+     /** 進行中の加工の数は開始時に決まっているので、付け外ししても変わらない。 */
+     private void setCassette(boolean installed) {
++        boolean before = parallelUpgrade;
++        TransferScope.rollback(() -> parallelUpgrade = before);
+         parallelUpgrade = installed;
+-        setChanged();
+-        markSync();
++        TransferScope.committed(() -> {
++            setChanged();
++            markSync();
++        });
+     }
+ 
+     /** 点火中はコアを外せない（画面のスロットの判定）。 */
+@@ -1475,11 +1480,17 @@
+                     igniting ? (ignitionCharged ? 0 : ignitionEnergy() - ignitionStored) : capacity() - buffer);
+             long accepted = Math.max(0, Math.min(amount, room));
+             if (!simulate && accepted > 0) {
++                TransferScope.rollback(() -> {
++                    if (igniting) ignitionStored -= accepted;
++                    else buffer -= accepted;
++                    receivedThisTick -= accepted;
++                    receivedSinceTick -= accepted;
++                });
+                 if (igniting) ignitionStored += accepted;
+                 else buffer += accepted;
+                 receivedThisTick += accepted;
+                 receivedSinceTick += accepted;
+-                setChanged();
++                TransferScope.committed(JetForgeBlockEntity.this::setChanged);
+             }
+             return accepted;
+         }
+@@ -1493,6 +1504,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return 0;
+         }
++
++        @Override public long getStoredLong() { return bh == BH_IGNITING ? ignitionStored : buffer; }
++        @Override public long getCapacityLong() { return bh == BH_IGNITING ? ignitionEnergy() : capacity(); }
+ 
+         @Override
+         public int getEnergyStored() {

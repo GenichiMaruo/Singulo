@@ -1,0 +1,119 @@
+--- a/io/github/genichimaruo/singulo/multiblock/FormationEffect.java
++++ b/io/github/genichimaruo/singulo/multiblock/FormationEffect.java
+@@ -7,9 +7,6 @@
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.server.level.ServerLevel;
+-import net.minecraft.sounds.SoundEvents;
+-import net.minecraft.sounds.SoundSource;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ 
+ /**
+  * マルチブロックの形成演出: 正しく組み上がると、コントローラから近い順に部品の継ぎ目へ白い光が走り、起動音が鳴る。
+@@ -93,7 +90,7 @@
+         return QUEUE.size();
+     }
+ 
+-    public static void onServerTick(ServerTickEvent.Post event) {
++    public static void onServerTick() {
+         if (QUEUE.isEmpty()) {
+             return;
+         }
+--- a/io/github/genichimaruo/singulo/multiblock/MultiblockInteraction.java
++++ b/io/github/genichimaruo/singulo/multiblock/MultiblockInteraction.java
+@@ -1,10 +1,13 @@
+ package io.github.genichimaruo.singulo.multiblock;
+ 
++import net.minecraft.world.level.Level;
++import net.minecraft.world.InteractionHand;
++import net.minecraft.world.entity.player.Player;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.InteractionResult;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ /**
+  * 形成済みのマルチブロックは、どの部品を右クリックしてもコントローラーの画面を開く。
+@@ -14,22 +17,16 @@
+ public final class MultiblockInteraction {
+     private MultiblockInteraction() {}
+ 
+-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+-        if (event.getEntity() instanceof io.github.genichimaruo.singulo.platform.common.util.FakePlayer || event.getEntity().isSecondaryUseActive()) {
+-            return;
+-        }
+-        var level = event.getLevel();
+-        BlockPos controller = Blueprints.controllerOf(level, event.getPos());
+-        if (controller == null) {
+-            return;
+-        }
+-        event.setCanceled(true);
+-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+-        if (event.getEntity() instanceof ServerPlayer player
++    public static InteractionResult use(Player actor, Level level, InteractionHand hand, BlockPos pos) {
++        if (actor instanceof FakePlayer || actor.isSecondaryUseActive()) return InteractionResult.PASS;
++        BlockPos controller = Blueprints.controllerOf(level, pos);
++        if (controller == null) return InteractionResult.PASS;
++        if (actor instanceof ServerPlayer player
+                 && !io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, controller, player)
+                 && level.getBlockEntity(controller) instanceof AbstractMachineBlock.MenuOpener opener
+-                && !opener.useItem(player, event.getItemStack(), event.getHand())) {
++                && !opener.useItem(player, player.getItemInHand(hand), hand)) {
+             opener.openMenu(player);
+         }
++        return InteractionResult.sidedSuccess(level.isClientSide);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/multiblock/PortProxies.java
++++ b/io/github/genichimaruo/singulo/multiblock/PortProxies.java
+@@ -56,6 +56,16 @@
+             return t == null ? 0 : t.extractEnergy(amount, simulate);
+         }
+ 
++        @Override public long getStoredLong() {
++            IEnergyStorage t = target.get();
++            return t == null ? 0 : t.getStoredLong();
++        }
++
++        @Override public long getCapacityLong() {
++            IEnergyStorage t = target.get();
++            return t == null ? 0 : t.getCapacityLong();
++        }
++
+         @Override
+         public int getEnergyStored() {
+             IEnergyStorage t = target.get();
+@@ -120,6 +130,18 @@
+         }
+ 
+         @Override
++        public long getStoredAmount(int slot) {
++            IItemHandler h = at(slot);
++            return h == null ? 0 : h.getStoredAmount(slot);
++        }
++
++        @Override
++        public long getStorageCapacity(int slot) {
++            IItemHandler h = at(slot);
++            return h == null ? 0 : h.getStorageCapacity(slot);
++        }
++
++        @Override
+         public int getSlotLimit(int slot) {
+             IItemHandler t = at(slot);
+             return t == null ? 0 : t.getSlotLimit(slot);
+@@ -176,6 +198,12 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            IFluidHandler t = target.get();
++            return t == null || tank < 0 || tank >= t.getTanks() ? FluidStack.EMPTY : t.drainFrom(tank, resource, action);
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
+             IFluidHandler t = target.get();
+             return t == null ? FluidStack.EMPTY : t.drain(resource, action);
