@@ -5,19 +5,11 @@ layer. Clouds are addressed separately. This layer contains water and the
 translucent models used by Singulo's glass walls, including White Glass Panel
 Wall and Android Barrier Glass Wall.
 
-For an active Jet Forge in the stock Fast/Fancy renderer, use the existing
-offscreen terrain buffer. Resolve the background of that layer before taking
-the lens's scene copy, then blend the foreground of that layer over the result
-with its original alpha and depth. Moving the entire layer ahead of the lens
+This was first solved for a single Jet Forge. Since 1.0.0-rc3 the same idea covers
+every world lens; see [lens and translucent-terrain composition](lens-terrain-composition.md)
+for the current method and its limits. Moving the entire layer ahead of the lens
 is not equivalent: it can make a transparent pane block the jet like a solid
-wall. The opaque/early path remains in use for Fabulous, shader packs, and
-frames that require the separate android weapon compositing path.
-
-Classification uses the retained depth of the translucent terrain pixel and
-the nearest owned Jet lens as a plane. It is not order-independent
-transparency: a pixel with several blended surfaces can only be classified
-using the depth the terrain layer kept. Check overlapping or waterlogged
-glass and multiple nearby forges separately.
+wall.
 
 ## Reproduce and compare
 
