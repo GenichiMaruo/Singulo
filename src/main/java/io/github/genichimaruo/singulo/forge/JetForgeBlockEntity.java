@@ -710,7 +710,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
                     if (isRemoved()) return;
                     FormationEffect.onChange(level, worldPosition, false, true, firstCheck, 24, 1, 16);
                     if (!firstCheck) {
-                        SinguloSounds.playAt(level, worldPosition, "jet_forge.formed", 2.0F, 1.0F);
+                        sound("jet_forge.formed", 1.0F);
                     }
                     firstCheck = false;
                     markSync();
@@ -790,7 +790,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             return;
         }
         if (isRemoved()) return;
-        level.playSound(null, c, SinguloSounds.get("black_hole.open"), net.minecraft.sounds.SoundSource.BLOCKS, 3.0F, 1.0F);
+        level.playSound(null, c, SinguloSounds.get("black_hole.open"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
         tellNear(level, "gui.singulo.jet_forge.absorbed");
         markSync();
         setChanged();
@@ -828,7 +828,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             Vec3 c = core();
             // 点火の音（Pリアクターと同じ16秒。鳴り終わる瞬間にブラックホールができる。高さを変えると長さがずれるので 1.0）
             level.playSound(null, c.x, c.y, c.z, SinguloSounds.get("penrose_reactor_ignition"), net.minecraft.sounds.SoundSource.BLOCKS,
-                    3.0F, 1.0F);
+                    1.0F, 1.0F);
         }
         if (!ignitionCharged && ignitionStored >= ignitionEnergy()) {
             ignitionCharged = true;
@@ -843,7 +843,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             bhMass = CORE_MASS;
             ignitionStored = 0;
             Vec3 c = core();
-            level.playSound(null, c.x, c.y, c.z, SinguloSounds.get("black_hole.open"), net.minecraft.sounds.SoundSource.BLOCKS, 3.0F, 1.0F);
+            level.playSound(null, c.x, c.y, c.z, SinguloSounds.get("black_hole.open"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestoneNear(level, worldPosition, 64, "jet_forge_ignite");
             tellNear(level, "gui.singulo.jet_forge.ignited");
             markSync();
@@ -968,7 +968,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
             phase = PRIME;
             resetClock();
             hold = OK;
-            SinguloSounds.playAt(level, worldPosition, "jet_forge.warning", 2.5F, 1.0F);
+            sound("jet_forge.warning", 1.0F);
             markSync();
             return;
         }
@@ -1093,28 +1093,36 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
         phase = next;
         resetClock();
         switch (next) {
-            case IGNITE -> SinguloSounds.playAt(level, worldPosition, "jet_forge.spool", 3.0F, 1.0F);
-            case IRRADIATE -> SinguloSounds.playAt(level, worldPosition, "jet_forge.beam_start", 3.5F, 1.0F);
+            case IGNITE -> sound("jet_forge.spool", 1.0F);
+            case IRRADIATE -> sound("jet_forge.beam_start", 1.0F);
             case FINISH -> {
-                SinguloSounds.playAt(level, worldPosition, "jet_forge.finish", 6.0F, 1.0F);
+                sound("jet_forge.finish", 1.0F);
                 shockwave(level);
             }
-            case COOL -> SinguloSounds.playAt(level, worldPosition, "jet_forge.cool", 2.0F, 1.0F);
+            case COOL -> sound("jet_forge.cool", 1.0F);
             default -> { }
         }
         markSync();
     }
 
+    /**
+     * 制御核から音を鳴らす。音量はいつも1: 1を超えても大きくならず、弱まりきる距離だけが伸びて遠くの人にそのまま聞こえる。
+     * 届く距離は tools/gen_data.py の SOUNDS で決める。
+     */
+    private void sound(String name, float pitch) {
+        SinguloSounds.playAt(level, worldPosition, name, 1.0F, pitch);
+    }
+
     /** 段階の途中の合図の音。 */
     private void events(ServerLevel level) {
         if (phase == PRIME && phaseTicks % 20 == 0 && phaseTicks < duration(PRIME)) {
-            SinguloSounds.playAt(level, worldPosition, "jet_forge.warning", 2.5F, 1.0F);
+            sound("jet_forge.warning", 1.0F);
         }
         if (phase == FOCUS && (phaseTicks == 1 || phaseTicks == duration(FOCUS) / 3 || phaseTicks == duration(FOCUS) * 2L / 3)) {
-            SinguloSounds.playAt(level, worldPosition, "jet_forge.focus", 2.5F, 0.85F + 0.15F * (phaseTicks * 3L / duration(FOCUS)));
+            sound("jet_forge.focus", 0.85F + 0.15F * (phaseTicks * 3L / duration(FOCUS)));
         }
         if (phase == IRRADIATE && phaseTicks % 40 == 0) {
-            SinguloSounds.playAt(level, worldPosition, "jet_forge.pulse", 2.0F, 0.9F + 0.2F * phaseTicks / irradiateTicks);
+            sound("jet_forge.pulse", 0.9F + 0.2F * phaseTicks / irradiateTicks);
         }
     }
 
@@ -1128,7 +1136,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
                 items.setStackInSlot(SLOT_OUT, out);
             }
         }
-        SinguloSounds.playAt(level, worldPosition, "jet_forge.collect", 1.5F, 1.0F);
+        sound("jet_forge.collect", 1.0F);
         working = ItemStack.EMPTY;
         result = ItemStack.EMPTY;
         charged.clear();
@@ -1226,7 +1234,7 @@ public class JetForgeBlockEntity extends BlockEntity implements AbstractMachineB
     @Override
     public boolean onButton(ServerPlayer player, int id) {
         if (id == DeviceMenu.Forge.BUTTON_IGNITE && ignite()) {
-            SinguloSounds.playAt(level, worldPosition, "jet_forge.warning", 2.0F, 0.8F);
+            sound("jet_forge.warning", 0.8F);
             return true;
         }
         return false;

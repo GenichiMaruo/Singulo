@@ -6,8 +6,12 @@ import io.github.genichimaruo.singulo.forge.JetForgeLayout;
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +28,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import io.github.genichimaruo.singulo.compat.Capabilities;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.PlayLevelSoundEvent;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -252,6 +258,30 @@ public final class JetForgeGameTests {
 
     // ------------------------------------------------------------------ 加工
 
+    /** 鍛造炉の音がいちばん遠くまで届いてよい距離（ブロック）。 */
+    private static final float FARTHEST_SOUND = 64;
+
+    /**
+     * この鍛造炉が鳴らした音の名前を集める。音量は1を超えると大きくならず、弱まりきる距離だけが伸びる（遠くの人にもほぼそのままの
+     * 大きさで聞こえる）ので、1を超えた音と、遠くまで届きすぎる音を wrong に入れる。
+     */
+    private static Set<String> listen(GameTestHelper helper, JetForgeBlockEntity be, Set<String> wrong) {
+        Set<String> heard = new TreeSet<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
+            if (event.getLevel() != be.getLevel() || event.getSound() == null
+                    || event.getPosition().distanceToSqr(be.getBlockPos().getCenter()) > 20 * 20) return;
+            var sound = event.getSound().value();
+            String name = sound.getLocation().getPath();
+            if (!name.startsWith("jet_forge.") && !name.equals("black_hole.open") && !name.equals("penrose_reactor_ignition")) return;
+            heard.add(name);
+            float volume = event.getOriginalVolume();
+            if (volume > 1 || sound.getRange(volume) > FARTHEST_SOUND) wrong.add(name + " 音量 " + volume + " 距離 " + sound.getRange(volume));
+        };
+        MinecraftForge.EVENT_BUS.addListener(listener);
+        TestScope.of(helper).defer(() -> MinecraftForge.EVENT_BUS.unregister(listener));
+        return heard;
+    }
+
     /** 1回の加工: 材料と冷媒を全部使い、電力はレシピどおり、完成品は1個だけ。材料がなくなると次は始めない。 */
     @GameTest(template = FORGE, timeoutTicks = RUN + 200)
     public static void jetForgeFullRunMakesExactlyOneIngot(GameTestHelper helper) {
@@ -259,6 +289,7 @@ public final class JetForgeGameTests {
         load(be, 1);
         power(helper, be, new boolean[]{true});
         int[] seen = new int[7];
+        Set<String> wrong = new TreeSet<>(), heard = listen(helper, be, wrong);
         helper.onEachTick(() -> seen[be.phase()]++);
         helper.runAtTickTime(20, () -> {
             helper.assertTrue(be.phase() != JetForgeBlockEntity.IDLE, "材料がそろっているのに始まらない");
@@ -275,6 +306,10 @@ public final class JetForgeGameTests {
                 helper.assertTrue(seen[p] > 0, "通らなかった段階: " + p);
             }
             helper.assertTrue(be.hasCore(), "加工のあとにブラックホールが消えた");
+            for (String name : List.of("warning", "spool", "focus", "beam_start", "pulse", "finish", "cool", "collect")) {
+                helper.assertTrue(heard.contains("jet_forge." + name), "鳴らなかった音: " + name + " / " + heard);
+            }
+            helper.assertTrue(wrong.isEmpty(), "遠くまで聞こえすぎる音: " + wrong);
         });
     }
 
@@ -445,6 +480,7 @@ public final class JetForgeGameTests {
         JetForgeBlockEntity be = build(helper);
         be.items().setStackInSlot(JetForgeBlockEntity.SLOT_CORE, new ItemStack(item("singularity_seed")));
         power(helper, be, new boolean[]{true});
+        Set<String> wrong = new TreeSet<>(), heard = listen(helper, be, wrong);
         helper.runAtTickTime(5, () -> {
             helper.assertTrue(be.formed() && be.blackHole() == JetForgeBlockEntity.BH_NONE, "点火の前からブラックホールがある");
             helper.assertTrue(be.ignite(), "点火できない");
@@ -457,6 +493,8 @@ public final class JetForgeGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(be.blackHole() == JetForgeBlockEntity.BH_ACTIVE, "ブラックホールができない");
             helper.assertTrue(be.items().getStackInSlot(JetForgeBlockEntity.SLOT_CORE).isEmpty(), "コアが残っている");
+            helper.assertTrue(heard.containsAll(Set.of("penrose_reactor_ignition", "black_hole.open")), "点火の音が鳴らない: " + heard);
+            helper.assertTrue(wrong.isEmpty(), "遠くまで聞こえすぎる音: " + wrong);
         });
     }
 

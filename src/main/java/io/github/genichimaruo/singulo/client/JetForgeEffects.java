@@ -286,6 +286,7 @@ final class JetForgeEffects {
             z = at.z;
         }
 
+        /** 音の大きさ（0〜1）。1を超えると大きくならずに、聞こえる距離だけが伸びる。 */
         static float volumeFor(JetForgeBlockEntity be, int beam) {
             if (!be.formed() || !be.shownCore()) {
                 return 0;
@@ -297,17 +298,17 @@ final class JetForgeEffects {
             if (beam >= ARC) {
                 // そのリングが入っている間（入った瞬間から鳴り、仕上げで消える）。止まっている間は弱く
                 float on = tl.ring(beam - ARC);
-                return tl.stalled() ? on * 0.35F : on * 1.1F;
+                return tl.stalled() ? on * 0.35F : on;
             }
             if (beam == JET) {
                 // ジェットの強さそのまま。照射中がいちばん強く、止まっている間は弱くちらつく
                 float jet = tl.jet() * (tl.phase() == JetForgeBlockEntity.IRRADIATE ? 1 : 0.85F);
-                return tl.stalled() ? jet * 0.3F : jet * 1.4F;
+                return tl.stalled() ? jet * 0.3F : Math.min(1, jet * 1.4F);
             }
             float on = tl.phase() == JetForgeBlockEntity.IRRADIATE ? 1
                     : tl.phase() == JetForgeBlockEntity.FOCUS ? 0.3F + 0.7F * tl.focus()
                     : tl.phase() == JetForgeBlockEntity.IGNITE ? 0.3F * tl.jet() : 0;
-            return tl.stalled() ? on * 0.3F : on * 1.6F;
+            return tl.stalled() ? on * 0.3F : Math.min(1, on * 1.6F);
         }
 
         @Override
