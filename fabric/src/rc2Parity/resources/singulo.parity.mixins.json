@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.genichimaruo.singulo.test.harness.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ParityServerLevelMixin",
+    "ParityAccessors$Ai",
+    "ParityAccessors$Chunks",
+    "ParityAccessors$Helper",
+    "ParityAccessors$Listener",
+    "ParityAccessors$Network",
+    "ParityExplosionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

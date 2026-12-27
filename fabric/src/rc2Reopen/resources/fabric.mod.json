@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-rc2-reopen",
+  "version": "1.0.0",
+  "name": "Singulo RC2 normal-world reopen test",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["io.github.genichimaruo.singulo.reopen.ReopenBootstrap"],
+    "fabric-gametest": ["io.github.genichimaruo.singulo.reopen.ReopenGameTest"]
+  },
+  "mixins": ["singulo.reopen.mixins.json"],
+  "depends": {
+    "fabric-gametest-api-v1": "*",
+    "singulo": "*"
+  }
+}

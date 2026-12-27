@@ -1,0 +1,32 @@
+--- a/io/github/genichimaruo/singulo/gravity/PanelReceiverRegressionGameTests.java
++++ b/io/github/genichimaruo/singulo/gravity/PanelReceiverRegressionGameTests.java
+@@ -9,8 +9,6 @@
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** Receiver state must be rebuilt from saved blocks, never from transient bookkeeping alone. */
+ public final class PanelReceiverRegressionGameTests {
+@@ -130,17 +128,17 @@
+         helper.setBlock(cable, Blocks.AIR);
+         // Replace one of the newly discovered panels inside the detached panel's synchronous neighbor update.
+         BlockPos trigger = helper.absolutePos(detached);
+-        Consumer<BlockEvent.NeighborNotifyEvent> replace = event -> {
++        Consumer<io.github.genichimaruo.singulo.test.harness.ParityEvents.BlockAction> replace = event -> {
+             if (event.getLevel() == helper.getLevel() && event.getPos().equals(trigger)
+                     && event.getState().is(sky) && !event.getState().getValue(ArtificialSkyPanelBlock.LIT)) {
+                 helper.setBlock(replaced, Blocks.STONE);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(replace);
++        io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.add(replace);
+         try {
+             tick(helper, receiver);
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(replace);
++            io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.remove(replace);
+         }
+         helper.assertTrue(helper.getBlockState(replaced).is(Blocks.STONE), "The shutdown callback did not replace the panel");
+         helper.assertTrue(receiver.stored() == 2 * cost, "An invalidated scan spent buffered power");

@@ -1,0 +1,50 @@
+--- a/io/github/genichimaruo/singulo/pipe/FluidPumpGameTests.java
++++ b/io/github/genichimaruo/singulo/pipe/FluidPumpGameTests.java
+@@ -26,7 +26,6 @@
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ 
+-@io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber(modid = "singulo")
+ public final class FluidPumpGameTests {
+     private static final BlockPos PUMP = new BlockPos(3, 2, 3);
+ 
+@@ -65,8 +64,7 @@
+         }
+     }
+ 
+-    @io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent
+-    public static void registerTestTank(io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent event) {
++    public static void registerTestTank(io.github.genichimaruo.singulo.test.harness.ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BlockEntityType.CHEST,
+                 (chest, face) -> {
+                     if (!(chest instanceof TankChest test)) return null;
+--- a/io/github/genichimaruo/singulo/pipe/PumpSettlementGameTests.java
++++ b/io/github/genichimaruo/singulo/pipe/PumpSettlementGameTests.java
+@@ -11,16 +11,13 @@
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.level.material.Fluids;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.energy.EnergyStorage;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class PumpSettlementGameTests {
+     private static final BlockPos AT = new BlockPos(3, 2, 3);
+ 
+@@ -45,8 +42,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerSource(RegisterCapabilitiesEvent event) {
++    public static void registerSource(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST,
+                 (chest, side) -> chest instanceof Source source ? source.power : null);
+         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BlockEntityType.CHEST,

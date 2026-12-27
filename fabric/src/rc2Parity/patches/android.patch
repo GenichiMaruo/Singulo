@@ -1,0 +1,539 @@
+--- a/io/github/genichimaruo/singulo/android/AndroidPlantingGameTests.java
++++ b/io/github/genichimaruo/singulo/android/AndroidPlantingGameTests.java
+@@ -1,4 +1,5 @@
+ package io.github.genichimaruo.singulo.android;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.android.work.*;
+ import io.github.genichimaruo.singulo.registry.*;
+ import io.github.genichimaruo.singulo.Singulo;
+@@ -9,8 +10,6 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.item.*;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class AndroidPlantingGameTests {
+     private static void plant(AndroidWorkGoal goal, ServerLevel level, WorkConsoleBlockEntity console,
+@@ -42,13 +41,13 @@
+         int charge = android.charge();
+         BlockPos[] protectedPos = {ground};
+         boolean[] observed = {false};
+-        Consumer<BlockEvent.BreakEvent> protect = event -> {
++        Consumer<ParityEvents.BlockAction> protect = event -> {
+             if (event.getLevel() == level && event.getPos().equals(protectedPos[0])) {
+                 observed[0] = true;
+                 event.setCanceled(true);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(protect);
++        ParityEvents.BREAK.add(protect);
+         try {
+             plant(new AndroidWorkGoal(android), level, console, target, new ItemStack(Items.WHEAT_SEEDS));
+             h.assertTrue(observed[0], "The ground was not checked before tilling");
+@@ -60,7 +59,7 @@
+             h.assertTrue(observed[0] && level.getBlockState(ground).is(Blocks.DIRT) && level.getBlockState(target).isAir(), "Protected crop position was changed");
+             h.assertTrue(android.inventory().getItem(RuinAndroid.CARRY_START).getCount() == 1 && android.charge() == charge, "Canceled planting consumed seeds or charge");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(protect);
++            ParityEvents.BREAK.remove(protect);
+             android.discard();
+         }
+         h.succeed();
+--- a/io/github/genichimaruo/singulo/android/AndroidProgramCombatGameTests.java
++++ b/io/github/genichimaruo/singulo/android/AndroidProgramCombatGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.TestAccess;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+ import java.util.List;
+ import net.minecraft.core.BlockPos;
+@@ -39,7 +39,7 @@
+     }
+ 
+     private static void checkGoalHandoff(GameTestHelper h, RuinAndroid android, int attack) {
+-        var goal = android.goalSelector.getAvailableGoals().stream().map(wrapped -> wrapped.getGoal())
++        var goal = TestAccess.goals(android).getAvailableGoals().stream().map(wrapped -> wrapped.getGoal())
+                 .filter(candidate -> candidate.getClass().getEnclosingClass() == android.getClass()).findFirst().orElseThrow();
+         android.setState(attack);
+         h.assertTrue(goal.canContinueToUse(), "敵を失った直後に攻撃が途切れた");
+--- a/io/github/genichimaruo/singulo/android/AndroidProgramGameTests.java
++++ b/io/github/genichimaruo/singulo/android/AndroidProgramGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
+ import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+@@ -20,9 +20,6 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** 動き方「プログラム」（0.24.0）: 入れ物の間で運ぶ・名前の場所・範囲の外・掘る・守られた入れ物・ステーションの場所。 */
+ public final class AndroidProgramGameTests {
+@@ -140,11 +137,11 @@
+         BlockPos target = new BlockPos(3, 1, 2);
+         BlockPos absolute = h.absolutePos(target);
+         h.setBlock(target, Blocks.STONE);
+-        Consumer<BlockEvent.BreakEvent> replace = event -> {
++        Consumer<ParityEvents.BlockAction> replace = event -> {
+             if (event.getLevel() == h.getLevel() && event.getPos().equals(absolute)) h.setBlock(target, Blocks.BEDROCK);
+         };
+-        NeoForge.EVENT_BUS.addListener(replace);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(replace));
++        ParityEvents.BREAK.add(replace);
++        TestScope.of(h).defer(() -> ParityEvents.BREAK.remove(replace));
+         RuinAndroid a = android(h, new BlockPos(2, 1, 2), "say(mine(point('target')), count('cobblestone'))",
+                 List.of(new AndroidProgram.Point("target", absolute)));
+         a.inventory().setItem(RuinAndroid.SLOT_MINING, new ItemStack(SinguloItems.ANDROID_MINING_UPGRADE.get()));
+@@ -215,13 +212,13 @@
+         var lockedData = locked.saveWithoutMetadata(access);
+         lockedData.putString("Lock", "station key");
+         locked.loadWithComponents(lockedData, access);
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
++        Consumer<ParityEvents.BlockAction> deny = e -> {
+             if (e.getPos().equals(guarded)) {
+                 e.setCanceled(true);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         RuinAndroid a = android(h, new BlockPos(2, 1, 2), "n = count_at('chest')\nsay(count_at('locked'), n, take('chest'))\n",
+                 List.of(new AndroidProgram.Point("chest", guarded), new AndroidProgram.Point("locked", h.absolutePos(lockedPos))));
+         h.succeedWhen(() -> {
+--- a/io/github/genichimaruo/singulo/android/CargoSettlementGameTests.java
++++ b/io/github/genichimaruo/singulo/android/CargoSettlementGameTests.java
+@@ -16,14 +16,11 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class CargoSettlementGameTests {
+     private static final BlockPos BOX = new BlockPos(4, 2, 3);
+     private static final UUID OWNER = new UUID(82, 499);
+@@ -56,8 +53,7 @@
+         Sink(BlockPos pos) { super(pos, Blocks.BARREL.defaultBlockState()); }
+     }
+ 
+-    @SubscribeEvent
+-    public static void register(RegisterCapabilitiesEvent event) {
++    public static void register(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.BARREL, (barrel, face) ->
+                 barrel instanceof Sink sink ? sink.storage : null);
+     }
+--- a/io/github/genichimaruo/singulo/android/DepotSearchGameTests.java
++++ b/io/github/genichimaruo/singulo/android/DepotSearchGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+ import io.github.genichimaruo.singulo.test.harness.PendingChunks;
+ import io.github.genichimaruo.singulo.test.harness.TestScope;
+@@ -14,8 +14,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ public final class DepotSearchGameTests {
+     private static final BlockPos CENTER = new BlockPos(7, 4, 7);
+@@ -35,12 +33,12 @@
+         return (BlockPos) field.get(android);
+     }
+ 
+-    private static void hook(GameTestHelper h, Consumer<PlayerInteractEvent.RightClickBlock> action) {
+-        Consumer<PlayerInteractEvent.RightClickBlock> listener = event -> {
++    private static void hook(GameTestHelper h, Consumer<ParityEvents.BlockAction> action) {
++        Consumer<ParityEvents.BlockAction> listener = event -> {
+             if (event.getLevel() == h.getLevel() && event.getPos().equals(h.absolutePos(BOX))) action.accept(event);
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(listener));
++        ParityEvents.USE.add(listener);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(listener));
+     }
+ 
+     @GameTest(template = "singulo:" + "huge")
+--- a/io/github/genichimaruo/singulo/android/FactoryControllerGameTests.java
++++ b/io/github/genichimaruo/singulo/android/FactoryControllerGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CONSOLE;
+ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+ 
+@@ -47,8 +48,6 @@
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ /**
+  * 制御ターミナル（0.26.0）: 範囲の装置と電力を読む・面の信号・守られた装置の電源・範囲の外と読み込まれていない場所・作業指令台への注文・
+@@ -177,11 +176,11 @@
+         h.setBlock(guarded, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+         MachineBlockEntity a = h.getBlockEntity(open), b = h.getBlockEntity(guarded);
+         BlockPos guardedAbs = h.absolutePos(guarded);
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
++        Consumer<ParityEvents.BlockAction> deny = e -> {
+             if (e.getPos().equals(guardedAbs)) e.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "",
+                 List.of(new Named("a", h.absolutePos(open)), new Named("b", guardedAbs)));
+         h.assertTrue(Boolean.TRUE.equals(be.call("set_power", List.of("a", false))) && !a.enabled(), "持ち主として装置を切れない");
+@@ -207,11 +206,11 @@
+         h.setBlock(lamp, up);
+         h.setBlock(guarded, up);
+         BlockPos lampAbs = h.absolutePos(lamp), guardedAbs = h.absolutePos(guarded);
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
++        Consumer<ParityEvents.BlockAction> deny = e -> {
+             if (e.getPos().equals(guardedAbs)) e.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         var be = controller(h, new BlockPos(1, 1, 1), UUID.randomUUID(), "", List.of(new Named("lamp", lampAbs),
+                 new Named("guarded", guardedAbs), new Named("air", h.absolutePos(new BlockPos(4, 1, 4))),
+                 new Named("far", lampAbs.east(FactoryMonitor.BASE_RANGE + 2))));
+@@ -306,15 +305,15 @@
+         var other = controller(h, new BlockPos(6, 1, 4), UUID.randomUUID(), "", List.of(new Named("console", consoleAbs)));
+         h.assertTrue(other.call("order", List.of("console", "stick", 8L)) == null && c.orders().size() == 1, "ほかの人のターミナルの注文が通った");
+         var protectedRequester = controller(h, new BlockPos(6, 1, 2), c.owner(), "", List.of(new Named("console", consoleAbs)));
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = event -> {
++        Consumer<ParityEvents.BlockAction> deny = event -> {
+             if (event.getPos().equals(consoleAbs)) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
++        ParityEvents.USE.add(deny);
+         try {
+             h.assertTrue(protectedRequester.call("order", List.of("console", "stick", 8L)) == null && c.orders().size() == 1,
+                     "A protected console accepted a remote order");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(deny);
++            ParityEvents.USE.remove(deny);
+         }
+         h.succeed();
+     }
+--- a/io/github/genichimaruo/singulo/android/ScytheGameTests.java
++++ b/io/github/genichimaruo/singulo/android/ScytheGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.test.harness.TestAccess;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.raid.RaidWaves;
+ import io.github.genichimaruo.singulo.recipe.MachineRecipe;
+@@ -37,8 +38,8 @@
+     /** 自分からは歩かないが、押されれば動く的（倒れにくいハスク）。 */
+     private static Zombie dummy(GameTestHelper helper, BlockPos at) {
+         Zombie z = helper.spawn(EntityType.HUSK, at);
+-        z.goalSelector.removeAllGoals(g -> true);
+-        z.targetSelector.removeAllGoals(g -> true);
++        TestAccess.goals(z).removeAllGoals(g -> true);
++        TestAccess.targets(z).removeAllGoals(g -> true);
+         z.setPersistenceRequired();
+         z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+         z.setHealth(200);
+@@ -135,7 +136,7 @@
+         Zombie walled = dummy(helper, new BlockPos(2, 1, 7)), heavy = dummy(helper, new BlockPos(8, 1, 6));
+         heavy.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+         Cow cow = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
+-        cow.goalSelector.removeAllGoals(g -> true);
++        TestAccess.goals(cow).removeAllGoals(g -> true);
+         for (int y = 1; y <= 3; y++) {
+             for (int x = 1; x <= 4; x++) helper.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+         }
+@@ -320,7 +321,7 @@
+     public static void ringBladesStartFromTheHand(GameTestHelper helper) {
+         floor(helper);
+         ScytheAndroid s = scythe(helper, new BlockPos(2, 1, 2));
+-        s.targetSelector.removeAllGoals(g -> true);
++        TestAccess.targets(s).removeAllGoals(g -> true);
+         s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+         s.aimRings(s.position().add(0, 1.15, 8));
+         s.placeFx(helper.absoluteVec(new Vec3(12, 2, 12)));
+@@ -450,7 +451,7 @@
+         a.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(at)), 0, 0);
+         helper.getLevel().addFreshEntity(a);
+         a.makeGuard(owner, helper.absolutePos(at), RuinAndroid.MODE_GUARD, 0);
+-        a.targetSelector.removeAllGoals(g -> true);
++        TestAccess.targets(a).removeAllGoals(g -> true);
+         a.setCharge(a.maxCharge());
+         return a;
+     }
+@@ -528,7 +529,7 @@
+         var owner = java.util.UUID.randomUUID();
+         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 5));
+         s.makeGuard(owner, helper.absolutePos(new BlockPos(7, 1, 5)), RuinAndroid.MODE_GUARD, 0);
+-        s.targetSelector.removeAllGoals(g -> true);
++        TestAccess.targets(s).removeAllGoals(g -> true);
+         RuinAndroid[] allies = {ally(helper, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(3, 1, 3), owner),
+                 ally(helper, SinguloEntities.KATANA_ANDROID.get(), new BlockPos(11, 1, 3), owner), ally(helper, SinguloEntities.AXE_ANDROID.get(), new BlockPos(5, 1, 2), owner)};
+         Zombie target = dummy(helper, new BlockPos(7, 1, 7));
+@@ -561,7 +562,7 @@
+         helper.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
+         s.makeGuard(owner, helper.absolutePos(home), RuinAndroid.MODE_GUARD, 0);
+         register(helper.getBlockEntity(home), s);
+-        s.targetSelector.removeAllGoals(g -> true);
++        TestAccess.targets(s).removeAllGoals(g -> true);
+         s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+         Zombie first = dummy(helper, new BlockPos(7, 1, 8)), other = dummy(helper, new BlockPos(9, 1, 9));
+         s.setCharge(s.maxCharge());
+@@ -598,7 +599,7 @@
+         var owner = java.util.UUID.randomUUID();
+         ScytheAndroid s = scythe(helper, new BlockPos(7, 1, 3));
+         s.makeGuard(owner, helper.absolutePos(new BlockPos(7, 1, 3)), RuinAndroid.MODE_GUARD, 0);
+-        s.targetSelector.removeAllGoals(g -> true);
++        TestAccess.targets(s).removeAllGoals(g -> true);
+         s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+         RuinAndroid[] allies = {ally(helper, SinguloEntities.BLADE_ANDROID.get(), new BlockPos(3, 1, 3), owner),
+                 ally(helper, SinguloEntities.KATANA_ANDROID.get(), new BlockPos(11, 1, 3), owner), ally(helper, SinguloEntities.MEDIC_ANDROID.get(), new BlockPos(5, 1, 2), owner)};
+@@ -609,7 +610,7 @@
+                 helper.setBlock(home, io.github.genichimaruo.singulo.registry.SinguloBlocks.ANDROID_STATION.get());
+                 a.makeGuard(owner, helper.absolutePos(home), RuinAndroid.MODE_GUARD, 0);
+                 register(helper.getBlockEntity(home), a);
+-                a.targetSelector.removeAllGoals(g -> true);
++                TestAccess.targets(a).removeAllGoals(g -> true);
+                 a.setCharge(a.maxCharge());
+                 a.tickCount = 200;                      // 出てきてから5秒は帰らない決まりを、過ぎたことにする
+             }
+--- a/io/github/genichimaruo/singulo/android/StoragePeerGameTests.java
++++ b/io/github/genichimaruo/singulo/android/StoragePeerGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.android.work.StorageAccess;
+ import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+@@ -15,19 +15,17 @@
+ import net.minecraft.world.level.block.ChestBlock;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.level.block.state.properties.ChestType;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ public final class StoragePeerGameTests {
+     private static final BlockPos POS = new BlockPos(2, 3, 3);
+     private static final BlockPos PEER = POS.east();
+ 
+-    private static void onPeer(GameTestHelper h, Consumer<PlayerInteractEvent.RightClickBlock> action) {
+-        Consumer<PlayerInteractEvent.RightClickBlock> listener = event -> {
++    private static void onPeer(GameTestHelper h, Consumer<ParityEvents.BlockAction> action) {
++        Consumer<ParityEvents.BlockAction> listener = event -> {
+             if (event.getLevel() == h.getLevel() && event.getPos().equals(h.absolutePos(PEER))) action.accept(event);
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(listener));
++        ParityEvents.USE.add(listener);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(listener));
+     }
+ 
+     @GameTest(template = "singulo:" + "empty")
+--- a/io/github/genichimaruo/singulo/android/WeaponModuleGameTests.java
++++ b/io/github/genichimaruo/singulo/android/WeaponModuleGameTests.java
+@@ -205,7 +205,7 @@
+         one.set(PortableAndroidPrinterItem.weaponSlot(1, 0), new ItemStack(SinguloItems.DRAIN_MODULE.get()));
+         PortableAndroidPrinterItem.setContents(mk1, one);
+         ItemStack upgraded = new ItemStack(SinguloItems.PORTABLE_ANDROID_PRINTER_2.get());
+-        upgraded.copyFrom(mk1, net.minecraft.core.component.DataComponents.CONTAINER);
++        upgraded.set(net.minecraft.core.component.DataComponents.CONTAINER, mk1.get(net.minecraft.core.component.DataComponents.CONTAINER));
+         PortableAndroidPrinterItem.moveWeaponsAfterUpgrade(upgraded, 1);
+         var moved = PortableAndroidPrinterItem.contents(upgraded);
+         helper.assertTrue(moved.get(PortableAndroidPrinterItem.slot(1, PortableAndroidPrinterItem.SLOT_MEMORY)).isEmpty()
+--- a/io/github/genichimaruo/singulo/android/work/AndroidAssemblyCardGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/AndroidAssemblyCardGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+ import io.github.genichimaruo.singulo.machine.MachineType;
+@@ -153,7 +154,7 @@
+         var level = h.getLevel();
+         var registries = level.registryAccess();
+         var console = console(h);
+-        var player = io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.getMinecraft(level);
++        var player = FakePlayer.get(level);
+         console.setOwner(player.getUUID());
+         var rack = rack(h, console, player);
+         var planks = oldCard(h, new ItemStack(Items.OAK_PLANKS, 4), new ItemStack(Items.OAK_LOG));
+@@ -210,7 +211,7 @@
+         var level = h.getLevel();
+         var registries = level.registryAccess();
+         var console = console(h);
+-        var player = io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.getMinecraft(level);
++        var player = FakePlayer.get(level);
+         console.setOwner(player.getUUID());
+         var rack = rack(h, console, player);
+         ItemStack flint = new ItemStack(Items.FLINT), clay = new ItemStack(Items.CLAY_BALL), bone = new ItemStack(Items.BONE_MEAL),
+--- a/io/github/genichimaruo/singulo/android/work/AndroidEndpointApiGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/AndroidEndpointApiGameTests.java
+@@ -37,10 +37,8 @@
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+-@io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber(modid="singulo")
+ public final class AndroidEndpointApiGameTests {
+-    @io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent
+-    public static void registerEndpointFace(io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent event) {
++    public static void registerEndpointFace(io.github.genichimaruo.singulo.test.harness.ParityCapabilities event) {
+         event.registerBlockEntity(AndroidWorkEndpoint.CAPABILITY, net.minecraft.world.level.block.entity.BlockEntityType.CHEST,
+                 (chest, face) -> face == Direction.UP && chest instanceof Endpoint endpoint ? endpoint : null);
+     }
+--- a/io/github/genichimaruo/singulo/android/work/AndroidMachineProcessingGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/AndroidMachineProcessingGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
+ import io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity;
+@@ -467,7 +468,7 @@
+     @GameTest(template = "singulo:" + "empty", timeoutTicks = 2000)
+     public static void androidFillsTwoPrecisionBoardsFromOneRecordedOrder(GameTestHelper h) {
+         var level = h.getLevel();
+-        var player = new io.github.genichimaruo.singulo.platform.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "WorkshopTester"));
++        var player = FakePlayer.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "WorkshopTester"));
+         var console = console(h);
+         var rackAt = new BlockPos(4, 1, 4);
+         h.setBlock(rackAt, SinguloBlocks.ANDROID_RECIPE_RACK.get());
+@@ -586,7 +587,7 @@
+     @GameTest(template = "singulo:" + "empty", timeoutTicks = 2600)
+     public static void androidRestoresItsMissingToolAndReusesItOnTheSameMachine(GameTestHelper h) {
+         var level = h.getLevel();
+-        var player = new io.github.genichimaruo.singulo.platform.common.util.FakePlayer(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "WorkshopTester"));
++        var player = FakePlayer.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "WorkshopTester"));
+         var c = console(h);
+         var rackAt = new BlockPos(4, 1, 4);
+         h.setBlock(rackAt, SinguloBlocks.ANDROID_RECIPE_RACK.get());
+--- a/io/github/genichimaruo/singulo/android/work/RebuildOrderGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/RebuildOrderGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.CHEST;
+ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.SUPPLY;
+ import static io.github.genichimaruo.singulo.test.harness.AndroidWorkshopFixture.staffedWorkshop;
+@@ -132,15 +133,14 @@
+             BlockPos protectedPos = h.absolutePos(BOX);
+             BlockPos protectedBedHead = h.absolutePos(bed.east());
+             boolean[] checkedBed = {false};
+-            java.util.function.Consumer<io.github.genichimaruo.singulo.platform.event.level.BlockEvent.EntityPlaceEvent> guard = e -> {
++            java.util.function.Consumer<ParityEvents.BlockAction> guard = e -> {
+                 if (e.getPos().equals(protectedPos)) e.setCanceled(true);
+-                if (e instanceof io.github.genichimaruo.singulo.platform.event.level.BlockEvent.EntityMultiPlaceEvent multi
+-                        && multi.getReplacedBlockSnapshots().stream().anyMatch(s -> s.getPos().equals(protectedBedHead))) {
++                if (e.getPos().equals(protectedBedHead)) {
+                     checkedBed[0] = true;
+                     e.setCanceled(true);
+                 }
+             };
+-            io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.addListener(guard);
++            ParityEvents.USE.add(guard);
+             try {
+                 int placed = 0, skipped = 0;
+                 for (int i = 0; i < 5; i++) {
+@@ -157,7 +157,7 @@
+                 }
+                 h.assertTrue(placed == 1 && skipped == 4 && checkedBed[0], "Placed " + placed + ", skipped " + skipped);
+             } finally {
+-                io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.unregister(guard);
++                ParityEvents.USE.remove(guard);
+             }
+             h.assertBlockPresent(Blocks.STONE, STONE);
+             h.assertBlockPresent(Blocks.DIRT, FURNACE);
+--- a/io/github/genichimaruo/singulo/android/work/StorageEventsGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/StorageEventsGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+ import io.github.genichimaruo.singulo.machine.MachineType;
+ import io.github.genichimaruo.singulo.machine.SideConfig;
+@@ -12,8 +12,6 @@
+ import net.minecraft.gametest.framework.GameTestHelper;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.material.Fluids;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ 
+ public final class StorageEventsGameTests {
+@@ -21,17 +19,17 @@
+ 
+     private static void removeDuringCheck(GameTestHelper h, BlockPos target, Runnable probe) {
+         boolean[] fired = {false};
+-        Consumer<PlayerInteractEvent.RightClickBlock> remove = event -> {
++        Consumer<ParityEvents.BlockAction> remove = event -> {
+             if (event.getLevel() == h.getLevel() && event.getPos().equals(h.absolutePos(target))) {
+                 fired[0] = true;
+                 h.setBlock(target, Blocks.STONE);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(remove);
++        ParityEvents.USE.add(remove);
+         try {
+             probe.run();
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(remove);
++            ParityEvents.USE.remove(remove);
+         }
+         h.assertTrue(fired[0], "収納の権限を確認しなかった");
+         h.succeed();
+--- a/io/github/genichimaruo/singulo/android/work/StorageViewGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/StorageViewGameTests.java
+@@ -11,17 +11,13 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class StorageViewGameTests {
+-    @SubscribeEvent
+-    public static void registerTestStorage(RegisterCapabilitiesEvent event) {
++    public static void registerTestStorage(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.ENDER_CHEST,
+                 (block, face) -> block instanceof Storage storage ? storage.ordinary : null);
+     }

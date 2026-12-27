@@ -1,0 +1,75 @@
+--- a/io/github/genichimaruo/singulo/recipe/RecipePatchGameTests.java
++++ b/io/github/genichimaruo/singulo/recipe/RecipePatchGameTests.java
+@@ -8,6 +8,7 @@
+ import java.nio.file.Path;
+ import java.util.List;
+ import java.util.Optional;
++import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.zip.ZipEntry;
+ import java.util.zip.ZipOutputStream;
+@@ -30,7 +31,6 @@
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.item.crafting.RecipeManager;
+ import net.minecraft.world.item.crafting.ShapedRecipe;
+-import io.github.genichimaruo.singulo.platform.common.conditions.ICondition;
+ 
+ public final class RecipePatchGameTests {
+     private static final ResourceLocation STEEL = Singulo.id("kiln/steel_ingot_from_oxygen");
+@@ -41,12 +41,17 @@
+     private static final class Manager extends RecipeManager {
+         Manager(HolderLookup.Provider registries) {
+             super(registries);
+-            injectContext(ICondition.IContext.EMPTY, registries);
+         }
+         void load(PackResources... packs) {
+             try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(packs))) {
+                 var profiler = InactiveProfiler.INSTANCE;
+-                apply(prepare(resources, profiler), resources, profiler);
++                // Fabric evaluates resource conditions between prepare and apply in reload().
++                // Run the same pipeline as a real data pack reload on the game test thread.
++                reload(new PreparationBarrier() {
++                    @Override public <T> CompletableFuture<T> wait(T value) {
++                        return CompletableFuture.completedFuture(value);
++                    }
++                }, resources, profiler, profiler, Runnable::run, Runnable::run).join();
+             }
+         }
+         MachineRecipe machine(ResourceLocation id) { return (MachineRecipe) byKey(id).orElseThrow().value(); }
+@@ -184,6 +189,36 @@
+             manager.load(pack(base), pack(upper));
+             h.assertTrue(manager.byKey(STEEL).isEmpty(), "A disabled recipe bypassed NeoForge conditions");
+             Files.writeString(path(upper, STEEL), """
++                    {"singulo:patch":{"fabric:load_conditions":[{"condition":"fabric:false"}]}}
++                    """);
++            manager.load(pack(base), pack(upper));
++            h.assertTrue(manager.byKey(STEEL).isEmpty(), "A disabled recipe bypassed Fabric conditions");
++            Files.writeString(path(upper, STEEL), """
++                    {"singulo:patch":{"neoforge:conditions":[{"type":"neoforge:mod_loaded","modid":"singulo"}]}}
++                    """);
++            manager.load(pack(base), pack(upper));
++            h.assertTrue(manager.byKey(STEEL).isPresent(), "An enabled pack recipe was lost");
++            // An existing pack edits the original RC2 field names. Translating the base
++            // before the merge leaves stale conditions and custom ingredient types.
++            var tank = Singulo.id("precision_assembler/android_gas_tank_upgrade");
++            var mixed = Singulo.id("compressor/compressed_block_2_mixed");
++            for (var id : List.of(tank, mixed)) {
++                Files.writeString(path(base, id), RecipePatches.read(resources, id).toString());
++            }
++            Files.writeString(path(upper, tank), """
++                    {"singulo:patch":{"neoforge:conditions":null,
++                      "ingredients":{"0":{"ingredient":{"item":"minecraft:bucket"}}}}}
++                    """);
++            Files.writeString(path(upper, mixed), """
++                    {"singulo:patch":{"ingredients":{"0":{"ingredient":{"type":null,"items":null,
++                      "components":null,"strict":null,"item":"minecraft:iron_ingot"}}}}}
++                    """);
++            manager.load(pack(base), pack(upper));
++            h.assertTrue(manager.machine(tank).ingredients().getFirst().ingredient().test(Items.BUCKET.getDefaultInstance()),
++                    "Removing the RC2 mod requirement left a second load condition");
++            h.assertTrue(manager.machine(mixed).ingredients().getFirst().ingredient().test(Items.IRON_INGOT.getDefaultInstance()),
++                    "Replacing a component ingredient left the Fabric ingredient type");
++            Files.writeString(path(upper, STEEL), """
+                     {"singulo:patch":{"ingredients":{"99":{"count":3}}}}
+                     """);
+             try (var invalid = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack(base), pack(upper)))) {

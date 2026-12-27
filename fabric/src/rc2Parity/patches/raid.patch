@@ -1,0 +1,168 @@
+--- a/io/github/genichimaruo/singulo/raid/RaidRecoveryGameTests.java
++++ b/io/github/genichimaruo/singulo/raid/RaidRecoveryGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+ import io.github.genichimaruo.singulo.test.harness.PendingChunks;
+@@ -20,9 +20,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityJoinLevelEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class RaidRecoveryGameTests {
+     private static final BlockPos AT = new BlockPos(3, 2, 3);
+@@ -47,10 +44,10 @@
+         var site = AT.east(2);
+         h.setBlock(site, Blocks.DIAMOND_BLOCK);
+         var pos = h.absolutePos(site);
+-        Consumer<BlockEvent.NeighborNotifyEvent> listener = event -> {
++        Consumer<ParityEvents.BlockAction> listener = event -> {
+             if (event.getLevel() == level && event.getPos().equals(pos) && event.getState().isAir()) raider.discard();
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.NEIGHBOR.add(listener);
+         try {
+             h.assertTrue(RaidBreach.breakAndCarry(level, raider, beacon, pos) && raider.isRemoved() && h.getBlockState(site).isAir(),
+                     "建材の撤去と退場が重ならなかった");
+@@ -58,7 +55,7 @@
+             h.assertTrue(raider.raidLoot().isEmpty() && reward.is(Items.DIAMOND_BLOCK) && reward.getCount() == 1,
+                     "消えた個体が撤去した建材を持ち去った");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.NEIGHBOR.remove(listener);
+             beacon.finish(level, true);
+         }
+         h.succeed();
+@@ -71,19 +68,19 @@
+         raider.setPos(h.absolutePos(AT.north()).getCenter());
+         raider.joinRaid(GlobalPos.of(level.dimension(), h.absolutePos(AT)), 7L, 1, false);
+         raider.raidLoot().add(new ItemStack(Items.DIAMOND, 7));
+-        Consumer<EntityJoinLevelEvent> listener = event -> {
++        Consumer<ParityEvents.Spawn> listener = event -> {
+             if (event.getLevel() == level && event.getEntity() instanceof ItemEntity drop
+                     && h.getBounds().contains(drop.position()) && drop.getItem().is(Items.DIAMOND) && !raider.isRemoved()) {
+                 raider.discard();
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.SPAWN.add(listener);
+         try {
+             LureBeaconBlockEntity.recover(level, raider, null);
+             h.assertTrue(raider.isRemoved() && raider.raidLoot().isEmpty() && drops(h, Items.DIAMOND) == 7,
+                     "返却中に個体が消えると同じ建材を二度返した");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.SPAWN.remove(listener);
+         }
+         h.succeed();
+     }
+@@ -234,19 +231,19 @@
+         beacon.deposit(new ItemStack(Items.DIAMOND, 7));
+         var rewards = beacon.rewards();
+         int[] trades = {0, 0};
+-        Consumer<EntityJoinLevelEvent> listener = event -> {
++        Consumer<ParityEvents.Spawn> listener = event -> {
+             if (event.getLevel() == h.getLevel() && event.getEntity() instanceof ItemEntity drop
+                     && h.getBounds().contains(drop.position()) && drop.getItem().is(Items.DIAMOND)) {
+                 trades[0]++;
+                 trades[1] += rewards.extractItem(0, 64, false).getCount();
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.SPAWN.add(listener);
+         try {
+             h.setBlock(AT, Blocks.AIR);
+             h.assertTrue(trades[0] == 1 && trades[1] == 0 && drops(h, Items.DIAMOND) == 7, "撤去中に報酬を二重に受け取れた");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.SPAWN.remove(listener);
+         }
+         h.succeed();
+     }
+--- a/io/github/genichimaruo/singulo/raid/RaidUpdateGameTests.java
++++ b/io/github/genichimaruo/singulo/raid/RaidUpdateGameTests.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+@@ -12,8 +12,6 @@
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class RaidUpdateGameTests {
+     private static final BlockPos SITE = new BlockPos(4, 2, 3);
+@@ -46,15 +44,15 @@
+         var a = start(h);
+         h.setBlock(SITE, Blocks.CHEST);
+         var pos = h.absolutePos(SITE);
+-        Consumer<BlockEvent.BreakEvent> listener = e -> {
++        Consumer<ParityEvents.BlockAction> listener = e -> {
+             if (e.getPos().equals(pos)) replace(h);
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.BREAK.add(listener);
+         try {
+             boolean taken = RaidBreach.breakAndCarry(h.getLevel(), a.raider, a.beacon, pos);
+             h.assertTrue(!taken && intact(h) && a.raider.raidLoot().isEmpty() && a.beacon.marks().isEmpty(), "破壊許可の照会中に交換した収納を持ち去った");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.BREAK.remove(listener);
+             a.beacon.finish(h.getLevel(), false);
+         }
+         h.succeed();
+@@ -65,15 +63,15 @@
+         var a = start(h);
+         h.setBlock(SITE, Blocks.GLASS);
+         var pos = h.absolutePos(SITE);
+-        Consumer<BlockEvent.BreakEvent> listener = e -> {
++        Consumer<ParityEvents.BlockAction> listener = e -> {
+             if (e.getPos().equals(pos)) a.beacon.finish(h.getLevel(), false);
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.BREAK.add(listener);
+         try {
+             boolean taken = RaidBreach.breakAndCarry(h.getLevel(), a.raider, a.beacon, pos);
+             h.assertTrue(!a.beacon.active() && !taken && h.getBlockState(SITE).is(Blocks.GLASS) && a.raider.raidLoot().isEmpty(), "防衛戦の終了後に建材を持ち去った");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.BREAK.remove(listener);
+         }
+         h.succeed();
+     }
+@@ -96,19 +94,19 @@
+     private static void place(GameTestHelper h, boolean cancel, boolean finish) {
+         var a = start(h);
+         var pos = h.absolutePos(SITE);
+-        Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
++        Consumer<ParityEvents.BlockAction> listener = e -> {
+             if (!e.getPos().equals(pos)) return;
+             if (finish) a.beacon.finish(h.getLevel(), false);
+             else replace(h);
+             if (cancel) e.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.USE.add(listener);
+         try {
+             boolean placed = a.beacon.placeHologram(h.getLevel(), a.raider, pos);
+             h.assertTrue(!placed && a.beacon.holograms().isEmpty() && (finish ? !a.beacon.active() && h.getBlockState(SITE).isAir() : intact(h)),
+                     "交換後の収納を消したか、無効な足場を記録した");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.USE.remove(listener);
+             if (a.beacon.active()) a.beacon.finish(h.getLevel(), false);
+         }
+         h.succeed();
