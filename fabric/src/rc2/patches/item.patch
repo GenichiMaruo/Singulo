@@ -1,0 +1,614 @@
+--- a/io/github/genichimaruo/singulo/item/AfterglowWingsItem.java
++++ b/io/github/genichimaruo/singulo/item/AfterglowWingsItem.java
+@@ -3,7 +3,6 @@
+ import java.util.EnumMap;
+ import java.util.List;
+ import net.minecraft.ChatFormatting;
+-import net.minecraft.core.Holder;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerLevel;
+@@ -20,7 +19,6 @@
+ import net.minecraft.world.item.crafting.Ingredient;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingFallEvent;
+ 
+ /**
+  * 残光の翼（最後の記録者が落とす）。胴に着ける、光の結晶の羽根でできた一対の翼。
+@@ -33,12 +31,12 @@
+  * 翼の見た目は AfterglowWingsLayer が描く（記録者の象牙と金の羽根とはちがい、水色の結晶の羽根で先が菫に光る）。
+  * クリエイティブのタブにも JEI にも出さない。
+  */
+-public class AfterglowWingsItem extends ArmorItem {
++public class AfterglowWingsItem extends ArmorItem implements net.fabricmc.fabric.api.entity.event.v1.FabricElytraItem {
+     public static final int FLAP_COOLDOWN = 30;
+     public static final double FLAP_SPEED = 0.85;
+ 
+     /** 防御はダイヤモンドの胸当てと同じ。鎧の絵は描かない（翼は別に描く）。 */
+-    public static final Holder<ArmorMaterial> MATERIAL = GravityBootsItem.MATERIALS.register("afterglow", () -> {
++    public static final java.util.function.Supplier<ArmorMaterial> MATERIAL = GravityBootsItem.MATERIALS.register("afterglow", () -> {
+         EnumMap<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
+         for (ArmorItem.Type t : ArmorItem.Type.values()) {
+             defense.put(t, t == ArmorItem.Type.CHESTPLATE ? 8 : 0);
+@@ -47,7 +45,7 @@
+     });
+ 
+     public AfterglowWingsItem(Properties properties) {
+-        super(MATERIAL, ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).fireResistant());
++        super(net.minecraft.core.registries.BuiltInRegistries.ARMOR_MATERIAL.wrapAsHolder(MATERIAL.get()), ArmorItem.Type.CHESTPLATE, properties.stacksTo(1).fireResistant());
+     }
+ 
+     /** クラスを読み込んで、鎧の素材を登録に間に合わせる（Singulo の初期化から呼ぶ）。 */
+@@ -59,18 +57,8 @@
+     }
+ 
+     @Override
+-    public boolean canElytraFly(ItemStack stack, LivingEntity entity) {
++    public boolean useCustomElytra(LivingEntity entity, ItemStack chestStack, boolean tickElytra) {
+         return true;
+-    }
+-
+-    @Override
+-    public boolean elytraFlightTick(ItemStack stack, LivingEntity entity, int flightTicks) {
+-        return true;                                    // 壊れない
+-    }
+-
+-    @Override
+-    public boolean isDamageable(ItemStack stack) {
+-        return false;
+     }
+ 
+     /** 滑空中のスニークで羽ばたく。滑空中は光の粒の尾を引く。 */
+@@ -104,14 +92,6 @@
+         }
+     }
+ 
+-    /** 着けていれば落下ダメージなし。 */
+-    public static void onFall(LivingFallEvent event) {
+-        if (wearing(event.getEntity())) {
+-            event.setDistance(0);
+-            event.setCanceled(true);
+-        }
+-    }
+-
+     @Override
+     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+         tooltip.add(Component.translatable("item.singulo.afterglow_wings.tip_1").withStyle(ChatFormatting.AQUA));
+--- a/io/github/genichimaruo/singulo/item/BlueprintItem.java
++++ b/io/github/genichimaruo/singulo/item/BlueprintItem.java
+@@ -17,12 +17,7 @@
+ 
+     /** 作業台で使っても、設計図そのものが残る。 */
+     @Override
+-    public boolean hasCraftingRemainingItem(ItemStack stack) {
+-        return true;
+-    }
+-
+-    @Override
+-    public ItemStack getCraftingRemainingItem(ItemStack stack) {
++    public ItemStack getRecipeRemainder(ItemStack stack) {
+         return stack.copyWithCount(1);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/item/CreativeFluidTrashItem.java
++++ b/io/github/genichimaruo/singulo/item/CreativeFluidTrashItem.java
+@@ -13,7 +13,6 @@
+         super(block, properties, 6);
+     }
+ 
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+         // Placing the bin against a tank must not let the tank fill the held bin and void its contents.
+         if (io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(context.getLevel(), Capabilities.FluidHandler.BLOCK, context.getClickedPos(), context.getClickedFace()) != null) {
+--- a/io/github/genichimaruo/singulo/item/DimensionalPocketItem.java
++++ b/io/github/genichimaruo/singulo/item/DimensionalPocketItem.java
+@@ -4,7 +4,6 @@
+ import io.github.genichimaruo.singulo.registry.SinguloSounds;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.util.function.Supplier;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.sounds.SoundSource;
+@@ -16,9 +15,8 @@
+ import net.minecraft.world.inventory.ChestMenu;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentType;
+-import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+-import io.github.genichimaruo.singulo.platform.registries.NeoForgeRegistries;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+ 
+ /**
+  * 次元ポケット（封印コンテナの特異点錠から）。右クリックで、どこからでも自分だけの収納（27枠）を開く。
+@@ -26,11 +24,8 @@
+  */
+ public class DimensionalPocketItem extends SinguloItem {
+     public static final int SIZE = 27;
+-    public static final DeferredRegister<AttachmentType<?>> REGISTER =
+-            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singulo.MODID);
+-    public static final Supplier<AttachmentType<List<ItemStack>>> CONTENTS = REGISTER.register("dimensional_pocket",
+-            () -> AttachmentType.<List<ItemStack>>builder(() -> new ArrayList<>())
+-                    .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath().build());
++    public static final AttachmentType<List<ItemStack>> CONTENTS = AttachmentRegistry.create(Singulo.id("dimensional_pocket"),
++            builder -> builder.initializer(() -> new ArrayList<>()).persistent(ItemStack.OPTIONAL_CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath());
+ 
+     public DimensionalPocketItem(Properties properties, int stage) {
+         super(properties.stacksTo(1), stage, false);
+@@ -57,7 +52,7 @@
+             super(SIZE);
+             this.player = player;
+             loading = true;
+-            List<ItemStack> saved = player.getData(CONTENTS);
++            List<ItemStack> saved = player.getAttachedOrCreate(CONTENTS);
+             for (int i = 0; i < SIZE && i < saved.size(); i++) {
+                 setItem(i, saved.get(i).copy());
+             }
+@@ -72,7 +67,7 @@
+                 for (int i = 0; i < SIZE; i++) {
+                     out.add(getItem(i).copy());
+                 }
+-                player.setData(CONTENTS, out);
++                player.setAttached(CONTENTS, out);
+             }
+         }
+ 
+--- a/io/github/genichimaruo/singulo/item/DrinkItem.java
++++ b/io/github/genichimaruo/singulo/item/DrinkItem.java
+@@ -44,7 +44,7 @@
+ 
+     private static FoodProperties drink(int nutrition, Holder<MobEffect> effect, int ticks, int amplifier, boolean bottle) {
+         FoodProperties.Builder b = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(0.2F).alwaysEdible()
+-                .effect(() -> new MobEffectInstance(effect, ticks, amplifier), 1.0F);
++                .effect(new MobEffectInstance(effect, ticks, amplifier), 1.0F);
+         if (bottle) {
+             b.usingConvertsTo(Items.GLASS_BOTTLE);
+         }
+--- a/io/github/genichimaruo/singulo/item/FluidCanisterItem.java
++++ b/io/github/genichimaruo/singulo/item/FluidCanisterItem.java
+@@ -29,14 +29,24 @@
+         super(properties.stacksTo(STACK), stage, false);
+     }
+ 
+-    /** 液体の出し入れ（NeoForge の物の液体容器）。 */
++    /** 液体の出し入れ。 */
+     public static FluidHandlerItemStack handler(ItemStack stack) {
+         return new FluidHandlerItemStack(SinguloComponents.CANISTER_FLUID, stack, CAPACITY);
+     }
+ 
+-    /** 中身（空なら空）。 */
++    private static SimpleFluidContent contents(ItemStack stack) {
++        return stack.getOrDefault(SinguloComponents.CANISTER_FLUID.get(), SimpleFluidContent.EMPTY);
++    }
++
++    /** 装置で出し入れできる整数 mB。1 mB 未満の残りもコンポーネントには保持する。 */
+     public static FluidStack fluid(ItemStack stack) {
+-        return stack.getOrDefault(SinguloComponents.CANISTER_FLUID.get(), SimpleFluidContent.EMPTY).copy();
++        return contents(stack).copy();
++    }
++
++    /** 名前・色の表示専用。1 droplet だけでも液体の種類を表示する。 */
++    public static FluidStack displayFluid(ItemStack stack) {
++        var content = contents(stack);
++        return content.isEmpty() ? FluidStack.EMPTY : new FluidStack(content.fluid(), Math.max(1, content.getAmount()));
+     }
+ 
+     /** テストやコマンド用: 中身を入れたキャニスター。 */
+@@ -48,23 +58,24 @@
+ 
+     @Override
+     public Component getName(ItemStack stack) {
+-        FluidStack f = fluid(stack);
++        FluidStack f = displayFluid(stack);
+         return f.isEmpty() ? super.getName(stack) : Component.translatable("item.singulo.fluid_canister.filled", f.getHoverName());
+     }
+ 
+     @Override
+     public boolean isBarVisible(ItemStack stack) {
+-        return !fluid(stack).isEmpty();
++        return !contents(stack).isEmpty();
+     }
+ 
+     @Override
+     public int getBarWidth(ItemStack stack) {
+-        return Math.round(13.0F * fluid(stack).getAmount() / CAPACITY);
++        var content = contents(stack);
++        return content.isEmpty() ? 0 : Math.max(1, Math.round(13.0F * content.droplets() / (CAPACITY * FluidStack.MB)));
+     }
+ 
+     @Override
+     public int getBarColor(ItemStack stack) {
+-        return color(fluid(stack));
++        return color(displayFluid(stack));
+     }
+ 
+     /** 目盛りの色（Singulo の液体は決めた色、水と溶岩はそれらしい色、ほかは水色）。 */
+@@ -87,9 +98,13 @@
+     @Override
+     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+         super.appendHoverText(stack, context, tooltip, flag);
+-        FluidStack f = fluid(stack);
++        FluidStack f = displayFluid(stack);
++        var content = contents(stack);
++        long rest = content.droplets() % FluidStack.MB;
++        String amount = rest == 0 ? Integer.toString(content.getAmount())
++                : (content.getAmount() == 0 ? "" : content.getAmount() + " + ") + rest + "/" + FluidStack.MB;
+         tooltip.add(f.isEmpty() ? Component.translatable("tooltip.singulo.fluid_canister.empty", CAPACITY).withStyle(ChatFormatting.GRAY)
+-                : Component.translatable("tooltip.singulo.fluid_canister.amount", f.getHoverName(), f.getAmount(), CAPACITY)
++                : Component.translatable("tooltip.singulo.fluid_canister.amount", f.getHoverName(), amount, CAPACITY)
+                         .withStyle(ChatFormatting.GRAY));
+     }
+ }
+--- a/io/github/genichimaruo/singulo/item/GravitonManipulatorItem.java
++++ b/io/github/genichimaruo/singulo/item/GravitonManipulatorItem.java
+@@ -15,7 +15,7 @@
+ import net.minecraft.world.item.TooltipFlag;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+ 
+ /**
+  * グラビトン・マニピュレーター（段階5）。慣性制御ガントレットの完全版。
+@@ -188,10 +188,7 @@
+     }
+ 
+     /** 毎tick: 力をためている間は持ち上げたまま保ち、左クリックを押している間は今のモードで重力を操る。 */
+-    public static void onPlayerTick(io.github.genichimaruo.singulo.platform.event.tick.PlayerTickEvent.Post event) {
+-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+-            return;
+-        }
++    public static void onPlayerTick(ServerPlayer player) {
+         java.util.UUID id = player.getUUID();
+         if (!player.isAlive() || player.isSpectator()) {
+             LEFT_DOWN.remove(id);
+@@ -317,7 +314,6 @@
+         return false;
+     }
+ 
+-    @Override
+     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
+         return true;
+     }
+@@ -340,7 +336,7 @@
+             return false;
+         }
+         // ほかのボスは圧壊のダメージだけ受ける（拘束はされない）
+-        if (mode == Mode.CRUSH && entity.getType().is(Tags.EntityTypes.BOSSES)) {
++        if (mode == Mode.CRUSH && entity.getType().is(ConventionalEntityTypeTags.BOSSES)) {
+             return true;
+         }
+         return !isGravityImmune(entity);
+@@ -354,7 +350,7 @@
+     /** 圧壊の1回（CRUSH_INTERVAL tick ごと）のダメージ。 */
+     public static float crushDamage(LivingEntity target) {
+         float damage = 4 + target.getMaxHealth() * 0.1F;
+-        return target.getType().is(Tags.EntityTypes.BOSSES) ? Math.min(BOSS_CRUSH_CAP, damage) : damage;
++        return target.getType().is(ConventionalEntityTypeTags.BOSSES) ? Math.min(BOSS_CRUSH_CAP, damage) : damage;
+     }
+ 
+     @Override
+@@ -376,7 +372,7 @@
+             return;
+         }
+         LivingEntity living = (LivingEntity) target;
+-        boolean boss = target.getType().is(Tags.EntityTypes.BOSSES);
++        boolean boss = target.getType().is(ConventionalEntityTypeTags.BOSSES);
+         if (!boss) {
+             // 自重で押しつぶす: 横の動きを止め、下へ押しつける
+             Vec3 v = target.getDeltaMovement();
+--- a/io/github/genichimaruo/singulo/item/GravityBootsItem.java
++++ b/io/github/genichimaruo/singulo/item/GravityBootsItem.java
+@@ -3,7 +3,6 @@
+ import io.github.genichimaruo.singulo.Singulo;
+ import java.util.EnumMap;
+ import java.util.List;
+-import net.minecraft.core.Holder;
+ import net.minecraft.core.registries.Registries;
+ import net.minecraft.sounds.SoundEvents;
+ import net.minecraft.world.entity.EquipmentSlot;
+@@ -13,8 +12,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.TooltipFlag;
+ import net.minecraft.world.item.crafting.Ingredient;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingFallEvent;
+-import io.github.genichimaruo.singulo.platform.registries.DeferredHolder;
+ import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+ 
+ /**
+@@ -24,7 +21,7 @@
+ public class GravityBootsItem extends ArmorItem {
+     public static final int WALL_JUMPS = 3;
+     public static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, Singulo.MODID);
+-    public static final Holder<ArmorMaterial> MATERIAL = MATERIALS.register("gravity", () -> {
++    public static final java.util.function.Supplier<ArmorMaterial> MATERIAL = MATERIALS.register("gravity", () -> {
+         EnumMap<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
+         for (ArmorItem.Type t : ArmorItem.Type.values()) {
+             defense.put(t, t == ArmorItem.Type.BOOTS ? 3 : 0);
+@@ -36,7 +33,7 @@
+     private final int stage;
+ 
+     public GravityBootsItem(Properties properties, int stage) {
+-        super(MATERIAL, ArmorItem.Type.BOOTS, properties.durability(ArmorItem.Type.BOOTS.getDurability(40)));
++        super(net.minecraft.core.registries.BuiltInRegistries.ARMOR_MATERIAL.wrapAsHolder(MATERIAL.get()), ArmorItem.Type.BOOTS, properties.durability(ArmorItem.Type.BOOTS.getDurability(40)));
+         this.stage = stage;
+     }
+ 
+@@ -48,14 +45,6 @@
+         return entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof GravityBootsItem;
+     }
+ 
+-    /** 履いていれば落下ダメージなし。 */
+-    public static void onFall(LivingFallEvent event) {
+-        if (wearing(event.getEntity())) {
+-            event.setDistance(0);
+-            event.setCanceled(true);
+-        }
+-    }
+-
+     @Override
+     public void appendHoverText(ItemStack stack, TooltipContext context, List<net.minecraft.network.chat.Component> tooltip,
+                                 TooltipFlag flag) {
+--- a/io/github/genichimaruo/singulo/item/GravityGauntletItem.java
++++ b/io/github/genichimaruo/singulo/item/GravityGauntletItem.java
+@@ -27,7 +27,7 @@
+ import net.minecraft.world.phys.EntityHitResult;
+ import net.minecraft.world.phys.Vec3;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+ import io.github.genichimaruo.singulo.platform.energy.ComponentEnergyStorage;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+ 
+@@ -160,7 +160,7 @@
+ 
+     /** ボスと重力耐性のモブ（浮遊・圧壊の拘束を受けない）。 */
+     public static boolean isGravityImmune(Entity entity) {
+-        return entity.getType().is(Tags.EntityTypes.BOSSES) || entity.getType().is(SinguloTags.GRAVITY_IMMUNE);
++        return entity.getType().is(ConventionalEntityTypeTags.BOSSES) || entity.getType().is(SinguloTags.GRAVITY_IMMUNE);
+     }
+ 
+     @Override
+@@ -320,8 +320,8 @@
+ 
+     /** 電力の残りが毎tick変わるので、手に持った表示が持ち直しのたびに揺れないようにする（別のアイテムに替えたときだけ）。 */
+     @Override
+-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+-        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
++    public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
++        return !ItemStack.isSameItem(oldStack, newStack);
+     }
+ 
+     /** 対象に効果を出す（毎tick）。 */
+--- a/io/github/genichimaruo/singulo/item/HandbookItem.java
++++ b/io/github/genichimaruo/singulo/item/HandbookItem.java
+@@ -1,19 +1,17 @@
+ package io.github.genichimaruo.singulo.item;
+ 
+ import io.github.genichimaruo.singulo.registry.SinguloItems;
+-import net.minecraft.nbt.CompoundTag;
++import io.github.genichimaruo.singulo.platform.EntityData;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.InteractionResultHolder;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+ 
+ /** Singulo ハンドブック。右クリックで手引き書の画面を開く。初めてワールドに入ったときに1冊もらえる。 */
+ public class HandbookItem extends SinguloItem {
+     public static final String LOOKUP_KEY = "key.singulo.handbook_lookup";
+-    private static final String GIVEN = "singulo_handbook_given";
+ 
+     public HandbookItem(Properties properties, int stage) {
+         super(properties.stacksTo(1), stage, false);
+@@ -28,14 +26,9 @@
+     }
+ 
+     /** 初めて入ったプレイヤーにハンドブックを渡す。 */
+-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+-        Player player = event.getEntity();
+-        CompoundTag persisted = player.getAttachedOrCreate(io.github.genichimaruo.singulo.platform.EntityData.PERSISTENT).getCompound("PlayerPersisted");
+-        if (persisted.getBoolean(GIVEN)) {
+-            return;
+-        }
+-        persisted.putBoolean(GIVEN, true);
+-        player.getAttachedOrCreate(io.github.genichimaruo.singulo.platform.EntityData.PERSISTENT).put("PlayerPersisted", persisted);
++    public static void onLogin(Player player) {
++        if (player.getAttachedOrElse(EntityData.HANDBOOK_GIVEN, false)) return;
++        player.setAttached(EntityData.HANDBOOK_GIVEN, true);
+         player.getInventory().placeItemBackInInventory(new ItemStack(SinguloItems.HANDBOOK.get()));
+         player.displayClientMessage(Component.translatable("message.singulo.welcome", Component.keybind(LOOKUP_KEY)), false);
+     }
+--- a/io/github/genichimaruo/singulo/item/HoloProjectorItem.java
++++ b/io/github/genichimaruo/singulo/item/HoloProjectorItem.java
+@@ -54,7 +54,6 @@
+      * （投影機を持っている間は、完成済みのコントローラに使っても画面を開かずに、替えられる場所を示す）。
+      * 装置でないブロック（扉など）は、ふつうの右クリックに任せる。
+      */
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+         Level level = context.getLevel();
+         BlockState state = level.getBlockState(context.getClickedPos());
+--- a/io/github/genichimaruo/singulo/item/MetricDriveItem.java
++++ b/io/github/genichimaruo/singulo/item/MetricDriveItem.java
+@@ -19,8 +19,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.TooltipFlag;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.common.NeoForgeMod;
+-import io.github.genichimaruo.singulo.platform.event.tick.PlayerTickEvent;
+ 
+ /**
+  * メトリック・ドライブ（段階5）。持ち物に入れておくと、周りの時空の計量を変えて動きを変える。右クリックでモードを切り替える。
+@@ -56,7 +54,6 @@
+                     new Effect(Attributes.GRAVITY, -0.75, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                     new Effect(Attributes.FALL_DAMAGE_MULTIPLIER, -0.75, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+             case ZERO_G -> List.of(
+-                    new Effect(NeoForgeMod.CREATIVE_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE),
+                     new Effect(Attributes.FALL_DAMAGE_MULTIPLIER, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+             case HIGH_GRAVITY -> List.of(
+                     new Effect(Attributes.GRAVITY, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+@@ -66,7 +63,7 @@
+     }
+ 
+     private static final List<Holder<Attribute>> ALL = List.of(Attributes.GRAVITY, Attributes.FALL_DAMAGE_MULTIPLIER,
+-            NeoForgeMod.CREATIVE_FLIGHT, Attributes.KNOCKBACK_RESISTANCE, Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
++            Attributes.KNOCKBACK_RESISTANCE, Attributes.EXPLOSION_KNOCKBACK_RESISTANCE);
+ 
+     @Override
+     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+@@ -95,10 +92,8 @@
+     }
+ 
+     /** サーバー側で毎tick、ドライブの効果をかける（または外す）。 */
+-    public static void onPlayerTick(PlayerTickEvent.Post event) {
+-        if (event.getEntity() instanceof ServerPlayer player) {
+-            tick(player);
+-        }
++    public static void onPlayerTick(ServerPlayer player) {
++        tick(player);
+     }
+ 
+     /** 1 tick ぶん、ドライブの効果をかける（または外す）。サーバー側だけで呼ぶ。 */
+@@ -116,6 +111,9 @@
+     }
+ 
+     static void apply(Player player, Mode mode) {
++        if (player instanceof ServerPlayer serverPlayer) {
++            io.github.genichimaruo.singulo.platform.EntityData.flight(serverPlayer, mode == Mode.ZERO_G);
++        }
+         List<Effect> wanted = effects(mode);
+         for (Holder<Attribute> attribute : ALL) {
+             AttributeInstance instance = player.getAttribute(attribute);
+--- a/io/github/genichimaruo/singulo/item/NeutrinoScannerItem.java
++++ b/io/github/genichimaruo/singulo/item/NeutrinoScannerItem.java
+@@ -27,7 +27,7 @@
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.chunk.LevelChunkSection;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ import io.github.genichimaruo.singulo.platform.energy.ComponentEnergyStorage;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+@@ -115,7 +115,7 @@
+                     for (; x <= end; x++) {
+                         BlockState state = useChunkState ? chunk.getBlockState(cursor.set(x, y, z))
+                                 : section.getBlockState(x & 15, y & 15, z & 15);
+-                        if (state.is(Tags.Blocks.ORES)) {
++                        if (state.is(ConventionalBlockTags.ORES)) {
+                             if (oreTier(state) > tier) {
+                                 hidden++;
+                                 continue;
+@@ -147,7 +147,7 @@
+     }
+ 
+     private static boolean isTarget(BlockState state) {
+-        return state.is(Tags.Blocks.ORES) || state.is(SinguloTags.RUIN_BLOCKS);
++        return state.is(ConventionalBlockTags.ORES) || state.is(SinguloTags.RUIN_BLOCKS);
+     }
+ 
+     @Override
+@@ -163,7 +163,7 @@
+                 e.extractEnergy(FE_PER_SCAN, false);
+             }
+             Result found = scan(level, sp.blockPosition(), tier(stack));
+-            if (sp.connection.hasChannel(ScanPayload.TYPE)) {
++            if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(sp, ScanPayload.TYPE)) {
+                 PacketDistributor.sendToPlayer(sp, new ScanPayload(found.ores(), found.ruins()));
+             }
+             var message = Component.translatable("message.singulo.neutrino_scan", found.ores().size(), found.ruins().size());
+--- a/io/github/genichimaruo/singulo/item/RelocationWrenchItem.java
++++ b/io/github/genichimaruo/singulo/item/RelocationWrenchItem.java
+@@ -20,7 +20,7 @@
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.common.CommonHooks;
++import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+ 
+ /**
+  * Relocates processing machines whose complete state is saved by MachineBlockEntity.
+@@ -93,7 +93,6 @@
+         tooltip.add(Component.translatable("item.singulo.relocation_wrench.switch").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+     }
+ 
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack wrench, UseOnContext context) {
+         var player = context.getPlayer();
+         var level = context.getLevel();
+@@ -154,7 +153,7 @@
+         if (be == null) return false;
+         var cover = be instanceof ConduitCover.Holder holder ? holder : null;
+         var inlay = cover == null ? null : cover.coverState();
+-        return !CommonHooks.fireBlockBreak(level, serverPlayer.gameMode.getGameModeForPlayer(), serverPlayer, pos, state).isCanceled()
++        return PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, serverPlayer, pos, state, be)
+                 && LoadedChunks.state(level, pos) == state && level.getBlockEntity(pos) == be
+                 && (cover == null || cover.coverState() == inlay);
+     }
+@@ -199,7 +198,7 @@
+         }
+         if (locked != null) io.github.genichimaruo.singulo.cable.ConduitCover.tellLocked(level, locked, player);
+         if (removed == 0) return InteractionResult.FAIL;
+-        level.playSound(null, start, state.getSoundType(level, start, player).getBreakSound(),
++        level.playSound(null, start, io.github.genichimaruo.singulo.platform.MixedSlab.sound(state, level, start, player).getBreakSound(),
+                 net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+         if (!player.getAbilities().instabuild) {
+             int left = removed;
+--- a/io/github/genichimaruo/singulo/item/SettingsCardItem.java
++++ b/io/github/genichimaruo/singulo/item/SettingsCardItem.java
+@@ -83,6 +83,11 @@
+         return InteractionResult.SUCCESS;
+     }
+ 
++    /** カードの使用が優先されるのは、設定の読み書きに対応した装置だけ。 */
++    public static boolean supports(BlockEntity be) {
++        return kindOf(be) != null;
++    }
++
+     /** 設定を写せる装置の種類（面の設定のある装置と、Pリアクター）。写せなければ null。 */
+     private static String kindOf(BlockEntity be) {
+         if (be instanceof MachineBlockEntity m) {
+--- a/io/github/genichimaruo/singulo/item/ShieldPermitItem.java
++++ b/io/github/genichimaruo/singulo/item/ShieldPermitItem.java
+@@ -110,7 +110,6 @@
+         return true;
+     }
+ 
+-    @Override
+     public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level,
+                                       net.minecraft.core.BlockPos pos, Player player) {
+         return player.getMainHandItem().isEmpty()
+--- a/io/github/genichimaruo/singulo/item/SinguloBlockItem.java
++++ b/io/github/genichimaruo/singulo/item/SinguloBlockItem.java
+@@ -15,10 +15,9 @@
+         this.stage = stage;
+     }
+ 
+-    @Override
+     public boolean canFitInsideContainerItems(ItemStack stack) {
+         return !stack.has(io.github.genichimaruo.singulo.registry.SinguloComponents.VAULT_COUNT.get())
+-                && super.canFitInsideContainerItems(stack);
++                && super.canFitInsideContainerItems();
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/item/UsesItem.java
++++ b/io/github/genichimaruo/singulo/item/UsesItem.java
+@@ -30,10 +30,9 @@
+     }
+ 
+     /** 新品（と復元品）は重なる（触媒は {@link #CATALYST_STACK} 個まで）。使いかけはそれぞれ残りが違うので1個ずつ。 */
+-    @Override
+-    public int getMaxStackSize(ItemStack stack) {
++    public int maxStackSize(ItemStack stack, int base) {
+         UsesData data = UsesHelper.get(stack);
+-        return data.used() > 0 || data.remaining() == 0 ? 1 : super.getMaxStackSize(stack);
++        return data.used() > 0 || data.remaining() == 0 ? 1 : base;
+     }
+ 
+     @Override

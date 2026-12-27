@@ -1,0 +1,118 @@
+--- a/io/github/genichimaruo/singulo/raid/LureBeaconBlockEntity.java
++++ b/io/github/genichimaruo/singulo/raid/LureBeaconBlockEntity.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.android.AndroidKind;
+@@ -50,7 +52,6 @@
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.levelgen.Heightmap;
+@@ -364,7 +365,7 @@
+     /** 部隊が壊すときの名義（起動した人。いなければ名前のない代わりの人）。 */
+     public net.minecraft.world.entity.player.Player actor(ServerLevel level) {
+         UUID id = starter != null ? starter : UUID.nameUUIDFromBytes("singulo:raid".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+-        return io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(id, "[Singulo Raid]"));
++        return FakePlayer.get(level, new com.mojang.authlib.GameProfile(id, "[Singulo Raid]"));
+     }
+ 
+     /** 倒して取り返した物を、そのまま持ち物に受け取れる人か（起動した人と、その仲間）。 */
+@@ -436,15 +437,11 @@
+         }
+         var player = actor(level);
+         if (!level.mayInteract(player, pos) || !valid.getAsBoolean() || LoadedChunks.state(level, pos) != original) return false;
+-        var snapshot = io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot.create(level.dimension(), level, pos);
+-        if (!level.setBlock(pos, holo, Block.UPDATE_ALL)) return false;
+-        // 設置の通知で別のブロックが置かれたり、防衛戦が終わったりする。自分の足場だけを取り消す。
+-        if (LoadedChunks.state(level, pos) != holo) return false;
+-        boolean denied = io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.EntityPlaceEvent(
+-                snapshot, level.getBlockState(pos.below()), player)).isCanceled();
+-        if (LoadedChunks.state(level, pos) != holo) return false;
+-        if (denied || !valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) {
+-            snapshot.restore(Block.UPDATE_ALL);
++        if (!Automation.mayPlace(level, player, pos) || !valid.getAsBoolean()
++                || holograms.size() >= HOLOGRAM_LIMIT || LoadedChunks.state(level, pos) != original) return false;
++        if (!level.setBlock(pos, holo, Block.UPDATE_ALL) || LoadedChunks.state(level, pos) != holo) return false;
++        if (!valid.getAsBoolean() || holograms.size() >= HOLOGRAM_LIMIT) {
++            level.setBlock(pos, original, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+             return false;
+         }
+         holograms.add(pos.immutable());
+--- a/io/github/genichimaruo/singulo/raid/RaidBreach.java
++++ b/io/github/genichimaruo/singulo/raid/RaidBreach.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+@@ -79,8 +80,7 @@
+             return false;
+         }
+         // 同じ向き・同じ種類のチェストにも別の中身があり得る。許可が出た現物だけを対象にする。
+-        return !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(
+-                new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
++        return Automation.mayBreak(level, pos, state, player)
+                 && beacon.commands(r, expected) && beacon.inZone(pos) && LoadedChunks.state(level, pos) == state
+                 && level.getBlockEntity(pos) == contents;
+     }
+--- a/io/github/genichimaruo/singulo/raid/RaidBreachGoal.java
++++ b/io/github/genichimaruo/singulo/raid/RaidBreachGoal.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
++import io.github.genichimaruo.singulo.platform.MixedSlab;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import java.util.EnumSet;
+@@ -295,7 +296,7 @@
+         if (timer % 8 == 0) {
+             android.swing(InteractionHand.MAIN_HAND);
+             var st = level.getBlockState(target);
+-            level.playSound(null, target, st.getSoundType(level, target, android).getHitSound(), SoundSource.HOSTILE, 0.8F, 0.8F);
++            level.playSound(null, target, MixedSlab.sound(st, level, target, android).getHitSound(), SoundSource.HOSTILE, 0.8F, 0.8F);
+         }
+         contribute(level, beacon, 1);
+     }
+--- a/io/github/genichimaruo/singulo/raid/RaidEvents.java
++++ b/io/github/genichimaruo/singulo/raid/RaidEvents.java
+@@ -1,23 +1,23 @@
+ package io.github.genichimaruo.singulo.raid;
+ 
++import net.minecraft.world.damagesource.DamageSource;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingDamageEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingIncomingDamageEvent;
+ 
+ /** 防衛戦（0.25.0）の部隊が与えるダメージ。段階と波の倍率を掛け、当たれば「進展あり」にする。 */
+ public final class RaidEvents {
+     private RaidEvents() {}
+ 
+     /** 部隊の攻撃に、段階と波の倍率を掛ける。 */
+-    public static void onIncoming(LivingIncomingDamageEvent event) {
+-        if (event.getSource().getEntity() instanceof Raider a && a.raider() && !(a instanceof RuinAndroid r && r.isGuard()) && a.raidAttack() != 1) {
+-            event.setAmount(event.getAmount() * a.raidAttack());
++    public static float onIncoming(DamageSource source, float damage) {
++        if (source.getEntity() instanceof Raider a && a.raider() && !(a instanceof RuinAndroid r && r.isGuard()) && a.raidAttack() != 1) {
++            return damage * a.raidAttack();
+         }
++        return damage;
+     }
+ 
+     /** 部隊の攻撃が当たった: 受け持つ目標へ進展があった。 */
+-    public static void onDamaged(LivingDamageEvent.Post event) {
+-        if (event.getNewDamage() > 0 && event.getSource().getEntity() instanceof Raider a && a.raider() && !(a instanceof RuinAndroid r && r.isGuard())) {
++    public static void onDamaged(DamageSource source, float damage) {
++        if (damage > 0 && source.getEntity() instanceof Raider a && a.raider() && !(a instanceof RuinAndroid r && r.isGuard())) {
+             a.noteRaidProgress();
+         }
+     }

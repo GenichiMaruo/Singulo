@@ -1,0 +1,22 @@
+--- a/io/github/genichimaruo/singulo/dye/RgbDyeStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/dye/RgbDyeStationBlockEntity.java
+@@ -26,7 +26,7 @@
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+ 
+ /**
+  * RGB染色台。赤・緑・青・白・黒の染料をそれぞれの枠に入れるとインクになり（染料1個 = {@link #PER_DYE} 目盛り、各色
+@@ -42,8 +42,8 @@
+     public static final int PER_DYE = 8, MAX_INK = 64, MAX_COST = 4;
+     /** 枠ごとの染料のタグ（NeoForge の共通タグ）。 */
+     @SuppressWarnings("unchecked")
+-    static final TagKey<Item>[] DYE_TAGS = new TagKey[] {Tags.Items.DYES_RED, Tags.Items.DYES_GREEN, Tags.Items.DYES_BLUE,
+-            Tags.Items.DYES_WHITE, Tags.Items.DYES_BLACK};
++    static final TagKey<Item>[] DYE_TAGS = new TagKey[] {ConventionalItemTags.RED_DYES, ConventionalItemTags.GREEN_DYES, ConventionalItemTags.BLUE_DYES,
++            ConventionalItemTags.WHITE_DYES, ConventionalItemTags.BLACK_DYES};
+     /** 枠ごとの、インクを戻すときの染料。 */
+     static final DyeColor[] DYES = {DyeColor.RED, DyeColor.GREEN, DyeColor.BLUE, DyeColor.WHITE, DyeColor.BLACK};
+ 

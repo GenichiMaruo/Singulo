@@ -1,0 +1,46 @@
+--- a/io/github/genichimaruo/singulo/drone/CargoDrone.java
++++ b/io/github/genichimaruo/singulo/drone/CargoDrone.java
+@@ -716,9 +716,7 @@
+      * 読み込み範囲の外へ出た・倒された・ほかの仕組みに消されたとき: 便は見えない飛行で続ける（荷物は記録の側にある）。
+      * 自分で消えるのは、便が別の実体のものか、便がもうないときだけなので、ここで便を引き継いでも二重にならない。
+      */
+-    @Override
+     public void onRemovedFromLevel() {
+-        super.onRemovedFromLevel();
+         if (!(level() instanceof ServerLevel server)) {
+             return;
+         }
+--- a/io/github/genichimaruo/singulo/drone/DroneCrateItem.java
++++ b/io/github/genichimaruo/singulo/drone/DroneCrateItem.java
+@@ -139,7 +139,6 @@
+      * 空の箱はシュルカーボックスやバンドルに入れられるが、梱包済みの箱は入れられない（入れた入れ物をまた梱包できると、
+      * 入れ子が際限なく深くなり、アイテムのデータが保存・送信できないほど大きくなる）。
+      */
+-    @Override
+     public boolean canFitInsideContainerItems(ItemStack stack) {
+         return !packed(stack);
+     }
+--- a/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
++++ b/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
+@@ -80,7 +80,6 @@
+     }
+ 
+     /** タンクの画面を開くブロック操作より先に注ぐ（スニークを要求しない）。 */
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+         return stack == context.getItemInHand() ? useOn(context) : InteractionResult.FAIL;
+     }
+--- a/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
+@@ -202,6 +202,11 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            return tank == 1 ? drain(resource, action) : FluidStack.EMPTY;
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
+             return out ? receive.drain(resource, action) : FluidStack.EMPTY;
+         }

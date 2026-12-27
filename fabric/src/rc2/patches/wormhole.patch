@@ -1,0 +1,254 @@
+--- a/io/github/genichimaruo/singulo/wormhole/UnstableMouthItem.java
++++ b/io/github/genichimaruo/singulo/wormhole/UnstableMouthItem.java
+@@ -58,7 +58,6 @@
+         }
+     }
+ 
+-    @Override
+     public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+         if (!entity.level().isClientSide && expired(stack, entity.level())) {
+             entity.discard();
+@@ -70,7 +69,7 @@
+     @Override
+     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+         super.appendHoverText(stack, context, tooltip, flag);
+-        long left = remaining(stack, context.level());
++        long left = remaining(stack, io.github.genichimaruo.singulo.platform.event.GameEvents.tooltipLevel());
+         tooltip.add(Component.translatable("tooltip.singulo.wormhole.unstable", Math.max(0, left / 20))
+                 .withStyle(ChatFormatting.RED));
+     }
+--- a/io/github/genichimaruo/singulo/wormhole/WormholeGeneratorBlockEntity.java
++++ b/io/github/genichimaruo/singulo/wormhole/WormholeGeneratorBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.wormhole;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.storage.ItemOutlet;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+@@ -74,8 +75,11 @@
+             }
+             int take = Math.max(0, Math.min(amount, requiredPerTick() - received));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> received -= take);
+                 received += take;
+-                if (level != null) level.blockEntityChanged(worldPosition);
++                TransferScope.committed(() -> {
++                    if (level != null) level.blockEntityChanged(worldPosition);
++                });
+             }
+             return take;
+         }
+--- a/io/github/genichimaruo/singulo/wormhole/WormholeMouthBlockEntity.java
++++ b/io/github/genichimaruo/singulo/wormhole/WormholeMouthBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.wormhole;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.item.ExoticCharge;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+@@ -345,6 +346,8 @@
+ 
+     public void useItems(int amount) {
+         refreshBudget();
++        long before = itemsLeft;
++        TransferScope.rollback(() -> itemsLeft = before);
+         itemsLeft = spend(itemsLeft, amount);
+     }
+ 
+@@ -355,6 +358,8 @@
+ 
+     public void useEnergy(long amount) {
+         refreshBudget();
++        long before = energyLeft;
++        TransferScope.rollback(() -> energyLeft = before);
+         energyLeft = spend(energyLeft, amount);
+     }
+ 
+@@ -365,6 +370,8 @@
+ 
+     public void useFluid(int amount) {
+         refreshBudget();
++        long before = fluidLeft;
++        TransferScope.rollback(() -> fluidLeft = before);
+         fluidLeft = spend(fluidLeft, amount);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/wormhole/WormholePortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/wormhole/WormholePortBlockEntity.java
+@@ -348,24 +348,32 @@
+         }
+ 
+         @Override
+-        public int getEnergyStored() {
++        public long getStoredLong() {
+             refreshTargets();
+             long sum = 0;
+             for (IEnergyStorage t : targets.energy) {
+-                sum += t.getEnergyStored();
+-            }
+-            return (int) Math.min(Integer.MAX_VALUE, sum);
+-        }
+-
+-        @Override
+-        public int getMaxEnergyStored() {
++                long value = t.getStoredLong();
++                if (Long.MAX_VALUE - sum < value) return Long.MAX_VALUE;
++                sum += value;
++            }
++            return sum;
++        }
++
++        @Override public int getEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, getStoredLong()); }
++
++        @Override
++        public long getCapacityLong() {
+             refreshTargets();
+             long sum = 0;
+             for (IEnergyStorage t : targets.energy) {
+-                sum += t.getMaxEnergyStored();
+-            }
+-            return (int) Math.min(Integer.MAX_VALUE, sum);
+-        }
++                long value = t.getCapacityLong();
++                if (Long.MAX_VALUE - sum < value) return Long.MAX_VALUE;
++                sum += value;
++            }
++            return sum;
++        }
++
++        @Override public int getMaxEnergyStored() { return (int) Math.min(Integer.MAX_VALUE, getCapacityLong()); }
+ 
+         @Override
+         public boolean canExtract() {
+@@ -472,6 +480,22 @@
+         }
+ 
+         @Override
++        public long getStoredAmount(int slot) {
++            refreshTargets();
++            int[] local = new int[1];
++            IItemHandler h = handler(slot, local);
++            return h == null ? 0 : h.getStoredAmount(local[0]);
++        }
++
++        @Override
++        public long getStorageCapacity(int slot) {
++            refreshTargets();
++            int[] local = new int[1];
++            IItemHandler h = handler(slot, local);
++            return h == null ? 0 : h.getStorageCapacity(local[0]);
++        }
++
++        @Override
+         public int getSlotLimit(int slot) {
+             refreshTargets();
+             int[] local = new int[1];
+@@ -603,7 +627,16 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            return tank < 0 ? FluidStack.EMPTY : drainPort(tank, resource, action);
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
++            return drainPort(-1, resource, action);
++        }
++
++        private FluidStack drainPort(int tank, FluidStack resource, FluidAction action) {
+             WormholeMouthBlockEntity m = mouth();
+             WormholeMouthBlockEntity partner = m == null ? null : m.partner();
+             if (busy || partner == null || resource.isEmpty()) {
+@@ -614,12 +647,18 @@
+             busy = true;
+             try {
+                 PortTargets route = targets;
+-                for (IFluidHandler h : route.fluids) {
+-                    if (drained >= budget || !route.valid()) {
+-                        break;
+-                    }
+-                    if (!fromPipe || !route.pipeInputOnly.contains(h)) {
+-                        drained += h.drain(resource.copyWithAmount(budget - drained), action).getAmount();
++                if (tank >= 0) {
++                    int[] local = new int[1];
++                    IFluidHandler h = handler(tank, local);
++                    if (h != null && budget > 0 && route.valid() && (!fromPipe || !route.pipeInputOnly.contains(h))) {
++                        drained = h.drainFrom(local[0], resource.copyWithAmount(budget), action).getAmount();
++                    }
++                } else {
++                    for (IFluidHandler h : route.fluids) {
++                        if (drained >= budget || !route.valid()) break;
++                        if (!fromPipe || !route.pipeInputOnly.contains(h)) {
++                            drained += h.drain(resource.copyWithAmount(budget - drained), action).getAmount();
++                        }
+                     }
+                 }
+             } finally {
+--- a/io/github/genichimaruo/singulo/wormhole/WormholeTransit.java
++++ b/io/github/genichimaruo/singulo/wormhole/WormholeTransit.java
+@@ -17,7 +17,6 @@
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.event.tick.EntityTickEvent;
+ 
+ /**
+  * 縫い開いた口の通行（サーバーだけ。チャンクを読み込ませない）。ネザーポータルと同じく、入った口の中の位置を保ったまま向こうの口の
+@@ -97,12 +96,12 @@
+      * 動きが縫い開いた口の開口部の面を横切るなら、向こうの口の同じ位置へ、向きと勢いを回して移す（人と同じ写し方。待ち時間はない）。
+      * 開口部まで何かに当たるときは移さない。向こうの口が読み込まれていなければ、ネザーポータルと同じくその場で読み込ませる。
+      */
+-    public static void onEntityTick(EntityTickEvent.Pre event){
+-        if(!(event.getEntity() instanceof Projectile shot)||!(shot.level() instanceof ServerLevel level)||shot.isRemoved()||shot.isPassenger())return;
++    public static boolean onEntityTick(Projectile shot){
++        if(!(shot.level() instanceof ServerLevel level)||shot.isRemoved()||shot.isPassenger())return false;
+         Vec3 v=shot.getDeltaMovement();
+-        if(v.lengthSqr()<1.0E-6)return;
++        if(v.lengthSqr()<1.0E-6)return false;
+         var mouths=WormholeMouthBlockEntity.loadedView(level);
+-        if(mouths.isEmpty())return;
++        if(mouths.isEmpty())return false;
+         Vec3 from=shot.position().add(0,shot.getBbHeight()/2,0),to=from.add(v);
+         double reach=v.length()+3;
+         WormholeMouthBlockEntity hit=null;double best=2;
+@@ -111,23 +110,23 @@
+             double t=crossing(m,from,to);
+             if(t>=0&&t<best){best=t;hit=m;}
+         }
+-        if(hit==null)return;
++        if(hit==null)return false;
+         Vec3 at=from.add(v.scale(best));
+-        if(level.clip(new ClipContext(from,at,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,shot)).getType()!=HitResult.Type.MISS)return;
++        if(level.clip(new ClipContext(from,at,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,shot)).getType()!=HitResult.Type.MISS)return false;
+         Vec3 beforePortal=v.scale(best);
+         if(net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level,shot,shot.position(),shot.position().add(beforePortal),
+                 shot.getBoundingBox().expandTowards(beforePortal).inflate(1),
+-                ((io.github.genichimaruo.singulo.mixin.ProjectileAccessor)shot)::singulo$canHitEntity)!=null)return;
++                ((io.github.genichimaruo.singulo.mixin.ProjectileAccessor)shot)::singulo$canHitEntity)!=null)return false;
+         WormholeMouthBlockEntity other=hit.partner();
+         if(other==null){
+             var far=hit.partnerPos();
+             ServerLevel farLevel=far==null?null:level.getServer().getLevel(far.dimension());
+-            if(farLevel==null)return;
++            if(farLevel==null)return false;
+             io.github.genichimaruo.singulo.drone.DroneWormhole.wake(farLevel,far.pos());
+             farLevel.getChunk(far.pos());
+             other=hit.partner();
+         }
+-        if(other==null||!other.traversable()||!other.open()||other.partner()!=hit||!(other.getLevel() instanceof ServerLevel target))return;
++        if(other==null||!other.traversable()||!other.open()||other.partner()!=hit||!(other.getLevel() instanceof ServerLevel target))return false;
+         Direction a=facing(hit);
+         int turns=quarterTurns(a,facing(other).getOpposite());
+         Vec3 rel=at.subtract(center(hit));
+@@ -138,7 +137,7 @@
+         Vec3 out=center(other).add(rotate(rel,turns)).add(motion.normalize().scale(0.05)).subtract(0,shot.getBbHeight()/2,0);
+         float yRot=(float)(Mth.atan2(motion.x,motion.z)*(180F/Math.PI));
+         shot.changeDimension(new DimensionTransition(target,out,motion,yRot,shot.getXRot(),DimensionTransition.PLACE_PORTAL_TICKET));
+-        event.setCanceled(true);
++        return true;
+     }
+ 
+     /** from から to への動きが口の開口部の面を横切るなら、横切る割合（0〜1）。横切らなければ -1。 */

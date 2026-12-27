@@ -1,0 +1,1551 @@
+--- a/io/github/genichimaruo/singulo/android/AndroidAccessoryItem.java
++++ b/io/github/genichimaruo/singulo/android/AndroidAccessoryItem.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.platform.MixedSlab;
+ import java.util.List;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.network.chat.Component;
+@@ -66,7 +67,7 @@
+             if (level.getBlockEntity(pos) instanceof TeacupBlockEntity cup) {
+                 cup.setColor(color(stack));
+             }
+-            var sound = state.getSoundType(level, pos, context.getPlayer());
++            var sound = MixedSlab.sound(state, level, pos, context.getPlayer());
+             level.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                     (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+             stack.consume(1, context.getPlayer());
+--- a/io/github/genichimaruo/singulo/android/AndroidGlassBlock.java
++++ b/io/github/genichimaruo/singulo/android/AndroidGlassBlock.java
+@@ -1,9 +1,7 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+-import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.item.context.BlockPlaceContext;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.LevelAccessor;
+@@ -13,7 +11,6 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.block.state.StateDefinition;
+ import net.minecraft.world.level.block.state.properties.BooleanProperty;
+-import net.minecraft.world.level.pathfinder.PathType;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.EntityCollisionContext;
+ import net.minecraft.world.phys.shapes.Shapes;
+@@ -64,13 +61,6 @@
+         return blocks ? Shapes.block() : Shapes.empty();
+     }
+ 
+-    /** 道探し: アンドロイドには、遮断はふさがった所、透過は空いた所。ほかの生き物には逆。 */
+-    @Nullable
+-    @Override
+-    public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+-        boolean blocks = (mob instanceof RuinAndroid) != gate;
+-        return blocks ? PathType.BLOCKED : PathType.OPEN;
+-    }
+ 
+     /** 同じガラスの階段の、すき間なく埋まった面との間も描かない（0.20.0）。 */
+     @Override
+--- a/io/github/genichimaruo/singulo/android/AndroidGlassSlab.java
++++ b/io/github/genichimaruo/singulo/android/AndroidGlassSlab.java
+@@ -2,13 +2,10 @@
+ 
+ import io.github.genichimaruo.singulo.block.GlassJoin;
+ import java.util.function.Supplier;
+-import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.pathfinder.PathType;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+@@ -27,10 +24,4 @@
+         return blocks(context) ? super.getCollisionShape(state, level, pos, context) : Shapes.empty();
+     }
+ 
+-    /** 道探し: 通れる側には空いた所。ぶつかる側は、ふつうのハーフブロックと同じ。 */
+-    @Nullable
+-    @Override
+-    public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+-        return blocks(mob) ? super.getBlockPathType(state, level, pos, mob) : PathType.OPEN;
+-    }
+ }
+--- a/io/github/genichimaruo/singulo/android/AndroidGlassStairs.java
++++ b/io/github/genichimaruo/singulo/android/AndroidGlassStairs.java
+@@ -2,13 +2,10 @@
+ 
+ import io.github.genichimaruo.singulo.block.GlassJoin;
+ import java.util.function.Supplier;
+-import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.pathfinder.PathType;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.EntityCollisionContext;
+ import net.minecraft.world.phys.shapes.Shapes;
+@@ -37,10 +34,4 @@
+         return blocks(context) ? super.getCollisionShape(state, level, pos, context) : Shapes.empty();
+     }
+ 
+-    /** 道探し: 通れる側には空いた所。ぶつかる側は、ふつうの階段と同じ。 */
+-    @Nullable
+-    @Override
+-    public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+-        return blocks(mob) ? super.getBlockPathType(state, level, pos, mob) : PathType.OPEN;
+-    }
+ }
+--- a/io/github/genichimaruo/singulo/android/AndroidGlassWall.java
++++ b/io/github/genichimaruo/singulo/android/AndroidGlassWall.java
+@@ -2,13 +2,10 @@
+ 
+ import io.github.genichimaruo.singulo.block.GlassJoin;
+ import java.util.function.Supplier;
+-import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.level.BlockGetter;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.pathfinder.PathType;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+@@ -34,10 +31,4 @@
+         return blocks(context) ? super.getCollisionShape(state, level, pos, context) : Shapes.empty();
+     }
+ 
+-    /** 道探し: 通れる側には空いた所。ぶつかる側は、ふつうの塀と同じ。 */
+-    @Nullable
+-    @Override
+-    public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+-        return blocks(mob) ? super.getBlockPathType(state, level, pos, mob) : PathType.OPEN;
+-    }
+ }
+--- a/io/github/genichimaruo/singulo/android/AndroidPathing.java
++++ b/io/github/genichimaruo/singulo/android/AndroidPathing.java
+@@ -23,7 +23,7 @@
+ /**
+  * アンドロイドの道探しから見たアンドロイド用のガラス（0.20.0）。
+  *
+- * <p>バニラの道の種類の一時記憶（PathTypeCache）は生き物を問わず {@code getBlockPathType(..., null)} で求めるので、
++ * <p>バニラの道の種類の一時記憶（PathTypeCache）は生き物を問わず判定するので、
+  * ガラスはいつも「アンドロイド以外」の見え方になる（透過ガラスはふさがった所・遮断ガラスは空いた所）。それはほかの生き物には正しいが、
+  * アンドロイドには逆なので、アンドロイドの道探しだけはここでガラスを見直す:
+  * 透過ガラス（と階段）は空いた所で、上に立てない。遮断ガラス（と階段）はふさがった所で、上に立てる。
+--- a/io/github/genichimaruo/singulo/android/AndroidProgram.java
++++ b/io/github/genichimaruo/singulo/android/AndroidProgram.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.platform.MixedSlab;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.android.program.Library;
+ import io.github.genichimaruo.singulo.android.program.Program;
+ import io.github.genichimaruo.singulo.android.program.ProgramError;
+@@ -739,7 +742,8 @@
+         for (int i = 0, slots = h.getSlots(); i < slots; i++) {
+             ItemStack s = h.getStackInSlot(i);
+             if (matches(what, s)) {
+-                n += s.getCount();
++                // A Fabric storage view can represent more than one ItemStack or even Integer.MAX_VALUE.
++                n += Math.min(Long.MAX_VALUE - n, Math.max(0L, h.getStoredAmount(i)));
+             }
+         }
+         return n;
+@@ -776,25 +780,29 @@
+                 continue;
+             }
+             foundMatch = true;
+-            int want = (int) Math.min(Math.min(s.getCount(), limit - moved), android.carryRoom(s));
+-            if (want <= 0) {
+-                continue;
+-            }
+-            ItemStack got = h.extractItem(i, want, false);
+-            if (got.isEmpty()) {
+-                continue;
+-            }
+-            ItemStack rest = android.addToCarry(got);
+-            moved += got.getCount() - rest.getCount();
+-            if (!rest.isEmpty()) {
+-                // 入りきらなかった分は入れ物へ戻す（戻せなければ、どこかへ入れる。落とさない）
+-                ItemStack back = h.insertItem(i, rest, false);
+-                if (!back.isEmpty()) {
+-                    back = ItemHandlerHelper.insertItemStacked(h, back, false);
+-                }
+-                if (!back.isEmpty()) {
+-                    android.spawnAtLocation(back);
+-                }
++            int want = (int) Math.min(Math.min(h.getStoredAmount(i), limit - moved), android.carryRoom(s));
++            // A vault or a Fabric bulk storage may expose hundreds of units in one slot
++            // while limiting each extraction to one stack. Never cross a changed slot.
++            while (want > 0) {
++                ItemStack got = h.extractItem(i, want, false);
++                if (got.isEmpty()) break;
++                ItemStack rest = android.addToCarry(got);
++                moved += got.getCount() - rest.getCount();
++                if (!rest.isEmpty()) {
++                    // 入りきらなかった分は入れ物へ戻す（戻せなければ、どこかへ入れる。落とさない）
++                    ItemStack back = h.insertItem(i, rest, false);
++                    if (!back.isEmpty()) {
++                        back = ItemHandlerHelper.insertItemStacked(h, back, false);
++                    }
++                    if (!back.isEmpty()) {
++                        android.spawnAtLocation(back);
++                    }
++                    break;
++                }
++                want -= got.getCount();
++                if (want <= 0 || got.getCount() != got.getMaxStackSize() || !android.isAlive() || i >= h.getSlots()
++                        || !ItemStack.isSameItemSameComponents(got, h.getStackInSlot(i))) break;
++                want = Math.min(want, android.carryRoom(got));
+             }
+         }
+         if (moved == 0 && foundMatch) {
+@@ -829,7 +837,7 @@
+     /** だれとして（持ち主の代わりのプレイヤー）。 */
+     net.minecraft.world.entity.player.Player actor(ServerLevel level) {
+         java.util.UUID id = android.owner();
+-        var as = io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
++        var as = FakePlayer.get(level, new com.mojang.authlib.GameProfile(
+                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
+                 "[Singulo Android]"));
+         as.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+@@ -843,10 +851,7 @@
+             return false;
+         }
+         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
+-        var event = new io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock(
+-                as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
+-        return !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(event).isCanceled()
+-                && event.getUseBlock() != io.github.genichimaruo.singulo.platform.common.util.TriState.FALSE;
++        return Automation.mayUse(as, hit);
+     }
+ 
+     boolean mayAccessStorage(ServerLevel level, BlockPos pos) {
+@@ -990,7 +995,7 @@
+         timer++;
+         level.destroyBlockProgress(android.getId(), target, Math.min(9, timer * 10 / Math.max(1, mineNeed)));
+         if (timer % 5 == 0) {
+-            level.playSound(null, target, state.getSoundType(level, target, android).getHitSound(), net.minecraft.sounds.SoundSource.BLOCKS,
++            level.playSound(null, target, MixedSlab.sound(state, level, target, android).getHitSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                     0.5F, 0.8F);
+         }
+         if (timer < mineNeed) {
+@@ -1000,8 +1005,7 @@
+         mineNeed = 0;
+         timer = 0;
+         android.setState(RuinAndroid.STATE_IDLE);
+-        if (io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, target,
+-                state, actor(level))).isCanceled()) {
++        if (!Automation.mayBreak(level, target, state, actor(level))) {
+             android.setStall(RuinAndroid.STALL_PROTECTED);
+             return Boolean.FALSE;
+         }
+--- a/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
++++ b/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import net.minecraft.world.InteractionHand;
++import net.minecraft.server.level.ServerPlayer;
+ import io.github.genichimaruo.singulo.machine.SimpleMachineBlock;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import org.jetbrains.annotations.Nullable;
+@@ -53,10 +55,11 @@
+      * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない。ステーションに入れられる物
+      * （{@link AndroidStationBlockEntity#quickSlot}）のときだけ、ブロックへの操作を通す（画面を開かずに入れる）。
+      */
+-    public static void onRightClickBlock(io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+-        if (event.getEntity().isSecondaryUseActive() && event.getLevel().getBlockState(event.getPos()).getBlock() instanceof AndroidStationBlock
+-                && AndroidStationBlockEntity.quickSlot(event.getItemStack()) >= 0) {
+-            event.setUseBlock(io.github.genichimaruo.singulo.platform.common.util.TriState.TRUE);
+-        }
++    public static boolean quickInsert(Player player, Level level, InteractionHand hand, BlockPos pos) {
++        ItemStack held = player.getItemInHand(hand);
++        if (!player.isSecondaryUseActive() || !(level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station)
++                || AndroidStationBlockEntity.quickSlot(held) < 0) return false;
++        if (player instanceof ServerPlayer server) station.useItem(server, held, hand);
++        return true;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/android/AndroidWeaponModules.java
++++ b/io/github/genichimaruo/singulo/android/AndroidWeaponModules.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import net.minecraft.world.damagesource.DamageSource;
+ import io.github.genichimaruo.singulo.android.AndroidWeaponModuleItem.Kind;
+ import java.util.Set;
+ import org.jetbrains.annotations.Nullable;
+@@ -10,9 +11,6 @@
+ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.enchantment.EnchantmentHelper;
+-import io.github.genichimaruo.singulo.platform.common.damagesource.DamageContainer;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingDamageEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingIncomingDamageEvent;
+ 
+ /**
+  * 武装モジュールの効き目。技のダメージは型ごとの値を直接与えている（攻撃力の属性は使わない）ので、護衛のアンドロイドが与える
+@@ -44,28 +42,31 @@
+     }
+ 
+     /** ダメージが決まる前: 改良の基礎攻撃力、モジュールの倍率・剣のエンチャントのダメージ・防具の無視。 */
+-    public static void onIncoming(LivingIncomingDamageEvent event) {
+-        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
+-            event.setAmount(event.getAmount() * guard.upgrades().attackMultiplier());
++    public static float onIncoming(LivingEntity target, DamageSource source, float damage) {
++        if (source.getEntity() instanceof RuinAndroid guard && guard.isGuard() && guard.upgrades().attack() > 0) {
++            damage *= guard.upgrades().attackMultiplier();
+         }
+         // 支援型の鼓舞（力の効果）: 護衛のアンドロイドの攻撃を上げる（アンドロイドの技は攻撃力の値を使わないので、ここで掛ける）
+-        if (event.getSource().getEntity() instanceof RuinAndroid guard && guard.isGuard()) {
++        if (source.getEntity() instanceof RuinAndroid guard && guard.isGuard()) {
+             var boost = guard.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
+-            if (boost != null) event.setAmount(event.getAmount() * (1 + MedicAndroid.RALLY_ATTACK * (boost.getAmplifier() + 1)));
++            if (boost != null) damage *= 1 + MedicAndroid.RALLY_ATTACK * (boost.getAmplifier() + 1);
+         }
+-        RuinAndroid a = attacker(event.getSource());
+-        if (a == null || !(a.level() instanceof ServerLevel level)) return;
++        RuinAndroid a = attacker(source);
++        if (a == null || !(a.level() instanceof ServerLevel level)) return damage;
+         ItemStack stack = a.getMainHandItem();
+         Kind kind = a.weaponModule();
+-        LivingEntity target = event.getEntity();
+-        float amount = event.getAmount() * modifier(kind, a.state(), target);
++        float amount = damage * modifier(kind, a.state(), target);
+         if (kind.amplifier()) {
+-            amount = EnchantmentHelper.modifyDamage(level, stack, target, event.getSource(), amount);
++            amount = EnchantmentHelper.modifyDamage(level, stack, target, source, amount);
+         }
+-        if (kind == Kind.PIERCE) {
+-            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * (1 - AndroidWeaponModuleItem.PIERCE_SHARE));
+-        }
+-        event.setAmount(amount);
++        return amount;
++    }
++
++    /** Ignore only the armor reduction, before enchantments and absorption. */
++    public static float afterArmor(DamageSource source, float incoming, float mitigated) {
++        RuinAndroid a = attacker(source);
++        return a != null && a.weaponModule() == Kind.PIERCE
++                ? incoming - (incoming - mitigated) * (1 - AndroidWeaponModuleItem.PIERCE_SHARE) : mitigated;
+     }
+ 
+     /** モジュールによるダメージの倍率（エンチャントの分は別）。 */
+@@ -79,22 +80,21 @@
+     }
+ 
+     /** ダメージが入ったあと: 火属性・ノックバック（出力増幅器のエンチャント）、吸収、凍結。 */
+-    public static void onDamaged(LivingDamageEvent.Post event) {
+-        RuinAndroid a = attacker(event.getSource());
+-        if (a == null || !(a.level() instanceof ServerLevel level) || event.getNewDamage() <= 0) return;
+-        LivingEntity target = event.getEntity();
++    public static void onDamaged(LivingEntity target, DamageSource source, float damage) {
++        RuinAndroid a = attacker(source);
++        if (a == null || !(a.level() instanceof ServerLevel level) || damage <= 0) return;
+         Kind kind = a.weaponModule();
+         switch (kind) {
+             case AMP_1, AMP_2, AMP_3 -> {
+                 ItemStack stack = a.getMainHandItem();
+-                EnchantmentHelper.doPostAttackEffectsWithItemSource(level, target, event.getSource(), stack);
+-                float knockback = EnchantmentHelper.modifyKnockback(level, stack, target, event.getSource(), 0);
++                EnchantmentHelper.doPostAttackEffectsWithItemSource(level, target, source, stack);
++                float knockback = EnchantmentHelper.modifyKnockback(level, stack, target, source, 0);
+                 if (knockback > 0) {
+                     float yaw = a.getYRot() * Mth.DEG_TO_RAD;
+                     target.knockback(knockback * 0.5, Mth.sin(yaw), -Mth.cos(yaw));
+                 }
+             }
+-            case DRAIN -> a.heal(event.getNewDamage() * AndroidWeaponModuleItem.DRAIN_SHARE);
++            case DRAIN -> a.heal(damage * AndroidWeaponModuleItem.DRAIN_SHARE);
+             case FROST -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, AndroidWeaponModuleItem.FROST_TICKS, 1), a);
+             default -> {
+             }
+--- a/io/github/genichimaruo/singulo/android/AndroidWorkGoal.java
++++ b/io/github/genichimaruo/singulo/android/AndroidWorkGoal.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.platform.MixedSlab;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.android.work.AndroidWorkbenchBlockEntity;
+ import io.github.genichimaruo.singulo.android.work.AndroidAssembly;
+ import io.github.genichimaruo.singulo.android.work.BucketCrafting;
+@@ -1379,7 +1382,7 @@
+         level.destroyBlockProgress(android.getId(), target, Math.min(9, mineTimer * 10 / Math.max(1, mineNeed)));
+         if (mineTimer % 5 == 0) {
+             BlockState state = level.getBlockState(target);
+-            level.playSound(null, target, state.getSoundType(level, target, android).getHitSound(), net.minecraft.sounds.SoundSource.BLOCKS,
++            level.playSound(null, target, MixedSlab.sound(state, level, target, android).getHitSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                     0.5F, 0.8F);
+         }
+         if (mineTimer < mineNeed) {
+@@ -1388,8 +1391,7 @@
+         // 掘り終えた: ほかの mod の守りも効くよう、注文した人として壊してよいか確かめる
+         BlockState state = level.getBlockState(target);
+         net.minecraft.world.entity.player.Player as = actor(level, c, job);
+-        if (!level.mayInteract(as, target) || io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, target,
+-                state, as)).isCanceled()) {
++        if (!level.mayInteract(as, target) || !Automation.mayBreak(level, target, state, as)) {
+             android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
+             mineSkip.add(target);
+             stopMining();
+@@ -1658,8 +1660,7 @@
+             return false;
+         }
+         net.minecraft.world.entity.player.Player as = actor(level, c, null);
+-        return level.mayInteract(as, p) && !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, p,
+-                level.getBlockState(p), as)).isCanceled();
++        return level.mayInteract(as, p) && Automation.mayBreak(level, p, level.getBlockState(p), as);
+     }
+ 
+     // ---------------- 収穫
+@@ -1875,7 +1876,7 @@
+         }
+         if (crop.canSurvive(level, target) && android.takeFromCarry(seed, 1)) {
+             level.setBlock(target, crop, 3);
+-            level.playSound(null, target, crop.getSoundType(level, target, android).getPlaceSound(),
++            level.playSound(null, target, MixedSlab.sound(crop, level, target, android).getPlaceSound(),
+                     net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+             progress++;
+             android.spend(CRAFT_COST);
+@@ -2471,13 +2472,7 @@
+         if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, target.blockPosition(), as)) {
+             return false;
+         }
+-        if (attack) {
+-            return !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(
+-                    new io.github.genichimaruo.singulo.platform.event.entity.player.AttackEntityEvent(as, target)).isCanceled();
+-        }
+-        return !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(
+-                new io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.EntityInteract(
+-                        as, net.minecraft.world.InteractionHand.MAIN_HAND, target)).isCanceled();
++        return Automation.mayTend(as, target, attack);
+     }
+ 
+     // ---------------- 操作
+@@ -2497,11 +2492,8 @@
+         net.minecraft.world.entity.player.Player as = actor(level, c, null);
+         as.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
+-        var event = new io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock(
+-                as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
+         if (!level.mayInteract(as, p) || io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
+-                || io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(event).isCanceled()
+-                || event.getUseBlock() == io.github.genichimaruo.singulo.platform.common.util.TriState.FALSE) {
++                || !Automation.mayUse(as, hit)) {
+             fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
+             return;
+         }
+@@ -2592,7 +2584,7 @@
+     /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
+     private net.minecraft.world.entity.player.Player actor(ServerLevel level, WorkConsoleBlockEntity c, @Nullable WorkJob job) {
+         java.util.UUID id = c.actorFor(android.workOrder());
+-        var player = io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
++        var player = FakePlayer.get(level, new com.mojang.authlib.GameProfile(
+                 id == null ? java.util.UUID.nameUUIDFromBytes("singulo:android".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : id,
+                 "[Singulo Android]"));
+         player.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
+--- a/io/github/genichimaruo/singulo/android/PendingAndroidLosses.java
++++ b/io/github/genichimaruo/singulo/android/PendingAndroidLosses.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+ import io.github.genichimaruo.singulo.ruin.GuardDockBlockEntity;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+@@ -20,6 +21,12 @@
+ 
+     public static void register() {
+         register(KEY, FACTORY);
++        // The Fabric experiment stored terminal drone notifications in a separate file.
++        ServerWorldEvents.LOAD.register((server, level) -> {
++            var storage = level.getDataStorage();
++            var old = storage.get(FACTORY, "singulo_guard_dock_outcomes");
++            if (old != null) old.moveTo(storage.computeIfAbsent(FACTORY, KEY));
++        });
+     }
+ 
+     /** 注文番号は1から。0は遺構の印刷台か警備機ドックに届け、出撃記録のUUIDと照合する。 */
+@@ -78,6 +85,13 @@
+             data.keep(new Notice(BlockPos.of(entry.getLong("pos")), entry.getUUID("worker"), entry.getInt("order"),
+                     entry.hasUUID("identity") ? entry.getUUID("identity") : null, entry.getBoolean("killed")));
+         }
++        for (Tag raw : tag.getList("ended", Tag.TAG_COMPOUND)) {
++            var entry = (CompoundTag) raw;
++            if (entry.hasUUID("drone") && entry.contains("dock", Tag.TAG_LONG)) {
++                data.keep(new Notice(BlockPos.of(entry.getLong("dock")), entry.getUUID("drone"), 0, null,
++                        entry.getBoolean("player_kill")));
++            }
++        }
+         data.setDirty(false);
+         return data;
+     }
+--- a/io/github/genichimaruo/singulo/android/PendingConstructionCargo.java
++++ b/io/github/genichimaruo/singulo/android/PendingConstructionCargo.java
+@@ -1,6 +1,5 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
+ import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.List;
+@@ -15,14 +14,10 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.tick.PlayerTickEvent;
+ import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
+ import io.github.genichimaruo.singulo.platform.items.wrapper.PlayerMainInvWrapper;
+ 
+ /** 建設現場で回収先を失った建材を、持ち主の荷物に空きができるまで保管する。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class PendingConstructionCargo extends SavedData {
+     private final Map<UUID, List<ItemStack>> pending = new HashMap<>();
+ 
+@@ -42,9 +37,8 @@
+         setDirty();
+     }
+ 
+-    @SubscribeEvent
+-    public static void tick(PlayerTickEvent.Post event) {
+-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 40 == 0
++    public static void tick(ServerPlayer player) {
++        if (player.tickCount % 40 == 0
+                 && player.isAlive() && !player.isSpectator()) get(player.server).deliver(player);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/android/PortableAndroidPrinterItem.java
++++ b/io/github/genichimaruo/singulo/android/PortableAndroidPrinterItem.java
+@@ -155,7 +155,7 @@
+     private static ItemStack stored(ItemStack stack, int unit, int slot) {
+         int index = slot(unit, slot);
+         var contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+-        return index >= 0 && index < contents.getSlots() ? contents.getStackInSlot(index) : ItemStack.EMPTY;
++        return index >= 0 && index < contents.items.size() ? contents.items.get(index).copy() : ItemStack.EMPTY;
+     }
+ 
+     @Nullable
+--- a/io/github/genichimaruo/singulo/android/PortablePrinterMenu.java
++++ b/io/github/genichimaruo/singulo/android/PortablePrinterMenu.java
+@@ -1,6 +1,7 @@
+ package io.github.genichimaruo.singulo.android;
+ 
+ import io.github.genichimaruo.singulo.machine.GuiFrame;
++import io.github.genichimaruo.singulo.machine.SyncedInts;
+ import io.github.genichimaruo.singulo.registry.SinguloComponents;
+ import io.github.genichimaruo.singulo.registry.SinguloMenus;
+ import net.minecraft.core.component.DataComponents;
+@@ -13,8 +14,6 @@
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.inventory.AbstractContainerMenu;
+ import net.minecraft.world.inventory.ClickType;
+-import net.minecraft.world.inventory.ContainerData;
+-import net.minecraft.world.inventory.SimpleContainerData;
+ import net.minecraft.world.inventory.Slot;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.component.ItemContainerContents;
+@@ -38,7 +37,7 @@
+     private final ItemStack openedPrinter;
+     private final int units;
+     private final SimpleContainer contents;
+-    private final ContainerData data;
++    private final SyncedInts data;
+     private ItemContainerContents shownContents;
+ 
+     public PortablePrinterMenu(int id, Inventory inventory, InteractionHand hand) {
+@@ -53,25 +52,16 @@
+         if (!player.level().isClientSide) {
+             contents.addListener(container -> save());
+         }
+-        this.data = player.level().isClientSide ? new SimpleContainerData(COUNT) : new ContainerData() {
+-            @Override
+-            public int get(int index) {
+-                ItemStack s = printer();
+-                return switch (index) {
+-                    case D_ENERGY -> PortableAndroidPrinterItem.energy(s).getEnergyStored();
+-                    case D_CAPACITY -> PortableAndroidPrinterItem.capacity(s);
+-                    default -> Math.floorMod(s.getOrDefault(SinguloComponents.PRINTER_NEXT.get(), 0), units);
+-                };
+-            }
+-
+-            @Override
+-            public void set(int index, int value) {}
+-
+-            @Override
+-            public int getCount() {
+-                return COUNT;
+-            }
+-        };
++        // The base printer already stores 80,000 FE. Fabric's vanilla wire format
++        // narrows a single ContainerData entry to a signed short.
++        this.data = player.level().isClientSide ? SyncedInts.client(COUNT) : SyncedInts.server(COUNT, index -> {
++            ItemStack s = printer();
++            return switch (index) {
++                case D_ENERGY -> PortableAndroidPrinterItem.energy(s).getEnergyStored();
++                case D_CAPACITY -> PortableAndroidPrinterItem.capacity(s);
++                default -> Math.floorMod(s.getOrDefault(SinguloComponents.PRINTER_NEXT.get(), 0), units);
++            };
++        });
+         for (int u = 0; u < units; u++) {
+             int y = rowY(u);
+             addSlot(new Slot(contents, PortableAndroidPrinterItem.slot(u, PortableAndroidPrinterItem.SLOT_MEMORY), MEMORY_X, y) {
+@@ -213,16 +203,16 @@
+     }
+ 
+     public int energy() {
+-        return data.get(D_ENERGY);
++        return data.getInt(D_ENERGY);
+     }
+ 
+     public int capacity() {
+-        return Math.max(1, data.get(D_CAPACITY));
++        return Math.max(1, data.getInt(D_CAPACITY));
+     }
+ 
+     /** 次に印刷する組。 */
+     public int next() {
+-        return Math.floorMod(data.get(D_NEXT), units);
++        return Math.floorMod(data.getInt(D_NEXT), units);
+     }
+ 
+     public ItemStack item(int unit, int slot) {
+--- a/io/github/genichimaruo/singulo/android/RuinAndroid.java
++++ b/io/github/genichimaruo/singulo/android/RuinAndroid.java
+@@ -1,5 +1,10 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.platform.entity.LegacyWorkshop;
++import io.github.genichimaruo.singulo.platform.entity.LegacyAndroidData;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
++import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+ import io.github.genichimaruo.singulo.data.PackBalance;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import java.util.UUID;
+@@ -1081,24 +1086,26 @@
+             return false;
+         }
+         var tank = tanks[i];
+-        var exec = io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+-        var contained = handler.drain(Integer.MAX_VALUE, io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+-        boolean filled = false, emptied = false;
+-        if (!contained.isEmpty() && (tank.isEmpty() || io.github.genichimaruo.singulo.platform.fluids.FluidStack.isSameFluidSameComponents(tank.getFluid(), contained))) {
+-            var got = handler.drain(Math.min(Math.max(0, tank.getSpace()), contained.getAmount()), exec);     // バケツは1杯分入るときだけ
+-            if (!got.isEmpty()) {
+-                tank.fill(got, exec);
+-                emptied = true;
+-            }
+-        } else if (contained.isEmpty() && !tank.isEmpty()) {
+-            int put = handler.fill(tank.getFluid().copy(), exec);
+-            if (put > 0) {
+-                tank.drain(put, exec);
+-                filled = true;
+-            }
+-        }
+-        if (!filled && !emptied) {
+-            return false;
++        var contained = handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
++        boolean emptied = !contained.isEmpty();
++        try (var tx = TransferScope.open()) {
++            boolean moved = TransferScope.with(tx, () -> {
++                if (emptied) {
++                    // A multi-tank item can offer a different fluid for a smaller request.
++                    // Keep the chosen variant and commit only the amount the Android retained.
++                    int room = tank.fill(contained, FluidAction.SIMULATE);
++                    if (room <= 0) return false;
++                    var got = handler.drain(contained.copyWithAmount(room), FluidAction.EXECUTE);
++                    return !got.isEmpty() && got.getAmount() <= room
++                            && FluidStack.isSameFluidSameComponents(contained, got)
++                            && tank.fill(got, FluidAction.EXECUTE) == got.getAmount();
++                }
++                if (tank.isEmpty()) return false;
++                int put = handler.fill(tank.getFluid().copy(), FluidAction.EXECUTE);
++                return put > 0 && tank.drain(put, FluidAction.EXECUTE).getAmount() == put;
++            });
++            if (!moved) return false;
++            tx.commit();
+         }
+         net.minecraft.world.item.ItemStack result = handler.getContainer();
+         if (carried.getCount() == 1) {
+@@ -3229,13 +3236,11 @@
+      * 村のゴーレムや、飼われた動物が護衛のアンドロイドを狙おうとしたら止める（アンドロイドは敵対モブの扱いなので、
+      * ゴーレムが狙ってしまうため）。
+      */
+-    public static void onChangeTarget(io.github.genichimaruo.singulo.platform.event.entity.living.LivingChangeTargetEvent event) {
++    public static boolean rejectsTarget(LivingEntity mob, @Nullable LivingEntity target) {
+         // ボスも、護衛のアンドロイドへは狙いを移さない（対番人モジュールで戦いに加わる護衛からも。ボスの技はプレイヤーを狙う前提）
+-        if (event.getNewAboutToBeSetTarget() instanceof RuinAndroid a && a.isGuard()
+-                && (event.getEntity() instanceof net.minecraft.world.entity.animal.AbstractGolem
+-                || event.getEntity() instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() || isBoss(event.getEntity()))) {
+-            event.setCanceled(true);
+-        }
++        return target instanceof RuinAndroid a && a.isGuard()
++                && (mob instanceof net.minecraft.world.entity.animal.AbstractGolem
++                || mob instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() || isBoss(mob));
+     }
+ 
+     /** この作品のボス（番人・ウォーデンなど）。護衛のアンドロイドとは互いに敵対しない（対番人モジュールを積んだ護衛だけは戦う）。 */
+@@ -4284,10 +4289,14 @@
+         if (station != null) station.onAndroidDied(getUUID());
+     }
+ 
+-    @Override
++    @Nullable private LegacyAndroidData legacyFabricData;
++
++    public void restoreLegacyFabricData(ServerLevel level) {
++        if (legacyFabricData != null && legacyFabricData.restore(this, level)) legacyFabricData = null;
++    }
++
+     public void onRemovedFromLevel() {
+         if (program != null && level() instanceof ServerLevel) program.configure("", java.util.List.of());
+-        super.onRemovedFromLevel();
+     }
+ 
+     /** 遺構のアンドロイドがいなくなったら、印刷台に知らせる（倒されたか、ただ消えたか）。読み込みが外れただけなら知らせない。 */
+@@ -4382,6 +4391,7 @@
+     @Override
+     public void addAdditionalSaveData(CompoundTag tag) {
+         super.addAdditionalSaveData(tag);
++        if (legacyFabricData != null) legacyFabricData.save(tag);
+         tag.putBoolean("facility_spawned", facilitySpawned);
+         if (standbyDock != null) tag.putLong("standby_dock", standbyDock.asLong());
+         if (raidBeacon != null) {
+@@ -4478,6 +4488,7 @@
+     @Override
+     public void readAdditionalSaveData(CompoundTag tag) {
+         super.readAdditionalSaveData(tag);
++        legacyFabricData = LegacyAndroidData.read(tag);
+         facilitySpawned = tag.getBoolean("facility_spawned");
+         standbyDock = tag.contains("standby_dock", net.minecraft.nbt.Tag.TAG_LONG) ? BlockPos.of(tag.getLong("standby_dock")) : null;
+         raidBeacon = null;
+@@ -4532,7 +4543,11 @@
+         // 既に読み込んだ新しい持ち物を、読み込み前の建設ステーションに返さない。
+         resetConstruction();
+         clearMining();
+-        NbtUtils.readBlockPos(tag, "work_console").ifPresentOrElse(p -> {
++        // FieldWorkshop had a one-shot mining lease, not an RC2 order. Its mined contents
++        // were saved in the regular cargo slots and have already been restored above.
++        var workPosition = LegacyWorkshop.oldMiningOrder(tag) ? java.util.Optional.<BlockPos>empty()
++                : NbtUtils.readBlockPos(tag, "work_console");
++        workPosition.ifPresentOrElse(p -> {
+             assignWork(p, tag.getInt("work_order"));
+             personal = tag.getInt("work_personal");          // 作業を始めたときの持ち主の物の場所（読み込み直しても変えない）
+             if (tag.contains("work_state")) {
+@@ -4545,7 +4560,8 @@
+         }
+         if (tag.hasUUID("escrow_owner")) escrowOwner=tag.getUUID("escrow_owner");
+         if (tag.contains("escrow_dimension")) escrowDimension=tag.getString("escrow_dimension");
+-        if (construction != null && guard && workConsole == null && escrowRequest == null && construction.load(tag)) {
++        if (construction != null && guard && workConsole == null && escrowRequest == null
++                && !LegacyAndroidData.oldAssignment(tag) && construction.load(tag)) {
+             personal = tag.contains("construction_personal") ? tag.getInt("construction_personal") : personalSlots();
+             entityData.set(WORKING, true);
+             setActivity(ACT_WAIT);
+--- a/io/github/genichimaruo/singulo/android/ScytheAndroid.java
++++ b/io/github/genichimaruo/singulo/android/ScytheAndroid.java
+@@ -272,7 +272,7 @@
+ 
+     /** 引き寄せてよい相手か。ボス・乗り物に乗った相手・吹き飛ばしを受けない相手は動かさない。 */
+     private static boolean pullable(LivingEntity e) {
+-        return !isBoss(e) && !e.getType().is(io.github.genichimaruo.singulo.platform.common.Tags.EntityTypes.BOSSES) && !e.isPassenger()
++        return !isBoss(e) && !e.getType().is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags.BOSSES) && !e.isPassenger()
+                 && e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1;
+     }
+ 
+--- a/io/github/genichimaruo/singulo/android/StandbyDockBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/StandbyDockBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.machine.MachineReport;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import java.util.UUID;
+@@ -44,8 +45,9 @@
+             if (!canReceive()) return 0;
+             int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> stored -= take);
+                 stored += take;
+-                setChanged();
++                TransferScope.committed(StandbyDockBlockEntity.this::setChanged);
+             }
+             return take;
+         }
+--- a/io/github/genichimaruo/singulo/android/TeacupBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/TeacupBlockEntity.java
+@@ -23,6 +23,11 @@
+     }
+ 
+     public int color() {
++        return color;
++    }
++
++    @Override
++    public Object getRenderData() {
+         return color;
+     }
+ 
+@@ -62,7 +67,6 @@
+         super.loadAdditional(tag, registries);
+         color = tag.contains("color") ? tag.getInt("color") : DEFAULT_COLOR;
+         if (level != null && level.isClientSide) {
+-            requestModelDataUpdate();
+             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+         }
+     }
+--- a/io/github/genichimaruo/singulo/android/work/AdjacentItemStores.java
++++ b/io/github/genichimaruo/singulo/android/work/AdjacentItemStores.java
+@@ -53,6 +53,9 @@
+             caches.remove(direction, cache);
+             return null;
+         }
++        // A provider can invalidate itself while resolving a face without replacing its block.
++        // A transient miss must be retried, while a resolved empty face can still be cached.
++        if (!cache.isResolved()) return null;
+         views.put(direction, view);
+         return view;
+     }
+--- a/io/github/genichimaruo/singulo/android/work/Chemicals.java
++++ b/io/github/genichimaruo/singulo/android/work/Chemicals.java
+@@ -2,6 +2,7 @@
+ 
+ import java.util.Map;
+ import org.jetbrains.annotations.Nullable;
++import io.github.genichimaruo.singulo.compat.mekanism.MekanismChemicals;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.network.chat.Component;
+@@ -10,7 +11,7 @@
+ import net.minecraft.world.level.Level;
+ 
+ /**
+- * 化学物質（Mekanism のガス・注入材・顔料・スラリー）を扱う窓口。Mekanism が入っていれば
++ * 化学物質（ガス・注入材・顔料・スラリー）を扱う窓口。Fabric 側に登録があれば
+  * {@code compat.mekanism.MekanismChemicals} が中身を受け持ち、入っていなければ何もしない（化学物質はないものとして動く）。
+  * 化学物質は、ID（{@code mekanism:hydrogen} など）と量（mB）で表し、ここより外では Mekanism の型を使わない
+  * （Mekanism のない環境で、Mekanism のクラスを読み込まないように）。
+@@ -61,58 +62,46 @@
+         boolean gaseous(String id);
+     }
+ 
+-    private static final Access ACCESS = load();
++    private static final Access ACCESS = new MekanismChemicals();
+ 
+-    /** Mekanism が入っていれば、その受け持ちを読み込む（入っていなければ、Mekanism のクラスに触れない）。 */
+-    private static Access load() {
+-        if (io.github.genichimaruo.singulo.platform.fml.ModList.get() != null && io.github.genichimaruo.singulo.platform.fml.ModList.get().isLoaded("mekanism")) {
+-            try {
+-                return (Access) Class.forName("io.github.genichimaruo.singulo.compat.mekanism.MekanismChemicals").getDeclaredConstructor().newInstance();
+-            } catch (ReflectiveOperationException | LinkageError e) {
+-                io.github.genichimaruo.singulo.Singulo.LOGGER.warn("Mekanism の化学物質に対応できない（API が合わない）", e);
+-            }
+-        }
+-        return null;
+-    }
+-
+-    /** 化学物質を扱えるか（Mekanism が入っているか）。 */
++    /** Fabric の化学物質プロバイダーが登録されているか。 */
+     public static boolean present() {
+-        return ACCESS != null;
++        return io.github.genichimaruo.singulo.api.android.FabricAndroidStorage.hasChemicals();
+     }
+ 
+     @Nullable
+     public static Store store(Level level, BlockPos pos, @Nullable Direction side) {
+-        return ACCESS == null ? null : ACCESS.store(level, pos, side);
++        return !present() ? null : ACCESS.store(level, pos, side);
+     }
+ 
+     @Nullable
+     public static Map.Entry<String, Long> contained(ItemStack stack) {
+-        return ACCESS == null || stack.isEmpty() ? null : ACCESS.contained(stack);
++        return !present() || stack.isEmpty() ? null : ACCESS.contained(stack);
+     }
+ 
+     @Nullable
+     public static Store itemStore(ItemStack stack) {
+-        return ACCESS == null || stack.isEmpty() ? null : ACCESS.itemStore(stack);
++        return !present() || stack.isEmpty() ? null : ACCESS.itemStore(stack);
+     }
+ 
+     public static boolean exists(String id) {
+-        return ACCESS != null && ACCESS.exists(id);
++        return ACCESS.exists(id);
+     }
+ 
+     public static Component name(String id) {
+-        return ACCESS == null ? Component.literal(id) : ACCESS.name(id);
++        return ACCESS.name(id);
+     }
+ 
+     public static int tint(String id) {
+-        return ACCESS == null ? 0xB0B8C0 : ACCESS.tint(id);
++        return ACCESS.tint(id);
+     }
+ 
+     @Nullable
+     public static ResourceLocation icon(String id) {
+-        return ACCESS == null ? null : ACCESS.icon(id);
++        return ACCESS.icon(id);
+     }
+ 
+     public static boolean gaseous(String id) {
+-        return ACCESS == null || ACCESS.gaseous(id);
++        return ACCESS.gaseous(id);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
++++ b/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
+@@ -39,6 +39,11 @@
+     }
+ 
+     @Override
++    public long getStoredAmount(int slot) {
++        return getStackInSlot(slot).isEmpty() ? 0 : handler.getStoredAmount(slot);
++    }
++
++    @Override
+     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+         return handler.insertItem(slot, stack, simulate);
+     }
+--- a/io/github/genichimaruo/singulo/android/work/ItemSupplyStores.java
++++ b/io/github/genichimaruo/singulo/android/work/ItemSupplyStores.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import com.google.common.math.LongMath;
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import it.unimi.dsi.fastutil.ints.IntArrayList;
+@@ -17,6 +18,12 @@
+ /** A pickup point and its usable share of a physical inventory, accounting for sided extraction. */
+ final class ItemSupplyStores {
+     record Source(BlockPos key, BlockPos point, IItemHandler handler) {}
++
++    /** The Fabric adapters expose the full count up to the largest representable stack.
++     * Only saturated stacks need another lookup, which can include an extraction simulation. */
++    static long amount(IItemHandler handler, int slot, ItemStack stack) {
++        return stack.getCount() == Integer.MAX_VALUE ? handler.getStoredAmount(slot) : stack.getCount();
++    }
+ 
+     static List<Source> sources(WorkConsoleBlockEntity console, List<BlockPos> points) {
+         Map<BlockPos, List<Source>> byStore = new LinkedHashMap<>();
+@@ -60,13 +67,13 @@
+                 // Vanilla sided wrappers remap indices. Singulo machines use the same indices on every face.
+                 // An opaque third-party capability has no physical slot IDs: use its best face per material.
+                 Object id;
+-                if (block instanceof WorldlyContainer inv && side != null && ExtractableItems.source(handler) instanceof SidedInvWrapper)
++                if (block instanceof WorldlyContainer inv && side != null && ExtractableItems.source(handler).usesSidedInventorySlots())
+                     id = SidedInvWrapper.getSlot(inv, i, side);
+                 else if (block instanceof MachineBlockEntity) id = i;
+                 else id = WorkPlanner.Key.of(item);
+                 Slots slots = visible.computeIfAbsent(id, unused -> new Slots(face));
+                 slots.slots.add(i);
+-                slots.count += item.getCount();
++                slots.count = LongMath.saturatedAdd(slots.count, amount(handler, i, item));
+                 slots.priority = console.priority(face.point(), item, true);
+             }
+             visible.forEach((id, slots) -> winners.merge(id, slots, (a, b) ->
+@@ -86,6 +93,7 @@
+     private record SlotView(IItemHandler storage, int[] slots) implements IItemHandler {
+         public int getSlots() { return slots.length; }
+         public ItemStack getStackInSlot(int slot) { return storage.getStackInSlot(slots[slot]); }
++        public long getStoredAmount(int slot) { return storage.getStoredAmount(slots[slot]); }
+         public ItemStack extractItem(int slot, int amount, boolean simulate) { return storage.extractItem(slots[slot], amount, simulate); }
+         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return storage.insertItem(slots[slot], stack, simulate); }
+         public int getSlotLimit(int slot) { return storage.getSlotLimit(slots[slot]); }
+--- a/io/github/genichimaruo/singulo/android/work/LiquidStores.java
++++ b/io/github/genichimaruo/singulo/android/work/LiquidStores.java
+@@ -61,9 +61,18 @@
+         out.storage = true;
+         Set<IFluidHandler> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
+         adjacent(level, point, (pos, store) -> {
+-            if (seen.add(pos)) {
+-                for (IFluidHandler fluid : store.fluids) if (handlers.add(fluid)) out.fluids.add(fluid);
+-                out.chemicals.addAll(store.chemicals);
++            if (!seen.add(pos)) return;
++            for (IFluidHandler fluid : store.fluids) {
++                if (handlers.add(fluid) && (!(fluid instanceof AndroidSharedStorage) || seen.add(storageKey(fluid, pos)))) {
++                    out.fluids.add(fluid);
++                }
++            }
++            for (var chemical : store.chemicals) {
++                // One network may expose fluid and chemical tanks through different blocks.
++                // Give them separate seen keys here, while keeping the same network ID for claims.
++                if (!(chemical instanceof AndroidSharedStorage) || seen.add(storageKey(chemical, pos).east())) {
++                    out.chemicals.add(chemical);
++                }
+             }
+         });
+         return out;
+@@ -78,20 +87,28 @@
+             var be = level.getBlockEntity(pos);
+             if (be instanceof WorkLinkedBlockEntity || be instanceof WorkConsoleBlockEntity) continue;
+             IFluidHandler fluids = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
+-            Chemicals.Store chemicals = Chemicals.present() ? anySide(level, pos) : null;
++            var chemicals = Chemicals.present() ? chemicalSides(level, pos) : List.<Chemicals.Store>of();
+             boolean hasFluid = fluids != null && fluids.getTanks() > 0;
+-            if (!hasFluid && chemicals == null || !StorageAccess.adjacent(level, point, pos)) continue;
++            if (!hasFluid && chemicals.isEmpty() || !StorageAccess.adjacent(level, point, pos)) continue;
+             // 同じ機械でも権限確認中に窓口が変わることがある。
+             if (hasFluid) {
+                 fluids = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, d.getOpposite());
+                 hasFluid = fluids != null && fluids.getTanks() > 0;
+             }
+-            if (chemicals != null) chemicals = anySide(level, pos);
+-            if (!hasFluid && chemicals == null) continue;
++            if (!chemicals.isEmpty()) chemicals = chemicalSides(level, pos);
++            if (!hasFluid && chemicals.isEmpty()) continue;
+             LiquidStores store = new LiquidStores();
+             store.storage = true;
+             if (hasFluid) store.fluids.add(fluids);
+-            if (chemicals != null) store.chemicals.add(chemicals);
++            if (!chemicals.isEmpty()) {
++                // A block may expose a different shared network on each face. Ordinary
++                // unmarked sides still describe one local tank, as in RC2.
++                var groups = new LinkedHashMap<BlockPos, List<Chemicals.Store>>();
++                for (var side : chemicals) {
++                    groups.computeIfAbsent(storageKey(side, pos), ignored -> new ArrayList<>()).add(side);
++                }
++                for (var sides : groups.values()) store.chemicals.add(anySide(sides));
++            }
+             visit.accept(pos, store);
+         }
+     }
+@@ -103,7 +120,20 @@
+         if (console.hasEndpointLink(point)) {
+             var endpoint = console.workEndpoint(point);
+             if (endpoint != null) visit.accept(point, endpoint(endpoint, false));
+-        } else adjacent(console.getLevel(), point, visit);
++        } else adjacent(console.getLevel(), point, (pos, store) -> {
++            if (store.chemicals.size() <= 1) {
++                visit.accept(pos, store);
++                return;
++            }
++            // Each supply record and its reservation must refer to a single backing handler.
++            for (int i = 0; i < store.chemicals.size(); i++) {
++                var group = new LiquidStores();
++                group.storage = true;
++                if (i == 0) group.fluids.addAll(store.fluids);
++                group.chemicals.add(store.chemicals.get(i));
++                visit.accept(pos, group);
++            }
++        });
+     }
+ 
+     /** 通常の在庫確認と同じ権限・共有先を使い、実際に公開する流体の窓口だけを数える。 */
+@@ -198,8 +228,7 @@
+      * 入れる・出すの設定があり、面によって見えるタンクも異なる。化学物質ごとに各面から抜ける量の最大値を取り、
+      * 同じタンクを複数の面から見ても二重に数えない。
+      */
+-    @org.jetbrains.annotations.Nullable
+-    private static Chemicals.Store anySide(Level level, BlockPos p) {
++    private static List<Chemicals.Store> chemicalSides(Level level, BlockPos p) {
+         List<Chemicals.Store> sides = new ArrayList<>();
+         for (Direction d : Direction.values()) {
+             Chemicals.Store s = Chemicals.store(level, p, d);
+@@ -207,10 +236,11 @@
+                 sides.add(s);
+             }
+         }
+-        if (sides.isEmpty()) {
+-            return null;
+-        }
+-        return new Chemicals.Store() {
++        return sides;
++    }
++
++    private static Chemicals.Store anySide(List<Chemicals.Store> sides) {
++        class Faces implements Chemicals.Store {
+             @Override
+             public long amount(String id) {
+                 return extract(id, Long.MAX_VALUE, true);
+@@ -252,7 +282,12 @@
+                 }
+                 return out;
+             }
+-        };
++        }
++        if (!(sides.getFirst() instanceof AndroidSharedStorage shared)) return new Faces();
++        class SharedFaces extends Faces implements AndroidSharedStorage {
++            @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
++        }
++        return new SharedFaces();
+     }
+ 
+     public static LiquidStores at(Level level, BlockPos point) {
+--- a/io/github/genichimaruo/singulo/android/work/MachineWatch.java
++++ b/io/github/genichimaruo/singulo/android/work/MachineWatch.java
+@@ -126,8 +126,8 @@
+                     || !furnace.getBlockState().getOptionalValue(AbstractFurnaceBlock.LIT).orElse(false);
+         }
+         // Both vanilla bucket types may remain in the fuel slot when a different card takes over.
+-        return stack.is(net.minecraft.world.item.Items.WATER_BUCKET) || !stack.isEmpty() && recipe.fuel().hasCraftingRemainingItem()
+-                && ItemStack.isSameItemSameComponents(stack, recipe.fuel().getCraftingRemainingItem());
++        return stack.is(net.minecraft.world.item.Items.WATER_BUCKET) || !stack.isEmpty() && !recipe.fuel().getRecipeRemainder().isEmpty()
++                && ItemStack.isSameItemSameComponents(stack, recipe.fuel().getRecipeRemainder());
+     }
+ 
+     @org.jetbrains.annotations.Nullable
+--- a/io/github/genichimaruo/singulo/android/work/QioStores.java
++++ b/io/github/genichimaruo/singulo/android/work/QioStores.java
+@@ -1,6 +1,7 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
+ import org.jetbrains.annotations.Nullable;
++import io.github.genichimaruo.singulo.compat.mekanism.MekanismQio;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.world.level.Level;
+@@ -9,7 +10,7 @@
+ /**
+  * Mekanism の QIO を、作業のブロック（作業指令台・資材口・納品口など）の隣のストレージとして使う窓口。
+  * リンク済みの QIO ダッシュボードの裏が作業のブロックに接していれば、その周波数の中身をチェストと同じように数え、出し入れする。
+- * 中身は {@code compat.mekanism.MekanismQio} が受け持つ（Mekanism がなければ何もしない。ここより外では Mekanism の型を使わない）。
++ * 中身は {@code compat.mekanism.MekanismQio} が受け持つ（Fabric プロバイダーがなければ何もしない。ここより外では Mekanism の型を使わない）。
+  */
+ public final class QioStores {
+     private QioStores() {}
+@@ -27,30 +28,19 @@
+         int id(IItemHandler handler);
+     }
+ 
+-    private static final Access ACCESS = load();
+-
+-    private static Access load() {
+-        if (io.github.genichimaruo.singulo.platform.fml.ModList.get() != null && io.github.genichimaruo.singulo.platform.fml.ModList.get().isLoaded("mekanism")) {
+-            try {
+-                return (Access) Class.forName("io.github.genichimaruo.singulo.compat.mekanism.MekanismQio").getDeclaredConstructor().newInstance();
+-            } catch (ReflectiveOperationException | LinkageError e) {
+-                io.github.genichimaruo.singulo.Singulo.LOGGER.warn("QIO の連携を読み込めなかった", e);
+-            }
+-        }
+-        return null;
+-    }
++    private static final Access ACCESS = new MekanismQio();
+ 
+     /**
+      * 数えたストレージの印（場所の集まりに入れて、同じ周波数を二重に数えないため）。実際の場所とは決して重ならない
+      * （x と y が int の最小値の場所）。
+      */
+     public static BlockPos seenKey(IItemHandler handler) {
+-        return new BlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, ACCESS == null ? 0 : ACCESS.id(handler));
++        return new BlockPos(Integer.MIN_VALUE, Integer.MIN_VALUE, ACCESS.id(handler));
+     }
+ 
+-    /** {@link Access#dashboard}（Mekanism がなければ null）。 */
++    /** {@link Access#dashboard}（Fabric プロバイダーがなければ null）。 */
+     @Nullable
+     public static IItemHandler dashboard(Level level, BlockPos pos, Direction toDashboard) {
+-        return ACCESS == null ? null : ACCESS.dashboard(level, pos, toDashboard);
++        return ACCESS.dashboard(level, pos, toDashboard);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/android/work/RecipeCardItem.java
++++ b/io/github/genichimaruo/singulo/android/work/RecipeCardItem.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import io.github.genichimaruo.singulo.platform.event.GameEvents;
+ import java.util.List;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.network.chat.Component;
+@@ -53,7 +54,8 @@
+             tooltip.add(Component.translatable("tooltip.singulo.recipe_card.variants").withStyle(ChatFormatting.DARK_AQUA));
+         }
+         if (data.processing()) {
+-            boolean assembly = context.level() != null && AndroidAssembly.find(context.level(), data) != null;
++            var level = GameEvents.tooltipLevel();
++            boolean assembly = level != null && AndroidAssembly.find(level, data) != null;
+             tooltip.add(Component.translatable(assembly ? "tooltip.singulo.recipe_card.assembly" : "tooltip.singulo.recipe_card.processing")
+                     .withStyle(ChatFormatting.DARK_AQUA));
+             if ((data.faces() & ~RecipeData.FUEL_FILL) != RecipeData.DEFAULT_FACES) {
+--- a/io/github/genichimaruo/singulo/android/work/StorageAccess.java
++++ b/io/github/genichimaruo/singulo/android/work/StorageAccess.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
+ import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.multiblock.PortBlockEntity;
+@@ -9,7 +10,6 @@
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.server.level.ServerLevel;
+-import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.ChestBlock;
+@@ -19,9 +19,6 @@
+ import net.minecraft.world.level.block.state.properties.ChestType;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.common.util.TriState;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ public final class StorageAccess {
+     private StorageAccess() {}
+@@ -46,6 +43,10 @@
+ 
+     /** ラージチェストの反対側や、ポートが実際に操作する本体にも許可と到達範囲を適用する。 */
+     public static boolean allowed(ServerLevel level, BlockPos pos, Player actor, Predicate<BlockPos> inRange) {
++        return allowed(level, pos, actor, inRange, false);
++    }
++
++    static boolean allowed(ServerLevel level, BlockPos pos, Player actor, Predicate<BlockPos> inRange, boolean returningCargo) {
+         var state = LoadedChunks.state(level, pos);
+         if (state == null) return false;
+         var block = level.getBlockEntity(pos);
+@@ -55,23 +56,23 @@
+         } else if (block instanceof PortBlockEntity port) {
+             other = port.controllerPos();
+         }
+-        if (!part(level, pos, actor, state, block)) return false;
++        if (!part(level, pos, actor, state, block, returningCargo)) return false;
+         if (other != null) {
+             if (!inRange.test(other)) return false;
+             var second = LoadedChunks.state(level, other);
+-            if (second == null || !part(level, other, actor, second, level.getBlockEntity(other))) return false;
++            if (second == null || !part(level, other, actor, second, level.getBlockEntity(other), returningCargo)) return false;
+             // 反対側の問い合わせ中に、先に確認した方が変わっていないか。
+             if (!unchanged(level, pos, state, block)) return false;
+         }
+         return !(block instanceof PortBlockEntity port) || Objects.equals(other, port.controllerPos());
+     }
+ 
+-    private static boolean part(ServerLevel level, BlockPos pos, Player actor, BlockState state, @Nullable BlockEntity block) {
++    private static boolean part(ServerLevel level, BlockPos pos, Player actor, BlockState state,
++                                @Nullable BlockEntity block, boolean returningCargo) {
+         if (!level.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(level, pos, actor)
+                 || block instanceof BaseContainerBlockEntity box && !box.canOpen(actor)) return false;
+         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+-        var event = new PlayerInteractEvent.RightClickBlock(actor, InteractionHand.MAIN_HAND, pos, hit);
+-        return !NeoForge.EVENT_BUS.post(event).isCanceled() && event.getUseBlock() != TriState.FALSE
++        return (returningCargo ? Automation.mayReturnCargo(actor, hit) : Automation.mayUse(actor, hit))
+                 && unchanged(level, pos, state, block);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/android/work/SupplyPortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/work/SupplyPortBlockEntity.java
+@@ -231,13 +231,19 @@
+     /** 設置者の権限で隣の収納を開く。大規模な倉庫では呼び出し元が品目を絞ってから出庫可否を調べる。 */
+     @Nullable
+     public static ItemStore adjacentStore(ServerLevel level, BlockPos from, Direction d, UUID owner) {
++        return adjacentStore(level, from, d, owner, false);
++    }
++
++    @Nullable
++    public static ItemStore adjacentStore(ServerLevel level, BlockPos from, Direction d, UUID owner, boolean returningCargo) {
+         BlockPos p = from.relative(d);
+         if (owner == null || !LoadedChunks.at(level, from) || !LoadedChunks.at(level, p) || level.isEmptyBlock(p)) return null;
+         var store = itemStore(level, from, d, null);
+         if (store == null) return null;
+         var actor = WorkConsoleBlockEntity.storageActor(level, owner);
+         actor.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
+-        if (!StorageAccess.allowed(level, p, actor) || !LoadedChunks.at(level, from) || !LoadedChunks.at(level, p)) return null;
++        if (!StorageAccess.allowed(level, p, actor, other -> true, returningCargo)
++                || !LoadedChunks.at(level, from) || !LoadedChunks.at(level, p)) return null;
+         // 権限イベント中に同じダッシュボードの周波数や機械の面設定が変わることもある。
+         var current = itemStore(level, from, d, null);
+         if (current == null || !current.key.equals(store.key)) return null;
+--- a/io/github/genichimaruo/singulo/android/work/WorkConsoleBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/work/WorkConsoleBlockEntity.java
+@@ -1,5 +1,10 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import com.google.common.math.LongMath;
++import io.github.genichimaruo.singulo.platform.entity.LegacyWorkshop;
++import io.github.genichimaruo.singulo.platform.MixedSlab;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.api.android.AndroidOrders;
+ import io.github.genichimaruo.singulo.data.MassValues;
+@@ -44,7 +49,6 @@
+ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+ import net.minecraft.world.phys.AABB;
+ import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+@@ -206,6 +210,15 @@
+     public static final int OUTBOX_SLOTS = 27;
+     private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS);
+     private final Set<BlockPos> links = new LinkedHashSet<>();
++    @Nullable private LegacyWorkshop legacyWorkshop;
++    public boolean acceptLegacyEndpoint(BlockPos position, UUID id) {
++        if (legacyWorkshop == null || !links.contains(position)
++                || !legacyWorkshop.consume(worldPosition, position, id)) return false;
++        if (legacyWorkshop.links().isEmpty()) legacyWorkshop = null;
++        setChanged();
++        return true;
++    }
++
+     private UUID escrowConsoleIdentity = UUID.randomUUID();
+     public UUID escrowConsoleIdentity() { return escrowConsoleIdentity; }
+     @Nullable private AndroidEscrowData.Entry escrowEntry(WorkOrder order) {
+@@ -509,7 +522,7 @@
+             for (int i = 0; i < h.getSlots(); i++) {
+                 ItemStack s = h.getStackInSlot(i);
+                 if (s.isEmpty() || io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(s, level)) continue;
+-                stock.add(s, s.getCount(), priority(source.point(), s, true));
++                stock.add(s, ItemSupplyStores.amount(h, i, s), priority(source.point(), s, true));
+             }
+         }
+         for (var sources : LiquidStores.supplies(this, points).values()) {
+@@ -1299,8 +1312,8 @@
+             }
+             for (ItemCount in : inputs) {
+                 ItemCount.add(now, in.item, in.count * (crafts - done));
+-                if (in.item.hasCraftingRemainingItem()) {
+-                    ItemCount.add(now, in.item.getCraftingRemainingItem(), in.count * done);   // バケツなど、作ると残る物
++                if (!in.item.getRecipeRemainder().isEmpty()) {
++                    ItemCount.add(now, in.item.getRecipeRemainder(), in.count * done);   // バケツなど、作ると残る物
+                 }
+             }
+             ItemCount.add(now, recipe.output(), (long) recipe.outputCount() * done);
+@@ -1734,8 +1747,8 @@
+             peak = Math.max(peak, peakStacks(b.recipe(), b.crafts(), rest(carry, b.recipe(), b.crafts())));
+             for (ItemCount in : b.recipe().inputs()) {
+                 ItemCount.add(carry, in.item, -in.count * b.crafts());
+-                if (in.item.hasCraftingRemainingItem()) {
+-                    ItemCount.add(carry, in.item.getCraftingRemainingItem(), in.count * b.crafts());     // 残る物は、このあとも持っている
++                if (!in.item.getRecipeRemainder().isEmpty()) {
++                    ItemCount.add(carry, in.item.getRecipeRemainder(), in.count * b.crafts());     // 残る物は、このあとも持っている
+                 }
+             }
+             ItemCount.add(carry, b.recipe().outputKey(), (long) b.recipe().outputCount() * b.crafts());
+@@ -1975,8 +1988,9 @@
+         long here = 0;
+         for (IItemHandler h : stores) {
+             for (int s = 0; s < h.getSlots(); s++) {
+-                if (ItemStack.isSameItemSameComponents(h.getStackInSlot(s), item)) {
+-                    here += h.getStackInSlot(s).getCount();
++                var stack = h.getStackInSlot(s);
++                if (ItemStack.isSameItemSameComponents(stack, item)) {
++                    here = LongMath.saturatedAdd(here, ItemSupplyStores.amount(h, s, stack));
+                 }
+             }
+         }
+@@ -2114,7 +2128,7 @@
+ 
+     /**
+      * 持っている物を、印の場所に元の向きで置く（指令台の持ち主の名義。土地保護・シールド許可証・スポーン保護を守り、
+-     * {@code BlockEvent.EntityPlaceEvent} を出す）。中身ごとの物は中身も戻す。置けたときだけ物を減らす。
++     * 設置前に保護の許可を確認する）。中身ごとの物は中身も戻す。置けたときだけ物を減らす。
+      */
+     public RebuildResult rebuildAt(RuinAndroid a, WorkJob job) {
+         WorkOrder o = order(job.orderId());
+@@ -2150,23 +2164,23 @@
+         if (!server.isUnobstructed(state, pos, collision) || otherPos != null && !server.isUnobstructed(otherState, otherPos, collision)) {
+             return ++e.tries > REBUILD_BLOCKED_TRIES ? skipEntry(e) : RebuildResult.WAIT;
+         }
+-        var snapshot = BlockSnapshot.create(server.dimension(), server, pos);
+-        var other = otherPos == null ? null : BlockSnapshot.create(server.dimension(), server, otherPos);
++        var snapshot = BlockSnapshot.capture(server, pos);
++        var other = otherPos == null ? null : BlockSnapshot.capture(server, otherPos);
++        // Check both cells before allowing setPlacedBy to create a second half.
++        if (snapshot.entity() != null || !Automation.mayPlace(server, actor, pos)
++                || other != null && (other.entity() != null || !Automation.mayPlace(server, actor, otherPos) || !other.unchanged())
++                || !snapshot.unchanged() || !state.canSurvive(server, pos) || lease(job.jobId()) == null
++                || e.status != RebuildPlan.LEASED || carriedLike(a, e.item).isEmpty()) return skipEntry(e);
+         if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return skipEntry(e);
+-        // Place the paired half before notifying protection mods. Packed contents are applied only after approval.
+-        if (other != null) state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
+-        boolean canceled = other == null ? EventHooks.onBlockPlace(actor, snapshot, Direction.UP)
+-                : EventHooks.onMultiBlockPlace(actor, List.of(snapshot, other), Direction.UP);
+-        if (canceled) {
+-            boolean restoring = server.restoringBlockSnapshots;
+-            server.restoringBlockSnapshots = true;
+-            try {
+-                if (other != null) other.restore(Block.UPDATE_ALL);
+-                snapshot.restore(Block.UPDATE_ALL);
+-            } finally {
+-                server.restoringBlockSnapshots = restoring;
+-            }
+-            return skipEntry(e);
++        if (other != null) {
++            if (other.unchanged() && server.getBlockState(pos).is(state.getBlock())) {
++                state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
++            }
++            if (!server.getBlockState(otherPos).is(state.getBlock()) || !server.getBlockState(pos).is(state.getBlock())) {
++                if (server.getBlockState(otherPos).is(state.getBlock())) other.restore(Block.UPDATE_ALL);
++                if (server.getBlockState(pos).is(state.getBlock())) snapshot.restore(Block.UPDATE_ALL);
++                return skipEntry(e);
++            }
+         }
+         net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(server, actor, pos, carried);
+         BlockEntity placed = server.getBlockEntity(pos);
+@@ -2176,7 +2190,7 @@
+         }
+         if (other == null) state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
+         a.takeFromCarry(carried, 1);
+-        var sound = state.getSoundType(server, pos, actor);
++        var sound = MixedSlab.sound(state, server, pos, actor);
+         server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
+                 (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+         e.status = RebuildPlan.DONE;
+@@ -2476,7 +2490,7 @@
+                     continue;
+                 }
+                 if (!st.isEmpty() && need.matches(st)) {
+-                    ItemCount.add(out, st, st.getCount());
++                    ItemCount.add(out, st, ItemSupplyStores.amount(h, s, st));
+                 }
+             }
+         }
+@@ -2485,7 +2499,7 @@
+     private static List<ItemCount> itemsAt(List<IItemHandler> stores) {
+         List<ItemCount> out = new ArrayList<>();
+         for (IItemHandler h : stores) for (int s = 0; s < h.getSlots(); s++) {
+-            ItemStack item = h.getStackInSlot(s); ItemCount.add(out, item, item.getCount());
++            ItemStack item = h.getStackInSlot(s); ItemCount.add(out, item, ItemSupplyStores.amount(h, s, item));
+         }
+         return out;
+     }
+@@ -2719,7 +2733,7 @@
+     }
+ 
+     static Player storageActor(ServerLevel level, @Nullable UUID who) {
+-        return io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(
++        return FakePlayer.get(level, new com.mojang.authlib.GameProfile(
+                 who == null ? UUID.nameUUIDFromBytes(new byte[0]) : who, "[Singulo]"));
+     }
+ 
+@@ -4067,6 +4081,7 @@
+             ls.add(NbtUtils.writeBlockPos(p));
+         }
+         tag.put("links", ls);
++        if (legacyWorkshop != null) legacyWorkshop.save(tag);
+         ListTag endpoints = new ListTag();
+         endpointLinks.forEach((p, link) -> {
+             CompoundTag e = new CompoundTag(); e.putLong("pos", p.asLong());
+@@ -4158,6 +4173,10 @@
+         for (Tag t : tag.getList("links", Tag.TAG_INT_ARRAY)) {
+             NbtUtils.readBlockPos(wrap(t), "p").ifPresent(links::add);
+         }
++        legacyWorkshop = LegacyWorkshop.read(tag);
++        if (legacyWorkshop != null && tag.contains("links", Tag.TAG_COMPOUND)) {
++            legacyWorkshop.includeEndpoints(worldPosition, links);
++        }
+         restoreSupplyClaims = true;
+         orders.clear();
+         for (Tag t : tag.getList("orders", Tag.TAG_COMPOUND)) {
+--- a/io/github/genichimaruo/singulo/android/work/WorkLinkedBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/work/WorkLinkedBlockEntity.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
++import net.minecraft.server.level.ServerLevel;
++import io.github.genichimaruo.singulo.platform.entity.LegacyWorkshop;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import org.jetbrains.annotations.Nullable;
+@@ -12,7 +14,6 @@
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.state.BlockState;
+ 
+@@ -47,6 +48,15 @@
+     /** つながっている作業指令台（なければ null）。 */
+     @Nullable
+     private BlockPos console;
++    @Nullable private LegacyWorkshop legacyWorkshop;
++
++    private void restoreLegacyLink() {
++        if (legacyWorkshop != null && level instanceof ServerLevel server
++                && LoadedChunks.blockEntity(level, worldPosition) == this) {
++            var target = legacyWorkshop.console(server, worldPosition);
++            if (target != null) setConsole(target);
++        }
++    }
+ 
+     protected WorkLinkedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+         super(type, pos, state);
+@@ -54,18 +64,24 @@
+ 
+     @Nullable
+     public BlockPos console() {
++        if (legacyWorkshop != null) restoreLegacyLink();
+         return console;
+     }
+ 
+     /** つながっている作業指令台（読み込まれていなければ null）。 */
+     @Nullable
+     public WorkConsoleBlockEntity consoleEntity() {
++        if (legacyWorkshop != null) restoreLegacyLink();
+         return console != null && level != null && LoadedChunks.blockEntity(level, console) instanceof WorkConsoleBlockEntity c
+                 && !c.isRemoved() ? c : null;
+     }
+ 
+     /** 開いた後の許可証変更と、指令台未読込の間も権限を維持する。 */
+     public boolean mayOperate(net.minecraft.world.entity.player.Player player) {
++        if (legacyWorkshop != null && !player.level().isClientSide) {
++            restoreLegacyLink();
++            if (legacyWorkshop != null) return legacyWorkshop.owner().equals(player.getUUID());
++        }
+         if (player.level().isClientSide || console == null) {
+             return true;
+         }
+@@ -79,6 +95,7 @@
+     }
+ 
+     void setConsole(@Nullable BlockPos console) {
++        legacyWorkshop = null;
+         this.console = console == null ? null : console.immutable();
+         setChanged();
+     }
+@@ -154,6 +171,7 @@
+     @Override
+     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.saveAdditional(tag, registries);
++        if (legacyWorkshop != null) legacyWorkshop.save(tag);
+         if (console != null) {
+             tag.put("console", NbtUtils.writeBlockPos(console));
+         }
+@@ -163,5 +181,6 @@
+     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.loadAdditional(tag, registries);
+         console = NbtUtils.readBlockPos(tag, "console").orElse(null);
++        legacyWorkshop = console == null ? LegacyWorkshop.read(tag) : null;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/android/work/WorkshopSupplies.java
++++ b/io/github/genichimaruo/singulo/android/work/WorkshopSupplies.java
+@@ -58,8 +58,10 @@
+             var stacks = new LinkedHashMap<WorkPlanner.Key, ItemCount>();
+             for (int slot = 0; slot < store.handler().getSlots(); slot++) {
+                 var stack = store.handler().getStackInSlot(slot);
+-                if (!stack.isEmpty())
+-                    stacks.computeIfAbsent(WorkPlanner.Key.of(stack), k -> new ItemCount(stack, 0)).count += stack.getCount();
++                if (!stack.isEmpty()) {
++                    var item = stacks.computeIfAbsent(WorkPlanner.Key.of(stack), k -> new ItemCount(stack, 0));
++                    item.count = LongMath.saturatedAdd(item.count, ItemSupplyStores.amount(store.handler(), slot, stack));
++                }
+             }
+             stacks.forEach((key, stock) -> add(new Source(new Material(store.key(), key), store.point(), stock, store.handler(), null)));
+         }

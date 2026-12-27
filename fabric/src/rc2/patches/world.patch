@@ -1,0 +1,65 @@
+--- a/io/github/genichimaruo/singulo/world/PendingChunkDeliveries.java
++++ b/io/github/genichimaruo/singulo/world/PendingChunkDeliveries.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.world;
+ 
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import java.util.LinkedHashSet;
+@@ -8,15 +10,11 @@
+ import net.minecraft.core.HolderLookup;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.nbt.ListTag;
+-import net.minecraft.server.level.ChunkLevel;
+ import net.minecraft.server.level.FullChunkStatus;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkTicketLevelUpdatedEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent;
+ 
+ /** 未読込の設備に届ける記録。保存は次元ごと、再確認は読み込み要求のあるチャンクだけ。 */
+ public abstract class PendingChunkDeliveries<T extends PendingChunkDeliveries.Delivery> extends SavedData {
+@@ -37,17 +35,31 @@
+ 
+     /** メモリに残ったチャンクは範囲に戻っても Load が発生しない。要求が届いたときに座標だけ控え、次の tick で調べる。 */
+     protected static void register(String key, Factory<? extends PendingChunkDeliveries<?>> factory) {
+-        int full = ChunkLevel.byStatus(FullChunkStatus.FULL);
+-        NeoForge.EVENT_BUS.addListener((ChunkTicketLevelUpdatedEvent event) -> {
+-            if (event.getOldTicketLevel() <= full || event.getNewTicketLevel() > full) return;
+-            var data = event.getLevel().getDataStorage().get(factory, key);
+-            if (data != null && data.waiting.containsKey(event.getChunkPos())) data.check.add(event.getChunkPos());
++        ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> queue(level, chunk, key, factory));
++        ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE.register((level, chunk, before, after) -> {
++            if (!before.isOrAfter(FullChunkStatus.FULL) && after.isOrAfter(FullChunkStatus.FULL)) {
++                queue(level, chunk, key, factory);
++            }
+         });
+-        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre event) -> {
+-            if (!(event.getLevel() instanceof ServerLevel level)) return;
++        ServerTickEvents.START_WORLD_TICK.register(level -> {
+             var data = level.getDataStorage().get(factory, key);
+             if (data != null) data.deliverReady(level);
+         });
++    }
++
++    private static void queue(ServerLevel level, LevelChunk chunk, String key, Factory<? extends PendingChunkDeliveries<?>> factory) {
++        long pos = chunk.getPos().toLong();
++        var data = level.getDataStorage().get(factory, key);
++        if (data != null && data.waiting.containsKey(pos)) data.check.add(pos);
++    }
++
++    /** Consolidate a previous SavedData key without forcing the affected chunks to load. */
++    protected final void moveTo(PendingChunkDeliveries<T> destination) {
++        if (destination == this || waiting.isEmpty()) return;
++        for (var notices : waiting.values()) notices.forEach(destination::keep);
++        waiting.clear();
++        check.clear();
++        setDirty();
+     }
+ 
+     public final void deliverReady(ServerLevel level) {

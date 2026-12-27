@@ -1,0 +1,212 @@
+--- a/io/github/genichimaruo/singulo/gravity/ArtificialSkyPanelBlockEntity.java
++++ b/io/github/genichimaruo/singulo/gravity/ArtificialSkyPanelBlockEntity.java
+@@ -2,6 +2,7 @@
+ 
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import io.github.genichimaruo.singulo.ruin.lab.RayleighPanelBlockEntity;
++import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.HolderLookup;
+ import net.minecraft.nbt.CompoundTag;
+@@ -11,6 +12,10 @@
+ 
+ /** 投影面を描画するためのブロックエンティティ。給電と空の種類はブロック状態で同期する。 */
+ public final class ArtificialSkyPanelBlockEntity extends RayleighPanelBlockEntity {
++    public interface PendingLoads {
++        void singulo$deferSkyPanel(ArtificialSkyPanelBlockEntity panel);
++    }
++
+     private boolean restored;
+ 
+     public ArtificialSkyPanelBlockEntity(BlockPos pos, BlockState state) {
+@@ -27,8 +32,16 @@
+     public void onLoad() {
+         // アンロード中に配線が切れると、受電器はこのパネルを見つけて消灯できない。
+         // 保存していた空と向きは残し、点灯だけは今の配線から給電し直す。
+-        if (restored && level instanceof ServerLevel server && !isRemoved() && server.getBlockEntity(worldPosition) == this
++        if (restored && level instanceof ServerLevel server && !isRemoved()
+                 && getBlockState().getValue(ArtificialSkyPanelBlock.LIT)) {
++            // Fabric calls this from LevelChunk.runPostLoad, before the FULL future completes.
++            // Asking the world for this same chunk there would wait for our own callback.
++            var chunk = LoadedChunks.get(server, worldPosition);
++            if (chunk == null) {
++                ((PendingLoads) server).singulo$deferSkyPanel(this);
++                return;
++            }
++            if (chunk.getBlockEntities().get(worldPosition) != this) return;
+             server.setBlock(worldPosition, getBlockState().setValue(ArtificialSkyPanelBlock.LIT, false),
+                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+             PanelTopology.changed(server, worldPosition);
+--- a/io/github/genichimaruo/singulo/gravity/GravityEffects.java
++++ b/io/github/genichimaruo/singulo/gravity/GravityEffects.java
+@@ -8,7 +8,6 @@
+ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+ import net.minecraft.world.entity.ai.attributes.Attributes;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.event.tick.EntityTickEvent;
+ 
+ /**
+  * 重力パネルの効き目。電力の届いた重力パネルの上に立つと重力が変わり、地面を離れてもそのまま、
+@@ -29,11 +28,9 @@
+ 
+     private GravityEffects() {}
+ 
+-    public static void onEntityTick(EntityTickEvent.Post event) {
+-        if (event.getEntity() instanceof LivingEntity living) {
+-            update(living);
+-            ZeroGravity.update(living);
+-        }
++    public static void onEntityTick(LivingEntity living) {
++        update(living);
++        ZeroGravity.update(living);
+     }
+ 
+     static void update(LivingEntity living) {
+--- a/io/github/genichimaruo/singulo/gravity/GravityLiftBlockEntity.java
++++ b/io/github/genichimaruo/singulo/gravity/GravityLiftBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.gravity;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+ import io.github.genichimaruo.singulo.machine.MachineReport;
+@@ -83,8 +84,9 @@
+             if (!canReceive()) return 0;
+             int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> stored -= take);
+                 stored += take;
+-                setChanged();
++                TransferScope.committed(GravityLiftBlockEntity.this::setChanged);
+             }
+             return take;
+         }
+--- a/io/github/genichimaruo/singulo/gravity/GravityReceiverBlockEntity.java
++++ b/io/github/genichimaruo/singulo/gravity/GravityReceiverBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.gravity;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+@@ -106,8 +107,9 @@
+             long room = buffered() ? capacity() - stored : groupDemand - groupInbox();     // ためない受電器は、足りない分だけ
+             long take = Math.max(0, Math.min(amount, room));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> stored -= take);
+                 stored += take;
+-                setChanged();
++                TransferScope.committed(GravityReceiverBlockEntity.this::setChanged);
+             }
+             return take;
+         }
+@@ -121,6 +123,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return 0;
+         }
++
++        @Override public long getStoredLong() { return stored; }
++        @Override public long getCapacityLong() { return capacity(); }
+ 
+         @Override
+         public int getEnergyStored() {
+--- a/io/github/genichimaruo/singulo/gravity/ImpactGeneratorBlockEntity.java
++++ b/io/github/genichimaruo/singulo/gravity/ImpactGeneratorBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.gravity;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.energy.NeighborEnergyOutput;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+@@ -46,6 +47,9 @@
+             }
+             return take;
+         }
++
++        @Override public long getStoredLong() { return stored; }
++        @Override public long getCapacityLong() { return Math.max(stored, capacity()); }
+ 
+         @Override
+         public int getEnergyStored() {
+@@ -116,9 +120,13 @@
+ 
+     private void spend(long amount) {
+         outputLeft();
++        TransferScope.rollback(() -> {
++            stored += amount;
++            outputUsed -= amount;
++        });
+         stored -= amount;
+         outputUsed += amount;
+-        setChanged();
++        TransferScope.committed(this::setChanged);
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/gravity/PanelTopology.java
++++ b/io/github/genichimaruo/singulo/gravity/PanelTopology.java
+@@ -1,6 +1,5 @@
+ package io.github.genichimaruo.singulo.gravity;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.LongSet;
+ import java.util.HashSet;
+@@ -11,13 +10,8 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+ 
+ /** Wake receivers whose last panel search reached an edited or newly available chunk. */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class PanelTopology {
+     private static final Map<Level, Long2ObjectOpenHashMap<Set<GravityReceiverBlockEntity>>> WATCHERS = new WeakHashMap<>();
+ 
+@@ -55,19 +49,15 @@
+         if (receivers != null) receivers.forEach(GravityReceiverBlockEntity::requestScan);
+     }
+ 
+-    private static void chunkChanged(ChunkEvent event) {
+-        if (!(event.getLevel() instanceof ServerLevel level)) return;
++    public static void chunkChanged(ServerLevel level, ChunkPos pos) {
+         var chunks = WATCHERS.get(level);
+         if (chunks == null) return;
+-        ChunkPos pos = event.getChunk().getPos();
+         for (int x = pos.x - 1; x <= pos.x + 1; x++) {
+             for (int z = pos.z - 1; z <= pos.z + 1; z++) wake(chunks, x, z);
+         }
+     }
+ 
+-    @SubscribeEvent public static void loaded(ChunkEvent.Load event) { chunkChanged(event); }
+-    @SubscribeEvent public static void unloaded(ChunkEvent.Unload event) { chunkChanged(event); }
+-    @SubscribeEvent public static void closed(LevelEvent.Unload event) {
+-        if (event.getLevel() instanceof ServerLevel level) WATCHERS.remove(level);
++    public static void closed(Level level) {
++        WATCHERS.remove(level);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/gravity/ZeroGravity.java
++++ b/io/github/genichimaruo/singulo/gravity/ZeroGravity.java
+@@ -136,12 +136,12 @@
+     }
+ 
+     /** A fast fall can enter and land within one tick, before the post-tick distance reset. */
+-    public static void onFall(io.github.genichimaruo.singulo.platform.event.entity.living.LivingFallEvent event) {
+-        LivingEntity living = event.getEntity();
++    public static boolean onFall(LivingEntity living) {
+         if (!living.level().isClientSide && inZone(living.level(), living.getX(), living.getY(), living.getZ())) {
+-            event.setCanceled(true);
+             living.resetFallDistance();
++            return true;
+         }
++        return false;
+     }
+ 
+     public static void forgetLevel(Level level) {
