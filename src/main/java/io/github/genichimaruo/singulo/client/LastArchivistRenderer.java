@@ -154,7 +154,7 @@ public class LastArchivistRenderer extends EntityRenderer<LastArchivist> {
     }
 
     static VertexConsumer glow(MultiBufferSource buffers) {
-        return GlowDepth.of(buffers, FxDraw.WHITE);
+        return GlowDepth.sky(buffers);
     }
 
     // ------------------------------------------------------------------ 出現の前半

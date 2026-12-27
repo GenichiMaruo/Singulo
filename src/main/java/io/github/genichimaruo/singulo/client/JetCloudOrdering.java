@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
-/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens, or behind late glow drawn together with any lens. */
+/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens, or behind late glow drawn together with any lens, or behind {@link GlowDepth#sky} glow. */
 public final class JetCloudOrdering {
     private JetCloudOrdering() {}
 
@@ -27,6 +27,8 @@ public final class JetCloudOrdering {
         }
 
         // Match the vanilla cloud draw's world/view matrices, shader, depth and render target.
+        // Fabulous composites its cloud target over glow that left no depth, so these go into main; 1.20.1 binds that target
+        // outside renderClouds, and vanilla still clears it this frame.
         // Clouds retain depth so closer clouds can still cover the jet; distant clouds are now lens input.
         var state = new LegacyGlState();
         var shader = RenderSystem.getShader();
