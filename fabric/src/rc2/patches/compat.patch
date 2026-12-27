@@ -1,3 +1,202 @@
+--- a/io/github/genichimaruo/singulo/compat/jei/MachineRecipeCategory.java
++++ b/io/github/genichimaruo/singulo/compat/jei/MachineRecipeCategory.java
+@@ -265,7 +265,7 @@
+         for (MachineRecipe.FluidInput f : r.fluidIngredients()) {
+             builder.addSlot(RecipeIngredientRole.INPUT, itemX + (fluidIndex % columns) * 18,
+                     itemY + (fluidIndex / columns) * 18).setBackground(slot, -1, -1)
+-                    .addFluidStack(f.fluid(), f.amount()).setFluidRenderer(Math.max(1000, f.amount()), false, 16, 16);
++                    .addFluidStack(f.fluid(), f.amount() * FluidStack.MB).setFluidRenderer(Math.max(1000, f.amount()) * FluidStack.MB, false, 16, 16);
+             fluidIndex++;
+         }
+         if (!r.result().isEmpty()) {
+@@ -289,7 +289,7 @@
+         int oy = arrowY;
+         for (FluidStack f : r.fluidResults()) {
+             builder.addSlot(RecipeIngredientRole.OUTPUT, fluidOutputX, oy).setBackground(slot, -1, -1)
+-                    .addFluidStack(f.getFluid(), f.getAmount()).setFluidRenderer(Math.max(1000, f.getAmount()), false, 16, 16);
++                    .addFluidStack(f.getFluid(), f.getAmount() * FluidStack.MB).setFluidRenderer(Math.max(1000, f.getAmount()) * FluidStack.MB, false, 16, 16);
+             oy += 18;
+         }
+     }
+--- a/io/github/genichimaruo/singulo/compat/jei/MachineTransferHandler.java
++++ b/io/github/genichimaruo/singulo/compat/jei/MachineTransferHandler.java
+@@ -19,11 +19,21 @@
+ import net.minecraft.world.inventory.MenuType;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+-final class MachineTransferHandler implements IRecipeTransferHandler<MachineMenu, MachineRecipe> {
++class MachineTransferHandler implements IRecipeTransferHandler<MachineMenu, MachineRecipe> {
+     private final MachineType type;
+     private final IRecipeTransferHandlerHelper helper;
+ 
+-    MachineTransferHandler(MachineType type, IRecipeTransferHandlerHelper helper) {
++    // Earlier JEI builds for Fabric 1.21.1 only expose the six-argument transfer method.
++    // Keep the newer context and its completion result out of the old handler's signatures.
++    private static final boolean HAS_CONTEXT =
++            IRecipeTransferHandler.class.getResource("IRecipeTransferContext.class") != null
++                    && IRecipeTransferHandler.class.getResource("RecipeTransferResult.class") != null;
++
++    static MachineTransferHandler create(MachineType type, IRecipeTransferHandlerHelper helper) {
++        return HAS_CONTEXT ? new WithCompletion(type, helper) : new MachineTransferHandler(type, helper);
++    }
++
++    private MachineTransferHandler(MachineType type, IRecipeTransferHandlerHelper helper) {
+         this.type = type;
+         this.helper = helper;
+     }
+@@ -37,12 +47,18 @@
+     @Override
+     public RecipeType<MachineRecipe> getRecipeType() { return SinguloJeiPlugin.TYPES.get(type); }
+ 
+-    @Override
+-    public IRecipeTransferError transferRecipe(IRecipeTransferContext<MachineRecipe, MachineMenu> context, boolean doTransfer) {
+-        var error = transferRecipe(context.getContainer(), context.getRecipe(), context.getRecipeSlots(),
+-                context.getPlayer(), context.isMaxTransfer(), doTransfer);
+-        if (doTransfer) context.completeRecipeTransfer(error == null ? RecipeTransferResult.SUCCESS : RecipeTransferResult.REJECTED);
+-        return error;
++    private static final class WithCompletion extends MachineTransferHandler {
++        private WithCompletion(MachineType type, IRecipeTransferHandlerHelper helper) {
++            super(type, helper);
++        }
++
++        @Override
++        public IRecipeTransferError transferRecipe(IRecipeTransferContext<MachineRecipe, MachineMenu> context, boolean doTransfer) {
++            var error = transferRecipe(context.getContainer(), context.getRecipe(), context.getRecipeSlots(),
++                    context.getPlayer(), context.isMaxTransfer(), doTransfer);
++            if (doTransfer) context.completeRecipeTransfer(error == null ? RecipeTransferResult.SUCCESS : RecipeTransferResult.REJECTED);
++            return error;
++        }
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
++++ b/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
+@@ -111,7 +111,7 @@
+     public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+         registration.addUniversalRecipeTransferHandler(new WorkConsoleTransferHandler(registration.getTransferHelper()));
+         for (MachineType type : MachineType.values()) {
+-            registration.addRecipeTransferHandler(new MachineTransferHandler(type, registration.getTransferHelper()), TYPES.get(type));
++            registration.addRecipeTransferHandler(MachineTransferHandler.create(type, registration.getTransferHelper()), TYPES.get(type));
+         }
+     }
+ 
+--- a/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
++++ b/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
+@@ -2,11 +2,16 @@
+ 
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload;
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
++import io.github.genichimaruo.singulo.android.work.FluidSamples;
++import io.github.genichimaruo.singulo.client.WorkConsoleScreen;
++import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
++import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ import io.github.genichimaruo.singulo.recipe.MachineRecipe;
+ import io.github.genichimaruo.singulo.registry.SinguloMenus;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Optional;
++import mezz.jei.api.fabric.ingredients.fluids.IJeiFluidIngredient;
+ import org.jetbrains.annotations.Nullable;
+ import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+@@ -19,7 +24,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.crafting.CraftingRecipe;
+ import net.minecraft.world.item.crafting.RecipeHolder;
+-import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+ /**
+  * JEI のレシピの「+」: 作業指令台の記録のページの見本の欄へ、レシピを置く（物は減らない）。
+@@ -43,14 +47,36 @@
+         return Optional.of(SinguloMenus.ANDROID_WORK_CONSOLE.get());
+     }
+ 
+-    /** 欄の物（流体なら、流体の見本）。 */
+-    private static Optional<ItemStack> sample(IRecipeSlotView view) {
+-        Optional<ItemStack> item = view.getDisplayedItemStack();
+-        if (item.isPresent()) {
+-            return item;
++    /** Reject the entire transfer if the console cannot represent a displayed amount exactly. */
++    static boolean addSample(List<ItemStack> samples, @Nullable Object ingredient) {
++        if (ingredient instanceof ItemStack stack) {
++            samples.add(stack);
++        } else if (ingredient instanceof IJeiFluidIngredient fluid) {
++            long amount = fluid.getAmount();
++            if (amount <= 0 || amount % FluidStack.MB != 0 || amount / FluidStack.MB > Integer.MAX_VALUE
++                    || fluid.getFluidVariant().isBlank()) return false;
++            samples.add(FluidSamples.of(new FluidStack(fluid.getFluidVariant(), (int) (amount / FluidStack.MB))));
+         }
+-        return view.getDisplayedIngredient(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK)
+-                .map(io.github.genichimaruo.singulo.android.work.FluidSamples::of).filter(s -> !s.isEmpty());
++        return true;
++    }
++
++    private static boolean collect(List<IRecipeSlotView> views, List<ItemStack> samples) {
++        for (IRecipeSlotView view : views) {
++            if (!addSample(samples, view.getDisplayedIngredient().map(t -> t.getIngredient()).orElse(null))) return false;
++        }
++        return true;
++    }
++
++    private static void showRecordTab(WorkConsoleMenu menu) {
++        var screen = Minecraft.getInstance().screen;
++        // JEI restores the parent screen only after its transfer callback returns.
++        var runtime = JeiSearch.runtime;
++        if (!(screen instanceof WorkConsoleScreen) && runtime != null) {
++            screen = runtime.getRecipesGui().getParentScreen().orElse(null);
++        }
++        if (screen instanceof WorkConsoleScreen console && console.getMenu() == menu) {
++            console.showRecordTab();
++        }
+     }
+ 
+     @Nullable
+@@ -63,17 +89,15 @@
+             if (recipe instanceof MachineRecipe machine && machine.fitsAssemblyBoard()) {
+                 for (int i = 0; i < machine.ingredients().size(); i++) {
+                     inputs.add(slots.findSlotByName(MachineRecipeCategory.ingredientName(i))
+-                            .flatMap(WorkConsoleTransferHandler::sample).orElse(ItemStack.EMPTY));
++                            .flatMap(IRecipeSlotView::getDisplayedItemStack).orElse(ItemStack.EMPTY));
+                 }
+                 if (machine.restore().isPresent()) inputs.add(slots.findSlotByName("restore")
+-                        .flatMap(WorkConsoleTransferHandler::sample).orElse(ItemStack.EMPTY));
+-            } else {
+-                for (IRecipeSlotView view : slots.getSlotViews(RecipeIngredientRole.INPUT)) {
+-                    sample(view).ifPresent(inputs::add);
+-                }
++                        .flatMap(IRecipeSlotView::getDisplayedItemStack).orElse(ItemStack.EMPTY));
++            } else if (!collect(slots.getSlotViews(RecipeIngredientRole.INPUT), inputs)) {
++                return helper.createInternalError();
+             }
+-            for (IRecipeSlotView view : slots.getSlotViews(RecipeIngredientRole.OUTPUT)) {
+-                sample(view).ifPresent(outputs::add);
++            if (!collect(slots.getSlotViews(RecipeIngredientRole.OUTPUT), outputs)) {
++                return helper.createInternalError();
+             }
+             var machineId = recipe instanceof MachineRecipe machine ? SinguloJeiPlugin.RECIPE_IDS.get(machine) : null;
+             if (outputs.isEmpty() || inputs.isEmpty() && machineId == null) {
+@@ -83,9 +107,7 @@
+                 var action = WorkConsoleActionPayload.process(inputs, outputs, player.level().registryAccess());
+                 if (machineId != null) action.putString("machine_recipe", machineId.toString());
+                 PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId, action));
+-                if (Minecraft.getInstance().screen instanceof io.github.genichimaruo.singulo.client.WorkConsoleScreen screen) {
+-                    screen.showRecordTab();
+-                }
++                showRecordTab(menu);
+             }
+             return null;
+         }
+@@ -101,9 +123,7 @@
+         }
+         PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId,
+                 WorkConsoleActionPayload.grid(grid.subList(0, 9), player.level().registryAccess())));
+-        if (Minecraft.getInstance().screen instanceof io.github.genichimaruo.singulo.client.WorkConsoleScreen screen) {
+-            screen.showRecordTab();
+-        }
++        showRecordTab(menu);
+         return null;
+     }
+ }
 --- a/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
 +++ b/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
 @@ -2,154 +2,152 @@

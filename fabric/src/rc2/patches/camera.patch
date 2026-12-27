@@ -1,0 +1,75 @@
+--- a/io/github/genichimaruo/singulo/camera/CameraPermitGrant.java
++++ b/io/github/genichimaruo/singulo/camera/CameraPermitGrant.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.camera;
+ 
++import net.minecraft.world.level.chunk.LevelChunk;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.netty.buffer.ByteBuf;
+@@ -10,14 +11,10 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.server.level.ServerLevel;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkWatchEvent;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ import io.github.genichimaruo.singulo.platform.network.handling.IPayloadContext;
+ 
+ /** 名簿そのものは配信しない。チャンク到着後と名簿変更時に登録者本人へだけ通知する。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public record CameraPermitGrant(BlockPos pos, long revision) implements CustomPacketPayload {
+     public static final Type<CameraPermitGrant> TYPE = new Type<>(Singulo.id("camera_permit"));
+     public static final StreamCodec<ByteBuf, CameraPermitGrant> STREAM_CODEC = StreamCodec.composite(
+@@ -26,10 +23,9 @@
+ 
+     @Override public Type<CameraPermitGrant> type() { return TYPE; }
+ 
+-    @SubscribeEvent
+-    static void sent(ChunkWatchEvent.Sent event) {
+-        for (var be : event.getChunk().getBlockEntities().values()) {
+-            if (be instanceof CameraSettingsBlockEntity device) send(device, event.getPlayer());
++    public static void sent(ServerPlayer player, LevelChunk chunk) {
++        for (var be : chunk.getBlockEntities().values()) {
++            if (be instanceof CameraSettingsBlockEntity device) send(device, player);
+         }
+     }
+ 
+--- a/io/github/genichimaruo/singulo/camera/CameraPreviewPayload.java
++++ b/io/github/genichimaruo/singulo/camera/CameraPreviewPayload.java
+@@ -12,14 +12,9 @@
+ import net.minecraft.network.codec.StreamCodec;
+ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+ import net.minecraft.server.level.ServerPlayer;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStoppedEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ import io.github.genichimaruo.singulo.platform.network.handling.IPayloadContext;
+ 
+ /** ドラッグ中はレンズと投影だけを動かす。画質変更と保存は「適用」時に行う。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public record CameraPreviewPayload(BlockPos controller, @Nullable BlockPos camera, int yaw, int pitch, int roll,
+                                    boolean refreshOnly)
+         implements CustomPacketPayload {
+@@ -129,8 +124,7 @@
+         });
+     }
+ 
+-    @SubscribeEvent
+-    static void tick(ServerTickEvent.Post event) {
++    public static void tick() {
+         if (ACTIVE.isEmpty()) return;
+         ACTIVE.entrySet().removeIf(entry -> {
+             if (!entry.getValue().expired(entry.getKey())) return false;
+@@ -139,8 +133,7 @@
+         });
+     }
+ 
+-    @SubscribeEvent
+-    static void stopped(ServerStoppedEvent event) {
++    public static void stopped() {
+         ACTIVE.clear();
+     }
+ }
