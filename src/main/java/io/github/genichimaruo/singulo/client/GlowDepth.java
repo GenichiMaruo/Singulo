@@ -160,7 +160,7 @@ final class GlowDepth {
     private static final MultiBufferSource.BufferSource JET_SOURCE = jetSource();
     /** このフレームに描くジェットがあるか。 */
     private static boolean jetsPending;
-    /** 固体と白い光だけの奥行き（ジェットはこれと比べる）と、ジェットを描く間に取っておく今の奥行き。 */
+    /** 固体と白い光だけの奥行き（ジェットはこれと比べる）。 */
     @Nullable
     private static TextureTarget solidDepth;
     /** solidDepth がこのフレームに写したものか（写していなければ前のフレームの古い奥行き）。 */
@@ -174,17 +174,14 @@ final class GlowDepth {
     static RenderTarget solidDepthThisFrame() {
         return solidDepthFresh ? solidDepth : null;
     }
-    @Nullable
-    private static TextureTarget laterDepth;
     /** Late world effects use opaque terrain plus cloud depth, without translucent terrain. */
     @Nullable private static TextureTarget lateOpaqueDepth;
     @Nullable private static TextureTarget beforeCloudDepth;
     @Nullable private static TextureTarget afterCloudDepth;
     private static boolean lateOpaqueFresh, cloudDepthFresh;
-
-    /** 立体のプラズマが読む奥行き（固体と雲。描き込み先の奥行きは読めないので写しておく）。 */
-    @Nullable
-    private static TextureTarget volumeDepth;
+    /** 固体に雲を重ねた奥行きと、今の雲で作ったものか（1フレームに1度だけ作る）。 */
+    @Nullable private static TextureTarget worldFxDepth;
+    private static boolean worldFxFresh;
 
     private static MultiBufferSource.BufferSource jetSource() {
         return jetSource(1 << 20);
@@ -248,6 +245,11 @@ final class GlowDepth {
             nearPending = true;
         }
 
+        /** 炉心より奥（near が false）か手前（true）に、これから足す光があるか。 */
+        boolean pending(boolean near) {
+            return near ? nearPending : farPending;
+        }
+
         private JetGroup(Vec3 core, MultiBufferSource.BufferSource far, MultiBufferSource.BufferSource near) {
             this.core = core;
             this.far = far;
@@ -280,14 +282,12 @@ final class GlowDepth {
         poolBuffers.forEach(ByteBufferBuilder::close);
         poolBuffers.clear();
         if (solidDepth != null) solidDepth.destroyBuffers();
-        if (laterDepth != null) laterDepth.destroyBuffers();
+        if (worldFxDepth != null) worldFxDepth.destroyBuffers();
         if (lateOpaqueDepth != null) lateOpaqueDepth.destroyBuffers();
         if (beforeCloudDepth != null) beforeCloudDepth.destroyBuffers();
         if (afterCloudDepth != null) afterCloudDepth.destroyBuffers();
-        solidDepth = laterDepth = lateOpaqueDepth = beforeCloudDepth = afterCloudDepth = null;
+        solidDepth = worldFxDepth = lateOpaqueDepth = beforeCloudDepth = afterCloudDepth = null;
         resetCloudDepth();
-        if (volumeDepth != null) volumeDepth.destroyBuffers();
-        volumeDepth = null;
     }
 
     private static MultiBufferSource.BufferSource pooledSource() {
@@ -357,6 +357,11 @@ final class GlowDepth {
             if (g.farPending || g.nearPending) return true;
         }
         return false;
+    }
+
+    /** 組のない「あとで描く光」があるか。 */
+    static boolean sharedJetsPending() {
+        return jetsPending;
     }
 
     private static boolean anyPending() {
@@ -430,7 +435,7 @@ final class GlowDepth {
     static VertexConsumer route(MultiBufferSource buffers, MultiBufferSource.BufferSource source, RenderType actual) {
         if (extractionDepth == 0) {
             AndroidWeaponLight.noteDeferred(source, actual);
-            return source.getBuffer(actual);
+            return AndroidWeaponLight.track(source, actual, source.getBuffer(actual));
         }
         for (var e : ROUTES.entrySet()) if (e.getValue().source == source && e.getValue().actual == actual) return buffers.getBuffer(e.getKey());
         RenderType marker=RenderType.create("singulo_deferred_"+ROUTES.size(),RenderSetup.builder(actual.pipeline()).createRenderSetup());
@@ -441,7 +446,7 @@ final class GlowDepth {
         Route route=ROUTES.get(batch.type());
         if(route==null)return false;
         AndroidWeaponLight.noteDeferred(route.source, route.actual);
-        VertexConsumer output=route.source.getBuffer(route.actual);
+        VertexConsumer output=AndroidWeaponLight.track(route.source, route.actual, route.source.getBuffer(route.actual));
         batch.mesh().emit(pose.last(),output);
         return true;
     }
@@ -477,7 +482,7 @@ final class GlowDepth {
     }
 
     static void resetCloudDepth() {
-        lateOpaqueFresh = cloudDepthFresh = false;
+        lateOpaqueFresh = cloudDepthFresh = worldFxFresh = false;
     }
 
     /** Run around the cloud pass itself while its frame-graph target is allocated. */
@@ -493,17 +498,15 @@ final class GlowDepth {
         afterCloudDepth = sized(afterCloudDepth, target);
         copyDepth(target, afterCloudDepth);
         cloudDepthFresh = true;
+        worldFxFresh = false;
     }
 
-    private static void restoreWorldFxDepth(RenderTarget target) {
-        if (!lateOpaqueFresh || lateOpaqueDepth == null) {
-            copyDepth(solidDepth, target);
-            return;
-        }
-        if (!cloudDepthFresh || beforeCloudDepth == null || afterCloudDepth == null) {
-            copyDepth(lateOpaqueDepth, target);
-            return;
-        }
+    /** 一般の後段の光が比べる奥行き: 固体に、描き終えた雲の奥行きだけを重ねたもの。 */
+    private static RenderTarget worldFxDepth() {
+        if (!lateOpaqueFresh || lateOpaqueDepth == null) return solidDepth;
+        if (!cloudDepthFresh || beforeCloudDepth == null || afterCloudDepth == null) return lateOpaqueDepth;
+        if (worldFxFresh && worldFxDepth != null) return worldFxDepth;
+        RenderTarget target = worldFxDepth = sized(worldFxDepth, lateOpaqueDepth);
         var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "Singulo opaque and cloud depth for late effects",
@@ -514,6 +517,8 @@ final class GlowDepth {
             pass.bindTexture("AfterClouds", afterCloudDepth.getDepthTextureView(), sampler);
             pass.draw(0, 3);
         }
+        worldFxFresh = true;
+        return target;
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {
@@ -528,6 +533,7 @@ final class GlowDepth {
                 lateOpaqueDepth = sized(lateOpaqueDepth, main);
                 copyDepth(main, lateOpaqueDepth);
                 lateOpaqueFresh = true;
+                worldFxFresh = false;
             }
             // Standard clouds must contribute color and depth before an active Jet Forge lens.
             if (GravitationalLensing.needsJetClouds()
@@ -564,7 +570,7 @@ final class GlowDepth {
         solidDepthFresh = true;
     }
 
-    /** 奥行きを固体だけに戻してジェットを足し、元へ戻す（重力レンズはジェットのない奥行きを読む）。このフレームのジェットがなければ何もしない。 */
+    /** 固体の奥行きと比べてジェットを足す（画面の奥行きは変えないので、重力レンズはジェットのない奥行きを読む）。このフレームのジェットがなければ何もしない。 */
     static void drawJets(RenderLevelStageEvent event) {
         if (jetsPending) {
             jetsPending = false;
@@ -605,29 +611,27 @@ final class GlowDepth {
         flush(event, source, worldFx, List.of());
     }
 
+    /**
+     * 色は main に、奥行きは固体（と雲）と比べながら描く。光は奥行きを書かないので、main の奥行きを写して入れ替え、描いてから
+     * 戻す必要がない（画面全体の写しが、ジェットの組ごとに要らなくなる）。
+     */
     private static void flush(RenderLevelStageEvent event, MultiBufferSource.BufferSource source, boolean worldFx, List<PlasmaVolume.Cloud> volumes) {
-        RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         if (!solidDepthFresh || solidDepth == null) {
             source.endBatch();
             return;
         }
-        laterDepth = sized(laterDepth, main);
-        copyDepth(main, laterDepth);
-        if (worldFx) restoreWorldFxDepth(main);
-        else copyDepth(solidDepth, main);
+        RenderTarget depth = worldFx ? worldFxDepth() : solidDepth;
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        var previousDepth = RenderSystem.outputDepthTextureOverride;
         modelView.pushMatrix();
         try {
             modelView.set(event.getModelViewMatrix());
-            if (!volumes.isEmpty()) {
-                volumeDepth = sized(volumeDepth, main);
-                restoreWorldFxDepth(volumeDepth);
-                PlasmaVolume.draw(volumes, event, volumeDepth.getDepthTextureView());
-            }
+            if (!volumes.isEmpty()) PlasmaVolume.draw(volumes, event, worldFxDepth().getDepthTextureView());
+            RenderSystem.outputDepthTextureOverride = depth.getDepthTextureView();
             source.endBatch();
         } finally {
+            RenderSystem.outputDepthTextureOverride = previousDepth;
             modelView.popMatrix();
-            copyDepth(laterDepth, main);
         }
     }
 
@@ -637,9 +641,5 @@ final class GlowDepth {
         if(target!=null)target.destroyBuffers();
         return new TextureTarget("Singulo deferred depth",main.width,main.height,true,main.useStencil);
     }
-    static void captureTranslucentTerrainDepth() {
-        captureDepth();
-    }
-
     private static void copyDepth(RenderTarget from, RenderTarget to) { to.copyDepthFrom(from); }
 }

@@ -1,32 +1,36 @@
 package io.github.genichimaruo.singulo.client;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.platform.DestFactor;
+import com.mojang.blaze3d.platform.SourceFactor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.RenderPass;
-import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
-import org.lwjgl.system.MemoryStack;
+import org.jspecify.annotations.Nullable;
 
 /** Fast/Fancy equivalent of Fabulous' depth-sorted weapon and translucent terrain layers. */
 final class WeaponTransparency {
     private static final RenderPipeline COMPOSITE = RenderPipeline.builder()
             .withLocation(Singulo.id("pipeline/weapon_transparency"))
-            .withVertexShader(Singulo.id("core/weapon_transparency"))
+            .withVertexShader(Singulo.id("core/lens_terrain"))
             .withFragmentShader(Singulo.id("core/weapon_transparency"))
-            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
             .withSampler("WeaponColor").withSampler("WeaponDepth")
             .withSampler("TerrainColor").withSampler("TerrainDepth")
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
@@ -38,20 +42,31 @@ final class WeaponTransparency {
             .withFragmentShader(Singulo.id("core/weapon_layer_resolve"))
             .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
             .withSampler("WeaponColor").withSampler("WeaponDepth")
-            .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withCull(false).build();
 
 
-    private static final RenderPipeline JET_TERRAIN = RenderPipeline.builder()
-            .withLocation(Singulo.id("pipeline/jet_terrain_split"))
-            .withVertexShader(Singulo.id("core/weapon_transparency"))
-            .withFragmentShader(Singulo.id("core/jet_terrain_split"))
-            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
-            .withSampler("TerrainColor").withSampler("TerrainDepth").withUniform("JetTerrainData", UniformType.UNIFORM_BUFFER)
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
-            .withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL, true))
-            .withCull(false).build();
+    /** 透ける地形を区画（{@link LensTerrainCells}）ごとに main へ重ねる。 */
+    private static final RenderPipeline TERRAIN_BEHIND = terrain("lens_terrain", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, ColorTargetState.WRITE_ALL, false);
+    /** あとで重ねる武器の光を、その手前の地形の濃さだけ弱める。 */
+    private static final RenderPipeline TERRAIN_OVER_WEAPONS = terrain("lens_terrain_over_weapons",
+            new BlendFunction(SourceFactor.ZERO, DestFactor.ONE_MINUS_SRC_ALPHA), ColorTargetState.WRITE_ALL, false);
+    /** 残りの地形を重ね、奥行きも書く。武器の光と一緒に重ね終えていれば、奥行きだけ。 */
+    private static final RenderPipeline TERRAIN_REST = terrain("lens_terrain_rest", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, ColorTargetState.WRITE_ALL, true);
+    private static final RenderPipeline TERRAIN_REST_DEPTH = terrain("lens_terrain_rest_depth",
+            BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA, ColorTargetState.WRITE_NONE, true);
+
+    private static RenderPipeline terrain(String name, BlendFunction blend, int write, boolean rest) {
+        var builder = RenderPipeline.builder().withLocation(Singulo.id("pipeline/" + name))
+                .withVertexShader(Singulo.id("core/lens_terrain")).withFragmentShader(Singulo.id("core/lens_terrain"))
+                .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
+                .withSampler("TerrainColor").withSampler("TerrainDepth")
+                .withColorTargetState(new ColorTargetState(Optional.of(blend), write))
+                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, rest)).withCull(false);
+        if (rest) builder.withShaderDefine("REST");
+        return builder.build();
+    }
 
     private static final RenderPipeline JET_PARTICLES = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
             .withLocation(Singulo.id("pipeline/jet_particles"))
@@ -84,7 +99,10 @@ final class WeaponTransparency {
         event.registerPipeline(WEAPON_CLOUDS);
         event.registerPipeline(RESOLVE_WEAPONS);
         event.registerPipeline(JET_PARTICLES);
-        event.registerPipeline(JET_TERRAIN);
+        event.registerPipeline(TERRAIN_BEHIND);
+        event.registerPipeline(TERRAIN_OVER_WEAPONS);
+        event.registerPipeline(TERRAIN_REST);
+        event.registerPipeline(TERRAIN_REST_DEPTH);
     }
 
     static void setParticlePipeline(RenderPass pass, RenderPipeline vanilla, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
@@ -165,41 +183,86 @@ final class WeaponTransparency {
         drawWeapons.run();
     }
 
-    static void beginJetTerrain(RenderTarget main) {
+    /** 透ける地形を別の画面に描かせる。奥行きは固体のもので始める。 */
+    static void beginLensTerrain(RenderTarget main) {
         terrain = sized(terrain, main, "Singulo translucent terrain");
         seed(terrain, main);
     }
 
-    static void compositeJetTerrain(RenderTarget destination, float cutoff, boolean foreground) {
-        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        var device = RenderSystem.getDevice();
-        try (var stack = MemoryStack.stackPush();
-             var uniforms = device.createBuffer(() -> "Singulo translucent depth split", GpuBuffer.USAGE_UNIFORM,
-                     Std140Builder.onStack(stack, 16).putVec4(cutoff, foreground ? 1F : 0F, 0F, 0F).get());
-             var pass = device.createCommandEncoder().createRenderPass(
-                     () -> "Singulo composite Jet Forge terrain", destination.getColorTextureView(), OptionalInt.empty(),
-                     destination.getDepthTextureView(), java.util.OptionalDouble.empty())) {
-            pass.setPipeline(JET_TERRAIN);
-            pass.setUniform("JetTerrainData", uniforms);
-            pass.bindTexture("TerrainColor", terrain.getColorTextureView(), sampler);
-            pass.bindTexture("TerrainDepth", terrain.getDepthTextureView(), sampler);
-            pass.draw(0, 3);
+    /**
+     * 別の画面に描いた透ける地形のうち、cells の奥行きの画素を main に重ねる。main の奥行きは変えない（{@link #finishLensTerrain} が
+     * まとめて書く）。武器の光の層 lensed はあとで重ねるので、地形より奥の光を behindWeapons の範囲で地形の濃さだけ弱めておく。
+     */
+    static void resolveTerrain(RenderTarget main, List<LensTerrainCells.Cell> cells,
+                               @Nullable RenderTarget lensed, List<LensTerrainCells.Cell> behindWeapons) {
+        if (cells.isEmpty()) return;
+        drawCells("Singulo terrain behind a lens", TERRAIN_BEHIND, main, true, cells, WeaponTransparency::bindTerrain);
+        if (lensed != null && !behindWeapons.isEmpty()) {
+            drawCells("Singulo terrain over lensed weapons", TERRAIN_OVER_WEAPONS, lensed, true, behindWeapons, WeaponTransparency::bindTerrain);
         }
+    }
+
+    /**
+     * 残りの透ける地形 rest をすべて重ね、あとで描く粒子や雲が隠れるよう、地形の奥行きを main に書く。
+     * 武器の光（drawWeapons。なければ null）は、残りの地形と画素ごとに前後を比べて重ねる。
+     */
+    static void finishLensTerrain(RenderTarget main, List<LensTerrainCells.Cell> rest, @Nullable Runnable drawWeapons, boolean lensed) {
+        if (drawWeapons != null) {
+            weapons = sized(weapons, main, "Singulo translucent weapons");
+            seed(weapons, main);
+            if (lensed) resolveLensed(weapons);
+            drawWeapons.run();
+            compositeWeapons(main, rest);
+        }
+        drawCells("Singulo remaining terrain", drawWeapons == null ? TERRAIN_REST : TERRAIN_REST_DEPTH, main, true, rest, WeaponTransparency::bindTerrain);
     }
 
     static void finish(RenderTarget main) {
         // Subsequent particles and outlines use the vanilla terrain depth.
         main.copyDepthFrom(terrain);
-        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "Singulo weapon and terrain composite", main.getColorTextureView(), OptionalInt.empty())) {
-            pass.setPipeline(COMPOSITE);
+        compositeWeapons(main, LensTerrainCells.EVERYTHING);
+    }
+
+    /** Blend the weapon and terrain layers over main in per-pixel depth order. rest covers the whole screen. */
+    private static void compositeWeapons(RenderTarget main, List<LensTerrainCells.Cell> rest) {
+        drawCells("Singulo weapon and terrain composite", COMPOSITE, main, false, rest, pass -> {
+            var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
             pass.bindTexture("WeaponColor", weapons.getColorTextureView(), sampler);
             pass.bindTexture("WeaponDepth", weapons.getDepthTextureView(), sampler);
-            pass.bindTexture("TerrainColor", terrain.getColorTextureView(), sampler);
-            pass.bindTexture("TerrainDepth", terrain.getDepthTextureView(), sampler);
-            pass.draw(0, 3);
-            composited = true;
+            bindTerrain(pass);
+        });
+        composited = true;
+    }
+
+    private static void bindTerrain(RenderPass pass) {
+        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        pass.bindTexture("TerrainColor", terrain.getColorTextureView(), sampler);
+        pass.bindTexture("TerrainDepth", terrain.getDepthTextureView(), sampler);
+    }
+
+    private static void drawCells(String name, RenderPipeline pipeline, RenderTarget target, boolean depth,
+                                  List<LensTerrainCells.Cell> cells, Consumer<RenderPass> bindings) {
+        var quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (var cell : cells) {
+            float x0 = cell.minX() * 2 - 1, y0 = cell.minY() * 2 - 1, x1 = cell.maxX() * 2 - 1, y1 = cell.maxY() * 2 - 1;
+            quads.addVertex(x0, y0, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x1, y0, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x1, y1, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x0, y1, 0).setUv(cell.near(), cell.far());
+        }
+        try (var mesh = quads.buildOrThrow()) {
+            var vertices = DefaultVertexFormat.POSITION_TEX.uploadImmediateVertexBuffer(mesh.vertexBuffer());
+            var sequence = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            int count = mesh.drawState().indexCount();
+            var indices = sequence.getBuffer(count);
+            try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name, target.getColorTextureView(),
+                    OptionalInt.empty(), depth ? target.getDepthTextureView() : null, java.util.OptionalDouble.empty())) {
+                pass.setPipeline(pipeline);
+                bindings.accept(pass);
+                pass.setVertexBuffer(0, vertices);
+                pass.setIndexBuffer(indices, sequence.type());
+                pass.drawIndexed(0, 0, count, 1);
+            }
         }
     }
 
