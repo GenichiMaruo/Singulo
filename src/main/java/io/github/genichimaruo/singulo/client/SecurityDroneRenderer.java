@@ -126,12 +126,15 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
 
     public static class Model extends HierarchicalModel<SecurityDrone> {
         private final ModelPart root;
+        /** 毎フレーム姿勢を戻す部品（木をたどり直さない）。 */
+        private final ModelPart[] parts;
         private final ModelPart body;
         private final ModelPart ring;
         private final ModelPart[] rotors = new ModelPart[4];
 
         public Model(ModelPart root) {
             this.root = root;
+            this.parts = root.getAllParts().toArray(ModelPart[]::new);
             this.body = root.getChild("body");
             this.ring = body.getChild("ring");
             for (int i = 0; i < 4; i++) {
@@ -154,7 +157,7 @@ public class SecurityDroneRenderer extends MobRenderer<SecurityDrone, SecurityDr
         @Override
         public void setupAnim(SecurityDrone drone, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             int state = drone.state();
             boolean alert = state == SecurityDrone.STATE_RAM_WINDUP || state == SecurityDrone.STATE_PULSE;
             ring.yRot = drone.clientRotation.ring(drone.tickCount, partialTick);

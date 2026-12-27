@@ -23,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 誘引ビーコンの降下範囲のホログラム（0.25.0）。画面の「範囲」で表示を切り替える。
@@ -41,7 +42,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEntity> {
     static final int INNER = 0x60D8FF, OUTER = 0xFF9A50, CORE = 0xFF3040, ZONE = 0xF0F0FF;
-    private static final net.minecraft.world.phys.AABB MARK_OUTLINE = new net.minecraft.world.phys.AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95);
+    private static final AABB MARK_OUTLINE = new AABB(0.05, 0.05, 0.05, 0.95, 0.95, 0.95);
     /** 幕の高さ（ブロック）と、円の区切りのおよその長さ。 */
     static final float CURTAIN = 2.5F, STEP = 1.2F;
     /** 地表の高さの覚え（ビーコンごと。円ごとに区切りの数だけ）。 */
@@ -141,8 +142,12 @@ public class LureBeaconRenderer implements BlockEntityRenderer<LureBeaconBlockEn
         var renderer = net.minecraft.client.Minecraft.getInstance().getBlockRenderer();
         BlockPos origin = be.getBlockPos();
         float pulse = 0.55F + 0.45F * AnimationTime.sin(t * 0.15);
+        // 印は最大の数まで溜まると多いので、画面に入る分だけ描く（シェーダーパックは影の描画で別の視界を使うので、すべて描く）
+        var frustum = GlowDepth.inWorld() && !GravitationalLensing.shaderPackInUse()
+                ? net.minecraft.client.Minecraft.getInstance().levelRenderer.getFrustum() : null;
         for (var m : marks) {
             BlockPos p = m.pos();
+            if (frustum != null && !frustum.isVisible(new AABB(p))) continue;
             pose.pushPose();
             pose.translate(p.getX() - origin.getX(), p.getY() - origin.getY(), p.getZ() - origin.getZ());
             net.minecraft.client.renderer.LevelRenderer.renderLineBox(pose, buffers.getBuffer(net.minecraft.client.renderer.RenderType.lines()),

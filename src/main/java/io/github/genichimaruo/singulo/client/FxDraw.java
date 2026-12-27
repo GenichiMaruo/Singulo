@@ -79,28 +79,44 @@ final class FxDraw {
         uvVertex(vc, last, x, y, z, 0, 0, light, rgb, alpha, nx, ny, nz);
     }
 
-    /** 中心が原点の球（緯度・経度の帯で）。 */
-    static void sphere(PoseStack.Pose last, VertexConsumer vc, float r, int rgb, int light) {
-        int lat = 10;
-        int lon = 14;
-        for (int i = 0; i < lat; i++) {
-            float t0 = Mth.PI * i / lat - Mth.HALF_PI;
-            float t1 = Mth.PI * (i + 1) / lat - Mth.HALF_PI;
-            for (int j = 0; j < lon; j++) {
-                float p0 = Mth.TWO_PI * j / lon;
-                float p1 = Mth.TWO_PI * (j + 1) / lon;
-                sphereVertex(vc, last, r, t0, p0, rgb, light);
-                sphereVertex(vc, last, r, t1, p0, rgb, light);
-                sphereVertex(vc, last, r, t1, p1, rgb, light);
-                sphereVertex(vc, last, r, t0, p1, rgb, light);
+    /** 球の緯度の段と経度の列（fx_solid.vsh の球と同じ）。 */
+    static final int SPHERE_LAT = 10, SPHERE_LON = 14;
+    /** 半径1の球の格子点（緯度の境目ごとに、経度の境目の x・y・z）。 */
+    private static final float[] SPHERE = new float[(SPHERE_LAT + 1) * (SPHERE_LON + 1) * 3];
+
+    static {
+        int at = 0;
+        for (int i = 0; i <= SPHERE_LAT; i++) {
+            float theta = Mth.PI * i / SPHERE_LAT - Mth.HALF_PI;
+            for (int j = 0; j <= SPHERE_LON; j++) {
+                float phi = Mth.TWO_PI * j / SPHERE_LON;
+                SPHERE[at++] = Mth.cos(theta) * Mth.cos(phi);
+                SPHERE[at++] = Mth.sin(theta);
+                SPHERE[at++] = Mth.cos(theta) * Mth.sin(phi);
             }
         }
     }
 
-    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose last, float r, float theta, float phi, int rgb, int light) {
-        float x = Mth.cos(theta) * Mth.cos(phi);
-        float y = Mth.sin(theta);
-        float z = Mth.cos(theta) * Mth.sin(phi);
+    /** 中心が原点の球（緯度・経度の帯で）。 */
+    static void sphere(PoseStack.Pose last, VertexConsumer vc, float r, int rgb, int light) {
+        FxBatch solid = FxBatch.solid(vc);
+        if (solid != null) {
+            solid.solidSphere(last, r, light, rgb);
+            return;
+        }
+        for (int i = 0; i < SPHERE_LAT; i++) {
+            for (int j = 0; j < SPHERE_LON; j++) {
+                sphereVertex(vc, last, r, i, j, rgb, light);
+                sphereVertex(vc, last, r, i + 1, j, rgb, light);
+                sphereVertex(vc, last, r, i + 1, j + 1, rgb, light);
+                sphereVertex(vc, last, r, i, j + 1, rgb, light);
+            }
+        }
+    }
+
+    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose last, float r, int i, int j, int rgb, int light) {
+        int at = (i * (SPHERE_LON + 1) + j) * 3;
+        float x = SPHERE[at], y = SPHERE[at + 1], z = SPHERE[at + 2];
         vertex(vc, last, x * r, y * r, z * r, rgb, 255, light, x, y, z);
     }
 
@@ -571,8 +587,13 @@ final class FxDraw {
         p.pose().transformPosition(x, y, z, scratch);
         float px = scratch.x, py = scratch.y, pz = scratch.z;
         p.normal().transform(nx, ny, nz, scratch);
-        vc.vertex(px, py, pz).color(red, green, blue, alpha).uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(scratch.x, scratch.y, scratch.z).endVertex();
+        put(vc, px, py, pz, alpha << 24 | (red & 255) << 16 | (green & 255) << 8 | blue & 255, u, v, light, scratch.x, scratch.y, scratch.z);
+    }
+
+    /** 位置も法線も変換した頂点を書く（重ねる色はなし）。 */
+    static void put(VertexConsumer vc, float x, float y, float z, int argb, float u, float v, int light, float nx, float ny, float nz) {
+        vc.vertex(x, y, z).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, ny, nz).endVertex();
     }
 
     static int lerpRgb(int a, int b, float k) {
