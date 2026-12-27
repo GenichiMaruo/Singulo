@@ -16,7 +16,7 @@ PROTOCOL = 1
 PREFIX = 'refs/tags/singulo-cf-upload-lock-v1/'
 WORKFLOW_DIGESTS = {
     '1.21.1': '8f497239983f7538b209488e0d2a604f5795124d71def9322358099648919a6a',
-    '1.20.1': '4c6990fa1579c7050a7a14043b5ae547d59672ad72228bfd5d02d3ebcb1009e7',
+    '1.20.1': '575840636748e67f4171858a89898b1cf5c3662f15b3e06c15c4c5e18ddf0fc3',
 }
 WORKFLOW_COMMAND = 'python3 tools/curseforge_guard.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --commit "$(git -C release-source rev-parse HEAD)" --run-id "$GITHUB_RUN_ID" --receipt cf-lock-receipt.json'
 
