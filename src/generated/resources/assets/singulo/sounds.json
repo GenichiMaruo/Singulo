@@ -2365,7 +2365,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/formed",
-        "attenuation_distance": 64
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2374,7 +2374,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/jet",
-        "attenuation_distance": 80
+        "attenuation_distance": 48
       }
     ]
   },
@@ -2383,7 +2383,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/arc",
-        "attenuation_distance": 32
+        "attenuation_distance": 24
       }
     ]
   },
@@ -2392,7 +2392,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/warning",
-        "attenuation_distance": 80
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2401,7 +2401,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/spool",
-        "attenuation_distance": 96
+        "attenuation_distance": 48
       }
     ]
   },
@@ -2410,7 +2410,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/focus",
-        "attenuation_distance": 64
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2419,7 +2419,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/beam_start",
-        "attenuation_distance": 96
+        "attenuation_distance": 48
       }
     ]
   },
@@ -2428,7 +2428,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/beam",
-        "attenuation_distance": 48
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2437,7 +2437,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/pulse",
-        "attenuation_distance": 48
+        "attenuation_distance": 32
       }
     ]
   },
@@ -2446,7 +2446,7 @@
     "sounds": [
       {
         "name": "singulo:jet_forge/finish",
-        "attenuation_distance": 128
+        "attenuation_distance": 64
       }
     ]
   },
