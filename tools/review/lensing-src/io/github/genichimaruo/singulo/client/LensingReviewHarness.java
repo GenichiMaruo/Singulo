@@ -180,6 +180,8 @@ public final class LensingReviewHarness {
         }
         if (!checkedFrame || complete || verified) return;
         checkedFrame = false;
+        // ガラスの区画が組み立て終わるまで待つ（速い画面では30フレームが0.1秒しかない）
+        for (BlockPos pane : GLASS) if (!Minecraft.getInstance().levelRenderer.isSectionCompiledAndVisible(pane)) return;
         if (++frames < 30) return;
         Minecraft mc = Minecraft.getInstance();
         Path output = Path.of(System.getProperty("singulo.lensingOutput"));

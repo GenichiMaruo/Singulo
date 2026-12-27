@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /** 光る輪・黒い球・光の玉・ビームを描く小さな道具（すべて白いテクスチャに頂点の色を付けて描く）。 */
 final class FxDraw {
@@ -68,6 +69,11 @@ final class FxDraw {
 
     private FxDraw() {}
 
+    /** 部品を1件で書ける受け口なら、その入れ物（面の頂点は GPU が作る）。 */
+    private static @Nullable FxBatch batch(PoseStack.Pose last, VertexConsumer vc) {
+        return FxBatch.of(vc, last.pose().m30(), last.pose().m31(), last.pose().m32());
+    }
+
     static void vertex(VertexConsumer vc, PoseStack.Pose last, float x, float y, float z, int rgb, int alpha,
                                int light, float nx, float ny, float nz) {
         uvVertex(vc, last, x, y, z, 0, 0, light, rgb, alpha, nx, ny, nz);
@@ -100,6 +106,11 @@ final class FxDraw {
 
     /** XZ 平面の輪（両面）。内側の色 inner と外側の色 outer、外側は透明に近づける。 */
     static void ring(PoseStack.Pose last, VertexConsumer vc, float inner, float outer, int rgb, int alphaIn, int alphaOut) {
+        FxBatch batch = batch(last, vc);
+        if (batch != null) {
+            batch.ring(last, inner, outer, 0, Mth.TWO_PI, 40, rgb, alphaIn, alphaOut);
+            return;
+        }
         int seg = 40;
         for (int s = 0; s < seg; s++) {
             float a0 = Mth.TWO_PI * s / seg;
@@ -126,6 +137,11 @@ final class FxDraw {
     static void sector(PoseStack.Pose last, VertexConsumer vc, float inner, float outer, float fromDeg, float toDeg,
                        int rgb, int alphaIn, int alphaOut) {
         int seg = Math.max(4, (int) (Math.abs(toDeg - fromDeg) / 6));
+        FxBatch batch = batch(last, vc);
+        if (batch != null) {
+            batch.ring(last, inner, outer, fromDeg * Mth.DEG_TO_RAD, toDeg * Mth.DEG_TO_RAD, seg, rgb, alphaIn, alphaOut);
+            return;
+        }
         for (int s = 0; s < seg; s++) {
             float a0 = (fromDeg + (toDeg - fromDeg) * s / seg) * Mth.DEG_TO_RAD;
             float a1 = (fromDeg + (toDeg - fromDeg) * (s + 1) / seg) * Mth.DEG_TO_RAD;
@@ -195,6 +211,12 @@ final class FxDraw {
         pose.mulPose(camera);
         PoseStack.Pose last = pose.last();
         float r = size * 0.6F;
+        FxBatch batch = batch(last, vc);
+        if (batch != null) {
+            batch.disc(last, r, LIGHT_BANDS[0][3], rgb, alpha);
+            pose.popPose();
+            return;
+        }
         int seg = 20;
         // 内側（芯: 明るさそのまま → 半分）と外側（半分 → 0）の2つの帯
         for (float[] b : LIGHT_BANDS) {
@@ -306,6 +328,19 @@ final class FxDraw {
         Vec3 side = dir.cross(up).normalize();
         Vec3 side2 = dir.cross(side).normalize();
         double half = width / 2;
+        FxBatch batch = FxBatch.of(vc, last.pose().m30(), last.pose().m31(), last.pose().m32());
+        if (batch != null) {
+            float[] normals = new float[12];
+            for (int k = 0; k < BEAM_COS.length; k++) {
+                double c = BEAM_COS[k], s = BEAM_SIN[k];
+                double y = side2.y * c - side.y * s, sign = y < 0 ? -1 : 1;     // 下の頂点を書く方と同じ向き
+                normals[k * 3] = (float) ((side2.x * c - side.x * s) * sign);
+                normals[k * 3 + 1] = (float) (y * sign);
+                normals[k * 3 + 2] = (float) ((side2.z * c - side.z * s) * sign);
+            }
+            batch.beam(last, from, to, side.scale(half), side2.scale(half), normals, rgb, alpha);
+            return;
+        }
         for (int k = 0; k < BEAM_COS.length; k++) {
             double c = BEAM_COS[k], s = BEAM_SIN[k];
             double ox = (side.x * c + side2.x * s) * half;
@@ -344,6 +379,11 @@ final class FxDraw {
     static void box(PoseStack pose, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1,
                     int light, int rgb, int alpha, boolean drawSouthFace) {
         PoseStack.Pose p = pose.last();
+        FxBatch batch = drawSouthFace ? batch(p, vc) : null;
+        if (batch != null) {
+            batch.box(p, x0, y0, z0, x1, y1, z1, rgb, alpha);
+            return;
+        }
         // 下・上・北・南・西・東
         quad(vc, p, light, rgb, alpha, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
         quad(vc, p, light, rgb, alpha, 0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);

@@ -200,12 +200,21 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
 
         if (!fluid.isEmpty()) {
             TextureAtlasSprite sprite = FluidDraw.sprite(fluid.getFluid());
-            // 表の面だけ描く（裏面を描くと、奥の面が手前の面に重なって見える）
-            VertexConsumer liquid = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCullItemTarget(TextureAtlas.LOCATION_BLOCKS));
             int fluidLight = LightCoordsUtil.pack(Math.max(fluid.getFluid().getFluidType().getLightLevel(), Math.max(11, LightCoordsUtil.block(light))),
                     LightCoordsUtil.sky(light));
-            pendant(pose, liquid, sprite, length, radius, time, tint, gas ? 130 : 225, fluidLight, gas ? 0.07F : 0.028F,
-                    near ? 24 : 12, near ? 18 : 8);
+            int alpha = gas ? 130 : 225;
+            float wobble = gas ? 0.07F : 0.028F;
+            // 先へいくほど少しふらつく（液体の重さで揺れる）
+            float swayX = 0.05F * Mth.sin(time * 0.55F), swayZ = 0.05F * Mth.cos(time * 0.43F);
+            FxBatch drops = GlowDepth.liquid(buffers);
+            if (drops != null) {
+                HangingDrop.add(drops, pose.last(), sprite, CROWN_Y, AXIS_Z, length, radius, time, tint, alpha, fluidLight, wobble,
+                        swayX, swayZ, near);
+            } else {
+                // 表の面だけ描く（裏面を描くと、奥の面が手前の面に重なって見える）
+                VertexConsumer liquid = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCullItemTarget(TextureAtlas.LOCATION_BLOCKS));
+                pendant(pose, liquid, sprite, length, radius, time, tint, alpha, fluidLight, wobble, swayX, swayZ, near ? 24 : 12, near ? 18 : 8);
+            }
         }
 
         VertexConsumer glow = glow(buffers);
@@ -256,17 +265,14 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
         }
     }
 
-    /** ぶら下がった滴の表面。流体の絵を4マスごとに繰り返して貼る。 */
-    private static void pendant(PoseStack pose, VertexConsumer vc, TextureAtlasSprite sprite, float length, float radius, float time,
-                                int tint, int alpha, int light, float wobble, int segments, int rings) {
+    /** ぶら下がった滴の表面。流体の絵を4マスごとに繰り返して貼る（{@link HangingDrop} を使えないとき）。 */
+    static void pendant(PoseStack pose, VertexConsumer vc, TextureAtlasSprite sprite, float length, float radius, float time,
+                                int tint, int alpha, int light, float wobble, float swayX, float swayZ, int segments, int rings) {
         PoseStack.Pose p = pose.last();
         float u0 = sprite.getU0();
         float du = (sprite.getU1() - u0) / 4;
         float v0 = sprite.getV0();
         float dv = (sprite.getV1() - v0) / 4;
-        // 先へいくほど少しふらつく（液体の重さで揺れる）
-        float swayX = 0.05F * Mth.sin(time * 0.55F);
-        float swayZ = 0.05F * Mth.cos(time * 0.43F);
         for (int j = 0; j < rings; j++) {
             float s0 = j / (float) rings;
             float s1 = (j + 1) / (float) rings;

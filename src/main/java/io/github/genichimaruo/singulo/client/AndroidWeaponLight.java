@@ -204,7 +204,7 @@ public final class AndroidWeaponLight {
         };
     }
 
-    static void noteDeferred(MultiBufferSource.BufferSource source, RenderType actual) {
+    static void noteDeferred(MultiBufferSource source, RenderType actual) {
         if (source != BATCH) return;
         queued = true;
         if (actual == NineTailsLight.LAYER_PLASMA && !Minecraft.useShaderTransparency()) queuedJets = true;
@@ -212,7 +212,7 @@ public final class AndroidWeaponLight {
     }
 
     /** アンドロイドの武器の光なら、画面のどこにあるか（{@link WeaponArea}）を頂点から集める。 */
-    static VertexConsumer track(MultiBufferSource.BufferSource source, RenderType actual, VertexConsumer output) {
+    static VertexConsumer track(MultiBufferSource source, RenderType actual, VertexConsumer output) {
         if (source != BATCH) return output;
         for (Layer layer : DRAW_ORDER) {
             if (actual == layer.layered(Minecraft.useShaderTransparency())) return new WeaponArea.Tracker(output, WeaponArea.box());
