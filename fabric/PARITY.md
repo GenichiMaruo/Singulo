@@ -1,5 +1,9 @@
 # Singulo 0.28.0 / Minecraft 1.21.1: Fabric parity
 
+> Historical notes for the previous Fabric experiment. For RC2 see [the port inventory](RC2_PORT.md)
+> and [current build instructions](README.md). To reproduce these older commands, add
+> `-PlegacyExperiment` to Gradle and use `build/legacy/` for the generated output and reports.
+
 Reference: NeoForge [v0.28.0](https://github.com/GenichiMaruo/Singulo/tree/v0.28.0),
 `132365c2e35b458a5b313a2836527cd0ae592455`. This initial reference sizes the base mod only. The 0.29.0 baseline is
 NeoForge [v0.29.0](https://github.com/GenichiMaruo/Singulo/tree/v0.29.0),

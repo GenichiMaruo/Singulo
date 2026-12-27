@@ -1,0 +1,288 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+group = 'io.github.genichimaruo.singulo'
+version = project.mod_version
+base { archivesName = 'Singulo' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    include(modImplementation("teamreborn:energy:${energy_version}"))
+    include(implementation("com.electronwill.night-config:core:3.8.1"))
+    include(implementation("com.electronwill.night-config:toml:3.8.1"))
+    // Fabric counterparts of the 1.21.1 RC2 optional integrations.
+    // JEI publishes its named common API separately from the remapped mod. Only the
+    // fluid variant interface is used from the Fabric API jar. Neither goes in Singulo.
+    compileOnly("mezz.jei:jei-1.21.1-common-api:19.57.0.451") { transitive = false }
+    compileOnly("mezz.jei:jei-1.21.1-fabric-api:19.57.0.451") { transitive = false }
+    def optional = [sodium:'u1OEbNKx', jade:'adpNvTZS', wthit:'3TElmFLp', badpackets:'hjhT2sMz']
+    optional.each { mod, revision ->
+        def coordinate = "maven.modrinth:${mod}:${revision}"
+        modCompileOnly(coordinate) { transitive = false }
+        if (providers.gradleProperty('with' + (mod == 'badpackets' ? 'Wthit' : mod.capitalize())).isPresent()) {
+            modLocalRuntime(coordinate) { transitive = false }
+        }
+    }
+}
+
+def staged = layout.buildDirectory.dir('generated/rc2')
+['java', 'resources', 'example'].each { part ->
+    def destination = staged.map { it.dir(part) }
+    tasks.register('stageRc2' + part.capitalize(), Exec) {
+        inputs.files('tools/rc2/stage.py', 'tools/rc2/sources.py')
+        if (part == 'resources') {
+            inputs.files('tools/rc2/models.py', 'tools/rc2/tag_names.py')
+            inputs.dir('tools/locales')
+        }
+        if (part == 'java') inputs.dir('src/rc2/patches')
+        outputs.dir(destination)
+        doFirst { delete(destination) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                'tools/rc2/stage.py', part, destination.get().asFile
+    }
+}
+
+def selection = providers.gradleProperty('testClasses').orElse('')
+['java', 'resources'].each { part ->
+    def destination = layout.buildDirectory.dir('generated/rc2Parity/' + part)
+    tasks.register('stageParity' + part.capitalize(), Exec) {
+        inputs.files('tools/rc2/gametests.py', 'tools/rc2/stage.py', 'tools/rc2/sources.py')
+        if (part == 'java') inputs.dir('src/rc2Parity/patches')
+        if (part == 'resources') inputs.property('testClasses', selection)
+        outputs.dir(destination)
+        doFirst { delete(destination) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                'tools/rc2/gametests.py', part, destination.get().asFile
+        if (part == 'resources') args '--classes=' + selection.get()
+    }
+}
+
+sourceSets {
+    main {
+        // An existing checkout may still have the earlier experiment in classes/java/main.
+        java.destinationDirectory.set(layout.buildDirectory.dir('classes/java/rc2Main'))
+        output.resourcesDir = layout.buildDirectory.dir('resources/rc2Main')
+        java.setSrcDirs(['src/rc2/java', tasks.named('stageRc2Java')])
+        resources.setSrcDirs(['src/rc2/resources', tasks.named('stageRc2Resources')])
+    }
+    rc2Reopen {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    rc2Parity {
+        java.srcDir tasks.named('stageParityJava')
+        resources.srcDir tasks.named('stageParityResources')
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    rc2ClientProbe {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    rc2Test {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+processResources {
+    destinationDir = layout.buildDirectory.dir('resources/rc2Main').get().asFile
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+tasks.named('jar') { exclude 'resourcepacks/singulo_hd/**' }
+
+// Keep the high-resolution artwork and example datapack opt-in. The two
+// archives can be installed as-is, with pack.mcmeta at the root of each ZIP.
+tasks.register('singuloHd', Zip) {
+    dependsOn 'stageRc2Resources'
+    from(staged.map { it.dir('resources/resourcepacks/singulo_hd') })
+    archiveFileName = "Singulo-HD-32x-${minecraft_version}.zip"
+}
+tasks.register('recipePackExample', Zip) {
+    from(tasks.named('stageRc2Example'))
+    archiveFileName = 'Singulo-recipe-pack-example.zip'
+}
+['singuloHd', 'recipePackExample'].each { name ->
+    tasks.named(name) {
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+tasks.named('assemble') { dependsOn 'singuloHd', 'recipePackExample' }
+
+remapJar {
+    archiveFileName = "Singulo-${project.version}-${minecraft_version}-Fabric.jar"
+    // Loom 1.9 updates an existing zip in place. Removed classes and files from
+    // the old experimental mod would otherwise survive in the production jar.
+    doFirst { delete(archiveFile) }
+}
+tasks.register('verifyFabricJar', Exec) {
+    group = 'verification'
+    description = 'Check the remapped jar against RC2 sources, registries and resources'
+    dependsOn 'remapJar', 'singuloHd', 'recipePackExample'
+    def jarFile = tasks.named('remapJar').flatMap { it.archiveFile }
+    def hd = tasks.named('singuloHd').flatMap { it.archiveFile }
+    def recipes = tasks.named('recipePackExample').flatMap { it.archiveFile }
+    inputs.files(jarFile, hd, recipes, 'tools/rc2/verify.py', 'rc2-baseline-recipes.tsv')
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+            'tools/rc2/verify.py', '--jar', jarFile.get().asFile,
+            '--hd', hd.get().asFile, '--example', recipes.get().asFile
+}
+tasks.named('check') { dependsOn tasks.named('verifyFabricJar') }
+
+def clientTestDir = "build/run-rc2-client-probe/${UUID.randomUUID()}"
+def probeHdZip = providers.gradleProperty('probeHdZip').isPresent()
+def probeCamera = providers.gradleProperty('probeCamera').isPresent()
+def phase = providers.gradleProperty('persistencePhase').orElse('seed')
+loom {
+    mixin { useLegacyMixinAp = false }
+    accessWidenerPath = file('src/rc2/resources/singulo.accesswidener')
+    mods {
+        singulo { sourceSet sourceSets.main }
+        'singulo-rc2-client-probe' { sourceSet sourceSets.rc2ClientProbe }
+        'singulo-rc2-tests' { sourceSet sourceSets.rc2Test }
+        'singulo-rc2-reopen' { sourceSet sourceSets.rc2Reopen }
+        'singulo-parity-tests' { sourceSet sourceSets.rc2Parity }
+    }
+    runs {
+        client { runDir 'run-rc2-client' }
+        server { runDir 'run-rc2-server' }
+        clientProbe {
+            inherit client
+            source sourceSets.rc2ClientProbe
+            runDir clientTestDir
+            vmArg '-Xmx3G'
+            if (providers.gradleProperty('probeTitleOnly').isPresent()) vmArg '-Dsingulo.rc2.probeTitleOnly=true'
+            if (probeCamera) vmArg '-Dsingulo.rc2.probeCamera=true'
+            if (probeHdZip) vmArg "-Dsingulo.rc2.probeHdZip=Singulo-HD-32x-${minecraft_version}.zip"
+            ['probeMenuFrom', 'probeMenuOnly'].each { key ->
+                def filter = providers.gradleProperty(key)
+                if (filter.isPresent()) vmArg "-Dsingulo.rc2.${key}=${filter.get()}"
+            }
+        }
+        reopen {
+            inherit server
+            source sourceSets.rc2Reopen
+            runDir 'build/run-rc2-reopen'
+            vmArg '-Dfabric-api.gametest'
+            if (providers.gradleProperty('probeStructures').isPresent()) vmArg '-Dsingulo.rc2.probeStructures=true'
+            vmArg "-Dsingulo.rc2.phase=${phase.get()}"
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('reports/rc2/' + phase.get() + '.xml').get().asFile}"
+            vmArg '-Xmx3G'
+        }
+        parity {
+            inherit server
+            source sourceSets.rc2Parity
+            runDir 'build/run-rc2-parity'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dsingulo.testReport=${layout.buildDirectory.file('reports/rc2/parity.json').get().asFile}"
+            vmArg '-Dsingulo.gameTestTickRate=200'
+            vmArg '-Xmx4G'
+        }
+        gameTest {
+            inherit server
+            source sourceSets.rc2Test
+            runDir 'build/run-rc2-gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('reports/rc2/gametest.xml').get().asFile}"
+            vmArg '-Dsingulo.gameTestTickRate=200'
+        }
+    }
+}
+// The GameTest report closes before Minecraft flushes the world. Serialization
+// errors at shutdown are logged even if every assertion has already passed.
+['runGameTest':'gametest', 'runParity':'parity', 'runReopen':'reopen'].each { name, folder ->
+    tasks.named(name) {
+        doLast {
+            def log = layout.buildDirectory.file("run-rc2-${folder}/logs/latest.log").get().asFile
+            def failed = log.readLines('UTF-8').find { line ->
+                line.contains('Failed to save chunk') || line.contains('Could not save data')
+            }
+            if (failed) throw new GradleException("World save failed in ${log}\n${failed}")
+        }
+    }
+}
+
+['runGameTest':'gametest.xml', 'runParity':'parity.json'].each { name, report ->
+    tasks.named(name) {
+        def root = layout.buildDirectory.dir(name == 'runParity' ? 'run-rc2-parity' : 'run-rc2-gametest')
+        doFirst {
+            delete(root.map { it.dir('world') })
+            delete(layout.buildDirectory.file('reports/rc2/' + report))
+            layout.buildDirectory.dir('reports/rc2').get().asFile.mkdirs()
+            def properties = root.get().file('server.properties').asFile
+            properties.parentFile.mkdirs()
+            if (!properties.exists()) properties.text = 'server-ip=127.0.0.1\nserver-port=0\n'
+        }
+    }
+}
+
+tasks.named('runClientProbe') {
+    if (probeHdZip) dependsOn 'singuloHd'
+    doFirst {
+        def root = file(clientTestDir)
+        root.mkdirs()
+        def selected = ''
+        if (probeHdZip) {
+            def pack = tasks.named('singuloHd').get().archiveFile.get().asFile
+            project.copy { from pack; into new File(root, 'resourcepacks') }
+            selected = 'resourcePacks:["vanilla","fabric","file/' + pack.name + '"]\n'
+        }
+        new File(root, 'options.txt').setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n' +
+                'renderDistance:3\nsimulationDistance:5\nlang:ja_jp\nguiScale:2\noverrideWidth:960\noverrideHeight:600\n' + selected, 'UTF-8')
+        logger.lifecycle("Running disposable client probe in ${root}")
+    }
+    doLast {
+        def log = file("${clientTestDir}/logs/latest.log")
+        def marker = probeCamera ? 'SINGULO_RC2_CAMERA_OK' : 'SINGULO_RC2_CLIENT_OK'
+        if (!log.isFile() || !log.getText('UTF-8').contains(marker)) {
+            throw new GradleException("Client closed before ${marker}. See ${log}")
+        }
+    }
+}
+
+tasks.named('runReopen') {
+    doFirst {
+        def run = layout.buildDirectory.dir('run-rc2-reopen').get().asFile
+        def world = new File(run, 'world')
+        def marker = new File(world, 'singulo-rc2-reopen.properties')
+        if (!(phase.get() in ['seed', 'reopen'])) throw new GradleException('persistencePhase expects seed or reopen')
+        if (phase.get() == 'seed' && world.exists()) throw new GradleException("World already exists at ${world}")
+        if (phase.get() == 'reopen' && (!marker.isFile() || !new File(world, 'level.dat').isFile())) {
+            throw new GradleException('Run runReopen -PpersistencePhase=seed first')
+        }
+        run.mkdirs()
+        layout.buildDirectory.dir('reports/rc2').get().asFile.mkdirs()
+        def props = new File(run, 'server.properties')
+        if (!props.exists()) props.text = 'server-ip=127.0.0.1\nserver-port=0\nlevel-name=world\n'
+        def settings = new Properties()
+        props.withInputStream { settings.load(it) }
+        if (settings.getProperty('level-name', 'world') != 'world') {
+            throw new GradleException("Unexpected level-name in ${props}")
+        }
+        delete(layout.buildDirectory.file("reports/rc2/${phase.get()}.xml"))
+    }
+}

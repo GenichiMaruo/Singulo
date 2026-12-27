@@ -1,5 +1,9 @@
 # Machine energy and fluid ports on Fabric 1.21.1
 
+> Historical notes for the previous Fabric experiment. For RC2 see [the port inventory](RC2_PORT.md)
+> and [current build instructions](README.md). To reproduce these older commands, add
+> `-PlegacyExperiment` to Gradle and use `build/legacy/` for the generated output and reports.
+
 Baseline Fabric `41794942383fcdd1665217b5be407b83d41b60aa`, NeoForge 1.21.1 RC2 `349fc2c32fee229776b792273a3d76e20b062702`. Java paths below start at `io/github/genichimaruo/singulo/`.
 
 ## Contract

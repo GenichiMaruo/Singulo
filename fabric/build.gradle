@@ -2,6 +2,8 @@ plugins {
     id 'fabric-loom' version '1.9.2'
 }
 
+// Never overwrite the RC2 artifact or mix compiled classes between the two profiles.
+layout.buildDirectory = layout.projectDirectory.dir('build/legacy')
 group = 'io.github.genichimaruo.singulo'
 version = project.mod_version
 

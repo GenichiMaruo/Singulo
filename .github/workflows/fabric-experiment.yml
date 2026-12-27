@@ -12,6 +12,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rc2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Test legacy save conversion
+        working-directory: fabric
+        run: python3 -m unittest discover -s tools/legacy -p 'test_*.py'
+      - name: Build RC2, start Fabric and check the actual registries
+        working-directory: fabric
+        run: |
+          bash ./gradlew --console=plain validateAccessWidener build runGameTest
+          python3 -B tools/rc2/verify.py --jar build/libs/*-1.21.1-Fabric.jar --live build/reports/rc2/registry.tsv --test build/reports/rc2/gametest.xml
+      - name: Save a world and load it in a second JVM
+        working-directory: fabric
+        run: |
+          for phase in seed reopen; do
+            bash ./gradlew --console=plain runReopen -PpersistencePhase="$phase"
+            python3 -B tools/rc2/verify.py --test "build/reports/rc2/$phase.xml"
+          done
+      - name: Exercise upstream test suites on Fabric
+        working-directory: fabric
+        run: |
+          suites=(
+            RuntimeLifecycleGameTests RecipePatchGameTests AssemblerPowerGameTests
+            ConduitBoundaryGameTests EnergyDeliveryGameTests FluidPumpGameTests MachineOutputGameTests
+            CameraAccessGameTests DiagnosticsGameTests DroneRegressionGameTests
+            ConstructionAccessGameTests ConstructionRemovalGameTests ConstructionReturnGameTests
+            ConstructionRecordingGameTests ConstructionDesignGameTests ConstructionScannerMenuGameTests
+            AndroidProgramGameTests RuinGameTests Stage5RomanceGameTests
+          )
+          selection=$(IFS=,; echo "${suites[*]}")
+          bash ./gradlew --console=plain runParity -PtestClasses="$selection"
+          python3 -B tools/rc2/verify.py --parity build/reports/rc2/parity.json
+      - name: Verify the RC2 screens and camera rendering with Sodium
+        working-directory: fabric
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          GALLIUM_DRIVER: llvmpipe
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 1280x800x24' bash ./gradlew --console=plain runClientProbe | tee build/reports/rc2/client.log
+          grep -F SINGULO_RC2_CLIENT_OK build/reports/rc2/client.log
+          xvfb-run -a -s '-screen 0 1280x800x24' bash ./gradlew --console=plain runClientProbe -PprobeCamera -PwithSodium | tee build/reports/rc2/camera.log
+          grep -F SINGULO_RC2_CAMERA_OK build/reports/rc2/camera.log
+
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -31,11 +90,11 @@ jobs:
       - name: Build remapped Fabric jar and run Fabric GameTests
         working-directory: fabric
         run: |
-          bash ./gradlew --no-daemon --console=plain build runGameTest -PpersistencePhase=seed
-          python3 tools/check_gametest_report.py build/reports/gametest-seed.xml
-          bash ./gradlew --no-daemon --console=plain runGameTest -PpersistencePhase=reopen
-          python3 tools/check_gametest_report.py build/reports/gametest-reopen.xml
-          python3 tools/check_artifact.py build/libs/*-1.21.1-Fabric.jar
+          bash ./gradlew -PlegacyExperiment --no-daemon --console=plain build runGameTest -PpersistencePhase=seed
+          python3 tools/check_gametest_report.py build/legacy/reports/gametest-seed.xml
+          bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runGameTest -PpersistencePhase=reopen
+          python3 tools/check_gametest_report.py build/legacy/reports/gametest-reopen.xml
+          python3 tools/check_artifact.py build/legacy/libs/*-1.21.1-Fabric.jar
       - name: Verify Observation Post progression and same-world reopen
         working-directory: fabric
         run: |
@@ -55,7 +114,7 @@ jobs:
           PROPERTIES
           printf '%s\n' 'eula=true' > run-observation-probe/eula.txt
           for phase in seed reopen; do
-            timeout --kill-after=20s 300s bash ./gradlew --no-daemon --console=plain runObservationProbe -PobservationPhase="$phase" 2>&1 | tee "observation-$phase.log"
+            timeout --kill-after=20s 300s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runObservationProbe -PobservationPhase="$phase" 2>&1 | tee "observation-$phase.log"
             for checkpoint in WORLDGEN ARCHIVE COILS_MK1; do
               grep -qF "SINGULO_OBSERVATION_${checkpoint}_OK $phase" "observation-$phase.log"
             done
@@ -86,7 +145,7 @@ jobs:
         working-directory: fabric
         run: |
           set -o pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe 2>&1 | tee client-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe 2>&1 | tee client-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_TITLE_OK run-client-probe/logs/latest.log
           test -s run-client-probe/screenshots/singulo-title.png
           if grep -E "(Exception evaluating model definition|Unable to bake model): 'singulo:(cooling_tower_controller|cosmic_muon_collector)#" run-client-probe/logs/latest.log; then
@@ -103,7 +162,7 @@ jobs:
         working-directory: fabric
         run: |
           set -o pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobePump 2>&1 | tee pump-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobePump 2>&1 | tee pump-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_PUMP_OK run-client-pump-probe/logs/latest.log
           test -s run-client-pump-probe/screenshots/singulo-pump-live.png
           test -s run-client-pump-probe/screenshots/singulo-pump-reopened.png
@@ -118,7 +177,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeFoodPrinter 2>&1 | tee printer-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeFoodPrinter 2>&1 | tee printer-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_FOOD_PRINTER_OK run-client-food-printer-probe/logs/latest.log
           test -s run-client-food-printer-probe/screenshots/singulo-food-printer-live.png
           test -s run-client-food-printer-probe/screenshots/singulo-food-printer-reopened.png
@@ -133,7 +192,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeAndroidStation 2>&1 | tee station-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeAndroidStation 2>&1 | tee station-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_ANDROID_STATION_OK run-client-android-station-probe/logs/latest.log
           test -s run-client-android-station-probe/screenshots/singulo-android-station-controls.png
       - name: Verify camera controller screen and authorized monitor metadata
@@ -147,7 +206,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeCameraController 2>&1 | tee camera-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeCameraController 2>&1 | tee camera-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_CAMERA_CONTROLLER_OK run-client-camera-controller-probe/logs/latest.log
           test -s run-client-camera-controller-probe/screenshots/singulo-camera-controller-controls.png
       - name: Verify directional camera pixels and framebuffer restoration
@@ -161,7 +220,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeDirectionalCapture 2>&1 | tee directional-capture-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeDirectionalCapture 2>&1 | tee directional-capture-console.txt
           grep -F SINGULO_FABRIC_DIRECTIONAL_PIXELS_OK run-client-directional-capture-probe/logs/latest.log
           test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera.png
           test -s run-client-directional-capture-probe/screenshots/singulo-directional-camera-east.png
@@ -176,7 +235,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeMonitorPixels 2>&1 | tee monitor-pixel-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeMonitorPixels 2>&1 | tee monitor-pixel-probe-console.txt
           grep -F SINGULO_FABRIC_AUTHORIZED_MONITOR_PIXELS_OK run-client-monitor-pixel-probe/logs/latest.log
           test -s run-client-monitor-pixel-probe/screenshots/singulo-camera-physical-monitor.png
           test -s run-client-monitor-pixel-probe/screenshots/singulo-camera-physical-monitor-updated.png
@@ -191,7 +250,7 @@ jobs:
         working-directory: fabric
         run: |
           set -euo pipefail
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew --no-daemon --console=plain runClientProbe -PprobeRuin -PnaturalRuin 2>&1 | tee ruin-probe-console.txt
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout --kill-after=20s 420s bash ./gradlew -PlegacyExperiment --no-daemon --console=plain runClientProbe -PprobeRuin -PnaturalRuin 2>&1 | tee ruin-probe-console.txt
           grep -F SINGULO_FABRIC_CLIENT_NATURAL_RUIN_OK run-client-natural-ruin-probe/logs/latest.log
           test -s run-client-natural-ruin-probe/screenshots/singulo-natural-fabricator.png
       - name: Keep graphics evidence
