@@ -45,6 +45,7 @@ import org.joml.Matrix4fStack;
  * <h2>雲との前後（0.27.0 でまとめた）</h2>
  * {@link #of} は明るい所しか深度を書かないので、淡い光（消えかけのビーム・光の縁・リフトの道など）はあとから描く雲に上書きされる
  * （雲が光より奥にあっても、雲が手前に見える）。淡い光や、すぐ消える光は「あとで描く光」（{@link #late}・{@link #additive}）にする。
+ * 体のように重なり順が大事な半透明の光は {@link #sky} にする（雲のほうを先に描く）。
  * あとで描く光は、雲と天気を描き終えてから、固体の奥行きに雲の奥行きだけを重ねた奥行き（{@code late_depth} のシェーダー）と比べて描く:
  * 手前の雲は光を隠し、奥の雲は光に重ならない。ガラスや水の奥行きは入れない（窓の奥の光が消えないように）。
  * <ul>
@@ -333,7 +334,7 @@ final class GlowDepth {
     private static int pooled;
 
     static void clear() {
-        active = latePending = jetsPending = solidDepthFresh = false;
+        active = latePending = jetsPending = skyPending = solidDepthFresh = false;
         opaqueBlockLayers.clear();
         GROUPS.clear();
         JET_PATHS.clear();
@@ -561,6 +562,23 @@ final class GlowDepth {
         return VertexMultiConsumer.create(route(buffers, SOURCE, TYPE), route(buffers, COLOR_SOURCE, COLOR));
     }
 
+    /** このフレームに {@link #sky} の光があるか（形を記録するときに立て、雲を先に描くか決めたところで下ろす）。 */
+    private static boolean skyPending;
+
+    /**
+     * 空を背にする、半透明の大きな体（最後の記録者の翼など）の光の入れ物。描き方は {@link #of} と同じで、このフレームの雲を
+     * 光より先に描かせる（{@link JetCloudOrdering}）。奥の雲は羽を通して透け、手前の雲は羽を隠す。
+     * {@link #late} と違い、固体・骨・手前のガラスとの重なり順は変わらない。
+     */
+    static VertexConsumer sky(MultiBufferSource buffers) {
+        if (isActive() && !GravitationalLensing.shaderPackInUse()) skyPending = true;
+        return of(buffers, FxDraw.WHITE);
+    }
+
+    static boolean skyGlowPending() {
+        return skyPending;
+    }
+
     static void registerShaders(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(DEPTH_PIPELINE);event.registerPipeline(COLOR_PIPELINE);event.registerPipeline(GLAZED_PIPELINE);
         event.registerPipeline(FLUID_COLOR_PIPELINE);event.registerPipeline(FLUID_DEPTH_PIPELINE);
@@ -622,11 +640,12 @@ final class GlowDepth {
                 lateOpaqueFresh = true;
                 worldFxFresh = false;
             }
-            // Standard clouds must contribute color and depth before an active Jet Forge lens.
+            // Standard clouds must contribute color and depth before an active Jet Forge lens or sky-backed glow.
             if (GravitationalLensing.needsJetClouds()
                     && event.getLevelRenderer() instanceof JetCloudOrdering clouds) {
                 clouds.singulo$drawCloudsBeforeJet();
             }
+            skyPending = false;
             // Capture only the opaque pass for the early world lenses. The weapon,
             // liquid and special-glass queues are submitted after translucent terrain.
             if (anyPending() || GravitationalLensing.hasSources()) captureDepth();
