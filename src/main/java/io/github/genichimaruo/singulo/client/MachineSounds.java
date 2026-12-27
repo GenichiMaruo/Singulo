@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.client;
 
 import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.cosmic.CosmicChamberBlockEntity;
 import io.github.genichimaruo.singulo.item.GravityGauntletItem;
 import io.github.genichimaruo.singulo.item.GravitonManipulatorItem;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
@@ -18,15 +19,18 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * 装置の動作音（クライアント）。近くで動いている（光っている）装置ごとに、その装置の音をくり返し鳴らす。
  * 止まる・壊れる・離れると消える。たくさん並んでもうるさくなりすぎないよう、近い MAX_LOOPS 台だけ鳴らす。
+ * 潮汐紡糸機は紡いでいる間だけ動作音を鳴らし、それ以外は中のブラックホールのうなりを小さく鳴らす。
  * ワームホール生成器のためる音は、動き始めたときに1回だけ鳴らす（10秒）。
  * グラビトン・マニピュレーターの操作中とため中の音もここで鳴らす（自分のプレイヤーの手元から）。
  */
@@ -37,7 +41,9 @@ final class MachineSounds {
     private static final Map<String, Spec> BY_BLOCK = new HashMap<>();
     private static final int MAX_LOOPS = 12;
     private static final double RANGE = 24;
-    private static final Map<BlockPos, SoundInstance> PLAYING = new HashMap<>();
+    /** 紡いでいない潮汐紡糸機: 動作音より小さい、中のブラックホールのうなり。 */
+    private static final Spec IDLE_SPINDLE = new Spec("black_hole.ambient", 0.15F, true);
+    private static final Map<BlockPos, MachineLoop> PLAYING = new HashMap<>();
     @Nullable
     private static HeldLoop active;
     @Nullable
@@ -101,12 +107,20 @@ final class MachineSounds {
     }
 
     @Nullable
-    private static Spec specOf(BlockState state) {
+    private static Spec specOf(Level level, BlockPos pos, BlockState state) {
         if (!state.hasProperty(AbstractMachineBlock.LIT) || !state.getValue(AbstractMachineBlock.LIT)) {
             return null;
         }
         var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return Singulo.MODID.equals(id.getNamespace()) ? BY_BLOCK.get(id.getPath()) : null;
+        Spec spec = Singulo.MODID.equals(id.getNamespace()) ? BY_BLOCK.get(id.getPath()) : null;
+        return spec != null && idleSpindle(level, pos) != null ? IDLE_SPINDLE : spec;
+    }
+
+    /** 紡いでいない潮汐紡糸機なら、それを返す。 */
+    @Nullable
+    private static CosmicChamberBlockEntity idleSpindle(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof CosmicChamberBlockEntity be
+                && be.kind() == CosmicChamberBlockEntity.SPINDLE && !be.working() ? be : null;
     }
 
     static void onClientTick(ClientTickEvent.Post event) {
@@ -125,7 +139,7 @@ final class MachineSounds {
         // 動いていない・離れた装置の音を止める（1回だけの音は、止まるまで鳴らし直さないよう覚えておく）
         PLAYING.entrySet().removeIf(e -> {
             BlockState state = mc.level.getBlockState(e.getKey());
-            boolean keep = specOf(state) != null && e.getKey().distToCenterSqr(player.position()) <= (RANGE + 4) * (RANGE + 4);
+            boolean keep = specOf(mc.level, e.getKey(), state) != null && e.getKey().distToCenterSqr(player.position()) <= (RANGE + 4) * (RANGE + 4);
             if (!keep) {
                 mc.getSoundManager().stop(e.getValue());
                 return true;
@@ -145,7 +159,7 @@ final class MachineSounds {
                 }
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
                     BlockPos pos = be.getBlockPos();
-                    if (pos.distToCenterSqr(player.position()) <= RANGE * RANGE && specOf(be.getBlockState()) != null) {
+                    if (pos.distToCenterSqr(player.position()) <= RANGE * RANGE && specOf(mc.level, pos, be.getBlockState()) != null) {
                         lit.add(pos);
                     }
                 }
@@ -154,10 +168,14 @@ final class MachineSounds {
         lit.sort(Comparator.comparingDouble(p -> p.distToCenterSqr(player.position())));
         for (int i = 0; i < Math.min(MAX_LOOPS, lit.size()); i++) {
             BlockPos pos = lit.get(i);
-            SoundInstance playing = PLAYING.get(pos);
-            Spec spec = specOf(mc.level.getBlockState(pos));
+            MachineLoop playing = PLAYING.get(pos);
+            Spec spec = specOf(mc.level, pos, mc.level.getBlockState(pos));
             if (spec == null) {
                 continue;
+            }
+            if (playing != null && !playing.spec.equals(spec)) {
+                mc.getSoundManager().stop(playing);
+                playing = null;
             }
             if (playing == null || (spec.loop() && !mc.getSoundManager().isActive(playing))) {
                 MachineLoop sound = new MachineLoop(pos, spec);
@@ -167,29 +185,34 @@ final class MachineSounds {
         }
     }
 
-    /** 装置の位置から鳴る音。装置が止まる・壊れる・別のブロックになると消える。 */
+    /** 装置の位置から鳴る音。装置が止まる・壊れる・別のブロックになる・鳴らす音が変わると消える。 */
     private static final class MachineLoop extends AbstractTickableSoundInstance {
         private final BlockPos pos;
         private final Block block;
+        private final Spec spec;
 
         MachineLoop(BlockPos pos, Spec spec) {
             super(SinguloSounds.get(spec.sound()), SoundSource.BLOCKS, SoundInstance.createUnseededRandom());
             this.pos = pos;
-            this.block = Minecraft.getInstance().level.getBlockState(pos).getBlock();
+            this.spec = spec;
+            Level level = Minecraft.getInstance().level;
+            this.block = level.getBlockState(pos).getBlock();
             this.looping = spec.loop();
             this.delay = 0;
             this.volume = spec.volume();
             this.attenuation = Attenuation.LINEAR;
-            this.x = pos.getX() + 0.5;
-            this.y = pos.getY() + 0.5;
-            this.z = pos.getZ() + 0.5;
+            CosmicChamberBlockEntity spindle = spec == IDLE_SPINDLE ? idleSpindle(level, pos) : null;
+            Vec3 at = spindle == null ? Vec3.atCenterOf(pos) : CosmicChamberRenderer.holeCenter(spindle);
+            this.x = at.x;
+            this.y = at.y;
+            this.z = at.z;
         }
 
         @Override
         public void tick() {
             var level = Minecraft.getInstance().level;
             BlockState state = level == null ? null : level.getBlockState(pos);
-            if (state == null || state.getBlock() != block || specOf(state) == null) {
+            if (state == null || state.getBlock() != block || !spec.equals(specOf(level, pos, state))) {
                 stop();
             }
         }

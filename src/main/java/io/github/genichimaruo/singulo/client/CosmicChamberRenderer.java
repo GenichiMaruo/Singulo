@@ -126,6 +126,11 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
         return Vec3.atBottomCenterOf(be.getBlockPos()).add(Vec3.atLowerCornerOf(be.back().getUnitVec3i()).scale(z)).add(0, y, 0);
     }
 
+    /** 紡糸機のブラックホールの中心（音の位置にも使う）。 */
+    static Vec3 holeCenter(CosmicChamberBlockEntity be) {
+        return world(be, SPIN_Y, HOLE_Z);
+    }
+
     private static float smooth(float x) {
         x = Mth.clamp(x, 0, 1);
         return x * x * (3 - 2 * x);
@@ -583,7 +588,7 @@ public final class CosmicChamberRenderer extends SnapshotBlockRenderer<CosmicCha
         float horizon = SHADOW / GravitationalLensing.SHADOW_PER_HORIZON;
         float radius = horizon * GravitationalLensing.EINSTEIN_PER_HORIZON;
         Vec3 axis = Vec3.atLowerCornerOf(be.back().getUnitVec3i());
-        Vec3 center = world(be, SPIN_Y, HOLE_Z);
+        Vec3 center = holeCenter(be);
         float appear = smooth((v.coreAge - SEED_FALL) / HOLE_OPEN);
         if (GravitationalLensing.addBlackHole(center, radius * appear, radius, 1, REGION, axis, SHADOW * 1.15F, DISK_OUTER, 0.45F,
                 (0.5F + 1.1F * activity) * appear, Math.max(v.swirl, 1.0E-3F))) {
