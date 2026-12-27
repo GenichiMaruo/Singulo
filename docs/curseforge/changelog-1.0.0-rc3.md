@@ -4,6 +4,7 @@ This Beta for Minecraft 1.21.1 (NeoForge) includes fixes since 1.0.0-rc2. Back u
 
 ### Machines
 - The Tidal Spindle now plays its working sound only while it is spinning. With its black hole open but no work under way, you hear a quiet black hole hum instead.
+- Jet Forge sounds no longer carry at nearly full volume to players far away. They now fade out within 64 blocks at most, and most within 32 to 48.
 
 ### Rendering
 - Fixed the glow of Temporary Hologram Scaffold railings showing through the packing crates carried by cargo drones. All three crate sizes now hide the railings behind them.

@@ -3167,6 +3167,7 @@ def warden_textures(te, save):
 
 
 # 効果音: 名前 → (音源, 日本語字幕, 英語字幕, 聞こえる距離)。
+# 音量1を超えて鳴らすと、大きくはならずに距離だけが音量倍に伸びる。遠くまで届けたい音は、音量ではなくここの距離を変える。
 # イベントごとに専用の音を tools/sounds/render.py で作る。
 # 宣言順は既存の効果音の登録順。新しいIDは末尾に足す（"_running" で終わるものは装置が動いている間のくり返し）。
 SOUNDS = {
@@ -3416,16 +3417,16 @@ SOUNDS = {
     'gravity_remnant.pulse': ('boss/gravity_remnant_pulse', '核が脈打つ', 'Core throbs', 24),
     'last_archivist.dissolve': ('boss/last_archivist_dissolve', '体が光の塵になる', 'Body dissolves into light', 32),
     'last_archivist.inhale': ('boss/last_archivist_inhale', '特異点が吸い込む', 'The singularity draws in', 48),
-    'jet_forge.formed': ('jet_forge/formed', 'ジェット鍛造炉が組み上がる', 'Jet Forge assembles', 64),
-    'jet_forge.jet': ('jet_forge/jet', 'ジェットが轟く', 'Jets thunder', 80),
-    'jet_forge.arc': ('jet_forge/arc', '収束リングがうなる', 'Collimators hum', 32),
-    'jet_forge.warning': ('jet_forge/warning', '鍛造炉の起動警報', 'Jet Forge warning', 80),
-    'jet_forge.spool': ('jet_forge/spool', 'ジェットが噴き出す', 'Jets ignite', 96),
-    'jet_forge.focus': ('jet_forge/focus', '収束リングが入る', 'Collimator engages', 64),
-    'jet_forge.beam_start': ('jet_forge/beam_start', 'ビームが素材に届く', 'Beam strikes', 96),
-    'jet_forge.beam': ('jet_forge/beam', 'ビームがうなる', 'Beam roars', 48),
-    'jet_forge.pulse': ('jet_forge/pulse', 'ビームが脈打つ', 'Beam pulses', 48),
-    'jet_forge.finish': ('jet_forge/finish', '鍛造の仕上げの衝撃', 'Forging shockwave', 128),
+    'jet_forge.formed': ('jet_forge/formed', 'ジェット鍛造炉が組み上がる', 'Jet Forge assembles', 32),
+    'jet_forge.jet': ('jet_forge/jet', 'ジェットが轟く', 'Jets thunder', 48),
+    'jet_forge.arc': ('jet_forge/arc', '収束リングがうなる', 'Collimators hum', 24),
+    'jet_forge.warning': ('jet_forge/warning', '鍛造炉の起動警報', 'Jet Forge warning', 32),
+    'jet_forge.spool': ('jet_forge/spool', 'ジェットが噴き出す', 'Jets ignite', 48),
+    'jet_forge.focus': ('jet_forge/focus', '収束リングが入る', 'Collimator engages', 32),
+    'jet_forge.beam_start': ('jet_forge/beam_start', 'ビームが素材に届く', 'Beam strikes', 48),
+    'jet_forge.beam': ('jet_forge/beam', 'ビームがうなる', 'Beam roars', 32),
+    'jet_forge.pulse': ('jet_forge/pulse', 'ビームが脈打つ', 'Beam pulses', 32),
+    'jet_forge.finish': ('jet_forge/finish', '鍛造の仕上げの衝撃', 'Forging shockwave', 64),
     'jet_forge.cool': ('jet_forge/cool', '冷媒が吹きつける', 'Coolant vents', 32),
     'jet_forge.collect': ('jet_forge/collect', '完成品が回収口に収まる', 'Ingot collected', 24),
     # 0.24.0 換装型「ルナール」
