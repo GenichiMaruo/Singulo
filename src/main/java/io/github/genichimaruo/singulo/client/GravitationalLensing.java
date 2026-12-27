@@ -157,6 +157,7 @@ public final class GravitationalLensing {
     }
 
     static boolean needsJetClouds() {
+        if (GlowDepth.skyGlowPending()) return true;     // 空を背にする体の光の上に、奥の雲を塗らない（レンズがなくても）
         if (!needsWorldDepth()) return false;
         // レンズと一緒に雲より先に描かれる光（展示の銀河など）に、奥の雲が上塗りしないように
         if (GlowDepth.lateGlowPending()) return true;

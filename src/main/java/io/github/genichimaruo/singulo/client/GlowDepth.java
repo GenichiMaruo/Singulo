@@ -44,6 +44,7 @@ import org.lwjgl.opengl.GL30;
  * <h2>雲との前後（0.27.0 でまとめた）</h2>
  * {@link #of} は明るい所しか深度を書かないので、淡い光（消えかけのビーム・光の縁・リフトの道など）はあとから描く雲に上書きされる
  * （雲が光より奥にあっても、雲が手前に見える）。淡い光や、すぐ消える光は「あとで描く光」（{@link #late}・{@link #additive}）にする。
+ * 体のように重なり順が大事な半透明の光は {@link #sky} にする（雲のほうを先に描く）。
  * あとで描く光は、雲と天気を描き終えてから、固体の奥行きに雲の奥行きだけを重ねた奥行き（{@code late_depth} のシェーダー）と比べて描く:
  * 手前の雲は光を隠し、奥の雲は光に重ならない。ガラスや水の奥行きは入れない（窓の奥の光が消えないように）。
  * <ul>
@@ -341,7 +342,7 @@ final class GlowDepth extends RenderType {
     private static int pooled;
 
     static void clear() {
-        active = latePending = jetsPending = glowPending = solidDepthFresh = beforeCloudsFresh = cloudsDrawn = cloudDepthFresh = false;
+        active = latePending = jetsPending = glowPending = skyPending = solidDepthFresh = beforeCloudsFresh = cloudsDrawn = cloudDepthFresh = false;
         opaqueBlockLayers.clear();
         GROUPS.clear();
         JET_PATHS.clear();
@@ -529,6 +530,23 @@ final class GlowDepth extends RenderType {
         return VertexMultiConsumer.create(SOURCE.getBuffer(TYPE), COLOR_SOURCE.getBuffer(COLOR));
     }
 
+    /** このフレームに {@link #sky} の光があるか。 */
+    private static boolean skyPending;
+
+    /**
+     * 空を背にする、半透明の大きな体（最後の記録者の翼など）の光の入れ物。描き方は {@link #of} と同じで、このフレームの雲を
+     * 光より先に描かせる（{@link JetCloudOrdering}）。奥の雲は羽を通して透け、手前の雲は羽を隠す。
+     * {@link #late} と違い、固体・骨・手前のガラスとの重なり順は変わらない。
+     */
+    static VertexConsumer sky(MultiBufferSource buffers) {
+        if (active && !GravitationalLensing.shaderPackInUse()) skyPending = true;
+        return of(buffers, FxDraw.WHITE);
+    }
+
+    static boolean skyGlowPending() {
+        return skyPending;
+    }
+
     static void registerShaders(RegisterShadersEvent event) {
         shader = null;
         cloudShader = null;
@@ -627,7 +645,7 @@ final class GlowDepth extends RenderType {
             active = true;
             GravitationalLensing.nextFrame();
             opaqueBlockLayers.clear();
-            solidDepthFresh = false;
+            solidDepthFresh = skyPending = false;
             beforeCloudsFresh = cloudsDrawn = cloudDepthFresh = false;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             if (!GravitationalLensing.shaderPackInUse()) captureBeforeClouds();

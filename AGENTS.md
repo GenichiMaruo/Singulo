@@ -64,7 +64,7 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 
 ## Rendering traps
 
-- Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
+- Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. A translucent body that must keep its order with solids and glass (Last Archivist wings) uses `GlowDepth.sky(buffers)`, which draws the clouds first. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
 - Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
 - JOML 1.10.5 `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.

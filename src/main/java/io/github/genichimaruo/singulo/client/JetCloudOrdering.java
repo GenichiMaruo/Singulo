@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
-/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens, or behind late glow drawn together with any lens. */
+/** Move ordinary Overworld clouds into the scene sampled by a Jet Forge lens, or behind late glow drawn together with any lens, or behind {@link GlowDepth#sky} glow. */
 public final class JetCloudOrdering {
     private JetCloudOrdering() {}
 
@@ -37,11 +37,16 @@ public final class JetCloudOrdering {
         float[] fogColor = RenderSystem.getShaderFogColor().clone();
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        // Fabulous sends clouds to their own target, which is composited over glow that left no depth. Draw into main instead:
+        // the panoramic flag turns the per-layer targets off, and vanilla still clears the unused cloud target this frame.
+        boolean panoramic = mc.gameRenderer.isPanoramicMode();
         try (var bindings = new FramebufferBindings()) {
+            mc.gameRenderer.setPanoramicMode(true);
             mc.getMainRenderTarget().bindWrite(false);
             var at = camera.getPosition();
             renderer.renderClouds(pose, frustumMatrix, projection, partialTick, at.x, at.y, at.z);
         } finally {
+            mc.gameRenderer.setPanoramicMode(panoramic);
             RenderSystem.setShaderTexture(0, previousSampler);
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.bindTexture(previousTexture);
