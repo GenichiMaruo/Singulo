@@ -1,0 +1,82 @@
+{
+  "desc.singulo.android_dual_tank_upgrade": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage. In the tank slot it gives two liquid tanks and two chemical tanks (16,000 mB each, the same total as a Tank Upgrade), for work that uses both. Glass tubes and gas cylinders show at its waist. It cannot be removed while they hold anything.",
+    "translation": "需要支援化學品連動的 Fabric 模組。放入儲罐欄後，會裝上 2 個液體儲罐和 2 個化學品儲罐（各 16,000 mB。總量與儲罐升級相同）。適合同時使用液體和化學品的作業。腰部會出現玻璃筒和氣瓶。儲罐內還有內容物時無法取下。"
+  },
+  "desc.singulo.android_gas_tank_upgrade": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage. In the tank slot it gives two tanks for chemicals such as gases, infuse types, pigments and slurries (32,000 mB each, one chemical per tank), so work can carry chemicals from the stockpile to machines. Gas cylinders show at its waist. Click a tank in the screen with a chemical tank to fill or draw. It cannot be removed while they hold anything.",
+    "translation": "需要支援化學品連動的 Fabric 模組。放入儲罐欄後，會裝上 2 個能搬運 連動模組的化學品（氣體、灌注物、顏料、漿液）的儲罐（各 32,000 mB，每個 1 種）。作業時會把化學品從資材存放處運到裝置。腰部會出現氣瓶。用化學品儲罐等點擊介面中的儲罐可以取放。儲罐內還有內容物時無法取下。"
+  },
+  "gui.singulo.android.chem.hint": {
+    "source": "Click with a compatible chemical tank to fill or drain",
+    "translation": "用相容的化學品儲罐點擊，可放入或取出"
+  },
+  "gui.singulo.work_console.needs_chem_tank": {
+    "source": "This order moves chemicals (such as gases), so only androids with a Gas Tank Upgrade or a Gas & Liquid Upgrade can be chosen",
+    "translation": "此訂單包含搬運化學品（氣體等）的工序，只能選擇裝有氣體儲罐升級或氣體與液體升級的仿生人"
+  },
+  "summary.singulo.android_gas_tank_upgrade": {
+    "source": "Adds tanks for carrying chemicals.",
+    "translation": "加裝運送化學品的儲罐。"
+  },
+  "tooltip.singulo.needs_mekanism": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage",
+    "translation": "需要支援化學品連動的 Fabric 模組"
+  },
+  "disconnect.singulo.fabric_protocol": {
+    "source": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
+    "translation": "請安裝與伺服器相同的 Minecraft 1.21.1 版 Singulo Fabric RC2。"
+  },
+  "tag.item.singulo.carbon": {
+    "source": "Carbon Sources",
+    "translation": "碳源"
+  },
+  "tag.item.singulo.ceramic_flux": {
+    "source": "Ceramic Fluxes",
+    "translation": "陶瓷助熔劑"
+  },
+  "tag.item.singulo.food_paste.carb": {
+    "source": "Food Paste Ingredients (Carbohydrates)",
+    "translation": "食物糊原料（碳水化合物）"
+  },
+  "tag.item.singulo.food_paste.protein": {
+    "source": "Food Paste Ingredients (Protein)",
+    "translation": "食物糊原料（蛋白質）"
+  },
+  "tag.item.singulo.food_paste.sweet": {
+    "source": "Food Paste Ingredients (Sweet)",
+    "translation": "食物糊原料（甜味）"
+  },
+  "tag.item.singulo.helium_bearing_stone": {
+    "source": "Helium-Bearing Rocks",
+    "translation": "含氦岩石"
+  },
+  "tag.item.singulo.limestone": {
+    "source": "Limestone Sources",
+    "translation": "石灰石原料"
+  },
+  "tag.item.singulo.metal_core": {
+    "source": "Metal Core Materials",
+    "translation": "金屬核心材料"
+  },
+  "tag.item.singulo.muon_catalysts": {
+    "source": "Muon Catalysts",
+    "translation": "緲子催化劑"
+  },
+  "tag.item.singulo.star_core": {
+    "source": "Star Cores",
+    "translation": "星核"
+  },
+  "tag.item.singulo.station_discard": {
+    "source": "Items Discarded by the Station",
+    "translation": "工作站丟棄物品"
+  },
+  "tag.item.singulo.tidal_spindle_feedstock": {
+    "source": "Tidal Spindle Materials",
+    "translation": "潮汐紡絲機原料"
+  },
+  "tag.item.c.plates": {
+    "source": "Metal Plates",
+    "translation": "金屬板"
+  }
+}

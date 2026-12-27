@@ -1,0 +1,82 @@
+{
+  "desc.singulo.android_dual_tank_upgrade": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage. In the tank slot it gives two liquid tanks and two chemical tanks (16,000 mB each, the same total as a Tank Upgrade), for work that uses both. Glass tubes and gas cylinders show at its waist. It cannot be removed while they hold anything.",
+    "translation": "화학 물질 연동을 지원하는 Fabric 모드가 필요합니다. 탱크 칸에 달면 액체 탱크 2개와 화학 물질 탱크 2개가 붙습니다(각 16,000 mB. 전체 양은 탱크 업그레이드와 같음). 액체와 화학 물질을 둘 다 쓰는 작업에 알맞습니다. 허리에 유리관과 가스통이 보입니다. 내용물이 남아 있는 동안에는 뗄 수 없습니다."
+  },
+  "desc.singulo.android_gas_tank_upgrade": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage. In the tank slot it gives two tanks for chemicals such as gases, infuse types, pigments and slurries (32,000 mB each, one chemical per tank), so work can carry chemicals from the stockpile to machines. Gas cylinders show at its waist. Click a tank in the screen with a chemical tank to fill or draw. It cannot be removed while they hold anything.",
+    "translation": "화학 물질 연동을 지원하는 Fabric 모드가 필요합니다. 탱크 칸에 달면 연동 모드의 화학 물질(가스·주입재·안료·슬러리)을 나를 수 있는 탱크가 2개 (각 32,000 mB, 하나에 1종류) 붙습니다. 작업에서 화학 물질을 재료 보관소에서 장치로 나릅니다. 허리에 가스통이 보입니다. 케미컬 탱크 등으로 화면의 탱크를 클릭하면 넣고 뺄 수 있습니다. 내용물이 남아 있는 동안에는 뗄 수 없습니다."
+  },
+  "gui.singulo.android.chem.hint": {
+    "source": "Click with a compatible chemical tank to fill or drain",
+    "translation": "호환되는 케미컬 탱크로 클릭하면 넣거나 퍼냅니다"
+  },
+  "gui.singulo.work_console.needs_chem_tank": {
+    "source": "This order moves chemicals (such as gases), so only androids with a Gas Tank Upgrade or a Gas & Liquid Upgrade can be chosen",
+    "translation": "이 주문에는 화학 물질(가스 등)을 나르는 공정이 있어서, 가스 탱크 업그레이드나 가스·액체 업그레이드를 단 안드로이드만 고를 수 있습니다"
+  },
+  "summary.singulo.android_gas_tank_upgrade": {
+    "source": "Adds tanks for carrying chemicals.",
+    "translation": "화학 물질을 나르는 탱크를 단다."
+  },
+  "tooltip.singulo.needs_mekanism": {
+    "source": "Requires a compatible Fabric mod that provides chemical storage",
+    "translation": "화학 물질 연동을 지원하는 Fabric 모드가 필요합니다"
+  },
+  "disconnect.singulo.fabric_protocol": {
+    "source": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
+    "translation": "서버와 동일한 Minecraft 1.21.1용 Singulo Fabric RC2를 설치하세요."
+  },
+  "tag.item.singulo.carbon": {
+    "source": "Carbon Sources",
+    "translation": "탄소 공급원"
+  },
+  "tag.item.singulo.ceramic_flux": {
+    "source": "Ceramic Fluxes",
+    "translation": "세라믹 융제"
+  },
+  "tag.item.singulo.food_paste.carb": {
+    "source": "Food Paste Ingredients (Carbohydrates)",
+    "translation": "식품 페이스트 재료 (탄수화물)"
+  },
+  "tag.item.singulo.food_paste.protein": {
+    "source": "Food Paste Ingredients (Protein)",
+    "translation": "식품 페이스트 재료 (단백질)"
+  },
+  "tag.item.singulo.food_paste.sweet": {
+    "source": "Food Paste Ingredients (Sweet)",
+    "translation": "식품 페이스트 재료 (단맛)"
+  },
+  "tag.item.singulo.helium_bearing_stone": {
+    "source": "Helium-Bearing Rocks",
+    "translation": "헬륨 함유 암석"
+  },
+  "tag.item.singulo.limestone": {
+    "source": "Limestone Sources",
+    "translation": "석회석 원료"
+  },
+  "tag.item.singulo.metal_core": {
+    "source": "Metal Core Materials",
+    "translation": "금속 코어 재료"
+  },
+  "tag.item.singulo.muon_catalysts": {
+    "source": "Muon Catalysts",
+    "translation": "뮤온 촉매"
+  },
+  "tag.item.singulo.star_core": {
+    "source": "Star Cores",
+    "translation": "항성 코어"
+  },
+  "tag.item.singulo.station_discard": {
+    "source": "Items Discarded by the Station",
+    "translation": "스테이션 폐기 대상"
+  },
+  "tag.item.singulo.tidal_spindle_feedstock": {
+    "source": "Tidal Spindle Materials",
+    "translation": "조석 방사기 원료"
+  },
+  "tag.item.c.plates": {
+    "source": "Metal Plates",
+    "translation": "금속판"
+  }
+}
