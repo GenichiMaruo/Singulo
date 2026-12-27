@@ -5,6 +5,13 @@ import xml.etree.ElementTree as ET
 report = ET.parse(sys.argv[1])
 results = list(report.iter("testcase"))
 expected = {
+    "ownedaxestationresume", "ownedbitstationresume",
+    "ownedgunnerstationresume", "ownedkatanastationresume",
+    "ownedsparkstationresume", "ownedshiftstationresume",
+    "ownedmedicstationresume", "ownedscythestationresume",
+    "androidgearcustodyandcells", "androidbuiltincellsoverlap",
+    "androidmanualdismantlereturnsonce", "androidkeptgearrequiresnewpaidunit",
+    "stationretainsgearacrosspaidreprint", "stationreturnskeptgearonceonbreak",
     "fieldworkshopusesplacedportsrecordedcardsandequippedworker",
     "minerlostinacavereturnsandfinishestheorder",
     "samefieldorderresumeswithonecarriedstone",

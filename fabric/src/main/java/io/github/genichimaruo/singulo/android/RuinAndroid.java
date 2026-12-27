@@ -416,9 +416,17 @@ public abstract class RuinAndroid extends Monster {
     protected double moveReach() { return 0; }
     public int state() { return entityData.get(STATE); }
     public int weaponLevel() { return entityData.get(WEAPON_LEVEL); }
+    /** Owned-only patterns need not belong to the ruins' random print pool. */
+    protected int savedWeaponLimit() { return 2; }
+    protected int weaponLevelLimit() { return kind().weaponLevels; }
+
+    protected void syncStationUpgrades(AndroidUpgrades value) {
+        entityData.set(WEAPON_LEVEL, Math.min(weaponLevelLimit(), value.weapon()));
+    }
+
     final void applyStationUpgrades(AndroidUpgrades value) {
         upgrades = value.isNone() ? new CompoundTag() : value.save();
-        entityData.set(WEAPON_LEVEL, Math.min(kind().weaponLevels, value.weapon()));
+        syncStationUpgrades(value);
         value.applyAttributes(this);
         setHealth(getMaxHealth());
     }
@@ -459,7 +467,7 @@ public abstract class RuinAndroid extends Monster {
                 && module.kind() == AndroidWeaponModuleItem.Kind.RAPID;
     }
 
-    private void powerDown() {
+    protected void powerDown() {
         setCharge(0);
         setState(STATE_LOW_POWER);
         getNavigation().stop();
@@ -506,13 +514,96 @@ public abstract class RuinAndroid extends Monster {
         return p != null && !p.isSpectator() && p.isAlive() ? p : null;
     }
 
+    public int workTicks(int ticks) { return ticks; }
+    double guardRange() { return 14; }
+    public float chargeFraction() { return Math.min(1, charge() / (float) maxCharge()); }
+
+    // Only on an actual formation request. No new goals on ordinary, unassisted units.
+    interface AssistLeader {
+        boolean gathersAssist(RuinAndroid ally);
+        Vec3 assistFocus();
+    }
+
+    static final int COST_ASSIST = 250, STATE_ASSIST = 96;
+    private AssistLeader assisting;
+    private boolean assistInstalled;
+
+    boolean isWorking() {
+        return work.hasOtherWork() || hasConstructionCargo() || goalSelector.getAvailableGoals().stream()
+                .anyMatch(g -> g.isRunning() && (g.getGoal() == construction || g.getGoal() == pitOre));
+    }
+
+    boolean busy() { return isWorking() || assisting != null && assisting.gathersAssist(this); }
+
+    boolean canAssist() {
+        return isAlive() && isGuard() && active() && !busy() && !isSleeping() && !isPassenger() && charge() > COST_ASSIST
+                && (state() == STATE_IDLE || getTarget() != null && getTarget().isAlive());
+    }
+
+    void assist(AssistLeader leader) {
+        if (!assistInstalled) {
+            goalSelector.addGoal(1, new AssistGoal());
+            assistInstalled = true;
+        }
+        assisting = leader;
+    }
+
+    /** 力を貸す構えに入っているか。 */
+    boolean assists(AssistLeader leader) {
+        return isAlive() && assisting == leader && state() == STATE_ASSIST;
+    }
+
+    /** 合技に力を貸す。今の技を出し切ってから構え、合技が終わるか取りやめになったら、すぐ元の行動へ戻る。 */
+    private final class AssistGoal extends Goal {
+        AssistGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return assisting != null && active() && state() == STATE_IDLE && assisting.gathersAssist(RuinAndroid.this);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return assisting != null && state() == STATE_ASSIST && assisting.gathersAssist(RuinAndroid.this);
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            setState(STATE_ASSIST);
+        }
+
+        @Override
+        public void stop() {
+            assisting = null;
+            if (state() == STATE_ASSIST) setState(STATE_IDLE);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 at = assisting.assistFocus();
+            getNavigation().stop();
+            getLookControl().setLookAt(at.x, at.y, at.z, 30, 60);
+            float yaw = Mth.approachDegrees(yBodyRot, (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90, 20);
+            setYRot(yaw);
+            yBodyRot = yaw;
+        }
+    }
+
     final boolean targetPolicy(LivingEntity target) {
         if (!canHit(target)) return false;
         if (!isGuard()) return true;
         if (ownedMode == MODE_FOLLOW && !escort) return false;
         Player owner = ownedMode == MODE_FOLLOW ? followOwner() : null;
         Vec3 center = owner != null ? owner.position() : home() == null ? null : Vec3.atBottomCenterOf(home().above());
-        return center == null || target.distanceToSqr(center) < 14 * 14;
+        return center == null || target.distanceToSqr(center) < guardRange() * guardRange();
     }
 
     /** Test the android's complete body with its own collision context, including glass walls and slabs. */
@@ -1265,7 +1356,7 @@ public abstract class RuinAndroid extends Monster {
         originStage = Math.clamp(tag.contains(ORIGIN_STAGE) ? tag.getInt(ORIGIN_STAGE)
                 : tag.getCompound("NeoForgeData").getInt(ORIGIN_STAGE), 0, 5);
         upgrades = tag.getCompound("upgrades").copy();
-        entityData.set(WEAPON_LEVEL, Math.max(0, Math.min(2, upgrades.getInt("weapon"))));
+        entityData.set(WEAPON_LEVEL, Math.max(0, Math.min(savedWeaponLimit(), upgrades.getInt("weapon"))));
         setState(lifecycle.charge() == 0 ? STATE_LOW_POWER : STATE_IDLE);
 
         if (lifecycle.factoryMade()) xpReward = 0;

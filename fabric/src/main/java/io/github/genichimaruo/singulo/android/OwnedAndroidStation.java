@@ -120,9 +120,27 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.2F);
     }
 
+    // Opt-in only for an actual design item with a matching registered entity.
+    // Only the three original price bands are supported. No lookup by guessed item names.
+    interface StationMemory {
+        net.minecraft.world.entity.EntityType<? extends RuinAndroid> unitType();
+        int printMultiplier();
+    }
+
+    private static StationMemory additionalMemory(ItemStack stack) {
+        return !stack.isEmpty() && stack.getItem() instanceof StationMemory design ? design : null;
+    }
+
+    private static int printCost(ItemStack memory) {
+        var design = additionalMemory(memory);
+        if (design == null) return PRINT_FE;
+        int factor = design.printMultiplier();
+        return factor >= 1 && factor <= 3 ? factor * PRINT_FE : Integer.MAX_VALUE;
+    }
+
     static boolean accepts(int slot, ItemStack stack) {
         return switch (slot) {
-            case MEMORY -> RuinAndroidMemories.kindOf(stack) != null;
+            case MEMORY -> RuinAndroidMemories.kindOf(stack) != null || additionalMemory(stack) != null;
             case KIT -> AndroidUpgrades.isAnyKit(stack);
             case PERMIT -> stack.getItem() instanceof ShieldPermitItem;
             default -> false;
@@ -154,10 +172,10 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         }
         if (delay > 0) return WAITING;
         var memory = items.getItem(MEMORY);
-        if (RuinAndroidMemories.kindOf(memory) == null) return NO_MEMORY;
+        if (!accepts(MEMORY, memory)) return NO_MEMORY;
         var kit = items.getItem(KIT);
         if (!AndroidUpgrades.kitFits(memory, kit)) return AndroidUpgrades.isAnyKit(kit) ? WRONG_KIT : NO_KIT;
-        return energy < PRINT_FE ? NO_ENERGY : BLOCKED;
+        return energy < printCost(memory) ? NO_ENERGY : BLOCKED;
     }
 
     final int menuDelay() { return delay; }
@@ -236,12 +254,23 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         if (level.getGameTime() % 10 != 0 || energy < PRINT_FE) return;
         ItemStack memory = items.getItem(MEMORY), kit = items.getItem(KIT);
         RuinAndroidKind kind = RuinAndroidMemories.kindOf(memory);
-        if (kind == null || !AndroidUpgrades.kitFits(memory, kit)) return;
+        int cost = printCost(memory);
+        if (energy < cost) return;
+        var design = additionalMemory(memory);
+        if ((kind == null && design == null) || !AndroidUpgrades.kitFits(memory, kit)) return;
         AABB above = new AABB(worldPosition.above()).expandTowards(0, 1, 0).deflate(0.05);
         if (!level.noCollision(above) || !level.getEntitiesOfClass(Entity.class, above, e -> !e.isSpectator()).isEmpty()) return;
 
-        RuinAndroid candidate = createAndroid(level, kind);
-        if (candidate == null || candidate.kind() != kind) return;
+        RuinAndroid candidate;
+        if (kind != null) {
+            candidate = createAndroid(level, kind);
+            if (candidate == null || candidate.kind() != kind) return;
+        } else {
+            var type = design.unitType();
+            if (type == null) return;
+            candidate = type.create(level);
+            if (candidate == null || candidate.getType() != type || candidate.isGuard()) return;
+        }
         candidate.assignOwner(owner, GlobalPos.of(level.dimension(), worldPosition.immutable()));
         candidate.configureOwnedMode(mode, retreat, escort);
         candidate.applyStationUpgrades(AndroidUpgrades.of(memory));
@@ -251,7 +280,7 @@ public abstract class OwnedAndroidStation extends BlockEntity implements Extende
         candidate.startPrinting();
         // No charge or kit is paid for a cancelled spawn. Server tick and inventory are single-threaded.
         if (!level.addFreshEntity(candidate)) return;
-        energy -= PRINT_FE;
+        energy -= cost;
         items.removeItem(KIT, 1);
         android = candidate.getUUID();
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 1.6F);
