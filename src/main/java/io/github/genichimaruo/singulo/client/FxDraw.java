@@ -79,28 +79,39 @@ final class FxDraw {
         uvVertex(vc, last, x, y, z, 0, 0, light, rgb, alpha, nx, ny, nz);
     }
 
-    /** 中心が原点の球（緯度・経度の帯で）。 */
-    static void sphere(PoseStack.Pose last, VertexConsumer vc, float r, int rgb, int light) {
-        int lat = 10;
-        int lon = 14;
-        for (int i = 0; i < lat; i++) {
-            float t0 = Mth.PI * i / lat - Mth.HALF_PI;
-            float t1 = Mth.PI * (i + 1) / lat - Mth.HALF_PI;
-            for (int j = 0; j < lon; j++) {
-                float p0 = Mth.TWO_PI * j / lon;
-                float p1 = Mth.TWO_PI * (j + 1) / lon;
-                sphereVertex(vc, last, r, t0, p0, rgb, light);
-                sphereVertex(vc, last, r, t1, p0, rgb, light);
-                sphereVertex(vc, last, r, t1, p1, rgb, light);
-                sphereVertex(vc, last, r, t0, p1, rgb, light);
+    /** 球の緯度の段と経度の列。 */
+    private static final int SPHERE_LAT = 10, SPHERE_LON = 14;
+    /** 半径1の球の格子点（緯度の境目ごとに、経度の境目の x・y・z）。 */
+    private static final float[] SPHERE = new float[(SPHERE_LAT + 1) * (SPHERE_LON + 1) * 3];
+
+    static {
+        int at = 0;
+        for (int i = 0; i <= SPHERE_LAT; i++) {
+            float theta = Mth.PI * i / SPHERE_LAT - Mth.HALF_PI;
+            for (int j = 0; j <= SPHERE_LON; j++) {
+                float phi = Mth.TWO_PI * j / SPHERE_LON;
+                SPHERE[at++] = Mth.cos(theta) * Mth.cos(phi);
+                SPHERE[at++] = Mth.sin(theta);
+                SPHERE[at++] = Mth.cos(theta) * Mth.sin(phi);
             }
         }
     }
 
-    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose last, float r, float theta, float phi, int rgb, int light) {
-        float x = Mth.cos(theta) * Mth.cos(phi);
-        float y = Mth.sin(theta);
-        float z = Mth.cos(theta) * Mth.sin(phi);
+    /** 中心が原点の球（緯度・経度の帯で）。 */
+    static void sphere(PoseStack.Pose last, VertexConsumer vc, float r, int rgb, int light) {
+        for (int i = 0; i < SPHERE_LAT; i++) {
+            for (int j = 0; j < SPHERE_LON; j++) {
+                sphereVertex(vc, last, r, i, j, rgb, light);
+                sphereVertex(vc, last, r, i + 1, j, rgb, light);
+                sphereVertex(vc, last, r, i + 1, j + 1, rgb, light);
+                sphereVertex(vc, last, r, i, j + 1, rgb, light);
+            }
+        }
+    }
+
+    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose last, float r, int i, int j, int rgb, int light) {
+        int at = (i * (SPHERE_LON + 1) + j) * 3;
+        float x = SPHERE[at], y = SPHERE[at + 1], z = SPHERE[at + 2];
         vertex(vc, last, x * r, y * r, z * r, rgb, 255, light, x, y, z);
     }
 
@@ -557,8 +568,8 @@ final class FxDraw {
 
     static void uvVertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, float u, float v, int light,
                          int red, int green, int blue, int alpha, float nx, float ny, float nz) {
-        // 標準バッファは頂点をまとめて書ける。ラッパーや別実装には従来どおり各属性を渡す。
-        if (vc.getClass() == BufferBuilder.class) {
+        // 標準バッファと FxBatch は頂点をまとめて書ける。ラッパーや別実装には従来どおり各属性を渡す。
+        if (vc.getClass() == BufferBuilder.class || vc instanceof FxBatch) {
             Vector3f scratch = TRANSFORM.get();
             p.pose().transformPosition(x, y, z, scratch);
             float px = scratch.x, py = scratch.y, pz = scratch.z;

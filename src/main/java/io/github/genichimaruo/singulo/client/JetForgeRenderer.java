@@ -1372,6 +1372,8 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         private final MultiBufferSource buffers;
         private final RenderType type;
         private VertexConsumer current;
+        /** 件で受け取る入れ物は途中で替わらないので、引き直さない。 */
+        private boolean kept;
 
         @Override
         public FxBatch batch(float x, float y, float z) {
@@ -1393,7 +1395,10 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         @Override public VertexConsumer setLineWidth(float width) { current.setLineWidth(width); return this; }
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            current = buffers.getBuffer(type);
+            if (!kept) {
+                current = buffers.getBuffer(type);
+                kept = current instanceof FxBatch;
+            }
             current.addVertex(x, y, z);
             return this;
         }

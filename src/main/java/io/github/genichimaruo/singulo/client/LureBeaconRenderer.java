@@ -149,8 +149,12 @@ public class LureBeaconRenderer extends SnapshotBlockRenderer<LureBeaconBlockEnt
         var renderer = BlockDraw.get();
         BlockPos origin = be.getBlockPos();
         float pulse = 0.55F + 0.45F * AnimationTime.sin(t * 0.15);
+        // 印は最大の数まで溜まると多いので、画面に入る分だけ描く（シェーダーパックは影の描画で別の視界を使うので、すべて描く）
+        var frustum = GlowDepth.inWorld() && be.getLevel() == net.minecraft.client.Minecraft.getInstance().level && !GravitationalLensing.shaderPackInUse()
+                ? net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getCullFrustum() : null;
         for (var m : marks) {
             BlockPos p = m.pos();
+            if (frustum != null && !frustum.isVisible(new AABB(p))) continue;
             pose.pushPose();
             pose.translate(p.getX() - origin.getX(), p.getY() - origin.getY(), p.getZ() - origin.getZ());
             ShapeLines.renderLineBox(pose, buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lines()),
