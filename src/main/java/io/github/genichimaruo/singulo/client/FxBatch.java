@@ -52,7 +52,7 @@ final class FxBatch implements VertexConsumer {
         ADDITIVE,
         /** ジェットの模様を付けた筒（足し合わせ）。 */
         TUBE,
-        /** 不透明の白い部品（entityCutoutNoCull と同じ）。箱と棒だけ形を GPU で作る。順によらないので並べない。 */
+        /** 不透明の白い部品（entityCutoutNoCull と同じ）。箱・棒・球だけ形を GPU で作る。順によらないので並べない。 */
         SOLID
     }
 
@@ -64,7 +64,7 @@ final class FxBatch implements VertexConsumer {
     }
 
     // fx_batch.vsh の定数と同じ
-    private static final int QUAD = 0, RING = 1, DISC = 2, BEAM = 3, CABLE = 4, SHEATH = 5, BOX = 6, PULSE = 7, TUBE = 8;
+    private static final int QUAD = 0, RING = 1, DISC = 2, BEAM = 3, CABLE = 4, SHEATH = 5, BOX = 6, PULSE = 7, TUBE = 8, SPHERE = 9;
     /** 1件: 位置と向き（vec4 が3つ）、大きさ（vec4）、色4つ、法線4つ。 */
     static final int STRIDE = 96;
     private static final int PARAM = 48, COLOR = 64, NORMAL = 80;
@@ -128,8 +128,10 @@ final class FxBatch implements VertexConsumer {
 
     /** 不透明の白い部品の描き方。 */
     static final RenderType SOLID_TYPE = RenderType.entityCutoutNoCull(FxDraw.WHITE);
+    /** 裏の面を描かない不透明の白い部品（カメラが大きな球の中に入っても、外が見える）。 */
+    static final RenderType SOLID_CULLED_TYPE = RenderType.entitySolid(FxDraw.WHITE);
 
-    /** 受け口が不透明の部品を件で受け取れるなら、その入れ物（箱と棒だけ。ほかの形は4頂点ずつ書く）。 */
+    /** 受け口が不透明の部品を件で受け取れるなら、その入れ物（箱・棒・球だけ。ほかの形は4頂点ずつ書く）。 */
     @Nullable
     static FxBatch solid(VertexConsumer consumer) {
         return consumer instanceof FxBatch batch && batch.look == Look.SOLID ? batch : null;
@@ -387,6 +389,23 @@ final class FxBatch implements VertexConsumer {
         shade(at, light);
     }
 
+    /** 不透明の球。中心は pose の原点。緯度の帯ごとに1件。 */
+    void solidSphere(PoseStack.Pose pose, float r, int light, int rgb) {
+        Matrix4f m = pose.pose();
+        for (int band = 0; band < FxDraw.SPHERE_LAT; band++) {
+            long at = next(SPHERE, FxDraw.SPHERE_LON, m.m30(), m.m31(), m.m32());
+            put(at, m.m00() * r, m.m10() * r, m.m20() * r, m.m30());
+            put(at + 16, m.m01() * r, m.m11() * r, m.m21() * r, m.m31());
+            put(at + 32, m.m02() * r, m.m12() * r, m.m22() * r, m.m32());
+            color(at, 0, rgb, 255);
+            MemoryUtil.memPutInt(at + COLOR + 4, band);
+            poseNormal(at, 0, pose, 1, 0, 0);
+            poseNormal(at, 1, pose, 0, 1, 0);
+            poseNormal(at, 2, pose, 0, 0, 1);
+            shade(at, light);
+        }
+    }
+
     private static void shade(long at, int light) {
         float shade = shade(light, OverlayTexture.NO_OVERLAY);
         put(at + PARAM, shade, shade, shade, shade);
@@ -493,6 +512,15 @@ final class FxBatch implements VertexConsumer {
         cornerLights[corner] = 0;
         cornerOverlays[corner] = OverlayTexture.NO_OVERLAY;
         return this;
+    }
+
+    @Override
+    public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+        addVertex(x, y, z);
+        cornerColors[corner] = color & 0xFF00FF00 | color >> 16 & 255 | (color & 255) << 16;
+        cornerOverlays[corner] = overlay;
+        cornerLights[corner] = light;
+        setNormal(nx, ny, nz);
     }
 
     @Override

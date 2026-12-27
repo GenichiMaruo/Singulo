@@ -1,0 +1,183 @@
+package io.github.genichimaruo.singulo.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.genichimaruo.singulo.Singulo;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SequencedMap;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+/**
+ * 続けて描くこの MOD のエンティティ（アンドロイド・ドローン・ボスなど）の体と装備を、描き方（絵）ごとに1回の描画へまとめる。
+ * ふつうの入れ物は、別の描き方を引くたびに前の分を描くので、部品ごとに絵と発光を交互に描くと、1体あたり数十回の描画命令になる。
+ * <p>
+ * 不透明な描き方を先に、透ける描き方をあとに、それぞれ引いた順で描く。ここで扱わない描き方が来たら、それまでの分を先に描いてから
+ * ふつうの入れ物へ渡すので、重なりの順は変わらない。ほかのエンティティの前と、エンティティを描き終えた時点でも描き切る。
+ */
+public final class EntityBatches {
+    /** 引いた描き方の種類。 */
+    private static final byte OTHER = 0, OPAQUE = 1, TRANSLUCENT = 2;
+    /** 足もとの影（entity_shadow）は地面にだけ重なり、体とは深度で決まるので、不透明と一緒に描く。 */
+    private static final Set<String> OPAQUE_NAMES = Set.of("entity_solid", "entity_cutout", "entity_cutout_no_cull",
+            "entity_cutout_no_cull_z_offset", "entity_smooth_cutout", "armor_cutout_no_cull", "neoforge_item_entity_cutout",
+            "singulo_shine", "entity_shadow");
+    private static final Set<String> TRANSLUCENT_NAMES = Set.of("eyes", "entity_translucent", "entity_translucent_cull",
+            "entity_translucent_emissive", "item_entity_translucent_cull", "beacon_beam", "lightning", "singulo_exhaust",
+            "singulo_rotor_blur", "singulo_drone_glare", "armor_entity_glint", "neoforge_text", "neoforge_text_polygon_offset");
+    /** 深度を書かない足し合わせの光。重なる順によらないので、面を並べ替えない（並べ替えは面の多い体の発光で重い）。 */
+    private static final Set<String> UNORDERED_NAMES = Set.of("eyes", "singulo_drone_glare");
+    /** 描き方ごとの入れ物の上限。超えたら描き切って作り直す。 */
+    private static final int LIMIT = 96;
+
+    /** 描き方の種類と、面を遠い順に並べ替えるか。 */
+    private record Kind(byte pass, boolean sort) {}
+
+    private static final Map<RenderType, Kind> KINDS = new WeakHashMap<>();
+    private static final LinkedHashMap<RenderType, ByteBufferBuilder> BUFFERS = new LinkedHashMap<>();
+    private static final Queue QUEUE = new Queue(BUFFERS);
+    private static final List<RenderType> opaque = new ArrayList<>(), translucent = new ArrayList<>();
+    /** 白い不透明の部品（装備の箱・黒い球など）は、形を GPU で作る。 */
+    private static final FxBatch SOLID = new FxBatch(FxBatch.Look.SOLID), CULLED = new FxBatch(FxBatch.Look.SOLID);
+    private static final Map<EntityType<?>, Boolean> OURS = new IdentityHashMap<>();
+    private static final Batched BATCHED = new Batched();
+    /** 検査だけが切り替える。 */
+    static boolean enabled = true;
+
+    private EntityBatches() {}
+
+    /** 描き方ごとに貯める入れ物。 */
+    private static final class Queue extends MultiBufferSource.BufferSource {
+        private Queue(SequencedMap<RenderType, ByteBufferBuilder> buffers) {
+            super(new ByteBufferBuilder(256), buffers);
+        }
+
+        private void draw(RenderType type) {
+            BufferBuilder builder = startedBuilders.remove(type);
+            MeshData mesh = builder == null ? null : builder.build();
+            if (mesh == null) return;
+            if (type.sortOnUpload() && KINDS.get(type).sort) mesh.sortQuads(fixedBuffers.get(type), RenderSystem.getVertexSorting());
+            type.draw(mesh);
+        }
+    }
+
+    /**
+     * エンティティの描画へ、ふつうの入れ物の代わりに渡す受け口。型を見て描き切る MOD があるので、ふつうの入れ物と同じ型にして、
+     * どの描き切りも、まとめた分を先に描いてから元の入れ物へ渡す。
+     */
+    private static final class Batched extends MultiBufferSource.BufferSource {
+        private Batched() {
+            super(new ByteBufferBuilder(256), new LinkedHashMap<>());
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return EntityBatches.getBuffer(type);
+        }
+
+        @Override
+        public void endLastBatch() {
+            flush();
+            world().endLastBatch();
+        }
+
+        @Override
+        public void endBatch() {
+            flush();
+            world().endBatch();
+        }
+
+        @Override
+        public void endBatch(RenderType type) {
+            flush();
+            world().endBatch(type);
+        }
+    }
+
+    private static MultiBufferSource.BufferSource world() {
+        return Minecraft.getInstance().renderBuffers().bufferSource();
+    }
+
+    /**
+     * エンティティを1体描く直前（LevelRenderer.renderEntity の先頭）に、描き込む入れ物を決める。この MOD のエンティティを
+     * ふつうの入れ物へ描くときだけまとめ、輪郭を光らせるときやシェーダーパックを使っているときは、もとの入れ物のまま。
+     */
+    public static MultiBufferSource beforeEntity(Entity entity, MultiBufferSource buffers) {
+        if (enabled && buffers == world() && !GravitationalLensing.shaderPackInUse()
+                && OURS.computeIfAbsent(entity.getType(), EntityBatches::ours)) return BATCHED;
+        flush();
+        return buffers;
+    }
+
+    private static boolean ours(EntityType<?> type) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(type).getNamespace().equals(Singulo.MODID);
+    }
+
+    static void onRenderStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) flush();
+    }
+
+    private static VertexConsumer getBuffer(RenderType type) {
+        if (type == FxBatch.SOLID_TYPE && FxBatch.available()) return SOLID;
+        if (type == FxBatch.SOLID_CULLED_TYPE && FxBatch.available()) return CULLED;
+        Kind kind = KINDS.computeIfAbsent(type, EntityBatches::kind);
+        if (kind.pass == OTHER) {
+            flush();
+            return world().getBuffer(type);
+        }
+        if (!BUFFERS.containsKey(type)) {
+            if (BUFFERS.size() >= LIMIT) clear();
+            BUFFERS.put(type, new ByteBufferBuilder(type.bufferSize()));
+        }
+        List<RenderType> used = kind.pass == OPAQUE ? opaque : translucent;
+        if (!used.contains(type)) used.add(type);
+        return QUEUE.getBuffer(type);
+    }
+
+    private static Kind kind(RenderType type) {
+        String name = name(type.toString());
+        byte pass = !type.canConsolidateConsecutiveGeometry() ? OTHER
+                : OPAQUE_NAMES.contains(name) ? OPAQUE : TRANSLUCENT_NAMES.contains(name) ? TRANSLUCENT : OTHER;
+        return new Kind(pass, !UNORDERED_NAMES.contains(name));
+    }
+
+    /** 「RenderType[名前:状態…]」の名前。 */
+    static String name(String description) {
+        int from = description.indexOf('[') + 1, to = description.indexOf(':', from);
+        return to < 0 ? description.substring(from).replace("]", "") : description.substring(from, to);
+    }
+
+    /** たまっている分をすべて描く。 */
+    static void flush() {
+        if (opaque.isEmpty() && translucent.isEmpty() && SOLID.isEmpty() && CULLED.isEmpty()) return;
+        world().endLastBatch();                                 // 先に引かれた描き方が先
+        opaque.forEach(QUEUE::draw);
+        SOLID.draw(FxBatch.SOLID_TYPE, null);
+        CULLED.draw(FxBatch.SOLID_CULLED_TYPE, null);
+        translucent.forEach(QUEUE::draw);
+        opaque.clear();
+        translucent.clear();
+    }
+
+    static void clear() {
+        flush();
+        BUFFERS.values().forEach(ByteBufferBuilder::close);
+        BUFFERS.clear();
+        SOLID.close();
+        CULLED.close();
+    }
+}

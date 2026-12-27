@@ -62,12 +62,15 @@ public class HullRepairerRenderer extends MobRenderer<HullRepairer, HullRepairer
     /** 警備ドローンの型（{@link SecurityDroneRenderer#createLayer()}）を、修理機の動きで動かす。 */
     public static class Model extends HierarchicalModel<HullRepairer> {
         private final ModelPart root;
+        /** 毎フレーム姿勢を戻す部品（木をたどり直さない）。 */
+        private final ModelPart[] parts;
         private final ModelPart body;
         private final ModelPart ring;
         private final ModelPart[] rotors = new ModelPart[4];
 
         public Model(ModelPart root) {
             this.root = root;
+            this.parts = root.getAllParts().toArray(ModelPart[]::new);
             this.body = root.getChild("body");
             this.ring = body.getChild("ring");
             for (int i = 0; i < 4; i++) {
@@ -90,7 +93,7 @@ public class HullRepairerRenderer extends MobRenderer<HullRepairer, HullRepairer
         @Override
         public void setupAnim(HullRepairer repairer, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             int state = repairer.state();
             boolean grounded = state == HullRepairer.STATE_GROUNDED;
             body.y = 18 + (grounded ? 0 : Mth.sin(ageInTicks * 0.1F) * 0.8F);

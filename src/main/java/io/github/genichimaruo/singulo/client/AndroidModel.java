@@ -736,7 +736,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t, float pt) {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        for (ModelPart part : parts) part.resetPose();
         scytheAim.set(ScytheRig.REST.aim());
         scytheLeftHold = 0;
         boolean armored = !android.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();

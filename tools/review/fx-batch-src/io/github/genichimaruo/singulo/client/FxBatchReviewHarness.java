@@ -97,8 +97,8 @@ public final class FxBatchReviewHarness {
             double turns = GalaxyMesh.twinkle(rate) * GalaxyMesh.TIME_WRAP / Math.TAU;
             check("twinkle wraps", Math.abs(turns - Math.rint(turns)) < 0.01 && Math.abs(GalaxyMesh.twinkle(rate) - rate) < 1.0E-4F);
         }
-        check("render type name", AndroidBatches.name(RenderType.eyes(FxDraw.WHITE).toString()).equals("eyes")
-                && AndroidBatches.name(FxBatch.SOLID_TYPE.toString()).equals("entity_cutout_no_cull"));
+        check("render type name", EntityBatches.name(RenderType.eyes(FxDraw.WHITE).toString()).equals("eyes")
+                && EntityBatches.name(FxBatch.SOLID_TYPE.toString()).equals("entity_cutout_no_cull"));
     }
 
     // ------------------------------------------------------------------ 絵
@@ -181,6 +181,30 @@ public final class FxBatchReviewHarness {
                 (p, vc) -> FxDraw.box(p, vc, -0.7F, -0.5F, -0.4F, 0.6F, 0.5F, 0.5F, light, 0xC08040));
         compare("solid-rod", FxBatch.Look.SOLID, solid, FxBatch.SOLID_TYPE,
                 (p, vc) -> FxDraw.rod(p.last(), vc, new Vec3(-1, -0.4, 0.2), new Vec3(1, 0.3, 0), 0.3F, 0x90C0FF, light));
+        // 裏の面を描かない描き方: 箱の6面の向きと、カメラを包む球の中から外が見えること。面は左が表向き、右が裏向き
+        RenderType culled = FxBatch.SOLID_CULLED_TYPE;
+        compare("solid-sphere", FxBatch.Look.SOLID, culled, culled, (p, vc) -> FxDraw.sphere(p.last(), vc, 0.8F, 0x70A0E0, light));
+        for (int turn = 0; turn < 2; turn++) {
+            float angle = turn * 180;
+            compare("solid-culled-box-" + turn, FxBatch.Look.SOLID, culled, culled, (p, vc) -> {
+                p.mulPose(Axis.YP.rotationDegrees(angle));
+                p.mulPose(Axis.XP.rotationDegrees(angle * 0.7F));
+                FxDraw.box(p, vc, -0.7F, -0.5F, -0.4F, 0.6F, 0.5F, 0.5F, light, 0xC08040);
+            });
+        }
+        compare("solid-inside-sphere", FxBatch.Look.SOLID, culled, culled, (p, vc) -> {
+            FxDraw.sphere(p.last(), vc, 6, 0x000000, light);
+            FxDraw.box(p, vc, -0.7F, -0.5F, -0.4F, 0.6F, 0.5F, 0.5F, light, 0xC08040);
+        });
+        compare("solid-culled-quads", FxBatch.Look.SOLID, culled, culled, (p, vc) -> {
+            for (int side = 0; side < 2; side++) {
+                for (int k = 0; k < 4; k++) {
+                    int i = side == 0 ? k : 3 - k;
+                    float x = side - 1 + (i == 1 || i == 2 ? 0.9F : 0), y = i >= 2 ? 0.6F : -0.6F;
+                    FxDraw.vertex(vc, p.last(), x, y, 0, side == 0 ? 0x90C0FF : 0xFF6040, 255, light, 0, 0, 1);
+                }
+            }
+        });
         // 頂点ごとに明るさが違う面と、被弾の赤
         compare("solid-quad", FxBatch.Look.SOLID, FxBatch.SOLID_TYPE, FxBatch.SOLID_TYPE, (p, vc) -> {
             for (int i = 0; i < 4; i++) {

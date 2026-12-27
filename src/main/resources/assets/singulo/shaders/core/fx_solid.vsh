@@ -3,7 +3,7 @@
 #moj_import <light.glsl>
 #moj_import <fog.glsl>
 
-// 不透明な白い部品（FxBatch の SOLID）。1件の並びは fx_batch.vsh と同じで、箱（棒も向きを変えた箱）と、4頂点で受け取った面だけを扱う。
+// 不透明な白い部品（FxBatch の SOLID）。1件の並びは fx_batch.vsh と同じで、箱（棒も向きを変えた箱）・球・4頂点で受け取った面だけを扱う。
 // 明るさと色の決め方はバニラの rendertype_entity_cutout_no_cull と同じ（絵は白いので、絵の位置は使わない）。
 in vec4 M0;
 in vec4 M1;
@@ -13,7 +13,7 @@ in vec4 C0;
 in vec4 C1;
 in vec4 C2;
 in vec4 C3;
-in vec4 N0;     // w: 部品の種類（0: 面、6: 箱）
+in vec4 N0;     // w: 部品の種類（0: 面、6: 箱、9: 球の緯度の帯。C1.x が下から何段目か）
 in vec4 N1;
 in vec4 N2;
 in vec4 N3;
@@ -39,16 +39,31 @@ void main() {
     vec3 normal;
     vec4 color = C0;
     bool used = true;
-    if (N0.w * 127.0 < 0.5) {
+    int kind = int(round(N0.w * 127.0));
+    if (kind == 0) {
         used = quad == 0;
         pos = corner == 0 ? M0.xyz : corner == 1 ? vec3(M0.w, M1.xy) : corner == 2 ? vec3(M1.zw, M2.x) : M2.yzw;
         normal = corner == 0 ? N0.xyz : corner == 1 ? N1.xyz : corner == 2 ? N2.xyz : N3.xyz;
         color = corner == 0 ? C0 : corner == 1 ? C1 : corner == 2 ? C2 : C3;
+    } else if (kind == 9) {
+        // 緯度10段・経度14列（FxDraw.SPHERE_LAT・SPHERE_LON と同じ）
+        used = quad < 14;
+        float theta = 3.14159265359 * (round(C1.x * 255.0) + (corner == 1 || corner == 2 ? 1.0 : 0.0)) / 10.0 - 1.57079632679;
+        float phi = 6.28318530718 * float(quad + (corner >= 2 ? 1 : 0)) / 14.0;
+        vec3 at = vec3(cos(theta) * cos(phi), sin(theta), cos(theta) * sin(phi));
+        pos = vec3(dot(M0, vec4(at, 1.0)), dot(M1, vec4(at, 1.0)), dot(M2, vec4(at, 1.0)));
+        normal = normalize(N0.xyz * at.x + N1.xyz * at.y + N2.xyz * at.z);
     } else {
         float along = corner >= 2 ? 1.0 : 0.0;
         float across = corner == 1 || corner == 2 ? 1.0 : 0.0;
         int axis = quad - quad / 3 * 3;
         float high = quad < 3 ? 0.0 : 1.0;
+        // 外から見て左回りにそろえる（裏の面を描かない描き方でも使う）
+        if ((axis == 1) != (high > 0.5)) {
+            float swapped = along;
+            along = across;
+            across = swapped;
+        }
         vec3 at = axis == 0 ? vec3(high, along, across) : axis == 1 ? vec3(along, high, across) : vec3(along, across, high);
         pos = vec3(dot(M0, vec4(at, 1.0)), dot(M1, vec4(at, 1.0)), dot(M2, vec4(at, 1.0)));
         normal = (axis == 0 ? N0.xyz : axis == 1 ? N1.xyz : N2.xyz) * (high * 2.0 - 1.0);

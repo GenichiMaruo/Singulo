@@ -79,7 +79,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, GravitationalLensing::afterTranslucentTerrain);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, AndroidBatches::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, EntityBatches::onRenderStage);
         NeoForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
@@ -134,7 +134,7 @@ public final class SinguloClient {
         io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
         JetForgeEffects.clear();
         AndroidWeaponLight.clear();
-        AndroidBatches.clear();
+        EntityBatches.clear();
         HangingDrop.clear();
         WormholeMouthRenderer.clear();
         GlowDepth.clear();

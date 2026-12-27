@@ -492,6 +492,8 @@ public class HorizonWardenRenderer extends MobRenderer<HorizonWarden, HorizonWar
 
     public static class Model extends HierarchicalModel<HorizonWarden> {
         private final ModelPart root;
+        /** 毎フレーム姿勢を戻す部品（木をたどり直さない）。 */
+        private final ModelPart[] parts;
         private final ModelPart head;
         private final ModelPart body;
         private final ModelPart chestPlate;
@@ -505,6 +507,7 @@ public class HorizonWardenRenderer extends MobRenderer<HorizonWarden, HorizonWar
 
         public Model(ModelPart root) {
             this.root = root;
+            this.parts = root.getAllParts().toArray(ModelPart[]::new);
             this.head = root.getChild("head");
             this.body = root.getChild("body");
             this.chestPlate = body.getChild("chest_plate");
@@ -532,7 +535,7 @@ public class HorizonWardenRenderer extends MobRenderer<HorizonWarden, HorizonWar
         @Override
         public void setupAnim(HorizonWarden warden, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             int phase = warden.phase();
             float t = ageInTicks;
             head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
