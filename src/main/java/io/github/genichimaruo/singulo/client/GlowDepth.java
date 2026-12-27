@@ -169,7 +169,7 @@ final class GlowDepth extends RenderType {
     private static final MultiBufferSource.BufferSource JET_SOURCE = jetSource();
     /** このフレームに描くジェットがあるか。 */
     private static boolean jetsPending;
-    /** 固体と白い光だけの奥行き（ジェットはこれと比べる）と、ジェットを描く間に取っておく今の奥行き。 */
+    /** 固体と白い光だけの奥行き（ジェットはこれと比べる）。 */
     @Nullable
     private static TextureTarget solidDepth;
     /** solidDepth がこのフレームに写したものか（写していなければ前のフレームの古い奥行き）。 */
@@ -183,11 +183,15 @@ final class GlowDepth extends RenderType {
     static RenderTarget solidDepthThisFrame() {
         return solidDepthFresh ? solidDepth : null;
     }
+    /** 固体に雲を重ねた奥行きと、このフレームに作ったものか。 */
     @Nullable
-    private static TextureTarget laterDepth;
-    /** 立体のプラズマが読む奥行き（固体と雲。描き込み先の奥行きは読めないので写しておく）。 */
-    @Nullable
-    private static TextureTarget volumeDepth;
+    private static TextureTarget cloudDepth;
+    private static boolean cloudDepthFresh;
+    /**
+     * あとで描く光の描き込み先: 色は main、奥行きは固体（と雲）。光は奥行きを書かないので、main の奥行きを写して入れ替え、
+     * 描いてから戻す必要がない（4K では1回の往復が約 0.25 ms で、ジェットの組ごとに2回かかっていた）。
+     */
+    private static int lateFramebuffer;
 
     private static MultiBufferSource.BufferSource jetSource() {
         return jetSource(1 << 20);
@@ -266,6 +270,11 @@ final class GlowDepth extends RenderType {
             nearPending = true;
         }
 
+        /** 炉心より奥（near が false）か手前（true）に、これから足す光があるか。 */
+        boolean pending(boolean near) {
+            return near ? nearPending : farPending;
+        }
+
         private JetGroup(Vec3 core, MultiBufferSource.BufferSource far, MultiBufferSource.BufferSource near) {
             this.core = core;
             this.far = far;
@@ -280,7 +289,7 @@ final class GlowDepth extends RenderType {
     private static int pooled;
 
     static void clear() {
-        active = latePending = jetsPending = glowPending = solidDepthFresh = beforeCloudsFresh = cloudsDrawn = false;
+        active = latePending = jetsPending = glowPending = solidDepthFresh = beforeCloudsFresh = cloudsDrawn = cloudDepthFresh = false;
         opaqueBlockLayers.clear();
         GROUPS.clear();
         JET_PATHS.clear();
@@ -289,10 +298,11 @@ final class GlowDepth extends RenderType {
         poolBuffers.forEach(ByteBufferBuilder::close);
         poolBuffers.clear();
         if (solidDepth != null) solidDepth.destroyBuffers();
-        if (laterDepth != null) laterDepth.destroyBuffers();
-        if (volumeDepth != null) volumeDepth.destroyBuffers();
+        if (cloudDepth != null) cloudDepth.destroyBuffers();
         if (beforeClouds != null) beforeClouds.destroyBuffers();
-        solidDepth = laterDepth = volumeDepth = beforeClouds = null;
+        solidDepth = cloudDepth = beforeClouds = null;
+        if (lateFramebuffer != 0) GlStateManager._glDeleteFramebuffers(lateFramebuffer);
+        lateFramebuffer = 0;
     }
 
     private static MultiBufferSource.BufferSource pooledSource() {
@@ -364,6 +374,11 @@ final class GlowDepth extends RenderType {
             if (g.farPending || g.nearPending) return true;
         }
         return false;
+    }
+
+    /** 組のない「あとで描く光」があるか。 */
+    static boolean sharedJetsPending() {
+        return jetsPending;
     }
 
     private static boolean anyPending() {
@@ -499,31 +514,28 @@ final class GlowDepth extends RenderType {
     }
 
     /**
-     * main の奥行きを、固体の奥行きに雲の奥行きだけを重ねたものにする（雲を描き終えたあと。after は雲を描いたあとの奥行き）。
-     * 雲の奥行きがなければ（雲より前に描くとき・シェーダーがない）、固体の奥行きだけにする。
+     * あとで描く光が比べる奥行き。雲を描き終えていれば、固体の奥行きに雲の奥行きだけを重ねたもの（1フレームに1度だけ作る）。
+     * 雲の奥行きがなければ（雲より前に描くとき・シェーダーがない）、固体の奥行きだけ。
      */
-    private static void lateDepth(RenderTarget main, RenderTarget after) {
-        if (!cloudsDrawn || cloudShader == null) {
-            copyDepth(solidDepth, main);
-            return;
-        }
+    private static RenderTarget lateDepth(RenderTarget main) {
+        if (!cloudsDrawn || cloudShader == null) return solidDepth;
+        if (cloudDepthFresh) return cloudDepth;
 
-        RenderTarget before = beforeClouds;
+        RenderTarget before = beforeClouds, after = main;
         RenderTarget clouds = Minecraft.getInstance().levelRenderer.getCloudsTarget();
         if (clouds != null) {
             // Fabulous composites into main, so its post-composite depth is not the clouds' depth.
             // The separate target starts empty: only samples closer than solid geometry can hide light.
             if (clouds.width != main.width || clouds.height != main.height || clouds.getDepthTextureId() < 0) {
-                copyDepth(solidDepth, main);
-                return;
+                return solidDepth;
             }
             before = solidDepth;
             after = clouds;
         } else if (!beforeCloudsFresh || before == null) {
-            copyDepth(solidDepth, main);
-            return;
+            return solidDepth;
         }
-        main.bindWrite(false);
+        cloudDepth = sized(cloudDepth, main);
+        cloudDepth.bindWrite(false);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.depthMask(true);
@@ -548,6 +560,8 @@ final class GlowDepth extends RenderType {
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.bindTexture(previousTexture);
         }
+        cloudDepthFresh = true;
+        return cloudDepth;
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {
@@ -556,7 +570,7 @@ final class GlowDepth extends RenderType {
             GravitationalLensing.nextFrame();
             opaqueBlockLayers.clear();
             solidDepthFresh = false;
-            beforeCloudsFresh = cloudsDrawn = false;
+            beforeCloudsFresh = cloudsDrawn = cloudDepthFresh = false;
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             if (!GravitationalLensing.shaderPackInUse()) captureBeforeClouds();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
@@ -608,7 +622,7 @@ final class GlowDepth extends RenderType {
         }
     }
 
-    /** 奥行きを固体だけに戻してジェットを足し、元へ戻す（重力レンズはジェットのない奥行きを読む）。このフレームのジェットがなければ何もしない。 */
+    /** 固体の奥行きと比べてジェットを足す（画面の奥行きは変えないので、重力レンズはジェットのない奥行きを読む）。このフレームのジェットがなければ何もしない。 */
     static void drawJets(RenderLevelStageEvent event) {
         if (jetsPending) {
             jetsPending = false;
@@ -658,16 +672,12 @@ final class GlowDepth extends RenderType {
         GlStateManager._backupGlState(state);
         try (var bindings = new FramebufferBindings()) {
             RenderSystem.disableScissor();
-            laterDepth = sized(laterDepth, main);
-            copyDepth(main, laterDepth);
-            lateDepth(main, laterDepth);             // 固体の奥行き（雲を描き終えていれば、雲の奥行きも重ねる）
-            if (!volumes.isEmpty()) {
-                volumeDepth = sized(volumeDepth, main);
-                copyDepth(main, volumeDepth);
-                main.bindWrite(true);
-                PlasmaVolume.draw(volumes, event, volumeDepth.getDepthTextureId());
-            }
+            RenderTarget depth = lateDepth(main);
             main.bindWrite(true);
+            if (!volumes.isEmpty()) {
+                PlasmaVolume.draw(volumes, event, depth.getDepthTextureId());
+            }
+            bindLate(main, depth);
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();
             try {
@@ -677,11 +687,18 @@ final class GlowDepth extends RenderType {
             } finally {
                 modelView.popMatrix();
                 RenderSystem.applyModelViewMatrix();
-                copyDepth(laterDepth, main);
             }
         } finally {
             GlStateManager._restoreGlState(state);
         }
+    }
+
+    /** main の色に、depth の奥行きと比べながら描く。どちらも作り直されうるので、毎回つなぎ直す。 */
+    private static void bindLate(RenderTarget main, RenderTarget depth) {
+        if (lateFramebuffer == 0) lateFramebuffer = GlStateManager.glGenFramebuffers();
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, lateFramebuffer);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, main.getColorTextureId(), 0);
+        GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depth.getDepthTextureId(), 0);
     }
 
     /** main と同じ大きさ・形式の深度の置き場。 */
@@ -702,15 +719,6 @@ final class GlowDepth extends RenderType {
             return created;
         } finally {
             RenderSystem.bindTexture(previousTexture);
-        }
-    }
-
-    static void captureTranslucentTerrainDepth() {
-        var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
-        try (var bindings = new FramebufferBindings()) {
-            solidDepth = sized(solidDepth, main);
-            copyDepth(main, solidDepth);
-            solidDepthFresh = true;
         }
     }
 

@@ -11,6 +11,8 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.genichimaruo.singulo.Singulo;
 import java.io.IOException;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -45,7 +47,7 @@ final class WeaponTransparency {
         cloudShader = null;
         try {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("weapon_transparency"),
-                    DefaultVertexFormat.POSITION), loaded -> shader = loaded);
+                    DefaultVertexFormat.POSITION_TEX), loaded -> shader = loaded);
             event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("jet_particles"),
                     DefaultVertexFormat.PARTICLE), loaded -> particleShader = loaded);
         } catch (IOException e) {
@@ -94,7 +96,8 @@ final class WeaponTransparency {
         }
     }
 
-    static void beginJetTerrain(RenderTarget main) {
+    /** 透ける地形を別の画面に描かせる。奥行きは固体のもので始める。 */
+    static void beginLensTerrain(RenderTarget main) {
         try (var state = new LensLayerState()) {
             terrain = sized(terrain, main);
             RenderSystem.disableScissor();
@@ -104,33 +107,83 @@ final class WeaponTransparency {
         terrain.bindWrite(false);
     }
 
-    /** Resolve only one side of the jet's depth plane, retaining translucent alpha. */
-    static void resolveJetTerrain(RenderTarget main, float depth, int pass) {
+    /**
+     * 別の画面に描いた透ける地形のうち、cells の奥行きの画素を main に重ねる。main の奥行きは変えない（{@link #finishLensTerrain} が
+     * まとめて書く）。武器の光の層 lensed はあとで重ねるので、地形より奥の光を behindWeapons の範囲で地形の濃さだけ弱めておく。
+     */
+    static void resolveTerrain(RenderTarget main, List<LensTerrainCells.Cell> cells,
+                               @Nullable RenderTarget lensed, List<LensTerrainCells.Cell> behindWeapons) {
+        if (cells.isEmpty()) return;
         try (var state = new LensLayerState()) {
+            layerState();
             main.bindWrite(false);
-            RenderSystem.disableScissor();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.depthMask(true);
-            GlStateManager._stencilMask(0);
-            RenderSystem.disableCull();
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.enableBlend();
             RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            shader.setSampler("WeaponColor", terrain.getColorTextureId());
-            shader.setSampler("WeaponDepth", terrain.getDepthTextureId());
-            shader.setSampler("TerrainColor", terrain.getColorTextureId());
-            shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
-            shader.safeGetUniform("JetDepth").set(depth);
-            shader.safeGetUniform("TerrainPass").set(pass);
-            try {
-                drawComposite();
-            } finally {
-                shader.safeGetUniform("TerrainPass").set(0);
+            terrainSamplers();
+            drawTerrain(1, cells);
+            if (lensed != null && !behindWeapons.isEmpty()) {
+                lensed.bindWrite(false);
+                RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                drawTerrain(1, behindWeapons);
             }
         } finally {
             main.bindWrite(false);
         }
+    }
+
+    /**
+     * 残りの透ける地形 rest をすべて重ね、あとで描く粒子や雲が隠れるよう、地形の奥行きを main に書く。
+     * 武器の光（drawWeapons。なければ null）は、残りの地形と画素ごとに前後を比べて重ねる。
+     */
+    static void finishLensTerrain(RenderTarget main, List<LensTerrainCells.Cell> rest, @Nullable Runnable drawWeapons, boolean lensed) {
+        try (var state = new LensLayerState()) {
+            if (drawWeapons != null) {
+                weapons = sized(weapons, main);
+                RenderSystem.disableScissor();
+                RenderSystem.colorMask(true, true, true, true);
+                prepare(weapons, main);
+                weapons.bindWrite(false);
+                if (lensed) resolveInto(weapons);
+                drawWeapons.run();
+                compositeWeapons(main, rest);
+            }
+            layerState();
+            main.bindWrite(false);
+            RenderSystem.depthMask(true);
+            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            if (drawWeapons != null) RenderSystem.colorMask(false, false, false, false);
+            terrainSamplers();
+            drawTerrain(2, rest);
+        } finally {
+            main.bindWrite(false);
+        }
+    }
+
+    private static void drawTerrain(int pass, List<LensTerrainCells.Cell> cells) {
+        shader.safeGetUniform("TerrainPass").set(pass);
+        try {
+            drawCells(cells);
+        } finally {
+            shader.safeGetUniform("TerrainPass").set(0);
+        }
+    }
+
+    private static void layerState() {
+        RenderSystem.disableScissor();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(false);
+        GlStateManager._stencilMask(0);
+        RenderSystem.disableCull();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableBlend();
+    }
+
+    /** 使わないサンプラーも、描き込み先ではなく読むだけの層に向ける。 */
+    private static void terrainSamplers() {
+        shader.setSampler("WeaponColor", terrain.getColorTextureId());
+        shader.setSampler("WeaponDepth", terrain.getDepthTextureId());
+        shader.setSampler("TerrainColor", terrain.getColorTextureId());
+        shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
     }
 
     static void clear() {
@@ -249,7 +302,7 @@ final class WeaponTransparency {
         shader.setSampler("TerrainColor", source.getColorTextureId());
         shader.setSampler("TerrainDepth", source.getDepthTextureId());
         shader.safeGetUniform("WeaponOnly").set(1);
-        drawComposite();
+        drawCells(LensTerrainCells.EVERYTHING);
     }
 
     /** Capture and resolve may run between independent renderers, including Fabulous' item/entity pass. */
@@ -296,26 +349,31 @@ final class WeaponTransparency {
             // Subsequent particles, tripwire and outlines use the vanilla terrain depth.
             RenderSystem.disableScissor();
             copyDepth(terrain, main);
-            main.bindWrite(false);
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            GlStateManager._stencilMask(0);
-            RenderSystem.disableCull();
-            RenderSystem.colorMask(true, true, true, true);
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            shader.setSampler("WeaponColor", weapons.getColorTextureId());
-            shader.setSampler("WeaponDepth", weapons.getDepthTextureId());
-            shader.setSampler("TerrainColor", terrain.getColorTextureId());
-            shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
-            shader.safeGetUniform("WeaponOnly").set(0);
-            drawComposite();
-            composited = true;
+            compositeWeapons(main, LensTerrainCells.EVERYTHING);
         }
         // The state saved on entry has begin()'s private terrain target bound (translucent terrain was drawn into it).
         // Restoring that binding sent every later draw of the frame (particles, clouds, weather and the first-person
         // hand) into a target that is never shown again, so the rest of the frame must go to the main target.
         main.bindWrite(false);
+    }
+
+    /** Blend the weapon and terrain layers over main in per-pixel depth order. rest covers the whole screen. */
+    private static void compositeWeapons(RenderTarget main, List<LensTerrainCells.Cell> rest) {
+        main.bindWrite(false);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        GlStateManager._stencilMask(0);
+        RenderSystem.disableCull();
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        shader.setSampler("WeaponColor", weapons.getColorTextureId());
+        shader.setSampler("WeaponDepth", weapons.getDepthTextureId());
+        shader.setSampler("TerrainColor", terrain.getColorTextureId());
+        shader.setSampler("TerrainDepth", terrain.getDepthTextureId());
+        shader.safeGetUniform("WeaponOnly").set(0);
+        drawCells(rest);
+        composited = true;
     }
 
     /**
@@ -376,14 +434,18 @@ final class WeaponTransparency {
         composited = cloudsPending = false;
     }
 
-    private static void drawComposite() {
+    private static void drawCells(List<LensTerrainCells.Cell> cells) {
+        var quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (var cell : cells) {
+            float x0 = cell.minX() * 2 - 1, y0 = cell.minY() * 2 - 1, x1 = cell.maxX() * 2 - 1, y1 = cell.maxY() * 2 - 1;
+            quads.addVertex(x0, y0, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x1, y0, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x1, y1, 0).setUv(cell.near(), cell.far());
+            quads.addVertex(x0, y1, 0).setUv(cell.near(), cell.far());
+        }
         shader.apply();
         try {
-            var triangle = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION);
-            triangle.addVertex(-1, -1, 0);
-            triangle.addVertex(3, -1, 0);
-            triangle.addVertex(-1, 3, 0);
-            BufferUploader.draw(triangle.buildOrThrow());
+            BufferUploader.draw(quads.buildOrThrow());
         } finally {
             shader.clear();
             VertexBuffer.unbind();

@@ -52,6 +52,7 @@ const float EDGE = 0.08;
 const float SOFT = 0.4;
 // 影の半径 ÷ 地平線の半径（3√3 / 2。GravitationalLensing.SHADOW_PER_HORIZON と同じ）
 const float SHADOW_PER_HORIZON = 2.598;
+const float PI = 3.14159265;
 const vec2 LO = vec2(0.0005);
 const vec2 HI = vec2(0.9995);
 
@@ -273,10 +274,13 @@ vec4 traceDisk(vec3 origin, vec3 dir, vec4 da, vec4 dn, vec4 dp, float here) {
     vec3 e2 = perp / tang;
     float u = 1.0 / d0;
     float du = -u * radial / tang;
+    // 円盤の面までの向き付きの距離は cos(φ)(e1·n) + sin(φ)(e2·n) に比例し、φ = cross から π ごとに 0 になる。
+    // 位置（三角関数）は、面を横切る歩みでだけ求める
     float phi = 0.0;
-    vec3 prev = toCam;
-    float prevS = dot(prev, n);
+    float crossing = atan(-dot(e1, n), dot(e2, n));
+    if (crossing <= 0.0) crossing += PI;
     for (int i = 0; i < 260; i++) {
+        float before = u;
         float r = 1.0 / u;
         // 地平線の近くほど細かく進む
         float h = mix(0.015, 0.1, clamp((r - 1.5 * rs) / (6.0 * rs), 0.0, 1.0));
@@ -287,9 +291,12 @@ vec4 traceDisk(vec3 origin, vec3 dir, vec4 da, vec4 dn, vec4 dp, float here) {
         if (u <= 0.0) {
             break;
         }
-        vec3 q = (cos(phi) * e1 + sin(phi) * e2) / u;
-        float sd = dot(q, n);
-        if (sd * prevS < 0.0) {
+        if (phi > crossing) {
+            crossing += PI;
+            vec3 prev = (cos(phi - h) * e1 + sin(phi - h) * e2) / before;
+            vec3 q = (cos(phi) * e1 + sin(phi) * e2) / u;
+            float prevS = dot(prev, n);
+            float sd = dot(q, n);
             float t = prevS / (prevS - sd);
             vec3 hit = mix(prev, q, t);
             float rh = length(hit);
@@ -327,8 +334,6 @@ vec4 traceDisk(vec3 origin, vec3 dir, vec4 da, vec4 dn, vec4 dp, float here) {
                 }
             }
         }
-        prev = q;
-        prevS = sd;
         // 地平線に落ちた / 円盤より外へ出ていく
         if (u * rs > 1.0 || (du < 0.0 && r > rout * 1.3)) {
             break;
@@ -409,6 +414,13 @@ vec4 sampleBehind(vec2 q, float front, out float depth) {
     return col;
 }
 
+// 曲がった先 p の景色。depth は武器の層だけが使う
+vec4 readScene(vec2 p, mat2 J, bool clipped, out float depth) {
+    if (clipped) return sampleBehind(p, Sphere.x - Sphere.y, depth);
+    depth = WeaponLayer != 0 ? texture(Sampler1, clamp(p, LO, HI)).r : 0.0;
+    return p == texCoord ? textureLod(Sampler0, p, 0.0) : sampleScreen(p, J);
+}
+
 void main() {
     if (Sphere.w < 0.0) {
         vec2 delta = texCoord - Lens.xy;
@@ -431,18 +443,17 @@ void main() {
     mat2 J = mat2(1.0 / size.x, 0.0, 0.0, 1.0 / size.y);
     bool clipped;
     vec2 p = lens(texCoord, J, Lens, Sphere, Disk.w > 0.0, ring, dark, far, farAt, clipped);
+    float sampleDepth;
+    vec4 source;
+    if (WeaponLayer != 0) {
+        // 武器の光の層はほとんどが空。空の所へ空を写すだけなら、光の経路をたどる前にやめる
+        source = readScene(p, J, clipped, sampleDepth);
+        if (source == vec4(0.0) && texelFetch(Sampler0, ivec2(gl_FragCoord.xy), 0) == vec4(0.0)) discard;
+    }
     vec4 disk = traceDiskAt(texCoord, Disk, DiskN, DiskP);
     // 何も変えない所は描かない（描く範囲は長方形なので、重なるレンズの結果を四隅で上書きしないように）
     if (p == texCoord && ring <= 0.0 && dark <= 0.0 && far <= 0.0 && disk.a <= 0.0) {
         discard;
-    }
-    float sampleDepth;
-    vec4 source;
-    if (clipped) {
-        source = sampleBehind(p, Sphere.x - Sphere.y, sampleDepth);
-    } else {
-        source = p == texCoord ? textureLod(Sampler0, p, 0.0) : sampleScreen(p, J);
-        if (WeaponLayer != 0) sampleDepth = texture(Sampler1, clamp(p, LO, HI)).r;
     }
     if (WeaponLayer != 0) {
         // Premultiplied weapon light is composited with terrain later. Move its depth with
@@ -451,7 +462,7 @@ void main() {
         gl_FragDepth = max(dark, disk.a) > 0.5 ? min(sampleDepth, depthOf(Sphere.x)) : sampleDepth;
         return;
     }
-    vec3 col = source.rgb;
+    vec3 col = readScene(p, J, clipped, sampleDepth).rgb;
     if (far > 0.0 || ring > 0.0) {
         // 周りの景色の平均の色: 歪みの球のすぐ外の4か所を、1テクセルが画面の 1/8 ほどを覆う段のミップマップで読む
         // （球の中は黒い影や円盤で占められているので含めない）
