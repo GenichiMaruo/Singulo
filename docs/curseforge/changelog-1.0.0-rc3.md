@@ -8,4 +8,5 @@ This Beta for Minecraft 1.21.1 (NeoForge) includes fixes since 1.0.0-rc2. Back u
 ### Rendering
 - Fixed the glow of Temporary Hologram Scaffold railings showing through the packing crates carried by cargo drones. All three crate sizes now hide the railings behind them.
 - Fixed glass and water behind a black hole showing through undistorted, on top of the accretion disk. This happened whenever a Tidal Spindle, a wormhole or an android with a glowing weapon was also in view. Glass behind any black hole now bends with the scenery, and glass in front of it stays straight.
+- Raised frame rates in busy bases. Glow effects, galaxies, Jet Forge jets, hanging tank liquids and android gear are now shaped on the GPU, and androids standing together are drawn in batches. In a base full of machines and androids, frames took about 40% less time while looking around. Shader packs keep the previous drawing path.
 - Reduced the GPU cost of frames with black holes in view, most of all near Jet Forges and androids with glowing weapons.

@@ -94,13 +94,18 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
      * 決まり、リングのブロックとリングの光が別々の所に見える。四角形の最初の頂点がその面より奥ならレンズの前（歪む）、
      * 手前ならレンズのあと（歪まない）に描き、ブロックと同じに合わせる。頂点はカメラ相対のワールド座標で届く（ブロックエンティティの姿勢）。カメラの前方向との内積で、シェーダーと同じ視点深度にする。
      */
-    private static final class DepthSplit implements VertexConsumer {
+    private static final class DepthSplit implements VertexConsumer, FxBatch.Target {
         private final VertexConsumer far;
         private final VertexConsumer near;
         private final float front;
         private final org.joml.Vector3f forward;
         private VertexConsumer current;
         private int vertex;
+
+        @Override
+        public FxBatch batch(float x, float y, float z) {
+            return FxBatch.of(forward.dot(x, y, z) > front ? far : near, x, y, z);
+        }
 
         DepthSplit(VertexConsumer far, VertexConsumer near, Vec3 relativeCore, org.joml.Quaternionf cameraRotation) {
             this.far = far;
@@ -400,6 +405,20 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
                       boolean fancy) {
         int sides = f.far() ? 8 : 12;
         int firstLayer = fancy ? 0 : 1;
+        if (beam instanceof Lazy lazy && lazy.tubes() instanceof FxBatch tubes) {
+            Vec3 axis = f.axis().scale(dir), across = new Vec3(-axis.z, 0, axis.x);
+            for (int layer = firstLayer; layer < 3; layer++) {
+                int style = layer == 0 ? 2 : layer == 1 ? 0 : 1;
+                for (int i = 0; i + 1 < s.length; i++) {
+                    float a0 = a[i] * layerAlpha(layer, e[i]), a1 = a[i + 1] * layerAlpha(layer, e[i + 1]);
+                    if (a0 <= 0.002F && a1 <= 0.002F) continue;
+                    tubes.tube(f.pose().pose(), f.origin().add(axis.scale(s[i])), f.origin().add(axis.scale(s[i + 1])), axis, axis,
+                            across, across, JetTubeMesh.width(layer, r[i], e[i]), JetTubeMesh.width(layer, r[i + 1], e[i + 1]), s[i], s[i + 1],
+                            layerColor(layer, e[i]), layerColor(layer, e[i + 1]), (int) (255 * 0.55F * a0), (int) (255 * 0.55F * a1), style, sides);
+                }
+            }
+            return;
+        }
         mainJetMesh.build(f.origin(), f.axis().scale(dir), f.cam(), s, r, e, sides, firstLayer);
         // All three layers use the same render type without intervening draws.
         VertexConsumer target = beam != null ? beam : glow;
@@ -446,6 +465,23 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
     private static void pathTube(Frame f, @Nullable VertexConsumer beam, VertexConsumer glow, Vec3[] pts, float[] w, float[] a, int[] c,
                                  float[] u, int style, int sides) {
         int n = pts.length;
+        if (beam instanceof Lazy lazy && lazy.tubes() instanceof FxBatch tubes) {
+            // 輪の向きは下と同じに1つ前から引き継ぎ、断面の頂点と横方向の位置はシェーダーで作る
+            Vec3 first = null, tangent = null;
+            for (int i = 0; i < n; i++) {
+                Vec3 t = pts[Math.min(n - 1, i + 1)].subtract(pts[Math.max(0, i - 1)]);
+                t = t.lengthSqr() < 1e-8 ? f.axis() : t.normalize();
+                Vec3 next = first == null ? null : first.subtract(t.scale(first.dot(t)));
+                next = next == null || next.lengthSqr() < 1e-6 ? basis(t)[0] : next.normalize();
+                if (i > 0 && (a[i - 1] > 0.002F || a[i] > 0.002F)) {
+                    tubes.tube(f.pose().pose(), pts[i - 1], pts[i], tangent, t, first, next, w[i - 1], w[i], u[i - 1], u[i], c[i - 1], c[i],
+                            (int) (255 * 0.55F * a[i - 1]), (int) (255 * 0.55F * a[i]), style, sides);
+                }
+                first = next;
+                tangent = t;
+            }
+            return;
+        }
         Vec3[][] ring = new Vec3[n][sides + 1];
         float[][] vv = new float[n][sides + 1];
         // 輪の向きは1つ前の輪から引き継ぐ（平行移動）。輪ごとに決め直すと、曲がった所で向きが急に回って
@@ -1203,9 +1239,27 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
         return new Vec3[]{e1, n.cross(e1).normalize()};
     }
 
+    /** p の光を GPU で作るときの入れ物（作れなければ null）。 */
+    @Nullable
+    private static FxBatch batch(Frame f, VertexConsumer vc, Vec3 p) {
+        var m = f.pose().pose();
+        return FxBatch.of(vc, (float) p.x + m.m30(), (float) p.y + m.m31(), (float) p.z + m.m32());
+    }
+
+    private static Vec3 onRing(Vec3 c, Vec3[] b, float r, float t) {
+        return c.add(b[0].scale(Mth.cos(t) * r)).add(b[1].scale(Mth.sin(t) * r));
+    }
+
     /** 面 n の上の輪（内側の半径 r0 から外側の r1。色の濃さは内側 a0・外側 a1、中ほどの a2 は使わない）。 */
     private static void disc(Frame f, VertexConsumer vc, Vec3 c, Vec3 n, float r0, float r1, int segs, int rgb, int a0, int a1, int unused) {
         Vec3[] b = basis(n);
+        if (batch(f, vc, c) != null) {
+            for (int i = 0, arcs = FxBatch.arcs(segs); i < arcs; i++) {
+                float t0 = i * Mth.TWO_PI / arcs, t1 = (i + 1) * Mth.TWO_PI / arcs;
+                batch(f, vc, onRing(c, b, (r0 + r1) / 2, (t0 + t1) / 2)).ring(f.pose().pose(), c, b[0], b[1], r0, r1, t0, t1, rgb, a0, a1);
+            }
+            return;
+        }
         for (int i = 0; i < segs; i++) {
             float t0 = i * Mth.TWO_PI / segs;
             float t1 = (i + 1) * Mth.TWO_PI / segs;
@@ -1223,6 +1277,14 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
                                      float phase, int bands) {
         Vec3[] b = basis(n);
         float rm = (r0 + r1) / 2;
+        if (batch(f, vc, c) != null) {
+            for (int i = 0, arcs = FxBatch.arcs(segs); i < arcs; i++) {
+                float t0 = i * Mth.TWO_PI / arcs, t1 = (i + 1) * Mth.TWO_PI / arcs;
+                batch(f, vc, onRing(c, b, rm, (t0 + t1) / 2)).pulse(f.pose().pose(), c, b[0], b[1], r0, r1, t0, t1, rgb,
+                        (int) (255 * a), phase, bands);
+            }
+            return;
+        }
         for (int i = 0; i < segs; i++) {
             float t0 = i * Mth.TWO_PI / segs;
             float t1 = (i + 1) * Mth.TWO_PI / segs;
@@ -1274,6 +1336,12 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
             return;
         }
         Vec3 view = c.subtract(f.cam()).normalize();
+        FxBatch batch = batch(f, vc, c);
+        if (batch != null) {
+            Vec3[] b = basis(view);
+            batch.disc(f.pose().pose(), c, b[0], b[1], size, 1 - 0.32F, rgb, alpha);
+            return;
+        }
         disc(f, vc, c, view, 0, size, 16, rgb, alpha, 0, 0);
     }
 
@@ -1299,10 +1367,21 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
      * 頂点を書くたびに描き込み先を引き直す受け口。描き方が同じあいだは同じ描き込み先が返り、途中で別の描き方（素材のアイテム・
      * もう1つの光）が描かれたあとは、新しい描き込み先に続けて書く。四角形の4点は続けて書くので、途中で切れない。
      */
-    private static final class Lazy implements VertexConsumer {
+    private static final class Lazy implements VertexConsumer, FxBatch.Target {
         private final MultiBufferSource buffers;
         private final RenderType type;
         private VertexConsumer current;
+
+        @Override
+        public FxBatch batch(float x, float y, float z) {
+            return type == JetForgeRenderTypes.GLOW ? FxBatch.of(buffers.getBuffer(type), x, y, z) : null;
+        }
+
+        /** 筒を GPU で作るときの入れ物（光の筒の描き方でなければ null）。 */
+        @Nullable
+        FxBatch tubes() {
+            return type == JetForgeRenderTypes.BEAM_TYPE ? GlowDepth.tubes(buffers) : null;
+        }
 
         Lazy(MultiBufferSource buffers, RenderType type) {
             this.buffers = buffers;

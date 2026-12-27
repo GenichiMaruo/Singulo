@@ -26,6 +26,7 @@
     "CameraTerrainLevelMixin",
     "CameraTerrainLightMixin",
     "SoundproofPanelMixin",
+    "AndroidBatchMixin",
     "AndroidWeaponTerrainMixin",
     "HologramChunkMixin",
     "JetCloudOrderingMixin",

@@ -68,9 +68,7 @@ final class JetTubeMesh {
             centerY[i] = origin.y + tangent.y * distance[i];
             centerZ[i] = origin.z + tangent.z * distance[i];
             float r = radius[i], e = focus[i];
-            widths[i * 3] = r * (2.4F - 0.6F * e);
-            widths[i * 3 + 1] = r * (1.05F - 0.25F * e);
-            widths[i * 3 + 2] = r * (0.28F + 0.22F * e);
+            for (int layer = 0; layer < 3; layer++) widths[i * 3 + layer] = width(layer, r, e);
         }
         float[] out = positions;
         int k = 0;
@@ -85,6 +83,15 @@ final class JetTubeMesh {
                 }
             }
         }
+    }
+
+    /** 層（0 光暈・1 プラズマ・2 芯）の太さ。r は筒の太さ、e は絞られ具合。 */
+    static float width(int layer, float r, float e) {
+        return switch (layer) {
+            case 0 -> r * (2.4F - 0.6F * e);
+            case 1 -> r * (1.05F - 0.25F * e);
+            default -> r * (0.28F + 0.22F * e);
+        };
     }
 
     int ringOffset(int layer, int ring) {
