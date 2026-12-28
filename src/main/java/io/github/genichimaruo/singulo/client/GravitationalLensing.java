@@ -15,8 +15,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.client.event.RegisterShadersEvent;
@@ -48,9 +50,9 @@ public final class GravitationalLensing {
     private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
 
     /** region は歪みが及ぶ半径。REMNANT の radius はワールドに描いた黒い核の半径。 */
-    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group, boolean splitTerrain) {
+    private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group) {
         Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {
-            this(pos, radius, strength, region, type, disk, null, false);
+            this(pos, radius, strength, region, type, disk, null);
         }
     }
 
@@ -60,8 +62,25 @@ public final class GravitationalLensing {
      */
     private record Disk(Vec3 normal, float inner, float outer, float beaming, float brightness, float swirl) {}
 
-    /** 1回の描画に渡すレンズ。minX〜maxY は描く画面の範囲（UV）。lens・sphere・disk はシェーダーの Lens・Sphere・Disk 系にそのまま渡す。 */
-    private record Draw(float[] lens, float[] sphere, float[] disk, float minX, float minY, float maxX, float maxY) {
+    /**
+     * 1回の描画に渡すレンズ。minX〜maxY は描く画面の範囲（UV）、depth は中心の深度バッファの値。lens・sphere・disk はシェーダーの
+     * Lens・Sphere・Disk 系にそのまま渡す。
+     */
+    private record Draw(float[] lens, float[] sphere, float[] disk, float minX, float minY, float maxX, float maxY, float depth) {
+        LensTerrainCells.Lens terrain() {
+            return new LensTerrainCells.Lens(minX, minY, maxX, maxY, depth);
+        }
+
+        /**
+         * 武器の光がこのレンズに写りうるか。曲がった光は遠くの景色も写すが、離れるほど小さく押しつぶされるので、描く範囲を
+         * 上下左右に1つぶん広げた所までを見る。
+         */
+        boolean near(List<WeaponArea.Rect> weapons) {
+            float w = maxX - minX, h = maxY - minY;
+            for (var rect : weapons) if (rect.overlaps(minX - w, minY - h, maxX + w, maxY + h)) return true;
+            return false;
+        }
+
         boolean overlaps(Draw o) {
             return minX < o.maxX && o.minX < maxX && minY < o.maxY && o.minY < maxY;
         }
@@ -100,6 +119,8 @@ public final class GravitationalLensing {
         previous.clear();
         pending = null;
         deferLensUntilTranslucent = translucentTerrainCaptured = false;
+        terrainCells = null;
+        weaponArea = List.of();
         if (copy != null) copy.destroyBuffers();
         copy = null;
     }
@@ -136,6 +157,7 @@ public final class GravitationalLensing {
     }
 
     static boolean needsJetClouds() {
+        if (GlowDepth.skyGlowPending()) return true;     // 空を背にする体の光の上に、奥の雲を塗らない（レンズがなくても）
         if (!needsWorldDepth()) return false;
         // レンズと一緒に雲より先に描かれる光（展示の銀河など）に、奥の雲が上塗りしないように
         if (GlowDepth.lateGlowPending()) return true;
@@ -156,43 +178,20 @@ public final class GravitationalLensing {
         SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null));
     }
 
-    /** Opt a diskless world lens into the shared translucent-terrain compositor. */
-    static void addTerrainLens(Vec3 pos, float radius, float strength, float region) {
-        if (shadowPass()) return;
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.BLACK_HOLE, null, null, true));
-    }
-
     /** Queue one lens; false tells the caller to draw its own fallback core and disk mesh. */
     static boolean addBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
         return addBlackHole(null, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
     }
 
+    /** group があれば、その光（{@link GlowDepth.JetGroup}）ではさんで掛ける。 */
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
-        return addBlackHole(group, false, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
-    }
-
-    /** Opt a world-space lens into the shared translucent-terrain compositor. */
-    static boolean addTerrainBlackHole(Vec3 pos, float radius, float simpleRadius, float strength, float region,
-                                      Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
-        return addTerrainBlackHole(null, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
-    }
-
-    /** group の光（{@link GlowDepth.JetGroup}）ではさんで掛ける。 */
-    static boolean addTerrainBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
-                                      Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
-        return addBlackHole(group, true, pos, radius, simpleRadius, strength, region, diskNormal, inner, outer, beaming, brightness, swirl);
-    }
-
-    private static boolean addBlackHole(LensGroup group, boolean splitTerrain, Vec3 pos, float radius, float simpleRadius,
-                                        float strength, float region, Vec3 diskNormal, float inner, float outer,
-                                        float beaming, float brightness, float swirl) {
         if (shadowPass()) return false;
         boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
-        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group, splitTerrain));
+        SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group));
         return detailed;
     }
 
@@ -203,7 +202,7 @@ public final class GravitationalLensing {
 
     static void addDistortion(LensGroup group, Vec3 pos, float radius, float strength, float region) {
         if (shadowPass()) return;
-        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group, false));
+        SOURCES.add(new Source(pos, radius, strength, Math.max(region, radius * 1.2F), LensType.DISTORTION, null, group));
     }
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
@@ -395,6 +394,8 @@ public final class GravitationalLensing {
             // （カメラと炉心のあいだのジェットの上に、炉心のブラックホールが出ないように）
             Vec3 cam = event.getCamera().getPosition();
             drawn.addAll(SOURCES);
+            weaponArea = writeDepth && AndroidWeaponLight.lensTarget() != null
+                    ? WeaponArea.onScreen(event.getProjectionMatrix(), GlowDepth.entityModelView()) : List.of();
             var groups = new ArrayList<>(GlowDepth.jetGroups());
             groups.sort(Comparator.comparingDouble((GlowDepth.JetGroup g) -> -g.core.distanceToSqr(cam)));
             java.util.Map<GlowDepth.JetGroup, List<Source>> own = new java.util.IdentityHashMap<>();
@@ -417,6 +418,12 @@ public final class GravitationalLensing {
                 }
             }
             applyOnly(behind, cam, event, writeDepth);
+            if (terrainCells != null && GlowDepth.sharedJetsPending()) {
+                // 組のない光は、レンズの範囲の外ではどのガラスより後に足す（レンズがないフレームと同じ）
+                List<Source> pending = new ArrayList<>(front);
+                own.values().forEach(pending::addAll);
+                resolveTerrain(0, pending, event);
+            }
             GlowDepth.drawJets(event);
             // 炉心より奥にあるほかのレンズ（紡糸機・リアクターなど）は、その炉心のレンズと同じ回に掛ける。
             // 1回の中では奥から描くので、手前の炉心のレンズが奥のブラックホールもまわりの景色と一緒に歪める
@@ -425,16 +432,55 @@ public final class GravitationalLensing {
             front.sort(Comparator.comparingDouble((Source s) -> -s.pos.distanceToSqr(cam)));
             int next = 0;
             for (GlowDepth.JetGroup g : groups) {
-                GlowDepth.drawJets(event, g, false);
                 double reach = g.core.distanceToSqr(cam);
                 List<Source> batch = new ArrayList<>(own.getOrDefault(g, List.of()));
                 while (next < front.size() && front.get(next).pos.distanceToSqr(cam) > reach) {
                     batch.add(front.get(next++));
                 }
+                if (terrainCells != null && g.pending(false)) resolveTerrain(depthOf(g.core, event), batch, event);
+                GlowDepth.drawJets(event, g, false);
                 applyOnly(batch, cam, event, writeDepth);
+                if (terrainCells != null && g.pending(true)) resolveTerrain(depthOf(g.core, event), List.of(), event);
                 GlowDepth.drawJets(event, g, true);
             }
             applyOnly(front.subList(next, front.size()), cam, event, writeDepth);
+    }
+
+    /** 奥行き outside より奥の透ける地形を画面に重ねる。まだ掛けていないレンズ pending の範囲では、そのレンズより奥の物だけ。 */
+    private static void resolveTerrain(float outside, List<Source> pending, RenderLevelStageEvent event) {
+        drawTerrain(terrainCells.behind(outside, terrainLenses(pending, event)));
+    }
+
+    private static void drawTerrain(List<LensTerrainCells.Cell> cells) {
+        List<LensTerrainCells.Cell> behindWeapons = new ArrayList<>();
+        for (var cell : cells) {
+            for (var rect : weaponArea) {
+                if (!rect.overlaps(cell.minX(), cell.minY(), cell.maxX(), cell.maxY())) continue;
+                behindWeapons.add(cell);
+                break;
+            }
+        }
+        WeaponTransparency.resolveTerrain(Minecraft.getInstance().getMainRenderTarget(), cells, AndroidWeaponLight.lensTarget(), behindWeapons);
+    }
+
+    private static List<LensTerrainCells.Lens> terrainLenses(List<Source> sources, RenderLevelStageEvent event) {
+        if (sources.isEmpty()) return List.of();
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        return project(sources, event.getCamera().getPosition(), event.getProjectionMatrix(), event.getCamera().rotation(),
+                main.width, main.height).stream().map(Draw::terrain).toList();
+    }
+
+    private static Matrix4f viewRotation(Quaternionf camera) {
+        return new Matrix4f().rotationY((float) Math.PI).rotate(camera.conjugate(new Quaternionf()));
+    }
+
+    /** ワールドの点の深度バッファの値（カメラの後ろなら 0）。 */
+    private static float depthOf(Vec3 at, RenderLevelStageEvent event) {
+        Vec3 d = at.subtract(event.getCamera().getPosition());
+        var clip = new Vector4f((float) d.x, (float) d.y, (float) d.z, 1);
+        viewRotation(event.getCamera().rotation()).transform(clip);
+        event.getProjectionMatrix().transform(clip);
+        return clip.w <= 0.05F ? 0 : Mth.clamp(clip.z / clip.w * 0.5F + 0.5F, 0F, 1F);
     }
 
     /** sources のレンズだけを掛ける（空なら何もしない）。 */
@@ -454,14 +500,23 @@ public final class GravitationalLensing {
      * 鍛造炉のジェットも、レンズとの前後の重ね方（奥のレンズ → ジェット → 手前のレンズ）のまま、ここで一緒に描く。
      * シェーダーパック使用時は、これまでどおり合成のあとで掛ける。手に持った杖のレンズは、ワールドを描き終えてから足すので、
      * そのとき掛ける。
+     * <p>
+     * 1.0.0-rc3: 処理優先・描画優先（Fast・Fancy）では、透ける地形を別の画面に描かせておき（{@link #beginTranslucentTerrain}）、
+     * レンズを1つ掛けるたびに、その範囲の、そのレンズより奥の地形だけを先に重ねる。奥のガラスは景色と一緒に歪み、手前のガラスは
+     * 歪まない。レンズがいくつあっても、アンドロイドの武器の光（{@link AndroidWeaponLight}）があっても同じ。1画素に残る透ける
+     * 地形は1枚ぶん（色は重ねた結果、奥行きはいちばん手前）なので、レンズの手前と奥でガラスが重なる画素は、手前の物として扱う。
      */
     private static boolean deferLensUntilTranslucent;
     private static boolean translucentTerrainCaptured;
-    private static float translucentTerrainDepth;
+    /** レンズを掛けながら、別の画面の透ける地形を重ねている最中なら、どこまで重ねたか。 */
+    @Nullable
+    private static LensTerrainCells terrainCells;
+    /** レンズに写りうる武器の光の、画面の範囲。レンズが光を曲げて写した範囲も足していく。 */
+    private static List<WeaponArea.Rect> weaponArea = List.of();
 
     public static boolean beginTranslucentTerrain() {
         if (!deferLensUntilTranslucent) return false;
-        WeaponTransparency.beginJetTerrain(Minecraft.getInstance().getMainRenderTarget());
+        WeaponTransparency.beginLensTerrain(Minecraft.getInstance().getMainRenderTarget());
         translucentTerrainCaptured = true;
         return true;
     }
@@ -479,53 +534,29 @@ public final class GravitationalLensing {
     public static void finishTranslucentTerrain(boolean rendered) {
         if (!translucentTerrainCaptured) return;
         translucentTerrainCaptured = false;
-        var main = Minecraft.getInstance().getMainRenderTarget();
-        if (rendered) WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 3);
-        else main.bindWrite(false);
+        if (rendered) finishTerrainLayers(LensTerrainCells.EVERYTHING);
+        else Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+    }
+
+    /** 残りの（どのレンズよりも手前か、レンズの範囲の外の）透ける地形と、武器の光を重ねる。 */
+    private static void finishTerrainLayers(List<LensTerrainCells.Cell> rest) {
+        AndroidWeaponLight.finishLensedTerrain(Minecraft.getInstance().getMainRenderTarget(), rest);
     }
 
     static void afterTranslucentTerrain(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !translucentTerrainCaptured) return;
         translucentTerrainCaptured = false;
         deferLensUntilTranslucent = false;
-        var main = Minecraft.getInstance().getMainRenderTarget();
+        var cells = new LensTerrainCells(terrainLenses(SOURCES, event));
+        terrainCells = cells;
         try {
-            WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 1);
-            // Keep nearer terrain out of the lens's scene copy and depth test.
-            // Draw it with its original alpha over the lensed scene afterward.
-            GlowDepth.captureTranslucentTerrainDepth();
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             applyWithJets(event, true);
         } finally {
+            terrainCells = null;
             SOURCES.clear();
-            WeaponTransparency.resolveJetTerrain(main, translucentTerrainDepth, 2);
+            finishTerrainLayers(cells.rest());
         }
-    }
-
-    private static float translucentTerrainDepthPlane(RenderLevelStageEvent event) {
-        var camera = event.getCamera();
-        var cam = camera.getPosition();
-        var view = new Matrix4f().rotationY((float) Math.PI).rotate(camera.rotation().conjugate(new Quaternionf()));
-        var plan = new LensTerrainDepth();
-        var jets = GlowDepth.jetGroups();
-        for (Source source : SOURCES) {
-            boolean jetOwned = false;
-            if (source.group() != null) {
-                for (var jet : jets) {
-                    if (jet.lensGroup.owns(source.group())) {
-                        jetOwned = true;
-                        break;
-                    }
-                }
-            }
-            var clip = new Vector4f((float) (source.pos.x - cam.x), (float) (source.pos.y - cam.y),
-                    (float) (source.pos.z - cam.z), 1F);
-            view.transform(clip);
-            event.getProjectionMatrix().transform(clip);
-            if (clip.w > 0.05F) {
-                plan.include(clip.z / clip.w * 0.5F + 0.5F, jetOwned, source.splitTerrain());
-            }
-        }
-        return plan.cutoff();
     }
 
     static void beforeTranslucent(RenderLevelStageEvent event) {
@@ -533,15 +564,8 @@ public final class GravitationalLensing {
         if (!needsWorldDepth()) {
             return;
         }
-        // Fabulous uses a separate translucent target. Keep the existing path
-        // there and when the dedicated android weapon/terrain compositor is needed.
-        deferLensUntilTranslucent = !Minecraft.useShaderTransparency()
-                && WeaponTerrainHook.active() && WeaponTransparency.available()
-                && !AndroidWeaponLight.terrainQueued();
-        if (deferLensUntilTranslucent) {
-            translucentTerrainDepth = translucentTerrainDepthPlane(event);
-            deferLensUntilTranslucent = translucentTerrainDepth < 1F;
-        }
+        // Fabulous uses a separate translucent target. Keep the existing path there.
+        deferLensUntilTranslucent = !Minecraft.useShaderTransparency() && WeaponTerrainHook.active() && WeaponTransparency.available();
         if (deferLensUntilTranslucent) return;
         try {
             applyWithJets(event, true);
@@ -569,14 +593,44 @@ public final class GravitationalLensing {
             // 次の回で読めるよう、画面から写す
             depthSource = main;
         }
-        int w = main.width;
-        int h = main.height;
-        float aspect = (float) w / h;
-        Matrix4f view = new Matrix4f().rotationY((float) Math.PI).rotate(cameraRotation.conjugate(new Quaternionf()));
         // 奥のレンズから描く。同じ場所に重ねた歪みと影では、影と円盤を手前（あと）にする
         SOURCES.sort(Comparator.comparingDouble((Source s) -> -s.pos.distanceToSqr(cam)).thenComparing(s -> s.disk != null));
+        List<Draw> draws = project(SOURCES, cam, proj, cameraRotation, main.width, main.height);
+        if (draws.isEmpty()) {
+            return;
+        }
+        var glState = new LegacyGlState();
+        var previousShader = RenderSystem.getShader();
+        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int activeTexture = GlStateManager._getActiveTexture();
+        int sampler0 = RenderSystem.getShaderTexture(0), sampler1 = RenderSystem.getShaderTexture(1);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+        int texture1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try (var bindings = new FramebufferBindings()) {
+            RenderSystem.disableScissor();
+            drawPasses(main, depthSource, proj, draws, useDepth, writeDepth);
+        } finally {
+            RenderSystem.setShaderTexture(0, sampler0);
+            RenderSystem.setShaderTexture(1, sampler1);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            RenderSystem.bindTexture(texture0);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE1);
+            RenderSystem.bindTexture(texture1);
+            RenderSystem.activeTexture(activeTexture);
+            RenderSystem.setShader(() -> previousShader);
+            GlStateManager._glUseProgram(program);
+            glState.restore();
+        }
+    }
+
+    /** 画面に写るレンズを、sources の順のまま描画の値に直す（カメラの後ろ・画面の外・1画素に満たないものは除く）。 */
+    private static List<Draw> project(List<Source> sources, Vec3 cam, Matrix4f proj, Quaternionf cameraRotation, int w, int h) {
+        float aspect = (float) w / h;
+        Matrix4f view = viewRotation(cameraRotation);
         List<Draw> draws = new ArrayList<>();
-        for (Source s : SOURCES) {
+        for (Source s : sources) {
             Vector4f v = new Vector4f((float) (s.pos.x - cam.x), (float) (s.pos.y - cam.y), (float) (s.pos.z - cam.z), 1);
             view.transform(v);
             Vector3f inView = new Vector3f(v.x, v.y, v.z);
@@ -586,6 +640,7 @@ public final class GravitationalLensing {
             }
             float x = v.x / v.w * 0.5F + 0.5F;
             float y = v.y / v.w * 0.5F + 0.5F;
+            float depth = Mth.clamp(v.z / v.w * 0.5F + 0.5F, 0F, 1F);
             float r = proj.m11() * s.radius / v.w * 0.5F;   // 縦方向の UV での半径
             // 歪みは球（region）の中だけ
             float reach = r * s.region / s.radius;
@@ -631,52 +686,14 @@ public final class GravitationalLensing {
             float maxX = Math.min(rect[2] + 2F / w, 1);
             float maxY = Math.min(rect[3] + 2F / h, 1);
             if (minX < maxX && minY < maxY) {
-                draws.add(new Draw(lens, sphere, disk, minX, minY, maxX, maxY));
+                draws.add(new Draw(lens, sphere, disk, minX, minY, maxX, maxY, depth));
             }
         }
-        if (draws.isEmpty()) {
-            return;
-        }
-        // パスを割り当てる: 画面で重なる奥のレンズより後のパスにする（重ならないレンズは同じコピーを読んで同じパスで描ける）
-        int[] passes = new int[draws.size()];
-        int passCount = 0;
-        for (int i = 0; i < passes.length; i++) {
-            for (int j = 0; j < i; j++) {
-                if (draws.get(i).overlaps(draws.get(j))) {
-                    passes[i] = Math.max(passes[i], passes[j] + 1);
-                }
-            }
-            passes[i] = Math.min(passes[i], MAX_PASSES - 1);
-            passCount = Math.max(passCount, passes[i] + 1);
-        }
-        var glState = new LegacyGlState();
-        var previousShader = RenderSystem.getShader();
-        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int activeTexture = GlStateManager._getActiveTexture();
-        int sampler0 = RenderSystem.getShaderTexture(0), sampler1 = RenderSystem.getShaderTexture(1);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-        int texture1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        try (var bindings = new FramebufferBindings()) {
-            RenderSystem.disableScissor();
-            drawPasses(main, depthSource, proj, draws, passes, passCount, useDepth, writeDepth);
-        } finally {
-            RenderSystem.setShaderTexture(0, sampler0);
-            RenderSystem.setShaderTexture(1, sampler1);
-            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-            RenderSystem.bindTexture(texture0);
-            RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-            RenderSystem.bindTexture(texture1);
-            RenderSystem.activeTexture(activeTexture);
-            RenderSystem.setShader(() -> previousShader);
-            GlStateManager._glUseProgram(program);
-            glState.restore();
-        }
+        return draws;
     }
 
     private static void drawPasses(RenderTarget main, RenderTarget depthSource, Matrix4f proj, List<Draw> draws,
-                                   int[] passes, int passCount, boolean useDepth, boolean writeDepth) {
+                                   boolean useDepth, boolean writeDepth) {
         int w = main.width, h = main.height;
         if (copy == null || copy.width != w || copy.height != h || copy.isStencilEnabled() != depthSource.isStencilEnabled()) {
             if (copy != null) {
@@ -717,20 +734,59 @@ public final class GravitationalLensing {
         }
         RenderSystem.disableBlend();
         RenderSystem.setShader(() -> shader);
-        drawLayer(main, depthSource, draws, passes, passCount, useDepth, writeDepth, false);
+        drawLayer(main, depthSource, draws, useDepth, writeDepth, false);
         // The translucent weapon layer is composited with glass later. Refract its color and depth
         // now, while the same ordered lenses and camera projection are still available.
         RenderTarget weapons = writeDepth ? AndroidWeaponLight.lensTarget() : null;
-        if (weapons != null) drawLayer(weapons, weapons, draws, passes, passCount, true, true, true);
+        if (weapons == null) return;
+        // 武器の光が写らないレンズは、何も変えない
+        List<Draw> near = new ArrayList<>();
+        for (Draw d : draws) {
+            if (!d.near(weaponArea)) continue;
+            near.add(d);
+            weaponArea.add(new WeaponArea.Rect(d.minX, d.minY, d.maxX, d.maxY));
+        }
+        if (!near.isEmpty()) drawLayer(weapons, weapons, near, true, true, true);
     }
 
-    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, int[] passes,
-                                  int passCount, boolean useDepth, boolean writeDepth, boolean weaponLayer) {
+    /** パスを割り当てる: 画面で重なる奥のレンズより後のパスにする（重ならないレンズは同じコピーを読んで同じパスで描ける）。 */
+    private static int[] passes(List<Draw> draws) {
+        int[] passes = new int[draws.size()];
+        for (int i = 0; i < passes.length; i++) {
+            for (int j = 0; j < i; j++) {
+                if (draws.get(i).overlaps(draws.get(j))) {
+                    passes[i] = Math.max(passes[i], passes[j] + 1);
+                }
+            }
+            passes[i] = Math.min(passes[i], MAX_PASSES - 1);
+        }
+        return passes;
+    }
+
+    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, boolean useDepth,
+                                  boolean writeDepth, boolean weaponLayer) {
         shader.safeGetUniform("WeaponLayer").set(weaponLayer ? 1 : 0);
+        int[] passes = passes(draws);
+        int passCount = java.util.Arrays.stream(passes).max().orElse(-1) + 1;
         // 最初は全画面を写す。それ以降、前のパスで描いた長方形の外はコピーと同じ色・奥行きのまま。
         // 武器の層に移るときも、この範囲を全画面からやり直す。
         float minX = 0, minY = 0, maxX = 1, maxY = 1;
+        boolean terrain = terrainCells != null && !weaponLayer;
         for (int pass = 0; pass < passCount; pass++) {
+            if (terrain) {
+                // 同じパスのレンズは画面で重ならないので、それぞれの範囲に、そのレンズより奥の透ける地形を重ねてから写す
+                List<LensTerrainCells.Lens> lenses = new ArrayList<>();
+                for (int i = 0; i < passes.length; i++) {
+                    if (passes[i] != pass) continue;
+                    Draw d = draws.get(i);
+                    lenses.add(d.terrain());
+                    minX = Math.min(minX, d.minX);
+                    minY = Math.min(minY, d.minY);
+                    maxX = Math.max(maxX, d.maxX);
+                    maxY = Math.max(maxY, d.maxY);
+                }
+                drawTerrain(terrainCells.behindEach(lenses));
+            }
             copyScreen(target, depthSource, minX, minY, maxX, maxY, useDepth && (pass == 0 || writeDepth));
             minX = minY = 1;
             maxX = maxY = 0;

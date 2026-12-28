@@ -62,6 +62,11 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
     private long stored, pendingOutput, budgetTick=Long.MIN_VALUE, tickIn, tickOut;
     private int lastIn, lastOut, progress, duration, cost, status=1;
     private boolean core;
+    /** 紡糸が進んでいるか（クライアントの動作音用。同期だけして保存しない）。 */
+    private boolean working;
+    /** 次の素材へ移る間や電力がぎりぎりのときに、音が途切れないよう working を保つ残り tick。 */
+    private int workHold;
+    private static final int WORK_HOLD=20;
     private boolean retired;
     private ShapeSpec.Placement structure;
     private ItemStack reserved=ItemStack.EMPTY;
@@ -159,6 +164,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
                 stored, capacity(), using, 0, ItemStack.EMPTY, 0, java.util.List.of(), 0);
     }
     public boolean core(){return core;}
+    public boolean working(){return working;}
     public int progress(){return progress;}
     public int duration(){return duration;}
     @Override public int remainingTicks() { return duration > 0 ? Math.max(1, duration - progress) : -1; }
@@ -249,13 +255,22 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             }
             else if(be.kind()==SPINDLE)be.process((ServerLevel)level);
         }
-        // 稼働灯と音: 構造が完成していて、中身があるあいだ点く
+        be.updateWorking(formed);
+        // 稼働灯: 構造が完成していて、中身があるあいだ点く（紡糸機の動作音は working で決まる）
         boolean lit=be.status==0&&switch(be.kind()){case RESERVOIR->!be.tank.isEmpty();case ACCUMULATOR->be.stored>0;default->be.core;};
         AbstractMachineBlock.updateLit(be, lit, Block.UPDATE_CLIENTS);
         if (be.syncPending && level.getGameTime() % 20 == 0) {
             be.syncPending = false;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
+    }
+    private void updateWorking(boolean formed) {
+        workHold=formed?Math.max(0,workHold-1):0;
+        boolean next=workHold>0;
+        if(working==next)return;
+        working=next;
+        // 音の切り替えを定期の同期まで待たせない
+        level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),Block.UPDATE_CLIENTS);
     }
     private void pushPower() {
         if (stored <= 0) return;
@@ -294,7 +309,7 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
             io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level,worldPosition,"wormhole_generator_open",0.7F,1.5F);
         }
         if(!reserved.isEmpty()) {
-            if(progress<duration && stored>=cost){stored-=cost;progress++;setChanged();}
+            if(progress<duration && stored>=cost){stored-=cost;progress++;workHold=WORK_HOLD;setChanged();}
             if(progress>=duration && fits(reserved)){
                 ItemStack out=items.getStackInSlot(3);
                 if(out.isEmpty())items.setStackInSlot(3,reserved.copy());else {out.grow(reserved.getCount());items.setStackInSlot(3,out);}
@@ -457,12 +472,12 @@ public final class CosmicChamberBlockEntity extends BlockEntity implements Abstr
         if(tag.contains("items")){checked=false;}                 // 保存データから読み込んだ: 最初の判定では演出しない
         if(tag.contains("items"))FixedInventory.load(items, tag.getCompound("items"));
         stored=Math.max(0,Math.min(capacity(),tag.getLong("stored")));tank.readFromNBT(tag.getCompound("tank"));
-        duration=Math.max(0,tag.getInt("duration"));progress=Math.max(0,Math.min(duration,tag.getInt("progress")));cost=Math.max(0,tag.getInt("cost"));core=tag.getBoolean("core");
+        duration=Math.max(0,tag.getInt("duration"));progress=Math.max(0,Math.min(duration,tag.getInt("progress")));cost=Math.max(0,tag.getInt("cost"));core=tag.getBoolean("core");working=tag.getBoolean("working");
         status=tag.getInt("status");lastIn=tag.getInt("in");lastOut=tag.getInt("out");
         int[] ports=tag.getIntArray("ports");
         if(ports.length==2)for(int i=0;i<2;i++)portModes[i]=Math.floorMod(ports[i],3);
         reserved=tag.contains("reserved")?ItemStack.of(tag.getCompound("reserved")):ItemStack.EMPTY;
     }
-    @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();write(tag);return tag;}
+    @Override public CompoundTag getUpdateTag(){CompoundTag tag=new CompoundTag();write(tag);tag.putBoolean("working",working);return tag;}
     @Override public Packet<ClientGamePacketListener> getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

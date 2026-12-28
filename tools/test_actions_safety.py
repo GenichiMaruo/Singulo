@@ -31,11 +31,21 @@ class WorkflowSafetyTests(unittest.TestCase):
 
     def test_curseforge_never_retries_an_uncertain_publication(self):
         text = (WORKFLOWS / 'publish-curseforge.yml').read_text()
-        block = re.search(r'      - name: Publish Beta to CurseForge\n(.*?)(?=      - name:|\Z)', text, re.S)[1]
+        block = re.search(r'      - name: Publish to CurseForge\n(.*?)(?=      - name:|\Z)', text, re.S)[1]
         self.assertEqual(re.findall(r'^          retry-attempts: (\d+)\s*$', block, re.M), ['1'])
         self.assertNotIn('curseforge-retry-attempts:', block)
         self.assertIn('          fail-mode: fail\n', block)
         self.assertLess(text.index('gh release create '), text.index('uses: Kira-NT/mc-publish@'))
+
+    def test_curseforge_release_type_follows_the_version(self):
+        text = (WORKFLOWS / 'publish-curseforge.yml').read_text()
+        self.assertIn('        options: [auto, beta, release, alpha]\n        default: auto\n', text)
+        self.assertIn('            if [[ "$version" =~ ^([0-9]+)\\.[0-9]+\\.[0-9]+$ ]] && (( BASH_REMATCH[1] >= 1 )); then type=release; else type=beta; fi\n', text)
+        self.assertIn('          version-type: ${{ steps.version.outputs.type }}\n', text)
+        self.assertIn('            release) prerelease=--prerelease=false; title="$RELEASE_NAME" ;;\n', text)
+        self.assertIn(' --draft "$prerelease" --latest=false --title "$title" ', text)
+        # 「Latest」は1.21.1の公開だけが付ける。
+        self.assertNotIn('--latest=true', text)
 
     def test_pull_requests_have_read_only_permissions_and_no_publication_secrets(self):
         text = (WORKFLOWS / 'pr-validation.yml').read_text()

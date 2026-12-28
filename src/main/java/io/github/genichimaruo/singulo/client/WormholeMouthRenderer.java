@@ -65,6 +65,12 @@ public class WormholeMouthRenderer implements BlockEntityRenderer<WormholeMouthB
      */
     /** 縫い糸の太さ（ブロック）。膜（z=0）から表面が半分ずつ離れる。 */
     private static final float THREAD_WIDTH = 0.06F;
+    /** 糸・縁・星の形を GPU で作る入れ物（1つの口を描くたびに空にする）。 */
+    private static final FxBatch SEAM = new FxBatch(FxBatch.Look.SOLID);
+
+    static void clear() {
+        SEAM.close();
+    }
 
     private static void seam(WormholeMouthBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers) {
         pose.pushPose();
@@ -82,7 +88,8 @@ public class WormholeMouthRenderer implements BlockEntityRenderer<WormholeMouthB
         float reach = open ? 0.34F : 0.46F;
         // 糸・縁・星は不透明の固体で描く。半透明の細長い面は、斜めから見ると前後の順が毎フレーム入れ替わってちらつくため。
         // 固体なら奥行きは画素ごとに決まる。半透明で描くのは、あとの暗い膜だけ
-        VertexConsumer solid = buffers.getBuffer(RenderType.entitySolid(WHITE));
+        boolean batched = FxBatch.available() && GlowDepth.inWorld();
+        VertexConsumer solid = batched ? SEAM : buffers.getBuffer(RenderType.entitySolid(WHITE));
         float[] widths = new float[rows];
         for (int i = 0; i < rows; i++) {
             float y0 = -halfY + 2 * halfY * i / rows;
@@ -126,6 +133,7 @@ public class WormholeMouthRenderer implements BlockEntityRenderer<WormholeMouthB
                 FxDraw.box(pose, solid, x - size, y - size, -size, x + size, y + size, size, LightTexture.FULL_BRIGHT, star);
             }
         }
+        if (batched) SEAM.draw(FxBatch.SOLID_TYPE, null);
         // 向こう側が透ける暗い膜
         VertexConsumer glow = GlowDepth.of(buffers, WHITE);
         for (int i = 0; i < rows; i++) {

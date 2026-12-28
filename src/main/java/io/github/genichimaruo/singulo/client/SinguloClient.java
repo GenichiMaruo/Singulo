@@ -44,6 +44,9 @@ public final class SinguloClient {
         modBus.addListener(CameraFeeds::modelsChanged);
         modBus.addListener(JetForgeRenderTypes::registerShaders);
         modBus.addListener(GlowDepth::registerShaders);
+        modBus.addListener(FxBatch::registerShaders);
+        modBus.addListener(GalaxyMesh::registerShaders);
+        modBus.addListener(HangingDrop::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
         modBus.addListener(NineTailsLight::registerShader);
@@ -77,6 +80,7 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, GravitationalLensing::afterTranslucentTerrain);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, EntityBatches::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::join);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::leave);
@@ -131,6 +135,9 @@ public final class SinguloClient {
         io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
         JetForgeEffects.clear();
         AndroidWeaponLight.clear();
+        EntityBatches.clear();
+        HangingDrop.clear();
+        WormholeMouthRenderer.clear();
         GlowDepth.clear();
         PlasmaVolume.clear();
         BlackHoleBombFx.clear();

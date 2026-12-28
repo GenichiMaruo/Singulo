@@ -13,6 +13,8 @@ import org.joml.Vector3f;
  * 立体らしさは「縁ほど明るい」ことで出す（フレネル）: 頂点ごとに、面の向きとカメラへの向きの角度から明るさを決める。正面から
  * 見る所は淡く、輪郭に近い所ほど明るいので、殻は中身のある球に、筒は太さのある柱に見える。
  * カメラは PoseStack の原点の座標系で (0, 0, 0) にある（ワールドを描くときの PoseStack はカメラからの位置だけを持つ）。
+ * <p>
+ * 殻・筒・ドーナツは、となり合う面が格子点を分け合うので、格子点の位置と濃さを1度だけ計算して使い回す（{@link Row}）。
  */
 final class FxVolume {
     /** 描画のスレッドだけで使う作業用。 */
@@ -49,20 +51,65 @@ final class FxVolume {
         float at(int i, int j, float theta, float phi);
     }
 
+    /** 格子点の1列（カメラからの位置と色）。描画のスレッドだけで使い回す。 */
+    private static final class Row {
+        private float[] at = new float[0];
+        private int[] color = new int[0];
+
+        private Row size(int points) {
+            if (color.length < points) {
+                at = new float[points * 3];
+                color = new int[points];
+            }
+            return this;
+        }
+
+        /** 点 i。濃さは縁ほど濃く、m を掛ける。 */
+        private void put(int i, PoseStack.Pose last, float x, float y, float z, float nx, float ny, float nz, int rgb, int face, int rim,
+                         float power, float m) {
+            int alpha = (int) (fresnel(last, x, y, z, nx, ny, nz, face, rim, power) * m);
+            at[i * 3] = WP.x;                                   // fresnel が WP に、変換した位置を残す
+            at[i * 3 + 1] = WP.y;
+            at[i * 3 + 2] = WP.z;
+            color[i] = Mth.clamp(alpha, 0, 255) << 24 | rgb & 0xFFFFFF;
+        }
+
+        private void write(VertexConsumer vc, int i, float nx, float ny, float nz) {
+            FxDraw.put(vc, at[i * 3], at[i * 3 + 1], at[i * 3 + 2], color[i], 0, 0, FxDraw.FULL_BRIGHT, nx, ny, nz);
+        }
+    }
+
+    private static Row rowA = new Row(), rowB = new Row();
+
+    /** となり合う2列の間を、count 枚の面でつなぐ。 */
+    private static void strip(VertexConsumer vc, PoseStack.Pose last, Row a, Row b, int count, boolean across) {
+        last.normal().transform(0, 1, 0, WN);
+        float nx = WN.x, ny = WN.y, nz = WN.z;
+        for (int j = 0; j < count; j++) {
+            a.write(vc, j, nx, ny, nz);
+            (across ? a : b).write(vc, across ? j + 1 : j, nx, ny, nz);
+            b.write(vc, j + 1, nx, ny, nz);
+            (across ? b : a).write(vc, across ? j : j + 1, nx, ny, nz);
+        }
+    }
+
     // ------------------------------------------------------------------ 殻
 
     /** 中心が原点の殻（緯度 lat 段・経度 lon 列）。濃さは縁ほど濃い。mask(経度, 緯度 0〜1 = 上〜下) を掛ける。 */
     static void sphere(PoseStack.Pose last, VertexConsumer vc, float r, int lat, int lon, int rgb, int face, int rim, float power,
                        Mask mask) {
-        for (int i = 0; i < lat; i++) {
-            float t0 = Mth.PI * i / lat, t1 = Mth.PI * (i + 1) / lat;
-            for (int j = 0; j < lon; j++) {
-                float p0 = Mth.TWO_PI * j / lon, p1 = Mth.TWO_PI * (j + 1) / lon;
-                spherePoint(vc, last, r, t0, p0, rgb, face, rim, power, mask);
-                spherePoint(vc, last, r, t1, p0, rgb, face, rim, power, mask);
-                spherePoint(vc, last, r, t1, p1, rgb, face, rim, power, mask);
-                spherePoint(vc, last, r, t0, p1, rgb, face, rim, power, mask);
+        Row a = rowA.size(lon + 1), b = rowB.size(lon + 1);
+        for (int i = 0; i <= lat; i++) {
+            float theta = Mth.PI * i / lat, s = Mth.sin(theta), ny = Mth.cos(theta);
+            for (int j = 0; j <= lon; j++) {
+                float phi = Mth.TWO_PI * j / lon;
+                float nx = s * Mth.cos(phi), nz = s * Mth.sin(phi);
+                b.put(j, last, nx * r, ny * r, nz * r, nx, ny, nz, rgb, face, rim, power, mask == null ? 1 : mask.at(phi, theta / Mth.PI));
             }
+            if (i > 0) strip(vc, last, a, b, lon, false);
+            Row t = a;
+            a = b;
+            b = t;
         }
     }
 
@@ -102,27 +149,18 @@ final class FxVolume {
     /** 縦の筒（y0〜y1。seg 列、rows 段）。濃さは縁ほど濃く、mask(角度, y) を掛ける。 */
     static void cylinder(PoseStack.Pose last, VertexConsumer vc, float r, float y0, float y1, int seg, int rows, int rgb, int face, int rim,
                          float power, Mask mask) {
-        for (int i = 0; i < rows; i++) {
-            float ya = y0 + (y1 - y0) * i / rows, yb = y0 + (y1 - y0) * (i + 1) / rows;
-            for (int j = 0; j < seg; j++) {
-                float a0 = Mth.TWO_PI * j / seg, a1 = Mth.TWO_PI * (j + 1) / seg;
-                cylPoint(vc, last, r, a0, ya, rgb, face, rim, power, mask);
-                cylPoint(vc, last, r, a0, yb, rgb, face, rim, power, mask);
-                cylPoint(vc, last, r, a1, yb, rgb, face, rim, power, mask);
-                cylPoint(vc, last, r, a1, ya, rgb, face, rim, power, mask);
+        Row a = rowA.size(seg + 1), b = rowB.size(seg + 1);
+        for (int i = 0; i <= rows; i++) {
+            float y = y0 + (y1 - y0) * i / rows;
+            for (int j = 0; j <= seg; j++) {
+                float angle = Mth.TWO_PI * j / seg, c = Mth.cos(angle), s = Mth.sin(angle);
+                b.put(j, last, c * r, y, s * r, c, 0, s, rgb, face, rim, power, mask == null ? 1 : Math.max(0, mask.at(angle, y)));
             }
+            if (i > 0) strip(vc, last, a, b, seg, false);
+            Row t = a;
+            a = b;
+            b = t;
         }
-    }
-
-    private static void cylPoint(VertexConsumer vc, PoseStack.Pose last, float r, float a, float y, int rgb, int face, int rim, float power,
-                                 Mask mask) {
-        float c = Mth.cos(a), s = Mth.sin(a);
-        float m = mask == null ? 1 : mask.at(a, y);
-        if (m <= 0) {
-            v(vc, last, c * r, y, s * r, rgb, 0);
-            return;
-        }
-        v(vc, last, c * r, y, s * r, rgb, (int) (fresnel(last, c * r, y, s * r, c, 0, s, face, rim, power) * m));
     }
 
     /** from から to へ向いた細い筒（光の柱）。濃さは縁ほど濃く、mask(角度, 0〜1 = from〜to) を掛ける。 */
@@ -144,26 +182,21 @@ final class FxVolume {
     /** 水平のドーナツ（中心の半径 big、管の半径 small）。濃さは縁ほど濃く、mask(角度, 0) を掛ける。 */
     static void torus(PoseStack.Pose last, VertexConsumer vc, float big, float small, int seg, int sides, int rgb, int face, int rim,
                       float power, Mask mask) {
-        for (int j = 0; j < seg; j++) {
-            float a0 = Mth.TWO_PI * j / seg, a1 = Mth.TWO_PI * (j + 1) / seg;
-            float m0 = mask == null ? 1 : mask.at(a0, 0), m1 = mask == null ? 1 : mask.at(a1, 0);
-            if (m0 <= 0.01F && m1 <= 0.01F) continue;
-            for (int k = 0; k < sides; k++) {
-                float b0 = Mth.TWO_PI * k / sides, b1 = Mth.TWO_PI * (k + 1) / sides;
-                torusPoint(vc, last, big, small, a0, b0, rgb, face, rim, power, m0);
-                torusPoint(vc, last, big, small, a0, b1, rgb, face, rim, power, m0);
-                torusPoint(vc, last, big, small, a1, b1, rgb, face, rim, power, m1);
-                torusPoint(vc, last, big, small, a1, b0, rgb, face, rim, power, m1);
+        Row a = rowA.size(sides + 1), b = rowB.size(sides + 1);
+        float before = 0;
+        for (int j = 0; j <= seg; j++) {
+            float angle = Mth.TWO_PI * j / seg, ca = Mth.cos(angle), sa = Mth.sin(angle);
+            float m = mask == null ? 1 : mask.at(angle, 0);
+            for (int k = 0; k <= sides; k++) {
+                float turn = Mth.TWO_PI * k / sides, cb = Mth.cos(turn), sb = Mth.sin(turn);
+                b.put(k, last, ca * (big + small * cb), small * sb, sa * (big + small * cb), ca * cb, sb, sa * cb, rgb, face, rim, power, m);
             }
+            if (j > 0 && (before > 0.01F || m > 0.01F)) strip(vc, last, a, b, sides, true);
+            before = m;
+            Row t = a;
+            a = b;
+            b = t;
         }
-    }
-
-    private static void torusPoint(VertexConsumer vc, PoseStack.Pose last, float big, float small, float a, float b, int rgb, int face, int rim,
-                                   float power, float m) {
-        float ca = Mth.cos(a), sa = Mth.sin(a), cb = Mth.cos(b), sb = Mth.sin(b);
-        float nx = ca * cb, ny = sb, nz = sa * cb;
-        float x = ca * (big + small * cb), y = small * sb, z = sa * (big + small * cb);
-        v(vc, last, x, y, z, rgb, (int) (fresnel(last, x, y, z, nx, ny, nz, face, rim, power) * m));
     }
 
     // ------------------------------------------------------------------ 箱

@@ -37,6 +37,8 @@
     "CameraTerrainLevelMixin",
     "CameraTerrainLightMixin",
     "SoundproofPanelMixin",
+    "EntityBatchMixin",
+    "BombRenderLookupMixin",
     "AndroidWeaponTerrainMixin",
     "LegacyTerrainShaderAlphaMixin",
     "JetCloudOrderingMixin",

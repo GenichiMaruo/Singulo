@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:solid",
   "textures": {
     "side": "singulo:block/packing_crate_side",
     "top": "singulo:block/packing_crate_top",

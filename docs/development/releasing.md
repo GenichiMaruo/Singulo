@@ -2,7 +2,7 @@
 
 1. `1.20.1`向けPRで4ジョブの検証を通す（両ローダー全件・GUI、Forgeで実Mekanismと描画連携）。
 2. PRのツリーを変更せずにマージし、そのコミットに`v<version>-1.20.1F`と`v<version>-1.20.1N`を作成する。
-3. `Publish CurseForge Beta`を各タグと成功したPR検証のrun IDで実行する。
+3. `Publish CurseForge`を各タグと成功したPR検証のrun IDで実行する。`release_type=auto`は、0.xと`-rcN`をBeta、1.0.0以降の正式版をReleaseとして公開する。GitHubの「Latest」は1.21.1の正式版だけに付く。
 
 公開処理は登録テスト名・各成功結果・GUI検証・JAR・Gitツリーを照合し、検証済みJARを再ビルドせずに昇格する。タグを付けただけでは公開しない。GitHub Releasesにはmod JARを添付せず、CurseForgeへのリンクだけを掲載する。
 

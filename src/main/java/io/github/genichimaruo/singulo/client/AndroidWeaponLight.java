@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -107,19 +108,20 @@ public final class AndroidWeaponLight extends RenderType {
 
     static MultiBufferSource worldBuffers(MultiBufferSource original) {
         if (!worldLayerActive()) return original;
+        float[][] box = {null};
         return type -> {
             for (Layer role : DRAW_ORDER) {
                 if (type != role.base()) continue;
                 weaponsQueued = queued = true;
-                return BATCH.getBuffer(role.layered());
+                if (box[0] == null) box[0] = WeaponArea.box();
+                return new WeaponArea.Tracker(BATCH.getBuffer(role.layered()), box[0]);
             }
             return original.getBuffer(type);
         };
     }
 
-    static boolean terrainQueued() { return queued && !Minecraft.useShaderTransparency(); }
-
     static void clear() {
+        WeaponArea.clear();
         capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = queuedJets = jetsForParticles = false;
     }
 
@@ -185,6 +187,17 @@ public final class AndroidWeaponLight extends RenderType {
         return true;
     }
 
+    /** レンズを掛け終えた画面に、武器の光（あれば）と、残りの透ける地形 rest を重ねる（{@link GravitationalLensing}）。 */
+    static void finishLensedTerrain(RenderTarget main, List<LensTerrainCells.Cell> rest) {
+        finishLensing();
+        boolean weapons = queued, lensed = lensedForTerrain;
+        weaponsQueued = queued = lensedForTerrain = false;
+        WeaponTransparency.finishLensTerrain(main, rest, weapons ? BATCH::endBatch : null, lensed);
+        if (!weapons) return;
+        jetsForParticles = queuedJets;
+        queuedJets = false;
+    }
+
     public static void finishTerrain() {
         if (drawingTerrain) {
             drawingTerrain = false;
@@ -211,7 +224,10 @@ public final class AndroidWeaponLight extends RenderType {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
             WeaponTransparency.redrawOverClouds(Minecraft.getInstance().getMainRenderTarget());
         }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) WeaponTransparency.endFrame();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            WeaponTransparency.endFrame();
+            WeaponArea.clear();
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             jetsForParticles = queuedJets = false;
             lensPending = lensedForTerrain = false;

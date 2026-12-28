@@ -1,4 +1,4 @@
-name: Publish CurseForge Beta
+name: Publish CurseForge
 
 # Publish only artifacts from a successful validation of the exact tagged tree.
 # Tag creation alone never uploads a duplicate or triggers another full build.
@@ -13,6 +13,11 @@ on:
         description: 'Existing immutable v<version>-1.20.1F or N tag'
         required: true
         type: string
+      release_type:
+        description: 'auto: Beta for 0.x and release candidates; Release for stable versions 1.0.0 and later'
+        type: choice
+        options: [auto, beta, release, alpha]
+        default: auto
 
 permissions:
   contents: read
@@ -32,6 +37,7 @@ jobs:
     env:
       VERIFIED_RUN_ID: ${{ inputs.verified_run_id }}
       RELEASE_TAG: ${{ inputs.release_tag }}
+      REQUESTED_TYPE: ${{ inputs.release_type }}
     environment: curseforge
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,6 +67,12 @@ jobs:
           # verified_release.py independently enforces the full version/tag match.
           test "$minecraft" = 1.20.1
           test -f "docs/curseforge/changelog-$version.md"
+          type="$REQUESTED_TYPE"
+          if [[ "$type" == auto ]]; then
+            if [[ "$version" =~ ^([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( BASH_REMATCH[1] >= 1 )); then type=release; else type=beta; fi
+          fi
+          [[ "$type" == beta || "$type" == release || "$type" == alpha ]] || exit 1
+          echo "type=$type" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "name=$mod_name-$version-$minecraft$suffix" >> "$GITHUB_OUTPUT"
           echo "minecraft=$minecraft" >> "$GITHUB_OUTPUT"
@@ -91,21 +103,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NAME: ${{ steps.version.outputs.name }}
           MOD_VERSION: ${{ steps.version.outputs.version }}
+          TYPE: ${{ steps.version.outputs.type }}
         run: |
           cp "release-source/docs/curseforge/changelog-$MOD_VERSION.md" release-notes.md
           cat >> release-notes.md <<'NOTES'
 
           Download the mod from CurseForge: https://www.curseforge.com/minecraft/mc-mods/singulo/files
           NOTES
+          case "$TYPE" in
+            release) prerelease=--prerelease=false; title="$RELEASE_NAME" ;;
+            alpha) prerelease=--prerelease; title="$RELEASE_NAME (Alpha)" ;;
+            *) prerelease=--prerelease; title="$RELEASE_NAME (Beta)" ;;
+          esac
           # Keep the asset-free draft on upload failure to prevent duplicate uploads.
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --draft --prerelease --latest=false --title "$RELEASE_NAME (Beta)" --notes-file release-notes.md
+            --draft "$prerelease" --latest=false --title "$title" --notes-file release-notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ steps.version.outputs.name }}
           path: release-artifacts/${{ steps.version.outputs.name }}.jar
           if-no-files-found: error
-      - name: Publish Beta to CurseForge
+      - name: Publish to CurseForge
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3
         with:
           curseforge-id: ${{ secrets.CURSEFORGE_PROJECT_ID || vars.CURSEFORGE_PROJECT_ID }}
@@ -113,7 +131,7 @@ jobs:
           files: release-artifacts/${{ steps.version.outputs.name }}.jar
           name: ${{ steps.version.outputs.name }}
           version: ${{ steps.version.outputs.version }}
-          version-type: beta
+          version-type: ${{ steps.version.outputs.type }}
           changelog-file: release-source/docs/curseforge/changelog-${{ steps.version.outputs.version }}.md
           loaders: ${{ steps.version.outputs.loader }}
           game-versions: ${{ steps.version.outputs.minecraft }}
@@ -127,6 +145,7 @@ jobs:
       - name: Publish release notes with CurseForge download link only
         env:
           GH_TOKEN: ${{ github.token }}
+        # "Latest" belongs to the 1.21.1 release.
         run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
       - name: Retain permanent CF lock intent
         if: always()

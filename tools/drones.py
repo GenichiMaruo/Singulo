@@ -602,6 +602,8 @@ def models(write_json, assets):
         face = lambda tex: {'texture': tex, 'uv': [3, 3, 13, 13]}
         write_json(assets / 'models' / 'item' / f'{iid}.json', {
             'parent': 'minecraft:block/block',
+            # 半透明の既定描画では足場の光が箱を透ける。発光用の深度を取る前に箱を描く。
+            'render_type': 'minecraft:solid',
             'textures': {'side': side, 'top': top, 'particle': side},
             'elements': [{'from': [3, 3, 3], 'to': [13, 13, 13], 'faces': {
                 'north': face('#side'), 'south': face('#side'), 'east': face('#side'), 'west': face('#side'),
