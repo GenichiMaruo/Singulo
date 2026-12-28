@@ -68,7 +68,7 @@ public final class CoolantCartridges {
         return null;
     }
 
-    /** カートリッジ1個ぶんの液体の出し入れ（満タン ⇔ 空。半端な量は受け付けない）。 */
+    /** カートリッジ1個ぶんの液体の出し入れ（満タン ⇔ 空。半端な量は受け付けない）。付けた名前は残す。 */
     public static final class Handler implements IFluidHandlerItem {
         private ItemStack container;
 
@@ -111,7 +111,7 @@ public final class CoolantCartridges {
                 return 0;
             }
             if (action.execute()) {
-                container = new ItemStack(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
+                container = container.transmuteCopy(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
             }
             return full.getAmount();
         }
@@ -128,7 +128,7 @@ public final class CoolantCartridges {
                 return FluidStack.EMPTY;
             }
             if (action.execute()) {
-                container = new ItemStack(empty());
+                container = container.transmuteCopy(empty());
             }
             return in;
         }
