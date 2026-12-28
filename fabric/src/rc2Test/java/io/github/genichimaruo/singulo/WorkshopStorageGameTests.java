@@ -1,28 +1,42 @@
 package io.github.genichimaruo.singulo;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.android.work.Chemicals;
 import io.github.genichimaruo.singulo.android.work.FluidSamples;
 import io.github.genichimaruo.singulo.android.work.ItemCount;
 import io.github.genichimaruo.singulo.android.work.LiquidStores;
+import io.github.genichimaruo.singulo.android.work.PathRule;
 import io.github.genichimaruo.singulo.android.work.QioStores;
 import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
 import io.github.genichimaruo.singulo.api.android.AndroidRecipe;
 import io.github.genichimaruo.singulo.api.android.AndroidSharedStorage;
 import io.github.genichimaruo.singulo.api.android.FabricAndroidStorage;
+import io.github.genichimaruo.singulo.forge.JetForgeBlockEntity;
+import io.github.genichimaruo.singulo.platform.RecipeConditions;
+import io.github.genichimaruo.singulo.platform.capabilities.FluidBridge;
 import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
+import io.github.genichimaruo.singulo.registry.SinguloFluids;
+import io.github.genichimaruo.singulo.registry.SinguloItems;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -35,6 +49,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -42,6 +57,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -52,6 +71,111 @@ import net.minecraft.world.level.material.Fluids;
 /** Test providers only. No dependency on another mod or an extra registry entry. */
 public final class WorkshopStorageGameTests implements FabricGameTest {
     private static final ResourceLocation GAS = ResourceLocation.parse("singulo_test:gas");
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void displayedComponentVariantReachesProcessAndAssemblyCards(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        var console = (WorkConsoleBlockEntity) h.getBlockEntity(pos);
+        var ops = h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        var recipe = RecipeConditions.translate(JsonParser.parseString("""
+                {"station":"compressor","time":1,"ingredients":[{"ingredient":[
+                  {"type":"neoforge:components","items":"minecraft:stone","components":{"minecraft:repair_cost":1}},
+                  {"type":"neoforge:components","items":"minecraft:stone","components":{"minecraft:repair_cost":7}}
+                ]}],"result":{"id":"minecraft:gravel"}}
+                """).getAsJsonObject());
+        var shown = new ItemStack(Items.STONE);
+        shown.set(DataComponents.REPAIR_COST, 7);
+        var process = MachineRecipe.CODEC.codec().parse(ops, recipe).getOrThrow();
+        console.setMachineProcess(process, List.of(shown));
+        h.assertTrue(ItemStack.matches(console.encoder().getItem(0), shown), "Wrong processing sample");
+        recipe.addProperty("station", "precision_assembler");
+        var assembly = MachineRecipe.CODEC.codec().parse(ops, recipe).getOrThrow();
+        console.setMachineProcess(assembly, List.of(shown));
+        h.assertTrue(console.mode() == WorkConsoleBlockEntity.MODE_ASSEMBLY
+                        && ItemStack.matches(console.board().getItem(0), shown), "Wrong assembly sample");
+        shown.set(DataComponents.REPAIR_COST, 9);
+        console.setMachineProcess(process, List.of(shown));
+        h.assertTrue(console.encoder().getItem(0).getOrDefault(DataComponents.REPAIR_COST, 0) == 1,
+                "Accepted a component value absent from all server examples");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void processSamplesFitExactlyOrKeepPreviousCard(GameTestHelper h) {
+        var pos = new BlockPos(1, 1, 1);
+        h.setBlock(pos, SinguloBlocks.ANDROID_WORK_CONSOLE.get());
+        var console = (WorkConsoleBlockEntity) h.getBlockEntity(pos);
+        var half = FluidSamples.of(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 500_000));
+        var exact = FluidSamples.withAmount(half, 1_000_000);
+        var tooMuch = FluidSamples.withAmount(half, 1_000_001);
+        var previous = new ItemStack(Items.GOLD_INGOT);
+        var gold = List.of(previous);
+        var next = List.of(new ItemStack(Items.IRON_INGOT));
+        int originalMode = console.mode();
+        console.setProcess(List.of(half, half, half), next);
+        h.assertTrue(console.mode() == originalMode, "Overflow changed the encoder mode");
+        h.assertTrue(WorkConsoleBlockEntity.canSetProcess(List.of(half, half), gold), "Exact mB limit rejected");
+        console.setProcess(List.of(half, half), gold);
+        for (var invalid : List.of(List.of(exact, FluidSamples.withAmount(half, 1)), List.of(tooMuch),
+                List.of(new ItemStack(Items.STONE, 64), new ItemStack(Items.STONE)))) {
+            h.assertFalse(WorkConsoleBlockEntity.canSetProcess(invalid, next), "JEI accepted a truncated sample");
+            console.setProcess(invalid, next);
+        }
+        console.setProcess(next, List.of(tooMuch));
+        console.setProcess(next, List.of(half, half, half, half));
+        h.assertTrue(ItemStack.matches(console.encoder().getItem(0), exact)
+                        && ItemStack.matches(console.encoder().getItem(WorkConsoleBlockEntity.RESULT), previous),
+                "A rejected transfer changed the previous order");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shiftDoubleClickOnlyMovesMatchingConsoleRouteCards(GameTestHelper h) {
+        var pos = h.absolutePos(new BlockPos(2, 1, 2));
+        var level = h.getLevel();
+        level.setBlockAndUpdate(pos, SinguloBlocks.ANDROID_WORK_CONSOLE.get().defaultBlockState());
+        var console = (WorkConsoleBlockEntity) level.getBlockEntity(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getCenter());
+        console.setOwner(UUID.randomUUID());
+        var permit = new ItemStack(SinguloItems.SHIELD_PERMIT.get());
+        console.permit().setStackInSlot(0, permit.copy());
+        var card = new ItemStack(SinguloItems.WORK_LOCATION_CARD.get());
+        var labelled = card.copy();
+        labelled.set(DataComponents.CUSTOM_NAME, Component.literal("Spare"));
+        console.routes().setStackInSlot(0, card.copy());
+        console.routes().setStackInSlot(PathRule.COLS, labelled.copy());
+        console.routes().setStackInSlot(PathRule.COLS * 2, card.copy());
+        console.outbox().setItem(0, card.copy());
+        var menu = (WorkConsoleMenu) console.createMenu(1, player.getInventory(), player);
+        menu.setCarried(card.copy());
+        menu.clicked(WorkConsoleMenu.SLOT_GRID, 0, ClickType.PICKUP, player);
+        menu.setCarried(ItemStack.EMPTY);
+        h.assertTrue(menu.clickMenuButton(player, WorkConsoleMenu.BUTTON_ROUTES_ON), "Could not open the routes page");
+        var first = menu.getSlot(WorkConsoleMenu.SLOT_ROUTE);
+        var locked = menu.getSlot(WorkConsoleMenu.SLOT_PERMIT);
+        var sample = menu.getSlot(WorkConsoleMenu.SLOT_GRID);
+        h.assertTrue(first.isActive() && !locked.mayPickup(player) && !sample.mayPickup(player)
+                && first.container != locked.container && first.container != sample.container,
+                "Quick-move groups included a locked permit or a virtual slot");
+        // AbstractContainerScreen.mouseReleased uses this predicate for a shift-double-click.
+        var lastQuickMoved = first.getItem().copy();
+        menu.clicked(first.index, 0, ClickType.QUICK_MOVE, player);
+        for (var slot : menu.slots) {
+            if (slot.mayPickup(player) && slot.hasItem() && slot.container == first.container
+                    && AbstractContainerMenu.canItemQuickReplace(slot, lastQuickMoved, true)) {
+                menu.clicked(slot.index, 0, ClickType.QUICK_MOVE, player);
+            }
+        }
+        h.assertTrue(player.getInventory().countItem(card.getItem()) == 2 && !first.hasItem()
+                && console.routes().getStackInSlot(PathRule.COLS * 2).isEmpty()
+                && ItemStack.matches(console.routes().getStackInSlot(PathRule.COLS), labelled)
+                && ItemStack.matches(sample.getItem(), card) && ItemStack.matches(locked.getItem(), permit)
+                && ItemStack.matches(console.outbox().getItem(0), card) && menu.getCarried().isEmpty(),
+                "Quick move missed matching rows or moved a different component, sample, permit or outbox item");
+        h.succeed();
+    }
 
     /** The water chamber dispenses whole buckets. The lava chamber permits partial draws. */
     private record Chamber(ContainerItemContext context, String key, FluidVariant fluid, boolean whole)
@@ -112,15 +236,48 @@ public final class WorkshopStorageGameTests implements FabricGameTest {
         h.succeed();
     }
 
-    private record Tank(ContainerItemContext context, ResourceLocation type, long capacity)
+    private static void fillInventory(Player player) {
+        for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+            player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void androidReturnsStackedContainersAtomically(GameTestHelper h) {
+        var android = new BladeAndroid(SinguloEntities.BLADE_ANDROID.get(), h.getLevel());
+        android.inventory().setItem(RuinAndroid.SLOT_TANK,
+                new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("android_tank_upgrade"))));
+        var water = new FluidStack(Fluids.WATER, 1000);
+        h.assertTrue(android.hasTank() && android.fillTanks(water, false) == 1000, "Missing Android fixture water");
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var buckets = new ItemStack(Items.BUCKET, 2);
+        player.containerMenu.setCarried(buckets.copy());
+        fillInventory(player);
+        h.assertTrue(!android.useTankContainer(player, 0) && android.tankAmount(water) == 1000
+                && ItemStack.matches(buckets, player.containerMenu.getCarried()), "Full inventory consumed or dropped a bucket");
+        player.getInventory().setItem(8, ItemStack.EMPTY);
+        try (var outer = Transaction.openOuter()) {
+            h.assertTrue(android.useTankContainer(player, 0) && android.tankAmount(water) == 0
+                    && player.containerMenu.getCarried().getCount() == 1 && player.getInventory().getItem(8).is(Items.WATER_BUCKET),
+                    "The filled bucket was not returned to the only free slot");
+        }
+        h.assertTrue(android.tankAmount(water) == 1000 && player.getInventory().getItem(8).isEmpty()
+                && ItemStack.matches(buckets, player.containerMenu.getCarried()), "Aborting duplicated water or lost a bucket");
+        h.assertTrue(android.useTankContainer(player, 0) && android.tankAmount(water) == 0
+                && ItemStack.matches(new ItemStack(Items.BUCKET), player.containerMenu.getCarried())
+                && player.getInventory().getItem(8).is(Items.WATER_BUCKET), "Commit did not move exactly one bucket");
+        h.succeed();
+    }
+
+    private record Tank(ContainerItemContext context, ResourceLocation type, long capacity, Runnable onMove)
             implements SingleSlotStorage<ResourceLocation> {
-        Tank(ContainerItemContext context) { this(context, GAS, 4_000_000_000L); }
+        Tank(ContainerItemContext context) { this(context, GAS, 4_000_000_000L, null); }
 
         static Tank filled(ResourceLocation type, long quantity) {
             var stack = new ItemStack(Items.STICK);
             stack.set(SinguloComponents.VAULT_COUNT.get(), quantity);
             var contents = InventoryStorage.of(new SimpleContainer(stack), null);
-            return new Tank(ContainerItemContext.ofSingleSlot(contents.getSlot(0)), type, Long.MAX_VALUE);
+            return new Tank(ContainerItemContext.ofSingleSlot(contents.getSlot(0)), type, Long.MAX_VALUE, null);
         }
         @Override public long getAmount() {
             return context.getItemVariant().toStack().getOrDefault(SinguloComponents.VAULT_COUNT.get(), 0L);
@@ -136,8 +293,12 @@ public final class WorkshopStorageGameTests implements FabricGameTest {
         }
 
         private long change(long delta, TransactionContext tx) {
+            if (onMove != null) onMove.run();
             var stack = context.getItemVariant().toStack();
             long next = getAmount() + delta;
+            if (stack.is(Items.PRISMARINE_SHARD) || stack.is(Items.PRISMARINE_CRYSTALS)) {
+                stack = new ItemStack(next == 0 ? Items.PRISMARINE_SHARD : Items.PRISMARINE_CRYSTALS);
+            }
             if (next == 0) stack.remove(SinguloComponents.VAULT_COUNT.get());
             else stack.set(SinguloComponents.VAULT_COUNT.get(), next);
             return context.exchange(ItemVariant.of(stack), 1, tx) == 1 ? Math.abs(delta) : 0;
@@ -179,7 +340,55 @@ public final class WorkshopStorageGameTests implements FabricGameTest {
                 "Nested rollback lost gas or left phantom gas in an item");
         h.assertTrue(handheld.insert(key, 100, false) == 100 && handheld.extract(key, 101, false) == 100
                 && ItemStack.matches(item, new ItemStack(Items.STICK)), "Tank did not return to its empty state");
+        h.setBlock(cell, Blocks.AIR);
+        h.assertTrue(port.contents().isEmpty() && port.amount(key) == 0 && port.extract(key, 1, false) == 0
+                && port.insert(key, 1, false) == 0 && tank.getAmount() == amount,
+                "Removing a chemical port left its previous network available");
+        verifyChemicalExchange(h);
         verifyConsole(h, cell);
+    }
+
+    private static void verifyChemicalExchange(GameTestHelper h) {
+        var reenter = new AtomicReference<Runnable>();
+        FabricAndroidStorage.CHEMICAL_ITEM.registerForItems((stack, ctx) -> new Tank(ctx, GAS, 4_000_000_000L, () -> {
+            var callback = reenter.getAndSet(null);
+            if (callback != null) callback.run();
+        }), Items.PRISMARINE_SHARD, Items.PRISMARINE_CRYSTALS);
+        var full = new ItemStack(Items.PRISMARINE_CRYSTALS);
+        full.set(SinguloComponents.VAULT_COUNT.get(), 571L);
+        var key = GAS.toString();
+        h.assertTrue(Chemicals.itemStore(full).extract(key, 571, false) == 0 && Chemicals.contained(full).getValue() == 571,
+                "A reference-only caller lost the replacement item");
+        var android = new BladeAndroid(SinguloEntities.BLADE_ANDROID.get(), h.getLevel());
+        android.inventory().setItem(RuinAndroid.SLOT_TANK,
+                new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("android_gas_tank_upgrade"))));
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        fillInventory(player);
+        player.containerMenu.setCarried(full.copyWithCount(2));
+        h.assertTrue(!android.useChemContainer(player, 0) && android.chemAmount(key) == 0
+                && ItemStack.matches(full.copyWithCount(2), player.containerMenu.getCarried()),
+                "A chemical container was lost when there was no space to return it");
+        player.containerMenu.setCarried(full.copy());
+        try (var outer = Transaction.openOuter()) {
+            h.assertTrue(android.useChemContainer(player, 0) && player.containerMenu.getCarried().is(Items.PRISMARINE_SHARD)
+                    && android.chemAmount(key) == 571, "Could not replace the cursor with an empty chemical container");
+        }
+        h.assertTrue(android.chemAmount(key) == 0 && ItemStack.matches(full, player.containerMenu.getCarried()),
+                "Aborting a chemical exchange changed the tank or cursor");
+        var other = h.makeMockPlayer(GameType.SURVIVAL);
+        other.containerMenu.setCarried(full.copy());
+        reenter.set(() -> h.assertTrue(!android.useChemContainer(other, 0) && android.fillChem(key, 571, false) == 0,
+                "A nested deposit could overwrite another player's chemical transfer"));
+        h.assertTrue(android.useChemContainer(player, 0) && reenter.get() == null && android.chemAmount(key) == 571
+                && player.containerMenu.getCarried().is(Items.PRISMARINE_SHARD)
+                && ItemStack.matches(full, other.containerMenu.getCarried()), "A nested deposit consumed two containers");
+        var empty = new ItemStack(Items.PRISMARINE_SHARD);
+        other.containerMenu.setCarried(empty.copy());
+        reenter.set(() -> h.assertTrue(!android.useChemContainer(other, 0) && !android.clearChem(0)
+                && android.drainChem(key, 571, false) == 0, "A nested withdrawal spent already committed chemicals"));
+        h.assertTrue(android.useChemContainer(player, 0) && reenter.get() == null && android.chemAmount(key) == 0
+                && ItemStack.matches(full, player.containerMenu.getCarried()) && ItemStack.matches(empty, other.containerMenu.getCarried()),
+                "A nested withdrawal duplicated the tank contents");
     }
 
     /** A separator with two different products, one visible through two faces, plus unlimited storage. */
@@ -317,6 +526,112 @@ public final class WorkshopStorageGameTests implements FabricGameTest {
         var copper = new ItemStack(Items.COPPER_INGOT);
         h.assertTrue(ItemCount.get(console.stock(), copper) == start && ItemCount.get(console.available(), copper) == start,
                 "The work console truncated network stock to an ItemStack count");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void jetForgeCommitsOnlyTheQuotedCoolantAndContainer(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = new BlockPos(1, 1, 1);
+        // The core polls containers once every five ticks, offset by its packed position.
+        var pos = origin.above(Math.floorMod(-level.getGameTime() - h.absolutePos(origin).asLong(), 5));
+        h.setBlock(pos, SinguloBlocks.JET_FORGE_CORE.get());
+        JetForgeBlockEntity forge = h.getBlockEntity(pos);
+        Runnable tick = () -> JetForgeBlockEntity.serverTick(level, forge.getBlockPos(), forge.getBlockState(), forge);
+        int in = JetForgeBlockEntity.SLOT_IN, out = JetForgeBlockEntity.SLOT_EMPTY;
+        var helium = FluidVariant.of(SinguloFluids.get("liquid_helium"));
+        long dose = 1000 * FluidStack.MB;
+        var notified = new AtomicReference<Runnable>();
+        var first = SingleFluidStorage.withFixedCapacity(dose, () -> {
+            var action = notified.getAndSet(null);
+            if (action != null) action.run();
+        });
+        first.variant = helium;
+        first.amount = dose;
+        var second = SingleFluidStorage.withFixedCapacity(dose, () -> {});
+        second.variant = FluidVariant.of(helium.getFluid(), DataComponentPatch.builder()
+                .set(DataComponents.CUSTOM_NAME, Component.literal("other helium")).build());
+        second.amount = dose;
+        var selected = new AtomicReference<>(first);
+        var afterProbe = new AtomicReference<Runnable>();
+        var duringDraw = new AtomicReference<Consumer<TransactionContext>>();
+        // An item linked to a selectable external tank. Both the network debit and
+        // the exchange of the physical item participate in the caller's transaction.
+        FluidStorage.ITEM.registerForItems((stack, context) -> {
+            if (!stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBoolean("forge_test")) return null;
+            return new Storage<FluidVariant>() {
+                @Override public Iterator<StorageView<FluidVariant>> iterator() { return selected.get().iterator(); }
+                @Override public long insert(FluidVariant fluid, long max, TransactionContext tx) { return 0; }
+                @Override public long extract(FluidVariant fluid, long max, TransactionContext tx) {
+                    if (max < dose || selected.get().extract(fluid, dose, tx) != dose
+                            || context.exchange(ItemVariant.of(Items.GLASS_BOTTLE), 1, tx) != 1) return 0;
+                    tx.addOuterCloseCallback(result -> {
+                        if (result.wasAborted()) {
+                            var action = afterProbe.getAndSet(null);
+                            if (action != null) action.run();
+                        }
+                    });
+                    var draw = duringDraw.getAndSet(null);
+                    if (draw != null) draw.accept(tx);
+                    return dose;
+                }
+            };
+        }, Items.NAUTILUS_SHELL);
+        var linked = new ItemStack(Items.NAUTILUS_SHELL);
+        CustomData.update(DataComponents.CUSTOM_DATA, linked, tag -> tag.putBoolean("forge_test", true));
+        forge.items().setStackInSlot(in, linked.copy());
+        int initial = forge.tank().getCapacity() - 1000;
+        h.assertTrue(initial > 0 && forge.tank().fill(new FluidStack(helium, initial), FluidAction.EXECUTE) == initial,
+                "Could not leave exactly one dose free in the forge");
+        Runnable unchanged = () -> h.assertTrue(first.amount == dose && second.amount == dose
+                        && FluidStack.matches(forge.tank().getFluid(), new FluidStack(helium, initial))
+                        && ItemStack.matches(forge.items().getStackInSlot(in), linked) && forge.items().getStackInSlot(out).isEmpty(),
+                "A rejected draw debited the network, changed the forge tank or consumed the container");
+
+        afterProbe.set(() -> selected.set(second));
+        tick.run();
+        h.assertTrue(selected.get() == second, "The external container was never probed");
+        unchanged.run();
+
+        selected.set(first);
+        afterProbe.set(() -> duringDraw.set(tx -> h.assertTrue(
+                new FluidBridge(forge::tank).insert(helium, dose / 2, tx) == dose / 2, "Competing fill failed")));
+        tick.run();
+        h.assertTrue(afterProbe.get() == null && duringDraw.get() == null, "The competing fill did not run");
+        unchanged.run();
+
+        var replacement = new ItemStack(Items.STONE);
+        afterProbe.set(() -> forge.items().setStackInSlot(in, replacement.copy()));
+        tick.run();
+        h.assertTrue(ItemStack.matches(replacement, forge.items().getStackInSlot(in)),
+                "An unrelated input was consumed after a container swap");
+        forge.items().setStackInSlot(in, linked.copy());
+        unchanged.run();
+
+        var full = new ItemStack(Items.GLASS_BOTTLE, 64);
+        forge.items().setStackInSlot(out, full.copy());
+        tick.run();
+        h.assertTrue(ItemStack.matches(forge.items().getStackInSlot(out), full), "The return slot overflowed");
+        forge.items().setStackInSlot(out, ItemStack.EMPTY);
+        unchanged.run();
+
+        forge.items().setStackInSlot(out, new ItemStack(Items.GLASS_BOTTLE, 2));
+        var accepted = new AtomicReference<Integer>();
+        notified.set(() -> accepted.set(forge.tank().fill(new FluidStack(helium, 500), FluidAction.EXECUTE)));
+        try (var outer = Transaction.openOuter()) {
+            tick.run();
+            h.assertTrue(first.amount == 0 && forge.tank().getSpace() == 0 && forge.items().getStackInSlot(in).isEmpty()
+                    && forge.items().getStackInSlot(out).getCount() == 3, "The pending transfer was incomplete");
+        }
+        h.assertTrue(accepted.get() == null && first.amount == dose && forge.tank().getFluidAmount() == initial
+                && ItemStack.matches(forge.items().getStackInSlot(in), linked)
+                && ItemStack.matches(forge.items().getStackInSlot(out), new ItemStack(Items.GLASS_BOTTLE, 2)),
+                "Aborting the enclosing transaction changed coolant, inventory or notifications");
+        tick.run();
+        h.assertTrue(Integer.valueOf(0).equals(accepted.get()) && first.amount == 0 && second.amount == dose
+                && forge.tank().getSpace() == 0 && forge.items().getStackInSlot(in).isEmpty()
+                && ItemStack.matches(forge.items().getStackInSlot(out), new ItemStack(Items.GLASS_BOTTLE, 3)),
+                "The container notified a competing fill before its own coolant and slots were settled");
         h.succeed();
     }
 }

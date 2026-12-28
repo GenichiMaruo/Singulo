@@ -1,17 +1,33 @@
 package io.github.genichimaruo.singulo;
 
 import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.android.work.ItemCount;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.cable.CableBlock;
 import io.github.genichimaruo.singulo.cable.CableBlockEntity;
+import io.github.genichimaruo.singulo.cable.ConduitCover;
 import io.github.genichimaruo.singulo.darkmatter.ContainmentTankBlockEntity;
+import io.github.genichimaruo.singulo.drone.DronePortBlockEntity;
+import io.github.genichimaruo.singulo.drone.DronePortMenu;
+import io.github.genichimaruo.singulo.drone.FluidCapsuleItem;
 import io.github.genichimaruo.singulo.energy.ItemCharging;
+import io.github.genichimaruo.singulo.food.FoodPaste;
+import io.github.genichimaruo.singulo.food.FoodPrinterBlockEntity;
+import io.github.genichimaruo.singulo.food.FoodPrinterMenu;
 import io.github.genichimaruo.singulo.item.FluidCanisterItem;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
 import io.github.genichimaruo.singulo.machine.CoolantCartridges;
+import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
+import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineType;
+import io.github.genichimaruo.singulo.machine.NotifyingItemSlot;
 import io.github.genichimaruo.singulo.machine.SideConfig;
 import io.github.genichimaruo.singulo.machine.SmesCellBlockEntity;
+import io.github.genichimaruo.singulo.machine.SyncedInts;
+import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
+import io.github.genichimaruo.singulo.pipe.FluidOutlet;
+import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
 import io.github.genichimaruo.singulo.platform.capabilities.BlockCapabilityCache;
 import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
 import io.github.genichimaruo.singulo.platform.capabilities.ForeignStorageChecks;
@@ -24,12 +40,19 @@ import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
 import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
 import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloComponents;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.storage.HorizonVaultBlockEntity;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -38,9 +61,12 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
@@ -52,10 +78,17 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerListener;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -63,6 +96,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluids;
@@ -74,6 +108,114 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
 public final class TransferGameTests implements FabricGameTest {
     private static final BlockPos ORIGIN = new BlockPos(2, 1, 2);
     private static final long MB = FluidConstants.BUCKET / 1000;
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void quickMovesNotifyMachineOwnersOfLiveStackEdits(GameTestHelper h) {
+        var pos = h.absolutePos(ORIGIN);
+        h.getLevel().setBlockAndUpdate(pos, SinguloBlocks.FOOD_PRINTER.get().defaultBlockState());
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getCenter());
+        var inventory = player.getInventory();
+        var items = new ItemStackHandler(FoodPrinterBlockEntity.SLOTS) {
+            int changes;
+            @Override protected void onContentsChanged(int slot) { changes++; }
+        };
+        int ingredient = FoodPrinterBlockEntity.INGREDIENT + FoodPaste.CARB;
+        var menu = new FoodPrinterMenu(1, inventory, pos, items, new SimpleContainerData(FoodPrinterBlockEntity.DATA));
+        menu.setItem(ingredient, 1, new ItemStack(Items.WHEAT, 50));
+        var slot = menu.getSlot(ingredient);
+        slot.getItem();
+        slot.mayPickup(player);
+        slot.setChanged();
+        menu.broadcastChanges();
+        h.assertTrue(items.changes == 1, "Sync, view or simulated pickup duplicated a notification");
+
+        // Only four items fit. Neither the source nor the destination is replaced.
+        for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+        inventory.setItem(9, new ItemStack(Items.WHEAT, 60));
+        menu.clicked(ingredient, 0, ClickType.QUICK_MOVE, player);
+        h.assertTrue(items.changes == 2 && slot.getItem().getCount() == 46 && inventory.getItem(9).getCount() == 64,
+                "Partial extraction did not dirty the machine exactly once");
+        menu.clicked(FoodPrinterBlockEntity.SLOTS, 0, ClickType.QUICK_MOVE, player);
+        h.assertTrue(items.changes == 3 && slot.getItem().getCount() == 64 && inventory.getItem(9).getCount() == 46,
+                "Merging into a machine did not dirty it exactly once");
+
+        var notifying = new NotifyingItemSlot(items, ingredient, 0, 0);
+        notifying.getItem().shrink(1);
+        notifying.setChanged();
+        h.assertTrue(items.changes == 4, "A machine's own notifying slot reported a merge twice");
+        var detached = slot.getItem();
+        items.setStackInSlot(ingredient, new ItemStack(Items.BREAD));
+        detached.shrink(1);
+        slot.setChanged();
+        h.assertTrue(items.changes == 5 && slot.getItem().is(Items.BREAD), "A detached stack replaced new machine contents");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void droneTargetsKeepTheirIndicesAcrossVanillaMenuPackets(GameTestHelper h) {
+        checkTargets(h, h.absolutePos(ORIGIN), 4, new int[]{3, 0});
+        checkTargets(h, h.absolutePos(ORIGIN.east(2)), 65_537, new int[]{32_767, 32_768, 65_535, 65_536, 0});
+        h.succeed();
+    }
+
+    private static void checkTargets(GameTestHelper h, BlockPos pos, int count, int[] indices) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(pos, SinguloBlocks.DRONE_PORT.get().defaultBlockState());
+        var port = (DronePortBlockEntity) level.getBlockEntity(pos);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getCenter());
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+        try {
+            var targets = new ArrayList<BlockPos>(count);
+            buf.writeBlockPos(pos);
+            buf.writeBoolean(false);
+            buf.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                var target = new BlockPos(i, 64, 0);
+                targets.add(target);
+                buf.writeBlockPos(target);
+                buf.writeUtf("");
+                buf.writeUtf("");
+                buf.writeVarInt(i);
+            }
+            var server = new DronePortMenu(1, player.getInventory(), pos, new ItemStackHandler(DronePortBlockEntity.SLOTS),
+                    SyncedInts.server(DronePortBlockEntity.COUNT, i -> 0), targets, Collections.nCopies(count, ""), false);
+            var client = DronePortMenu.client(1, player.getInventory(), buf);
+            server.addSlotListener(new ContainerListener() {
+                @Override public void slotChanged(AbstractContainerMenu menu, int slot, ItemStack stack) {}
+                @Override public void dataChanged(AbstractContainerMenu menu, int slot, int value) {
+                    buf.clear();
+                    var codec = ClientboundContainerSetDataPacket.STREAM_CODEC;
+                    codec.encode(buf, new ClientboundContainerSetDataPacket(menu.containerId, slot, value));
+                    var packet = codec.decode(buf);
+                    client.setData(packet.getId(), packet.getValue());
+                }
+            });
+            h.assertTrue(client.selected() == -1 && client.autoTarget() == -1, "Missing drone target became a real port");
+            for (int index : indices) {
+                buf.clear();
+                var codec = ServerboundContainerButtonClickPacket.STREAM_CODEC;
+                codec.encode(buf, new ServerboundContainerButtonClickPacket(client.containerId,
+                        DronePortBlockEntity.BUTTON_SELECT + index));
+                var click = codec.decode(buf);
+                h.assertTrue(server.clickMenuButton(player, click.buttonId())
+                        && server.clickMenuButton(player, DronePortBlockEntity.BUTTON_AUTO_REGISTER),
+                        "Could not select and register drone destination " + index);
+                server.broadcastChanges();
+                h.assertTrue(targets.get(index).equals(port.destination()) && client.selected() == index
+                        && client.autoTarget() == index, "Truncated drone destination " + index);
+                port.select(null);
+                server.broadcastChanges();
+                h.assertTrue(client.selected() == -1 && client.autoTarget() == index,
+                        "Clearing a destination also cleared the automatic route " + index);
+            }
+            client.setData(2 * DronePortBlockEntity.COUNT + 2, DronePortMenu.PHASE_FLYING);
+            h.assertTrue(client.ship(0).phase() == DronePortMenu.PHASE_FLYING, "Shipment data slots moved");
+        } finally {
+            buf.release();
+        }
+    }
 
     /** Installed after Singulo's callback. A card must still respect another mod's claim. */
     private static final class CardClaim {
@@ -322,6 +464,35 @@ public final class TransferGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void furnaceFuelPreservesStackLimitComponentsAndOldControllerId(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        var state = SinguloBlocks.DEGENERATE_FURNACE_CONTROLLER.get().defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var fuel = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("compressed_block_2")));
+        var items = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(items.insert(ItemVariant.of(fuel), 99, tx) == 64, "Ordinary fuel exceeded its stack limit");
+        }
+        fuel.set(DataComponents.MAX_STACK_SIZE, 99);
+        fuel.set(DataComponents.CUSTOM_NAME, Component.literal("Dense fuel"));
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(items.insert(ItemVariant.of(fuel), 100, tx) == 99, "Fuel was clipped to the default stack limit");
+            tx.commit();
+        }
+        var saved = level.getBlockEntity(pos).saveWithFullMetadata(level.registryAccess());
+        saved.putString("id", "singulo:degenerate_furnace");
+        var legacy = BlockEntity.loadStatic(pos, state, saved, level.registryAccess());
+        h.assertTrue(legacy instanceof DegenerateFurnaceBlockEntity loaded
+                && ItemStack.matches(loaded.fuel().getStackInSlot(0), fuel.copyWithCount(99)),
+                "Loading the previous furnace ID changed the fuel or its components");
+        var canonical = legacy.saveWithFullMetadata(level.registryAccess());
+        h.assertTrue("singulo:degenerate_furnace_controller".equals(canonical.getString("id"))
+                && canonical.getCompound("fuel").equals(saved.getCompound("fuel")), "Fuel changed on canonical re-save");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void vaultResetsItemIdentityOnAbort(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(ORIGIN);
@@ -375,6 +546,73 @@ public final class TransferGameTests implements FabricGameTest {
         h.assertTrue(tag.getCompound("Fluid").getInt("amount") == 37 && restored.getFluidAmount() == 37
                 && restored.getFluid().variant().equals(dark), "RC2 tank NBT changed");
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void cancelledPartialDeliveryDoesNotLeaveCableCredit(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.south(), SinguloBlocks.SMES_CELL.get().defaultBlockState()
+                .setValue(AbstractMachineBlock.FACING, Direction.NORTH));
+        var source = (SmesCellBlockEntity) level.getBlockEntity(pos.south());
+        source.energy().setEnergy(200);
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        var device = level.getBlockEntity(pos.east());
+        // Paying the quoted 200 FE switches the same connector to a new receiver.
+        // Its lower per-call limit leaves 140 FE for the cable to retry.
+        var quoted = new SimpleEnergyStorage(4096, 4096, 0);
+        var receiver = new SimpleEnergyStorage(4096, 60, 0);
+        ForeignStorageChecks.SwitchableBattery.select(device,
+                () -> source.energy().getEnergyStored() == 0 ? receiver : quoted);
+        try {
+            var wire = SinguloBlocks.SUPERCONDUCTING_CABLE.get().defaultBlockState();
+            level.setBlockAndUpdate(pos, wire);
+            level.setBlockAndUpdate(pos.west(), wire);
+            var cable = (CableBlockEntity) level.getBlockEntity(pos);
+            var input = EnergyStorage.SIDED.find(level, pos.west(), Direction.WEST);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(input.insert(8, tx) == 8 && source.energy().getEnergyStored() == 0 && quoted.getAmount() == 0
+                        && receiver.getAmount() == 68 && cable.saveWithoutMetadata(level.registryAccess()).getLong("pending_power") == 140,
+                        "The route did not exercise a partial delivery from the nearest source");
+            }
+            h.assertTrue(source.energy().getEnergyStored() == 200 && receiver.getAmount() == 0
+                    && !cable.saveWithoutMetadata(level.registryAccess()).contains("pending_power"),
+                    "The source was refunded but the cable retained the same charge");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(input.insert(8, tx) == 8, "A cancelled delivery blocked the next offer");
+                tx.commit();
+            }
+            h.assertTrue(source.energy().getEnergyStored() == 0 && receiver.getAmount() == 68 && quoted.getAmount() == 0
+                    && cable.saveWithoutMetadata(level.registryAccess()).getLong("pending_power") == 140,
+                    "Commit did not retain exactly the undelivered power");
+        } finally {
+            ForeignStorageChecks.SwitchableBattery.detach(device);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void attachedCableRestoresLightAndRetriesSavedCharge(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.east(), SinguloBlocks.SMES_CELL.get().defaultBlockState()
+                .setValue(AbstractMachineBlock.FACING, Direction.EAST));
+        var receiver = (SmesCellBlockEntity) level.getBlockEntity(pos.east());
+        var wire = SinguloBlocks.SUPERCONDUCTING_CABLE.get().defaultBlockState()
+                .setValue(ConduitCover.PROPERTY, ConduitCover.State.BLOCK);
+        level.setBlockAndUpdate(pos, wire);
+        var cable = (CableBlockEntity) level.getBlockEntity(pos);
+        var saved = cable.saveWithoutMetadata(level.registryAccess());
+        saved.putLong("pending_power", 107);
+        ConduitCover.save(saved, Blocks.GLOWSTONE.defaultBlockState());
+        cable.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(level.getLightEmission(pos) == 15, "A restored glowstone cover never started emitting light");
+        ConduitCover.save(saved, Blocks.STONE.defaultBlockState());
+        cable.loadWithComponents(saved, level.registryAccess());
+        h.assertTrue(level.getLightEmission(pos) == 0, "Updating a cover left its previous light behind");
+        h.succeedWhen(() -> h.assertTrue(receiver.energy().getEnergyStored() == 107
+                && !cable.saveWithoutMetadata(level.registryAccess()).contains("pending_power"),
+                "A restored cable did not retry its saved credit exactly once"));
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -442,6 +680,20 @@ public final class TransferGameTests implements FabricGameTest {
                 "Legacy canister NBT lost its exact droplet count");
         var restored = ItemStack.parseOptional(registries, saved);
         h.assertTrue(ItemStack.matches(items.getItem(1), restored), "Canister changed on reload");
+        // RC2 saved an optional FluidStack (mB) in the component. Re-saving converts only its units.
+        var legacy = saved.copy();
+        var labelled = new FluidStack(FluidVariant.of(gas.getFluid(), DataComponentPatch.builder()
+                .set(DataComponents.CUSTOM_NAME, Component.literal("Hydrogen batch")).build()), 437);
+        var content = labelled.save(registries);
+        h.assertTrue(content.getString("id").equals("singulo:hydrogen") && content.getInt("amount") == 437
+                && content.getCompound("components").contains("minecraft:custom_name"), "RC2 fluid NBT shape changed");
+        legacy.getCompound("components").put("singulo:canister_fluid", content);
+        var converted = ItemStack.parseOptional(registries, legacy);
+        h.assertTrue(FluidStack.matches(FluidCanisterItem.fluid(converted), labelled), "RC2 canister lost labelled fluid");
+        var resaved = (CompoundTag) converted.save(registries);
+        h.assertTrue(resaved.getCompound("components").getCompound("singulo:canister_fluid").getInt("droplets") == 437 * MB
+                && ItemStack.matches(converted, ItemStack.parseOptional(registries, resaved)),
+                "RC2 canister did not round-trip in droplets");
         int capacity = fluid.getTankCapacity(0);
         var source = new FluidTank(capacity);
         source.setFluid(new FluidStack(gas, capacity));
@@ -550,14 +802,36 @@ public final class TransferGameTests implements FabricGameTest {
             h.assertTrue(fromLeft.extractItem(r, 128, false).getCount() == 128
                     && ItemStack.matches(right.getItem(0), originalRight.copyWithCount(65))
                     && ItemStack.matches(left.getItem(0), originalLeft), "Commit credited the wrong half or clipped a remainder");
+            left.setItem(1, new ItemStack(Items.IRON_INGOT, 11));
+            right.setItem(1, new ItemStack(Items.DIAMOND, 13));
             level.removeBlockEntity(b);
             h.assertTrue(fromLeft.extractItem(l, 1, false).isEmpty() && fromLeft.extractItem(r, 1, false).isEmpty()
                     && ItemStack.matches(left.getItem(0), originalLeft) && right.getItem(0).getCount() == 65,
                     "Stale double chest storage could still extract after a half was detached");
+            for (var stale : java.util.List.of(fromLeft, fromRight)) {
+                h.assertTrue(stale.extractItem(l + 1, 1, false).isEmpty() && stale.extractItem(r + 1, 1, false).isEmpty()
+                        && stale.insertItem(r + 2, new ItemStack(Items.GOLD_INGOT, 7), false).getCount() == 7
+                        && left.getItem(1).getCount() == 11 && right.getItem(1).getCount() == 13 && right.getItem(2).isEmpty(),
+                        "Normal-sized items bypassed the stale double chest guard");
+            }
+            var fresh = (ChestBlockEntity) right.getType().create(b, level.getBlockState(b));
+            level.setBlockEntity(fresh);
+            fresh.setItem(1, new ItemStack(Items.EMERALD, 9));
+            var renewed = Capabilities.get(level, Capabilities.ItemHandler.BLOCK, a, Direction.WEST);
+            h.assertTrue(renewed != null && renewed.extractItem(r + 1, 2, false).is(Items.EMERALD)
+                    && fromLeft.extractItem(r + 1, 1, false).isEmpty() && right.getItem(1).getCount() == 13
+                    && fresh.getItem(1).getCount() == 7, "Replacing one half revived an old double chest handler");
             // The deliberately oversized stacks exceed vanilla's save codec limit.
             left.clearContent();
             right.clearContent();
+            fresh.clearContent();
         }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void externalStoragesDeclineNestedWorkDuringClose(GameTestHelper h) {
+        ForeignStorageChecks.verifyClosing(h);
         h.succeed();
     }
 
@@ -614,6 +888,17 @@ public final class TransferGameTests implements FabricGameTest {
         h.assertTrue(use.consumesAction() && level.getBlockState(at).is(Blocks.CAULDRON)
                 && FluidStack.matches(FluidCanisterItem.fluid(player.getItemInHand(hand)), water),
                 "Canister did not collect a full external tank");
+        var named = FluidVariant.of(Fluids.WATER, DataComponentPatch.builder()
+                .set(DataComponents.CUSTOM_NAME, Component.literal("Labelled water")).build());
+        var canister = FluidCanisterItem.filled(player.getItemInHand(hand), new FluidStack(named, 1000));
+        player.setItemInHand(hand, canister.copy());
+        var refused = FluidUtil.useExternalTank(player.getItemInHand(hand), new UseOnContext(player, hand, hit));
+        h.assertTrue(!refused.consumesAction() && level.getBlockState(at).is(Blocks.CAULDRON)
+                && ItemStack.matches(player.getItemInHand(hand), canister), "The cauldron erased fluid components");
+        level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
+        h.assertTrue(waterPort.getTanks() == 0 && waterPort.getFluidInTank(0).isEmpty()
+                && waterPort.fill(water, FluidAction.EXECUTE) == 0 && waterPort.drain(1000, FluidAction.EXECUTE).isEmpty()
+                && level.getBlockState(at).is(Blocks.STONE), "A replaced cauldron still exposed its old storage");
         h.succeed();
     }
 
@@ -724,6 +1009,72 @@ public final class TransferGameTests implements FabricGameTest {
         var saved = vault.saveWithoutMetadata(level.registryAccess());
         h.assertTrue(saved.getLong("count") == Long.MAX_VALUE && ItemStack.matches(vault.type(), tool),
                 "Vault overflowed or changed identity when saved at its limit");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void turbineRequiresRoomForTheDoseAndMatchingEmptyCartridge(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos, SinguloBlocks.CRYOGENIC_TURBINE.get().defaultBlockState());
+        var turbine = (CryogenicTurbineBlockEntity) level.getBlockEntity(pos);
+        turbine.energy().setEnergy(turbine.energy().getMaxEnergyStored());
+        Runnable tick = () -> CryogenicTurbineBlockEntity.serverTick(level, pos, turbine.getBlockState(), turbine);
+        var tank = turbine.tank();
+        var slots = turbine.items();
+        var items = ItemStorage.SIDED.find(level, pos, Direction.UP);
+        var fluids = FluidStorage.SIDED.find(level, pos, Direction.WEST);
+        var nitrogen = SinguloFluids.get("liquid_nitrogen");
+        int dose = CoolantCartridges.AMOUNT;
+        var tagged = new FluidStack(FluidVariant.of(nitrogen, DataComponentPatch.builder()
+                .set(DataComponents.CUSTOM_NAME, Component.literal("Other coolant")).build()), 47);
+        var first = new ItemStack(CoolantCartridges.filled());
+        first.set(DataComponents.CUSTOM_NAME, Component.literal("Batch A"));
+        first.set(DataComponents.MAX_STACK_SIZE, 99);
+        var next = first.copy();
+        next.set(DataComponents.CUSTOM_NAME, Component.literal("Batch B"));
+        var firstEmpty = first.transmuteCopy(CoolantCartridges.empty());
+        var nextEmpty = next.transmuteCopy(CoolantCartridges.empty());
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(fluids.insert(tagged.variant(), 47 * MB, tx) == 47 * MB
+                    && items.insert(ItemVariant.of(first), 1, tx) == 1, "Cannot setup turbine through automation");
+            tx.commit();
+        }
+        tick.run();
+        h.assertTrue(FluidStack.matches(tank.getFluidInTank(0), tagged) && ItemStack.matches(first, slots.getStackInSlot(0))
+                        && slots.getStackInSlot(1).isEmpty(), "Incompatible coolant consumed the cartridge");
+        h.assertTrue(FluidStack.matches(tank.drain(tagged, FluidAction.EXECUTE), tagged), "Cannot clear the tagged coolant");
+        tick.run();
+        h.assertTrue(FluidStack.matches(tank.getFluidInTank(0), new FluidStack(nitrogen, dose))
+                        && slots.getStackInSlot(0).isEmpty() && ItemStack.matches(firstEmpty, slots.getStackInSlot(1)),
+                "Turbine lost the dose or the empty cartridge's components");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(items.insert(ItemVariant.of(next), 2, tx) == 2, "Cannot insert the second batch");
+            tx.commit();
+        }
+        tick.run();
+        h.assertTrue(tank.getFluidInTank(0).getAmount() == dose && ItemStack.matches(firstEmpty, slots.getStackInSlot(1))
+                        && ItemStack.matches(next.copyWithCount(2), slots.getStackInSlot(0)),
+                "A different label on the return stack lost a cartridge");
+        try (var tx = Transaction.openOuter()) {
+            h.assertTrue(items.extract(ItemVariant.of(firstEmpty), 1, tx) == 1, "Cannot remove the first return");
+            tx.commit();
+        }
+        slots.setStackInSlot(1, nextEmpty.copyWithCount(98));
+        try (var tx = Transaction.openOuter()) {
+            tick.run();
+            h.assertTrue(tank.getFluidInTank(0).getAmount() == 2 * dose && ItemStack.matches(next, slots.getStackInSlot(0))
+                            && ItemStack.matches(nextEmpty.copyWithCount(99), slots.getStackInSlot(1)),
+                    "A matching cartridge did not stack to its component limit");
+        }
+        h.assertTrue(tank.getFluidInTank(0).getAmount() == dose && ItemStack.matches(next.copyWithCount(2), slots.getStackInSlot(0))
+                        && ItemStack.matches(nextEmpty.copyWithCount(98), slots.getStackInSlot(1)),
+                "Aborting the exchange did not restore both slots and the tank");
+        tick.run();
+        tick.run();
+        h.assertTrue(tank.getFluidInTank(0).getAmount() == 2 * dose && ItemStack.matches(next, slots.getStackInSlot(0))
+                        && ItemStack.matches(nextEmpty.copyWithCount(99), slots.getStackInSlot(1)),
+                "A full outlet did not stop the next cartridge");
         h.succeed();
     }
 
@@ -913,6 +1264,411 @@ public final class TransferGameTests implements FabricGameTest {
             tx.commit();
         }
         h.succeed();
+    }
+
+    /** A mod's network connector can change its target without updating the block or its neighbors. */
+    private static final class Connector {
+        private static final Map<BlockEntity, Connector> PORTS = new IdentityHashMap<>();
+        static {
+            ItemStorage.SIDED.registerFallback((w, p, s, be, face) -> {
+                var port = PORTS.get(be);
+                return port == null ? null : port.exposedItems;
+            });
+            FluidStorage.SIDED.registerFallback((w, p, s, be, face) -> {
+                var port = PORTS.get(be);
+                if (port == null) return null;
+                port.lookups++;
+                var callback = port.onLookup;
+                port.onLookup = null;
+                if (callback != null) callback.run();
+                return port.exposed.get();
+            });
+        }
+        final SimpleEnergyStorage battery = new SimpleEnergyStorage(1024, 1024, 0);
+        final SingleFluidStorage fluid = SingleFluidStorage.withFixedCapacity(5000 * MB, () -> {});
+        Supplier<Storage<FluidVariant>> exposed = () -> fluid;
+        Runnable onLookup;
+        int lookups;
+        final InventoryStorage items;
+        Storage<ItemVariant> exposedItems;
+        Connector(int seed) {
+            items = InventoryStorage.of(new SimpleContainer(new ItemStack(Items.IRON_INGOT, seed)), null);
+            exposedItems = items;
+            try (var tx = Transaction.openOuter()) {
+                fluid.insert(FluidVariant.of(Fluids.WATER), seed * MB, tx);
+                tx.commit();
+            }
+        }
+        void attach(BlockEntity be) {
+            PORTS.put(be, this);
+            ForeignStorageChecks.SwitchableBattery.attach(be, battery);
+        }
+        static void detach(BlockEntity be) {
+            PORTS.remove(be);
+            ForeignStorageChecks.SwitchableBattery.detach(be);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void capsuleAndNativeTankShareCommitAndRollback(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos, Blocks.BEEHIVE.defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        var connector = new Connector(0);
+        var actor = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "CapsuleCarrier"));
+        var hand = InteractionHand.OFF_HAND;
+        var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+        var full = FluidCapsuleItem.pack(new ItemStack(SinguloItems.FLUID_CAPSULE.get()), new FluidStack(Fluids.WATER, 1_000));
+        var capsule = full.copy();
+        actor.setItemInHand(hand, capsule);
+        var click = new UseOnContext(actor, hand, hit);
+        var observed = new AtomicReference<>(ItemStack.EMPTY);
+        var tank = SingleFluidStorage.withFixedCapacity(1_000 * MB, () -> observed.set(actor.getItemInHand(hand).copy()));
+        connector.exposed = () -> tank;
+        connector.attach(be);
+        try {
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(capsule.getItem().useOn(click).consumesAction() && tank.getAmount() == 1_000 * MB
+                                && FluidCapsuleItem.fluid(capsule).isEmpty() && observed.get().isEmpty(),
+                        "A tentative pour committed early or changed only one side");
+            }
+            h.assertTrue(tank.getAmount() == 0 && ItemStack.matches(full, actor.getItemInHand(hand)) && observed.get().isEmpty(),
+                    "Cancelling a pour did not restore the full capsule and its stack limit");
+
+            // The connector changes network as the old tank simulates the offer.
+            var partial = SingleFluidStorage.withFixedCapacity(325 * MB, () -> observed.set(actor.getItemInHand(hand).copy()));
+            connector.exposed = () -> new FilteringStorage<>(tank) {
+                @Override protected boolean canInsert(FluidVariant resource) {
+                    connector.exposed = () -> partial;
+                    return true;
+                }
+            };
+            h.assertTrue(capsule.getItem().useOn(click).consumesAction() && tank.getAmount() == 0 && partial.getAmount() == 325 * MB,
+                    "The capsule poured into the previous network");
+            h.assertTrue(FluidCapsuleItem.fluid(capsule).getAmount() == 675 && ItemStack.matches(observed.get(), capsule),
+                    "A final commit listener could copy the capsule before its fluid was debited");
+        } finally {
+            Connector.detach(be);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fluidViewsExpireOnlyAfterTheLastFractionalProbe(GameTestHelper h) {
+        ForeignStorageChecks.verifyFluidViewLifetime(h);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void unslottedNetworkUsesOneStockPassAndOneOffer(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos, Blocks.BEEHIVE.defaultBlockState());
+        level.setBlockAndUpdate(pos.north(), SinguloBlocks.ANDROID_WORK_CONSOLE.get().defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        var connector = new Connector(1);
+        connector.exposed = () -> null;
+        connector.attach(be);
+        try {
+            ForeignStorageChecks.verifyUnslotted(h, pos, storage -> connector.exposedItems = storage);
+        } finally {
+            Connector.detach(be);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void switchingNetworksRefreshesItemFluidAndEnergyFaces(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos, Blocks.BEEHIVE.defaultBlockState());
+        var be = level.getBlockEntity(pos);
+        var first = new Connector(11);
+        var next = new Connector(23);
+        first.attach(be);
+        try {
+            level.setBlockAndUpdate(pos.north(), SinguloBlocks.ANDROID_WORK_CONSOLE.get().defaultBlockState());
+            level.setBlockAndUpdate(pos.south(), SinguloBlocks.FLUID_PUMP.get().defaultBlockState());
+            level.setBlockAndUpdate(pos.west(), SinguloBlocks.SUPERCONDUCTING_CABLE.get().defaultBlockState());
+            var console = (WorkConsoleBlockEntity) level.getBlockEntity(pos.north());
+            var pump = (FluidPumpBlockEntity) level.getBlockEntity(pos.south());
+            first.onLookup = () -> {
+                int before = first.lookups;
+                h.assertTrue(pump.energy().receiveEnergy(1000, true) == 0 && first.lookups == before,
+                        "Intake lookup recursively inspected the same pump");
+            };
+            pump.energy().receiveEnergy(1000, true);
+            h.assertTrue(first.onLookup == null, "Pump did not query its native intake");
+            var ingot = new ItemStack(Items.IRON_INGOT);
+            var outlet = FluidStorage.SIDED.find(level, pos.south(), Direction.UP);
+            var cable = EnergyStorage.SIDED.find(level, pos.west(), Direction.NORTH);
+            h.assertTrue(ItemCount.get(console.stock(), ingot) == 11 && outlet.iterator().next().getAmount() == 11 * MB,
+                    "Initial item or fluid provider missing");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(cable.insert(37, tx) == 37, "Initial battery was not charged");
+                tx.commit();
+            }
+            next.attach(be);
+            h.assertTrue(ItemCount.get(console.stock(), ingot) == 23 && outlet.iterator().next().getAmount() == 23 * MB,
+                    "A cached item or fluid face still exposed the previous network");
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(cable.insert(49, tx) == 49, "The second network rejected a valid offer");
+                tx.commit();
+            }
+            h.assertTrue(first.battery.getAmount() == 37 && next.battery.getAmount() == 49,
+                    "The cable kept charging a disconnected network");
+            var items = Capabilities.get(level, Capabilities.ItemHandler.BLOCK, pos, Direction.NORTH);
+            var fluid = Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, Direction.SOUTH);
+            var power = Capabilities.get(level, Capabilities.EnergyStorage.BLOCK, pos, Direction.WEST);
+            next.exposed = () -> new FilteringStorage<>(next.fluid) {
+                @Override protected boolean canExtract(FluidVariant resource) {
+                    if (!be.isRemoved()) level.removeBlockEntity(pos);
+                    return true;
+                }
+            };
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            var hand = InteractionHand.MAIN_HAND;
+            var empty = new ItemStack(SinguloItems.FLUID_CANISTER.get());
+            player.setItemInHand(hand, empty.copy());
+            var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+            var use = FluidUtil.useExternalTank(player.getItemInHand(hand), new UseOnContext(player, hand, hit));
+            h.assertTrue(be.isRemoved() && !use.consumesAction() && ItemStack.matches(empty, player.getItemInHand(hand))
+                    && next.fluid.getAmount() == 23 * MB, "Manual transfer committed against a disconnected tank");
+            h.assertTrue(items.extractItem(0, 1, false).isEmpty() && fluid.drain(1, FluidAction.EXECUTE).isEmpty()
+                    && power.receiveEnergy(1, false) == 0 && next.battery.getAmount() == 49
+                    && next.fluid.getAmount() == 23 * MB && next.items.getSlot(0).getAmount() == 23,
+                    "A removed connector still transferred resources");
+        } finally {
+            Connector.detach(be);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void pumpingUsesTheNetworkSelectedAfterDrawingFluid(GameTestHelper h) {
+        checkPumpConnector(h, h.absolutePos(ORIGIN), false);
+        checkPumpConnector(h, h.absolutePos(ORIGIN.east(3)), true);
+        h.succeed();
+    }
+
+    /** Simulate a neighbor removing the source in its final-commit callback. */
+    private static ItemStack removeAndCollect(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        var state = level.getBlockState(pos);
+        var drop = Block.getDrops(state, level, pos, level.getBlockEntity(pos)).stream()
+                .filter(item -> item.is(state.getBlock().asItem())).findFirst().orElseThrow();
+        h.assertTrue(level.removeBlock(pos, false), "Could not remove the source in the callback");
+        return drop;
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void closingCallbacksLeaveFluidAndPowerForTheNextTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.north(), SinguloBlocks.CONTAINMENT_TANK.get().defaultBlockState());
+        level.setBlockAndUpdate(pos.south(), SinguloBlocks.CONTAINMENT_TANK.get().defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), SinguloBlocks.SMES_CELL.get().defaultBlockState()
+                .setValue(AbstractMachineBlock.FACING, Direction.WEST));
+        level.setBlockAndUpdate(pos, SinguloBlocks.FLUID_PUMP.get().defaultBlockState());
+        var source = (ContainmentTankBlockEntity) level.getBlockEntity(pos.north());
+        var sink = (ContainmentTankBlockEntity) level.getBlockEntity(pos.south());
+        var battery = (SmesCellBlockEntity) level.getBlockEntity(pos.east());
+        var pump = (FluidPumpBlockEntity) level.getBlockEntity(pos);
+        var outlet = (FluidOutlet.Tank) source.tank();
+        outlet.fill(ContainmentTankBlockEntity.darkMatter(11), FluidAction.EXECUTE);
+        battery.energy().setEnergy(1_000_000);
+
+        // Use native machines for both endpoints. A guard on an external adapter
+        // alone would still allow these immediate transfers during a close callback.
+        var phases = new ArrayList<Transaction.Lifecycle>();
+        Runnable retry = () -> {
+            phases.add(Transaction.getLifecycle());
+            h.assertTrue(TransferScope.closing() && TransferScope.deferExternalCommits() == null,
+                    "Started a transaction during " + Transaction.getLifecycle());
+            h.assertTrue(pump.energy().receiveEnergy(1_000_000, false) == 0
+                            && pump.outlet(Direction.UP).drain(1, FluidAction.EXECUTE).isEmpty(),
+                    "The pump transferred during " + Transaction.getLifecycle());
+            outlet.pushTo(sink.tank());
+            h.assertTrue(source.amount() == 11 && sink.amount() == 0 && battery.energy().getEnergyStored() == 1_000_000,
+                    "A close callback changed a tank or charged the battery");
+        };
+        var trigger = SingleFluidStorage.withFixedCapacity(MB, retry);
+        try (var tx = Transaction.openOuter()) {
+            trigger.insert(FluidVariant.of(Fluids.WATER), MB, tx);
+            tx.addCloseCallback((closed, result) -> retry.run());
+            tx.commit();
+        }
+        h.assertTrue(phases.equals(java.util.List.of(Transaction.Lifecycle.CLOSING, Transaction.Lifecycle.OUTER_CLOSING))
+                        && !TransferScope.closing(), "Did not leave both callback phases cleanly");
+
+        var pulled = pump.outlet(Direction.UP).drain(1, FluidAction.EXECUTE);
+        h.assertTrue(pulled.getAmount() == 1 && battery.energy().getEnergyStored() < 1_000_000,
+                "The next powered withdrawal was blocked");
+        pump.energy().receiveEnergy(1_000_000, false);
+        h.assertTrue(source.amount() == 0 && sink.amount() == 10, "The next pump delivery was blocked");
+        outlet.fill(pulled, FluidAction.EXECUTE);
+        outlet.pushTo(sink.tank());
+        h.assertTrue(source.amount() == 0 && sink.amount() == 11, "The tank could not eject after a close callback");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void finalTankCommitSeesOnlyUndeliveredFluid(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.south(), Blocks.BEEHIVE.defaultBlockState());
+        var output = level.getBlockEntity(pos.south());
+        var drop = new AtomicReference<ItemStack>();
+        var sink = SingleFluidStorage.withFixedCapacity(5 * MB, () -> drop.set(removeAndCollect(h, pos)));
+        var connector = new Connector(1);
+        connector.exposed = () -> sink;
+        connector.attach(output);
+        try {
+            level.setBlockAndUpdate(pos, SinguloBlocks.CONTAINMENT_TANK.get().defaultBlockState());
+            var tank = (ContainmentTankBlockEntity) level.getBlockEntity(pos);
+            h.assertTrue(tank.tank().fill(ContainmentTankBlockEntity.darkMatter(11), FluidAction.EXECUTE) == 11,
+                    "Dark matter fixture did not fit");
+            MultiblockPortBlockEntity.pushFluids(level, pos.south(), Direction.NORTH, tank.tank());
+            h.assertTrue(sink.getAmount() == 5 * MB && drop.get() != null
+                            && drop.get().getOrDefault(SinguloComponents.DARK_MATTER.get(), 0) == 6,
+                    "The dropped tank still contained the delivered dark matter");
+        } finally {
+            Connector.detach(output);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void finalPumpCommitSeesOnlyUndeliveredFluid(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.north(), Blocks.BEEHIVE.defaultBlockState());
+        level.setBlockAndUpdate(pos.south(), Blocks.BEEHIVE.defaultBlockState());
+        var intake = level.getBlockEntity(pos.north());
+        var output = level.getBlockEntity(pos.south());
+        var source = new Connector(11);
+        var destination = new Connector(1);
+        var drop = new AtomicReference<ItemStack>();
+        var sink = SingleFluidStorage.withFixedCapacity(5 * MB, () -> drop.set(removeAndCollect(h, pos)));
+        // The initial quote accepts 11 mB. The connector changes to a smaller tank after drawing.
+        destination.exposed = () -> source.fluid.getAmount() == 0 ? sink : destination.fluid;
+        source.attach(intake);
+        destination.attach(output);
+        try {
+            level.setBlockAndUpdate(pos, SinguloBlocks.FLUID_PUMP.get().defaultBlockState());
+            var pump = (FluidPumpBlockEntity) level.getBlockEntity(pos);
+            h.assertTrue(pump.energy().receiveEnergy(1_000_000, false) > 0 && source.fluid.getAmount() == 0
+                            && sink.getAmount() == 5 * MB && drop.get() != null,
+                    "The pump did not make a partial delivery");
+            var data = drop.get().get(DataComponents.BLOCK_ENTITY_DATA);
+            h.assertTrue(data != null && data.copyTag().getCompound("pending").getInt("amount") == 6,
+                    "The dropped pump still contained the delivered water");
+        } finally {
+            Connector.detach(intake);
+            Connector.detach(output);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void finalPowerCommitCannotDuplicateAWithdrawal(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(ORIGIN);
+        level.setBlockAndUpdate(pos.north(), Blocks.BEEHIVE.defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        var intake = level.getBlockEntity(pos.north());
+        var port = level.getBlockEntity(pos.east());
+        var source = new Connector(11);
+        var drop = new AtomicReference<ItemStack>();
+        var battery = new SimpleEnergyStorage(1000, 1000, 1000) {
+            @Override protected void onFinalCommit() {
+                if (getAmount() < 1000) drop.set(removeAndCollect(h, pos));
+            }
+        };
+        try (var tx = Transaction.openOuter()) {
+            battery.insert(1000, tx);
+            tx.commit();
+        }
+        source.attach(intake);
+        ForeignStorageChecks.SwitchableBattery.attach(port, battery);
+        try {
+            level.setBlockAndUpdate(pos, SinguloBlocks.FLUID_PUMP.get().defaultBlockState());
+            var pump = (FluidPumpBlockEntity) level.getBlockEntity(pos);
+            var water = pump.outlet(Direction.UP).drain(11, FluidAction.EXECUTE);
+            h.assertTrue(water.getAmount() == 11 && source.fluid.getAmount() == 0 && drop.get() != null,
+                    "The pump did not bill the external power source");
+            var data = drop.get().get(DataComponents.BLOCK_ENTITY_DATA);
+            h.assertTrue(data == null || !data.copyTag().contains("pending"),
+                    "The dropped pump still contained the withdrawn water");
+        } finally {
+            ForeignStorageChecks.SwitchableBattery.detach(port);
+            Connector.detach(intake);
+        }
+        h.succeed();
+    }
+
+    private static void checkPumpConnector(GameTestHelper h, BlockPos pos, boolean pipe) {
+        var level = h.getLevel();
+        var end = pos.south(pipe ? 2 : 1);
+        level.setBlockAndUpdate(pos.north(), Blocks.BEEHIVE.defaultBlockState());
+        level.setBlockAndUpdate(end, Blocks.BEEHIVE.defaultBlockState());
+        var intake = level.getBlockEntity(pos.north());
+        var output = level.getBlockEntity(end);
+        var source = new Connector(11);
+        var old = new Connector(1);
+        var live = new Connector(2);
+        old.exposed = () -> source.fluid.getAmount() == 0 ? live.fluid : old.fluid;
+        source.attach(intake);
+        old.attach(output);
+        try {
+            level.setBlockAndUpdate(pos, SinguloBlocks.FLUID_PUMP.get().defaultBlockState());
+            if (pipe) level.setBlockAndUpdate(pos.south(), SinguloBlocks.FLUID_PIPE.get().defaultBlockState());
+            else checkPumpPayment(h, pos, source);
+            var power = EnergyStorage.SIDED.find(level, pos, Direction.WEST);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(power.insert(1_000_000, tx) > 0 && source.fluid.getAmount() == 0
+                        && old.fluid.getAmount() == MB && live.fluid.getAmount() == 13 * MB,
+                        "The pump sent water to a disconnected network, pipe=" + pipe);
+            }
+            h.assertTrue(source.fluid.getAmount() == 11 * MB && old.fluid.getAmount() == MB && live.fluid.getAmount() == 2 * MB,
+                    "Aborting the pump did not restore both ends, pipe=" + pipe);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(power.insert(1_000_000, tx) > 0, "The pump lost its budget on abort, pipe=" + pipe);
+                tx.commit();
+            }
+            h.assertTrue(source.fluid.getAmount() == 0 && old.fluid.getAmount() == MB && live.fluid.getAmount() == 13 * MB,
+                    "Committing the pump changed the wrong network, pipe=" + pipe);
+        } finally {
+            Connector.detach(intake);
+            Connector.detach(output);
+        }
+    }
+
+    private static void checkPumpPayment(GameTestHelper h, BlockPos pos, Connector source) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        var port = level.getBlockEntity(pos.east());
+        var old = new SimpleEnergyStorage(1000, 1000, 1000);
+        var live = new SimpleEnergyStorage(1000, 1000, 1000);
+        try (var tx = Transaction.openOuter()) {
+            old.insert(1000, tx);
+            live.insert(1000, tx);
+            tx.commit();
+        }
+        ForeignStorageChecks.SwitchableBattery.select(port, () -> source.fluid.getAmount() == 0 ? live : old);
+        try {
+            var outlet = FluidStorage.SIDED.find(level, pos, Direction.UP);
+            try (var tx = Transaction.openOuter()) {
+                h.assertTrue(outlet.extract(FluidVariant.of(Fluids.WATER), 11 * MB, tx) == 11 * MB
+                        && source.fluid.getAmount() == 0 && old.getAmount() == 1000 && live.getAmount() < 1000,
+                        "The pump billed a disconnected power source after drawing water");
+            }
+            h.assertTrue(source.fluid.getAmount() == 11 * MB && live.getAmount() == 1000,
+                    "Aborting a withdrawal failed to restore the water and payment");
+        } finally {
+            ForeignStorageChecks.SwitchableBattery.detach(port);
+        }
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
