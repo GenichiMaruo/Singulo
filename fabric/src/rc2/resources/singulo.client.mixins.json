@@ -37,6 +37,8 @@
     "FlywheelLightShaderMixin",
     "FlywheelLightTextureMixin",
     "GlassStairsWaterMixin",
+    "ClientBlockSoundMixins$Break",
+    "ClientBlockSoundMixins$Hit",
     "ClientGravityMixin",
     "ClientInputMixin",
     "ClientDisconnectMixin",

@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** Resolve dynamic block properties at their vanilla call sites, while the world position is available. */
 public interface MixedSlab {
-    SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity);
+    BlockState soundSurface(BlockState state, BlockPos pos, @Nullable Entity entity);
     float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion);
     boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player);
 
@@ -22,13 +22,18 @@ public interface MixedSlab {
         return true;
     }
 
-    static SoundType sound(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
-        if (state.getBlock() instanceof MixedSlab slab) return slab.getSoundType(state, level, pos, entity);
+    /** Resolve the surface before vanilla drops the position (e.g. underwater footsteps). */
+    static BlockState soundState(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        if (state.getBlock() instanceof MixedSlab slab) return slab.soundSurface(state, pos, entity);
         if (state.getBlock() instanceof CoveredConduitBlock) {
             var inlay = ConduitCover.materialAt(state, level, pos);
-            if (inlay != null) return inlay.getSoundType();
+            if (inlay != null) return inlay;
         }
-        return state.getSoundType();
+        return state;
+    }
+
+    static SoundType sound(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        return soundState(state, level, pos, entity).getSoundType();
     }
 
     static boolean destroyable(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {

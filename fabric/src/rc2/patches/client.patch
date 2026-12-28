@@ -728,7 +728,7 @@
          }
          // ガラス入り: ケーブルと枠（もとのモデルの描き方のとき）に、枠の内側のガラスの板を足す
          List<BakedQuad> frame = renderType == null || super.getRenderTypes(state, rand, data).contains(renderType)
-@@ -129,32 +141,37 @@
+@@ -129,32 +141,40 @@
              return frame;
          }
          List<BakedQuad> out = new ArrayList<>(frame);
@@ -776,6 +776,9 @@
 -        BlockState cover = cover(data);
 +    public boolean useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
 +        var cover = data.get(COVER);
++        // The conduit state alone always reports zero light. Both Indigo and the
++        // offscreen camera must use the inlay's light from the render snapshot.
++        if (cover != null && cover.getLightEmission() > 0) return false;
          return cover == null || glassIn(state) ? super.useAmbientOcclusion(state, data, renderType)
 -                : modelOf(cover).useAmbientOcclusion(cover, ModelData.EMPTY, renderType);
 +                : modelOf(cover).useAmbientOcclusion();

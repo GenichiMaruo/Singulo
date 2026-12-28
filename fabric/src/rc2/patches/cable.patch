@@ -411,7 +411,7 @@
          ConduitCover.save(tag, coverState);
          return tag;
      }
-@@ -57,21 +63,20 @@
+@@ -57,21 +63,21 @@
      }
  
      @Override
@@ -425,10 +425,13 @@
          super.loadAdditional(tag, registries);
          BlockState before = coverState;
          coverState = ConduitCover.load(tag, registries);
-         if (before != coverState && level != null && level.isClientSide) {
+-        if (before != coverState && level != null && level.isClientSide) {
++        // Loading a structure can restore the inlay on an already attached server BE.
++        if (before != coverState && level != null && !isRemoved()) {
              ConduitCover.updateLight(level, worldPosition, coverState);
 -            requestModelDataUpdate();
-             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
++            if (level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
          }
 +    }
 +
@@ -439,7 +442,7 @@
      }
  
      @Override
-@@ -79,9 +84,4 @@
+@@ -79,9 +85,4 @@
          super.onLoad();
          if (coverState != null) ConduitCover.updateLight(level, worldPosition, coverState);
      }
