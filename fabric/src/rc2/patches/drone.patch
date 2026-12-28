@@ -144,7 +144,24 @@
      /** 名前を付け直す（サーバー。RenameAndroidPayload から）。 */
 --- a/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
 +++ b/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
-@@ -80,7 +80,6 @@
+@@ -2,6 +2,7 @@
+ 
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.data.PackBalance;
++import io.github.genichimaruo.singulo.machine.ShieldPermits;
+ 
+ import io.github.genichimaruo.singulo.registry.SinguloComponents;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+@@ -23,6 +24,8 @@
+ import net.minecraft.world.item.context.UseOnContext;
+ import net.minecraft.world.level.Level;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
++import io.github.genichimaruo.singulo.platform.capabilities.FluidBridge;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+@@ -80,7 +83,6 @@
      }
  
      /** タンクの画面を開くブロック操作より先に注ぐ（スニークを要求しない）。 */
@@ -152,6 +169,61 @@
      public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
          return stack == context.getItemInHand() ? useOn(context) : InteractionResult.FAIL;
      }
+@@ -91,7 +93,7 @@
+         ItemStack stack = context.getItemInHand();
+         SimpleFluidContent content = stack.get(SinguloComponents.CAPSULE_FLUID.get());
+         if (content == null || content.isEmpty()) return InteractionResult.PASS;
+-        if (!held(context, stack)) return InteractionResult.FAIL;
++        if (!held(context, stack) || TransferScope.closing()) return InteractionResult.FAIL;
+         var active = POURING.get();
+         if (!active.add(stack)) return InteractionResult.FAIL;
+         try {
+@@ -100,21 +102,37 @@
+             var state = LoadedChunks.state(level, pos);
+             if (state == null) return InteractionResult.PASS;
+             var block = state.hasBlockEntity() ? LoadedChunks.blockEntity(level, pos) : null;
+-            IFluidHandler target = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, state, block, context.getClickedFace());
++            IFluidHandler target = Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, state, block, context.getClickedFace());
++            if (target != null && context.getPlayer() != null && ShieldPermits.deny(level, pos, context.getPlayer())) {
++                return InteractionResult.FAIL;
++            }
+             if (target == null || target.fill(content.copy(), IFluidHandler.FluidAction.SIMULATE) <= 0) {
+                 return InteractionResult.PASS;
+             }
+             if (level.isClientSide) return InteractionResult.SUCCESS;
+-            if (!held(context, stack) || !content.equals(stack.get(SinguloComponents.CAPSULE_FLUID.get()))
++            var live = FluidBridge.forTransfer(target, context.getClickedFace());
++            if (live == null || !held(context, stack) || !content.equals(stack.get(SinguloComponents.CAPSULE_FLUID.get()))
+                     || state != LoadedChunks.state(level, pos) || state.hasBlockEntity() && block != LoadedChunks.blockEntity(level, pos)) {
+                 return InteractionResult.FAIL;
+             }
+-            FluidStack inside = content.copy();
+-            int filled = target.fill(inside, IFluidHandler.FluidAction.EXECUTE);
+-            if (filled > 0) {
+-                // UseOnContext は操作開始時の実物を保持する。手が交代していても、注いだ元の1個からだけ引く。
+-                setFluid(stack, inside.copyWithAmount(content.getAmount() - filled));
+-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F);
++            // タンクの確定通知から手持ち品を参照できる。元の1個から引くまで通知を待ち、
++            // 呼び出し元が取引を取り消したときは空のカプセルのスタック上限も元に戻す。
++            try (var tx = TransferScope.open()) {
++                boolean poured = TransferScope.with(tx, () -> {
++                    int filled = live.fill(content.copy(), IFluidHandler.FluidAction.EXECUTE);
++                    if (filled <= 0 || filled > content.getAmount()) return false;
++                    var limit = stack.get(DataComponents.MAX_STACK_SIZE);
++                    TransferScope.rollback(() -> {
++                        stack.set(SinguloComponents.CAPSULE_FLUID.get(), content);
++                        stack.set(DataComponents.MAX_STACK_SIZE, limit);
++                    });
++                    setFluid(stack, new FluidStack(content.fluid(), content.getAmount() - filled));
++                    return true;
++                });
++                if (poured) {
++                    TransferScope.committed(tx, () -> level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F));
++                    tx.commit();
++                }
+             }
+             return InteractionResult.CONSUME;
+         } finally {
 --- a/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
 +++ b/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
 @@ -202,6 +202,11 @@

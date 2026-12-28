@@ -107,6 +107,73 @@
  
          @Override
          public int getEnergyStored() {
+--- a/io/github/genichimaruo/singulo/machine/CryogenicTurbineBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/CryogenicTurbineBlockEntity.java
+@@ -7,6 +7,7 @@
+ import io.github.genichimaruo.singulo.data.ThermalData;
+ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import io.github.genichimaruo.singulo.registry.SinguloFluids;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+@@ -27,7 +28,6 @@
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ import net.minecraft.world.item.ItemStack;
+-import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+@@ -117,6 +117,23 @@
+         be.tick(level, pos, state);
+     }
+ 
++    /** 注入・空容器の返却・入口の消費を、手で注ぐときと同じ成分のまま1個ずつ行う。 */
++    private void emptyCartridge() {
++        ItemStack in = items.getStackInSlot(0);
++        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT || TransferScope.closing()) return;
++        var one = in.copyWithCount(1);
++        var cartridge = new CoolantCartridges.Handler(one);
++        var dose = cartridge.drain(CoolantCartridges.AMOUNT, IFluidHandler.FluidAction.EXECUTE);
++        var empty = cartridge.getContainer();
++        if (dose.getAmount() != CoolantCartridges.AMOUNT || !items.insertItem(1, empty, true).isEmpty()
++                || tank.fill(dose, IFluidHandler.FluidAction.SIMULATE) != dose.getAmount()) return;
++        try (var tx = TransferScope.open()) {
++            if (TransferScope.with(tx, () -> tank.fill(dose, IFluidHandler.FluidAction.EXECUTE) == dose.getAmount()
++                    && items.insertItem(1, empty, false).isEmpty()
++                    && ItemStack.matches(items.extractItem(0, 1, false), one))) tx.commit();
++        }
++    }
++
+     private void tick(Level level, BlockPos pos, BlockState state) {
+         if (level.getGameTime() % 10 == 0) {
+             hot = 0;
+@@ -129,14 +146,7 @@
+                 }
+             }
+         }
+-        // 入口の冷媒カートリッジを、タンクに空ける（空のカートリッジは出口へ）
+-        ItemStack in = items.getStackInSlot(0), out = items.getStackInSlot(1);
+-        if (CoolantCartridges.isFilled(in) && tank.getSpace() >= CoolantCartridges.AMOUNT
+-                && (out.isEmpty() || CoolantCartridges.isEmptyCartridge(out) && out.getCount() < out.getMaxStackSize())) {
+-            tank.fill(new FluidStack(SinguloFluids.get("liquid_nitrogen"), CoolantCartridges.AMOUNT), IFluidHandler.FluidAction.EXECUTE);
+-            items.extractItem(0, 1, false);
+-            items.insertItem(1, new ItemStack(CoolantCartridges.empty()), false);
+-        }
++        emptyCartridge();
+         rate = 0;
+         double output = energy.prepareGeneration(ServerConfig.CRYO_TURBINE_OUTPUT.get() * ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
+         // 蓄電がいっぱいなら待機（窒素を捨てない）。75%を割ったら再開する
+@@ -191,7 +201,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        noticeIfLegacy(player);
++        if (!player.isSpectator()) noticeIfLegacy(player);
+         io.github.genichimaruo.singulo.platform.Menus.open(player, this, buf -> {
+             buf.writeBlockPos(worldPosition);
+             buf.writeVarInt(GeneratorSlotsMenu.KIND_TURBINE);
 --- a/io/github/genichimaruo/singulo/machine/HydrogenFuelCellBlockEntity.java
 +++ b/io/github/genichimaruo/singulo/machine/HydrogenFuelCellBlockEntity.java
 @@ -181,6 +181,7 @@
