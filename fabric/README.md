@@ -1,7 +1,8 @@
 # Singulo for Fabric 1.21.1
 
 通常のビルドは NeoForge 1.21.1 の 1.0.0-rc2（`349fc2c3`）を基にした Fabric 移植版。
-[着手時点の比較・移植範囲・試験結果](RC2_PORT.md) と [旧実験版からの機械データ移行](LEGACY_MACHINES.md) を参照。
+[再比較で修正した不具合と検証結果](RC2_AUDIT.md)、[初回の比較と移植範囲](RC2_PORT.md)、
+[旧実験版からの機械データ移行](LEGACY_MACHINES.md) を参照。
 
 **新規ワールドを利用してください。** 旧 Fabric 実験版と NeoForge 版は保存形式に差がある。
 これまでに作ったワールドは別のプロファイルに保管する。既存のバージョン番号
@@ -45,6 +46,10 @@ git cat-file -e '349fc2c32fee229776b792273a3d76e20b062702^{commit}' || \
 bash ./gradlew build
 bash ./gradlew runClient
 ```
+
+配布物のハッシュを別の環境と比較するときは、両方で同じ JDK を使い、
+`bash ./gradlew --rerun-tasks --no-build-cache build` で一括コンパイルする。
+差分コンパイルでは無名クラスのコンストラクタに記録される引数名が変わる場合がある。
 
 `runClient` のプロファイルは `run-rc2-client/`。開発用クライアントを閉じてから次の Gradle コマンドを実行する。
 Windows では Git Bash のほか `gradlew.bat` も利用できる。
