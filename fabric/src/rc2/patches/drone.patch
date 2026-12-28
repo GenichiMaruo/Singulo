@@ -20,6 +20,25 @@
      public boolean canFitInsideContainerItems(ItemStack stack) {
          return !packed(stack);
      }
+--- a/io/github/genichimaruo/singulo/drone/DronePortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/DronePortBlockEntity.java
+@@ -1216,7 +1216,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
+@@ -1255,6 +1255,7 @@
+ 
+     /** 画面の行き先: この次元の同じ種類のポート（近い順）と、ワームホールの先のポート（近い順）。 */
+     private List<Target> menuTargets() {
++        if (owner == null) return List.of();
+         List<Target> out = new ArrayList<>();
+         if (!(level instanceof ServerLevel server)) {
+             return out;
 --- a/io/github/genichimaruo/singulo/drone/DronePortMenu.java
 +++ b/io/github/genichimaruo/singulo/drone/DronePortMenu.java
 @@ -64,10 +64,8 @@
@@ -142,6 +161,17 @@
      }
  
      /** 名前を付け直す（サーバー。RenameAndroidPayload から）。 */
+--- a/io/github/genichimaruo/singulo/drone/DroneStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/DroneStationBlockEntity.java
+@@ -489,7 +489,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
 --- a/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
 +++ b/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
 @@ -2,6 +2,7 @@

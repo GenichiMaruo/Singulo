@@ -28,6 +28,10 @@ public final class ItemInteractions {
         if (player.isSpectator() || Automation.checking()) return InteractionResult.PASS;
         var level = player.level();
         var pos = hit.getBlockPos();
+        // RC2 cancels the right-click on a formed part before any item-first hook.
+        // Honour the controller's own shield and menu even when the port accepts fluids.
+        var part = MultiblockInteraction.use(player, level, hand, pos);
+        if (part != InteractionResult.PASS) return part;
         var held = player.getItemInHand(hand);
         // Early item use skips ItemStack.useOn. Apply its adventure predicate and
         // credit the original item even if using it empties or replaces the stack.
@@ -38,11 +42,7 @@ public final class ItemInteractions {
             if (result.indicateItemUse()) player.awardStat(Stats.ITEM_USED.get(item));
             if (result != InteractionResult.PASS) return result;
         }
-        if (AndroidStationBlock.quickInsert(player, level, hand, pos)
-                || SealedContainerBlock.tryReseal(player, level, hand, pos)) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        return MultiblockInteraction.use(player, level, hand, pos);
+        return InteractionResult.PASS;
     }
 
     private static InteractionResult useFirst(ItemStack held, UseOnContext context) {
@@ -56,10 +56,19 @@ public final class ItemInteractions {
         };
     }
 
-    /** An offhand permit lets an empty main hand operate a camera while crouching. */
-    public static boolean secondaryUse(boolean vanilla, Player player, BlockHitResult hit) {
+    /** Keep vanilla's block interaction, including its pre-use stack for item_used_on_block. */
+    public static boolean secondaryUse(boolean vanilla, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!vanilla) return false;
+        var level = player.level();
+        var pos = hit.getBlockPos();
+        var state = level.getBlockState(pos);
+        var held = player.getItemInHand(hand);
+        if (AndroidStationBlock.canQuickInsert(state, held) || SealedContainerBlock.canReseal(state, level, pos, held)) {
+            return false;
+        }
+        // An offhand permit lets an empty main hand operate a camera while crouching.
         var offhand = player.getOffhandItem();
-        return vanilla && !(offhand.getItem() instanceof ShieldPermitItem permit
-                && permit.doesSneakBypassUse(offhand, player.level(), hit.getBlockPos(), player));
+        return !(offhand.getItem() instanceof ShieldPermitItem permit
+                && permit.doesSneakBypassUse(offhand, level, pos, player));
     }
 }

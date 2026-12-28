@@ -1,36 +1,60 @@
 package io.github.genichimaruo.singulo.reactor;
 
 import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.Singulo;
+import io.github.genichimaruo.singulo.android.AndroidProgramStorageGameTests;
 import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
 import io.github.genichimaruo.singulo.cable.ConduitCover;
+import io.github.genichimaruo.singulo.command.SinguloCommands;
 import io.github.genichimaruo.singulo.drone.FluidCapsuleItem;
 import io.github.genichimaruo.singulo.drone.FluidDronePortBlockEntity;
+import io.github.genichimaruo.singulo.item.CatalystHelper;
+import io.github.genichimaruo.singulo.item.FluidCanisterItem;
+import io.github.genichimaruo.singulo.item.RelocationWrenchItem;
+import io.github.genichimaruo.singulo.item.ShieldPermitItem;
+import io.github.genichimaruo.singulo.machine.CatalystDeviceMenu;
+import io.github.genichimaruo.singulo.machine.DegenerateFurnaceBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+import io.github.genichimaruo.singulo.machine.MachineMenu;
+import io.github.genichimaruo.singulo.machine.MachineType;
+import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+import io.github.genichimaruo.singulo.multiblock.Blueprints;
+import io.github.genichimaruo.singulo.multiblock.Shapes;
 import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.advancements.critereon.BlockPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,9 +68,13 @@ import net.minecraft.world.phys.Vec3;
 public final class InteractionProtectionGameTests implements FabricGameTest {
     private static final Map<Player, List<BlockPos>> DENIALS = new IdentityHashMap<>();
     private static final Map<Player, List<BlockPos>> DENIED_USES = new IdentityHashMap<>();
+    private static final Map<Player, BlockPos> DENIED_VIEW = new IdentityHashMap<>();
+    private static final Map<Player, Runnable> REPLACE_ON_BREAK = new IdentityHashMap<>();
 
     static {
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, entity) -> {
+            var replace = REPLACE_ON_BREAK.remove(player);
+            if (replace != null) replace.run();
             var attempts = DENIALS.get(player);
             if (attempts == null) return true;
             attempts.add(pos.immutable());
@@ -54,6 +82,7 @@ public final class InteractionProtectionGameTests implements FabricGameTest {
         });
         // This claim registers after Singulo, so an early SUCCESS would bypass it.
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (hit.getBlockPos().equals(DENIED_VIEW.get(player))) return InteractionResult.FAIL;
             var attempts = DENIED_USES.get(player);
             if (attempts == null) return InteractionResult.PASS;
             attempts.add(hit.getBlockPos().immutable());
@@ -70,6 +99,125 @@ public final class InteractionProtectionGameTests implements FabricGameTest {
     private static InteractionResult click(ServerPlayer actor, InteractionHand hand, BlockPos pos) {
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
         return actor.gameMode.useItemOn(actor, actor.level(), actor.getItemInHand(hand), hand, hit);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void spectatorViewsMachinesWithoutClaimingThemOrUsingHeldItems(GameTestHelper h) {
+        var level = h.getLevel();
+        var core = h.absolutePos(new BlockPos(3, 2, 2));
+        SinguloCommands.place(level, Blueprints.Kind.DEGENERATE_FURNACE, core, Direction.SOUTH, 7);
+        var part = Shapes.FURNACE.pos(core, Direction.SOUTH, 1, 1, 0);
+        var furnace = (DegenerateFurnaceBlockEntity) level.getBlockEntity(core);
+        h.assertTrue(furnace != null && core.equals(Blueprints.controllerOf(level, part)), "Missing formed furnace");
+        var viewer = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Spectator"),
+                ClientInformation.createDefault()) {
+            int opens;
+            byte[] data;
+
+            @Override public OptionalInt openMenu(MenuProvider provider) {
+                containerMenu = provider.createMenu(++opens, getInventory(), this);
+                data = provider instanceof ExtendedScreenHandlerFactory<?> factory
+                        ? (byte[]) factory.getScreenOpeningData(this) : null;
+                return OptionalInt.of(opens);
+            }
+        };
+        // Keep the viewer a real player. Only use a sink for the game-mode change packets.
+        viewer.connection = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "ViewSink")).connection;
+        viewer.gameMode.changeGameModeForPlayer(GameType.SPECTATOR);
+        viewer.setPos(core.north().getCenter());
+        var hand = InteractionHand.MAIN_HAND;
+        var fuel = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("compressed_block_2")), 2);
+        h.assertTrue(viewer.isSpectator() && DegenerateFurnaceBlockEntity.isFuel(fuel), "Invalid spectator fixture");
+        viewer.setItemInHand(hand, fuel.copy());
+        DENIED_VIEW.put(viewer, core);
+        try {
+            h.assertTrue(!click(viewer, hand, part).consumesAction() && viewer.opens == 0,
+                    "Clicking a part bypassed the controller's claim");
+        } finally {
+            DENIED_VIEW.remove(viewer);
+        }
+        for (var pos : List.of(core, part)) {
+            int before = viewer.opens;
+            h.assertTrue(click(viewer, hand, pos).consumesAction() && viewer.opens == before + 1
+                            && viewer.containerMenu instanceof CatalystDeviceMenu server && core.equals(server.pos())
+                            && server.kind() == furnace.kind() && viewer.data != null,
+                    "Spectator got a raw or unrelated menu at " + pos);
+            var buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(viewer.data), level.registryAccess());
+            try {
+                var client = CatalystDeviceMenu.client(viewer.opens, viewer.getInventory(), buf);
+                h.assertTrue(core.equals(client.pos()) && client.kind() == furnace.kind() && !buf.isReadable(),
+                        "Extended opening data was incomplete or misaligned");
+            } finally {
+                buf.release();
+            }
+            h.assertTrue(ItemStack.matches(viewer.getMainHandItem(), fuel) && furnace.fuel().getStackInSlot(0).isEmpty(),
+                    "Viewing a controller inserted its fuel");
+        }
+
+        var front = core.north();
+        viewer.setItemInHand(hand, ItemStack.EMPTY);
+        level.setBlockAndUpdate(front, SinguloBlocks.ANDROID_STATION.get().defaultBlockState());
+        var station = (AndroidStationBlockEntity) level.getBlockEntity(front);
+        h.assertTrue(click(viewer, hand, front).consumesAction() && viewer.data != null && station.owner() == null,
+                "Viewing an unclaimed station claimed it or omitted extended data");
+        level.setBlockAndUpdate(front, SinguloBlocks.ANDROID_WORK_CONSOLE.get().defaultBlockState());
+        var console = (WorkConsoleBlockEntity) level.getBlockEntity(front);
+        h.assertTrue(click(viewer, hand, front).consumesAction() && viewer.data != null && console.owner() == null,
+                "Viewing an unclaimed console claimed it or omitted extended data");
+        level.setBlockAndUpdate(front, SinguloBlocks.CONSTRUCTION_STATION.get().defaultBlockState());
+        int before = viewer.opens;
+        h.assertTrue(!click(viewer, hand, front).consumesAction() && viewer.opens == before,
+                "Opened a construction station for a spectator");
+        level.setBlockAndUpdate(front, Blocks.CHEST.defaultBlockState());
+        h.assertTrue(click(viewer, hand, front).consumesAction() && viewer.data == null
+                        && viewer.containerMenu instanceof ChestMenu,
+                "An ordinary chest lost its vanilla spectator menu");
+
+        var regs = level.registryAccess();
+        level.setBlockAndUpdate(front, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get().defaultBlockState());
+        var assembler = (MachineBlockEntity) level.getBlockEntity(front);
+        var saved = assembler.saveWithoutMetadata(regs);
+        var cargo = new ListTag();
+        cargo.add(new ItemStack(Items.DIAMOND, 3).save(regs));
+        saved.put("legacy_assembly_inputs", cargo.copy());
+        assembler.loadWithComponents(saved, regs);
+        h.assertTrue(click(viewer, hand, front).consumesAction() && viewer.containerMenu instanceof MachineMenu
+                        && viewer.data != null && viewer.getInventory().countItem(Items.DIAMOND) == 0
+                        && cargo.equals(assembler.saveWithoutMetadata(regs).get("legacy_assembly_inputs")),
+                "Spectator claimed the assembler's legacy cargo");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void formedPortOpensControllerBeforeItemFirstPlacement(GameTestHelper h) {
+        var level = h.getLevel();
+        var controller = h.absolutePos(new BlockPos(3, 2, 2));
+        SinguloCommands.place(level, Blueprints.Kind.CASIMIR_CAVITY, controller, Direction.SOUTH, 5);
+        var port = Shapes.CAVITY.pos(controller, Direction.SOUTH, 1, 3, 0);
+        level.setBlockAndUpdate(port, SinguloBlocks.MULTIBLOCK_PORT.get().defaultBlockState());
+        h.assertTrue(controller.equals(Blueprints.controllerOf(level, port)) && level.isEmptyBlock(port.north()),
+                "Missing formed port or free placement cell");
+        // Ordinary player, not a Fabric fake player (which intentionally skips part clicks).
+        var actor = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "PortUser"),
+                ClientInformation.createDefault()) {
+            int menus;
+            @Override public OptionalInt openMenu(MenuProvider menu) {
+                return OptionalInt.of(++menus);
+            }
+        };
+        GameType.SURVIVAL.updatePlayerAbilities(actor.getAbilities());
+        var hand = InteractionHand.MAIN_HAND;
+        var bin = SinguloBlocks.CREATIVE_FLUID_TRASH.get();
+        actor.setItemInHand(hand, new ItemStack(bin));
+        var hit = new BlockHitResult(port.getCenter().add(0, 0, -0.5), Direction.NORTH, port, false);
+        h.assertTrue(actor.gameMode.useItemOn(actor, level, actor.getMainHandItem(), hand, hit).consumesAction()
+                && actor.menus == 1 && level.isEmptyBlock(port.north()) && actor.getMainHandItem().is(bin.asItem()),
+                "Item-first placement intercepted the controller click");
+        actor.setShiftKeyDown(true);
+        h.assertTrue(actor.gameMode.useItemOn(actor, level, actor.getMainHandItem(), hand, hit).consumesAction()
+                && actor.menus == 1 && level.getBlockState(port.north()).is(bin) && actor.getMainHandItem().isEmpty(),
+                "Sneaking must still allow placement against the port");
+        h.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
@@ -159,6 +307,33 @@ public final class InteractionProtectionGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void allowedBreakMustNotMineAReplacementOrItsCover(GameTestHelper h) {
+        var level = h.getLevel();
+        var miner = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "CoverSwap"));
+        miner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var framed = SinguloBlocks.COPPER_WIRE.get().defaultBlockState()
+                .setValue(ConduitCover.PROPERTY, ConduitCover.State.FRAME);
+        for (var replacement : List.of(Blocks.BARREL.defaultBlockState(), framed)) {
+            level.setBlockAndUpdate(pos, framed);
+            var original = level.getBlockEntity(pos);
+            REPLACE_ON_BREAK.put(miner, () -> {
+                level.removeBlock(pos, false);
+                level.setBlockAndUpdate(pos, replacement);
+            });
+            try {
+                miner.gameMode.destroyBlock(pos);
+                h.assertTrue(!REPLACE_ON_BREAK.containsKey(miner) && level.getBlockState(pos) == replacement
+                        && level.getBlockEntity(pos) != null && level.getBlockEntity(pos) != original,
+                        "A permitted break destroyed a replacement or stripped its new frame");
+            } finally {
+                REPLACE_ON_BREAK.remove(miner);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void coverMiningWearsPickOnlyOnAllowedSurvivalBreak(GameTestHelper h) {
         var level = h.getLevel();
         var miner = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "CoverMiner"));
@@ -202,6 +377,148 @@ public final class InteractionProtectionGameTests implements FabricGameTest {
                 && level.getBlockState(wire).is(copper) && ConduitCover.of(level.getBlockState(wire)) == ConduitCover.State.NONE
                 && level.getEntitiesOfClass(ItemEntity.class, new AABB(wire)).equals(drops),
                 "Creative frame removal damaged the pick, broke the wire or changed the drops");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void coverPredictionKeepsTheWireUntilWholeCableRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        var actor = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "CoverWrench"));
+        actor.setGameMode(GameType.SURVIVAL);
+        var wire = h.absolutePos(new BlockPos(2, 2, 2));
+        var copper = SinguloBlocks.COPPER_WIRE.get();
+        level.setBlockAndUpdate(wire, copper.defaultBlockState().setValue(ConduitCover.PROPERTY, ConduitCover.State.FRAME));
+        var holder = (ConduitCover.Holder) level.getBlockEntity(wire);
+        holder.setCoverState(Blocks.STONE.defaultBlockState());
+        ConduitCover.settle(level.getBlockState(wire), level, wire);
+        var wrench = new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+        RelocationWrenchItem.setMode(wrench, RelocationWrenchItem.MODE_CABLE);
+        actor.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        h.assertTrue(ConduitCover.keepConduit(level.getBlockState(wire), level, wire, actor)
+                && actor.gameMode.destroyBlock(wire) && level.getBlockEntity(wire) == holder
+                && holder.coverState() == Blocks.STONE.defaultBlockState(),
+                "A cable wrench removed a locked stone inlay or replaced the wire");
+        actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        h.assertTrue(ConduitCover.keepConduit(level.getBlockState(wire), level, wire, actor)
+                && actor.gameMode.destroyBlock(wire) && level.getBlockEntity(wire) == holder
+                && ConduitCover.of(level.getBlockState(wire)) == ConduitCover.State.FRAME,
+                "Removing one inlay must keep the wire and its block entity");
+        actor.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+        h.assertTrue(!ConduitCover.keepConduit(level.getBlockState(wire), level, wire, actor)
+                && actor.gameMode.destroyBlock(wire) && level.isEmptyBlock(wire) && level.getBlockEntity(wire) == null,
+                "A cable wrench should remove the entire framed wire");
+        h.succeed();
+    }
+
+    // Power a tower only during synchronous actions. A running shield would affect adjacent tests.
+    private static final class TestShield extends ShieldTowerBlockEntity implements AutoCloseable {
+        private final GameTestHelper helper;
+        private final ItemStack card = new ItemStack(SinguloItems.SHIELD_PERMIT.get());
+
+        TestShield(GameTestHelper h, BlockPos core) {
+            super(core, SinguloBlocks.SHIELD_TOWER_CORE.get().defaultBlockState());
+            helper = h;
+            h.getLevel().setBlockAndUpdate(core, getBlockState());
+            h.getLevel().setBlockEntity(this);
+            catalystSlot().setStackInSlot(0, new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id("time_crystal_catalyst"))));
+            ShieldPermitItem.add(card, h.makeMockPlayer(GameType.SURVIVAL));
+            permit().setStackInSlot(0, card);
+            apply(h.getLevel(), CatalystHelper.effect(MACHINE_TIER, catalyst()), true);
+        }
+
+        void allow(Player player) {
+            ShieldPermitItem.add(card, player);
+        }
+
+        @Override public void close() {
+            apply(helper.getLevel(), CatalystHelper.effect(MACHINE_TIER, catalyst()), false);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void harvestRequiresPermissionAndActualRemoval(GameTestHelper h) {
+        var level = h.getLevel();
+        var core = h.absolutePos(new BlockPos(2, 2, 2));
+        var target = core.east();
+        var station = core.south();
+        var actor = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "[Singulo Android]"));
+        actor.setGameMode(GameType.SURVIVAL);
+        level.setBlockAndUpdate(station, SinguloBlocks.ANDROID_WORK_CONSOLE.get().defaultBlockState());
+        var console = (WorkConsoleBlockEntity) level.getBlockEntity(station);
+        console.setOwner(actor.getUUID());
+        var worker = AndroidProgramStorageGameTests.farmWorker(console, actor.getUUID(), target.south());
+        int before = worker.charge();
+        var mob = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        mob.moveTo(worker.position(), 0, 0);
+        var pumpkin = Blocks.PUMPKIN.defaultBlockState();
+        level.setBlockAndUpdate(target, pumpkin);
+        try (var shield = new TestShield(h, core)) {
+            h.assertTrue(ShieldTowerBlockEntity.locked(level, target, actor)
+                    && ShieldTowerBlockEntity.denyGriefing(worker) && !level.destroyBlock(target, false, mob),
+                    "The field is not protected against outsiders and mobs");
+            AndroidProgramStorageGameTests.harvestPumpkin(worker, console, target);
+            h.assertTrue(level.getBlockState(target) == pumpkin && worker.charge() == before && worker.carryEmpty(),
+                    "Unlisted customer collected a protected crop");
+
+            shield.allow(actor);
+            var attempts = new ArrayList<BlockPos>();
+            DENIALS.put(actor, attempts);
+            AndroidProgramStorageGameTests.harvestPumpkin(worker, console, target);
+            DENIALS.remove(actor);
+            h.assertTrue(attempts.equals(List.of(target)) && level.getBlockState(target) == pumpkin
+                    && worker.charge() == before && worker.carryEmpty(), "A denied harvest consumed power or produced items");
+
+            REPLACE_ON_BREAK.put(actor, () -> level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState()));
+            AndroidProgramStorageGameTests.harvestPumpkin(worker, console, target);
+            h.assertTrue(level.getBlockState(target).is(Blocks.STONE) && worker.charge() == before && worker.carryEmpty(),
+                    "The android harvested a replacement or collected the old crop");
+            level.setBlockAndUpdate(target, pumpkin);
+            AndroidProgramStorageGameTests.harvestPumpkin(worker, console, target);
+            h.assertTrue(level.isEmptyBlock(target) && worker.charge() < before
+                    && java.util.Arrays.stream(worker.carrySlots()).mapToObj(worker.inventory()::getItem)
+                            .filter(s -> s.is(Items.PUMPKIN)).mapToInt(ItemStack::getCount).sum() == 1,
+                    "Harvest must remove one crop and produce one pumpkin");
+            level.setBlockAndUpdate(target, pumpkin);
+            h.assertTrue(!level.destroyBlock(target, false, worker) && !level.destroyBlock(target, false, mob),
+                    "A previous harvest authorized another break");
+        } finally {
+            DENIALS.remove(actor);
+            REPLACE_ON_BREAK.remove(actor);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void shieldPermitProtectsBothDirectionsOfCauldronTransfer(GameTestHelper h) {
+        var level = h.getLevel();
+        var core = h.absolutePos(new BlockPos(2, 2, 2));
+        var vat = core.east();
+        var actor = FakePlayer.get(level, new GameProfile(UUID.randomUUID(), "VatUser"));
+        actor.setGameMode(GameType.SURVIVAL);
+        var hand = InteractionHand.MAIN_HAND;
+        var water = new FluidStack(Fluids.WATER, 1_000);
+        var capsule = FluidCapsuleItem.pack(new ItemStack(SinguloItems.FLUID_CAPSULE.get()), water);
+        var canister = new ItemStack(SinguloItems.FLUID_CANISTER.get());
+        try (var shield = new TestShield(h, core)) {
+            level.setBlockAndUpdate(vat, Blocks.CAULDRON.defaultBlockState());
+            h.assertTrue(ShieldTowerBlockEntity.locked(level, vat, actor) && level.getBlockEntity(vat) == null,
+                    "Expected a protected tank without a block entity");
+            actor.setItemInHand(hand, capsule);
+            h.assertTrue(click(actor, hand, vat) == InteractionResult.FAIL && level.getBlockState(vat).is(Blocks.CAULDRON)
+                    && FluidStack.matches(FluidCapsuleItem.fluid(actor.getMainHandItem()), water),
+                    "An outsider emptied a capsule into the protected cauldron");
+            level.setBlockAndUpdate(vat, Blocks.LAVA_CAULDRON.defaultBlockState());
+            actor.setItemInHand(hand, canister);
+            h.assertTrue(click(actor, hand, vat) == InteractionResult.FAIL && level.getBlockState(vat).is(Blocks.LAVA_CAULDRON)
+                    && FluidCanisterItem.fluid(actor.getMainHandItem()).isEmpty(), "An outsider removed protected lava");
+            shield.allow(actor);
+            h.assertTrue(click(actor, hand, vat).consumesAction() && level.getBlockState(vat).is(Blocks.CAULDRON)
+                    && FluidStack.matches(FluidCanisterItem.fluid(actor.getMainHandItem()), new FluidStack(Fluids.LAVA, 1_000)),
+                    "Permit holder did not receive exactly one bucket of lava");
+            actor.setItemInHand(hand, capsule);
+            h.assertTrue(click(actor, hand, vat).consumesAction() && level.getBlockState(vat).is(Blocks.WATER_CAULDRON)
+                    && FluidCapsuleItem.fluid(actor.getMainHandItem()).isEmpty(), "Permit holder failed to pour water");
+        }
         h.succeed();
     }
 

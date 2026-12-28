@@ -1,3 +1,26 @@
+--- a/io/github/genichimaruo/singulo/network/GlassesHeightPayload.java
++++ b/io/github/genichimaruo/singulo/network/GlassesHeightPayload.java
+@@ -25,7 +25,9 @@
+ 
+     static void handle(GlassesHeightPayload payload, IPayloadContext context) {
+         context.enqueueWork(() -> {
+-            ItemStack stack = context.player().getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
++            var player = context.player();
++            if (player.isSpectator() || !player.isAlive()) return;
++            ItemStack stack = player.getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+             if (stack.getItem() instanceof SurveyGlassesItem) {
+                 SurveyGlassesItem.setHeight(stack, payload.height());
+             }
+--- a/io/github/genichimaruo/singulo/network/MachineRecipeTransferPayload.java
++++ b/io/github/genichimaruo/singulo/network/MachineRecipeTransferPayload.java
+@@ -34,6 +34,7 @@
+     static void handle(MachineRecipeTransferPayload payload, IPayloadContext context) {
+         context.enqueueWork(() -> {
+             var player = context.player();
++            if (player.isSpectator() || !player.isAlive()) return;
+             long now = player.level().getGameTime();
+             Long last = LAST.get(player);
+             if (last != null && now - last < MIN_INTERVAL && now >= last) return;
 --- a/io/github/genichimaruo/singulo/network/SinguloNetwork.java
 +++ b/io/github/genichimaruo/singulo/network/SinguloNetwork.java
 @@ -8,17 +8,15 @@
@@ -39,3 +62,13 @@
          r.playToClient(CameraPermitGrant.TYPE, CameraPermitGrant.STREAM_CODEC, CameraPermitGrant::handle);
          r.playToServer(SplitMonitorPayload.TYPE, SplitMonitorPayload.STREAM_CODEC, SplitMonitorPayload::handle);
          r.playToServer(io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.TYPE, io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.STREAM_CODEC,
+--- a/io/github/genichimaruo/singulo/network/ToggleAreaPayload.java
++++ b/io/github/genichimaruo/singulo/network/ToggleAreaPayload.java
+@@ -24,6 +24,7 @@
+     static void handle(ToggleAreaPayload payload, IPayloadContext context) {
+         context.enqueueWork(() -> {
+             Player player = context.player();
++            if (player.isSpectator() || !player.isAlive()) return;
+             for (InteractionHand hand : InteractionHand.values()) {
+                 ItemStack stack = player.getItemInHand(hand);
+                 if (stack.getItem() instanceof GravityGauntletItem g && g.supportsCone()) {

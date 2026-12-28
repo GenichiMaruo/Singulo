@@ -662,14 +662,13 @@
          for (String ruin : RUINS) {
 --- a/io/github/genichimaruo/singulo/ruin/SealedContainerBlock.java
 +++ b/io/github/genichimaruo/singulo/ruin/SealedContainerBlock.java
-@@ -107,24 +107,22 @@
+@@ -107,24 +107,18 @@
       * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない（手の物の使用だけになる）。
       * 開いているコンテナに鍵を持ってスニークして使ったときだけ、ブロックへの操作を通す（封印できるように）。
       */
 -    public static void onRightClickBlock(io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
 -        Player player = event.getEntity();
-+    public static boolean tryReseal(Player player, Level level, InteractionHand hand, BlockPos pos) {
-         if (!player.isSecondaryUseActive()
+-        if (!player.isSecondaryUseActive()
 -                || !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof SealedContainerBlock block)
 -                || !(event.getLevel().getBlockEntity(event.getPos()) instanceof SealedContainerBlockEntity box)
 -                || box.phase() != SealedContainerBlockEntity.Phase.OPEN) {
@@ -678,13 +677,11 @@
 -        if (SealedContainerBlockEntity.isKey(event.getItemStack(), block.tier())) {
 -            event.setUseBlock(io.github.genichimaruo.singulo.platform.common.util.TriState.TRUE);
 -        }
-+                || !(level.getBlockState(pos).getBlock() instanceof SealedContainerBlock block)
-+                || !(level.getBlockEntity(pos) instanceof SealedContainerBlockEntity box)
-+                || box.phase() != SealedContainerBlockEntity.Phase.OPEN) return false;
-+        var held = player.getItemInHand(hand);
-+        if (!SealedContainerBlockEntity.isKey(held, block.tier())) return false;
-+        if (!level.isClientSide) box.interact(player, held);
-+        return true;
++    public static boolean canReseal(BlockState state, Level level, BlockPos pos, ItemStack held) {
++        return state.getBlock() instanceof SealedContainerBlock block
++                && SealedContainerBlockEntity.isKey(held, block.tier())
++                && level.getBlockEntity(pos) instanceof SealedContainerBlockEntity box
++                && box.phase() == SealedContainerBlockEntity.Phase.OPEN;
      }
  
      /** 封印中はとても硬い。 */

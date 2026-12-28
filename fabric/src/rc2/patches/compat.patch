@@ -44,7 +44,7 @@
          this.type = type;
          this.helper = helper;
      }
-@@ -37,12 +47,18 @@
+@@ -37,18 +47,25 @@
      @Override
      public RecipeType<MachineRecipe> getRecipeType() { return SinguloJeiPlugin.TYPES.get(type); }
  
@@ -69,6 +69,13 @@
      }
  
      @Override
+     @SuppressWarnings("removal")
+     public IRecipeTransferError transferRecipe(MachineMenu menu, MachineRecipe recipe, IRecipeSlotsView slots,
+                                                Player player, boolean maxTransfer, boolean doTransfer) {
++        if (player.isSpectator() || !player.isAlive()) return helper.createInternalError();
+         var id = SinguloJeiPlugin.RECIPE_IDS.get(recipe);
+         if (menu.type() != type || id == null || recipe.mass().isPresent()
+                 || (recipe.ingredients().isEmpty() && recipe.restore().isEmpty())) return helper.createInternalError();
 --- a/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
 +++ b/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
 @@ -111,7 +111,7 @@

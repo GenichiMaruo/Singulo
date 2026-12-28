@@ -264,15 +264,7 @@
          for (ItemStack d : drops) {
 --- a/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
 +++ b/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
-@@ -1,5 +1,7 @@
- package io.github.genichimaruo.singulo.android;
- 
-+import net.minecraft.world.InteractionHand;
-+import net.minecraft.server.level.ServerPlayer;
- import io.github.genichimaruo.singulo.machine.SimpleMachineBlock;
- import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
- import org.jetbrains.annotations.Nullable;
-@@ -53,10 +55,11 @@
+@@ -53,10 +53,7 @@
       * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない。ステーションに入れられる物
       * （{@link AndroidStationBlockEntity#quickSlot}）のときだけ、ブロックへの操作を通す（画面を開かずに入れる）。
       */
@@ -281,14 +273,21 @@
 -                && AndroidStationBlockEntity.quickSlot(event.getItemStack()) >= 0) {
 -            event.setUseBlock(io.github.genichimaruo.singulo.platform.common.util.TriState.TRUE);
 -        }
-+    public static boolean quickInsert(Player player, Level level, InteractionHand hand, BlockPos pos) {
-+        ItemStack held = player.getItemInHand(hand);
-+        if (!player.isSecondaryUseActive() || !(level.getBlockEntity(pos) instanceof AndroidStationBlockEntity station)
-+                || AndroidStationBlockEntity.quickSlot(held) < 0) return false;
-+        if (player instanceof ServerPlayer server) station.useItem(server, held, hand);
-+        return true;
++    public static boolean canQuickInsert(BlockState state, ItemStack held) {
++        return state.getBlock() instanceof AndroidStationBlock && AndroidStationBlockEntity.quickSlot(held) >= 0;
      }
  }
+--- a/io/github/genichimaruo/singulo/android/AndroidStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/AndroidStationBlockEntity.java
+@@ -1115,7 +1115,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
 --- a/io/github/genichimaruo/singulo/android/AndroidWeaponModules.java
 +++ b/io/github/genichimaruo/singulo/android/AndroidWeaponModules.java
 @@ -1,5 +1,6 @@

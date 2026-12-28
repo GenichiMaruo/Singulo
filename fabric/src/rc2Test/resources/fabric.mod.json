@@ -10,6 +10,7 @@
       "io.github.genichimaruo.singulo.PlatformGameTests",
       "io.github.genichimaruo.singulo.RecipeIngredientGameTests",
       "io.github.genichimaruo.singulo.WorldGameTests",
+      "io.github.genichimaruo.singulo.network.InteractionPayloadGameTests",
       "io.github.genichimaruo.singulo.reactor.InteractionProtectionGameTests",
       "io.github.genichimaruo.singulo.WorkshopStorageGameTests",
       "io.github.genichimaruo.singulo.android.AndroidProgramStorageGameTests",

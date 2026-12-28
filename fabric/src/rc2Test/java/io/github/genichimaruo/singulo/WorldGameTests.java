@@ -1,23 +1,37 @@
 package io.github.genichimaruo.singulo;
 
+import com.mojang.authlib.GameProfile;
+import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
 import io.github.genichimaruo.singulo.platform.common.util.RecipeMatcher;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.registry.SinguloItems;
 import io.github.genichimaruo.singulo.ruin.ArenaShield;
 import io.github.genichimaruo.singulo.ruin.LeviathanSegment;
+import io.github.genichimaruo.singulo.ruin.SealedContainerBlockEntity;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.critereon.BlockPredicate;
+import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,11 +44,56 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Exercise the same callbacks and vanilla invocation sites used by a live server. */
 public final class WorldGameTests implements FabricGameTest {
     private static final BlockPos CELL = new BlockPos(2, 2, 2);
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void crouchingBlockActionsTriggerAdvancementsWithTheOriginalStack(GameTestHelper h) {
+        var level = h.getLevel();
+        // Fabric suppresses advancement grants to FakePlayer. Only skip the outgoing action bar.
+        var player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "SneakUse"),
+                ClientInformation.createDefault()) {
+            @Override public void displayClientMessage(Component message, boolean overlay) {}
+        };
+        GameType.SURVIVAL.updatePlayerAbilities(player.getAbilities());
+        player.setShiftKeyDown(true);
+        h.setBlock(CELL, SinguloBlocks.SEALED_CONTAINERS.getFirst().get());
+        h.setBlock(CELL.east(2), SinguloBlocks.ANDROID_STATION.get());
+        SealedContainerBlockEntity box = h.getBlockEntity(CELL);
+        AndroidStationBlockEntity station = h.getBlockEntity(CELL.east(2));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SealedContainerBlockEntity.keyItem(box.tier())));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(SinguloItems.ANDROID_ARMOR_PLATE.get()));
+        try {
+            for (var hand : InteractionHand.values()) {
+                var pos = hand == InteractionHand.MAIN_HAND ? box.getBlockPos() : station.getBlockPos();
+                var held = player.getItemInHand(hand);
+                // Each click consumes the last item in its hand, so only the pre-use copy matches.
+                var criterion = ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+                        LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block().of(level.getBlockState(pos).getBlock())),
+                        ItemPredicate.Builder.item().of(held.getItem()));
+                var advancement = Advancement.Builder.advancement().addCriterion("use", criterion)
+                        .build(Singulo.id("test/use_" + hand.ordinal()));
+                var listener = new CriterionTrigger.Listener<>(criterion.triggerInstance(), advancement, "use");
+                criterion.trigger().addPlayerListener(player.getAdvancements(), listener);
+                var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+                var result = player.gameMode.useItemOn(player, level, held, hand, hit);
+                h.assertTrue(result.consumesAction() && player.getItemInHand(hand).isEmpty()
+                                && player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                        "Missing item_used_on_block or wrong pre-use stack for " + hand);
+            }
+            h.assertTrue(box.phase() == SealedContainerBlockEntity.Phase.SEALING
+                            && station.items().getStackInSlot(AndroidStationBlockEntity.SLOT_PLATE)
+                                    .is(SinguloItems.ANDROID_ARMOR_PLATE.get()),
+                    "Sneaking did not reach both block handlers");
+        } finally {
+            player.getAdvancements().stopListening();
+        }
+        h.succeed();
+    }
 
     @GameTest(template = EMPTY_STRUCTURE)
     public void ruinGenerationAndLootResolveFromLiveRegistries(GameTestHelper h) {
@@ -148,6 +207,28 @@ public final class WorldGameTests implements FabricGameTest {
             ArenaShield.lower(owner);
         }
         h.assertTrue(before.beforeBlockBreak(level, actor, cell, floor, null), "Arena protection survived teardown");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void forbiddenChorusTargetEndsSearchWithoutCooldown(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var origin = Vec3.atBottomCenterOf(h.absolutePos(CELL));
+        player.setPos(origin);
+        player.getRandom().setSeed(41L);
+        var fruit = new ItemStack(Items.CHORUS_FRUIT, 2);
+        var id = UUID.randomUUID();
+        ArenaShield.raise(id, level, origin.add(0, player.getBbHeight() / 2, 0), 0.5, (int) origin.y - 1, 0.5);
+        try {
+            var remaining = fruit.finishUsingItem(level, player);
+            h.assertTrue(remaining.is(Items.CHORUS_FRUIT) && remaining.getCount() == 1,
+                    "Cancelling the teleport must still consume exactly one fruit");
+            h.assertTrue(player.position().equals(origin) && !player.getCooldowns().isOnCooldown(Items.CHORUS_FRUIT),
+                    "The denied fruit retried a teleport or applied the normal cooldown");
+        } finally {
+            ArenaShield.lower(id);
+        }
         h.succeed();
     }
 

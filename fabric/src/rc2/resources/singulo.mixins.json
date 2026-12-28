@@ -24,6 +24,7 @@
     "BlockInteractionMixin",
     "BlockItemEventsMixin",
     "BucketItemEventsMixin",
+    "ChorusFruitMixin",
     "ChunkSendMixin",
     "ChunkTicketMixin",
     "CombatMixin",

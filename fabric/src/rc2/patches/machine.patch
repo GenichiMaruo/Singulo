@@ -242,6 +242,15 @@
      }
  
      /** マルチブロックのコントローラは面の設定を持たない（入出力は搬入出ポートで行い、どの面からでも出し入れできる）。 */
+@@ -1553,7 +1554,7 @@
+ 
+     @Override
+     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+-        recoverLegacyAssemblyInputs(player);
++        if (!player.isSpectator()) recoverLegacyAssemblyInputs(player);
+         return new MachineMenu(containerId, inventory, this);
+     }
+ 
 @@ -2008,6 +2009,12 @@
          }
  
@@ -321,6 +330,17 @@
                          if (NeutrinoScannerItem.oreTier(state) > tier) continue;
                          ores.add(new BlockPos(x, y, z));
                      } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+--- a/io/github/genichimaruo/singulo/machine/ProbeStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/ProbeStationBlockEntity.java
+@@ -237,7 +237,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        registerFrom(player);
++        if (!player.isSpectator()) registerFrom(player);
+         super.openMenu(player);
+     }
+ 
 --- a/io/github/genichimaruo/singulo/machine/ShieldPermits.java
 +++ b/io/github/genichimaruo/singulo/machine/ShieldPermits.java
 @@ -1,5 +1,6 @@
