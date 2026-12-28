@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.platform.common;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.toml.TomlWriter;
 import io.github.genichimaruo.singulo.Singulo;
@@ -14,6 +15,7 @@ import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.function.Function;
@@ -45,16 +47,34 @@ public final class ModConfigSpec {
     public synchronized boolean load(Path path, Properties legacy) {
         boolean exists = Files.exists(path);
         try {
-            var parsed = new TomlParser().parse(exists ? Files.readString(path) : "");
+            String contents = exists ? Files.readString(path) : "";
+            // /reload can land between an editor truncating and replacing the file,
+            // bypassing the automatic watcher's size and stability checks.
+            if (exists && loaded && contents.isBlank()) {
+                file = null;
+                return false;
+            }
+            var parsed = new TomlParser().parse(contents);
             var validated = new LinkedHashMap<ConfigValue<?>, Object>();
+            boolean recovered = false;
             for (var entry : values.entrySet()) {
                 String key = entry.getKey();
                 Object raw = parsed.get(key);
                 if (raw == null && !exists) raw = legacy.getProperty(key);
                 try {
-                    validated.put(entry.getValue(), entry.getValue().parse(raw));
+                    if (raw == null && exists) checkSection(parsed, key);
+                    validated.put(entry.getValue(), entry.getValue().parse(raw, !exists));
                 } catch (IllegalArgumentException | ArithmeticException invalid) {
-                    if (exists) throw invalid;
+                    if (exists) {
+                        if (loaded) throw invalid;
+                        // On startup there is no valid snapshot to fall back to. Match
+                        // NeoForge's per-value correction without saving over the user's file.
+                        var option = entry.getValue();
+                        validated.put(option, option.correct(raw));
+                        recovered = true;
+                        Singulo.LOGGER.warn("Invalid setting {} in {}. Applying a corrected value in memory", key, path);
+                        continue;
+                    }
                     // The prototype kept transport, cables and ruins in separate
                     // files. A bad entry in one must not discard tuning in another.
                     Singulo.LOGGER.warn("Invalid legacy value for {}. Using its default", key);
@@ -63,7 +83,7 @@ public final class ModConfigSpec {
             }
             // Invalid files cannot partially change a running world.
             validated.forEach(ConfigValue::restore);
-            config = parsed;
+            config = recovered ? null : parsed;
             file = path;
             loaded = true;
             if (!exists) save();
@@ -75,8 +95,19 @@ public final class ModConfigSpec {
         }
     }
 
+    // NightConfig returns null for a missing child even if its parent is a scalar.
+    // In that case config.set("section.key", ...) would throw during migration.
+    private static void checkSection(UnmodifiableConfig data, String key) {
+        for (int dot = key.indexOf('.'); dot >= 0; dot = key.indexOf('.', dot + 1)) {
+            String section = key.substring(0, dot);
+            Object parent = data.get(section);
+            if (parent == null) return;
+            if (!(parent instanceof UnmodifiableConfig)) throw new IllegalArgumentException("Invalid section: " + section);
+        }
+    }
+
     public synchronized void save() {
-        if (file == null) return;
+        if (file == null || config == null) return;
         values.forEach((key, value) -> {
             config.set(key, value.get());
             if (!config.containsComment(key)) config.setComment(key, value.comment);
@@ -109,7 +140,7 @@ public final class ModConfigSpec {
         if (file != null) return; // Integrated servers own the same fields.
         var data = new TomlParser().parse(text);
         var validated = new LinkedHashMap<ConfigValue<?>, Object>();
-        values.forEach((key, value) -> validated.put(value, value.parse(data.get(key))));
+        values.forEach((key, value) -> validated.put(value, value.parse(data.get(key), false)));
         validated.forEach(ConfigValue::restore);
         loaded = true;
     }
@@ -139,17 +170,31 @@ public final class ModConfigSpec {
         private void reset() { current = initial; }
         @SuppressWarnings("unchecked")
         private void restore(Object value) { current = (T) value; }
-        private T parse(Object input) {
+        T correct(Object input) { return initial; }
+        T decode(Object input) { return decoder.apply(input.toString()); }
+        private T parse(Object input, boolean legacyProperty) {
             if (input == null) return initial;
-            T value = decoder.apply(input.toString());
+            // Legacy .properties has only strings. NeoForge range validation requires TOML numbers.
+            if (!legacyProperty && initial instanceof Number && !(input instanceof Number)) {
+                throw new IllegalArgumentException("Expected a number: " + input);
+            }
+            T value = decode(input);
             if (!allowed.test(value)) throw new IllegalArgumentException("Out of range: " + input);
             return value;
         }
     }
 
+    // NeoForge checks the original TOML number against the range, then asks
+    // NightConfig for intValue/longValue. Do not round a large Long through Double.
+    private static Number inRange(Number value, long min, long max) {
+        double n = value.doubleValue();
+        if (!(min <= n && n <= max)) throw new IllegalArgumentException("Out of range: " + value);
+        return value;
+    }
+
     public static final class BooleanValue extends ConfigValue<Boolean> {
         private BooleanValue(boolean initial) {
-            super(initial, text -> switch (text) {
+            super(initial, text -> switch (text.toLowerCase(Locale.ROOT)) {
                 case "true" -> true;
                 case "false" -> false;
                 default -> throw new IllegalArgumentException("Invalid boolean: " + text);
@@ -159,22 +204,49 @@ public final class ModConfigSpec {
     }
 
     public static final class IntValue extends ConfigValue<Integer> {
+        private final int min, max;
         private IntValue(int initial, int min, int max) {
             super(initial, text -> new BigDecimal(text).intValueExact(), v -> min <= v && v <= max);
+            this.min = min;
+            this.max = max;
+        }
+        @Override Integer decode(Object input) {
+            return input instanceof Number n ? inRange(n, min, max).intValue() : super.decode(input);
+        }
+        @Override Integer correct(Object input) {
+            return input instanceof Number n && !Double.isNaN(n.doubleValue())
+                    ? Math.clamp(n.longValue(), min, max) : getDefault();
         }
         public int getAsInt() { return get(); }
     }
 
     public static final class LongValue extends ConfigValue<Long> {
+        private final long min, max;
         private LongValue(long initial, long min, long max) {
             super(initial, text -> new BigDecimal(text).longValueExact(), v -> min <= v && v <= max);
+            this.min = min;
+            this.max = max;
+        }
+        @Override Long decode(Object input) {
+            return input instanceof Number n ? inRange(n, min, max).longValue() : super.decode(input);
+        }
+        @Override Long correct(Object input) {
+            return input instanceof Number n && !Double.isNaN(n.doubleValue())
+                    ? Math.clamp(n.longValue(), min, max) : getDefault();
         }
         public long getAsLong() { return get(); }
     }
 
     public static final class DoubleValue extends ConfigValue<Double> {
+        private final double min, max;
         private DoubleValue(double initial, double min, double max) {
             super(initial, Double::valueOf, v -> Double.isFinite(v) && min <= v && v <= max);
+            this.min = min;
+            this.max = max;
+        }
+        @Override Double correct(Object input) {
+            return input instanceof Number n && !Double.isNaN(n.doubleValue())
+                    ? Math.clamp(n.doubleValue(), min, max) : getDefault();
         }
         public double getAsDouble() { return get(); }
     }

@@ -85,6 +85,47 @@
              } catch (IOException | IllegalArgumentException | JsonParseException ex) {
                  Singulo.LOGGER.error("Cannot load recipe {}: {}", id, ex.getMessage());
                  expanded.remove(id);
+--- a/io/github/genichimaruo/singulo/recipe/RecipeTweaks.java
++++ b/io/github/genichimaruo/singulo/recipe/RecipeTweaks.java
+@@ -113,6 +113,17 @@
+             return;
+         }
+         stampCheckedAt = now;
++        String s = registrationKey() + '|' + ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get()
++                + '|' + ServerConfig.OVERCLOCK_POWER_MULTIPLIER.get();
++        if (!s.equals(stamp)) {
++            stamp = s;
++            CACHE.clear();
++            revision++;
++        }
++    }
++
++    /** Settings baked into recipes and JEI's capacity upgrade slots. Do not use the one-second cache on reload. */
++    public static String registrationKey() {
+         String s = ServerConfig.PRESET.get() + '|' + ServerConfig.STARS_PER_EXOTIC_BATCH.get() + '|' + ServerConfig.EXOTIC_BATCH_SIZE.get()
+                 + '|' + ServerConfig.STARS_PER_SINGULARITY_CORE.get() + '|' + ServerConfig.ALLOW_ARTIFICIAL_STAR_CORE.get()
+                 + '|' + ServerConfig.ARTIFICIAL_STAR_CORE_JET_CONDENSATE.get() + '|' + ServerConfig.SPENT_RECYCLE_RATIO.get()
+@@ -121,17 +132,12 @@
+                 + '|' + ServerConfig.REACTOR_PLATES_PER_SHELL.get() + '|' + ServerConfig.SCULK_PER_SHARD.get()
+                 + '|' + ServerConfig.LIFETIME_MULTIPLIER.get() + '|' + ServerConfig.MUON_LIFETIME_MINUTES.get()
+                 + '|' + ServerConfig.BOSE_LIFETIME_MINUTES.get() + '|' + ServerConfig.TIME_CRYSTAL_LIFETIME_MINUTES.get()
+-                + '|' + ServerConfig.SINGULARITY_LIFETIME_MINUTES.get() + '|' + ServerConfig.MACHINE_ENERGY_MULTIPLIER.get()
+-                + '|' + ServerConfig.MACHINE_BUFFER_MULTIPLIER.get() + '|' + ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get()
+-                + '|' + ServerConfig.OVERCLOCK_POWER_MULTIPLIER.get() + '|' + MachineType.tankCapacity();
++                + '|' + ServerConfig.SINGULARITY_LIFETIME_MINUTES.get() + '|' + MachineType.tankCapacity()
++                + '|' + ServerConfig.MACHINE_ENERGY_MULTIPLIER.get() + '|' + ServerConfig.MACHINE_BUFFER_MULTIPLIER.get();
+         for (int i = 0; i < TIME.size(); i++) {
+             s += "|" + TIME.get(i).get() + "|" + ENERGY.get(i).get();
+         }
+-        if (!s.equals(stamp)) {
+-            stamp = s;
+-            CACHE.clear();
+-            revision++;
+-        }
++        return s;
+     }
+ 
+     private static MachineRecipe scaleStage(MachineRecipe r) {
 --- a/io/github/genichimaruo/singulo/recipe/SecretRecipes.java
 +++ b/io/github/genichimaruo/singulo/recipe/SecretRecipes.java
 @@ -6,8 +6,6 @@

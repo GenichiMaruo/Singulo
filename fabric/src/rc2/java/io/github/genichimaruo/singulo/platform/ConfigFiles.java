@@ -7,8 +7,10 @@ import io.github.genichimaruo.singulo.generated.ClientConfig;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
 import io.github.genichimaruo.singulo.platform.network.Payloads;
+import io.github.genichimaruo.singulo.recipe.RecipeTweaks;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
@@ -18,6 +20,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -30,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -80,7 +84,7 @@ public final class ConfigFiles {
             loadServer(server);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            SERVER_CHANGES.watch(null);
+            SERVER_CHANGES.watch(null, null);
             ServerConfig.SPEC.reset();
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -93,41 +97,71 @@ public final class ConfigFiles {
     }
 
     private static void reload(MinecraftServer server) {
+        String previousRecipes = RecipeTweaks.registrationKey();
         if (!loadServer(server)) return;
         RuntimeLifecycle.tagsUpdated();
         var packet = new Balance(ServerConfig.SPEC.snapshot());
         for (var player : server.getPlayerList().getPlayers()) {
             if (!server.isSingleplayerOwner(player.getGameProfile())) PacketDistributor.sendToPlayer(player, packet);
         }
+        // JEI builds entries once per vanilla recipe sync. A datapack reload may already
+        // have sent recipes using the old settings. Send the replacement after Balance,
+        // including to the integrated owner who shares the updated settings directly.
+        if (server.getPlayerCount() > 0 && !previousRecipes.equals(RecipeTweaks.registrationKey())) {
+            var recipes = new ClientboundUpdateRecipesPacket(server.getRecipeManager().getRecipes());
+            for (var player : server.getPlayerList().getPlayers()) {
+                player.connection.send(recipes);
+                // New RecipeCollections start without any known recipes, just as on /reload.
+                player.getRecipeBook().sendInitialRecipeBook(player);
+            }
+        }
     }
 
     @Environment(EnvType.CLIENT)
     private static final class Client {
+        private static net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl joining;
+
         private static void register() {
             var file = FabricLoader.getInstance().getConfigDir().resolve("singulo-client.toml");
             ClientConfig.SPEC.load(file, new Properties());
             var changes = new Changes();
-            changes.watch(file);
+            changes.watch(file, null);
             ClientTickEvents.END_CLIENT_TICK.register(client -> {
                 if (changes.changed()) ClientConfig.SPEC.load(file, new Properties());
             });
+            // Fabric changes listeners before the login packet creates the player.
+            // A cancelled join can therefore disconnect in either phase. Ignore a
+            // delayed callback from an older connection once a new one has started.
+            ClientConfigurationConnectionEvents.INIT.register((handler, client) -> client.execute(() -> joining = handler));
+            ClientPlayConnectionEvents.INIT.register((handler, client) -> client.execute(() -> joining = handler));
+            ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+                if (joining == handler) joining = null; // SinguloClient.disconnect handles a joined player.
+            });
             ClientConfigurationNetworking.registerGlobalReceiver(Balance.TYPE, (packet, context) ->
                     context.client().execute(() -> {
-                        if (context.client().hasSingleplayerServer()) return;
+                        if (joining != context.networkHandler() || context.client().hasSingleplayerServer()) return;
                         ServerConfig.SPEC.receive(packet.text);
                         RuntimeLifecycle.tagsUpdated();
                     }));
-            // A failed join can stop before a play listener exists. Once in play,
-            // SinguloClient.disconnect resets remote settings on the render thread.
-            ClientConfigurationConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            ClientConfigurationConnectionEvents.DISCONNECT.register(Client::cancelled);
+            ClientPlayConnectionEvents.DISCONNECT.register(Client::cancelled);
+        }
+
+        private static void cancelled(net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl handler,
+                                      net.minecraft.client.Minecraft client) {
+            client.execute(() -> {
+                if (joining != handler) return;
+                joining = null;
                 if (!client.hasSingleplayerServer() && client.getConnection() == null) ServerConfig.SPEC.reset();
-            }));
+            });
         }
     }
 
     private static boolean loadServer(MinecraftServer server) {
         Path folder = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig");
-        Path file = folder.resolve(SERVER_FILE);
+        Path override = folder.resolve(SERVER_FILE);
+        Path global = FabricLoader.getInstance().getConfigDir().resolve(SERVER_FILE);
+        Path file = override;
         Properties legacy = new Properties();
         if (!Files.exists(file)) {
             readLegacy(folder.resolve("singulo-cables.properties"), "transport.", legacy);
@@ -135,28 +169,31 @@ public final class ConfigFiles {
             readLegacy(folder.resolve("singulo-ruins.properties"), "ruins.", legacy);
             // RC2 modpacks supply one config/singulo-server.toml. A pre-existing
             // world override or a migrated Fabric world always takes precedence.
-            if (legacy.isEmpty()) file = FabricLoader.getInstance().getConfigDir().resolve(SERVER_FILE);
+            if (legacy.isEmpty()) file = global;
             // Unlike old NeoForge configs, an explicit pumpFePerMb=1.0 in a Fabric
             // properties file is user tuning. Only migrate versioned TOML defaults.
             legacy.setProperty("general.settingsVersion", Integer.toString(ConfigMigration.CURRENT));
         }
         boolean loaded = ServerConfig.SPEC.load(file, legacy);
         if (loaded) ConfigMigration.onConfig();
-        SERVER_CHANGES.watch(file);
+        // Switching to or from a world override is itself a configuration change.
+        SERVER_CHANGES.watch(override, global);
         return loaded;
     }
 
     // An editor may truncate a file and then replace it. Wait for two equal
     // observations and apply the new values on the owning game thread only.
     private static final class Changes {
-        private record Stamp(FileTime time, long size) {}
+        private record Stamp(Path file, FileTime time, long size) {}
         private Path file;
+        private Path fallback;
         private Stamp seen;
         private Stamp pending;
         private long next;
 
-        private void watch(Path file) {
+        private void watch(Path file, Path fallback) {
             this.file = file;
+            this.fallback = fallback;
             seen = stamp();
             pending = null;
             next = System.nanoTime() + 1_000_000_000L;
@@ -165,11 +202,20 @@ public final class ConfigFiles {
         private Stamp stamp() {
             if (file == null) return null;
             try {
-                var attrs = Files.readAttributes(file, BasicFileAttributes.class);
-                return attrs.isRegularFile() && attrs.size() > 0 ? new Stamp(attrs.lastModifiedTime(), attrs.size()) : null;
+                try {
+                    return stamp(file);
+                } catch (NoSuchFileException absent) {
+                    // Don't fall back while an existing world file is empty or unreadable.
+                    return fallback == null ? null : stamp(fallback);
+                }
             } catch (IOException e) {
                 return null;
             }
+        }
+
+        private static Stamp stamp(Path path) throws IOException {
+            var attrs = Files.readAttributes(path, BasicFileAttributes.class);
+            return attrs.isRegularFile() && attrs.size() > 0 ? new Stamp(path, attrs.lastModifiedTime(), attrs.size()) : null;
         }
 
         private boolean changed() {

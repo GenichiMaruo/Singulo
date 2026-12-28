@@ -200,6 +200,100 @@ public final class PlatformGameTests implements FabricGameTest {
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void invalidTomlValueKeepsOtherStartupSettingsAndLastGoodReload(GameTestHelper h) throws IOException {
+        var file = Files.createTempFile(Path.of("."), "config-recovery", ".toml");
+        var builder = new ModConfigSpec.Builder();
+        var separate = builder.define("separate", false);
+        builder.push("transport");
+        var rate = builder.defineInRange("rate", 7, 1, 100);
+        var limit = builder.defineInRange("limit", 50L, 2L, Long.MAX_VALUE);
+        var factor = builder.defineInRange("factor", 1.0, 0.0, 10.0);
+        var enabled = builder.define("enabled", true);
+        var mode = builder.defineInList("mode", "north", java.util.List.of("north", "south"));
+        builder.pop();
+        var spec = builder.build();
+        String bad = """
+                separate = true
+                [transport]
+                rate = 222
+                limit = -1
+                factor = 100.0
+                enabled = false
+                mode = "invalid"
+                """;
+        try {
+            Files.writeString(file, bad);
+            h.assertTrue(spec.load(file, new Properties()) && separate.get() && !enabled.get()
+                            && rate.get() == 100 && limit.get() == 2L && factor.get() == 10.0 && mode.get().equals("north"),
+                    "Invalid setting lost unrelated startup values or bypassed the declared range");
+            spec.save();
+            h.assertTrue(Files.readString(file).equals(bad), "Migration overwrote a damaged user config");
+            Files.writeString(file, "[transport]\nrate = 66\nlimit = 9223372036854775806\n");
+            h.assertTrue(spec.load(file, new Properties()) && rate.get() == 66 && limit.get() == Long.MAX_VALUE - 1,
+                    "Could not apply a repaired file or lost precision");
+            String good = spec.snapshot();
+            Files.writeString(file, bad);
+            h.assertTrue(!spec.load(file, new Properties()) && spec.snapshot().equals(good),
+                    "An invalid reload partially changed a live world");
+            spec.reset();
+            String scalar = "separate = true\ntransport = false\n";
+            Files.writeString(file, scalar);
+            h.assertTrue(spec.load(file, new Properties()) && separate.get() && rate.get() == 7,
+                    "A damaged section discarded another section");
+            spec.save();
+            h.assertTrue(Files.readString(file).equals(scalar), "Overwrote a damaged TOML section");
+            spec.reset();
+            Files.writeString(file, """
+                    [transport]
+                    rate = "45"
+                    factor = "2.0"
+                    enabled = "FaLsE"
+                    limit = 75
+                    """);
+            h.assertTrue(spec.load(file, new Properties()) && rate.get() == 7 && factor.get() == 1.0
+                            && !enabled.get() && limit.get() == 75L,
+                    "Quoted numbers or mixed-case boolean differ from the NeoForge config spec");
+            spec.reset();
+            Files.delete(file);
+            var legacy = new Properties();
+            legacy.setProperty("transport.rate", "45");
+            legacy.setProperty("transport.factor", "2.0");
+            h.assertTrue(spec.load(file, legacy) && rate.get() == 45 && factor.get() == 2.0,
+                    "Legacy property strings were incorrectly handled as typed TOML");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void liveTomlRetainsValuesDuringReplacementAndUsesNumericRanges(GameTestHelper h) throws IOException {
+        var file = Files.createTempFile(Path.of("."), "config-reload", ".toml");
+        var builder = new ModConfigSpec.Builder();
+        var rate = builder.defineInRange("rate", 7, 1, 100);
+        var limit = builder.defineInRange("limit", 50L, 1L, 500L);
+        var spec = builder.build();
+        try {
+            Files.writeString(file, "rate = 36\nlimit = 63\n");
+            h.assertTrue(spec.load(file, new Properties()), "Initial configuration failed");
+            String good = spec.snapshot();
+            for (String edit : java.util.List.of("", " \n\t", "rate = 100.5\n", "limit = 500.5\n")) {
+                Files.writeString(file, edit);
+                h.assertTrue(!spec.load(file, new Properties()) && spec.snapshot().equals(good),
+                        "Empty edit or out-of-range number replaced the active settings");
+                spec.save();
+                h.assertTrue(Files.readString(file).equals(edit), "A pending edit was overwritten");
+            }
+            Files.writeString(file, "rate = 37.9\nlimit = 64.125\n");
+            h.assertTrue(spec.load(file, new Properties()) && rate.get() == 37 && limit.get() == 64,
+                    "Typed TOML numbers were not converted like NeoForge's integer settings");
+        } finally {
+            Files.deleteIfExists(file);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void tomlAndNetworkSnapshot(GameTestHelper h) throws IOException {
         var folder = Files.createTempDirectory(Path.of("."), "config-test");
         var file = folder.resolve("test.toml");
