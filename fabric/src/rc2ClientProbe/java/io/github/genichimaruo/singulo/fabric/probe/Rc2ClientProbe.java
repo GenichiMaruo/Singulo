@@ -9,8 +9,10 @@ import io.github.genichimaruo.singulo.client.MachineScreen;
 import io.github.genichimaruo.singulo.client.PortablePrinterScreen;
 import io.github.genichimaruo.singulo.client.Rc2ClientState;
 import io.github.genichimaruo.singulo.compat.jei.Rc2JeiChecks;
+import io.github.genichimaruo.singulo.compat.jei.Rc2JeiReloadCheck;
 import io.github.genichimaruo.singulo.generated.GeneratedSoundEvents;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import io.github.genichimaruo.singulo.machine.MachineReport;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.platform.client.model.BakedModelWrapper;
 import io.github.genichimaruo.singulo.platform.client.model.BlockVertex;
@@ -42,9 +44,11 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -57,6 +61,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,11 +70,15 @@ import org.slf4j.LoggerFactory;
 public final class Rc2ClientProbe implements ClientModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger(Rc2ClientProbe.class);
     private static final boolean JEI = FabricLoader.getInstance().isModLoaded("jei");
+    private static final boolean JADE = FabricLoader.getInstance().isModLoaded("jade");
+    private static final boolean WTHIT = FabricLoader.getInstance().isModLoaded("wthit");
     private static final String WORLD = "singulo-rc2-client-probe";
-    private enum Step { TITLE, JOIN, BLOCKS, GLASSES, LOOKUP, RESTORE, PREPARE, PLACED, MENU, LOGOUT, FINISHED }
+    private enum Step { TITLE, JOIN, BLOCKS, GLASSES, RELOAD, HIDE_SECRET, RESTORE_SECRET,
+        LOOKUP, RESTORE, PREPARE, PLACED, MENU, LOGOUT, FINISHED }
     private List<Rc2MenuCase> menus;
     private CompletableFuture<Rc2MenuCase.Interaction> prepared;
     private int menuIndex;
+    private boolean awaitingJeiTransfer;
     private Step step = Step.TITLE;
     private int age, worldFrames, menuFrames, handbookFrames;
     private CompletableFuture<BlockPos> placed;
@@ -86,6 +95,12 @@ public final class Rc2ClientProbe implements ClientModInitializer {
             }
             LOG.info("SINGULO_RC2_JADE_OK {}", uid);
         }
+
+        static CompoundTag received(BlockPos pos) {
+            if (!(snownee.jade.impl.ObjectDataCenter.get() instanceof snownee.jade.api.BlockAccessor block)
+                    || !pos.equals(block.getPosition())) return null;
+            return snownee.jade.impl.ObjectDataCenter.getServerData();
+        }
     }
 
     private static final class WthitCheck {
@@ -97,6 +112,24 @@ public final class Rc2ClientProbe implements ClientModInitializer {
             }
             LOG.info("SINGULO_RC2_WTHIT_OK {}", uid);
         }
+
+        static CompoundTag received(BlockPos pos) {
+            var data = mcp.mobius.waila.access.DataReader.CLIENT.raw();
+            if (data == null || data.getInt("x") != pos.getX() || data.getInt("y") != pos.getY()
+                    || data.getInt("z") != pos.getZ()) return null;
+            return data;
+        }
+    }
+
+    // Read each addon's actual response to the crosshair target, without generating
+    // a local report or supplying our own accessor in place of its networking layer.
+    private static boolean reportReceived(Minecraft client, CompoundTag data, String mod) {
+        if (data == null || !data.contains("singulo_report")) return false;
+        var report = MachineReport.load(data.getCompound("singulo_report"), client.level.registryAccess());
+        require(report != null && report.capacity() > 0 && !report.lines(false).isEmpty(), mod + " compressor report: " + data);
+        LOG.info("SINGULO_RC2_REPORT_OK {} state={} capacity={} lines={}", mod,
+                report.state(), report.capacity(), report.lines(false).size());
+        return true;
     }
 
     @Override
@@ -283,6 +316,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 return;
             }
             require(!client.getLevelSource().levelExists(WORLD), "Expected a fresh disposable world directory");
+            if (JEI) Rc2JeiReloadCheck.prepare(WORLD);
             next(Step.JOIN);
             client.createWorldOpenFlows().createFreshLevel(WORLD,
                     new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, false,
@@ -311,17 +345,20 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                     if (!Rc2JeiChecks.ready()) return;
                     LOG.info("SINGULO_RC2_JEI_HIDDEN_OK recipes={}", Rc2JeiChecks.verifyRecipes(false));
                 }
-                if (FabricLoader.getInstance().isModLoaded("jade")) JadeCheck.verify();
-                if (FabricLoader.getInstance().isModLoaded("wthit")) WthitCheck.verify();
+                if (JADE) JadeCheck.verify();
+                if (WTHIT) WthitCheck.verify();
                 placed = server.submit(() -> {
                     var world = server.overworld();
                     var player = world.players().getFirst();
                     Rc2ClientState.unlock(player);
+                    if (JEI) player.awardRecipesByKey(List.of(Rc2JeiReloadCheck.CRAFTING_TABLE));
                     var pos = player.blockPosition().offset(0, 1, 3);
                     world.setBlockAndUpdate(pos, compressor.defaultBlockState());
                     world.setBlockAndUpdate(pos.east(), SinguloBlocks.ANDROID_GATE_GLASS.get().defaultBlockState());
                     world.setBlockAndUpdate(pos.west(), SinguloBlocks.FLUID_PIPE.get().defaultBlockState());
                     world.setBlockAndUpdate(pos.east(2), SinguloBlocks.MIXED_PANEL_GLASS_SLAB.get().defaultBlockState());
+                    Rc2CoverChecks.place(world, pos);
+                    Rc2SkyCheck.place(world, pos.east(4));
                     return pos;
                 });
                 next(Step.BLOCKS);
@@ -333,7 +370,32 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 var missing = Rc2ClientState.pending(client.player);
                 require(age < 400, "Client sync timeout for " + missing);
                 if (!missing.isEmpty()) return;
+                if (!Rc2CoverChecks.ready(client.level, pos)) {
+                    require(age < 350, "Covered wire material not synced to the client");
+                    return;
+                }
+                if (!Rc2SkyCheck.ready(client.level, pos.east(4))) {
+                    require(age < 350, "No artificial night sky in the enclosed test cell");
+                    return;
+                }
+                if (JADE || WTHIT) {
+                    client.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(pos));
+                    if (JADE && !reportReceived(client, JadeCheck.received(pos), "jade")
+                            || WTHIT && !reportReceived(client, WthitCheck.received(pos), "wthit")) {
+                        require(age < 350, "No machine report at " + pos + ", hit=" + client.hitResult
+                                + ", Jade=" + (JADE ? JadeCheck.received(pos) : "absent")
+                                + ", WTHIT=" + (WTHIT ? WthitCheck.received(pos) : "absent"));
+                        return;
+                    }
+                }
+                Rc2SkyCheck.verify(client.level, pos.east(4));
+                LOG.info("SINGULO_RC2_SKY_OK natural=0 artificial=6");
+                Rc2GauntletCheck.verify(client);
+                LOG.info("SINGULO_RC2_GAUNTLET_OK charge_update slot_change");
+                Rc2CoverChecks.verify(client, pos);
+                LOG.info("SINGULO_RC2_COVERS_OK world camera tint light sound_surface");
                 if (JEI) LOG.info("SINGULO_RC2_JEI_UNLOCK_OK recipes={}", Rc2JeiChecks.verifyRecipes(true));
+                Rc2ClientState.verifyUmbrellaPose(client);
                 verifyLayers(client, pos);
                 checkGl("World");
                 Rc2ClientState.changeGlassesMode();
@@ -343,6 +405,20 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 require(age < 400, "No authoritative glasses mode update");
                 if (!Rc2ClientState.changed(client.player)) return;
                 LOG.info("SINGULO_RC2_SYNC_OK records secret_recipes galaxies glasses_mode");
+                next(JEI ? Step.RELOAD : Step.PREPARE);
+            }
+            case RELOAD -> {
+                if (!Rc2JeiReloadCheck.tick(server, age)) return;
+                LOG.info("SINGULO_RC2_JEI_RELOAD_OK compressor=20/40/20 upgrade_buffer_energy cable_only_unchanged secret_visible vanilla_book");
+                next(Step.HIDE_SECRET);
+            }
+            case HIDE_SECRET -> {
+                if (!Rc2JeiReloadCheck.tickSecret(server, age, true)) return;
+                next(Step.RESTORE_SECRET);
+            }
+            case RESTORE_SECRET -> {
+                if (!Rc2JeiReloadCheck.tickSecret(server, age, false)) return;
+                LOG.info("SINGULO_RC2_JEI_SECRET_RELOAD_OK visible/hidden/visible preserved=archivist_halo vanilla_book");
                 next(Step.PREPARE);
             }
             case PREPARE -> {
@@ -359,7 +435,14 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 var pos = placed.join();
                 LOG.info("SINGULO_RC2_PLACING singulo:{}", fixture.name());
                 menuFrames = 0;
-                prepared = server.submit(() -> fixture.fixture().prepare(server.overworld().players().getFirst(), pos));
+                prepared = server.submit(() -> {
+                    var player = server.overworld().players().getFirst();
+                    if (JEI && fixture.type().get() == SinguloMenus.MACHINE.get()) {
+                        player.addItem(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE));
+                        player.inventoryMenu.broadcastChanges();
+                    }
+                    return fixture.fixture().prepare(player, pos);
+                });
                 next(Step.PLACED);
             }
             case PLACED -> {
@@ -385,14 +468,24 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                     LOG.info("SINGULO_RC2_PRINTER_OK initial={} updated={} capacity={} repair=1",
                             Rc2PrinterCheck.INITIAL, menu.energy(), menu.capacity());
                 }
+                if (JEI && (type == SinguloMenus.MACHINE.get() || type == SinguloMenus.ANDROID_WORK_CONSOLE.get())) {
+                    if (!awaitingJeiTransfer) {
+                        Rc2JeiChecks.transfer(panel.getMenu());
+                        awaitingJeiTransfer = true;
+                        menuFrames = 0;
+                        return;
+                    }
+                    if (!Rc2JeiChecks.transferred(panel.getMenu())) {
+                        require(age < 300, "JEI transfer not reflected in " + BuiltInRegistries.MENU.getKey(type));
+                        return;
+                    }
+                    awaitingJeiTransfer = false;
+                    LOG.info("SINGULO_RC2_JEI_TRANSFER_OK {}", BuiltInRegistries.MENU.getKey(type));
+                }
                 LOG.info("SINGULO_RC2_MENU_OK {}", BuiltInRegistries.MENU.getKey(type));
                 menuIndex++;
                 if (type == SinguloMenus.MACHINE.get()) {
                     machine = (MachineScreen) panel;
-                    if (JEI) {
-                        Rc2JeiChecks.verifyTransfer(machine.getMenu());
-                        LOG.info("SINGULO_RC2_JEI_TRANSFER_OK");
-                    }
                     require(HandbookScreen.lookup(new ItemStack(compressor)), "Compressor handbook lookup rejected");
                     next(Step.LOOKUP);
                 } else {

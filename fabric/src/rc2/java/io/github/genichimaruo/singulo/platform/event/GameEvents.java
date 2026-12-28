@@ -126,6 +126,11 @@ public final class GameEvents {
             SecretRecipes.onLogin(player);
             GenesisGalaxies.onLogin(player);
         });
+        // Reload rebuilds advancement progress without award/revoke callbacks. Refresh
+        // visibility before the recipe packet rebuilds JEI. JOIN handles initial login.
+        ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> {
+            if (!joined) SecretRecipes.onLogin(player);
+        });
         ServerPlayerEvents.LEAVE.register(RuntimeLifecycle::forget);
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> RuntimeLifecycle.forget(oldPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
