@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.platform.fluids;
 
 import io.github.genichimaruo.singulo.item.FluidCanisterItem;
 import io.github.genichimaruo.singulo.machine.CoolantCartridges;
+import io.github.genichimaruo.singulo.machine.ShieldPermits;
 import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
 import io.github.genichimaruo.singulo.platform.capabilities.FluidBridge;
 import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
@@ -11,6 +12,7 @@ import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.fluid.CauldronFluidContent;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
@@ -19,6 +21,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.FilteringStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
@@ -60,7 +63,7 @@ public final class FluidUtil {
     /** Return the exchanged copy even during a simulation. The supplied stack remains owned by its caller. */
     private static ContainerResult container(ItemStack stack, IFluidHandler handler, int limit, Player player,
                                              boolean execute, boolean fill) {
-        if (stack.isEmpty() || limit <= 0) return new ContainerResult(false, ItemStack.EMPTY);
+        if (stack.isEmpty() || limit <= 0 || TransferScope.closing()) return new ContainerResult(false, ItemStack.EMPTY);
         var slot = new SimpleContainer(stack.copyWithCount(1));
         var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(slot, null).getSlot(0));
         var item = context.find(FluidStorage.ITEM);
@@ -91,20 +94,32 @@ public final class FluidUtil {
         var target = LoadedChunks.target(level, pos);
         if (target == null || Capabilities.FluidHandler.BLOCK.lookup().getProvider(target.state().getBlock()) != null)
             return InteractionResult.PASS;
-        var port = FluidStorage.SIDED.find(level, pos, target.state(), target.entity(), context.getClickedFace());
-        return port != null && target.connected() && interact(player, context.getHand(), port)
+        var port = interactionTarget(target, context.getClickedFace());
+        // Fabric also exposes storage on blocks without a block entity, e.g. cauldrons.
+        if (port != null && ShieldPermits.deny(level, pos, player)) return InteractionResult.FAIL;
+        return port != null && target.connected() && interact(player, context.getHand(), port, target)
                 ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
     }
 
     public static boolean interactWithFluidHandler(Player player, InteractionHand hand, Level level, BlockPos pos, Direction side) {
         var target = LoadedChunks.target(level, pos);
         if (target == null || !level.mayInteract(player, pos)) return false;
-        var tank = FluidStorage.SIDED.find(level, pos, target.state(), target.entity(), side);
-        return tank != null && target.connected() && interact(player, hand, tank);
+        var tank = interactionTarget(target, side);
+        return tank != null && target.connected() && interact(player, hand, tank, target);
+    }
+
+    private static Storage<FluidVariant> interactionTarget(LoadedChunks.Target target, Direction side) {
+        var tank = FluidStorage.SIDED.find(target.level(), target.pos(), target.state(), target.entity(), side);
+        if (tank == null || CauldronFluidContent.getForBlock(target.state().getBlock()) == null) return tank;
+        // A cauldron represents only fluid type and level. The Fabric implementation
+        // would otherwise silently discard a full canister's fluid components.
+        return new FilteringStorage<>(tank) {
+            @Override protected boolean canInsert(FluidVariant resource) { return resource.getComponents().isEmpty(); }
+        };
     }
 
     public static boolean interactWithFluidHandler(Player player, InteractionHand hand, IFluidHandler handler) {
-        return interact(player, hand, new FluidBridge(() -> handler));
+        return interact(player, hand, new FluidBridge(() -> handler), null);
     }
 
     /** A changed canister needs a real inventory slot. Never drop the overflow. */
@@ -124,8 +139,9 @@ public final class FluidUtil {
         };
     }
 
-    private static boolean interact(Player player, InteractionHand hand, Storage<FluidVariant> tank) {
-        if (player.isSpectator() || player.getItemInHand(hand).isEmpty()) return false;
+    private static boolean interact(Player player, InteractionHand hand, Storage<FluidVariant> tank,
+                                    LoadedChunks.Target owner) {
+        if (player.isSpectator() || player.getItemInHand(hand).isEmpty() || TransferScope.closing()) return false;
         var item = context(player, hand).find(FluidStorage.ITEM);
         if (item == null) return false;
         if (player.level().isClientSide) return true;
@@ -133,7 +149,7 @@ public final class FluidUtil {
             var fluid = move(tank, item, Long.MAX_VALUE, tx);
             boolean fill = !fluid.isBlank();
             if (!fill) fluid = move(item, tank, Long.MAX_VALUE, tx);
-            if (fluid.isBlank()) return false;
+            if (fluid.isBlank() || owner != null && !FluidBridge.connected(owner)) return false;
             playOnCommit(tx, player, fluid, fill);
             tx.commit();
             return true;

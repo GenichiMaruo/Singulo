@@ -9,6 +9,7 @@ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.F
 import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandlerItem;
 import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidHandlerItemStack;
 import io.github.genichimaruo.singulo.platform.fluids.capability.templates.VoidFluidHandler;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Iterator;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -23,9 +24,9 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.minecraft.core.Direction;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
 
 /** Fabric transfer amounts are droplets. Machine operations accept only exact multiples of one mB. */
 public class FluidBridge implements Storage<FluidVariant> {
@@ -33,6 +34,22 @@ public class FluidBridge implements Storage<FluidVariant> {
     private final Supplier<IFluidHandler> source;
 
     public FluidBridge(Supplier<IFluidHandler> source) { this.source = source; }
+
+    /** Taking fluid can switch the receiving connector to a different native network. */
+    public static IFluidHandler forTransfer(IFluidHandler quoted, Direction receivingSide) {
+        if (!(quoted instanceof External port) || port.owner == null || port.fixedCauldron()) return quoted;
+        var owner = port.owner;
+        if (!connected(owner)) return null;
+        return LoadedChunks.capability(owner.level(), owner.pos(), Capabilities.FluidHandler.BLOCK, receivingSide);
+    }
+
+    /** A real cauldron can change block type during a transfer. Other tanks must retain their owner. */
+    public static boolean connected(LoadedChunks.Target owner) {
+        if (owner.entity() != null || CauldronFluidContent.getForBlock(owner.state().getBlock()) == null)
+            return Capabilities.connected(owner);
+        var state = LoadedChunks.state(owner.level(), owner.pos());
+        return state != null && CauldronFluidContent.getForBlock(state.getBlock()) != null;
+    }
 
     private static int whole(long droplets) { return Math.clamp(droplets / MB, 0, Integer.MAX_VALUE); }
 
@@ -149,10 +166,10 @@ public class FluidBridge implements Storage<FluidVariant> {
         @Override boolean available() { return getContainer().getCount() == 1; }
     }
 
-    static IFluidHandler external(Storage<FluidVariant> port, BlockState state) {
-        if (!(port instanceof AndroidSharedStorage shared)) return new External(port, state);
+    static IFluidHandler external(Storage<FluidVariant> port, LoadedChunks.Target target) {
+        if (!(port instanceof AndroidSharedStorage shared)) return new External(port, target);
         class Shared extends External implements AndroidSharedStorage {
-            Shared() { super(port, state); }
+            Shared() { super(port, target); }
             @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
         }
         return new Shared();
@@ -162,21 +179,25 @@ public class FluidBridge implements Storage<FluidVariant> {
     static class External implements IFluidHandler {
         private final Storage<FluidVariant> storage;
         private final boolean cauldron;
+        private final LoadedChunks.Target owner;
 
         External(Storage<FluidVariant> storage) { this(storage, null); }
 
-        External(Storage<FluidVariant> storage, BlockState state) {
+        External(Storage<FluidVariant> storage, LoadedChunks.Target owner) {
             this.storage = storage;
-            this.cauldron = state != null && CauldronFluidContent.getForBlock(state.getBlock()) != null;
+            this.owner = owner;
+            this.cauldron = owner != null && CauldronFluidContent.getForBlock(owner.state().getBlock()) != null;
         }
 
         @Override public int getTanks() {
+            if (!connected()) return 0;
             int count = 0;
             for (var ignored : storage) count++;
             return Math.max(storage.supportsInsertion() ? 1 : 0, count);
         }
 
         private StorageView<FluidVariant> view(int tank) {
+            if (!connected()) return null;
             for (var view : storage) if (tank-- == 0) return view;
             return null;
         }
@@ -189,11 +210,12 @@ public class FluidBridge implements Storage<FluidVariant> {
         @Override public int getTankCapacity(int tank) {
             var view = view(tank);
             if (view != null) return whole(view.getCapacity());
+            if (!connected()) return 0;
             return tank == 0 && storage.supportsInsertion() ? Integer.MAX_VALUE : 0;
         }
 
         @Override public boolean isFluidValid(int tank, FluidStack stack) {
-            if (tank < 0 || !storage.supportsInsertion() || stack.isEmpty()) return false;
+            if (tank < 0 || !connected() || !storage.supportsInsertion() || stack.isEmpty()) return false;
             if (cauldron) return tank == 0 && CauldronFluidContent.getForFluid(stack.getFluid()) != null
                     && stack.getComponentsPatch().isEmpty();
             var view = view(tank);
@@ -207,16 +229,31 @@ public class FluidBridge implements Storage<FluidVariant> {
         }
 
         @Override public FluidStack drainFrom(int tank, FluidStack stack, FluidAction action) {
-            var slot = view(tank);
-            if (slot == null || !slot.getResource().equals(stack.variant())) return FluidStack.EMPTY;
-            return stack.copyWithAmount(move(stack, action, false, slot));
+            if (stack.isEmpty() || TransferScope.closing() || !available()) return FluidStack.EMPTY;
+            // A fractional first attempt may roll back. Keep the selected view valid
+            // until the whole-mB retry has finished, even without a caller transaction.
+            try (var scan = TransferScope.open()) {
+                var slot = view(tank);
+                if (slot == null || !slot.getResource().equals(stack.variant())) return FluidStack.EMPTY;
+                int moved = move(stack, action, false, slot);
+                if (moved <= 0 || !connected()) return FluidStack.EMPTY;
+                if (action.execute()) scan.commit();
+                return stack.copyWithAmount(moved);
+            }
         }
 
         @Override public FluidStack drain(int amount, FluidAction action) {
-            if (amount <= 0) return FluidStack.EMPTY;
-            for (var view : storage.nonEmptyViews()) {
-                var result = drain(new FluidStack(view.getResource(), amount), action);
-                if (!result.isEmpty()) return result;
+            if (amount <= 0 || TransferScope.closing() || !available()) return FluidStack.EMPTY;
+            // Storage.iterator() may expire at outer close, including an aborted
+            // sub-mB probe. Move each candidate under this scan's own transaction.
+            try (var scan = TransferScope.open()) {
+                for (var view : storage.nonEmptyViews()) {
+                    var result = drain(new FluidStack(view.getResource(), amount), action);
+                    if (!connected()) return FluidStack.EMPTY;
+                    if (result.isEmpty()) continue;
+                    if (action.execute()) scan.commit();
+                    return result;
+                }
             }
             return FluidStack.EMPTY;
         }
@@ -243,17 +280,21 @@ public class FluidBridge implements Storage<FluidVariant> {
             return move(stack, action, insert, null);
         }
 
-        boolean available() { return true; }
+        private boolean connected() {
+            return owner == null || FluidBridge.connected(owner);
+        }
+        boolean fixedCauldron() { return cauldron && owner.entity() == null; }
+        boolean available() { return connected(); }
 
         private int move(FluidStack stack, FluidAction action, boolean insert, StorageView<FluidVariant> slot) {
-            if (stack.isEmpty() || !available()) return 0;
+            if (stack.isEmpty() || TransferScope.closing() || !available()) return 0;
             long limit = cauldron ? cauldronQuote(stack, insert) : stack.getAmount() * MB;
             if (cauldron && action.simulate()) return whole(limit);
             for (int attempt = 0; attempt < 2 && limit > 0; attempt++) {
                 try (var tx = TransferScope.open()) {
                     long moved = insert ? storage.insert(stack.variant(), limit, tx)
                             : slot == null ? storage.extract(stack.variant(), limit, tx) : slot.extract(stack.variant(), limit, tx);
-                    if (moved <= 0 || moved > limit) return 0;
+                    if (moved <= 0 || moved > limit || !connected()) return 0;
                     if (moved % MB == 0) {
                         if (action.execute()) tx.commit();
                         return whole(moved);

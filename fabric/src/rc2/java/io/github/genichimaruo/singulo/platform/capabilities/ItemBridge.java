@@ -2,27 +2,34 @@ package io.github.genichimaruo.singulo.platform.capabilities;
 
 import io.github.genichimaruo.singulo.api.android.AndroidSharedStorage;
 import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.Iterator;
 import java.util.Objects;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedSlottedStorage;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
 /** Keep the original slot numbering, side restrictions and exact typed stack identity. */
@@ -104,33 +111,115 @@ final class ItemBridge implements SlottedStorage<ItemVariant> {
             IItemHandler handler = port();
             if (handler == null || max == 0 || !resource.matches(handler.getStackInSlot(index))) return 0;
             int limit = (int) Math.min(Integer.MAX_VALUE, max);
-            return TransferScope.move(tx, max, () -> (long) handler.extractItem(index, limit, false).getCount());
+            return TransferScope.move(tx, max, () -> {
+                // A forwarding port can change controllers between the probe and extraction.
+                // Fabric credits the requested variant, so a different result must roll back.
+                var taken = handler.extractItem(index, limit, false);
+                return resource.matches(taken) ? (long) taken.getCount() : 0L;
+            });
         }
     }
 
-    static IItemHandler external(Storage<ItemVariant> port, BlockEntity be) {
-        if (!(port instanceof AndroidSharedStorage shared)) return new External(port, be);
+    private static boolean paired(BlockState state) {
+        return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
+    }
+
+    // Vanilla's double inventory lookup asks the world for its second half. Do not
+    // let a machine at a chunk border load a chunk just by asking for a slot.
+    static boolean canQuery(Level level, BlockPos pos, BlockState state) {
+        return !paired(state) || LoadedChunks.at(level, pos.relative(ChestBlock.getConnectedDirection(state)));
+    }
+
+    static IItemHandler external(Storage<ItemVariant> port, LoadedChunks.Target target) {
+        if (!(port instanceof SlottedStorage<?>)) {
+            if (!(port instanceof AndroidSharedStorage shared)) return new Unslotted(port, target);
+            class SharedUnslotted extends Unslotted implements AndroidSharedStorage {
+                SharedUnslotted() { super(port, target); }
+                @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
+            }
+            return new SharedUnslotted();
+        }
+        if (!(port instanceof AndroidSharedStorage shared)) return new External(port, target);
         class Shared extends External implements AndroidSharedStorage {
-            Shared() { super(port, be); }
+            Shared() { super(port, target); }
             @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
         }
         return new Shared();
     }
 
+    /** Fabric views are not physical slots. Visit them once, in order, without keeping any past the transaction. */
+    private static class Unslotted extends External implements ItemHandlerHelper.Unslotted {
+        Unslotted(Storage<ItemVariant> storage, LoadedChunks.Target source) { super(storage, source); }
+
+        @Override public ItemStack insertDirect(ItemStack stack, boolean simulate) {
+            if (stack.isEmpty() || !connected() || !storage.supportsInsertion()) return stack;
+            return insertInto(storage, stack, simulate);
+        }
+
+        @Override public void visitStacks(boolean extractableOnly, IntPredicate selected, ItemHandlerHelper.StackVisitor visitor) {
+            if (TransferScope.closing() || !connected() || extractableOnly && !storage.supportsExtraction()) return;
+            try (var scan = TransferScope.open()) {
+                int index = 0;
+                for (var view : storage) {
+                    int slot = index++;
+                    if (!connected()) return;
+                    if (!selected.test(slot) || view.isResourceBlank()) continue;
+                    var resource = view.getResource();
+                    long amount = view.getAmount();
+                    if (amount <= 0) continue;
+                    if (extractableOnly) {
+                        // Match the Android's one-item extraction probe. Abort before visiting
+                        // the next view, including when a native store repeats a resource.
+                        try (var probe = scan.openNested()) {
+                            if (view.extract(resource, 1, probe) != 1) continue;
+                        }
+                    }
+                    if (!connected()) return;
+                    visitor.accept(slot, resource.toStack((int) Math.min(amount, Integer.MAX_VALUE)), amount);
+                }
+            }
+        }
+    }
+
     /** Slotted storage delegates to that exact slot. Non-slotted storage gets a virtual insertion slot. */
     static class External implements IItemHandler {
-        private final Storage<ItemVariant> storage;
+        final Storage<ItemVariant> storage;
+        private final LoadedChunks.Target source;
         private final BlockEntity owner;
+        private final BlockEntity partner;
 
-        External(Storage<ItemVariant> storage, BlockEntity owner) {
+        External(Storage<ItemVariant> storage, LoadedChunks.Target source) {
             this.storage = storage;
-            this.owner = owner;
+            this.source = source;
+            this.owner = source.entity();
+            partner = owner instanceof ChestBlockEntity && paired(owner.getBlockState()) && owner.getLevel() != null
+                    ? LoadedChunks.blockEntity(owner.getLevel(), owner.getBlockPos().relative(
+                            ChestBlock.getConnectedDirection(owner.getBlockState()))) : null;
+        }
+
+        boolean fixedInventory() {
+            return owner instanceof Container local && !(owner instanceof WorldlyContainer)
+                    && !(owner instanceof SidedStorageBlockEntity) && ItemStorage.SIDED.getProvider(source.state().getBlock()) == null
+                    && storage instanceof InventoryStorage && storage == InventoryStorage.of(local, null);
+        }
+
+        final boolean connected() {
+            if (!Capabilities.connected(source)) return false;
+            if (!(owner instanceof ChestBlockEntity)) return true;
+            var state = owner.getBlockState();
+            if (!paired(state)) return partner == null;
+            if (partner == null || !Capabilities.connected(partner)) return false;
+            var other = partner.getBlockState();
+            return state.getBlock() == other.getBlock() && paired(other)
+                    && state.getValue(ChestBlock.FACING) == other.getValue(ChestBlock.FACING)
+                    && owner.getBlockPos().relative(ChestBlock.getConnectedDirection(state)).equals(partner.getBlockPos())
+                    && partner.getBlockPos().relative(ChestBlock.getConnectedDirection(other)).equals(owner.getBlockPos());
         }
 
         @Override public boolean usesSidedInventorySlots() { return storage instanceof InventoryStorage; }
 
         private StorageView<ItemVariant> view(int index) {
-            if (index < 0) return null;
+            if (index < 0 || !connected()) return null;
             if (storage instanceof SlottedStorage<ItemVariant> slots) {
                 return index < slots.getSlotCount() ? slots.getSlot(index) : null;
             }
@@ -139,6 +228,7 @@ final class ItemBridge implements SlottedStorage<ItemVariant> {
         }
 
         @Override public int getSlots() {
+            if (!connected()) return 0;
             if (storage instanceof SlottedStorage<ItemVariant> slots) return slots.getSlotCount();
             int count = storage.supportsInsertion() ? 1 : 0;
             for (var ignored : storage) count++;
@@ -167,12 +257,12 @@ final class ItemBridge implements SlottedStorage<ItemVariant> {
         }
 
         @Override public boolean isItemValid(int index, ItemStack stack) {
-            return !stack.isEmpty() && storage.supportsInsertion()
+            return !stack.isEmpty() && connected() && storage.supportsInsertion()
                     && insertItem(index, stack, true).getCount() < stack.getCount();
         }
 
         @Override public ItemStack insertItem(int index, ItemStack stack, boolean simulate) {
-            if (index < 0 || stack.isEmpty() || !storage.supportsInsertion()) return stack;
+            if (index < 0 || stack.isEmpty() || !connected() || !storage.supportsInsertion()) return stack;
             Storage<ItemVariant> destination;
             if (storage instanceof SlottedStorage<ItemVariant> slots) {
                 if (index >= slots.getSlotCount()) return stack;
@@ -182,16 +272,21 @@ final class ItemBridge implements SlottedStorage<ItemVariant> {
                 if (index != getSlots() - 1) return stack;
                 destination = storage;
             }
+            return insertInto(destination, stack, simulate);
+        }
+
+        final ItemStack insertInto(Storage<ItemVariant> destination, ItemStack stack, boolean simulate) {
+            if (TransferScope.closing() || !connected()) return stack;
             try (var tx = TransferScope.open()) {
                 long accepted = destination.insert(ItemVariant.of(stack), stack.getCount(), tx);
-                if (accepted <= 0 || accepted > stack.getCount()) return stack;
+                if (accepted <= 0 || accepted > stack.getCount() || !connected()) return stack;
                 if (!simulate) tx.commit();
                 return stack.copyWithCount(stack.getCount() - (int) accepted);
             }
         }
 
         @Override public ItemStack extractItem(int index, int amount, boolean simulate) {
-            if (amount <= 0 || !storage.supportsExtraction()) return ItemStack.EMPTY;
+            if (amount <= 0 || TransferScope.closing() || !connected() || !storage.supportsExtraction()) return ItemStack.EMPTY;
             var slot = view(index);
             if (slot == null || slot.isResourceBlank()) return ItemStack.EMPTY;
             var type = slot.getResource();
@@ -201,7 +296,7 @@ final class ItemBridge implements SlottedStorage<ItemVariant> {
             }
             try (var tx = TransferScope.open()) {
                 long taken = slot.extract(type, amount, tx);
-                if (taken <= 0 || taken > amount) return ItemStack.EMPTY;
+                if (taken <= 0 || taken > amount || !connected()) return ItemStack.EMPTY;
                 if (!simulate) tx.commit();
                 return type.toStack((int) taken);
             }

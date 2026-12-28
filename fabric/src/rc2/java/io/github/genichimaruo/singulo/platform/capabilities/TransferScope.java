@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 
@@ -20,6 +21,12 @@ public final class TransferScope {
     private TransferScope() {}
 
     public static boolean active() { return ACTIVE.get() != null; }
+
+    /** Fabric disallows opening either a nested or a new outer transaction in close callbacks. */
+    public static boolean closing() {
+        var phase = Transaction.getLifecycle();
+        return phase == Transaction.Lifecycle.CLOSING || phase == Transaction.Lifecycle.OUTER_CLOSING;
+    }
 
     public static <T> T with(TransactionContext transaction, Supplier<T> operation) {
         var parent = ACTIVE.get();
@@ -51,6 +58,17 @@ public final class TransferScope {
         var current = Transaction.getLifecycle() == Transaction.Lifecycle.OPEN
                 ? Transaction.getCurrentUnsafe() : ACTIVE.get();
         return Transaction.openNested(current);
+    }
+
+    /**
+     * Direct machine operations have no enclosing Fabric transaction. Delay external
+     * final-commit callbacks until the source has debited the delivery, so a neighbor
+     * removing it cannot collect the delivered fluid a second time in block loot.
+     * Keep normal world pickups synchronous outside a caller-owned TransferScope.
+     */
+    @Nullable
+    public static Transaction deferExternalCommits() {
+        return !active() && Transaction.getLifecycle() == Transaction.Lifecycle.NONE ? open() : null;
     }
 
     private static Changes changes(TransactionContext transaction) {

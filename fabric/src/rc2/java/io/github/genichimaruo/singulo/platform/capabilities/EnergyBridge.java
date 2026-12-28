@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.platform.capabilities;
 
 import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
 import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+import io.github.genichimaruo.singulo.world.LoadedChunks;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -93,14 +94,20 @@ class EnergyBridge implements EnergyStorage {
 
     static class External implements LongEnergyStorage {
         private final EnergyStorage storage;
-        External(EnergyStorage storage) { this.storage = storage; }
+        private final LoadedChunks.Target owner;
+        External(EnergyStorage storage) { this(storage, null); }
+        External(EnergyStorage storage, LoadedChunks.Target owner) {
+            this.storage = storage;
+            this.owner = owner;
+        }
 
-        @Override public boolean canReceive() { return storage.supportsInsertion(); }
-        @Override public boolean canExtract() { return storage.supportsExtraction(); }
-        @Override public long getStoredLong() { return storage.getAmount(); }
-        @Override public long getCapacityLong() { return storage.getCapacity(); }
-        @Override public int getEnergyStored() { return Math.clamp(storage.getAmount(), 0, Integer.MAX_VALUE); }
-        @Override public int getMaxEnergyStored() { return Math.clamp(storage.getCapacity(), 0, Integer.MAX_VALUE); }
+        private boolean connected() { return owner == null || Capabilities.connected(owner); }
+        @Override public boolean canReceive() { return connected() && storage.supportsInsertion(); }
+        @Override public boolean canExtract() { return connected() && storage.supportsExtraction(); }
+        @Override public long getStoredLong() { return connected() ? storage.getAmount() : 0; }
+        @Override public long getCapacityLong() { return connected() ? storage.getCapacity() : 0; }
+        @Override public int getEnergyStored() { return Math.clamp(getStoredLong(), 0, Integer.MAX_VALUE); }
+        @Override public int getMaxEnergyStored() { return Math.clamp(getCapacityLong(), 0, Integer.MAX_VALUE); }
         @Override public int receiveEnergy(int amount, boolean simulate) { return (int) receiveLong(amount, simulate); }
         @Override public int extractEnergy(int amount, boolean simulate) { return (int) extractLong(amount, simulate); }
         @Override public long receiveLong(long amount, boolean simulate) { return move(amount, simulate, true); }
@@ -109,10 +116,10 @@ class EnergyBridge implements EnergyStorage {
         boolean accept() { return true; }
 
         private long move(long amount, boolean simulate, boolean insert) {
-            if (amount <= 0) return 0;
+            if (amount <= 0 || TransferScope.closing() || !connected()) return 0;
             try (var tx = TransferScope.open()) {
                 long accepted = insert ? storage.insert(amount, tx) : storage.extract(amount, tx);
-                if (accepted < 0 || accepted > amount) return 0;
+                if (accepted < 0 || accepted > amount || !connected()) return 0;
                 if (!simulate && accepted > 0) {
                     // Detached item components must also roll back when only a native
                     // Fabric transaction (rather than a machine route) surrounds this call.

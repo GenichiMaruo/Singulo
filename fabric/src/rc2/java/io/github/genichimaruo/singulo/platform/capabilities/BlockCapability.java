@@ -36,6 +36,8 @@ public class BlockCapability<T, C> {
         return lookup.find(level, pos, state, be, side);
     }
 
+    boolean reusable(BlockState state, T value) { return true; }
+
     <B extends BlockEntity> void bind(BlockEntityType<B> type, BiFunction<B, C, T> provider) {
         lookup.registerForBlockEntity(provider, type);
     }
@@ -46,7 +48,7 @@ public class BlockCapability<T, C> {
 
     @FunctionalInterface
     interface Adapter<A, T> {
-        T wrap(A storage, BlockState state, BlockEntity entity);
+        T wrap(A storage, LoadedChunks.Target target);
     }
 
     /** Machine to machine uses the original port, retaining route identity and specialized interfaces. */
@@ -67,21 +69,26 @@ public class BlockCapability<T, C> {
             T internal = super.find(level, pos, state, be, side);
             // A closed Singulo face must stay closed, even if the block implements Container.
             if (internal != null || lookup().getProvider(state.getBlock()) != null) return internal;
+            if (fabric.equals(net.fabricmc.fabric.api.transfer.v1.item.ItemStorage.SIDED)
+                    && !ItemBridge.canQuery(level, pos, state)) return null;
             A provided = fabric.find(level, pos, state, be, side);
-            return provided == null ? null : adapt.wrap(provided, state, be);
+            return provided == null ? null : adapt.wrap(provided, new LoadedChunks.Target(level, pos.immutable(), state, be));
         }
 
-        private static boolean connected(BlockEntity be) {
-            // A native storage may be retained across a ticket change before the unload event arrives.
-            var level = be.getLevel();
-            return !be.isRemoved() && level != null && LoadedChunks.at(level, be.getBlockPos());
+        // Fabric caches the provider, not its answer. A mod can switch networks without
+        // changing the block state or the operations supported by its face.
+        @Override boolean reusable(BlockState state, T value) {
+            if (value instanceof ItemBridge.External item) return item.fixedInventory();
+            if (value instanceof FluidBridge.External fluid) return fluid.fixedCauldron();
+            if (value != null) return !(value instanceof EnergyBridge.External);
+            return lookup().getProvider(state.getBlock()) != null || state.isAir();
         }
 
         @Override <B extends BlockEntity> void bind(BlockEntityType<B> type, BiFunction<B, Direction, T> provider) {
             super.bind(type, provider);
             fabric.registerForBlockEntity((be, side) -> {
-                if (!connected(be) || provider.apply(be, side) == null) return null;
-                return export.apply(() -> connected(be) ? provider.apply(be, side) : null);
+                if (!Capabilities.connected(be) || provider.apply(be, side) == null) return null;
+                return export.apply(() -> Capabilities.connected(be) ? provider.apply(be, side) : null);
             }, type);
         }
 
@@ -90,7 +97,7 @@ public class BlockCapability<T, C> {
             fabric.registerForBlocks((level, pos, state, be, side) -> {
                 BlockPos at = pos.immutable();
                 if (provider.find(level, at, state, be, side) == null) return null;
-                return export.apply(() -> LoadedChunks.state(level, at) != state ? null
+                return export.apply(() -> LoadedChunks.state(level, at) != state || be != null && !Capabilities.connected(be) ? null
                         : provider.find(level, at, state, be, side));
             }, blocks);
         }

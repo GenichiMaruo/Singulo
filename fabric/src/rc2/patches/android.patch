@@ -813,16 +813,27 @@
      }
 --- a/io/github/genichimaruo/singulo/android/work/AdjacentItemStores.java
 +++ b/io/github/genichimaruo/singulo/android/work/AdjacentItemStores.java
-@@ -53,6 +53,9 @@
+@@ -43,7 +43,7 @@
+             caches.put(direction, cache);
+         }
+         var pos = cache.pos();
+-        if (views.containsKey(direction)) return LoadedChunks.at(level, pos) ? views.get(direction) : null;
++        if (cache.reusable() && views.containsKey(direction)) return LoadedChunks.at(level, pos) ? views.get(direction) : null;
+         var block = LoadedChunks.target(level, pos);
+         if (block == null) return null;
+         var handler = cache.getCapability();
+@@ -53,7 +53,10 @@
              caches.remove(direction, cache);
              return null;
          }
+-        views.put(direction, view);
 +        // A provider can invalidate itself while resolving a face without replacing its block.
 +        // A transient miss must be retried, while a resolved empty face can still be cached.
 +        if (!cache.isResolved()) return null;
-         views.put(direction, view);
++        if (cache.reusable()) views.put(direction, view);
          return view;
      }
+ 
 --- a/io/github/genichimaruo/singulo/android/work/Chemicals.java
 +++ b/io/github/genichimaruo/singulo/android/work/Chemicals.java
 @@ -2,6 +2,7 @@
@@ -914,18 +925,56 @@
  }
 --- a/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
 +++ b/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
-@@ -39,6 +39,11 @@
+@@ -2,6 +2,8 @@
+ 
+ import net.minecraft.world.item.ItemStack;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
++import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
++import java.util.function.IntPredicate;
+ 
+ /**
+  * 素材置き場の入れ物を、取り出せる物だけが見えるようにしたもの。取り出せない欄（フードプリンターのカートリッジ、装置の入れる欄など、
+@@ -11,7 +13,7 @@
+  * 取り出せるかは、その欄から1個取る試し（simulate）で見る。数は欄の数のまま（1回の取り出しの上限で減らさない。大きな欄のある入れ物を少なく数えない）。
+  * 入れる・取り出すは、もとの入れ物にそのまま渡す。
+  */
+-final class ExtractableItems implements IItemHandler {
++class ExtractableItems implements IItemHandler {
+     private final IItemHandler handler;
+ 
+     private ExtractableItems(IItemHandler handler) {
+@@ -19,7 +21,18 @@
      }
  
-     @Override
-+    public long getStoredAmount(int slot) {
-+        return getStackInSlot(slot).isEmpty() ? 0 : handler.getStoredAmount(slot);
+     static IItemHandler of(IItemHandler handler) {
+-        return handler == null || handler instanceof ExtractableItems ? handler : new ExtractableItems(handler);
++        if (handler == null || handler instanceof ExtractableItems) return handler;
++        if (!(handler instanceof ItemHandlerHelper.Unslotted storage)) return new ExtractableItems(handler);
++        class ExtractableStorage extends ExtractableItems implements ItemHandlerHelper.Unslotted {
++            ExtractableStorage() { super(storage); }
++            @Override public ItemStack insertDirect(ItemStack stack, boolean simulate) {
++                return storage.insertDirect(stack, simulate);
++            }
++            @Override public void visitStacks(boolean extractableOnly, IntPredicate selected, ItemHandlerHelper.StackVisitor visitor) {
++                storage.visitStacks(true, selected, visitor);
++            }
++        }
++        return new ExtractableStorage();
+     }
+ 
+     /** 包む前の入れ物（包んでいなければそのもの）。 */
+@@ -36,6 +49,11 @@
+     public ItemStack getStackInSlot(int slot) {
+         ItemStack stack = handler.getStackInSlot(slot);
+         return stack.isEmpty() || handler.extractItem(slot, 1, true).isEmpty() ? ItemStack.EMPTY : stack;
 +    }
 +
 +    @Override
-     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-         return handler.insertItem(slot, stack, simulate);
++    public long getStoredAmount(int slot) {
++        return getStackInSlot(slot).isEmpty() ? 0 : handler.getStoredAmount(slot);
      }
+ 
+     @Override
 --- a/io/github/genichimaruo/singulo/android/work/ItemCount.java
 +++ b/io/github/genichimaruo/singulo/android/work/ItemCount.java
 @@ -1,12 +1,16 @@
@@ -1001,7 +1050,13 @@
  import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
  import io.github.genichimaruo.singulo.world.LoadedChunks;
  import it.unimi.dsi.fastutil.ints.IntArrayList;
-@@ -17,6 +18,12 @@
+@@ -12,11 +13,37 @@
+ import net.minecraft.world.WorldlyContainer;
+ import net.minecraft.world.item.ItemStack;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
++import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
+ import io.github.genichimaruo.singulo.platform.items.wrapper.SidedInvWrapper;
+ 
  /** A pickup point and its usable share of a physical inventory, accounting for sided extraction. */
  final class ItemSupplyStores {
      record Source(BlockPos key, BlockPos point, IItemHandler handler) {}
@@ -1011,10 +1066,36 @@
 +    static long amount(IItemHandler handler, int slot, ItemStack stack) {
 +        return stack.getCount() == Integer.MAX_VALUE ? handler.getStoredAmount(slot) : stack.getCount();
 +    }
++
++    /** Visit a native Fabric network once. Keep the selected face's original order and extraction restrictions. */
++    static void visit(IItemHandler handler, ItemHandlerHelper.StackVisitor visitor) {
++        if (handler instanceof ItemHandlerHelper.Unslotted storage) {
++            storage.visitStacks(false, slot -> true, visitor);
++        } else if (handler instanceof SlotView view && view.storage() instanceof ItemHandlerHelper.Unslotted storage) {
++            int[] selected = view.slots();
++            int[] cursor = {0};
++            storage.visitStacks(false, slot -> {
++                while (cursor[0] < selected.length && selected[cursor[0]] < slot) cursor[0]++;
++                return cursor[0] < selected.length && selected[cursor[0]] == slot;
++            }, (slot, stack, count) -> visitor.accept(cursor[0], stack, count));
++        } else {
++            for (int slot = 0; slot < handler.getSlots(); slot++) {
++                var stack = handler.getStackInSlot(slot);
++                if (!stack.isEmpty()) visitor.accept(slot, stack, amount(handler, slot, stack));
++            }
++        }
++    }
  
      static List<Source> sources(WorkConsoleBlockEntity console, List<BlockPos> points) {
          Map<BlockPos, List<Source>> byStore = new LinkedHashMap<>();
-@@ -60,13 +67,13 @@
+@@ -54,21 +81,19 @@
+                     face.point().getZ() - key.getZ());
+             Map<Object, Slots> visible = new LinkedHashMap<>();
+             IItemHandler handler = face.handler();
+-            for (int i = 0, slotsCount = handler.getSlots(); i < slotsCount; i++) {
+-                ItemStack item = handler.getStackInSlot(i);
+-                if (item.isEmpty()) continue;
++            visit(handler, (i, item, count) -> {
                  // Vanilla sided wrappers remap indices. Singulo machines use the same indices on every face.
                  // An opaque third-party capability has no physical slot IDs: use its best face per material.
                  Object id;
@@ -1026,11 +1107,14 @@
                  Slots slots = visible.computeIfAbsent(id, unused -> new Slots(face));
                  slots.slots.add(i);
 -                slots.count += item.getCount();
-+                slots.count = LongMath.saturatedAdd(slots.count, amount(handler, i, item));
++                slots.count = LongMath.saturatedAdd(slots.count, count);
                  slots.priority = console.priority(face.point(), item, true);
-             }
+-            }
++            });
              visible.forEach((id, slots) -> winners.merge(id, slots, (a, b) ->
-@@ -86,6 +93,7 @@
+                     b.count > a.count || b.count == a.count && b.priority > a.priority ? b : a));
+         }
+@@ -86,6 +111,7 @@
      private record SlotView(IItemHandler storage, int[] slots) implements IItemHandler {
          public int getSlots() { return slots.length; }
          public ItemStack getStackInSlot(int slot) { return storage.getStackInSlot(slots[slot]); }
@@ -1602,16 +1686,19 @@
  }
 --- a/io/github/genichimaruo/singulo/android/work/WorkshopSupplies.java
 +++ b/io/github/genichimaruo/singulo/android/work/WorkshopSupplies.java
-@@ -58,8 +58,10 @@
+@@ -56,11 +56,10 @@
+         claims = SupplyReservations.get(level);
+         if (items) for (var store : ItemSupplyStores.sources(console, points)) {
              var stacks = new LinkedHashMap<WorkPlanner.Key, ItemCount>();
-             for (int slot = 0; slot < store.handler().getSlots(); slot++) {
-                 var stack = store.handler().getStackInSlot(slot);
+-            for (int slot = 0; slot < store.handler().getSlots(); slot++) {
+-                var stack = store.handler().getStackInSlot(slot);
 -                if (!stack.isEmpty())
 -                    stacks.computeIfAbsent(WorkPlanner.Key.of(stack), k -> new ItemCount(stack, 0)).count += stack.getCount();
-+                if (!stack.isEmpty()) {
-+                    var item = stacks.computeIfAbsent(WorkPlanner.Key.of(stack), k -> new ItemCount(stack, 0));
-+                    item.count = LongMath.saturatedAdd(item.count, ItemSupplyStores.amount(store.handler(), slot, stack));
-+                }
-             }
+-            }
++            ItemSupplyStores.visit(store.handler(), (slot, stack, count) -> {
++                var item = stacks.computeIfAbsent(WorkPlanner.Key.of(stack), k -> new ItemCount(stack, 0));
++                item.count = LongMath.saturatedAdd(item.count, count);
++            });
              stacks.forEach((key, stock) -> add(new Source(new Material(store.key(), key), store.point(), stock, store.handler(), null)));
          }
+         if (liquids) for (var supplies : LiquidStores.supplies(console, points).values()) for (var store : supplies) {

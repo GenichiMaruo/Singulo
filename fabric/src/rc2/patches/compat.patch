@@ -613,7 +613,7 @@
              this.level = level;
              this.frequency = frequency;
              id = level instanceof ServerLevel server
-@@ -144,80 +102,67 @@
+@@ -144,80 +102,68 @@
                      : System.identityHashCode(frequency);
          }
  
@@ -716,6 +716,7 @@
 -        public boolean isItemValid(int slot, ItemStack stack) {
 -            return true;
 +        private int move(ItemVariant type, int requested, boolean insert, boolean simulate) {
++            if (TransferScope.closing()) return 0;
 +            var snapshot = counts;
 +            var storage = frequency.items();
 +            try (var tx = TransferScope.open()) {

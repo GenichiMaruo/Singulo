@@ -26,24 +26,37 @@ public final class Capabilities {
     public static final class EnergyStorage {
         public static final BlockCapability<IEnergyStorage, Direction> BLOCK = new BlockCapability.Mapped<>(
                 "energy", IEnergyStorage.class, team.reborn.energy.api.EnergyStorage.SIDED,
-                EnergyBridge::new, (port, state, be) -> new EnergyBridge.External(port));
+                EnergyBridge::new, EnergyBridge.External::new);
         public static final ItemCapability<IEnergyStorage> ITEM = new ItemCapability<>("item_energy", IEnergyStorage.class,
                 team.reborn.energy.api.EnergyStorage.ITEM, EnergyBridge::foreignItem, EnergyBridge.ItemPort::new);
     }
 
     public static final class FluidHandler {
         public static final BlockCapability<IFluidHandler, Direction> BLOCK = new BlockCapability.Mapped<>(
-                "fluid", IFluidHandler.class, FluidStorage.SIDED, FluidBridge::new, (port, state, be) -> FluidBridge.external(port, state));
+                "fluid", IFluidHandler.class, FluidStorage.SIDED, FluidBridge::new, FluidBridge::external);
         public static final ItemCapability<IFluidHandlerItem> ITEM = new ItemCapability<>("item_fluid", IFluidHandlerItem.class,
                 FluidStorage.ITEM, FluidBridge::foreignItem, FluidBridge.ItemPort::new);
     }
 
     public static final class ItemHandler {
         public static final BlockCapability<IItemHandler, Direction> BLOCK = new BlockCapability.Mapped<>(
-                "items", IItemHandler.class, ItemStorage.SIDED, ItemBridge::new, (port, state, be) -> ItemBridge.external(port, be));
+                "items", IItemHandler.class, ItemStorage.SIDED, ItemBridge::new, ItemBridge::external);
     }
 
     public static <T> T get(ItemStack stack, ItemCapability<T> capability) { return capability.find(stack); }
+
+    static boolean connected(LoadedChunks.Target target) {
+        return target.entity() == null ? target.connected() : connected(target.entity());
+    }
+
+    /** Do not revive removed entities or load chunks just to validate a retained port. */
+    static boolean connected(BlockEntity entity) {
+        var level = entity.getLevel();
+        if (level == null || entity.isRemoved()) return false;
+        var pos = entity.getBlockPos();
+        var chunk = LoadedChunks.get(level, pos);
+        return chunk != null && chunk.getBlockEntities().get(pos) == entity;
+    }
 
     public static <T> T get(Level level, BlockCapability<T, Void> capability, BlockPos pos) {
         return get(level, capability, pos, null);
