@@ -13,7 +13,7 @@ import org.joml.Vector3f;
  * <p>
  * 立体らしさは「縁ほど明るい」ことで出す（フレネル）: 頂点ごとに、面の向きとカメラへの向きの角度から明るさを決める。正面から
  * 見る所は淡く、輪郭に近い所ほど明るいので、殻は中身のある球に、筒は太さのある柱に見える。
- * カメラは PoseStack の原点の座標系で (0, 0, 0) にある（ワールドを描くときの PoseStack はカメラからの位置だけを持つ）。
+ * 26.1.2 では、形をブロックやエンティティの位置を原点にして記録するので、目の位置を {@link #from} で受け取る。
  * <p>
  * 殻・筒・ドーナツは、となり合う面が格子点を分け合うので、格子点の位置と濃さを1度だけ計算して使い回す（{@link Row}）。
  */
@@ -21,15 +21,30 @@ final class FxVolume {
     /** 描画のスレッドだけで使う作業用。 */
     private static final Vector3f WP = new Vector3f(), WN = new Vector3f();
 
+    /** 描いている座標での、目の位置。記録していない間は原点（カメラからの位置で描くとき）。 */
+    private static final Vector3f EYE = new Vector3f();
+
     private FxVolume() {}
+
+    /** draw の間だけ、目の位置を eye（draw が使う PoseStack の原点からの位置）にする。 */
+    static void from(Vector3f eye, Runnable draw) {
+        float x = EYE.x, y = EYE.y, z = EYE.z;
+        EYE.set(eye);
+        try {
+            draw.run();
+        } finally {
+            EYE.set(x, y, z);
+        }
+    }
 
     /** 面を見る角度: 0 = 正面から、1 = 真横から（輪郭）。 */
     static float edge(PoseStack.Pose last, float x, float y, float z, float nx, float ny, float nz) {
         last.pose().transformPosition(x, y, z, WP);
         last.normal().transform(nx, ny, nz, WN);
-        float pl = WP.length(), nl = WN.length();
+        float dx = WP.x - EYE.x, dy = WP.y - EYE.y, dz = WP.z - EYE.z;          // WP は Row.put も使うので、書き換えない
+        float pl = org.joml.Math.sqrt(dx * dx + dy * dy + dz * dz), nl = WN.length();
         if (pl < 1e-4F || nl < 1e-6F) return 1;
-        return 1 - Math.min(1, Math.abs(WP.dot(WN)) / (pl * nl));
+        return 1 - Math.min(1, Math.abs(dx * WN.x + dy * WN.y + dz * WN.z) / (pl * nl));
     }
 
     /** 正面の濃さ face から、輪郭の濃さ rim へ（power が大きいほど輪郭に寄る）。 */
@@ -52,7 +67,7 @@ final class FxVolume {
         float at(int i, int j, float theta, float phi);
     }
 
-    /** 格子点の1列（カメラからの位置と色）。描画のスレッドだけで使い回す。 */
+    /** 格子点の1列（PoseStack の原点からの位置と色）。描画のスレッドだけで使い回す。 */
     private static final class Row {
         private float[] at = new float[0];
         private int[] color = new int[0];

@@ -91,15 +91,19 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
             ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, camera, breaking);
         Capture capture = new Capture();
-        GlowDepth.beginExtract();
-        try { state.models = ModelSubmissions.capture(() -> render(entity, partialTick, new PoseStack(), capture, state.lightCoords, OverlayTexture.NO_OVERLAY)); }
-        finally { GlowDepth.endExtract(); }
+        state.models = record(Vec3.atLowerCornerOf(entity.getBlockPos()),
+                () -> render(entity, partialTick, new PoseStack(), capture, state.lightCoords, OverlayTexture.NO_OVERLAY));
         state.geometry = capture.finish();
     }
-    /** 記録する形の座標（ブロックの角が原点）での、目の位置。記録中の PoseStack にはカメラの位置が入っていない。 */
-    static Vector3f eye(BlockEntity be) {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().position().subtract(Vec3.atLowerCornerOf(be.getBlockPos())).toVector3f();
+    /** 形を記録する。origin は、記録する座標の原点のワールドでの位置。 */
+    static List<ModelSubmissions.Draw> record(Vec3 origin, Runnable draw) {
+        GlowDepth.beginExtract();
+        try { return ModelSubmissions.capture(() -> FxVolume.from(eye(origin), draw)); }
+        finally { GlowDepth.endExtract(); }
     }
+    /** 記録する形の座標（ブロックの角が原点）での、目の位置。記録中の PoseStack にはカメラの位置が入っていない。 */
+    static Vector3f eye(BlockEntity be) { return eye(Vec3.atLowerCornerOf(be.getBlockPos())); }
+    private static Vector3f eye(Vec3 origin) { return CameraCapture.eye().subtract(origin).toVector3f(); }
     protected abstract void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay);
     @Override public final void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         submitGeometry(state.geometry, pose, collector);

@@ -138,6 +138,8 @@ Fabulous で検査するには、下記のコマンドに `-PcameraFabulous` を
 
 `boss-clouds.gradle` は、空を背にしたボスの光の上に奥の雲が描かれないことを、3つの画質とレンズの有無で調べる。撮ったあとに `$PY tools/review/check_boss_clouds.py` を実行する。
 
+`fx-volume.gradle` は、縁ほど明るい光（`FxVolume`）の濃さを、カメラを原点にして直接描いたときと頂点ごとに比べる。監視カメラの撮影中も比べる。
+
 `fx-batch.gradle` は、GPUで形を作る光と液体を、頂点をCPUで作る描き方と画素で比べる。ワールドは要らない。[GPUで形を作る描画](gpu-effects.md)を参照する。
 
 ### アンドロイドのアニメーション
