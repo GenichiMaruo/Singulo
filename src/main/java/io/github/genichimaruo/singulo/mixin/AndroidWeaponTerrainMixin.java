@@ -23,8 +23,9 @@ abstract class AndroidWeaponTerrainMixin {
     private void singulo$weaponTerrain(LevelRenderer renderer, RenderType type, double x, double y, double z,
                                        Matrix4f view, Matrix4f projection, Operation<Void> original) {
         WeaponTerrainHook.onTerrainDraw();
-        boolean capturing = type == RenderType.translucent() && AndroidWeaponLight.beginTerrain();
-        boolean jet = type == RenderType.translucent() && !capturing && GravitationalLensing.beginTranslucentTerrain();
+        // A lens composites the weapon layer itself, after warping it.
+        boolean lens = type == RenderType.translucent() && GravitationalLensing.beginTranslucentTerrain();
+        boolean capturing = type == RenderType.translucent() && !lens && AndroidWeaponLight.beginTerrain();
         boolean rendered = false;
         try {
             original.call(renderer, type, x, y, z, view, projection);
@@ -32,7 +33,7 @@ abstract class AndroidWeaponTerrainMixin {
         } finally {
             // Normally already composited before AFTER_TRANSLUCENT_BLOCKS listeners run.
             if (capturing) AndroidWeaponLight.finishTerrain();
-            if (jet) GravitationalLensing.finishTranslucentTerrain(rendered);
+            if (lens) GravitationalLensing.finishTranslucentTerrain(rendered);
         }
     }
 }

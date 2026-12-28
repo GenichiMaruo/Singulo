@@ -46,6 +46,8 @@ public final class OcclusionReviewHarness {
     private static int ticks,stage,wait;
     private static volatile boolean prepared;
     private static boolean requested,captured;
+    /** Fast/Fancy lenses run after the translucent terrain, not before it. */
+    private static boolean awaitingTerrain;
     private static NativeImage before;
     private static VertexConsumer pendingGlint;
     private static RenderType doorLayer;
@@ -157,6 +159,9 @@ public final class OcclusionReviewHarness {
         previousShader = RenderSystem.getShader();
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, probeTarget);
         RenderSystem.viewport(7, 9, 11, 13);
+        disturbState();
+    }
+    private static void disturbState() {
         RenderSystem.enableBlend();
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -172,16 +177,41 @@ public final class OcclusionReviewHarness {
                     || GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)!=probeTarget
                     || !Arrays.equals(viewport, new int[]{7, 9, 11, 13}))
                 throw new AssertionError("Lens pass changed the caller's framebuffer bindings or viewport");
-            if(!GL11.glIsEnabled(GL11.GL_BLEND) || GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
-                    || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK) || GL11.glGetInteger(GL11.GL_DEPTH_FUNC)!=GL11.GL_GREATER
-                    || RenderSystem.getShader()!=GameRenderer.getPositionColorShader())
-                throw new AssertionError("Lens pass changed the caller's blend, depth or shader state");
+            checkState();
         } finally {
             previousBindings.close();
             GlStateManager._restoreGlState(previousState);
             RenderSystem.setShader(()->previousShader);
             GlStateManager._glDeleteFramebuffers(probeTarget);
         }
+        if(Minecraft.useShaderTransparency())compare();else awaitingTerrain=true;
+    }
+    private static void checkState() {
+        if(!GL11.glIsEnabled(GL11.GL_BLEND) || GL11.glIsEnabled(GL11.GL_DEPTH_TEST)
+                || GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK) || GL11.glGetInteger(GL11.GL_DEPTH_FUNC)!=GL11.GL_GREATER
+                || RenderSystem.getShader()!=GameRenderer.getPositionColorShader())
+            throw new AssertionError("Lens pass changed the caller's blend, depth or shader state");
+    }
+    @SubscribeEvent(priority=EventPriority.HIGH) public static void beforeTerrain(RenderLevelStageEvent e){
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||!awaitingTerrain)return;
+        GlStateManager._backupGlState(previousState);
+        previousShader = RenderSystem.getShader();
+        disturbState();
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void afterTerrain(RenderLevelStageEvent e)throws Exception{
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||!awaitingTerrain)return;
+        awaitingTerrain=false;
+        try {
+            checkState();
+            if(GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)!=Minecraft.getInstance().getMainRenderTarget().frameBufferId)
+                throw new AssertionError("Terrain and lens pass did not return to the main target");
+        } finally {
+            GlStateManager._restoreGlState(previousState);
+            RenderSystem.setShader(()->previousShader);
+        }
+        compare();
+    }
+    private static void compare() throws Exception {
         var mc=Minecraft.getInstance();var out=Path.of(System.getProperty("singulo.occlusionOutput"));Files.createDirectories(out);
         try(var after=Screenshot.takeScreenshot(mc.getMainRenderTarget())){
             before.writeToFile(out.resolve("occlusion-"+stage+"-before.png"));after.writeToFile(out.resolve("occlusion-"+stage+"-after.png"));

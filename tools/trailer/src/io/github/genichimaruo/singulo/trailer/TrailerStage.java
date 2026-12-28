@@ -107,7 +107,8 @@ public final class TrailerStage {
      * プレイヤー以外の実体も片づける。
      */
     public void flatten(int radius, int height) {
-        AABB box = new AABB(origin).inflate(radius, 0, radius).expandTowards(0, height, 0).move(0, -6, 0).expandTowards(0, 6, 0);
+        int depth = Boolean.getBoolean("singulo.trailerMv2") ? 24 : 6;
+        AABB box = new AABB(origin).inflate(radius, 0, radius).expandTowards(0, height, 0).move(0, -depth, 0).expandTowards(0, depth, 0);
         for (Entity e : level.getEntitiesOfClass(Entity.class, box, e -> !(e instanceof ServerPlayer))) {
             e.discard();
         }

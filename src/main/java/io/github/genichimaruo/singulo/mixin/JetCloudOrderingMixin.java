@@ -8,12 +8,10 @@ import io.github.genichimaruo.singulo.client.JetCloudOrdering;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 abstract class JetCloudOrderingMixin {
-    @Shadow private PostChain transparencyChain;
     @Unique private boolean singulo$preparedJetClouds;
     @Unique private boolean singulo$normalCloudHookSeen;
 
@@ -35,7 +32,7 @@ abstract class JetCloudOrderingMixin {
     private void singulo$cloudsBeforeJet(RenderLevelStageEvent.Stage stage, LevelRenderer renderer, PoseStack pose,
                                         Matrix4f frustumMatrix, Matrix4f projection, int ticks, Camera camera, Frustum frustum, Operation<Void> original,
                                         @Local(argsOnly = true) DeltaTracker deltaTracker) {
-        if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && transparencyChain == null && singulo$normalCloudHookSeen) {
+        if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && singulo$normalCloudHookSeen) {
             singulo$preparedJetClouds = JetCloudOrdering.prepare(renderer, pose, frustumMatrix, projection, camera, deltaTracker.getGameTimeDeltaPartialTick(false));
         }
         original.call(stage, renderer, pose, frustumMatrix, projection, ticks, camera, frustum);
@@ -47,7 +44,7 @@ abstract class JetCloudOrderingMixin {
                                             double x, double y, double z, Operation<Void> original) {
         // Establish that we actually own the late call before ever moving its draw.
         // If a renderer replacement removes that hook, leave clouds entirely to it.
-        if (transparencyChain == null) singulo$normalCloudHookSeen = true;
+        singulo$normalCloudHookSeen = true;
         if (!singulo$preparedJetClouds) original.call(renderer, pose, frustumMatrix, projection, partialTick, x, y, z);
     }
 }

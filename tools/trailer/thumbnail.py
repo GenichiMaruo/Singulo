@@ -5,6 +5,7 @@
 できる物: build/trailer/video/thumbnail.jpg（2 MB 未満）。
 --vertical を付けると、ショート用の縦（1080x1920）の build/trailer/video/thumbnail-short.jpg を作る
 （ブラックホールを真ん中に置き、文字は上にまとめる）。
+--mv2 は第2作の雲海の庭。素材と出力は build/trailer-mv2/video に分ける。
 """
 import argparse
 import subprocess
@@ -20,8 +21,9 @@ FONTS = Path('C:/Windows/Fonts')
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ffmpeg', default='ffmpeg')
-    ap.add_argument('--clip', default=str(VIDEO / 'base_reactor.mp4'))
-    ap.add_argument('--at', type=float, default=3.5, help='切り出す時刻（クリップの中の秒）')
+    ap.add_argument('--mv2', action='store_true', help='第2作の雲海の庭を使う')
+    ap.add_argument('--clip')
+    ap.add_argument('--at', type=float, help='切り出す時刻（クリップの中の秒）')
     ap.add_argument('--out', help='既定は thumbnail.jpg（--vertical なら thumbnail-short.jpg）')
     ap.add_argument('--vertical', action='store_true', help='ショート用の縦（1080x1920）')
     ap.add_argument('--font', default='seguibl.ttf', help='題名の字体（C:/Windows/Fonts の中の名前か、パス）')
@@ -30,17 +32,21 @@ def main():
     ap.add_argument('--sub-font-style', default='SemiBold', help='黄色の 2 行の可変字体の太さの名前（可変でない字体のときは none）')
     args = ap.parse_args()
 
-    frame = VIDEO / 'thumbnail_source.png'
-    subprocess.run([args.ffmpeg, '-v', 'error', '-y', '-ss', f'{args.at}', '-i', args.clip, '-frames:v', '1', str(frame)], check=True)
+    video = ROOT / 'build/trailer-mv2/video' if args.mv2 else VIDEO
+    clip = args.clip or str(video / ('mv2_garden.mp4' if args.mv2 else 'base_reactor.mp4'))
+    at = args.at if args.at is not None else (5.63 if args.mv2 else 3.5)
+    lines = ('BUILD YOUR OWN SKY', 'UNDERGROUND') if args.mv2 else ('FROM A THERMOCOUPLE', 'TO A BLACK HOLE')
+    frame = video / 'thumbnail_source.png'
+    subprocess.run([args.ffmpeg, '-v', 'error', '-y', '-ss', str(at), '-i', clip, '-frames:v', '1', str(frame)], check=True)
     im = Image.open(frame).convert('RGB')
     if args.vertical:
-        vertical(im, args, args.out or str(VIDEO / 'thumbnail-short.jpg'))
+        vertical(im, args, lines, args.out or str(video / 'thumbnail-short.jpg'))
         return
-    args.out = args.out or str(VIDEO / 'thumbnail.jpg')
-    # 4K の絵から、ブラックホールが右寄り（横 0.7）に来る所を 16:9 で切り出す
-    w = im.width * 2700 // 3840
+    args.out = args.out or str(video / 'thumbnail.jpg')
+    # 第2作は右の桜と橋の先のアンドロイドを残すために広めに切り出す。
+    w = im.width * (3104 if args.mv2 else 2700) // 3840
     h = w * 9 // 16
-    y0 = im.height * 379 // 2160
+    y0 = im.height * (200 if args.mv2 else 379) // 2160
     im = im.crop((0, y0, w, y0 + h)).resize((1280, 720), Image.LANCZOS)
     im = ImageEnhance.Color(ImageEnhance.Contrast(im).enhance(1.12)).enhance(1.1)
 
@@ -49,23 +55,26 @@ def main():
     d = ImageDraw.Draw(shade)
     for x in range(1280):
         a = min(1.0, max(0.0, 1.25 - x / 640)) ** 1.2
-        d.line([(x, 0), (x, 720)], fill=int(225 * a))
+        if args.mv2:
+            # 降着円盤が文字の背後まで続く。見出しの終わりまで暗くして、中心の手前で透明にする。
+            u = min(1.0, max(0.0, (x - 430) / 455))
+            a = (1 - 0.115 * x / 885) * (1 - u * u * (3 - 2 * u))
+        d.line([(x, 0), (x, 720)], fill=int((241 if args.mv2 else 225) * a))
     im = Image.composite(Image.new('RGB', (1280, 720), (8, 6, 18)), im, shade)
 
     text = Image.new('RGBA', (1280, 720), (0, 0, 0, 0))
     t = ImageDraw.Draw(text)
-    title = fit(args.font, args.font_style, 'SINGULO', 640, 150)
-    # 黄色の 2 行は、長い方の行が横 520 ピクセル（字の高さは 34 まで）に収まる大きさ
-    sub = fit(args.sub_font, args.sub_font_style, 'FROM A THERMOCOUPLE', 520, 34, 'TO A BLACK HOLE')
-    small = ImageFont.truetype(str(FONTS / 'bahnschrift.ttf'), 30)
+    title = fit(args.font, args.font_style, 'SINGULO', 566 if args.mv2 else 640, 150)
+    sub = fit(args.sub_font, args.sub_font_style, lines[0], 520, 40 if args.mv2 else 34, lines[1])
+    small = ImageFont.truetype(str(FONTS / 'bahnschrift.ttf'), 28 if args.mv2 else 30)
     x = 58
     # 題名は字の上端が 230 に来るように置き、下の行はその下に続ける（字体で高さが違っても重ならない）
     box = t.textbbox((0, 0), 'SINGULO', font=title)
     t.text((x - box[0], 230 - box[1]), 'SINGULO', font=title, fill=(255, 255, 255, 255))
     y = 230 + (box[3] - box[1]) + 34
-    sb = sub.getbbox('FROM A THERMOCOUPLE')
+    sb = sub.getbbox(lines[0])
     line = (sb[3] - sb[1]) * 1.55
-    for i, words in enumerate(('FROM A THERMOCOUPLE', 'TO A BLACK HOLE')):
+    for i, words in enumerate(lines):
         t.text((x + 6 - sb[0], y + i * line - sb[1]), words, font=sub, fill=(255, 205, 120, 255))
     t.text((x + 6, y + 2 * line + 34), 'Minecraft 26.1.2 / 1.21.1 / 1.20.1  Tech Mod', font=small, fill=(200, 205, 225, 255))
     shadow = Image.new('RGBA', (1280, 720), (0, 0, 0, 0))
@@ -76,7 +85,7 @@ def main():
     print(args.out)
 
 
-def vertical(im, args, out_path):
+def vertical(im, args, lines, out_path):
     """ショート用。4K の絵の高さいっぱいを 9:16 で切り出し（ブラックホールが横の真ん中、高さ 0.45 の所）、
     上を暗くして文字を真ん中そろえで載せる。下と右はショートの画面の名前やボタンが重なるので、文字を置かない。"""
     W, H = 1080, 1920
@@ -89,13 +98,15 @@ def vertical(im, args, out_path):
     d = ImageDraw.Draw(shade)
     for y in range(H):
         top = min(1.0, max(0.0, 1.12 - y / 820)) ** 1.3          # 上 900 ピクセルほどを、上ほど暗く（文字の下はほぼ黒）
+        if args.mv2:
+            u = min(1.0, max(0.0, (y - 410) / 445))
+            top = (1 - 0.19 * y / 855) * (1 - u * u * (3 - 2 * u))
         bottom = min(1.0, max(0.0, (y - 1500) / 420)) ** 1.5     # 下の端も少し落とす
         d.line([(0, y), (W, y)], fill=int(235 * max(top, 0.8 * bottom)))
     im = Image.composite(Image.new('RGB', (W, H), (8, 6, 18)), im, shade)
 
     text = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     t = ImageDraw.Draw(text)
-    lines = ('FROM A THERMOCOUPLE', 'TO A BLACK HOLE')
     version = 'Minecraft 26.1.2 / 1.21.1 / 1.20.1  Tech Mod'
     title = fit(args.font, args.font_style, 'SINGULO', 880, 220)
     sub = fit(args.sub_font, args.sub_font_style, lines[0], 760, 54, lines[1])

@@ -1,0 +1,43 @@
+// GameTest を1度流したあとで:
+//   gradlew --no-configuration-cache -I tools/review/boss-clouds.gradle runClient
+//   python tools/review/check_boss_clouds.py
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev')) return
+        def game = file('build/boss-clouds-review')
+        sourceSets.main.java.srcDir(file('tools/review/boss-clouds-src'))
+        neoForge.runs.client {
+            gameDirectory = game
+            systemProperty 'singulo.bossClouds', new File(game, 'screenshots').absolutePath
+            programArguments.addAll('--quickPlaySingleplayer', 'Review', '--width', '960', '--height', '640')
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def world = new File(game, 'saves/Review')
+                if (!new File(world, 'level.dat').isFile()) {
+                    project.copy {
+                        def metadata = file('build/gametest/world/level.dat')
+                        if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
+                        from metadata
+                        into world
+                    }
+                }
+                new File(game, 'options.txt').setText('''tutorialStep:none
+lang:en_us
+maxFps:60
+enableVsync:false
+renderDistance:8
+simulationDistance:5
+pauseOnLostFocus:false
+onboardAccessibility:false
+soundCategory_master:0.0
+bobView:false
+entityShadows:false
+''', 'UTF-8')
+                def config = new File(game, 'config')
+                config.mkdirs()
+                new File(config, 'fml.toml').setText('earlyWindowControl = false\n', 'UTF-8')
+            }
+        }
+    }
+}

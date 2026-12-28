@@ -78,6 +78,7 @@ public final class TrailerDirector {
      * （TrailerBase.build が同じ場所なら建てた物を返す）。サーバーのスレッドだけが触る。
      */
     private static BlockPos sharedBase;
+    private static BlockPos pitSite;
     /** 最後に建てた場面が、建ててあった拠点を使い回したか（待ち時間を短くできる）。 */
     private static volatile boolean reused;
 
@@ -179,8 +180,12 @@ public final class TrailerDirector {
             player.setGameMode(GameType.SPECTATOR);
             boolean shared = scene.id().startsWith("base_");
             boolean reuse = shared && sharedBase != null;
-            BlockPos at = reuse ? sharedBase
-                    : TrailerStage.chooseSite(level, anchor.getX() + (shared ? firstBase() : chosen) * SPACING, anchor.getZ(), scene.radius());
+            // 同じ山並みの前で建設段階だけを変える。単独の撮り直しでも同じ位置を選ぶ。
+            boolean pit = Mv2Scenes.isPit(scene.id());
+            int site = pit ? 1 : shared ? firstBase() : chosen;
+            BlockPos at = reuse ? sharedBase : pit && pitSite != null ? pitSite
+                    : TrailerStage.chooseSite(level, anchor.getX() + site * SPACING, anchor.getZ(), pit ? 56 : scene.radius());
+            if (pit) pitSite = at;
             player.teleportTo(level, at.getX() + 0.5, at.getY() + 12, at.getZ() + 24.5, 180, 15);
             serverShot = null;
             Shot built;
@@ -308,6 +313,7 @@ public final class TrailerDirector {
     @SubscribeEvent
     static void frame(RenderFrameEvent.Pre event) {
         apply();
+        if (holding && playing) Mv2Raid.frame();
     }
 
     @SubscribeEvent
@@ -389,6 +395,13 @@ public final class TrailerDirector {
         shot = null;
         holding = false;
         serverShot = null;
+    }
+
+    @SubscribeEvent
+    public static void lens(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov event) {
+        if (holding && shot != null && index >= 0 && index < TrailerScenes.ALL.size() && event.usedConfiguredFov()) {
+            Mv2Garden.lens(TrailerScenes.ALL.get(index).id(), lastTime, event);
+        }
     }
 
     private static void apply() {
@@ -496,6 +509,7 @@ public final class TrailerDirector {
         origin = null;
         custom.clear();
         sharedBase = null;
+        pitSite = null;
         TrailerBase.forget();
     }
 

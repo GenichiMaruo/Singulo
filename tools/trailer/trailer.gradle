@@ -7,13 +7,33 @@ allprojects {
         // Init scripts also visit buildSrc; only the mod project has these runs.
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
         sourceSets.main.java.srcDir(file('tools/trailer/src'))
+        def mv2 = providers.gradleProperty('trailerMv2').isPresent()
+        def folder = mv2 ? 'build/trailer-mv2' : 'build/trailer'
+        if (mv2 && providers.gradleProperty('trailerRecord').isPresent()) {
+            def options = file(folder + '/options.txt')
+            tasks.named('runClient').configure {
+                doFirst {
+                    // 初回の案内で自動撮影が止まらないようにする。既存の設定はそのまま使う。
+                    if (!options.exists()) {
+                        options.parentFile.mkdirs()
+                        options.text = '''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+'''
+                    }
+                }
+            }
+        }
         neoForge.runs.client {
-            gameDirectory = file('build/trailer')
+            // 第2作は撮影用ワールド、設定、録画のすべてを第1作から分ける。
+            gameDirectory = file(folder)
+            if (mv2) systemProperty 'singulo.trailerMv2', 'true'
             if (providers.gradleProperty('trailerRecord').isPresent()) {
-                systemProperty 'singulo.trailerRecord', file('build/trailer/video').absolutePath
+                systemProperty 'singulo.trailerRecord', file(folder + '/video').absolutePath
                 systemProperty 'singulo.trailerScenes', providers.gradleProperty('trailerScenes').getOrElse('')
                 // 編集で使う所だけ撮る（-PtrailerFull で道筋を全部撮る）
-                systemProperty 'singulo.trailerCuts', providers.gradleProperty('trailerFull').isPresent() ? '' : file('tools/trailer/cuts.json').absolutePath
+                systemProperty 'singulo.trailerCuts', providers.gradleProperty('trailerFull').isPresent() ? '' : file(mv2 ? 'tools/trailer/cuts-mv2.json' : 'tools/trailer/cuts.json').absolutePath
                 systemProperty 'singulo.ffmpeg', providers.gradleProperty('ffmpeg').getOrElse('ffmpeg')
             }
             // 撮る大きさ（-PtrailerSize=3840x2160 で 4K）。ウィンドウもこの大きさで開き、そのまま読み出す

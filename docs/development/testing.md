@@ -7,7 +7,7 @@
 
 ## 全体の検証
 
-Minecraft 1.21.1 / Java 21 / NeoForge。開発用PR（宛先 `feature/0.27.0`）とDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
+Minecraft 1.21.1 / Java 21 / NeoForge。`1.21.1` 宛てのDraft PRは、静的検査と主要GameTestによる実起動を並列実行する。公開候補を保守ブランチへ取り込むPRをReady for reviewにすると、全GameTest・製品JAR・実クライアントのGUI/描画・Sodium/Distant Horizons/Ponder・実Mekanismの検査を実行する。軽量CIは公開証跡には使えない。
 
 CIの実クライアントの確認は、`pr-validation.yml` の `client-review` で組に分けて同時に走らせる。組ごとに `singulo_rayleigh` のGameTestで小さなワールドを作り、それを使って起動する。確認を追加するときは、`if: contains(matrix.reviews, '…')` を付けた手順を足し、いちばん短い組の `reviews` に入れる。組を増やすときは [`verified_release_1211.py`](../../tools/verified_release_1211.py) のジョブ一覧にも加える（食い違いは `test_actions_safety.py` が見つける）。PRの題名や本文を直しただけでは `pr-validation.yml` は実行されない。`pr-quick-checks.yml` は編集時も対象ブランチとDraftの条件に従って実行する。
 
@@ -135,6 +135,10 @@ GameTest で `build/gametest/world/level.dat` を用意してから、`bash ./gr
 `rayleigh.gradle` のSodium検査では、標準シェーダーとSinguloが補正したシェーダーの両方をGPU上でリンクする。`SINGULO_SODIUM_LIGHTMAP_BIND_COMPLETE 256` は、前者に渡した16×16の全画素が自然光と一致し、後者は16×512の拡張照明を使い、外部テクスチャはどちらにもそのまま渡ったことを示す。地形の再構築を要求した直後にもパネルを4回切り替え、静止したカメラで床の画素が毎回基準の明るさに戻ることを検査する。
 
 `occlusion.gradle` は、FancyとFabulousで重力レンズの手前を壁が覆う9場面を検査する。発光とレンズの描画中に他の描画バッチを保留したまま、読み取り先と書き込み先を別々に設定し、描画後の状態を照合する。
+
+`boss-clouds.gradle` は、空を背にしたボスの光の上に奥の雲が描かれないことを、3つの画質とレンズの有無で調べる。撮ったあとに `$PY tools/review/check_boss_clouds.py` を実行する。
+
+`fx-batch.gradle` は、GPUで形を作る光・箱・液体を、頂点をCPUで作る描き方と画素で比べる。ワールドは要らない。[GPUで形を作る描画](gpu-effects.md)を参照する。
 
 ### アンドロイドのアニメーション
 

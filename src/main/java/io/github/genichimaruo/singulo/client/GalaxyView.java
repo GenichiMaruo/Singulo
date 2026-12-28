@@ -5,14 +5,21 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.genichimaruo.singulo.genesis.AccretionShape;
 import io.github.genichimaruo.singulo.genesis.GalaxySkyLayout;
 import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
+import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /** 1回の描画。円盤の座標系と、光芒や重力レンズ用の、目に正対する座標系を持つ。長さの単位は銀河の半径。 */
 final class GalaxyView {
     private final PoseStack.Pose pose;
     private final VertexConsumer vc;
+    /** GPU で形を作れるときの描く先（作れなければ null で、頂点を1つずつ計算する）。 */
+    @Nullable
+    private final FxBatch batch;
     private final Vector3f right, up, toward, xAxis, zAxis, normal;
     private final GalaxyDraw.Shape shape;
     private final float radius, brightness, grain;
@@ -26,6 +33,7 @@ final class GalaxyView {
                GalaxyDraw.Shape shape, float radius, float spin, float brightness, Target target) {
         this.pose = pose;
         this.vc = vc;
+        this.batch = GalaxyMesh.available() ? FxBatch.of(vc, pose.pose().m30(), pose.pose().m31(), pose.pose().m32()) : null;
         this.right = new Vector3f(right);
         this.up = new Vector3f(up);
         float distance = target == Target.GUI ? 0 : GalaxySkyLayout.faceEye(pose.pose(), this.right, this.up);   // GUI は平行投影
@@ -52,8 +60,14 @@ final class GalaxyView {
         if (seconds <= 6) return;
         float glow = ramp(6, 9, seconds);
         float spread = ramp(10, 20, seconds);
-        if (spread > 0) cloud(stride, spread, heat);
-        if (seconds > 18) stars(time, heat, stride, density, ramp(18, 30, seconds));
+        if (batch != null) {
+            float arrival = ramp(18, 30, seconds);
+            if (spread > 0) mesh(Math.min(4, stride), spread, 1, heat, seconds > 18 ? starCount(stride, density) : 0,
+                    starScale() * Mth.sqrt(stride) * grain, arrival, time, 1, stride == 1);
+        } else {
+            if (spread > 0) cloud(stride, spread, heat);
+            if (seconds > 18) stars(time, heat, stride, density, ramp(18, 30, seconds));
+        }
         if (shape.singularity()) {
             blackHole(glow, spread);
         } else {
@@ -82,8 +96,13 @@ final class GalaxyView {
      * 奥行きを持たない光なので、ブラックホールの影の向こう側は描かない。
      */
     void glow(int stride, float density) {
-        cloud(Math.max(2, stride), 1, 0);
         int count = Math.min(shape.stars().length / (3 * stride), starCount(stride, density));   // 描いていない星は光らせない
+        if (batch != null) {
+            mesh(Math.min(4, Math.max(2, stride)), 1, 255F / 600, 0, count, starScale() * Mth.sqrt(stride), 1, 0, 0.7F, false);
+            count = 0;
+        } else {
+            cloud(Math.max(2, stride), 1, 0);
+        }
         for (int i = 0; i < count; i++) {
             GalaxyDraw.Star star = shape.stars()[i];
             if (swallowed(star)) continue;
@@ -99,6 +118,29 @@ final class GalaxyView {
         } else {
             circle(0, 1.4F, 0, shape.armRgb(), 0.32F, 0);
             circle(0, 0.4F, 0.1F, shape.coreRgb(), 0.45F, 0);
+        }
+    }
+
+    /**
+     * 雲と星を、GPU に置いた形で描く。ブラックホールがあれば、影と円盤の前後で2回に分ける。
+     * gain は雲の濃さ、size は星の大きさ、alpha は星の不透明度、spikes は明るい星の光芒。
+     */
+    private void mesh(int step, float spread, float gain, float heat, int count, float size, float arrival, double time, float alpha,
+                      boolean spikes) {
+        if (shape.mosaic()) step = Math.max(2, step);
+        GalaxyMesh mesh = GalaxyMesh.of(shape, step);
+        boolean overlay = target == Target.GLOW, hole = shape.singularity();
+        Matrix4f place = new Matrix4f(pose.pose()).scale(radius);
+        Vector4f cloud = new Vector4f(spread, spread * gain, heat, SHADOW_DEPTH);
+        Vector4f stars = new Vector4f(count, size, arrival, (float) Mth.positiveModulo(time, GalaxyMesh.TIME_WRAP));
+        Vector4f extra = new Vector4f(overlay ? 1 : 0, alpha, hole ? 0.2F : -1, 0);
+        for (int part = hole && !overlay ? -1 : 0; part <= 1; part += 2) {
+            var view = new GalaxyMesh.View(place, xAxis, zAxis, normal, right, up, toward, cloud, stars,
+                    new Vector4f(part, hole ? SHADOW : 0, spikes ? 1 : 0, brightness), extra);
+            // 手前の側は、影と円盤（奥行き 0.31 まで）のあとに重ねる
+            Vector3f at = place.transformPosition(new Vector3f(toward).mul(part > 0 ? 0.34F : 0));
+            batch.body(at.x, at.y, at.z, look -> mesh.draw(view, look));
+            if (part == 0) break;
         }
     }
 
@@ -352,6 +394,15 @@ final class GalaxyView {
     }
 
     private void circle(float inner, float outer, float depth, int rgb, float a, float b) {
+        if (batch != null) {
+            float z = depth * radius;
+            Vec3 center = new Vec3(toward.x * z, toward.y * z, toward.z * z), u = new Vec3(right), v = new Vec3(up);
+            for (int i = 0, arcs = FxBatch.arcs(shape.mosaic() ? 20 : 48); i < arcs; i++) {
+                batch.ring(pose.pose(), center, u, v, inner * radius, outer * radius, Mth.TWO_PI * i / arcs, Mth.TWO_PI * (i + 1) / arcs,
+                        rgb, alpha(a), alpha(b));
+            }
+            return;
+        }
         int steps = shape.mosaic() ? 20 : 48;
         for (int i = 0; i < steps; i++) {
             float t = Mth.TWO_PI * i / steps, u = Mth.TWO_PI * (i + 1) / steps;
@@ -372,8 +423,12 @@ final class GalaxyView {
         return GalaxyCloud.saturate(rgb, shape.saturation());
     }
 
+    private int alpha(float alpha) {
+        return Mth.clamp(Math.round(255 * alpha * brightness), 0, 255);
+    }
+
     private void vertex(float x, float y, float z, int rgb, float alpha) {
-        int a = Mth.clamp(Math.round(255 * alpha * brightness), 0, 255);
+        int a = alpha(alpha);
         if (target != Target.WORLD) {
             vc.addVertex(pose.pose(), x * radius, y * radius, target == Target.GUI ? 0 : z * radius)
                     .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, a);

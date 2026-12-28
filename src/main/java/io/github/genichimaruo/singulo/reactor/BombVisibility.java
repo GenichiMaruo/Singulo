@@ -6,6 +6,8 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 /** 爆弾を検索した呼び出し元を判定する。実体の登録・追跡・保存には手を加えない。 */
 public final class BombVisibility {
     private static final StackWalker CALLERS = StackWalker.getInstance();
+    /** 描画用の列挙（ClientLevel.entitiesForRendering）を呼んでいるスレッド。毎フレーム呼び出し元を調べずに済ませる。 */
+    private static volatile Thread rendering;
 
     private BombVisibility() {}
 
@@ -29,8 +31,14 @@ public final class BombVisibility {
         };
     }
 
+    /** 描画用の列挙を始めるとき（true）と終えたとき（false）。 */
+    public static void rendering(boolean active) {
+        rendering = active ? Thread.currentThread() : null;
+    }
+
     /** 検索を始めた最初のクラスで判定する。同期・描画に使う直接参照と全件列挙はゲーム本体にも許す。 */
     public static boolean allowLookup(boolean includeEngine) {
+        if (includeEngine && rendering == Thread.currentThread()) return true;
         return CALLERS.walk(frames -> {
             var it = frames.iterator();
             while (it.hasNext()) {
