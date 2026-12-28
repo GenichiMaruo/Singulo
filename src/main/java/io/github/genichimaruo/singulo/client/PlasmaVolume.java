@@ -117,6 +117,8 @@ final class PlasmaVolume {
         if (clouds.isEmpty() || depthTexture == null || !available()) {
             return;
         }
+        // 初めて使うときに絵を GPU へ送る。描画パスを開いたあとでは送れない
+        var noise = noise().getTextureView();
         var main = Minecraft.getInstance().getMainRenderTarget();
         var state = event.getLevelRenderState().cameraRenderState;
         Matrix4f proj = state.projectionMatrix;
@@ -154,7 +156,7 @@ final class PlasmaVolume {
                                  () -> "Singulo volumetric plasma", main.getColorTextureView(), OptionalInt.empty(), null, OptionalDouble.empty())) {
                         pass.setPipeline(PIPELINE);
                         pass.setUniform("VolumeData", data);
-                        pass.bindTexture("Noise", noise().getTextureView(), RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
+                        pass.bindTexture("Noise", noise, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
                         pass.bindTexture("SceneDepth", depthTexture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
                         pass.draw(0, 3);
                     }
