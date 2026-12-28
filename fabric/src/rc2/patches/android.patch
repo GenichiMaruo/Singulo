@@ -926,6 +926,72 @@
      public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
          return handler.insertItem(slot, stack, simulate);
      }
+--- a/io/github/genichimaruo/singulo/android/work/ItemCount.java
++++ b/io/github/genichimaruo/singulo/android/work/ItemCount.java
+@@ -1,12 +1,16 @@
+ package io.github.genichimaruo.singulo.android.work;
+ 
+ import com.google.common.math.LongMath;
++import com.google.gson.JsonElement;
++import com.mojang.serialization.JsonOps;
++import io.github.genichimaruo.singulo.platform.RecipeIngredients;
+ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenCustomHashMap;
+ import java.util.ArrayList;
+ import java.util.List;
+ import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.HolderLookup;
+ import net.minecraft.nbt.CompoundTag;
++import net.minecraft.resources.RegistryOps;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.ItemStackLinkedSet;
+ import net.minecraft.world.item.crafting.Ingredient;
+@@ -113,7 +117,11 @@
+ 
+     /** 同じ数え方か比べるための文字（材料の中身を書いたもの）。 */
+     public static String key(Ingredient alt) {
+-        return Ingredient.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, alt).result().map(Object::toString).orElse("");
++        return key(alt, RecipeIngredients.orderOps());
++    }
++
++    private static String key(Ingredient alt, RegistryOps<JsonElement> ops) {
++        return Ingredient.CODEC.encodeStart(ops, alt).result().map(Object::toString).orElse("");
+     }
+ 
+     /** 一覧の中の数（なければ 0）。 */
+@@ -131,24 +139,30 @@
+         t.put("item", item.save(registries));
+         t.putLong("count", count);
+         if (alt != null) {
+-            t.putString("alt", key(alt));
++            t.putString("alt", key(alt, registries.createSerializationContext(JsonOps.INSTANCE)));
+         }
+         return t;
+     }
+ 
+     public static ItemCount load(CompoundTag t, HolderLookup.Provider registries) {
+-        Ingredient alt = t.contains("alt") ? parse(t.getString("alt")) : null;
++        Ingredient alt = t.contains("alt") ? parse(t.getString("alt"), registries.createSerializationContext(JsonOps.INSTANCE)) : null;
+         return new ItemCount(ItemStack.parseOptional(registries, t.getCompound("item")), t.getLong("count"), alt);
+     }
+ 
+     /** 文字から材料を読む（読めなければ null）。 */
+     @Nullable
+     public static Ingredient parse(String json) {
++        return parse(json, RecipeIngredients.orderOps());
++    }
++
++    @Nullable
++    private static Ingredient parse(String json, RegistryOps<JsonElement> ops) {
+         if (json.isEmpty()) {
+             return null;
+         }
+         try {
+-            return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json)).result()
++            var raw = com.google.gson.JsonParser.parseString(json);
++            return Ingredient.CODEC.parse(ops, RecipeIngredients.translate(raw)).result()
+                     .orElse(null);
+         } catch (RuntimeException e) {
+             return null;
 --- a/io/github/genichimaruo/singulo/android/work/ItemSupplyStores.java
 +++ b/io/github/genichimaruo/singulo/android/work/ItemSupplyStores.java
 @@ -1,5 +1,6 @@

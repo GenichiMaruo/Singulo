@@ -62,7 +62,7 @@
  import java.io.IOException;
  import java.util.ArrayList;
  import java.util.LinkedHashMap;
-@@ -31,11 +32,14 @@
+@@ -31,11 +32,19 @@
      public static Map<ResourceLocation, JsonElement> expand(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources) {
          var expanded = recipes;
          for (var entry : recipes.entrySet()) {
@@ -70,6 +70,11 @@
 +            var id = entry.getKey();
 +            var json = entry.getValue();
 +            boolean patch = isPatch(json);
++            if (RecipeConditions.isMetadata(id, json) || patch && id.getPath().startsWith("_")) {
++                if (expanded == recipes) expanded = new LinkedHashMap<>(recipes);
++                expanded.remove(id);
++                continue;
++            }
 +            if (!patch && (!json.isJsonObject() || !RecipeConditions.needsConversion(id, json.getAsJsonObject()))) continue;
              if (expanded == recipes) expanded = new LinkedHashMap<>(recipes);
 -            var id = entry.getKey();

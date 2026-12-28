@@ -8,7 +8,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,12 +22,14 @@ public record ComponentIngredient(HolderSet<Item> items, DataComponentPredicate 
         implements CustomIngredient {
     static final ResourceLocation ID = Singulo.id("components");
     private static final MapCodec<ComponentIngredient> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            RegistryCodecs.homogeneousList(Registries.ITEM).fieldOf("items").forGetter(ComponentIngredient::items),
+            ComponentItemSet.CODEC.fieldOf("items").forGetter(ComponentIngredient::items),
             DataComponentPredicate.CODEC.fieldOf("components").forGetter(ComponentIngredient::components),
             Codec.BOOL.optionalFieldOf("strict", false).forGetter(ComponentIngredient::strict)
     ).apply(instance, ComponentIngredient::new));
     private static final StreamCodec<RegistryFriendlyByteBuf, ComponentIngredient> STREAM = StreamCodec.composite(
-            ByteBufCodecs.holderSet(Registries.ITEM), ComponentIngredient::items,
+            // Configuration tags can be stale after a reload during login. Keep the name
+            // in saved recipes, but don't require a client to resolve it on the Netty thread.
+            ByteBufCodecs.holderSet(Registries.ITEM), value -> HolderSet.direct(value.items.stream().toList()),
             DataComponentPredicate.STREAM_CODEC, ComponentIngredient::components,
             ByteBufCodecs.BOOL, ComponentIngredient::strict,
             ComponentIngredient::new);

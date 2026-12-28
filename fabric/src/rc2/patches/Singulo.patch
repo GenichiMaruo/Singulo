@@ -1,6 +1,6 @@
 --- a/io/github/genichimaruo/singulo/Singulo.java
 +++ b/io/github/genichimaruo/singulo/Singulo.java
-@@ -1,152 +1,76 @@
+@@ -1,152 +1,78 @@
  package io.github.genichimaruo.singulo;
  
  import com.mojang.logging.LogUtils;
@@ -27,7 +27,8 @@
 +import io.github.genichimaruo.singulo.item.DimensionalPocketItem;
 +import io.github.genichimaruo.singulo.item.GravityBootsItem;
 +import io.github.genichimaruo.singulo.network.SinguloNetwork;
-+import io.github.genichimaruo.singulo.platform.ComponentIngredient;
++import io.github.genichimaruo.singulo.platform.RecipeConditions;
++import io.github.genichimaruo.singulo.platform.RecipeIngredients;
 +import io.github.genichimaruo.singulo.platform.ConfigFiles;
 +import io.github.genichimaruo.singulo.platform.EntityData;
 +import io.github.genichimaruo.singulo.platform.SinguloBlockEntity;
@@ -97,7 +98,8 @@
 +        SinguloItems.ITEMS.bind();
 +        SinguloBlockEntities.REGISTER.bind();
 +        SinguloMenus.REGISTER.bind();
-+        ComponentIngredient.register();
++        RecipeConditions.register();
++        RecipeIngredients.register();
 +        SinguloRecipes.TYPES.bind();
 +        SinguloRecipes.SERIALIZERS.bind();
 +        SinguloCreativeTab.REGISTER.bind();
