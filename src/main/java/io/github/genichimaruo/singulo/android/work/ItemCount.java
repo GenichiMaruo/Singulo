@@ -1,15 +1,19 @@
 package io.github.genichimaruo.singulo.android.work;
 
 import com.google.common.math.LongMath;
+import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenCustomHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * 物（1個の見本。同じアイテム・同じ付加情報で比べる）と数。注文の計算と、在庫の数え上げに使う。
@@ -113,7 +117,17 @@ public final class ItemCount {
 
     /** 同じ数え方か比べるための文字（材料の中身を書いたもの）。 */
     public static String key(Ingredient alt) {
-        return Ingredient.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, alt).result().map(Object::toString).orElse("");
+        return key(alt, registries());
+    }
+
+    private static String key(Ingredient alt, HolderLookup.Provider registries) {
+        return Ingredient.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), alt).result().map(Object::toString).orElse("");
+    }
+
+    /** コンポーネントやエンチャントの条件を持つ材料は、レジストリがないと読み書きできない。 */
+    private static HolderLookup.Provider registries() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        return server != null ? server.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
     }
 
     /** 一覧の中の数（なければ 0）。 */
@@ -131,24 +145,29 @@ public final class ItemCount {
         t.put("item", item.save(registries));
         t.putLong("count", count);
         if (alt != null) {
-            t.putString("alt", key(alt));
+            t.putString("alt", key(alt, registries));
         }
         return t;
     }
 
     public static ItemCount load(CompoundTag t, HolderLookup.Provider registries) {
-        Ingredient alt = t.contains("alt") ? parse(t.getString("alt")) : null;
+        Ingredient alt = t.contains("alt") ? parse(t.getString("alt"), registries) : null;
         return new ItemCount(ItemStack.parseOptional(registries, t.getCompound("item")), t.getLong("count"), alt);
     }
 
     /** 文字から材料を読む（読めなければ null）。 */
     @Nullable
     public static Ingredient parse(String json) {
+        return parse(json, registries());
+    }
+
+    @Nullable
+    private static Ingredient parse(String json, HolderLookup.Provider registries) {
         if (json.isEmpty()) {
             return null;
         }
         try {
-            return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json)).result()
+            return Ingredient.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), com.google.gson.JsonParser.parseString(json)).result()
                     .orElse(null);
         } catch (RuntimeException e) {
             return null;
