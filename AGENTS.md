@@ -30,6 +30,7 @@ Claude Code and Codex share this checkout. Look at `git status` and `git log -1`
 - Never load chunks to search. Caches need an invalidation rule and a size limit.
 - Machine recipes are shaped, and the placement means something.
 - Player-owned androids are アンドロイド / android. Use 護衛 / guard / escort only while they protect someone.
+- Sound volume above 1 is not louder, it only stretches the fade: play at 1 or less and set the distance in `SOUNDS` (`tools/gen_data.py`).
 - GUI: header, content, groove, centred player inventory (widths 176/212/248), rail outside the frame. Support the standard, cosmic and android skins. Keep text minimal with details in tooltips; popups are draggable and leave the screen usable.
 
 ## Generated files
