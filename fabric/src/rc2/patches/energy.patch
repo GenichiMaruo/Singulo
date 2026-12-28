@@ -1,3 +1,18 @@
+--- a/io/github/genichimaruo/singulo/energy/AdjacentEnergy.java
++++ b/io/github/genichimaruo/singulo/energy/AdjacentEnergy.java
+@@ -38,6 +38,12 @@
+         return source == null ? null : source.storage();
+     }
+ 
++    /** Revalidate a quote without opening a new view of the supplier mid-transfer. */
++    public boolean current(Level level, BlockPos pos, Direction direction, IEnergyStorage expected) {
++        var cache = face(level, pos, direction);
++        return cache != null && (cache.current(expected) || cache.getCapability() == expected);
++    }
++
+     @Nullable
+     public Receiver receiver(Level level, BlockPos pos, Direction direction) {
+         var cache = face(level, pos, direction);
 --- a/io/github/genichimaruo/singulo/energy/ItemCharging.java
 +++ b/io/github/genichimaruo/singulo/energy/ItemCharging.java
 @@ -1,9 +1,14 @@
@@ -42,9 +57,11 @@
      }
  
      /**
-@@ -43,25 +49,39 @@
+@@ -42,26 +48,41 @@
+      * 渡した電力を返す（装置はその分を減らす）。
       */
      public static long tick(IItemHandlerModifiable items, int in, int out, long available) {
++        if (TransferScope.closing()) return 0;
          ItemStack stack = items.getStackInSlot(in);
 -        if (stack.isEmpty()) {
 -            return 0;

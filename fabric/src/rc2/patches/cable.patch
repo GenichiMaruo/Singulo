@@ -1,6 +1,56 @@
 --- a/io/github/genichimaruo/singulo/cable/CableBlockEntity.java
 +++ b/io/github/genichimaruo/singulo/cable/CableBlockEntity.java
-@@ -284,6 +284,11 @@
+@@ -2,6 +2,7 @@
+ 
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+@@ -107,6 +108,8 @@
+     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.loadAdditional(tag, registries);
+         pendingPower = Math.max(0, tag.getLong("pending_power"));
++        // A structure can apply its block entity data after onLoad has already run.
++        if (level != null && !level.isClientSide && !isRemoved()) scheduleRetry();
+         long generation = tag.getLong("FlowGeneration");
+         if (tag.getLong("Flow") == 0 || generation != predictedGeneration) predictedCut = null;
+         shownGeneration = generation;
+@@ -132,9 +135,21 @@
+ 
+     void retainPower(long amount) {
+         if (amount <= 0) return;
++        // A nearby supplier may have paid more than a receiver actually took.
++        // On abort the supplier gets that energy back, so it must not be retried here.
++        long previous = pendingPower;
++        TransferScope.rollback(() -> pendingPower = previous);
+         pendingPower = amount;
+-        setChanged();
+-        RETRY.add(this);
++        TransferScope.committed(() -> {
++            if (isRemoved()) return;
++            setChanged();
++            scheduleRetry();
++        });
++    }
++
++    private void scheduleRetry() {
++        if (pendingPower > 0) RETRY.add(this);
++        else RETRY.remove(this);
+     }
+ 
+     static void retryPower(net.minecraft.server.MinecraftServer server) {
+@@ -216,7 +231,7 @@
+     public void onLoad() {
+         super.onLoad();
+         if (level != null && !level.isClientSide) {
+-            if (pendingPower > 0) RETRY.add(this);
++            scheduleRetry();
+             invalidateNetwork();
+             for (Direction direction : Direction.values()) {
+                 BlockPos next = worldPosition.relative(direction);
+@@ -284,6 +299,11 @@
          }
  
          @Override
@@ -409,8 +459,12 @@
  import io.github.genichimaruo.singulo.world.LoadedChunks;
  import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
  import io.github.genichimaruo.singulo.data.PackBalance;
-@@ -19,7 +21,6 @@
- import io.github.genichimaruo.singulo.platform.capabilities.ICapabilityInvalidationListener;
+@@ -16,10 +18,9 @@
+ import net.minecraft.core.Direction;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.capabilities.ICapabilityInvalidationListener;
++import io.github.genichimaruo.singulo.platform.capabilities.BlockCapabilityCache;
  import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
  import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
 -import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
@@ -442,7 +496,50 @@
      }
      private static final class Node {
          final BlockPos pos;
-@@ -149,6 +167,24 @@
+@@ -88,39 +106,11 @@
+             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
+         }
+     }
+-    /** 端点ごとに一つ。照会中の交換通知も記録し、次の要求で新しい相手を引き直す。 */
+-    private static final class DeviceCache implements ICapabilityInvalidationListener {
+-        private int revision;
+-        private boolean resolved;
+-        @Nullable private IEnergyStorage value;
+-
+-        @Override
+-        public boolean onInvalidate() {
+-            revision++;
+-            resolved = false;
+-            value = null;
+-            return true;
+-        }
+-
+-        @Nullable
+-        IEnergyStorage get(Level level, BlockPos pos, Direction side) {
+-            if (resolved) return LoadedChunks.at(level, pos) ? value : null;
+-            var block = LoadedChunks.target(level, pos);
+-            if (block == null) return null;
+-            int before = revision;
+-            var found = block.capability(Capabilities.EnergyStorage.BLOCK, side);
+-            if (before != revision || !block.connected()) return null;
+-            value = found;
+-            resolved = true;
+-            return value;
+-        }
+-    }
+-
+-    private record Endpoint(BlockPos pos, Direction side, Node node, @Nullable DeviceCache cache) {
++    private record Endpoint(BlockPos pos, Direction side, Node node,
++                            @Nullable BlockCapabilityCache<IEnergyStorage, Direction> cache) {
+         static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
+             if (!(level instanceof ServerLevel server)) return new Endpoint(pos, side, node, null);
+-            var cache = new DeviceCache();
+-            io.github.genichimaruo.singulo.platform.capabilities.Capabilities.registerListener(server, pos, cache);
++            var cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, pos, side);
+             return new Endpoint(pos, side, node, cache);
+         }
+     }
+@@ -149,6 +139,24 @@
  
          State(@Nullable State settled) {
              this.settled = settled;
@@ -467,7 +564,15 @@
          }
  
          void clear() {
-@@ -287,14 +323,27 @@
+@@ -175,6 +183,7 @@
+     private final long configRevision = ConfigMigration.revision();
+     private boolean valid = true;
+     private boolean routing;
++    private long routeId;
+     private long tick = -1, windowStart = -1, nextVisual;
+     private final State state = new State(null);
+     @Nullable private State simulation;
+@@ -287,14 +296,27 @@
      boolean isValid() { return valid && configRevision == ConfigMigration.revision(); }
      boolean routing() { return routing; }
  
@@ -501,7 +606,7 @@
          for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
      }
  
-@@ -375,6 +424,7 @@
+@@ -375,6 +397,7 @@
          old.a.edges.remove(old); old.b.edges.remove(old);
          old.a.edges.add(first); entry.edges.add(first); entry.edges.add(second); old.b.edges.add(second);
          nodes.put(pos,entry); segments.remove(old); segments.add(first); segments.add(second);
@@ -509,7 +614,37 @@
          long used = state.used.removeLong(old.budget);
          if (used > 0) {
              state.used.put(first.budget,used); state.used.put(entry.budget,used); state.used.put(second.budget,used);
-@@ -465,6 +515,7 @@
+@@ -391,8 +414,20 @@
+         if (now != tick) { state.clear(); tick = now; }
+     }
+     private IEnergyStorage capability(Endpoint e) {
+-        return e.cache != null ? e.cache.get(level, e.pos, e.side)
++        return e.cache != null ? e.cache.getCapability(routeId)
+                 : LoadedChunks.capability(level, e.pos, Capabilities.EnergyStorage.BLOCK, e.side);
++    }
++
++    private IEnergyStorage forTransfer(Endpoint endpoint, IEnergyStorage quoted) {
++        if (!valid || capability(endpoint) != quoted) return null;
++        return endpoint.cache == null || endpoint.cache.reusable() ? quoted : endpoint.cache.forTransfer(quoted);
++    }
++
++    private long deliver(Endpoint target, IEnergyStorage quoted, long amount) {
++        if (amount <= 0) return 0;
++        var receiver = forTransfer(target, quoted);
++        if (receiver == null || !receiver.canReceive() || !valid) return 0;
++        return LongEnergyStorage.receive(receiver, amount, false);
+     }
+     private static long extract(IEnergyStorage source, long amount, boolean simulate) {
+         return source instanceof LongEnergyStorage big ? big.extractLong(amount,simulate)
+@@ -453,6 +488,7 @@
+         if (node == null) return 0;
+         // 受け手が同じ導線網に折り返すと、まだ差し引いていない容量を再び使えてしまう。見積もりの循環もここで止める。
+         routing = true;
++        routeId++;
+         try {
+             return route(node, source, amount, simulate);
+         } finally {
+@@ -465,6 +501,7 @@
          BlockPos entry = node.pos;
          roll();
          State s = state;
@@ -517,7 +652,27 @@
          if (simulate) {
              if (simulation == null) simulation = new State(state);
              else simulation.clear();
-@@ -611,12 +662,13 @@
+@@ -591,14 +628,15 @@
+         var inlet = cables.get(source.node.pos);
+         if (!offered && inlet.pullPending()) return 0;
+         if (!simulate && offered) {
+-            received = LongEnergyStorage.receive(receiver, received, false);
++            received = deliver(target, receiver, received);
+             paid = Math.min(paid, chargeFor(received, path.efficiency));
+         } else if (!simulate) {
+             inlet.pulling = true;
+             try {
+-                long extracted = extract(supplier, paid, false);
+-                received = valid && capability(target) == receiver
+-                        ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
++                var liveSource = forTransfer(source, supplier);
++                if (liveSource == null || !liveSource.canExtract() || !valid) return 0;
++                long extracted = extract(liveSource, paid, false);
++                received = deliver(target, receiver, Math.min(received, delivered(extracted, path.efficiency)));
+                 paid = Math.min(extracted, chargeFor(received, path.efficiency));
+                 inlet.retainPower(extracted - paid);
+             } finally {
+@@ -611,12 +649,13 @@
      private long recordTransfer(State s, Endpoint source, Endpoint target, Path path, long paid, long received, boolean simulate) {
          if (paid <= 0) return 0;
          account(s,path,source,target,paid,received);
@@ -533,7 +688,7 @@
          return paid;
      }
  
-@@ -658,12 +710,12 @@
+@@ -658,12 +697,12 @@
          });
      }
  
@@ -549,7 +704,7 @@
              long now = level.getGameTime();
              e.getValue().entrySet().removeIf(h -> {
                  if (h.getValue().until() > now) return false;
-@@ -676,7 +728,7 @@
+@@ -676,7 +715,7 @@
          for (Iterator<EnergyNetwork> it = ACTIVE.iterator(); it.hasNext();) {
              EnergyNetwork n = it.next();
              if (!n.valid) { n.clearVisuals(); it.remove(); continue; }
@@ -558,7 +713,7 @@
              if (n.level.getGameTime() >= n.nextVisual) {
                  n.publish();
                  n.nextVisual = n.level.getGameTime()+CableBlockEntity.WINDOW;
-@@ -684,9 +736,9 @@
+@@ -684,9 +723,9 @@
              }
          }
      }
