@@ -3940,13 +3940,16 @@
                  Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SinguloSounds.get("ui.click"), 1.0F, 0.5F));
 --- a/io/github/genichimaruo/singulo/client/UmbrellaArmPose.java
 +++ b/io/github/genichimaruo/singulo/client/UmbrellaArmPose.java
-@@ -3,24 +3,21 @@
+@@ -1,26 +1,31 @@
+ package io.github.genichimaruo.singulo.client;
+ 
++import io.github.genichimaruo.singulo.registry.SinguloItems;
  import net.minecraft.client.model.HumanoidModel;
  import net.minecraft.client.model.geom.ModelPart;
++import net.minecraft.client.player.AbstractClientPlayer;
  import net.minecraft.world.entity.HumanoidArm;
 -import io.github.genichimaruo.singulo.platform.fml.common.asm.enumextension.EnumProxy;
 -import io.github.genichimaruo.singulo.platform.client.IArmPoseTransformer;
-+import io.github.genichimaruo.singulo.registry.SinguloItems;
 +import net.minecraft.world.entity.LivingEntity;
  
 -/**
@@ -3966,7 +3969,14 @@
 -                part.zRot = 0;
 -            });
 +    public static void apply(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm) {
-+        var held = entity.getMainArm() == arm ? entity.getMainHandItem() : entity.getOffhandItem();
++        // RC2's item extension is consulted by PlayerRenderer.getArmPose, where
++        // two-handed actions can supersede the item pose of the other hand.
++        if (!(entity instanceof AbstractClientPlayer)) return;
++        var pose = arm == HumanoidArm.RIGHT ? model.rightArmPose : model.leftArmPose;
++        if (pose != HumanoidModel.ArmPose.ITEM) return;
++        boolean main = entity.getMainArm() == arm;
++        if (!main && (arm == HumanoidArm.RIGHT ? model.leftArmPose : model.rightArmPose).isTwoHanded()) return;
++        var held = main ? entity.getMainHandItem() : entity.getOffhandItem();
 +        if (!held.is(SinguloItems.ANDROID_UMBRELLA.get())) return;
 +        ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
 +        part.xRot = RAISE;

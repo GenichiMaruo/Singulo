@@ -9,6 +9,7 @@
   },
   "client": [
     "GameRendererAccessor",
+    "GauntletSlotMixin",
     "CameraTerrainLevelMixin",
     "CameraTerrainLightMixin",
     "SoundproofPanelMixin",
