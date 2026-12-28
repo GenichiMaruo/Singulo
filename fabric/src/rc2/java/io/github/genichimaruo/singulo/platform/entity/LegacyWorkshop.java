@@ -15,19 +15,18 @@ import org.jetbrains.annotations.Nullable;
 public record LegacyWorkshop(UUID owner, UUID identity, CompoundTag links) {
     private static final String PENDING = "fabric_workshop_links";
 
+    /** Unlinked Fabric racks and delivery ports still belonged to the player who placed them. */
     @Nullable
     public static LegacyWorkshop read(CompoundTag tag) {
         if (tag.contains(PENDING, Tag.TAG_COMPOUND)) tag = tag.getCompound(PENDING);
         if (!tag.contains("links", Tag.TAG_COMPOUND) || !tag.hasUUID("owner")
                 || !tag.hasUUID("escrow_console_identity")) return null;
-        var links = tag.getCompound("links");
-        return links.isEmpty() ? null : new LegacyWorkshop(tag.getUUID("owner"),
-                tag.getUUID("escrow_console_identity"), links.copy());
+        return new LegacyWorkshop(tag.getUUID("owner"),
+                tag.getUUID("escrow_console_identity"), tag.getCompound("links").copy());
     }
 
     /** Keep both identities until the other end is loaded. Never request its chunk. */
     public void save(CompoundTag tag) {
-        if (links.isEmpty()) return;
         var pending = new CompoundTag();
         pending.putUUID("owner", owner);
         pending.putUUID("escrow_console_identity", identity);
@@ -53,9 +52,25 @@ public record LegacyWorkshop(UUID owner, UUID identity, CompoundTag links) {
     public BlockPos console(ServerLevel level, BlockPos here) {
         var pos = destination("console", here);
         if (pos == null || !(LoadedChunks.blockEntity(level, pos) instanceof WorkConsoleBlockEntity controller)
-                || !owner.equals(controller.owner()) || !links.getUUID("console_id").equals(controller.escrowConsoleIdentity())
+                || !matchesController(controller, here)
                 || !controller.acceptLegacyEndpoint(here, identity)) return null;
         return pos;
+    }
+
+    /** A restored private endpoint must never follow a replacement at the same coordinates. */
+    public boolean matchesController(WorkConsoleBlockEntity controller, BlockPos here) {
+        return !controller.isRemoved() && controller.getBlockPos().equals(destination("console", here))
+                && owner.equals(controller.owner()) && links.getUUID("console_id").equals(controller.escrowConsoleIdentity());
+    }
+
+    /** Detaching an endpoint preserves the original owner's private standalone device. */
+    public LegacyWorkshop withController(@Nullable WorkConsoleBlockEntity controller) {
+        var link = new CompoundTag();
+        if (controller != null) {
+            link.putLong("console", controller.getBlockPos().asLong());
+            link.putUUID("console_id", controller.escrowConsoleIdentity());
+        }
+        return new LegacyWorkshop(owner, identity, link);
     }
 
     public boolean consume(BlockPos here, BlockPos target, UUID id) {

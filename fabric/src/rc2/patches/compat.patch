@@ -82,9 +82,11 @@
  
 --- a/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
 +++ b/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
-@@ -2,11 +2,16 @@
+@@ -1,12 +1,18 @@
+ package io.github.genichimaruo.singulo.compat.jei;
  
  import io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload;
++import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
  import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
 +import io.github.genichimaruo.singulo.android.work.FluidSamples;
 +import io.github.genichimaruo.singulo.client.WorkConsoleScreen;
@@ -99,7 +101,7 @@
  import org.jetbrains.annotations.Nullable;
  import mezz.jei.api.gui.ingredient.IRecipeSlotView;
  import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-@@ -19,7 +24,6 @@
+@@ -19,7 +25,6 @@
  import net.minecraft.world.item.ItemStack;
  import net.minecraft.world.item.crafting.CraftingRecipe;
  import net.minecraft.world.item.crafting.RecipeHolder;
@@ -107,7 +109,7 @@
  
  /**
   * JEI のレシピの「+」: 作業指令台の記録のページの見本の欄へ、レシピを置く（物は減らない）。
-@@ -43,14 +47,36 @@
+@@ -43,49 +48,70 @@
          return Optional.of(SinguloMenus.ANDROID_WORK_CONSOLE.get());
      }
  
@@ -151,7 +153,13 @@
      }
  
      @Nullable
-@@ -63,17 +89,15 @@
+     @Override
+     public IRecipeTransferError transferRecipe(WorkConsoleMenu menu, Object recipe, IRecipeSlotsView slots, Player player,
+                                                boolean maxTransfer, boolean doTransfer) {
++        if (player.isSpectator() || !player.isAlive()) return helper.createInternalError();
+         boolean crafting = recipe instanceof RecipeHolder<?> h && h.value() instanceof CraftingRecipe;
+         if (!crafting) {
+             List<ItemStack> inputs = new ArrayList<>(), outputs = new ArrayList<>();
              if (recipe instanceof MachineRecipe machine && machine.fitsAssemblyBoard()) {
                  for (int i = 0; i < machine.ingredients().size(); i++) {
                      inputs.add(slots.findSlotByName(MachineRecipeCategory.ingredientName(i))
@@ -174,8 +182,13 @@
 +                return helper.createInternalError();
              }
              var machineId = recipe instanceof MachineRecipe machine ? SinguloJeiPlugin.RECIPE_IDS.get(machine) : null;
-             if (outputs.isEmpty() || inputs.isEmpty() && machineId == null) {
-@@ -83,9 +107,7 @@
+-            if (outputs.isEmpty() || inputs.isEmpty() && machineId == null) {
++            boolean assembly = recipe instanceof MachineRecipe machine && machine.fitsAssemblyBoard();
++            if (outputs.isEmpty() || inputs.isEmpty() && machineId == null
++                    || !assembly && !WorkConsoleBlockEntity.canSetProcess(inputs, outputs)) {
+                 return helper.createInternalError();
+             }
+             if (doTransfer) {
                  var action = WorkConsoleActionPayload.process(inputs, outputs, player.level().registryAccess());
                  if (machineId != null) action.putString("machine_recipe", machineId.toString());
                  PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId, action));
@@ -186,7 +199,7 @@
              }
              return null;
          }
-@@ -101,9 +123,7 @@
+@@ -101,9 +127,7 @@
          }
          PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId,
                  WorkConsoleActionPayload.grid(grid.subList(0, 9), player.level().registryAccess())));

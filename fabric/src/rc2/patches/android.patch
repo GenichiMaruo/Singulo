@@ -1055,6 +1055,22 @@
          return view;
      }
  
+--- a/io/github/genichimaruo/singulo/android/work/AssemblyCards.java
++++ b/io/github/genichimaruo/singulo/android/work/AssemblyCards.java
+@@ -63,8 +63,12 @@
+         return index < stacks.size() ? stacks.get(index) : ItemStack.EMPTY;
+     }
+ 
+-    private static ItemStack pick(Ingredient ingredient, ItemStack shown) {
++    /** Resolve against the server's examples, including alternatives of the same item. */
++    static ItemStack pick(Ingredient ingredient, ItemStack shown) {
+         ItemStack[] options = ingredient.getItems();
++        for (ItemStack option : options) {
++            if (ItemStack.isSameItemSameComponents(option, shown)) return option.copyWithCount(1);
++        }
+         for (ItemStack option : options) {
+             if (ItemStack.isSameItem(option, shown)) return option.copyWithCount(1);
+         }
 --- a/io/github/genichimaruo/singulo/android/work/Chemicals.java
 +++ b/io/github/genichimaruo/singulo/android/work/Chemicals.java
 @@ -1,7 +1,9 @@
@@ -1174,6 +1190,146 @@
 +        return ACCESS.gaseous(id);
      }
  }
+--- a/io/github/genichimaruo/singulo/android/work/DeliveryBox.java
++++ b/io/github/genichimaruo/singulo/android/work/DeliveryBox.java
+@@ -4,6 +4,7 @@
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import java.util.ArrayList;
+ import java.util.HashSet;
++import java.util.function.BooleanSupplier;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.world.SimpleContainer;
+ import net.minecraft.world.entity.player.Player;
+@@ -17,13 +18,15 @@
+ /** 指令台と納品口の共通の箱。自動搬出中は、返事が来るまで送り出した枠だけを確保する。 */
+ final class DeliveryBox extends SimpleContainer {
+     private final BlockEntity owner;
++    private final BooleanSupplier canAutomate;
+     private boolean exporting;
+     private boolean broken;
+     private int sending = -1;
+ 
+-    DeliveryBox(BlockEntity owner, int size) {
++    DeliveryBox(BlockEntity owner, int size, BooleanSupplier canAutomate) {
+         super(size);
+         this.owner = owner;
++        this.canAutomate = canAutomate;
+     }
+ 
+     @Override
+@@ -44,7 +47,21 @@
+         return broken || owner.isRemoved() || sending == slot;
+     }
+ 
+-    final IItemHandler handler = new InvWrapper(this) {
++    // 注文の納品は内部用。外部の機械には旧版の本人専用期間中はどの枠も見せない。
++    // キャッシュ済みの窓口も含め、InvWrapper.slot が毎回 getSlots で確認する。
++    final IItemHandler handler = new Handler();
++    final IItemHandler automation = new Handler() {
++        @Override
++        public int getSlots() {
++            return canAutomate.getAsBoolean() ? super.getSlots() : 0;
++        }
++    };
++
++    private class Handler extends InvWrapper {
++        Handler() {
++            super(DeliveryBox.this);
++        }
++
+         @Override
+         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+             return locked(slot) ? stack : super.insertItem(slot, stack, simulate);
+@@ -59,10 +76,10 @@
+         public void setStackInSlot(int slot, ItemStack stack) {
+             if (!locked(slot)) super.setStackInSlot(slot, stack);
+         }
+-    };
++    }
+ 
+     void pushOut(Level level) {
+-        if (broken || exporting || owner.isRemoved() || isEmpty()) return;
++        if (broken || exporting || owner.isRemoved() || isEmpty() || !canAutomate.getAsBoolean()) return;
+         exporting = true;
+         try {
+             var targets = new ArrayList<ItemOutlet.Target>();
+@@ -94,7 +111,7 @@
+     }
+ 
+     private boolean connected(ItemOutlet.Target target) {
+-        return !broken && !owner.isRemoved() && target.connected().getAsBoolean();
++        return !broken && !owner.isRemoved() && target.connected().getAsBoolean() && canAutomate.getAsBoolean();
+     }
+ 
+     /** 同じ品の枠を先に埋め、残りを空き枠に入れる。途中でどちらかが壊れたら、次の枠には触らない。 */
+--- a/io/github/genichimaruo/singulo/android/work/DeliveryPortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/android/work/DeliveryPortBlockEntity.java
+@@ -14,6 +14,7 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
++import org.jetbrains.annotations.Nullable;
+ 
+ /**
+  * アンドロイド納品口。注文の完成品を、アンドロイドがここへ届ける（作業指令台の注文で、納品先に選ぶ）。
+@@ -22,7 +23,9 @@
+ public class DeliveryPortBlockEntity extends WorkLinkedBlockEntity {
+     public static final int SLOTS = 27;
+ 
+-    private final DeliveryBox contents = new DeliveryBox(this, SLOTS);
++    // 指令台が先にアンロードされても旧所有者の在庫を公開しない。
++    private boolean legacyOwnerOnly;
++    private final DeliveryBox contents = new DeliveryBox(this, SLOTS, this::canAutomate);
+     /** 名前（空なら、場所で呼ぶ）。 */
+     private String name = "";
+ 
+@@ -44,7 +47,30 @@
+     }
+ 
+     void pushOut(Level level) {
++        if (hasLegacyOwner()) console(); // 復元待ち。チャンクを新たに読み込まない。
++        if (legacyOwnerOnly && canAutomate()) {
++            legacyOwnerOnly = false;
++            setChanged();
++        }
+         contents.pushOut(level);
++    }
++
++    @Override
++    void setConsole(@Nullable BlockPos pos) {
++        super.setConsole(pos);
++        var controller = consoleEntity();
++        legacyOwnerOnly = controller != null && controller.legacyOwnerOnly();
++    }
++
++    private boolean canAutomate() {
++        if (hasLegacyOwner()) return false;
++        if (!legacyOwnerOnly) return true;
++        var controller = consoleEntity();
++        return controller != null && !controller.legacyOwnerOnly();
++    }
++
++    public IItemHandler automationHandler() {
++        return contents.automation;
+     }
+ 
+     public IItemHandler handler() {
+@@ -103,6 +129,7 @@
+     @Override
+     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.saveAdditional(tag, registries);
++        if (legacyOwnerOnly) tag.putBoolean("fabric_workshop_owner_only", true);
+         NonNullList<ItemStack> list = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+         for (int i = 0; i < SLOTS; i++) {
+             list.set(i, contents.getItem(i));
+@@ -114,6 +141,7 @@
+     @Override
+     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.loadAdditional(tag, registries);
++        legacyOwnerOnly = tag.getBoolean("fabric_workshop_owner_only");
+         NonNullList<ItemStack> list = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+         ContainerHelper.loadAllItems(tag.getCompound("items"), list, registries);
+         for (int i = 0; i < SLOTS; i++) {
 --- a/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
 +++ b/io/github/genichimaruo/singulo/android/work/ExtractableItems.java
 @@ -2,6 +2,8 @@
@@ -1690,9 +1846,29 @@
  import io.github.genichimaruo.singulo.platform.items.IItemHandler;
  import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
  import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
-@@ -206,6 +210,15 @@
+@@ -98,6 +102,8 @@
+ 
+     @Nullable
+     private UUID owner;
++    // 旧 Fabric の指令台は本人専用。名簿の入った許可証を初めて挿すと通常の共有規則へ移る。
++    private boolean legacyOwnerOnly;
+     /** 経路の決まり（{@link PathRule}）: 4行 × 経由地点・対象範囲・進入禁止ゾーン2つ。 */
+     private final ItemStackHandler routes = new ItemStackHandler(PathRule.SLOTS) {
+         @Override
+@@ -118,6 +124,7 @@
+     private final ItemStackHandler permit = new ItemStackHandler(1) {
+         @Override
+         protected void onContentsChanged(int slot) {
++            if (legacyOwnerOnly && hasConfiguredPermit()) legacyOwnerOnly = false;
+             setChanged();
+         }
+ 
+@@ -204,8 +211,17 @@
+     };
+     /** 納品箱（指令台そのものも納品口を兼ねる。ホッパーなどで取り出せる）。 */
      public static final int OUTBOX_SLOTS = 27;
-     private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS);
+-    private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS);
++    private final DeliveryBox outbox = new DeliveryBox(this, OUTBOX_SLOTS, () -> !legacyOwnerOnly);
      private final Set<BlockPos> links = new LinkedHashSet<>();
 +    @Nullable private LegacyWorkshop legacyWorkshop;
 +    public boolean acceptLegacyEndpoint(BlockPos position, UUID id) {
@@ -1706,16 +1882,64 @@
      private UUID escrowConsoleIdentity = UUID.randomUUID();
      public UUID escrowConsoleIdentity() { return escrowConsoleIdentity; }
      @Nullable private AndroidEscrowData.Entry escrowEntry(WorkOrder order) {
-@@ -509,7 +522,7 @@
-             for (int i = 0; i < h.getSlots(); i++) {
-                 ItemStack s = h.getStackInSlot(i);
-                 if (s.isEmpty() || io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(s, level)) continue;
+@@ -386,6 +402,7 @@
+     // ------------------------------------------------------------------ 持ち主・許可証
+ 
+     public void setOwner(UUID owner) {
++        if (!java.util.Objects.equals(this.owner, owner)) legacyOwnerOnly = false;
+         this.owner = owner;
+         setChanged();
+     }
+@@ -399,6 +416,11 @@
+         return permit;
+     }
+ 
++    private boolean hasConfiguredPermit() {
++        var card = permit.getStackInSlot(0);
++        return card.getItem() instanceof ShieldPermitItem && !ShieldPermitItem.members(card).isEmpty();
++    }
++
+     public ItemStackHandler routes() {
+         return routes;
+     }
+@@ -412,13 +434,18 @@
+         return outbox;
+     }
+ 
++    boolean legacyOwnerOnly() {
++        return legacyOwnerOnly;
++    }
++
+     /** 納品箱（ホッパーなどから見た中身）。 */
+     public IItemHandler outboxHandler() {
+-        return outbox.handler;
++        return outbox.automation;
+     }
+ 
+     /** 許可証にだれかが登録されていれば、持ち主と登録した人と、持ち主と同じチームの人だけ。なければだれでも。 */
+     public boolean mayOperate(Player player) {
++        if (legacyOwnerOnly) return player.getUUID().equals(owner);
+         List<ShieldPermitItem.Member> members = ShieldPermitItem.members(permit.getStackInSlot(0));
+         if (members.isEmpty() || owner == null || owner.equals(player.getUUID()) || io.github.genichimaruo.singulo.item.TeamSharing.sameTeam(level, owner, player)) {
+             return true;
+@@ -505,12 +532,10 @@
+         var stock = new ItemCount.Stock();
+         List<BlockPos> points = supplyPoints();
+         for (var source : ItemSupplyStores.sources(this, points)) {
+-            IItemHandler h = source.handler();
+-            for (int i = 0; i < h.getSlots(); i++) {
+-                ItemStack s = h.getStackInSlot(i);
+-                if (s.isEmpty() || io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(s, level)) continue;
 -                stock.add(s, s.getCount(), priority(source.point(), s, true));
-+                stock.add(s, ItemSupplyStores.amount(h, i, s), priority(source.point(), s, true));
-             }
+-            }
++            ItemSupplyStores.visit(source.handler(), (slot, stack, count) -> {
++                if (!io.github.genichimaruo.singulo.wormhole.UnstableMouthItem.expired(stack, level))
++                    stock.add(stack, count, priority(source.point(), stack, true));
++            });
          }
          for (var sources : LiquidStores.supplies(this, points).values()) {
-@@ -1299,8 +1312,8 @@
+             for (var source : sources) stock.add(source.material().item, source.material().count, 0);
+@@ -1299,8 +1324,8 @@
              }
              for (ItemCount in : inputs) {
                  ItemCount.add(now, in.item, in.count * (crafts - done));
@@ -1726,7 +1950,7 @@
                  }
              }
              ItemCount.add(now, recipe.output(), (long) recipe.outputCount() * done);
-@@ -1734,8 +1747,8 @@
+@@ -1734,8 +1759,8 @@
              peak = Math.max(peak, peakStacks(b.recipe(), b.crafts(), rest(carry, b.recipe(), b.crafts())));
              for (ItemCount in : b.recipe().inputs()) {
                  ItemCount.add(carry, in.item, -in.count * b.crafts());
@@ -1737,19 +1961,31 @@
                  }
              }
              ItemCount.add(carry, b.recipe().outputKey(), (long) b.recipe().outputCount() * b.crafts());
-@@ -1975,8 +1988,9 @@
-         long here = 0;
+@@ -1972,15 +1997,15 @@
+     }
+ 
+     private long countItems(ItemStack item, List<IItemHandler> stores) {
+-        long here = 0;
++        long[] here = {0};
          for (IItemHandler h : stores) {
-             for (int s = 0; s < h.getSlots(); s++) {
+-            for (int s = 0; s < h.getSlots(); s++) {
 -                if (ItemStack.isSameItemSameComponents(h.getStackInSlot(s), item)) {
 -                    here += h.getStackInSlot(s).getCount();
-+                var stack = h.getStackInSlot(s);
+-                }
+-            }
+-        }
+-        return here;
++            ItemSupplyStores.visit(h, (slot, stack, count) -> {
 +                if (ItemStack.isSameItemSameComponents(stack, item)) {
-+                    here = LongMath.saturatedAdd(here, ItemSupplyStores.amount(h, s, stack));
-                 }
-             }
-         }
-@@ -2114,7 +2128,7 @@
++                    here[0] = LongMath.saturatedAdd(here[0], count);
++                }
++            });
++        }
++        return here[0];
+     }
+ 
+     /** 1つの受け渡し場所で取る物。 */
+@@ -2114,7 +2139,7 @@
  
      /**
       * 持っている物を、印の場所に元の向きで置く（指令台の持ち主の名義。土地保護・シールド許可証・スポーン保護を守り、
@@ -1758,7 +1994,7 @@
       */
      public RebuildResult rebuildAt(RuinAndroid a, WorkJob job) {
          WorkOrder o = order(job.orderId());
-@@ -2150,23 +2164,23 @@
+@@ -2150,23 +2175,23 @@
          if (!server.isUnobstructed(state, pos, collision) || otherPos != null && !server.isUnobstructed(otherState, otherPos, collision)) {
              return ++e.tries > REBUILD_BLOCKED_TRIES ? skipEntry(e) : RebuildResult.WAIT;
          }
@@ -1798,7 +2034,7 @@
          }
          net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(server, actor, pos, carried);
          BlockEntity placed = server.getBlockEntity(pos);
-@@ -2176,7 +2190,7 @@
+@@ -2176,7 +2201,7 @@
          }
          if (other == null) state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, carried);
          a.takeFromCarry(carried, 1);
@@ -1807,25 +2043,40 @@
          server.playSound(null, pos, sound.getPlaceSound(), net.minecraft.sounds.SoundSource.BLOCKS,
                  (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
          e.status = RebuildPlan.DONE;
-@@ -2476,7 +2490,7 @@
-                     continue;
-                 }
-                 if (!st.isEmpty() && need.matches(st)) {
--                    ItemCount.add(out, st, st.getCount());
-+                    ItemCount.add(out, st, ItemSupplyStores.amount(h, s, st));
-                 }
-             }
-         }
-@@ -2485,7 +2499,7 @@
-     private static List<ItemCount> itemsAt(List<IItemHandler> stores) {
+@@ -2467,26 +2492,21 @@
+     private static List<ItemCount> itemsAt(List<IItemHandler> stores, ItemCount need) {
          List<ItemCount> out = new ArrayList<>();
-         for (IItemHandler h : stores) for (int s = 0; s < h.getSlots(); s++) {
--            ItemStack item = h.getStackInSlot(s); ItemCount.add(out, item, item.getCount());
-+            ItemStack item = h.getStackInSlot(s); ItemCount.add(out, item, ItemSupplyStores.amount(h, s, item));
+         for (IItemHandler h : stores) {
+-            for (int s = 0; s < h.getSlots(); s++) {
+-                ItemStack st = h.getStackInSlot(s);
++            ItemSupplyStores.visit(h, (slot, st, count) -> {
+                 if (FluidSamples.liquid(need.item)) {   // escrow custody keeps fluids as samples (amount in mB)
+                     if (FluidSamples.is(st) && FluidSamples.is(need.item) && io.github.genichimaruo.singulo.platform.fluids.FluidStack
+                             .isSameFluidSameComponents(FluidSamples.fluid(st), FluidSamples.fluid(need.item)))
+                         ItemCount.add(out, FluidSamples.key(st), FluidSamples.amount(st));
+-                    continue;
+-                }
+-                if (!st.isEmpty() && need.matches(st)) {
+-                    ItemCount.add(out, st, st.getCount());
+-                }
+-            }
++                } else if (need.matches(st)) {
++                    ItemCount.add(out, st, count);
++                }
++            });
          }
          return out;
      }
-@@ -2719,7 +2733,7 @@
+     private static List<ItemCount> itemsAt(List<IItemHandler> stores) {
+         List<ItemCount> out = new ArrayList<>();
+-        for (IItemHandler h : stores) for (int s = 0; s < h.getSlots(); s++) {
+-            ItemStack item = h.getStackInSlot(s); ItemCount.add(out, item, item.getCount());
+-        }
++        for (IItemHandler h : stores) ItemSupplyStores.visit(h, (slot, stack, count) -> ItemCount.add(out, stack, count));
+         return out;
+     }
+     private boolean validMaterialSource(WorkOrder order) {
+@@ -2719,7 +2739,7 @@
      }
  
      static Player storageActor(ServerLevel level, @Nullable UUID who) {
@@ -1834,7 +2085,167 @@
                  who == null ? UUID.nameUUIDFromBytes(new byte[0]) : who, "[Singulo]"));
      }
  
-@@ -4067,6 +4081,7 @@
+@@ -3519,10 +3539,8 @@
+         for (var in : recipe.ingredients()) {
+             ItemStack shown = slot < displayed.size() ? displayed.get(slot) : ItemStack.EMPTY;
+             slot++;
+-            var alternatives = in.ingredient().getItems();
+-            if (alternatives.length == 0) return;
+-            ItemStack actual = java.util.Arrays.stream(alternatives).filter(s -> ItemStack.isSameItem(s, shown))
+-                    .findFirst().orElse(alternatives[0]);
++            ItemStack actual = AssemblyCards.pick(in.ingredient(), shown);
++            if (actual.isEmpty()) return;
+             inputs.add(actual.copyWithCount(Math.max(1, in.count())));
+         }
+         ItemStack result = recipe.result();
+@@ -3540,7 +3558,7 @@
+         if (!result.isEmpty()) outputs.add(result);
+         if (!recipe.byproduct().isEmpty()) outputs.add(recipe.byproduct());
+         for (var out : recipe.fluidResults()) outputs.add(FluidSamples.of(out));
+-        setProcess(inputs, outputs);
++        if (!applyProcess(inputs, outputs)) return;
+         encoderGuaranteedExtras = outputs.size() > 1;
+         for (var in : recipe.ingredients()) {
+             if (in.uses() == 0) continue;
+@@ -3553,40 +3571,67 @@
+         }
+     }
+ 
+-    /** 加工モードの見本を置き換える（JEI の自動配置）。同じ物はまとめる（数つき）。出てくる物は、主な物とほかに2つまで。 */
+-    public void setProcess(List<ItemStack> inputs, List<ItemStack> outputs) {
+-        mode = MODE_PROCESSING;
++    /** An encoder card must retain every displayed amount, including merged inputs. */
++    public static boolean canSetProcess(List<ItemStack> inputs, List<ItemStack> outputs) {
++        return samples(inputs, outputs) != null;
++    }
++
++    private record ProcessSamples(List<ItemStack> inputs, List<ItemStack> outputs) {}
++
++    @Nullable
++    private static ProcessSamples samples(List<ItemStack> inputs, List<ItemStack> outputs) {
+         List<ItemStack> merged = new ArrayList<>();
+         for (ItemStack s : inputs) {
+-            if (s.isEmpty()) {
+-                continue;
+-            }
+-            boolean found = false;
+-            for (int i = 0; i < merged.size(); i++) {
+-                ItemStack m = merged.get(i);
+-                if (ItemStack.isSameItemSameComponents(FluidSamples.key(m), FluidSamples.key(s))) {
+-                    merged.set(i, FluidSamples.withAmount(m, (int) Math.min(FluidSamples.liquid(m) ? 1_000_000L : 64L, FluidSamples.amount(m) + Math.min(1_000_000L, FluidSamples.amount(s)))));
+-                    found = true;
+-                    break;
+-                }
+-            }
+-            if (!found) {
+-                merged.add(boundedSample(s));
+-            }
+-        }
++            if (s.isEmpty()) continue;
++            long amount = FluidSamples.amount(s);
++            if (amount <= 0 || amount > sampleLimit(s)) return null;
++            ItemStack key = FluidSamples.key(s);
++            int slot = 0;
++            while (slot < merged.size() && !ItemStack.isSameItemSameComponents(
++                    FluidSamples.key(merged.get(slot)), key)) slot++;
++            if (slot == merged.size()) {
++                if (slot == GRID) return null;
++                merged.add(s.copy());
++            } else {
++                amount += FluidSamples.amount(merged.get(slot));
++                if (amount > sampleLimit(s)) return null;
++                merged.set(slot, FluidSamples.withAmount(s, (int) amount));
++            }
++        }
++        List<ItemStack> outs = new ArrayList<>();
++        for (ItemStack s : outputs) {
++            if (s.isEmpty()) continue;
++            long amount = FluidSamples.amount(s);
++            if (amount <= 0 || amount > sampleLimit(s) || outs.size() == 1 + EXTRAS) return null;
++            outs.add(s.copy());
++        }
++        return new ProcessSamples(merged, outs);
++    }
++
++    private static int sampleLimit(ItemStack stack) {
++        return FluidSamples.liquid(stack) ? 1_000_000 : 64;
++    }
++
++    /** 加工モードの見本を置き換える（JEI の自動配置）。収まらない場合は現在の記録を維持する。 */
++    public void setProcess(List<ItemStack> inputs, List<ItemStack> outputs) {
++        applyProcess(inputs, outputs);
++    }
++
++    private boolean applyProcess(List<ItemStack> inputs, List<ItemStack> outputs) {
++        var samples = samples(inputs, outputs);
++        if (samples == null) return false;
++        mode = MODE_PROCESSING;
++        var merged = samples.inputs();
++        var outs = samples.outputs();
+         for (int i = 0; i < GRID; i++) {
+             encoder.setItem(i, i < merged.size() ? merged.get(i) : ItemStack.EMPTY);
+         }
+-        List<ItemStack> outs = outputs.stream().filter(s -> !s.isEmpty()).limit(1 + EXTRAS).map(WorkConsoleBlockEntity::boundedSample).toList();
+-        encoder.setItem(RESULT, outs.isEmpty() ? ItemStack.EMPTY : outs.get(0).copy());
++        encoder.setItem(RESULT, outs.isEmpty() ? ItemStack.EMPTY : outs.get(0));
+         for (int i = 0; i < EXTRAS; i++) {
+-            encoder.setItem(EXTRA + i, i + 1 < outs.size() ? outs.get(i + 1).copy() : ItemStack.EMPTY);
++            encoder.setItem(EXTRA + i, i + 1 < outs.size() ? outs.get(i + 1) : ItemStack.EMPTY);
+         }
+         setChanged();
+-    }
+-
+-    private static ItemStack boundedSample(ItemStack stack) {
+-        return FluidSamples.withAmount(stack, (int) Math.min(FluidSamples.liquid(stack) ? 1_000_000L : 64L, FluidSamples.amount(stack)));
++        return true;
+     }
+ 
+     /** 加工モードの見本・出てくる物の数を変える（1〜64）。 */
+@@ -3977,8 +4022,9 @@
+         }
+         // 画面を開いている人に、様子を送る
+         CompoundTag common = null;
++        // Building the shared order view refreshes stored cards and workshop links.
+         for (ServerPlayer p : level.players()) {
+-            if (p.containerMenu instanceof WorkConsoleMenu menu && worldPosition.equals(menu.pos()) && mayOperate(p)) {
++            if (!p.isSpectator() && p.containerMenu instanceof WorkConsoleMenu menu && worldPosition.equals(menu.pos()) && mayOperate(p)) {
+                 if (common == null) {
+                     common = WorkConsoleView.common(this);
+                 }
+@@ -3989,6 +4035,7 @@
+ 
+     /** 画面に様子を送る（plan は計算の結果。なければ null）。 */
+     public void sendView(ServerPlayer player, int containerId, @Nullable CompoundTag plan) {
++        if (player.isSpectator()) return;
+         sendSnapshot(player, containerId, WorkConsoleView.build(this, player, plan), true);
+     }
+ 
+@@ -4002,7 +4049,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
+@@ -4020,7 +4067,7 @@
+ 
+     @Override
+     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+-        moveToBoard();
++        if (!player.isSpectator()) moveToBoard();
+         return new WorkConsoleMenu(id, inventory, worldPosition, permit, encoder, board, outbox, routes, modeData);
+     }
+ 
+@@ -4061,12 +4108,14 @@
+             tag.putUUID("owner", owner);
+         }
+         tag.put("permit", permit.serializeNBT(registries));
++        if (legacyOwnerOnly) tag.putBoolean("fabric_workshop_owner_only", true);
+         tag.put("routes", routes.serializeNBT(registries));
+         ListTag ls = new ListTag();
+         for (BlockPos p : links) {
              ls.add(NbtUtils.writeBlockPos(p));
          }
          tag.put("links", ls);
@@ -1842,14 +2253,27 @@
          ListTag endpoints = new ListTag();
          endpointLinks.forEach((p, link) -> {
              CompoundTag e = new CompoundTag(); e.putLong("pos", p.asLong());
-@@ -4158,6 +4173,10 @@
+@@ -4138,9 +4187,7 @@
+         super.loadAdditional(tag, registries);
+         escrowConsoleIdentity = tag.hasUUID("escrow_console_identity") ? tag.getUUID("escrow_console_identity") : UUID.randomUUID();
+         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+-        if (tag.contains("permit")) {
+-            FixedInventory.load(permit, registries, tag.getCompound("permit"));
+-        }
++        FixedInventory.load(permit, registries, tag.getCompound("permit"));
+         CompoundTag rt = tag.getCompound("routes");
+         rt.putInt("Size", PathRule.SLOTS);
+         routes.deserializeNBT(registries, rt);
+@@ -4158,6 +4205,12 @@
          for (Tag t : tag.getList("links", Tag.TAG_INT_ARRAY)) {
              NbtUtils.readBlockPos(wrap(t), "p").ifPresent(links::add);
          }
 +        legacyWorkshop = LegacyWorkshop.read(tag);
-+        if (legacyWorkshop != null && tag.contains("links", Tag.TAG_COMPOUND)) {
-+            legacyWorkshop.includeEndpoints(worldPosition, links);
-+        }
++        boolean oldWorkshop = legacyWorkshop != null && tag.contains("links", Tag.TAG_COMPOUND);
++        legacyOwnerOnly = owner != null && (oldWorkshop || tag.getBoolean("fabric_workshop_owner_only"))
++                && !hasConfiguredPermit();
++        if (oldWorkshop) legacyWorkshop.includeEndpoints(worldPosition, links);
++        if (legacyWorkshop != null && legacyWorkshop.links().isEmpty()) legacyWorkshop = null;
          restoreSupplyClaims = true;
          orders.clear();
          for (Tag t : tag.getList("orders", Tag.TAG_COMPOUND)) {
@@ -1871,23 +2295,39 @@
  import net.minecraft.world.level.block.entity.BlockEntityType;
  import net.minecraft.world.level.block.state.BlockState;
  
-@@ -47,6 +48,15 @@
+@@ -47,6 +48,31 @@
      /** つながっている作業指令台（なければ null）。 */
      @Nullable
      private BlockPos console;
 +    @Nullable private LegacyWorkshop legacyWorkshop;
 +
++    final boolean hasLegacyOwner() {
++        if (legacyWorkshop != null && console != null) restoreLegacyLink();
++        return legacyWorkshop != null;
++    }
++
 +    private void restoreLegacyLink() {
-+        if (legacyWorkshop != null && level instanceof ServerLevel server
-+                && LoadedChunks.blockEntity(level, worldPosition) == this) {
++        if (legacyWorkshop == null || legacyWorkshop.links().isEmpty() || !(level instanceof ServerLevel server)
++                || LoadedChunks.blockEntity(level, worldPosition) != this) return;
++        if (console == null) {
 +            var target = legacyWorkshop.console(server, worldPosition);
 +            if (target != null) setConsole(target);
++            return;
++        }
++        // 双方を照合して復元した後も、正式に共有するまでは同じ指令台にしか従わない。
++        if (!LoadedChunks.at(server, console)) return;
++        if (!(server.getBlockEntity(console) instanceof WorkConsoleBlockEntity linked)
++                || !legacyWorkshop.matchesController(linked, worldPosition) || !linked.hasWorkshopLink(worldPosition)) {
++            setConsole(null);
++        } else if (!linked.legacyOwnerOnly()) {
++            legacyWorkshop = null;
++            setChanged();
 +        }
 +    }
  
      protected WorkLinkedBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
          super(type, pos, state);
-@@ -54,18 +64,24 @@
+@@ -54,18 +80,24 @@
  
      @Nullable
      public BlockPos console() {
@@ -1912,15 +2352,45 @@
          if (player.level().isClientSide || console == null) {
              return true;
          }
-@@ -79,6 +95,7 @@
+@@ -79,6 +111,12 @@
      }
  
      void setConsole(@Nullable BlockPos console) {
-+        legacyWorkshop = null;
++        if (legacyWorkshop != null) {
++            // 本人が通常の指令台へつなぎ直した場合だけ、旧端末も通常の共有規則へ移す。
++            var target = console != null && level != null
++                    && LoadedChunks.blockEntity(level, console) instanceof WorkConsoleBlockEntity c ? c : null;
++            legacyWorkshop = target != null && !target.legacyOwnerOnly() ? null : legacyWorkshop.withController(target);
++        }
          this.console = console == null ? null : console.immutable();
          setChanged();
      }
-@@ -154,6 +171,7 @@
+@@ -119,8 +157,8 @@
+         if (old != null) {
+             old.removeLink(worldPosition);
+         }
++        c.addLink(worldPosition);
+         setConsole(target);
+-        c.addLink(worldPosition);
+         player.displayClientMessage(Component.translatable("message.singulo.work_link.added", target.getX(), target.getY(), target.getZ()), true);
+         return true;
+     }
+@@ -128,7 +166,13 @@
+     @Override
+     public void openMenu(ServerPlayer player) {
+         if (player.isShiftKeyDown() || !openScreen(player)) {
+-            showLink(player);
++            // 旧版では指令台の座標を調べる操作にも持ち主の確認があった。
++            if (legacyWorkshop != null) restoreLegacyLink();
++            if (legacyWorkshop != null && !legacyWorkshop.owner().equals(player.getUUID())) {
++                player.displayClientMessage(Component.translatable("gui.singulo.work_console.locked"), true);
++            } else {
++                showLink(player);
++            }
+         }
+     }
+ 
+@@ -154,6 +198,7 @@
      @Override
      protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
          super.saveAdditional(tag, registries);
@@ -1928,11 +2398,11 @@
          if (console != null) {
              tag.put("console", NbtUtils.writeBlockPos(console));
          }
-@@ -163,5 +181,6 @@
+@@ -163,5 +208,6 @@
      protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
          super.loadAdditional(tag, registries);
          console = NbtUtils.readBlockPos(tag, "console").orElse(null);
-+        legacyWorkshop = console == null ? LegacyWorkshop.read(tag) : null;
++        legacyWorkshop = LegacyWorkshop.read(tag);
      }
  }
 --- a/io/github/genichimaruo/singulo/android/work/WorkshopSupplies.java
