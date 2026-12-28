@@ -6,6 +6,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Slot layout is owned by the machine. Untrusted saved sizes cannot grow the inventory. */
@@ -21,7 +22,9 @@ public class ItemStackHandler implements IItemHandlerModifiable {
     @Override public int getSlots() { return stacks.size(); }
     @Override public ItemStack getStackInSlot(int slot) { return stacks.get(slot); }
     @Override public boolean isItemValid(int slot, ItemStack stack) { return true; }
-    @Override public int getSlotLimit(int slot) { return 64; }
+    // A component may raise the item's vanilla limit above the default stack size.
+    // Individual machines and getStackLimit still enforce their narrower limits.
+    @Override public int getSlotLimit(int slot) { return Item.ABSOLUTE_MAX_STACK_SIZE; }
 
     protected int getStackLimit(int slot, ItemStack stack) {
         return Math.min(getSlotLimit(slot), stack.getMaxStackSize());
