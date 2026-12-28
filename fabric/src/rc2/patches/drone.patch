@@ -20,6 +20,128 @@
      public boolean canFitInsideContainerItems(ItemStack stack) {
          return !packed(stack);
      }
+--- a/io/github/genichimaruo/singulo/drone/DronePortMenu.java
++++ b/io/github/genichimaruo/singulo/drone/DronePortMenu.java
+@@ -64,10 +64,8 @@
+     private final boolean fluid;
+     /** 見ているページ（クライアント）。荷物のページ以外では、ポートのスロットを出さない。 */
+     private int page = PAGE_CARGO;
+-    /** 選んでいる行き先の一覧での番号（-1 はなし）。サーバーではポートから、クライアントでは同期された値。 */
+-    private final DataSlot selected;
+-    /** 自動発送の行き先の一覧での番号（-1 は未登録か、一覧にない）。 */
+-    private final DataSlot autoTarget;
++    /** 選択中の行き先と自動発送先の一覧番号。未選択・一覧外はいずれも -1。 */
++    private final SyncedInts destinations;
+     /** 輸送中の便（行ごとに 段階と向きと箱の段階・相手の一覧での番号・進みの千分率）。 */
+     private final SyncedInts ships;
+     private long shipsAt = -1;
+@@ -81,6 +79,11 @@
+ 
+     public DronePortMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data, List<BlockPos> targets,
+                          List<String> names, List<String> dims, List<Integer> distances, boolean fluid) {
++        this(id, inventory, pos, items, data, targets, names, dims, distances, fluid, inventory.player.level().isClientSide);
++    }
++
++    private DronePortMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data, List<BlockPos> targets,
++                          List<String> names, List<String> dims, List<Integer> distances, boolean fluid, boolean client) {
+         super(SinguloMenus.DRONE_PORT.get(), id, inventory, pos);
+         this.fluid = fluid;
+         this.dims = dims;
+@@ -108,44 +111,24 @@
+             addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
+         }
+         addDataSlots(data);
+-        DataSlot server = new DataSlot() {
+-            private int value = -1;
+-
+-            @Override
+-            public int get() {
+-                if (inventory.player.level().isClientSide) {
+-                    return value;
+-                }
+-                return inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port
+-                        ? indexOf(port.destination(), port.destinationDim()) : -1;
+-            }
+-
+-            @Override
+-            public void set(int v) {
+-                value = v;
+-            }
+-        };
+-        selected = addDataSlot(server);
+-        autoTarget = addDataSlot(new DataSlot() {
+-            private int value = -1;
+-
+-            @Override
+-            public int get() {
+-                if (inventory.player.level().isClientSide) {
+-                    return value;
+-                }
+-                return inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port
+-                        ? indexOf(port.autoTo(), port.autoDim()) : -1;
+-            }
+-
+-            @Override
+-            public void set(int v) {
+-                value = v;
+-            }
++        destinations = client ? SyncedInts.client(2) : SyncedInts.server(2, i -> {
++            if (!(inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port)) return -1;
++            return i == 0 ? indexOf(port.destination(), port.destinationDim()) : indexOf(port.autoTo(), port.autoDim());
+         });
+-        ships = inventory.player.level().isClientSide ? SyncedInts.client(SHIP_ROWS * SHIP_INTS)
++        if (client) {
++            for (int i = 0; i < destinations.getCount(); i++) destinations.set(i, -1);
++        }
++        // Preserve the original two selection slots and all following shipment slots.
++        // Only large lists need extra high words after the existing layout.
++        addDataSlot(DataSlot.forContainer(destinations, 0));
++        addDataSlot(DataSlot.forContainer(destinations, 2));
++        ships = client ? SyncedInts.client(SHIP_ROWS * SHIP_INTS)
+                 : SyncedInts.server(SHIP_ROWS * SHIP_INTS, i -> shipSnapshot(inventory.player.level())[i]);
+         addDataSlots(ships);
++        if (wideTargets()) {
++            addDataSlot(DataSlot.forContainer(destinations, 1));
++            addDataSlot(DataSlot.forContainer(destinations, 3));
++        }
+     }
+ 
+     /** サーバー: 輸送中の便の行（tick ごとに1回だけ作る）。 */
+@@ -208,7 +191,7 @@
+             distances.add(buf.readVarInt());
+         }
+         return new DronePortMenu(id, inventory, pos, new ItemStackHandler(DronePortBlockEntity.SLOTS),
+-                SyncedInts.client(DronePortBlockEntity.COUNT), targets, names, dims, distances, fluid);
++                SyncedInts.client(DronePortBlockEntity.COUNT), targets, names, dims, distances, fluid, true);
+     }
+ 
+     /** ポートのスロット（荷物のページでだけ出す。着荷箱と受け取りへは入れられない）。 */
+@@ -293,12 +276,23 @@
+         return -1;
+     }
+ 
++    private boolean wideTargets() {
++        return targets.size() > Short.MAX_VALUE + 1;
++    }
++
++    private int destinationIndex(int i) {
++        int value = destinations.getInt(i);
++        if (!wideTargets()) return (short) value;
++        // The two words may arrive in consecutive packets during a selection change.
++        return value >= 0 && value < targets.size() ? value : -1;
++    }
++
+     public int selected() {
+-        return selected.get();
++        return destinationIndex(0);
+     }
+ 
+     public int autoTarget() {
+-        return autoTarget.get();
++        return destinationIndex(1);
+     }
+ 
+     /** 名前を付け直す（サーバー。RenameAndroidPayload から）。 */
 --- a/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
 +++ b/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
 @@ -80,7 +80,6 @@
