@@ -199,7 +199,7 @@
  }
 --- a/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
 +++ b/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
-@@ -2,154 +2,152 @@
+@@ -2,154 +2,173 @@
  
  import com.google.common.math.LongMath;
  import io.github.genichimaruo.singulo.android.work.Chemicals;
@@ -241,10 +241,12 @@
 -    private static final ItemCapability<IChemicalHandler, Void> ITEM = ItemCapability.createVoid(NAME, IChemicalHandler.class);
 +    private static class Port implements Chemicals.Store {
 +        private final Storage<ResourceLocation> storage;
++        @Nullable private final LoadedChunks.Target owner;
  
 -    public MekanismChemicals() {}
-+        Port(Storage<ResourceLocation> storage) {
++        Port(Storage<ResourceLocation> storage, @Nullable LoadedChunks.Target owner) {
 +            this.storage = storage;
++            this.owner = owner;
 +        }
  
 -    @Nullable
@@ -252,10 +254,12 @@
 -        ResourceLocation rl = ResourceLocation.tryParse(id);
 -        if (rl == null) {
 -            return null;
++        private boolean connected() { return owner == null || owner.connected(); }
++
 +        @Override
 +        public long amount(String id) {
 +            var key = ResourceLocation.tryParse(id);
-+            if (key == null || FabricAndroidStorage.chemical(key) == null) return 0;
++            if (key == null || FabricAndroidStorage.chemical(key) == null || !connected()) return 0;
 +            long count = 0;
 +            for (var view : storage.nonEmptyViews()) {
 +                if (key.equals(view.getResource())) count = LongMath.saturatedAdd(count, view.getAmount());
@@ -264,9 +268,15 @@
          }
 -        Chemical c = MekanismAPI.CHEMICAL_REGISTRY.get(rl);
 -        return c == null || MekanismAPI.EMPTY_CHEMICAL_KEY.location().equals(rl) ? null : c;
-+
+-    }
+ 
+-    private static String id(Chemical c) {
+-        ResourceLocation rl = MekanismAPI.CHEMICAL_REGISTRY.getKey(c);
+-        return rl == null ? "" : rl.toString();
+-    }
 +        @Override
 +        public Map<String, Long> contents() {
++            if (!connected()) return Map.of();
 +            var contents = new LinkedHashMap<String, Long>();
 +            for (var view : storage.nonEmptyViews()) {
 +                var key = view.getResource();
@@ -276,43 +286,6 @@
 +            }
 +            return contents;
 +        }
-+
-+        @Override public long insert(String id, long count, boolean simulate) { return move(id, count, simulate, true); }
-+        @Override public long extract(String id, long count, boolean simulate) { return move(id, count, simulate, false); }
-+
-+        boolean updateItem() { return true; }
-+
-+        private long move(String id, long count, boolean simulate, boolean insert) {
-+            var key = ResourceLocation.tryParse(id);
-+            if (key == null || count <= 0 || FabricAndroidStorage.chemical(key) == null) return 0;
-+            try (var tx = TransferScope.open()) {
-+                long moved = insert ? storage.insert(key, count, tx) : storage.extract(key, count, tx);
-+                if (moved <= 0 || moved > count) return 0;
-+                if (!simulate) {
-+                    if (!TransferScope.with(tx, this::updateItem)) return 0;
-+                    tx.commit();
-+                }
-+                return moved;
-+            }
-+        }
-     }
- 
--    private static String id(Chemical c) {
--        ResourceLocation rl = MekanismAPI.CHEMICAL_REGISTRY.getKey(c);
--        return rl == null ? "" : rl.toString();
-+    @Override
-+    @Nullable
-+    public Chemicals.Store store(Level level, BlockPos pos, @Nullable Direction side) {
-+        if (!LoadedChunks.at(level, pos)) return null;
-+        var port = FabricAndroidStorage.CHEMICAL_BLOCK.find(level, pos, side);
-+        if (port == null) return null;
-+        if (!(port instanceof AndroidSharedStorage shared)) return new Port(port);
-+        class Shared extends Port implements AndroidSharedStorage {
-+            Shared() { super(port); }
-+            @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
-+        }
-+        return new Shared();
-     }
  
 -    private static Chemicals.Store wrap(IChemicalHandler h) {
 -        return new Chemicals.Store() {
@@ -325,37 +298,32 @@
 -                    if (!s.isEmpty() && s.getChemical() == c) {
 -                        n = LongMath.saturatedAdd(n, s.getAmount());
 -                    }
--                }
++        @Override public long insert(String id, long count, boolean simulate) { return move(id, count, simulate, true); }
++        @Override public long extract(String id, long count, boolean simulate) { return move(id, count, simulate, false); }
++
++        boolean updateItem() { return true; }
++
++        private long move(String id, long count, boolean simulate, boolean insert) {
++            var key = ResourceLocation.tryParse(id);
++            if (key == null || count <= 0 || TransferScope.closing()
++                    || FabricAndroidStorage.chemical(key) == null || !connected()) return 0;
++            try (var tx = TransferScope.open()) {
++                long moved = insert ? storage.insert(key, count, tx) : storage.extract(key, count, tx);
++                if (moved <= 0 || moved > count || !connected()) return 0;
++                if (!simulate) {
++                    if (!TransferScope.with(tx, this::updateItem)) return 0;
++                    tx.commit();
+                 }
 -                return n;
-+    @Override
-+    @Nullable
-+    public Chemicals.Store itemStore(ItemStack stack) {
-+        if (stack.getCount() != 1) return null;
-+        var slot = new SimpleContainer(stack.copy());
-+        var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(slot, null).getSlot(0));
-+        var storage = context.find(FabricAndroidStorage.CHEMICAL_ITEM);
-+        if (storage == null) return null;
-+        return new Port(storage) {
-+            @Override boolean updateItem() {
-+                var updated = slot.getItem(0);
-+                // The workshop hands us a copy of one item. A different item cannot
-+                // be put back into that reference, so decline the entire transaction.
-+                if (updated.getCount() != 1 || !updated.is(stack.getItem())) return false;
-+                ItemStack previous = stack.copy();
-+                TransferScope.rollback(() -> replace(previous));
-+                replace(updated);
-+                return true;
++                return moved;
              }
- 
+-
 -            @Override
 -            public long insert(String id, long amount, boolean simulate) {
 -                Chemical c = chemical(id);
 -                if (c == null || amount <= 0) {
 -                    return 0;
-+            private void replace(ItemStack source) {
-+                for (var key : List.copyOf(stack.getComponents().keySet())) {
-+                    if (!source.has(key)) stack.remove(key);
-                 }
+-                }
 -                ChemicalStack rest = h.insertChemical(new ChemicalStack(c, amount), simulate ? Action.SIMULATE : Action.EXECUTE);
 -                return amount - rest.getAmount();
 -            }
@@ -379,24 +347,74 @@
 -                    }
 -                }
 -                return out;
-+                stack.applyComponents(source.getComponents());
-             }
-         };
+-            }
+-        };
++        }
      }
  
      @Override
      @Nullable
--    public Chemicals.Store store(Level level, BlockPos pos, @Nullable Direction side) {
+     public Chemicals.Store store(Level level, BlockPos pos, @Nullable Direction side) {
 -        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, BLOCK, pos, side);
 -        return h == null ? null : wrap(h);
-+    public Map.Entry<String, Long> contained(ItemStack stack) {
-+        var port = itemStore(stack.copyWithCount(1));
-+        return port == null ? null : port.contents().entrySet().stream().findFirst().orElse(null);
++        var target = LoadedChunks.target(level, pos);
++        if (target == null) return null;
++        var port = FabricAndroidStorage.CHEMICAL_BLOCK.find(level, pos, target.state(), target.entity(), side);
++        if (port == null || !target.connected()) return null;
++        if (!(port instanceof AndroidSharedStorage shared)) return new Port(port, target);
++        class Shared extends Port implements AndroidSharedStorage {
++            Shared() { super(port, target); }
++            @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
++        }
++        return new Shared();
++    }
++
++    @Override
++    @Nullable
++    public Chemicals.Store itemStore(ItemStack stack) {
++        var item = itemContainer(stack, false);
++        return item == null ? null : item.store();
++    }
++
++    @Override
++    @Nullable
++    public Chemicals.Container itemContainer(ItemStack stack) {
++        return itemContainer(stack, true);
++    }
++
++    @Nullable
++    private static Chemicals.Container itemContainer(ItemStack stack, boolean exchange) {
++        if (stack.getCount() != 1) return null;
++        var slot = new SimpleContainer(stack.copy());
++        var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(slot, null).getSlot(0));
++        var storage = context.find(FabricAndroidStorage.CHEMICAL_ITEM);
++        if (storage == null) return null;
++        var port = new Port(storage, null) {
++            @Override boolean updateItem() {
++                var updated = slot.getItem(0);
++                if (updated.getCount() != 1) return false;
++                // Only a caller taking ownership of the resulting container can change its ID.
++                if (exchange) return true;
++                if (!updated.is(stack.getItem())) return false;
++                ItemStack previous = stack.copy();
++                TransferScope.rollback(() -> replace(previous));
++                replace(updated);
++                return true;
++            }
++
++            private void replace(ItemStack source) {
++                for (var key : List.copyOf(stack.getComponents().keySet())) {
++                    if (!source.has(key)) stack.remove(key);
++                }
++                stack.applyComponents(source.getComponents());
++            }
++        };
++        return new Chemicals.Container(port, () -> slot.getItem(0));
      }
  
--    @Override
+     @Override
      @Nullable
--    public Map.Entry<String, Long> contained(ItemStack stack) {
+     public Map.Entry<String, Long> contained(ItemStack stack) {
 -        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, ITEM);
 -        if (h == null) {
 -            return null;
@@ -408,16 +426,23 @@
 -            }
 -        }
 -        return null;
++        var port = itemStore(stack.copyWithCount(1));
++        return port == null ? null : port.contents().entrySet().stream().findFirst().orElse(null);
+     }
+ 
+-    @Override
+     @Nullable
+-    public Chemicals.Store itemStore(ItemStack stack) {
+-        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, ITEM);
+-        return h == null ? null : wrap(h);
 +    private static FabricAndroidStorage.Chemical chemical(String id) {
 +        var key = ResourceLocation.tryParse(id);
 +        return key == null ? null : FabricAndroidStorage.chemical(key);
      }
  
 -    @Override
--    @Nullable
--    public Chemicals.Store itemStore(ItemStack stack) {
--        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, ITEM);
--        return h == null ? null : wrap(h);
+-    public boolean exists(String id) {
+-        return chemical(id) != null;
 +    @Override public boolean exists(String id) { return chemical(id) != null; }
 +
 +    @Override public Component name(String id) {
@@ -426,28 +451,23 @@
      }
  
 -    @Override
--    public boolean exists(String id) {
--        return chemical(id) != null;
+-    public Component name(String id) {
+-        Chemical c = chemical(id);
+-        return c == null ? Component.literal(id) : c.getTextComponent();
 +    @Override public int tint(String id) {
 +        var info = chemical(id);
 +        return info == null ? 0xB0B8C0 : info.tint();
      }
  
 -    @Override
--    public Component name(String id) {
+-    public int tint(String id) {
 -        Chemical c = chemical(id);
--        return c == null ? Component.literal(id) : c.getTextComponent();
+-        return c == null ? 0xB0B8C0 : c.getTint() & 0xFFFFFF;
 +    @Override @Nullable public ResourceLocation icon(String id) {
 +        var info = chemical(id);
 +        return info == null ? null : info.icon();
      }
  
--    @Override
--    public int tint(String id) {
--        Chemical c = chemical(id);
--        return c == null ? 0xB0B8C0 : c.getTint() & 0xFFFFFF;
--    }
--
 -    @Override
 -    @Nullable
 -    public ResourceLocation icon(String id) {

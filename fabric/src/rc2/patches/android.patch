@@ -628,7 +628,7 @@
      public ItemStack item(int unit, int slot) {
 --- a/io/github/genichimaruo/singulo/android/RuinAndroid.java
 +++ b/io/github/genichimaruo/singulo/android/RuinAndroid.java
-@@ -1,5 +1,10 @@
+@@ -1,11 +1,18 @@
  package io.github.genichimaruo.singulo.android;
  
 +import io.github.genichimaruo.singulo.platform.entity.LegacyWorkshop;
@@ -639,9 +639,79 @@
  import io.github.genichimaruo.singulo.data.PackBalance;
  import io.github.genichimaruo.singulo.generated.ServerConfig;
  import java.util.UUID;
-@@ -1081,24 +1086,26 @@
-             return false;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.concurrent.CompletableFuture;
++import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
++import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
+ import net.minecraft.world.item.ItemStack;
+ import io.github.genichimaruo.singulo.android.work.ItemCount;
+ import io.github.genichimaruo.singulo.android.work.StorageAccess;
+@@ -803,6 +810,7 @@
+     /** 化学物質のタンク: 中身の ID（空なら ""）と量。Mekanism の型は使わない（{@link io.github.genichimaruo.singulo.android.work.Chemicals}）。 */
+     private final String[] chemIds = {"", ""};
+     private final long[] chemAmounts = new long[TANKS];
++    private boolean exchangingContainer;
+ 
+     /** この化学物質が、タンクにいくつあるか。 */
+     public long chemAmount(String id) {
+@@ -829,6 +837,7 @@
+ 
+     /** 化学物質をタンクに入れる（同じ物のタンクから、そのあと空のタンク）。入った量。 */
+     public long fillChem(String id, long amount, boolean simulate) {
++        if (exchangingContainer) return 0;
+         int cap = chemCapacity();
+         if (cap <= 0 || id.isEmpty() || amount <= 0) {
+             return 0;
+@@ -862,6 +871,7 @@
+ 
+     /** 化学物質をタンクから出す（最大 amount）。出た量。 */
+     public long drainChem(String id, long amount, boolean simulate) {
++        if (exchangingContainer) return 0;
+         long got = 0;
+         for (int i = 0; i < TANKS && got < amount; i++) {
+             if (!chemIds[i].equals(id) || chemIds[i].isEmpty()) {
+@@ -1007,7 +1017,7 @@
+     }
+ 
+     private long fillTanks(io.github.genichimaruo.singulo.platform.fluids.FluidStack fluid, long amount, boolean simulate) {
+-        if (!hasTank() || fluid.isEmpty() || amount <= 0) {
++        if (exchangingContainer || !hasTank() || fluid.isEmpty() || amount <= 0) {
+             return 0;
          }
+         var action = simulate ? io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE
+@@ -1048,7 +1058,7 @@
+     }
+ 
+     private long drainTankAmount(io.github.genichimaruo.singulo.platform.fluids.FluidStack like, long amount, boolean simulate) {
+-        if (like.isEmpty() || amount <= 0) return 0;
++        if (exchangingContainer || like.isEmpty() || amount <= 0) return 0;
+         var action = simulate ? io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE
+                 : io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+         long got = 0;
+@@ -1069,49 +1079,35 @@
+      * 空の入れ物ならタンクから汲む。作業中は使えない（作業の素材なので）。使えたら true。
+      */
+     public boolean useTankContainer(Player player, int i) {
+-        if (!hasTank() || i < 0 || i >= TANKS || isWorking()) {
+-            return false;
+-        }
+-        net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
+-        if (carried.isEmpty()) {
+-            return false;
+-        }
+-        var handler = io.github.genichimaruo.singulo.platform.fluids.FluidUtil.getFluidHandler(carried.copyWithCount(1)).orElse(null);
+-        if (handler == null) {
+-            return false;
+-        }
++        return exchangeContainer(player, i, false);
++    }
++
++    private record Exchange(ItemStack result, SoundEvent sound) {}
++
++    @Nullable
++    private Exchange exchangeFluid(ItemStack one, int i) {
++        if (!hasTank()) return null;
          var tank = tanks[i];
 -        var exec = io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
 -        var contained = handler.drain(Integer.MAX_VALUE, io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
@@ -661,30 +731,181 @@
 -        }
 -        if (!filled && !emptied) {
 -            return false;
+-        }
+-        net.minecraft.world.item.ItemStack result = handler.getContainer();
+-        if (carried.getCount() == 1) {
+-            player.containerMenu.setCarried(result);
+-        } else {
+-            carried.shrink(1);
+-            if (!player.getInventory().add(result)) {
+-                player.drop(result, false);
+-            }
+-        }
+-        playSound(emptied ? SoundEvents.BUCKET_EMPTY : SoundEvents.BUCKET_FILL, 0.6F, 1.0F);
+-        syncTanks();
+-        return true;
++        var before = tank.getFluid().copy();
++        var handler = io.github.genichimaruo.singulo.platform.fluids.FluidUtil.getFluidHandler(one).orElse(null);
++        if (handler == null) return null;
 +        var contained = handler.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
-+        boolean emptied = !contained.isEmpty();
++        if (!contained.isEmpty()) {
++            // A multi-tank item can offer a different fluid for a smaller request.
++            // Keep the chosen variant and commit only the amount the Android retained.
++            int room = tank.fill(contained, FluidAction.SIMULATE);
++            if (room <= 0) return null;
++            var got = handler.drain(contained.copyWithAmount(room), FluidAction.EXECUTE);
++            if (got.isEmpty() || got.getAmount() > room || !FluidStack.isSameFluidSameComponents(contained, got)
++                    || !hasTank() || !FluidStack.matches(before, tank.getFluid())
++                    || tank.fill(got, FluidAction.EXECUTE) != got.getAmount()) return null;
++            return new Exchange(handler.getContainer(), SoundEvents.BUCKET_EMPTY);
++        }
++        if (before.isEmpty()) return null;
++        int put = handler.fill(before.copy(), FluidAction.EXECUTE);
++        if (put <= 0 || put > before.getAmount() || !hasTank() || !FluidStack.matches(before, tank.getFluid())
++                || tank.drain(before.copyWithAmount(put), FluidAction.EXECUTE).getAmount() != put) return null;
++        return new Exchange(handler.getContainer(), SoundEvents.BUCKET_FILL);
+     }
+ 
+     /**
+@@ -1119,55 +1115,85 @@
+      * 中身があればタンクへ入れ（空か、同じ物のタンクだけ）、空ならタンクから汲む。作業中は使えない。
+      */
+     public boolean useChemContainer(Player player, int i) {
++        return exchangeContainer(player, i, true);
++    }
++
++    @Nullable
++    private Exchange exchangeChemical(ItemStack one, int i) {
+         int cap = chemCapacity();
+-        if (cap <= 0 || i < 0 || i >= TANKS || isWorking()) {
+-            return false;
+-        }
+-        net.minecraft.world.item.ItemStack carried = player.containerMenu.getCarried();
+-        net.minecraft.world.item.ItemStack one = carried.copyWithCount(1);
+-        var store = io.github.genichimaruo.singulo.android.work.Chemicals.itemStore(one);
+-        if (store == null) {
+-            return false;
+-        }
+-        var inside = io.github.genichimaruo.singulo.android.work.Chemicals.contained(one);
+-        boolean moved = false;
+-        if (inside != null && (chemIds[i].isEmpty() || chemIds[i].equals(inside.getKey()))) {
+-            long got = store.extract(inside.getKey(), Math.min(Math.max(0, cap - chemAmounts[i]), inside.getValue()), false);
+-            if (got > 0) {
+-                chemIds[i] = inside.getKey();
+-                chemAmounts[i] += got;
+-                moved = true;
+-            }
+-        } else if (!chemIds[i].isEmpty()) {
+-            long put = store.insert(chemIds[i], chemAmounts[i], false);
+-            if (put > 0) {
+-                chemAmounts[i] -= put;
+-                if (chemAmounts[i] <= 0) {
+-                    chemAmounts[i] = 0;
+-                    chemIds[i] = "";
+-                }
+-                moved = true;
+-            }
+-        }
+-        if (!moved) {
+-            return false;
+-        }
+-        if (carried.getCount() == 1) {
+-            player.containerMenu.setCarried(one);
++        if (cap <= 0) return null;
++        String previous = chemIds[i];
++        long amount = chemAmounts[i];
++        var item = io.github.genichimaruo.singulo.android.work.Chemicals.itemContainer(one);
++        if (item == null) return null;
++        var store = item.store();
++        var inside = store.contents().entrySet().stream().findFirst().orElse(null);
++        String next;
++        long remaining;
++        if (inside != null && (previous.isEmpty() || previous.equals(inside.getKey()))) {
++            long limit = Math.min(Math.max(0, cap - amount), inside.getValue());
++            long got = store.extract(inside.getKey(), limit, false);
++            if (got <= 0 || got > limit) return null;
++            next = inside.getKey();
++            remaining = amount + got;
+         } else {
+-            carried.shrink(1);
+-            if (!player.getInventory().add(one)) {
+-                player.drop(one, false);
+-            }
+-        }
+-        playSound(SoundEvents.BUCKET_FILL_POWDER_SNOW, 0.5F, 1.4F);
+-        syncTanks();
+-        return true;
++            if (previous.isEmpty()) return null;
++            long put = store.insert(previous, amount, false);
++            if (put <= 0 || put > amount) return null;
++            next = put == amount ? "" : previous;
++            remaining = amount - put;
++        }
++        var result = item.result().get();
++        if (!previous.equals(chemIds[i]) || amount != chemAmounts[i] || cap != chemCapacity()) return null;
++        TransferScope.rollback(() -> {
++            chemIds[i] = previous;
++            chemAmounts[i] = amount;
++        });
++        chemIds[i] = next;
++        chemAmounts[i] = remaining;
++        return new Exchange(result, SoundEvents.BUCKET_FILL_POWDER_SNOW);
++    }
++
++    /** Lock this worker before external lookups. Another cursor must not spend the same tank contents. */
++    private boolean exchangeContainer(Player player, int i, boolean chemical) {
++        if (exchangingContainer || i < 0 || i >= TANKS || isWorking() || isRemoved() || TransferScope.closing()) return false;
++        var menu = player.containerMenu;
++        var original = menu.getCarried().copy();
++        if (original.isEmpty() || original.getCount() > original.getMaxStackSize()) return false;
++        exchangingContainer = true;
 +        try (var tx = TransferScope.open()) {
++            var cursor = PlayerInventoryStorage.getCursorStorage(menu);
 +            boolean moved = TransferScope.with(tx, () -> {
-+                if (emptied) {
-+                    // A multi-tank item can offer a different fluid for a smaller request.
-+                    // Keep the chosen variant and commit only the amount the Android retained.
-+                    int room = tank.fill(contained, FluidAction.SIMULATE);
-+                    if (room <= 0) return false;
-+                    var got = handler.drain(contained.copyWithAmount(room), FluidAction.EXECUTE);
-+                    return !got.isEmpty() && got.getAmount() <= room
-+                            && FluidStack.isSameFluidSameComponents(contained, got)
-+                            && tank.fill(got, FluidAction.EXECUTE) == got.getAmount();
++                var one = original.copyWithCount(1);
++                var exchange = chemical ? exchangeChemical(one, i) : exchangeFluid(one, i);
++                if (exchange == null || isWorking() || isRemoved()) return false;
++                var result = exchange.result();
++                if (result == null || result.getCount() > 1 || player.containerMenu != menu
++                        || !ItemStack.matches(menu.getCarried(), original) || cursor.extract(ItemVariant.of(original), 1, tx) != 1)
++                    return false;
++                if (!result.isEmpty()) {
++                    var variant = ItemVariant.of(result);
++                    long placed = original.getCount() == 1 ? cursor.insert(variant, 1, tx)
++                            : PlayerInventoryStorage.of(player).offer(variant, 1, tx);
++                    if (placed != 1) return false;
 +                }
-+                if (tank.isEmpty()) return false;
-+                int put = handler.fill(tank.getFluid().copy(), FluidAction.EXECUTE);
-+                return put > 0 && tank.drain(put, FluidAction.EXECUTE).getAmount() == put;
++                TransferScope.committed(() -> {
++                    playSound(exchange.sound(), chemical ? 0.5F : 0.6F, chemical ? 1.4F : 1.0F);
++                    syncTanks();
++                });
++                return true;
 +            });
 +            if (!moved) return false;
 +            tx.commit();
++            return true;
++        } finally {
++            exchangingContainer = false;
++        }
+     }
+ 
+     /** 画面から: 化学物質のタンク i の中身を捨てる。作業中はできない。 */
+     public boolean clearChem(int i) {
+-        if (chemCapacity() <= 0 || i < 0 || i >= TANKS || isWorking() || chemIds[i].isEmpty()) {
++        if (exchangingContainer || chemCapacity() <= 0 || i < 0 || i >= TANKS || isWorking() || chemIds[i].isEmpty()) {
+             return false;
          }
-         net.minecraft.world.item.ItemStack result = handler.getContainer();
-         if (carried.getCount() == 1) {
-@@ -3229,13 +3236,11 @@
+         chemIds[i] = "";
+@@ -1179,7 +1205,7 @@
+ 
+     /** 画面から: タンク i の中身を捨てる。作業中はできない。 */
+     public boolean clearTank(int i) {
+-        if (!hasTank() || i < 0 || i >= TANKS || isWorking() || tanks[i].isEmpty()) {
++        if (exchangingContainer || !hasTank() || i < 0 || i >= TANKS || isWorking() || tanks[i].isEmpty()) {
+             return false;
+         }
+         tanks[i].setFluid(io.github.genichimaruo.singulo.platform.fluids.FluidStack.EMPTY);
+@@ -3229,13 +3255,11 @@
       * 村のゴーレムや、飼われた動物が護衛のアンドロイドを狙おうとしたら止める（アンドロイドは敵対モブの扱いなので、
       * ゴーレムが狙ってしまうため）。
       */
@@ -702,7 +923,7 @@
      }
  
      /** この作品のボス（番人・ウォーデンなど）。護衛のアンドロイドとは互いに敵対しない（対番人モジュールを積んだ護衛だけは戦う）。 */
-@@ -4284,10 +4289,14 @@
+@@ -4284,10 +4308,14 @@
          if (station != null) station.onAndroidDied(getUUID());
      }
  
@@ -719,7 +940,7 @@
      }
  
      /** 遺構のアンドロイドがいなくなったら、印刷台に知らせる（倒されたか、ただ消えたか）。読み込みが外れただけなら知らせない。 */
-@@ -4382,6 +4391,7 @@
+@@ -4382,6 +4410,7 @@
      @Override
      public void addAdditionalSaveData(CompoundTag tag) {
          super.addAdditionalSaveData(tag);
@@ -727,7 +948,7 @@
          tag.putBoolean("facility_spawned", facilitySpawned);
          if (standbyDock != null) tag.putLong("standby_dock", standbyDock.asLong());
          if (raidBeacon != null) {
-@@ -4478,6 +4488,7 @@
+@@ -4478,6 +4507,7 @@
      @Override
      public void readAdditionalSaveData(CompoundTag tag) {
          super.readAdditionalSaveData(tag);
@@ -735,7 +956,7 @@
          facilitySpawned = tag.getBoolean("facility_spawned");
          standbyDock = tag.contains("standby_dock", net.minecraft.nbt.Tag.TAG_LONG) ? BlockPos.of(tag.getLong("standby_dock")) : null;
          raidBeacon = null;
-@@ -4532,7 +4543,11 @@
+@@ -4532,7 +4562,11 @@
          // 既に読み込んだ新しい持ち物を、読み込み前の建設ステーションに返さない。
          resetConstruction();
          clearMining();
@@ -748,7 +969,7 @@
              assignWork(p, tag.getInt("work_order"));
              personal = tag.getInt("work_personal");          // 作業を始めたときの持ち主の物の場所（読み込み直しても変えない）
              if (tag.contains("work_state")) {
-@@ -4545,7 +4560,8 @@
+@@ -4545,7 +4579,8 @@
          }
          if (tag.hasUUID("escrow_owner")) escrowOwner=tag.getUUID("escrow_owner");
          if (tag.contains("escrow_dimension")) escrowDimension=tag.getString("escrow_dimension");
@@ -836,15 +1057,17 @@
  
 --- a/io/github/genichimaruo/singulo/android/work/Chemicals.java
 +++ b/io/github/genichimaruo/singulo/android/work/Chemicals.java
-@@ -2,6 +2,7 @@
+@@ -1,7 +1,9 @@
+ package io.github.genichimaruo.singulo.android.work;
  
  import java.util.Map;
++import java.util.function.Supplier;
  import org.jetbrains.annotations.Nullable;
 +import io.github.genichimaruo.singulo.compat.mekanism.MekanismChemicals;
  import net.minecraft.core.BlockPos;
  import net.minecraft.core.Direction;
  import net.minecraft.network.chat.Component;
-@@ -10,7 +11,7 @@
+@@ -10,7 +12,7 @@
  import net.minecraft.world.level.Level;
  
  /**
@@ -853,7 +1076,30 @@
   * {@code compat.mekanism.MekanismChemicals} が中身を受け持ち、入っていなければ何もしない（化学物質はないものとして動く）。
   * 化学物質は、ID（{@code mekanism:hydrogen} など）と量（mB）で表し、ここより外では Mekanism の型を使わない
   * （Mekanism のない環境で、Mekanism のクラスを読み込まないように）。
-@@ -61,58 +62,46 @@
+@@ -33,6 +35,9 @@
+         Map<String, Long> contents();
+     }
+ 
++    /** 画面上で1個を交換できる場合だけ、異なる種類の空容器も戻せる。 */
++    public record Container(Store store, Supplier<ItemStack> result) {}
++
+     /** 中身を受け持つもの。 */
+     public interface Access {
+         @Nullable
+@@ -45,6 +50,12 @@
+         /** 物（ケミカルタンクなど）の化学物質の入れ口（なければ null。stack は1個の写し）。 */
+         @Nullable
+         Store itemStore(ItemStack stack);
++
++        @Nullable
++        default Container itemContainer(ItemStack stack) {
++            Store store = itemStore(stack);
++            return store == null ? null : new Container(store, () -> stack);
++        }
+ 
+         boolean exists(String id);
+ 
+@@ -61,58 +72,51 @@
          boolean gaseous(String id);
      }
  
@@ -895,6 +1141,11 @@
      public static Store itemStore(ItemStack stack) {
 -        return ACCESS == null || stack.isEmpty() ? null : ACCESS.itemStore(stack);
 +        return !present() || stack.isEmpty() ? null : ACCESS.itemStore(stack);
++    }
++
++    @Nullable
++    public static Container itemContainer(ItemStack stack) {
++        return !present() || stack.getCount() != 1 ? null : ACCESS.itemContainer(stack);
      }
  
      public static boolean exists(String id) {
