@@ -47,6 +47,9 @@ public final class SinguloClient {
         modBus.addListener(CameraAtlas::registerShaders);
         modBus.addListener(CameraFeeds::modelsChanged);
         modBus.addListener(GlowDepth::registerShaders);
+        modBus.addListener(FxBatch::registerShaders);
+        modBus.addListener(GalaxyMesh::registerShaders);
+        modBus.addListener(HangingDrop::registerShaders);
         modBus.addListener(PlasmaVolume::registerShaders);
         modBus.addListener(WeaponTransparency::registerShaders);
         modBus.addListener(NineTailsLight::register);

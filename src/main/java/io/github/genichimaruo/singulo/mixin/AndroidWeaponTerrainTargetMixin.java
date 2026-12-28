@@ -15,7 +15,7 @@ abstract class AndroidWeaponTerrainTargetMixin {
     private void singulo$weaponTerrainTarget(CallbackInfoReturnable<RenderTarget> ci) {
         if ((Object) this == ChunkSectionLayerGroup.TRANSLUCENT) {
             var target = AndroidWeaponLight.terrainTarget();
-            if (target == null) target = GravitationalLensing.jetTerrainTarget();
+            if (target == null) target = GravitationalLensing.lensTerrainTarget();
             if (target != null) ci.setReturnValue(target);
         }
     }

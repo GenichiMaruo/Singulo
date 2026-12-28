@@ -118,6 +118,8 @@ public class ContainmentHaulerRenderer extends ExtractedMobRenderer<ContainmentH
 
     public static class Model extends ExtractedEntityModel<ContainmentHauler> {
         private final ModelPart root;
+        /** 毎フレーム姿勢を戻す部品（木をたどり直さない）。 */
+        private final ModelPart[] parts;
         private final ModelPart body;
         private final ModelPart cab;
         private final ModelPart jawL;
@@ -129,6 +131,7 @@ public class ContainmentHaulerRenderer extends ExtractedMobRenderer<ContainmentH
 
         public Model(ModelPart root) {
             this.root = root;
+            this.parts = root.getAllParts().toArray(ModelPart[]::new);
             this.body = root.getChild("body");
             this.cab = body.getChild("cab");
             this.jawL = cab.getChild("jaw_l");
@@ -149,7 +152,7 @@ public class ContainmentHaulerRenderer extends ExtractedMobRenderer<ContainmentH
         @Override
         public void setupAnim(ContainmentHauler hauler, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                               float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             int state = hauler.state();
             float t = hauler.stateTime(ageInTicks - hauler.tickCount);
             boolean ramming = state == ContainmentHauler.STATE_RAM;

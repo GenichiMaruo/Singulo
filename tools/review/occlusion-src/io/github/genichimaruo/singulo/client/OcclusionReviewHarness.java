@@ -28,6 +28,8 @@ public final class OcclusionReviewHarness {
     private static int ticks,stage,wait;
     private static volatile boolean prepared;
     private static boolean requested,captured;
+    /** Fast/Fancy lenses run after the translucent terrain, not before it. */
+    private static boolean awaitingTerrain;
     private static NativeImage before;
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         var mc=Minecraft.getInstance();
@@ -75,6 +77,14 @@ public final class OcclusionReviewHarness {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void after(RenderLevelStageEvent.AfterOpaqueFeatures e)throws Exception{
         if(before==null)return;
+        if(Minecraft.useShaderTransparency())compare();else awaitingTerrain=true;
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void afterTerrain(RenderLevelStageEvent.AfterTranslucentBlocks e)throws Exception{
+        if(!awaitingTerrain)return;
+        awaitingTerrain=false;
+        compare();
+    }
+    private static void compare() throws Exception {
         var mc=Minecraft.getInstance();var out=Path.of(System.getProperty("singulo.occlusionOutput"));Files.createDirectories(out);
         try(var after=ReviewScreenshot.take(mc.getMainRenderTarget())){
             before.writeToFile(out.resolve("occlusion-"+stage+"-before.png"));after.writeToFile(out.resolve("occlusion-"+stage+"-after.png"));

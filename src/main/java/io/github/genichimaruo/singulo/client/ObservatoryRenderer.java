@@ -6,11 +6,18 @@ import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.astro.DishPartBlock;
 import io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity;
 import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -18,6 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 組み上がった天文観測所（0.26.0）を、ひと続きの電波望遠鏡として描く。形ができると部品のブロックは見えなくなる
@@ -64,9 +73,88 @@ public class ObservatoryRenderer extends SnapshotBlockRenderer<ObservatoryBlockE
         return Singulo.id("textures/entity/telescope/" + name + ".png");
     }
 
-    /** 部品の絵の入れ物。別の絵へ切り替えると前の入れ物は使えなくなるので、絵ごとにまとめて描く。 */
-    private static VertexConsumer material(MultiBufferSource buffers, Identifier texture) {
-        return buffers.getBuffer(RenderTypes.entityCutout(texture));
+    /**
+     * 絵1枚ぶんの、動かない部品の頂点。形は定数だけで決まるので、初めて描くときに1度だけ作り、あとは位置と明るさを付けて書くだけにする。
+     * data は頂点ごとに x・y・z・u・v、face は面（4頂点）ごとに法線の x・y・z、color は面ごとの色。
+     */
+    private record Part(RenderType type, float[] data, float[] face, int[] color) {
+        void draw(PoseStack.Pose pose, VertexConsumer vc, int light) {
+            Vector3f at = new Vector3f(), n = new Vector3f();
+            for (int f = 0, i = 0; f < color.length; f++) {
+                pose.transformNormal(face[f * 3], face[f * 3 + 1], face[f * 3 + 2], n);
+                for (int k = 0; k < 4; k++, i += 5) {
+                    pose.pose().transformPosition(data[i], data[i + 1], data[i + 2], at);
+                    vc.addVertex(at.x, at.y, at.z, color[f], data[i + 3], data[i + 4], OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
+                }
+            }
+        }
+    }
+
+    /** {@link Part} を作るときの受け口。面の法線と色は、4頂点とも同じ。 */
+    private static final class Recorder implements VertexConsumer {
+        private final FloatArrayList data = new FloatArrayList(), face = new FloatArrayList();
+        private final IntArrayList color = new IntArrayList();
+        private int vertex = -1;
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            vertex++;
+            data.add(x);
+            data.add(y);
+            data.add(z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            if (vertex % 4 == 0) color.add(alpha << 24 | red << 16 | green << 8 | blue);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int argb) {
+            return setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(float width) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            data.add(u);
+            data.add(v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            if (vertex % 4 == 0) {
+                face.add(x);
+                face.add(y);
+                face.add(z);
+            }
+            return this;
+        }
+    }
+
+    private static @Nullable List<Part> parts;
+
+    private static void part(Identifier texture, Consumer<VertexConsumer> shape) {
+        Recorder out = new Recorder();
+        shape.accept(out);
+        parts.add(new Part(RenderTypes.entityCutout(texture), out.data.toFloatArray(), out.face.toFloatArray(), out.color.toIntArray()));
     }
 
     static float dishY(float r) {
@@ -88,57 +176,66 @@ public class ObservatoryRenderer extends SnapshotBlockRenderer<ObservatoryBlockE
         pose.translate(0.5, 0, 0.5);
         PoseStack.Pose last = pose.last();
 
-        // 暗い鋼: 台（コアの上面より少し下から）、受信機のふた、裏の肋、脚の受け金
-        VertexConsumer vc = material(buffers, T_DARK);
-        bar(last, vc, new Vec3(0, 0.97, 0), new Vec3(0, 1.12, 0), 14 * PX, lit);
-        bar(last, vc, new Vec3(0, RX_TOP - 0.03, 0), new Vec3(0, RX_TOP + 0.06, 0), 8 * PX, lit);
-        // 裏の骨組み: 軸受けから皿の裏へ広がる8本の肋（裏の面に沿って、下へ離して）
-        for (int i = 0; i < 8; i++) {
-            float a = Mth.TWO_PI * i / 8 + Mth.PI / 8;
-            Vec3 prev = null;
-            for (int k = 0; k <= 6; k++) {
-                float r = 0.2F + (RIM_R - 0.25F) * k / 6;
-                Vec3 p = new Vec3(Mth.cos(a) * r, dishY(r) - THICK - 0.13, Mth.sin(a) * r);
-                if (prev != null) bar(last, vc, prev, p, 2 * PX, lit);
-                prev = p;
-            }
-        }
-        float rimTop = dishY(RIM_R) + RIM_LIFT, footR = (RIM_R + RIM_OUT) / 2;
-        for (int k = 0; k < 4; k++) {
-            float a = Mth.HALF_PI * k + Mth.PI / 4;
-            Vec3 foot = new Vec3(Mth.cos(a) * footR, rimTop - 0.02, Mth.sin(a) * footR);
-            bar(last, vc, foot, foot.add(0, 0.09, 0), 2 * PX, lit);
-        }
-
-        // 鋼の板: 柱と、皿の中心の軸受け。細い方の端は太い方の中に入れる
-        vc = material(buffers, T_COLUMN);
-        bar(last, vc, new Vec3(0, 1.10, 0), new Vec3(0, 2.02, 0), 8 * PX, lit);
-        cylinder(last, vc, 2.20F, VERTEX + 0.03F, HUB_R, lit);
-        vc = material(buffers, T_TURNTABLE);
-        bar(last, vc, new Vec3(0, 2.00, 0), new Vec3(0, 2.22, 0), 12 * PX, lit);
-
-        // 支柱（軸受けの中から）と受信機（支柱の先は受信機の中へ）
-        vc = material(buffers, T_MAST);
-        bar(last, vc, new Vec3(0, VERTEX, 0), new Vec3(0, RX_BOTTOM + 0.04, 0), 4 * PX, lit);
-        vc = material(buffers, T_RECEIVER);
-        bar(last, vc, new Vec3(0, RX_BOTTOM, 0), new Vec3(0, RX_TOP, 0), RX_HALF * 2, lit);
-
-        // 受信機を支える4本の脚: 縁の上の受け金から、受信機の中へ
-        vc = material(buffers, T_LEG);
-        for (int k = 0; k < 4; k++) {
-            float a = Mth.HALF_PI * k + Mth.PI / 4;
-            float c = Mth.cos(a), sn = Mth.sin(a);
-            Vec3 foot = new Vec3(c * footR, rimTop - 0.02 + 0.06, sn * footR);
-            Vec3 head = new Vec3(c * RX_HALF * 0.7, RX_BOTTOM + 0.25, sn * RX_HALF * 0.7);
-            bar(last, vc, foot, head, PX, lit);
-        }
-
-        // 縁の輪と、皿（表の白いパネルと裏の暗い面。曲面には絵を貼らない）
-        rim(last, material(buffers, T_RIM), lit);
-        dish(last, material(buffers, FxDraw.WHITE), lit);
+        if (parts == null) build();
+        for (Part part : parts) part.draw(last, buffers.getBuffer(part.type), lit);
 
         if (on) glow(pose, buffers, time);
         pose.popPose();
+    }
+
+    /** 動かない部品を、絵ごとに作る。 */
+    private static void build() {
+        parts = new ArrayList<>();
+        PoseStack.Pose last = new PoseStack().last();
+        int lit = 0;                                            // 明るさは描くときに付ける
+        // 暗い鋼: 台（コアの上面より少し下から）、受信機のふた、裏の肋、脚の受け金
+        float rimTop = dishY(RIM_R) + RIM_LIFT, footR = (RIM_R + RIM_OUT) / 2;
+        part(T_DARK, vc -> {
+            bar(last, vc, new Vec3(0, 0.97, 0), new Vec3(0, 1.12, 0), 14 * PX, lit);
+            bar(last, vc, new Vec3(0, RX_TOP - 0.03, 0), new Vec3(0, RX_TOP + 0.06, 0), 8 * PX, lit);
+            // 裏の骨組み: 軸受けから皿の裏へ広がる8本の肋（裏の面に沿って、下へ離して）
+            for (int i = 0; i < 8; i++) {
+                float a = Mth.TWO_PI * i / 8 + Mth.PI / 8;
+                Vec3 prev = null;
+                for (int k = 0; k <= 6; k++) {
+                    float r = 0.2F + (RIM_R - 0.25F) * k / 6;
+                    Vec3 p = new Vec3(Mth.cos(a) * r, dishY(r) - THICK - 0.13, Mth.sin(a) * r);
+                    if (prev != null) bar(last, vc, prev, p, 2 * PX, lit);
+                    prev = p;
+                }
+            }
+            for (int k = 0; k < 4; k++) {
+                float a = Mth.HALF_PI * k + Mth.PI / 4;
+                Vec3 foot = new Vec3(Mth.cos(a) * footR, rimTop - 0.02, Mth.sin(a) * footR);
+                bar(last, vc, foot, foot.add(0, 0.09, 0), 2 * PX, lit);
+            }
+        });
+
+        // 鋼の板: 柱と、皿の中心の軸受け。細い方の端は太い方の中に入れる
+        part(T_COLUMN, vc -> {
+            bar(last, vc, new Vec3(0, 1.10, 0), new Vec3(0, 2.02, 0), 8 * PX, lit);
+            cylinder(last, vc, 2.20F, VERTEX + 0.03F, HUB_R, lit);
+        });
+        part(T_TURNTABLE, vc -> bar(last, vc, new Vec3(0, 2.00, 0), new Vec3(0, 2.22, 0), 12 * PX, lit));
+
+        // 支柱（軸受けの中から）と受信機（支柱の先は受信機の中へ）
+        part(T_MAST, vc -> bar(last, vc, new Vec3(0, VERTEX, 0), new Vec3(0, RX_BOTTOM + 0.04, 0), 4 * PX, lit));
+        part(T_RECEIVER, vc -> bar(last, vc, new Vec3(0, RX_BOTTOM, 0), new Vec3(0, RX_TOP, 0), RX_HALF * 2, lit));
+
+        // 受信機を支える4本の脚: 縁の上の受け金から、受信機の中へ
+        part(T_LEG, vc -> {
+            for (int k = 0; k < 4; k++) {
+                float a = Mth.HALF_PI * k + Mth.PI / 4;
+                float c = Mth.cos(a), sn = Mth.sin(a);
+                Vec3 foot = new Vec3(c * footR, rimTop - 0.02 + 0.06, sn * footR);
+                Vec3 head = new Vec3(c * RX_HALF * 0.7, RX_BOTTOM + 0.25, sn * RX_HALF * 0.7);
+                bar(last, vc, foot, head, PX, lit);
+            }
+        });
+
+        // 縁の輪と、皿（表の白いパネルと裏の暗い面。曲面には絵を貼らない）
+        part(T_RIM, vc -> rim(last, vc, lit));
+        part(FxDraw.WHITE, vc -> dish(last, vc, lit));
     }
 
     private static Vec3 surface(float r, float a, float drop) {

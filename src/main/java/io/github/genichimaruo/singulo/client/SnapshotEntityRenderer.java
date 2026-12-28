@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /** World-dependent effect geometry is extracted once, then submitted without retaining an entity. */
 abstract class SnapshotEntityRenderer<T extends Entity> extends EntityRenderer<T, SnapshotEntityRenderer.State> {
@@ -21,9 +22,8 @@ abstract class SnapshotEntityRenderer<T extends Entity> extends EntityRenderer<T
     @Override public final void extractRenderState(T entity, State state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         SnapshotBlockRenderer.Capture capture = new SnapshotBlockRenderer.Capture();
-        GlowDepth.beginExtract();
-        try { state.models = ModelSubmissions.capture(() -> render(entity, entity.getYRot(), partialTick, new PoseStack(), capture, getPackedLightCoords(entity, partialTick))); }
-        finally { GlowDepth.endExtract(); }
+        state.models = SnapshotBlockRenderer.record(new Vec3(state.x, state.y, state.z).add(getRenderOffset(state)),
+                () -> render(entity, entity.getYRot(), partialTick, new PoseStack(), capture, getPackedLightCoords(entity, partialTick)));
         state.geometry = capture.finish();
     }
     protected abstract void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light);

@@ -1,6 +1,9 @@
 package io.github.genichimaruo.singulo.client;
 
-/** Bridge to the vanilla cloud pass configured for the current frame. */
+/**
+ * Bridge to the vanilla cloud pass configured for the current frame. Ordinary Overworld clouds move into the scene sampled by a
+ * Jet Forge lens, or behind late glow drawn together with any lens, or behind {@link GlowDepth#sky} glow.
+ */
 public interface JetCloudOrdering {
     void singulo$drawCloudsBeforeJet();
 

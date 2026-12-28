@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.generated.ClientConfig;
 import io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity;
@@ -11,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -23,12 +25,16 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
-/** Real GPU regression: fifteen visible, overlapping holes that must all be traced, plus a competing remnant distortion. */
+/** Real GPU regression: fifteen visible, overlapping holes that must all be traced, plus a competing remnant distortion and stained glass. */
 @EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class LensingReviewHarness {
     private static final int[] ROWS = {80, 90, 100};
     private static final int COLUMNS = 5;
     private static final int HOLES = ROWS.length * COLUMNS;
+    /** Stained glass (one block of each pane): behind a lens, behind but beside every lens, in front of a lens. */
+    private static final BlockPos BENT = new BlockPos(20, 86, -4), BESIDE = new BlockPos(15, 85, -4), FRONT = new BlockPos(29, 86, 8);
+    private static final BlockPos[] GLASS = {BENT, BESIDE, FRONT};
+    private static final float[][] glass = new float[GLASS.length][];
     private static int ticks, frames;
     private static final float[][] screen = new float[HOLES][];
     private static final int SETTLE = 120, SAMPLE = 300;
@@ -45,6 +51,7 @@ public final class LensingReviewHarness {
         if (!requested) {
             verifyTiming();
             requested = true;
+            mc.options.chunkSectionFadeInTime().set(0.0);   // 現れる途中のガラスは色が薄く、写ったか判定できない
             mc.getSingleplayerServer().execute(() -> {
                 var server = mc.getSingleplayerServer();
                 var level = server.overworld();
@@ -57,6 +64,9 @@ public final class LensingReviewHarness {
                     var hole = (RogueBlackHoleBlockEntity) level.getBlockEntity(p);
                     hole.setStable(true);
                     hole.setCore(5000, 0.8);
+                }
+                for (BlockPos pane : GLASS) for (int dx = -1; dx <= 1; dx++) {
+                    level.setBlockAndUpdate(pane.offset(dx, 0, 0), Blocks.MAGENTA_STAINED_GLASS.defaultBlockState());
                 }
                 var player = server.getPlayerList().getPlayer(mc.player.getUUID());
                 player.setGameMode(GameType.SPECTATOR);
@@ -92,17 +102,32 @@ public final class LensingReviewHarness {
         }
     }
 
-    /** Where each hole center lands on the screen this frame (pixels, y down). */
+    /** Where each hole and glass center lands on the screen this frame (pixels, y down). */
     private static void project(RenderLevelStageEvent event) {
+        int n = 0;
+        for (int row : ROWS) for (int i = 0; i < COLUMNS; i++) screen[n++] = project(event, new BlockPos(i * 10, row, 0));
+        for (int i = 0; i < GLASS.length; i++) glass[i] = project(event, GLASS[i]);
+    }
+
+    private static float[] project(RenderLevelStageEvent event, BlockPos at) {
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
         Matrix4f view = new Matrix4f().rotation(event.getLevelRenderState().cameraRenderState.orientation.conjugate(new Quaternionf()));
-        int n = 0;
-        for (int row : ROWS) for (int i = 0; i < COLUMNS; i++) {
-            Vector4f v = new Vector4f((float) (i * 10 + 0.5 - cam.x), (float) (row + 0.5 - cam.y), (float) (0.5 - cam.z), 1);
-            view.transform(v);
-            event.getLevelRenderState().cameraRenderState.projectionMatrix.transform(v);
-            screen[n++] = new float[]{(v.x / v.w * 0.5F + 0.5F) * 1280, (0.5F - v.y / v.w * 0.5F) * 800};
+        Vector4f v = new Vector4f((float) (at.getX() + 0.5 - cam.x), (float) (at.getY() + 0.5 - cam.y), (float) (at.getZ() + 0.5 - cam.z), 1);
+        view.transform(v);
+        event.getLevelRenderState().cameraRenderState.projectionMatrix.transform(v);
+        return new float[]{(v.x / v.w * 0.5F + 0.5F) * 1280, (0.5F - v.y / v.w * 0.5F) * 800};
+    }
+
+    /** How many of 16 pixels around a glass pane's own position show its magenta tint. */
+    private static int magenta(NativeImage png, BlockPos pane) {
+        float[] at = glass[List.of(GLASS).indexOf(pane)];
+        int tinted = 0;
+        for (int y = (int) at[1] - 2; y < (int) at[1] + 2; y++) for (int x = (int) at[0] - 2; x < (int) at[0] + 2; x++) {
+            int pixel = png.getPixel(x, y);
+            int red = pixel >> 16 & 255, green = pixel >> 8 & 255, blue = pixel & 255;
+            if (red > green + 10 && blue > green + 10) tinted++;
         }
+        return tinted;
     }
 
     private static final class FrameAverage {
@@ -155,6 +180,8 @@ public final class LensingReviewHarness {
         }
         if (!checkedFrame || complete || verified) return;
         checkedFrame = false;
+        // ガラスの区画が組み立て終わるまで待つ（速い画面では30フレームが0.1秒しかない）
+        for (BlockPos pane : GLASS) if (!Minecraft.getInstance().levelRenderer.isSectionCompiledAndVisible(pane)) return;
         if (++frames < 30) return;
         Minecraft mc = Minecraft.getInstance();
         Path output = Path.of(System.getProperty("singulo.lensingOutput"));
@@ -173,6 +200,12 @@ public final class LensingReviewHarness {
                 }
                 if (black < 40) throw new AssertionError("Black-hole shadow missing at screen " + cx + "," + cy);
             }
+            // Translucent terrain behind a lens must bend with the scenery: none of it may stay at its unlensed position.
+            int bent = magenta(png, BENT), beside = magenta(png, BESIDE), front = magenta(png, FRONT);
+            Singulo.LOGGER.info("SINGULO_LENSING_GLASS unbentBehindLens={}/16 besideLens={}/16 inFrontOfLens={}/16", bent, beside, front);
+            if (beside < 14) throw new AssertionError("Glass outside every lens is missing: " + beside + "/16");
+            if (front < 14) throw new AssertionError("Glass in front of a lens was bent or hidden: " + front + "/16");
+            if (bent > 2) throw new AssertionError("Glass behind a lens shows through undistorted: " + bent + "/16");
         }
         Singulo.LOGGER.info("SINGULO_LENSING_MANY_COMPLETE traced={} remnant=1 frames={} fps={}", HOLES, frames, mc.getFps());
         verified = true;

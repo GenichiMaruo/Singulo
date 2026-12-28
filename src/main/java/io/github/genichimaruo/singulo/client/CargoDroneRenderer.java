@@ -474,10 +474,13 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
     /** 型ごとのモデルの共通部分。 */
     public abstract static class Model extends ExtractedEntityModel<CargoDrone> {
         protected final ModelPart root;
+        /** 毎フレーム姿勢を戻す部品（木をたどり直さない）。 */
+        protected final ModelPart[] parts;
         protected final ModelPart body;
 
         Model(ModelPart root) {
             this.root = root;
+            this.parts = root.getAllParts().toArray(ModelPart[]::new);
             this.body = root.getChild("body");
         }
 
@@ -547,7 +550,7 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
 
         @Override
         public void setupAnim(CargoDrone drone, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             hover(drone, ageInTicks, 10);
             float spin = drone.printed() ? ageInTicks * 1.6F : 0;
             float open = clawOpen(drone);
@@ -625,7 +628,7 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
 
         @Override
         public void setupAnim(CargoDrone drone, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             hover(drone, ageInTicks, 10);
             float open = clawOpen(drone);
             for (int i = 0; i < 4; i++) {
@@ -705,7 +708,7 @@ public class CargoDroneRenderer extends ExtractedMobRenderer<CargoDrone, CargoDr
 
         @Override
         public void setupAnim(CargoDrone drone, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-            root.getAllParts().forEach(ModelPart::resetPose);
+            for (ModelPart part : parts) part.resetPose();
             hover(drone, ageInTicks, 8);
             boolean flying = drone.printed() && !drone.dismantling();
             float t = flying ? ageInTicks : 0;

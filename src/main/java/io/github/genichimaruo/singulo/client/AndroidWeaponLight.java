@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -203,11 +204,20 @@ public final class AndroidWeaponLight {
         };
     }
 
-    static void noteDeferred(MultiBufferSource.BufferSource source, RenderType actual) {
+    static void noteDeferred(MultiBufferSource source, RenderType actual) {
         if (source != BATCH) return;
         queued = true;
         if (actual == NineTailsLight.LAYER_PLASMA && !Minecraft.useShaderTransparency()) queuedJets = true;
         for (Layer layer : DRAW_ORDER) if (actual == layer.layered(Minecraft.useShaderTransparency())) weaponsQueued = true;
+    }
+
+    /** アンドロイドの武器の光なら、画面のどこにあるか（{@link WeaponArea}）を頂点から集める。 */
+    static VertexConsumer track(MultiBufferSource source, RenderType actual, VertexConsumer output) {
+        if (source != BATCH) return output;
+        for (Layer layer : DRAW_ORDER) {
+            if (actual == layer.layered(Minecraft.useShaderTransparency())) return new WeaponArea.Tracker(output, WeaponArea.box());
+        }
+        return output;
     }
 
     private static void flush(org.joml.Matrix4fc view) {
@@ -235,8 +245,6 @@ public final class AndroidWeaponLight {
             flush(view);
         }
     }
-
-    static boolean hasQueuedTerrainLayer() { return queued; }
 
     static boolean canPrepareLensing() {
         return weaponsQueued && (Minecraft.useShaderTransparency() || WeaponTerrainHook.active());
@@ -287,6 +295,17 @@ public final class AndroidWeaponLight {
         return true;
     }
 
+    /** レンズを掛け終えた画面に、武器の光（あれば）と、残りの透ける地形 rest を重ねる（{@link GravitationalLensing}）。 */
+    static void finishLensedTerrain(RenderTarget main, List<LensTerrainCells.Cell> rest) {
+        finishLensing();
+        boolean weapons = queued, lensed = lensedForTerrain;
+        weaponsQueued = queued = lensedForTerrain = false;
+        WeaponTransparency.finishLensTerrain(main, rest, weapons ? () -> flush(terrainView) : null, lensed);
+        if (!weapons) return;
+        jetsForParticles = queuedJets;
+        queuedJets = false;
+    }
+
     public static void finishTerrain() {
         if (drawingTerrain) {
             drawingTerrain = false;
@@ -303,6 +322,7 @@ public final class AndroidWeaponLight {
 
     static void resetParticleComposition() {
         queuedJets = jetsForParticles = false;
+        WeaponArea.clear();
     }
 
     public static @Nullable RenderTarget terrainTarget() {

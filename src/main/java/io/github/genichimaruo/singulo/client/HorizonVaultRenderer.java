@@ -111,19 +111,23 @@ public class HorizonVaultRenderer extends SnapshotBlockRenderer<HorizonVaultBloc
     /** 正面の台の個数。 */
     private void label(HorizonVaultBlockEntity be, long count, PoseStack pose, MultiBufferSource buffers) {
         // 上から見て点対称（4面とも同じ台）なので、4面すべてに出す
+        String text = compact(count);
         for (Direction facing : Direction.Plane.HORIZONTAL) {
-            labelOn(be, count, facing, pose, buffers);
+            labelOn(be, text, facing, pose, buffers);
         }
     }
 
-    private void labelOn(HorizonVaultBlockEntity be, long count, Direction facing, PoseStack pose, MultiBufferSource buffers) {
-        String text = compact(count);
+    private void labelOn(HorizonVaultBlockEntity be, String text, Direction facing, PoseStack pose, MultiBufferSource buffers) {
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
         // 個数の台（x 3〜13、y 1〜3、正面は z 0）の前に
         pose.translate(0, -0.5 + 2 / 16F, -0.5 - 0.003);
         pose.mulPose(Axis.YP.rotationDegrees(180));
+        if (facesAway(be, pose.last())) {
+            pose.popPose();
+            return;
+        }
         // 右に、しまっている物の小さな絵（平たく。個数は左へ寄せる）
         ItemStack type = be.type();
         if (!type.isEmpty()) {
@@ -140,6 +144,14 @@ public class HorizonVaultRenderer extends SnapshotBlockRenderer<HorizonVaultBloc
         font.drawInBatch(text, -font.width(text) / 2F + shift, -4, 0xFFE8C070, false, pose.last().pose(), buffers,
                 Font.DisplayMode.POLYGON_OFFSET, 0, LightCoordsUtil.FULL_BRIGHT);
         pose.popPose();
+    }
+
+    /** ワールドの中で、台の面（pose の +Z 向き）がカメラに背を向けているか。台そのものに隠れて見えない。 */
+    private static boolean facesAway(HorizonVaultBlockEntity be, PoseStack.Pose pose) {
+        if (!GlowDepth.inWorld() || be.getLevel() != net.minecraft.client.Minecraft.getInstance().level) return false;
+        var m = pose.pose();
+        var eye = eye(be);                                                          // 記録中の原点はブロックの角
+        return (m.m30() - eye.x) * m.m20() + (m.m31() - eye.y) * m.m21() + (m.m32() - eye.z) * m.m22() > 0;
     }
 
     /** 個数を短く（1,234 → 1.2K、5,600,000 → 5.6M）。 */

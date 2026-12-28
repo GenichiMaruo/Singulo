@@ -25,15 +25,14 @@ abstract class AndroidWeaponTerrainMixin {
                                        GpuSampler sampler, Operation<Void> original) {
         WeaponTerrainHook.onTerrainDraw();
         boolean translucent = group == ChunkSectionLayerGroup.TRANSLUCENT;
-        boolean capturing = translucent && AndroidWeaponLight.beginTerrain();
-        boolean jetTerrain = translucent && !capturing && GravitationalLensing.beginJetTerrain();
-        boolean drew = false;
+        // A lens composites the weapon layer itself, after warping it.
+        boolean lens = translucent && GravitationalLensing.beginTranslucentTerrain();
+        boolean capturing = translucent && !lens && AndroidWeaponLight.beginTerrain();
         try {
             original.call(sections, group, sampler);
-            drew = true;
         } finally {
             if (capturing) AndroidWeaponLight.finishTerrain();
-            if (jetTerrain) GravitationalLensing.endJetTerrain(drew);
+            if (lens) GravitationalLensing.endTranslucentTerrain();
         }
     }
 }

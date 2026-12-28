@@ -33,6 +33,8 @@ import org.jspecify.annotations.Nullable;
  * {@link io.github.genichimaruo.singulo.genesis.GalaxySkyLayout} が決める。
  */
 final class SkyGalaxyRenderer {
+    private static final FxBatch BATCH = new FxBatch(FxBatch.Look.PLAIN);
+
     private SkyGalaxyRenderer() {}
 
     private record Galaxy(long seed, int traits, int slot, float appear) {}
@@ -94,7 +96,8 @@ final class SkyGalaxyRenderer {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         // 半透明・深度テストあり・深度書き込みなし。シェーダーパックでは変換後の深度を最遠面にそろえ、地形や装置を必ず手前に残す。
         RenderType type = shaderPack ? GlowDepth.SKY_COLOR_FAR : GlowDepth.SKY_COLOR;
-        VertexConsumer vc = buffers.getBuffer(type);
+        boolean batched = GalaxyMesh.available();
+        VertexConsumer vc = batched ? BATCH : buffers.getBuffer(type);
         for (Galaxy galaxy : state.galaxies()) {
             long seed = galaxy.seed();
             int traits = galaxy.traits();
@@ -118,7 +121,11 @@ final class SkyGalaxyRenderer {
                     galaxy.appear(), GalaxyView.Target.SKY);
             pose.popPose();
         }
-        buffers.endBatch(type);
+        if (batched) {
+            BATCH.draw(false);
+        } else {
+            buffers.endBatch(type);
+        }
     }
 
     /** 26.1.2 の歩行の揺れは、描画の直前に投影へ掛かり、カメラの状態には残らない。シェーダーパックは視点変換の側に入れる。 */

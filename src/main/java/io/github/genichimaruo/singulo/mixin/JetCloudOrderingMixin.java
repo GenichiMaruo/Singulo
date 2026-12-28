@@ -49,7 +49,7 @@ abstract class JetCloudOrderingMixin implements JetCloudOrdering {
             var target = targets.clouds == null ? net.minecraft.client.Minecraft.getInstance().getMainRenderTarget() : targets.clouds.get();
             JetCloudOrdering.drawCloudPass(target, draw);
         });
-        if (targets.clouds == null && level.dimension() == Level.OVERWORLD) singulo$earlyCloudDraw = cloudDraw;
+        if (level.dimension() == Level.OVERWORLD) singulo$earlyCloudDraw = cloudDraw;
         original.call(pass, cloudDraw);
     }
 
@@ -57,6 +57,15 @@ abstract class JetCloudOrderingMixin implements JetCloudOrdering {
     public void singulo$drawCloudsBeforeJet() {
         var draw = singulo$earlyCloudDraw;
         singulo$earlyCloudDraw = null;
-        if (draw != null) draw.run();
+        if (draw == null) return;
+        // Fabulous sends clouds to their own target, which is composited over glow that left no depth. Draw into main instead:
+        // without a cloud target vanilla falls back to main, and the unused cloud target stays empty this frame.
+        var separate = targets.clouds;
+        targets.clouds = null;
+        try {
+            draw.run();
+        } finally {
+            targets.clouds = separate;
+        }
     }
 }

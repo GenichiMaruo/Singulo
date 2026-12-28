@@ -27,7 +27,8 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
         List<Batch> geometry = List.of();
         List<ModelSubmissions.Draw> models = List.of();
     }
-    record Batch(RenderType type, Mesh mesh) {}
+    /** 描き方ごとの、記録した頂点と、GPU で形を作る光の部品（なければ null）。 */
+    record Batch(RenderType type, Mesh mesh, FxBatch.@Nullable Parts parts) {}
 
     /**
      * 記録した頂点。毎フレーム何万個にもなるため、1頂点ごとの物は作らず配列に詰める。
@@ -90,15 +91,19 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
             ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, camera, breaking);
         Capture capture = new Capture();
-        GlowDepth.beginExtract();
-        try { state.models = ModelSubmissions.capture(() -> render(entity, partialTick, new PoseStack(), capture, state.lightCoords, OverlayTexture.NO_OVERLAY)); }
-        finally { GlowDepth.endExtract(); }
+        state.models = record(Vec3.atLowerCornerOf(entity.getBlockPos()),
+                () -> render(entity, partialTick, new PoseStack(), capture, state.lightCoords, OverlayTexture.NO_OVERLAY));
         state.geometry = capture.finish();
     }
-    /** 記録する形の座標（ブロックの角が原点）での、目の位置。記録中の PoseStack にはカメラの位置が入っていない。 */
-    static Vector3f eye(BlockEntity be) {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().position().subtract(Vec3.atLowerCornerOf(be.getBlockPos())).toVector3f();
+    /** 形を記録する。origin は、記録する座標の原点のワールドでの位置。 */
+    static List<ModelSubmissions.Draw> record(Vec3 origin, Runnable draw) {
+        GlowDepth.beginExtract();
+        try { return ModelSubmissions.capture(() -> FxVolume.from(eye(origin), draw)); }
+        finally { GlowDepth.endExtract(); }
     }
+    /** 記録する形の座標（ブロックの角が原点）での、目の位置。記録中の PoseStack にはカメラの位置が入っていない。 */
+    static Vector3f eye(BlockEntity be) { return eye(Vec3.atLowerCornerOf(be.getBlockPos())); }
+    private static Vector3f eye(Vec3 origin) { return CameraCapture.eye().subtract(origin).toVector3f(); }
     protected abstract void render(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay);
     @Override public final void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         submitGeometry(state.geometry, pose, collector);
@@ -125,15 +130,28 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
     }
     static final class Capture implements MultiBufferSource {
         private final Map<RenderType, RecordingConsumer> buffers = new LinkedHashMap<>();
-        @Override public VertexConsumer getBuffer(RenderType type) { return buffers.computeIfAbsent(type, ignored -> new RecordingConsumer()); }
+        @Override public VertexConsumer getBuffer(RenderType type) { return buffers.computeIfAbsent(type, key -> new RecordingConsumer(GlowDepth.look(key))); }
         List<Batch> finish() {
             List<Batch> result = new ArrayList<>();
-            buffers.forEach((type, buffer) -> { buffer.finishVertex(); result.add(new Batch(type, buffer.mesh)); });
+            buffers.forEach((type, buffer) -> { buffer.finishVertex(); result.add(new Batch(type, buffer.mesh, buffer.finishParts())); });
             return List.copyOf(result);
         }
     }
-    private static final class RecordingConsumer implements VertexConsumer {
+    private static final class RecordingConsumer implements VertexConsumer, FxBatch.Target {
         private final Mesh mesh = new Mesh();
+        /** 描き先が光を件で受け取れるときの、光の決め方（受け取れなければ null）。 */
+        private final FxBatch.@Nullable Look look;
+        private @Nullable FxBatch parts;
+        RecordingConsumer(FxBatch.@Nullable Look look) { this.look = look; }
+        @Override public @Nullable FxBatch batch(float x, float y, float z) {
+            if (parts == null && look != null) parts = FxBatch.recorder(look);
+            return parts;
+        }
+        FxBatch.@Nullable Parts finishParts() {
+            FxBatch.Parts recorded = parts == null ? null : parts.finish();
+            parts = null;
+            return recorded;
+        }
         private boolean pending;
         private float x,y,z,u,v,nx,ny,nz,width = 1;
         private int color = -1, overlay = OverlayTexture.NO_OVERLAY, light;

@@ -52,6 +52,7 @@ final class CameraCapture implements AutoCloseable {
     private static boolean capturing;
     /** 撮影中の面の向き。撮影していなければ null。 */
     private static Quaternionf filming;
+    private static Vec3 filmingFrom;
     /** The parameter of GpuFence.awaitCompletion is called timeoutMs, but it reaches glClientWaitSync as nanoseconds. */
     private static final long READBACK_NANOS = 250_000_000;
     private final Minecraft mc = Minecraft.getInstance();
@@ -81,6 +82,11 @@ final class CameraCapture implements AutoCloseable {
     /** 光の板を向ける向き。頂点は submit より前の抽出で作るので、撮影中はここから撮影面の向きを渡す（ふだんはプレイヤーの視点）。 */
     static Quaternionf facing() {
         return filming != null ? filming : Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+    }
+
+    /** 目の位置（ワールド）。{@link #facing} と同じく、撮影中は撮影している場所（ふだんはプレイヤーの視点）。 */
+    static Vec3 eye() {
+        return filmingFrom != null ? filmingFrom : Minecraft.getInstance().gameRenderer.getMainCamera().position();
     }
 
     CameraCapture(boolean panoramic, int size) {
@@ -265,6 +271,7 @@ final class CameraCapture implements AutoCloseable {
         if (objects.isEmpty() && entities.isEmpty()) return;
         capturing = true;
         filming = orientation;
+        filmingFrom = eye;
         cameraSubmissions.clear();
         var camera = new CameraRenderState();
         camera.pos = eye;
@@ -315,6 +322,7 @@ final class CameraCapture implements AutoCloseable {
             cameraFeatures.endFrame();
             capturing = false;
             filming = null;
+            filmingFrom = null;
         }
     }
 

@@ -20,6 +20,7 @@ CYAN = (120, 225, 255)
 FLUID_BLUE = (72, 150, 240)
 ANIM_FRAMES = 8
 CRATES = ('packing_crate', 'battery_packing_crate', 'large_battery_packing_crate')
+CRATE_UV = (3, 3, 13, 13)
 
 
 # ---------------------------------------------------------------- 装置の正面（アンドロイドと同じバイザーに、橙の単眼）
@@ -583,8 +584,12 @@ def textures(tb, ti, save, write_json):
     save(kit_icon(), ti / 'drone_kit.png')
     save(phase_icon(), ti / 'drone_phase_upgrade.png')
     for tier, iid in enumerate(CRATES, 1):
-        save(crate_side(tier), tb / f'{iid}_side.png')
-        save(crate_top(tier), tb / f'{iid}_top.png')
+        # 26.1.2は面のUV内に半透明の画素があると、箱を発光用の深度取得より後に描く。
+        for part, image in (('side', crate_side(tier)), ('top', crate_top(tier))):
+            path = tb / f'{iid}_{part}.png'
+            if image.getchannel('A').crop(CRATE_UV).getextrema() != (255, 255):
+                raise ValueError(f'{path}: 梱包箱の面に透明または半透明の画素があります')
+            save(image, path)
 
 
 def art16_sheet(frames):
@@ -599,7 +604,7 @@ def models(write_json, assets):
     for iid in CRATES:
         side = f'{MODID}:block/{iid}_side'
         top = f'{MODID}:block/{iid}_top'
-        face = lambda tex: {'texture': tex, 'uv': [3, 3, 13, 13]}
+        face = lambda tex: {'texture': tex, 'uv': list(CRATE_UV)}
         write_json(assets / 'models' / 'item' / f'{iid}.json', {
             'parent': 'minecraft:block/block',
             'textures': {'side': side, 'top': top, 'particle': side},
