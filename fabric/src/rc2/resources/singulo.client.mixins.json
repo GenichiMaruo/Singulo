@@ -24,6 +24,7 @@
     "RayleighEntityLightMixin",
     "RayleighAmbientLightMixin",
     "RayleighSmoothLightMixin",
+    "IndigoSkyLightMixin",
     "RayleighFluidLightMixin",
     "RayleighQuadLightMixin",
     "SodiumRayleighSliceMixin",
