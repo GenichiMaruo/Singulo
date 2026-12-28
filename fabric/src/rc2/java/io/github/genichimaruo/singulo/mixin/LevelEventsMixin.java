@@ -5,6 +5,7 @@ import io.github.genichimaruo.singulo.gravity.ArtificialSkyPanelBlockEntity;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.platform.MixedSlab;
 import io.github.genichimaruo.singulo.platform.entity.LeviathanParts;
+import io.github.genichimaruo.singulo.platform.event.Automation;
 import io.github.genichimaruo.singulo.platform.event.GameEvents;
 import io.github.genichimaruo.singulo.platform.event.ShieldedItemUse;
 import io.github.genichimaruo.singulo.ruin.LeviathanSegment;
@@ -110,9 +111,10 @@ abstract class LevelEventsMixin implements LeviathanParts.Holder, ShieldedItemUs
                                             CallbackInfoReturnable<Boolean> cir) {
         if (!(actor instanceof Mob)) return;
         var level = (Level) (Object) this;
+        boolean work = !drops && Automation.consumeWorkBreak(level, pos, actor);
         var state = level.getBlockState(pos);
         if (GameEvents.protectedStructure(state) || !MixedSlab.destroyable(state, level, pos, actor)
-                || ShieldTowerBlockEntity.denyGriefing(actor)) {
+                || !work && ShieldTowerBlockEntity.denyGriefing(actor)) {
             cir.setReturnValue(false);
         }
     }

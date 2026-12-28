@@ -1,6 +1,9 @@
 package io.github.genichimaruo.singulo.android;
 
 import io.github.genichimaruo.singulo.android.program.ProgramCardItem;
+import io.github.genichimaruo.singulo.android.work.ProcedureStep;
+import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+import io.github.genichimaruo.singulo.android.work.WorkJob;
 import io.github.genichimaruo.singulo.android.work.WorkLocationCardItem;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -23,6 +26,25 @@ import net.minecraft.world.phys.Vec3;
 
 /** A real single-slot bulk source exposes its full count but dispenses one stack per extraction. */
 public final class AndroidProgramStorageGameTests implements FabricGameTest {
+    public static RuinAndroid farmWorker(WorkConsoleBlockEntity console, UUID owner, BlockPos pos) {
+        var worker = SinguloEntities.BLADE_ANDROID.get().create(console.getLevel());
+        worker.makeGuard(owner, console.getBlockPos(), RuinAndroid.MODE_GUARD, 0);
+        worker.moveTo(Vec3.atBottomCenterOf(pos), 0, 0);
+        worker.setCharge(worker.maxCharge());
+        return worker;
+    }
+
+    /** Execute exactly one work action while a synchronous test shield is powered. */
+    public static void harvestPumpkin(RuinAndroid worker, WorkConsoleBlockEntity console, BlockPos target) {
+        var goal = new AndroidWorkGoal(worker);
+        var job = WorkJob.simple(WorkJob.Type.CRAFT, worker.workOrder());
+        var step = new ProcedureStep(ProcedureStep.HARVEST, target, target, ItemStack.EMPTY);
+        var product = new ItemStack(Items.PUMPKIN);
+        for (int i = 0; i < worker.workTicks(AndroidWorkGoal.HARVEST_TICKS); i++) {
+            goal.harvest((net.minecraft.server.level.ServerLevel) worker.level(), console, job, step, product);
+        }
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
     public void programCarriesTwoStacksFromOneVaultSlot(GameTestHelper h) {
         var level = h.getLevel();

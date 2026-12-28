@@ -242,16 +242,26 @@
                      0.5F, 0.8F);
          }
          if (timer < mineNeed) {
-@@ -1000,8 +1005,7 @@
+@@ -1000,8 +1005,8 @@
          mineNeed = 0;
          timer = 0;
          android.setState(RuinAndroid.STATE_IDLE);
 -        if (io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, target,
 -                state, actor(level))).isCanceled()) {
-+        if (!Automation.mayBreak(level, target, state, actor(level))) {
++        var permission = Automation.authorizeWork(level, target, state, actor(level), android);
++        if (permission == null) {
              android.setStall(RuinAndroid.STALL_PROTECTED);
              return Boolean.FALSE;
          }
+@@ -1010,7 +1015,7 @@
+             android.setStall(RuinAndroid.STALL_FULL);   // 壊すと持ち物からあふれる: 壊さない
+             return Boolean.FALSE;
+         }
+-        if (level.getBlockState(target) != state || !level.destroyBlock(target, false, android)) {
++        if (!permission.destroy()) {
+             return Boolean.FALSE;
+         }
+         for (ItemStack d : drops) {
 --- a/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
 +++ b/io/github/genichimaruo/singulo/android/AndroidStationBlock.java
 @@ -1,5 +1,7 @@
@@ -393,36 +403,239 @@
                      0.5F, 0.8F);
          }
          if (mineTimer < mineNeed) {
-@@ -1388,8 +1391,7 @@
+@@ -1388,8 +1391,8 @@
          // 掘り終えた: ほかの mod の守りも効くよう、注文した人として壊してよいか確かめる
          BlockState state = level.getBlockState(target);
          net.minecraft.world.entity.player.Player as = actor(level, c, job);
 -        if (!level.mayInteract(as, target) || io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, target,
 -                state, as)).isCanceled()) {
-+        if (!level.mayInteract(as, target) || !Automation.mayBreak(level, target, state, as)) {
++        var permission = Automation.authorizeWork(level, target, state, as, android);
++        if (permission == null) {
              android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
              mineSkip.add(target);
              stopMining();
-@@ -1658,8 +1660,7 @@
-             return false;
+@@ -1402,7 +1405,7 @@
+             endFull(c, job, what);                   // 壊すと持ち物からあふれる: 壊さずに、ここまでの分で置きに戻る
+             return;
          }
-         net.minecraft.world.entity.player.Player as = actor(level, c, null);
+-        if (level.getBlockState(target) != state || !level.destroyBlock(target, false, android)) {
++        if (!permission.destroy()) {
+             mineSkip.add(target);
+             stopMining();
+             return;
+@@ -1417,7 +1420,8 @@
+     /** 収穫・伐採・牧場で、することがない状態が続いたらあきらめるまで（牧場は毛が生えるのを待つので長め）。 */
+     private static final int FARM_IDLE_TICKS = 20 * 30, RANCH_IDLE_TICKS = 20 * 120;
+     /** 1つ収穫する・動物の世話をする時間。 */
+-    private static final int HARVEST_TICKS = 8, RANCH_TICKS = 12;
++    static final int HARVEST_TICKS = 8;
++    private static final int RANCH_TICKS = 12;
+     /** 牧場で世話をしている動物と、たどり着けなかった動物。 */
+     @Nullable
+     private java.util.UUID ranchTarget;
+@@ -1653,13 +1657,12 @@
+     }
+ 
+     /** ほかの mod の守りも効くよう、注文した人として、そのブロックを壊してよいか確かめる。 */
+-    private boolean mayBreak(ServerLevel level, WorkConsoleBlockEntity c, BlockPos p) {
++    @Nullable
++    private Automation.WorkBreak authorizeWork(ServerLevel level, WorkConsoleBlockEntity c, BlockPos p) {
+         if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.isActiveCrown(level, p)) {
+-            return false;
+-        }
+-        net.minecraft.world.entity.player.Player as = actor(level, c, null);
 -        return level.mayInteract(as, p) && !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(new io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent(level, p,
 -                level.getBlockState(p), as)).isCanceled();
-+        return level.mayInteract(as, p) && Automation.mayBreak(level, p, level.getBlockState(p), as);
++            return null;
++        }
++        return Automation.authorizeWork(level, p, level.getBlockState(p), actor(level, c, null), android);
      }
  
      // ---------------- 収穫
-@@ -1875,7 +1876,7 @@
+@@ -1689,8 +1692,8 @@
+                 || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER);
+     }
+ 
+-    private void harvest(ServerLevel level, WorkConsoleBlockEntity c, WorkJob job, io.github.genichimaruo.singulo.android.work.ProcedureStep ps,
+-                         ItemStack what) {
++    void harvest(ServerLevel level, WorkConsoleBlockEntity c, WorkJob job, ProcedureStep ps,
++                 ItemStack what) {
+         if (!canPay(CRAFT_COST)) {
+             return;
          }
-         if (crop.canSurvive(level, target) && android.takeFromCarry(seed, 1)) {
-             level.setBlock(target, crop, 3);
+@@ -1728,34 +1731,41 @@
+             return;
+         }
+         stopMining();
+-        if (!mayBreak(level, c, target)) {
++        var permission = authorizeWork(level, c, target);
++        if (permission == null) {
+             android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
+             mineSkip.add(target);
+             return;
+         }
+-        Harvest h = harvestBlock(level, target);
++        Harvest h = harvestBlock(level, target, permission);
+         if (!android.fitsInCarry(h.drops())) {
+             endFull(c, job, what);                   // 取ると持ち物からあふれる: 取らずに、ここまでの分で置きに戻る
+             return;
+         }
+-        h.apply().run();
++        if (!h.apply().getAsBoolean()) {
++            mineSkip.add(target);
++            return;
++        }
+         collect(h.drops(), what);
+         android.spend(CRAFT_COST);
+     }
+ 
+     /** 収穫で手に入る物と、実際に取る（ブロックを変える）こと。手に入る物を先に決めて、持ち物に収まるときだけ取る。 */
+-    private record Harvest(java.util.List<ItemStack> drops, Runnable apply) {}
++    private record Harvest(java.util.List<ItemStack> drops, java.util.function.BooleanSupplier apply) {}
+ 
+     /** 収穫する: 作物は種を1つ使って植え直し、スイートベリーは実だけ摘み、ほかは壊して取る。 */
+-    private Harvest harvestBlock(ServerLevel level, BlockPos p) {
++    private Harvest harvestBlock(ServerLevel level, BlockPos p, Automation.WorkBreak permission) {
+         BlockState s = level.getBlockState(p);
+         net.minecraft.world.level.block.Block b = s.getBlock();
+         if (b instanceof net.minecraft.world.level.block.SweetBerryBushBlock) {
+             int age = s.getValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE);
+             int n = (age >= 3 ? 2 : 1) + level.random.nextInt(2);
+             return new Harvest(new java.util.ArrayList<>(java.util.List.of(new ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES, n))), () -> {
+-                level.setBlock(p, s.setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 1), 2);
++                if (!permission.valid() || !level.setBlock(p, s.setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 1), 2)) {
++                    return false;
++                }
+                 level.playSound(null, p, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
++                return true;
+             });
+         }
+         // アメジストの塊はツルハシで取る（欠片が多く出る。採掘アップグレードがあれば、そのエンチャントも効く）
+@@ -1774,11 +1784,12 @@
+         if (replant != null && takeSeed(drops, b.asItem())) {
+             BlockState again = replant;
+             return new Harvest(drops, () -> {
++                if (!permission.valid() || !level.setBlock(p, again, 2)) return false;
+                 level.levelEvent(2001, p, net.minecraft.world.level.block.Block.getId(s));     // 壊れる粒と音
+-                level.setBlock(p, again, 2);
++                return true;
+             });
+         }
+-        return new Harvest(drops, () -> level.destroyBlock(p, false, android));
++        return new Harvest(drops, permission::destroy);
+     }
+ 
+     /** 手に入った物から、植え直す種を1つ取る。取れたら true。 */
+@@ -1846,7 +1857,8 @@
+         if (!canPay(CRAFT_COST)) {
+             return;
+         }
+-        if (!mayBreak(level, c, target)) {
++        var permission = authorizeWork(level, c, target);
++        if (permission == null || !permission.valid()) {
+             android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて手を入れられない
+             mineSkip.add(target);
+             return;
+@@ -1865,17 +1877,25 @@
+         BlockPos ground = target.below();
+         if (!crop.canSurvive(level, target) && tillable(level.getBlockState(ground))) {
+             // The planted cell and the ground changed by tilling are separate protection targets.
+-            if (!mayBreak(level, c, ground)) {
++            var till = authorizeWork(level, c, ground);
++            if (till == null || !till.valid() || !permission.valid()) {
+                 android.setStall(RuinAndroid.STALL_PROTECTED);
+                 mineSkip.add(target);
+                 return;
+             }
+-            level.setBlock(ground, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 11);
++            if (!level.setBlock(ground, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 11)) {
++                mineSkip.add(target);
++                return;
++            }
+             level.playSound(null, ground, SoundEvents.HOE_TILL, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+         }
+-        if (crop.canSurvive(level, target) && android.takeFromCarry(seed, 1)) {
+-            level.setBlock(target, crop, 3);
 -            level.playSound(null, target, crop.getSoundType(level, target, android).getPlaceSound(),
++        if (permission.valid() && crop.canSurvive(level, target) && android.takeFromCarry(seed, 1)) {
++            if (!level.setBlock(target, crop, 3)) {
++                drop(android.addToCarry(seed.copyWithCount(1)));
++                mineSkip.add(target);
++                return;
++            }
 +            level.playSound(null, target, MixedSlab.sound(crop, level, target, android).getPlaceSound(),
                      net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
              progress++;
              android.spend(CRAFT_COST);
-@@ -2471,13 +2472,7 @@
+@@ -2159,30 +2179,45 @@
+             return;
+         }
+         stopMining();
+-        if (!mayBreak(level, c, base)) {
++        var root = authorizeWork(level, c, base);
++        if (root == null || !root.valid()) {
+             android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
+             mineSkip.add(base);
+             return;
+         }
+         // 木を丸ごと切る（守られたブロックは残す）
+         java.util.List<ItemStack> drops = new java.util.ArrayList<>();
+-        java.util.List<BlockPos> cut = new java.util.ArrayList<>();
+-        net.minecraft.world.entity.player.Player as = actor(level, c, null);
++        record Cut(BlockPos pos, Automation.WorkBreak permission, List<ItemStack> items) {}
++        List<Cut> cut = new java.util.ArrayList<>();
+         for (BlockPos p : tree(level, base)) {
+-            if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, p, as)
+-                    || !p.equals(base) && !mayBreak(level, c, p)) {
+-                continue;
+-            }
+-            BlockState s = level.getBlockState(p);
+-            drops.addAll(net.minecraft.world.level.block.Block.getDrops(s, level, p, level.getBlockEntity(p), android, tool));
+-            cut.add(p);
++            var s = LoadedChunks.state(level, p);
++            if (s == null || !(s.is(net.minecraft.tags.BlockTags.LOGS)
++                    || s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock
++                    && !s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT))) continue;
++            var permission = p.equals(base) ? root : authorizeWork(level, c, p);
++            if (permission == null) continue;
++            var items = net.minecraft.world.level.block.Block.getDrops(s, level, p, level.getBlockEntity(p), android, tool);
++            drops.addAll(items);
++            cut.add(new Cut(p, permission, items));
++        }
++        // A later claim callback can replace an earlier log. Do not cut the rest of a stale tree.
++        if (cut.isEmpty() || cut.stream().anyMatch(part -> !part.permission().valid())) {
++            mineSkip.add(base);
++            return;
+         }
+         if (!android.fitsInCarry(drops)) {
+             endFull(c, job, what);                   // 切ると持ち物からあふれる: 切らずに、ここまでの分で置きに戻る
+             return;
+         }
+-        for (BlockPos p : cut) {
+-            level.removeBlock(p, false);
++        drops.clear();
++        for (var part : cut) {
++            // Neighbor updates during removal may already have removed another part.
++            if (part.permission().valid() && level.removeBlock(part.pos(), false)) {
++                drops.addAll(part.items());
++            } else if (part.pos().equals(base)) {
++                mineSkip.add(base);
++                return;
++            }
+         }
+         level.levelEvent(2001, base, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()));
+         level.playSound(null, base, SoundEvents.WOOD_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
+@@ -2191,8 +2226,7 @@
+             if (!d.isEmpty() && d.getItem() instanceof net.minecraft.world.item.BlockItem bi
+                     && bi.getBlock().defaultBlockState().is(net.minecraft.tags.BlockTags.SAPLINGS)
+                     && level.getBlockState(base).isAir() && bi.getBlock().defaultBlockState().canSurvive(level, base)) {
+-                level.setBlock(base, bi.getBlock().defaultBlockState(), 3);
+-                d.shrink(1);
++                if (level.setBlock(base, bi.getBlock().defaultBlockState(), 3)) d.shrink(1);
+                 break;
+             }
+         }
+@@ -2471,13 +2505,7 @@
          if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, target.blockPosition(), as)) {
              return false;
          }
@@ -437,7 +650,7 @@
      }
  
      // ---------------- 操作
-@@ -2497,11 +2492,8 @@
+@@ -2497,11 +2525,8 @@
          net.minecraft.world.entity.player.Player as = actor(level, c, null);
          as.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
          var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
@@ -450,7 +663,7 @@
              fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
              return;
          }
-@@ -2592,7 +2584,7 @@
+@@ -2592,7 +2617,7 @@
      /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
      private net.minecraft.world.entity.player.Player actor(ServerLevel level, WorkConsoleBlockEntity c, @Nullable WorkJob job) {
          java.util.UUID id = c.actorFor(android.workOrder());

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.platform.event;
 
+import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
 import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -25,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 public final class Automation {
     private enum Check { ACTION, PLACEMENT, RETURN_CARGO }
     private static final ThreadLocal<Check> CHECKING = new ThreadLocal<>();
+    private static final ThreadLocal<WorkBreak> BREAKING = new ThreadLocal<>();
 
     private Automation() {}
 
@@ -91,6 +94,58 @@ public final class Automation {
         var target = level.getBlockEntity(pos);
         return allowed(Check.ACTION, () -> PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, actor, pos, state, target))
                 && unchanged(level, actor, pos, state, target);
+    }
+
+    /** The actor is the customer, while the android must remain the source of the destruction game event. */
+    public static @Nullable WorkBreak authorizeWork(ServerLevel level, BlockPos pos, BlockState state,
+                                                    Player actor, RuinAndroid worker) {
+        int order = worker.workOrder();
+        if (!worker.isGuard() || worker.level() != level || !worker.isAlive()
+                || !mayBreak(level, pos, state, actor) || worker.workOrder() != order) return null;
+        return new WorkBreak(BlockSnapshot.capture(level, pos), actor, worker, order);
+    }
+
+    public static final class WorkBreak {
+        private final BlockSnapshot block;
+        private final Player actor;
+        private final RuinAndroid worker;
+        private final int order;
+        private final long tick;
+        private boolean used;
+
+        private WorkBreak(BlockSnapshot block, Player actor, RuinAndroid worker, int order) {
+            this.block = block;
+            this.actor = actor;
+            this.worker = worker;
+            this.order = order;
+            this.tick = block.level().getGameTime();
+        }
+
+        // Another cell's protection listener or the loot function may have replaced this cell.
+        public boolean valid() {
+            return !used && block.level().getGameTime() == tick && worker.level() == block.level()
+                    && worker.isAlive() && worker.isGuard() && worker.workOrder() == order
+                    && unchanged(block.level(), actor, block.pos(), block.state(), block.entity());
+        }
+
+        public boolean destroy() {
+            if (!valid() || BREAKING.get() != null) return false;
+            used = true;
+            BREAKING.set(this);
+            try {
+                return block.level().destroyBlock(block.pos(), false, worker);
+            } finally {
+                BREAKING.remove();
+            }
+        }
+    }
+
+    /** Consume at method entry, before any callbacks. Neither other mobs nor recursive breaks inherit it. */
+    public static boolean consumeWorkBreak(Level level, BlockPos pos, Entity worker) {
+        var work = BREAKING.get();
+        if (work == null || work.worker != worker || work.block.level() != level || !work.block.pos().equals(pos)) return false;
+        BREAKING.remove();
+        return true;
     }
 
     public static boolean mayTend(Player actor, Entity target, boolean attack) {
