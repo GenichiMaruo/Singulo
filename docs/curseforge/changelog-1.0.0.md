@@ -7,6 +7,8 @@ Singulo leaves Beta. This is the first stable release for Minecraft 26.1.2 (NeoF
 ### Changes since 1.0.0-rc3
 - Removing or updating another mod no longer empties the whole Dimensional Pocket, and no longer deletes Android Work Consoles or working androids that were using its items. Only the removed items are lost.
 - Genesis Engine, P-Reactor, Keraunos Tower, Wormhole Generator and other machine sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.
+- With Iris shader packs, black holes now bend only the scenery behind them, as they do without shaders. Blocks in front used to be bent too, and distant black holes showed through Jet Forge jets.
+- The distortion around black holes no longer wobbles against the scenery while you walk, with or without shaders.
 - The Cryogenic Turbine no longer loses liquid nitrogen or an empty cartridge when it cannot take both. The cartridge waits in the input slot instead. Renamed cartridges keep their name when filled or emptied.
 - Spectators can no longer move materials into a machine with the JEI transfer button.
 

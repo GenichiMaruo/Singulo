@@ -86,7 +86,6 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> GravitationalLensing.afterTranslucentTerrain(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures e) -> GlowDepth.onRenderStage(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentBlocks e) -> WeaponTerrainHook.afterTranslucentBlocks());
-        NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::extract);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::cover);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::captureLayerDepth);

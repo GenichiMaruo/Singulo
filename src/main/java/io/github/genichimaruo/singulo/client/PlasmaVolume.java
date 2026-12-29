@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -121,10 +120,11 @@ final class PlasmaVolume {
         var noise = noise().getTextureView();
         var main = Minecraft.getInstance().getMainRenderTarget();
         var state = event.getLevelRenderState().cameraRenderState;
-        Matrix4f proj = state.projectionMatrix;
+        // 歩行の揺れまで含む、景色を描いたのと同じ行列
+        Matrix4f proj = GravitationalLensing.projection();
         Matrix4f inverse = new Matrix4f(proj).invert();
         Vec3 camera = state.pos;
-        Matrix4f view = new Matrix4f().rotation(state.orientation.conjugate(new Quaternionf()));
+        Matrix4f view = new Matrix4f(event.getModelViewMatrix());
             for (Cloud cloud : clouds) {
                 float radius = cloud.unit * cloud.reach;
                 Vector3f center = view.transformPosition(new Vector3f((float) (cloud.center.x - camera.x), (float) (cloud.center.y - camera.y),

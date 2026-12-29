@@ -124,7 +124,7 @@ public class PenroseReactorRenderer extends SnapshotBlockRenderer<PenroseReactor
                 normal, inner, outer, beaming, brightness, 0)) {
             return;
         }
-        // レンズを掛けない（設定で切っている・シェーダーパック使用時）: 影と円盤をワールドに描く
+        // レンズを掛けない（設定で切っている）: 影と円盤をワールドに描く
         VertexConsumer solid = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.entitySolid(WHITE));
         drawSphere(pose, solid, horizon);
         // 影: 光子球に捕まる光の範囲（地平線の約2.6倍）を、カメラに向いた黒い円板として中心の面に描く。

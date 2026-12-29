@@ -50,8 +50,9 @@ final class JetForgeRenderTypes {
     static final RenderType BEAM_TYPE = RenderType.create("singulo_jet_forge_beam",
             RenderSetup.builder(BEAM_PIPELINE).bufferSize(16384).createRenderSetup());
     private JetForgeRenderTypes() {}
-    @Nullable static RenderType beam() {
-        return GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
+    /** ビームのシェーダーの描き方。シェーダーパック使用時は、合成のあとで足す組（{@link GlowDepth#group}）の光にだけ使える（ほかは null）。 */
+    @Nullable static RenderType beam(GlowDepth.@Nullable JetGroup group) {
+        return group == null && GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
     }
     static void registerPipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(GLOW_PIPELINE);
