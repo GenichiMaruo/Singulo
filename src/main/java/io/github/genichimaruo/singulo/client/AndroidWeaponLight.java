@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -68,8 +67,6 @@ public final class AndroidWeaponLight extends RenderType {
     private static boolean lensPending;
     private static boolean lensedForTerrain;
     private static boolean drawingTerrain;
-    private static boolean queuedJets;
-    private static boolean jetsForParticles;
 
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, BufferBuilder>();
@@ -122,7 +119,7 @@ public final class AndroidWeaponLight extends RenderType {
 
     static void clear() {
         WeaponArea.clear();
-        capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = queuedJets = jetsForParticles = false;
+        capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = false;
     }
 
     static boolean hasQueuedLayer() {
@@ -193,25 +190,12 @@ public final class AndroidWeaponLight extends RenderType {
         boolean weapons = queued, lensed = lensedForTerrain;
         weaponsQueued = queued = lensedForTerrain = false;
         WeaponTransparency.finishLensTerrain(main, rest, weapons ? BATCH::endBatch : null, lensed);
-        if (!weapons) return;
-        jetsForParticles = queuedJets;
-        queuedJets = false;
     }
 
     public static void finishTerrain() {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
-            jetsForParticles = queuedJets;
-            queuedJets = false;
-        }
-    }
-
-    public static void drawParticleBatch(ParticleRenderType type, Runnable draw) {
-        if (jetsForParticles && (type == ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT || type == ParticleRenderType.TERRAIN_SHEET)) {
-            WeaponTransparency.drawParticles(draw);
-        } else {
-            draw.run();
         }
     }
 
@@ -229,7 +213,6 @@ public final class AndroidWeaponLight extends RenderType {
             WeaponArea.clear();
         }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            jetsForParticles = queuedJets = false;
             lensPending = lensedForTerrain = false;
         }
     }

@@ -3861,6 +3861,9 @@ def tags():
     # 降着ジェット鍛造炉のジェットとビーム（防具を無視する）
     write_json(DATA / 'damage_type' / 'jet_beam.json', {'message_id': 'singulo.jet_beam', 'exhaustion': 0.0, 'scaling': 'never',
                                                         'effects': 'burning'})
+    # 九尾の光砲: モブの攻撃と同じ強さと守り方で、続けて当たっても押さず、足を止めない（下の no_knockback・no_impact）
+    write_json(DATA / 'damage_type' / 'tail_ray.json', {'message_id': 'mob', 'exhaustion': 0.1,
+                                                        'scaling': 'when_caused_by_living_non_player'})
     # 事象の地平線: どんな守りも効かない（不死のトーテムも、無敵も、耐性も）
     write_json(DATA / 'damage_type' / 'event_horizon.json',
                {'message_id': 'singulo.event_horizon', 'exhaustion': 0.0, 'scaling': 'never'})
@@ -3873,6 +3876,8 @@ def tags():
             values.insert(0, f'{MODID}:tidal')
         if tag == 'bypasses_armor':
             values.insert(1, f'{MODID}:jet_beam')
+        if tag in ('no_knockback', 'no_impact'):
+            values.append(f'{MODID}:tail_ray')
         write_json(t / 'minecraft' / 'tags' / 'damage_type' / f'{tag}.json', {'values': values})
     from building_variants import MIXED_SLAB, MIXED_PANEL_SLAB, MIXED_COLLAPSAR_SLAB, MIXED_PANEL_GLASS_SLAB
     mixed_slab = f'{MODID}:{MIXED_SLAB}'
