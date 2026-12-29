@@ -105,7 +105,7 @@ public class AdvancedWorldlineAnchorBlockEntity extends WorldlineAnchorBlockEnti
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
-        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(player.level(), worldPosition, "advanced_worldline_anchor_embed", 1.5F, 1.0F);
+        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(player.level(), worldPosition, "advanced_worldline_anchor_embed", 1.0F, 1.0F);
         player.sendOverlayMessage(Component.translatable("gui.singulo.anchor.embedded"));
         return true;
     }

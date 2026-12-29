@@ -389,6 +389,15 @@
       }
     ]
   },
+  "penrose_reactor_collapse": {
+    "subtitle": "subtitles.singulo.penrose_reactor_collapse",
+    "sounds": [
+      {
+        "name": "singulo:black_hole/formation",
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "probe_station_launch": {
     "subtitle": "subtitles.singulo.probe_station_launch",
     "sounds": [
@@ -1541,6 +1550,33 @@
       {
         "name": "singulo:genesis/synth",
         "attenuation_distance": 24
+      }
+    ]
+  },
+  "genesis.echoes": {
+    "subtitle": "subtitles.singulo.genesis.echoes",
+    "sounds": [
+      {
+        "name": "singulo:boss/echo_sentinel_summon",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "genesis.lift": {
+    "subtitle": "subtitles.singulo.genesis.lift",
+    "sounds": [
+      {
+        "name": "singulo:boss/gravity_remnant_lift",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "genesis.slam": {
+    "subtitle": "subtitles.singulo.genesis.slam",
+    "sounds": [
+      {
+        "name": "singulo:boss/gravity_remnant_slam",
+        "attenuation_distance": 40
       }
     ]
   },

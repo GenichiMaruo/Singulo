@@ -3258,6 +3258,7 @@ SOUNDS = {
     'tidal_spindle_running': ('machine/tidal_spindle_running', '潮汐紡糸機が糸を巻く', 'Tidal spindle winds thread', 24),
     'food_printer_running': ('machine/food_printer_running', 'フードプリンターが印刷する', 'Food printer prints', 12),
     'penrose_reactor_ignition': ('machine/penrose_reactor_ignition', 'Pリアクターが点火を始める', 'P-Reactor ignition begins', 48),
+    'penrose_reactor_collapse': ('black_hole/formation', 'ブラックホールができる', 'Black hole forms', 64),
     'probe_station_launch': ('machine/probe_station_launch', '探査機が飛び立つ', 'Probe launches', 24),
     'probe_station_return': ('machine/probe_station_return', '探査機が帰ってくる', 'Probe returns', 24),
     'gravitational_wave_detector_ping': ('machine/gravitational_wave_detector_ping', '重力波検出器が反応する', 'Detector pings', 16),
@@ -3370,6 +3371,10 @@ SOUNDS = {
     'genesis.big_bang': ('genesis/big_bang', '宇宙が生まれる', 'A universe is born', 128),
     'genesis.sky': ('genesis/sky', '銀河が空へ昇る', 'A galaxy rises into the sky', 128),
     'genesis.synth': ('genesis/synth', '質量が生まれる', 'Mass is synthesized', 24),
+    # 異変の音。音源はボスと同じだが、装置の音は音量1で鳴らすので、届く距離を別に持つ
+    'genesis.echoes': ('boss/echo_sentinel_summon', '分身が現れる', 'Echoes appear', 40),
+    'genesis.lift': ('boss/gravity_remnant_lift', '重力が反転する', 'Gravity inverts', 40),
+    'genesis.slam': ('boss/gravity_remnant_slam', '重力が叩きつける', 'Gravity slams down', 40),
     'foundry.emerge': ('boss/foundry_emerge', 'ファウンドリが起動する', 'Foundry powers up', 32),
     'foundry.hurt': ('boss/foundry_hurt', 'ファウンドリの装甲が軋む', 'Foundry armor groans', 16),
     'foundry.arm_aim': ('boss/foundry_arm_aim', 'ロボットアームが動く', 'Robot arm moves', 24),

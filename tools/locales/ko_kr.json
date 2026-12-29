@@ -22726,5 +22726,21 @@
   "key.category.singulo.singulo": {
     "source": "Singulo",
     "translation": "Singulo"
+  },
+  "subtitles.singulo.genesis.echoes": {
+    "source": "Echoes appear",
+    "translation": "분신이 나타난다"
+  },
+  "subtitles.singulo.genesis.lift": {
+    "source": "Gravity inverts",
+    "translation": "중력이 뒤집힌다"
+  },
+  "subtitles.singulo.genesis.slam": {
+    "source": "Gravity slams down",
+    "translation": "중력이 내리꽂는다"
+  },
+  "subtitles.singulo.penrose_reactor_collapse": {
+    "source": "Black hole forms",
+    "translation": "블랙홀이 생긴다"
   }
 }

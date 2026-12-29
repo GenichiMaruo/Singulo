@@ -136,13 +136,13 @@ public class ProbeStationBlockEntity extends CatalystDeviceBlockEntity {
             return;
         }
         if (progress == 0) {
-            io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "probe_station_launch", 1.2F, 1.0F);
+            io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "probe_station_launch", 1.0F, 1.0F);
         }
         progress += effect.speed();
         if (progress >= MISSION_TICKS) {
             progress = 0;
             completeMission(level, level.getGameTime(), cachedTier);
-            io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "probe_station_return", 1.2F, 1.0F);
+            io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition, "probe_station_return", 1.0F, 1.0F);
         }
     }
 
