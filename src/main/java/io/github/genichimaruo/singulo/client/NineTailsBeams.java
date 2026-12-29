@@ -88,7 +88,7 @@ final class NineTailsBeams {
         var here = boss.getPosition(pt);
         float t = boss.moveTime(pt);
         draw(new NineTailsFx.Fx(layers.getBuffer(NineTailsLight.RAY_PLASMA), mat, here), boss, t, pt, Pass.PLASMA);
-        boolean shaderFlow = JetForgeRenderTypes.beam() != null;
+        boolean shaderFlow = JetForgeRenderTypes.beam(null) != null;
         var flowLayer = shaderFlow ? JetForgeRenderTypes.FLOW : NineTailsLight.RAY_STREAM;
         draw(new NineTailsFx.Fx(layers.getBuffer(flowLayer), mat, here), boss, t, pt, shaderFlow ? Pass.FLOW : Pass.FLOW_FALLBACK);
         draw(new NineTailsFx.Fx(layers.getBuffer(NineTailsLight.RAY_STREAM), mat, here), boss, t, pt, Pass.STREAMS);
