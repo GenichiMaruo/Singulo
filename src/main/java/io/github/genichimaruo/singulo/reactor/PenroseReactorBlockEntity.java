@@ -473,7 +473,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             // 点火の音（鳴り終わる瞬間に炉心ができる）
             Vec3 core = coreCenter();
             level.playSound(null, core.x, core.y, core.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("penrose_reactor_ignition"),
-                    net.minecraft.sounds.SoundSource.BLOCKS, 3.0F, 1.0F);
+                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         if (!ignitionCharged && ignitionStored >= ignitionEnergy()) {
             ignitionCharged = true;                                    // 電力は満ちた。あとは演出の終わりを待つ
@@ -489,7 +489,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             // ブラックホールができた音（炉心から、遠くまで）
             Vec3 core = coreCenter();
             level.playSound(null, core.x, core.y, core.z, io.github.genichimaruo.singulo.registry.SinguloSounds.BLACK_HOLE_FORMATION.get(),
-                    net.minecraft.sounds.SoundSource.BLOCKS, 3.0F, 1.0F);
+                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
             mass = START_MASS;
             spin = 0;
             ignitedBefore = true;
@@ -798,7 +798,7 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             // 崩れる粒と、引きはがされた塊が渦を巻いて炉心へ落ちていく
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), from.x, from.y, from.z, 10, 0.3, 0.3, 0.3, 0.05);
             level.addFreshEntity(new InfallingBlock(level, from, s, c, horizon));
-            level.playSound(null, p, SinguloSounds.get("black_hole.devour"), SoundSource.BLOCKS, 1.4F, 0.85F + level.random.nextFloat() * 0.3F);
+            level.playSound(null, p, SinguloSounds.get("black_hole.devour"), SoundSource.BLOCKS, 1.0F, 0.85F + level.random.nextFloat() * 0.3F);
         }
     }
 
@@ -1066,8 +1066,8 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
             if (level.getBlockEntity(c) instanceof RogueBlackHoleBlockEntity rogue) rogue.setCore(m, a);
         }
         Vec3 core = Vec3.atCenterOf(c);
-        level.playSound(null, core.x, core.y, core.z, io.github.genichimaruo.singulo.registry.SinguloSounds.BLACK_HOLE_FORMATION.get(),
-                net.minecraft.sounds.SoundSource.BLOCKS, 4.0F, 0.6F);
+        level.playSound(null, core.x, core.y, core.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("penrose_reactor_collapse"),
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.6F);
         if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.shielded(level, worldPosition.getCenter(), 4)) {
             collapseStart = -1;
             state = State.UNFORMED;

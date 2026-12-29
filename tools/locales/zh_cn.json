@@ -22722,5 +22722,21 @@
   "subtitles.singulo.android.scythe_grand_cut": {
     "source": "The Fourfold Totality is cut shut",
     "translation": "四重全食被斩闭"
+  },
+  "subtitles.singulo.genesis.echoes": {
+    "source": "Echoes appear",
+    "translation": "分身出现"
+  },
+  "subtitles.singulo.genesis.lift": {
+    "source": "Gravity inverts",
+    "translation": "重力反转"
+  },
+  "subtitles.singulo.genesis.slam": {
+    "source": "Gravity slams down",
+    "translation": "重力砸下"
+  },
+  "subtitles.singulo.penrose_reactor_collapse": {
+    "source": "Black hole forms",
+    "translation": "黑洞形成"
   }
 }
