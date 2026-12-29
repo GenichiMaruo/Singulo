@@ -116,6 +116,19 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
         be.tick(level, pos, state);
     }
 
+    /** 入口の冷媒カートリッジを1個、タンクに空ける。中身の全量と空のカートリッジの両方が入るときだけ使い、入らなければ入口で待つ。 */
+    private void emptyCartridge() {
+        ItemStack in = items.getStackInSlot(0);
+        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT) return;
+        var cartridge = new CoolantCartridges.Handler(in.copyWithCount(1));
+        FluidStack dose = cartridge.drain(CoolantCartridges.AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+        ItemStack empty = cartridge.getContainer();
+        if (tank.fill(dose, IFluidHandler.FluidAction.SIMULATE) != CoolantCartridges.AMOUNT || !items.insertItem(1, empty, true).isEmpty()) return;
+        tank.fill(dose, IFluidHandler.FluidAction.EXECUTE);
+        items.extractItem(0, 1, false);
+        items.insertItem(1, empty, false);
+    }
+
     private void tick(Level level, BlockPos pos, BlockState state) {
         if (level.getGameTime() % 10 == 0) {
             hot = 0;
@@ -128,14 +141,7 @@ public class CryogenicTurbineBlockEntity extends BlockEntity implements MenuProv
                 }
             }
         }
-        // 入口の冷媒カートリッジを、タンクに空ける（空のカートリッジは出口へ）
-        ItemStack in = items.getStackInSlot(0), out = items.getStackInSlot(1);
-        if (CoolantCartridges.isFilled(in) && tank.getSpace() >= CoolantCartridges.AMOUNT
-                && (out.isEmpty() || CoolantCartridges.isEmptyCartridge(out) && out.getCount() < out.getMaxStackSize())) {
-            tank.fill(new FluidStack(SinguloFluids.get("liquid_nitrogen"), CoolantCartridges.AMOUNT), IFluidHandler.FluidAction.EXECUTE);
-            items.extractItem(0, 1, false);
-            items.insertItem(1, new ItemStack(CoolantCartridges.empty()), false);
-        }
+        emptyCartridge();
         rate = 0;
         double output = energy.prepareGeneration(ServerConfig.CRYO_TURBINE_OUTPUT.get() * ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
         // 蓄電がいっぱいなら待機（窒素を捨てない）。75%を割ったら再開する
