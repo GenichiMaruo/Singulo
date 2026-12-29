@@ -31,7 +31,6 @@
     "AndroidWeaponTerrainMixin",
     "HologramChunkMixin",
     "JetCloudOrderingMixin",
-    "JetParticleMixin",
     "RayleighLightTextureMixin",
     "PonderLightingMixin",
     "GuidebookLightingMixin",

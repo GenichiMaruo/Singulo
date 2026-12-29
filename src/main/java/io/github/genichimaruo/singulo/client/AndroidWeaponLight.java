@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.neoforged.neoforge.client.GlStateBackup;
@@ -70,16 +69,11 @@ public final class AndroidWeaponLight extends RenderType {
     private static boolean lensPending;
     private static boolean lensedForTerrain;
     private static boolean drawingTerrain;
-    private static boolean queuedJets;
-    private static boolean jetsForParticles;
 
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
         for (Layer role : DRAW_ORDER) layers.put(role.layered(), new ByteBufferBuilder(1536));
-        for (RenderType type : java.util.List.of(NineTailsLight.LAYER_PLASMA, JetForgeRenderTypes.LAYER_FLOW,
-                NineTailsLight.PLASMA_DEPTH, NineTailsLight.LAYER_STREAM))
-            layers.put(type, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
     }
 
@@ -115,22 +109,6 @@ public final class AndroidWeaponLight extends RenderType {
         if (!worldLayerActive()) return original;
         float[][] box = {null};
         return type -> {
-            if (type == NineTailsLight.RAY_PLASMA) {
-                queued = true;
-                queuedJets = !Minecraft.useShaderTransparency();
-                // Sorting whole quads cannot order every pixel where two long, sloped jets cross.
-                // Record the nearest depth only after all of their colors have reached the layer.
-                return VertexMultiConsumer.create(BATCH.getBuffer(NineTailsLight.LAYER_PLASMA),
-                        BATCH.getBuffer(NineTailsLight.PLASMA_DEPTH));
-            }
-            if (type == NineTailsLight.RAY_STREAM) {
-                queued = true;
-                return BATCH.getBuffer(NineTailsLight.LAYER_STREAM);
-            }
-            if (type == JetForgeRenderTypes.FLOW) {
-                queued = true;
-                return BATCH.getBuffer(JetForgeRenderTypes.LAYER_FLOW);
-            }
             for (Layer role : DRAW_ORDER) {
                 if (type != role.base()) continue;
                 weaponsQueued = queued = true;
@@ -143,7 +121,7 @@ public final class AndroidWeaponLight extends RenderType {
 
     static void clear() {
         WeaponArea.clear();
-        capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = queuedJets = jetsForParticles = false;
+        capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = false;
     }
 
     static boolean hasQueuedLayer() {
@@ -215,25 +193,12 @@ public final class AndroidWeaponLight extends RenderType {
         boolean weapons = queued, lensed = lensedForTerrain;
         weaponsQueued = queued = lensedForTerrain = false;
         WeaponTransparency.finishLensTerrain(main, rest, weapons ? BATCH::endBatch : null, lensed);
-        if (!weapons) return;
-        jetsForParticles = queuedJets;
-        queuedJets = false;
     }
 
     public static void finishTerrain() {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
-            jetsForParticles = queuedJets;
-            queuedJets = false;
-        }
-    }
-
-    public static void drawParticleBatch(ParticleRenderType type, Runnable draw) {
-        if (jetsForParticles && (type == ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT || type == ParticleRenderType.TERRAIN_SHEET)) {
-            WeaponTransparency.drawParticles(draw);
-        } else {
-            draw.run();
         }
     }
 
@@ -251,7 +216,6 @@ public final class AndroidWeaponLight extends RenderType {
             WeaponArea.clear();
         }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES || event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            jetsForParticles = queuedJets = false;
             lensPending = lensedForTerrain = false;
         }
     }

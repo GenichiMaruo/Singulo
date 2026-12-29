@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.ArrayList;
@@ -540,8 +541,27 @@ public final class NineTailsGameTests {
                     h.assertTrue(b.move() == NineTails.Move.RAYS && b.moveTicks() < NineTails.RAY_FIRE + NineTails.RAY_TIME,
                             "照射の間に当たらなかった");
                     h.assertTrue(target.isOnFire(), "光線で燃えない");
+                    h.assertTrue(target.getDeltaMovement().horizontalDistanceSqr() < 1e-6, "光線が相手を押した: " + target.getDeltaMovement());
                     b.discard();
                 }).thenSucceed();
+    }
+
+    /** 光砲は続けて当たるので、押したり、動きをサーバーの値で上書きしたり（hurtMarked）しない。歩いて抜け出せるように。 */
+    @GameTest(template = EMPTY)
+    public static void nineTailsRayLeavesItsTargetFreeToWalk(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(1, 0, 1));
+        for (boolean ray : new boolean[] {true, false}) {
+            Husk target = dummy(h, new BlockPos(4, 0, 4));
+            target.setDeltaMovement(0.2, 0, 0);
+            target.hurtMarked = false;
+            h.assertTrue(target.hurt(ray ? SinguloDamageTypes.tailRay(h.getLevel(), b) : h.getLevel().damageSources().mobAttack(b), 7),
+                    "攻撃が当たらない");
+            boolean free = !target.hurtMarked && target.getDeltaMovement().equals(new Vec3(0.2, 0, 0));
+            h.assertTrue(free == ray, (ray ? "光砲が動きを止めた: " : "比べる相手の近接攻撃が押していない: ") + target.getDeltaMovement());
+            target.discard();
+        }
+        b.discard();
+        h.succeed();
     }
 
     @GameTest(template = "forge", timeoutTicks = 170, skyAccess = true, batch = "nine_tails_salvos")
@@ -825,12 +845,12 @@ public final class NineTailsGameTests {
                     // All five muzzles are behind the leading mark. Measure to the closest corner
                     // of each body just beyond it, with a small gap between the two husks.
                     double grazingHalf = grazing.getBbWidth() / 2, clearHalf = clear.getBbWidth() / 2;
-                    grazing.setPos(end.add(forward.scale(.55 + grazingHalf)).add(side.scale(grazingHalf + .03)).add(0, .02, 0));
-                    clear.setPos(end.add(forward.scale(.68 + clearHalf)).subtract(side.scale(clearHalf + .03)).add(0, .02, 0));
+                    grazing.setPos(end.add(forward.scale(NineTails.RAY_WIDTH - .05 + grazingHalf)).add(side.scale(grazingHalf + .03)).add(0, .02, 0));
+                    clear.setPos(end.add(forward.scale(NineTails.RAY_WIDTH + .08 + clearHalf)).subtract(side.scale(clearHalf + .03)).add(0, .02, 0));
                 })
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.RAY_FIRE))
                 .thenExecute(() -> {
-                    h.assertTrue(!untouched(grazing) && grazing.isOnFire(), "半径0.60の内側をかすめても当たらない");
+                    h.assertTrue(!untouched(grazing) && grazing.isOnFire(), "予告の半径の内側をかすめても当たらない");
                     h.assertTrue(untouched(clear) && !clear.isOnFire(), "細くした光線の外側で被弾した");
                     b.discard();
                 }).thenSucceed();

@@ -524,6 +524,26 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
         }
     }
 
+    /**
+     * 3つのリングで絞りきったビームと同じ光を、点の列に沿って描く（九尾の光砲）。w は筒の太さ、a は明るさ、u は流れの位置。
+     * lights は {@link GlowDepth#additive} の入れ物、type は {@link JetForgeRenderTypes#beam}（null なら色だけの筒）。
+     */
+    static void focusedBeam(PoseStack.Pose pose, Vec3 cam, MultiBufferSource lights, @Nullable RenderType type, Vec3[] pts, float[] w,
+                            float[] a, float[] u) {
+        Frame f = new Frame(pose, pts[0], new Vec3(0, 1, 0), new Vec3(0, 1, 0), cam, 0, 0, false);
+        VertexConsumer glow = new Lazy(lights, JetForgeRenderTypes.GLOW), beam = type == null ? null : new Lazy(lights, type);
+        float[] width = new float[w.length], alpha = new float[a.length];
+        int[] color = new int[w.length];
+        for (int layer = 0; layer < 3; layer++) {
+            java.util.Arrays.fill(color, layerColor(layer, 1));
+            for (int i = 0; i < w.length; i++) {
+                width[i] = JetTubeMesh.width(layer, w[i], 1);
+                alpha[i] = a[i] * layerAlpha(layer, 1);
+            }
+            pathTube(f, beam, glow, pts, width, alpha, color, u, layer == 0 ? 2 : layer == 1 ? 0 : 1, 12);
+        }
+    }
+
     private static int layerColor(int layer, float e) {
         return switch (layer) {
             case 0 -> FxDraw.lerpRgb(0x6A70FF, CYAN, e);
