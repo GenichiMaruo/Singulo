@@ -260,7 +260,7 @@ public class BlackHoleChargeBlockEntity extends BlockEntity implements MenuProvi
             server.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 1.6F, 0.9F + 1.1F * near);
         }
         if (!silent && fuse == 40) {
-            server.playSound(null, worldPosition, SinguloSounds.BLACK_HOLE_FORMATION.get(), SoundSource.BLOCKS, 2.5F, 1.1F);
+            server.playSound(null, worldPosition, SinguloSounds.BLACK_HOLE_FORMATION.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
         }
         fuse--;
         setChanged();

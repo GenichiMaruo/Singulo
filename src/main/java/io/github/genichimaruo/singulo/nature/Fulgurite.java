@@ -47,7 +47,7 @@ public final class Fulgurite {
             return false;
         }
         level.setBlockAndUpdate(p, SinguloBlocks.FULGURITE_BLOCK.get().defaultBlockState());
-        level.playSound(null, p, io.github.genichimaruo.singulo.registry.SinguloSounds.get("fulgurite.form"), net.minecraft.sounds.SoundSource.BLOCKS, 1.2F, 1.0F);
+        level.playSound(null, p, io.github.genichimaruo.singulo.registry.SinguloSounds.get("fulgurite.form"), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX() + 0.5, p.getY() + 1.0, p.getZ() + 0.5, 20, 0.4, 0.2, 0.4, 0.2);
         return true;
     }

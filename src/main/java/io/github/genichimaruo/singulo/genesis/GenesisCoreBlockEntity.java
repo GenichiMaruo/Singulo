@@ -563,7 +563,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                     level.addFreshEntity(echo);
                     level.sendParticles(ParticleTypes.FLASH, echo.getX(), echo.getY() + 1.2, echo.getZ(), 1, 0, 0, 0, 0);
                 }
-                level.playSound(null, worldPosition.above(5), SinguloSounds.get("echo_sentinel.summon"), SoundSource.HOSTILE, 2.5F, 0.8F);
+                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.echoes"), SoundSource.HOSTILE, 1.0F, 0.8F);
                 tellNear(level, "gui.singulo.genesis.event.echoes", 48);
             }
             default -> {
@@ -573,7 +573,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                     level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.4, 0.4, 0.4, 0.05);
                 }
                 slamTicks = 20;
-                level.playSound(null, worldPosition.above(5), SinguloSounds.get("gravity_remnant.lift"), SoundSource.HOSTILE, 2.5F, 0.8F);
+                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.lift"), SoundSource.HOSTILE, 1.0F, 0.8F);
                 tellNear(level, "gui.singulo.genesis.event.wave", 48);
             }
         }
@@ -594,7 +594,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 p.hurtMarked = true;
             }
         }
-        level.playSound(null, worldPosition.above(5), SinguloSounds.get("gravity_remnant.slam"), SoundSource.HOSTILE, 2.5F, 0.8F);
+        level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.slam"), SoundSource.HOSTILE, 1.0F, 0.8F);
     }
 
     /**

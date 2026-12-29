@@ -280,7 +280,7 @@ public class GravitonManipulatorItem extends GravityGauntletItem {
         THROWN.put(player.getUUID(), new Thrown(ids, velocity, new int[]{THROW_HOLD_TICKS}));
         player.displayClientMessage(Component.translatable("gauntlet.singulo.thrown", power * 100 / MAX_CHARGE), true);
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), io.github.genichimaruo.singulo.registry.SinguloSounds.get("graviton_manipulator_throw"),
-                net.minecraft.sounds.SoundSource.PLAYERS, 1.2F, 0.85F + power / 160.0F);
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.85F + power / 160.0F);
     }
 
     /** 右クリック: スニーク中はモード切替。それ以外（ため）はキーの状態をクライアントから受け取って扱う。 */
