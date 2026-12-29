@@ -68,7 +68,7 @@ public final class CoolantCartridges {
         return null;
     }
 
-    /** カートリッジ1個ぶんの液体の出し入れ（満タン ⇔ 空。半端な量は受け付けない）。 */
+    /** カートリッジ1個ぶんの液体の出し入れ（満タン ⇔ 空。半端な量は受け付けない）。付けた名前は残す。 */
     public static net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> resourceHandler(net.neoforged.neoforge.transfer.access.ItemAccess access) {
         return new net.neoforged.neoforge.transfer.ItemAccessResourceHandler<>(access, 1) {
             protected net.neoforged.neoforge.transfer.fluid.FluidResource getResourceFrom(net.neoforged.neoforge.transfer.item.ItemResource item, int index) {
@@ -79,10 +79,10 @@ public final class CoolantCartridges {
                 FluidStack fluid = contents(item.toStack(1)); return fluid == null ? 0 : fluid.getAmount();
             }
             protected net.neoforged.neoforge.transfer.item.ItemResource update(net.neoforged.neoforge.transfer.item.ItemResource item, int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid, int amount) {
-                if (amount == 0) return net.neoforged.neoforge.transfer.item.ItemResource.of(empty());
+                if (amount == 0) return net.neoforged.neoforge.transfer.item.ItemResource.of(item.toStack(1).transmuteCopy(empty()));
                 FluidStack valid = fillable(fluid.getFluid());
                 if (valid == null || amount != valid.getAmount() || !fluid.matches(valid)) return net.neoforged.neoforge.transfer.item.ItemResource.EMPTY;
-                return net.neoforged.neoforge.transfer.item.ItemResource.of(amount == AMOUNT ? filled() : helium());
+                return net.neoforged.neoforge.transfer.item.ItemResource.of(item.toStack(1).transmuteCopy(amount == AMOUNT ? filled() : helium()));
             }
             protected int getCapacity(int index, net.neoforged.neoforge.transfer.fluid.FluidResource fluid) {
                 java.util.Objects.checkIndex(index, 1); if (fluid.isEmpty()) return HELIUM_AMOUNT;
@@ -135,7 +135,7 @@ public final class CoolantCartridges {
                 return 0;
             }
             if (action.execute()) {
-                container = new ItemStack(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
+                container = container.transmuteCopy(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
             }
             return full.getAmount();
         }
@@ -152,7 +152,7 @@ public final class CoolantCartridges {
                 return FluidStack.EMPTY;
             }
             if (action.execute()) {
-                container = new ItemStack(empty());
+                container = container.transmuteCopy(empty());
             }
             return in;
         }
