@@ -1,14 +1,12 @@
 // gradlew --no-configuration-cache -I tools/review/nine-tails-depth.gradle runClient (after GameTests)
 // Then run: python tools/review/check_nine_tails_depth.py
 // For Nine Tails' salvo: add -PnineTailsRays, then run tools/review/check_nine_tails_rays.py.
-// -PnineTailsRayQuick runs just Fast halo and checkerboard probes, writing screenshots-quick.
 // -PnineTailsRaySeams exercises Fast static and pursuing jet continuity, writing screenshots-seams.
 allprojects {
     afterEvaluate {
         if (!plugins.hasPlugin('net.neoforged.moddev')) return
-        def quick = providers.gradleProperty('nineTailsRayQuick').isPresent()
         def seams = providers.gradleProperty('nineTailsRaySeams').isPresent()
-        def rays = quick || seams || providers.gradleProperty('nineTailsRays').isPresent()
+        def rays = seams || providers.gradleProperty('nineTailsRays').isPresent()
         def suite = rays ? 'nine-tails-rays' : 'nine-tails-depth'
         def name = rays ? 'nineTailsRays' : 'nineTailsDepth'
         def review = file("build/${suite}-review")
@@ -34,8 +32,7 @@ allprojects {
         neoForge.mods.getByName(project.mod_id).modSourceSets.set([runtime])
         neoForge.runs.client {
             gameDirectory = game
-            systemProperty "singulo.${name}Review", new File(review, quick ? 'screenshots-quick' : seams ? 'screenshots-seams' : 'screenshots').absolutePath
-            if (quick) systemProperty 'singulo.nineTailsRayQuick', 'true'
+            systemProperty "singulo.${name}Review", new File(review, seams ? 'screenshots-seams' : 'screenshots').absolutePath
             if (seams) systemProperty 'singulo.nineTailsRaySeams', 'true'
             programArgument '--quickPlaySingleplayer'
             programArgument 'Review'

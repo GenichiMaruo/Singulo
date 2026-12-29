@@ -30,7 +30,6 @@
     "BombRenderLookupMixin",
     "HologramChunkMixin",
     "AndroidWeaponTerrainMixin",
-    "JetParticleMixin",
     "JetCloudOrderingMixin",
     "AndroidWeaponTerrainTargetMixin",
     "SodiumAndroidWeaponTerrainTargetMixin",

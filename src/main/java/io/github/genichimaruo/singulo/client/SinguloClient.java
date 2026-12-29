@@ -92,7 +92,7 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(NineTailsLight::resolve);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel e) -> AndroidWeaponLight.resetParticleComposition());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel e) -> WeaponArea.clear());
         NeoForge.EVENT_BUS.addListener(WorldGeometry::extract);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         NeoForge.EVENT_BUS.addListener(GravitationalLensing::extract);

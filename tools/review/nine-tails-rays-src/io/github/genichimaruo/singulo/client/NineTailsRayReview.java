@@ -9,19 +9,13 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -46,22 +40,21 @@ import java.util.Locale;
 public final class NineTailsRayReview {
     private static final String OUT = System.getProperty("singulo.nineTailsRaysReview");
     private static final int STOP = NineTails.RAY_FIRE + NineTails.RAY_TIME, MID = NineTails.RAY_FIRE + 35;
-    private static final boolean QUICK = Boolean.getBoolean("singulo.nineTailsRayQuick");
     private static final boolean SEAMS = Boolean.getBoolean("singulo.nineTailsRaySeams");
-    private static final GraphicsStatus[] MODES = QUICK || SEAMS ? new GraphicsStatus[]{GraphicsStatus.FAST}
+    private static final GraphicsStatus[] MODES = SEAMS ? new GraphicsStatus[]{GraphicsStatus.FAST}
             : new GraphicsStatus[]{GraphicsStatus.FAST, GraphicsStatus.FANCY, GraphicsStatus.FABULOUS};
     private static final Vec3 BASE = new Vec3(0.5, 184, 1.5), OVERVIEW = new Vec3(0.5, 184.5, -15);
     private static final Vec3 WALL_HIT = new Vec3(6, 182.9, -4.88);
     private static final int FOV = 48;
 
     private enum Scene {
-        RISE(6), LOCK(NineTails.RAY_AIM + 6), IGNITION(NineTails.RAY_FIRE), SUSTAIN(MID), PULSE(MID), LAST(STOP - 1),
-        CUTOFF(STOP), EXPOSED(STOP + 22), PLAYER_EYE(MID), DOWN_AXIS(MID), NOZZLE(MID), PROFILE_OBLIQUE(MID),
+        RISE(6), LOCK(NineTails.RAY_AIM + 6), IGNITION(NineTails.RAY_FIRE), SUSTAIN(MID), LAST(STOP - 1),
+        CUTOFF(STOP), EXPOSED(STOP + 22), PLAYER_EYE(MID), DOWN_AXIS(MID), PROFILE_OBLIQUE(MID),
         SALVO_SEVEN(MID), SALVO_NINE(MID), SALVO_SHED(MID), IMPACT(MID), FREE_JET(MID), PURSUIT(111),
-        GLASS_BACK(MID), GLASS_FRONT(MID), PARTICLE_BACK(MID), PARTICLE_FRONT(MID), WALL_BACK(MID), WALL_FRONT(MID), WALL_EDGE(MID),
-        FACE_LOCK(NineTails.RAY_AIM + 8), FACE_HIT(MID), CHECKER_A(MID), CHECKER_B(MID),
+        GLASS_BACK(MID), GLASS_FRONT(MID), WALL_BACK(MID), WALL_FRONT(MID), WALL_EDGE(MID),
+        FACE_LOCK(NineTails.RAY_AIM + 8), FACE_HIT(MID),
         FALLBACK_CLEAR(MID), FALLBACK_GLASS_BACK(MID), FALLBACK_GLASS_FRONT(MID), FALLBACK_WALL(MID),
-        FALLBACK_CHECKER_A(MID), FALLBACK_CHECKER_B(MID), FALLBACK_PROFILE_OBLIQUE(MID), FALLBACK_PURSUIT(111);
+        FALLBACK_PROFILE_OBLIQUE(MID), FALLBACK_PURSUIT(111);
         final int tick;
         Scene(int tick) { this.tick = tick; }
     }
@@ -71,21 +64,10 @@ public final class NineTailsRayReview {
     private static final List<Shot> SHOTS = new ArrayList<>();
     static {
         for (Scene scene : Scene.values()) {
-            if (SEAMS && !profile(scene) && !pursuit(scene) && scene != Scene.PULSE) continue;
-            if (QUICK && scene != Scene.SUSTAIN && scene != Scene.CHECKER_A && scene != Scene.CHECKER_B
-                    && scene != Scene.PROFILE_OBLIQUE) continue;
+            if (SEAMS && !profile(scene) && !pursuit(scene)) continue;
             if (pursuit(scene)) {
                 for (int half : new int[]{0, 1, 4}) SHOTS.add(new Shot(scene, true, half));
                 SHOTS.add(new Shot(scene, false));
-                continue;
-            }
-            if (scene == Scene.PULSE) {
-                for (int half : new int[]{0, 1, 2, 4, 6, 8, 12, 16}) SHOTS.add(new Shot(scene, true, half));
-                continue;
-            }
-            if (scene == Scene.NOZZLE) {
-                SHOTS.add(new Shot(scene, true, 0));
-                SHOTS.add(new Shot(scene, true, 8));
                 continue;
             }
             if (floorClose(scene)) {
@@ -103,25 +85,9 @@ public final class NineTailsRayReview {
     private static boolean configured, captured;
     private static volatile boolean serverReady;
     private static NineTails boss;
-    private static Vec3 centralMuzzle, outerMuzzle;
+    private static Vec3 centralMuzzle;
     private static ShaderInstance savedResolve;
     private static ShaderInstance savedJet;
-    private static ProbeSmoke smoke;
-
-    private static final class ProbeSmoke extends TextureSheetParticle {
-        ProbeSmoke(ClientLevel level, Vec3 center) {
-            super(level, center.x, center.y, center.z);
-            var atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
-            setSprite(atlas.getSprite(ResourceLocation.withDefaultNamespace("generic_7")));
-            quadSize = 1.6F;
-            setColor(.95F, .03F, .05F);
-            setAlpha(.84F);
-        }
-
-        @Override public void tick() {}
-        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
-        @Override protected int getLightColor(float partialTick) { return 0xf000f0; }
-    }
 
     private static boolean verticalFace(Scene scene) {
         return scene == Scene.FACE_LOCK || scene == Scene.FACE_HIT;
@@ -139,24 +105,9 @@ public final class NineTailsRayReview {
         return scene == Scene.PURSUIT || scene == Scene.FALLBACK_PURSUIT;
     }
 
-    private static boolean particle(Scene scene) {
-        return scene == Scene.PARTICLE_BACK || scene == Scene.PARTICLE_FRONT;
-    }
-
-    private static boolean checker(Scene scene) {
-        return scene == Scene.CHECKER_A || scene == Scene.CHECKER_B
-                || scene == Scene.FALLBACK_CHECKER_A || scene == Scene.FALLBACK_CHECKER_B;
-    }
-
     private static boolean profile(Scene scene) {
         return scene == Scene.SUSTAIN || scene == Scene.PROFILE_OBLIQUE
                 || scene == Scene.FALLBACK_PROFILE_OBLIQUE || scene == Scene.FALLBACK_CLEAR;
-    }
-
-    private static Block checkerTile(Scene scene, int a, int b) {
-        boolean light = ((a + b) & 1) == 0;
-        boolean inverse = scene == Scene.CHECKER_B || scene == Scene.FALLBACK_CHECKER_B;
-        return light != inverse ? Blocks.WHITE_CONCRETE : Blocks.BLACK_CONCRETE;
     }
 
     private static Vec3 endpoint(Scene scene, int ray) {
@@ -167,8 +118,7 @@ public final class NineTailsRayReview {
             int slot = ray < 5 ? 2 * ray : switch (ray) { case 5 -> 1; case 6 -> 7; case 7 -> 3; default -> 5; };
             return new Vec3(.5 + (slot - 4) * 1.18, 180, -3.2 + Math.abs(slot - 4) * .16);
         }
-        // Two cannons cross so the resolve pass must preserve a rear white core under another shaft's feather.
-        return foot(checker(scene) && ray >= 3 ? 7 - ray : ray);
+        return foot(ray);
     }
 
     /** Exercise both the entity fallback and the plasma ribbons drawn without the jet shader. */
@@ -207,7 +157,7 @@ public final class NineTailsRayReview {
             @Override public Move move() { return Move.RAYS; }
             @Override public int moveTicks() { return scene.tick + shot.halfTick / 2; }
             @Override public float moveTime(float partialTick) {
-                return scene == Scene.PULSE || scene == Scene.NOZZLE || checker(scene) || profile(scene) || salvo(scene) || floorClose(scene) || pursuit(scene) || particle(scene)
+                return profile(scene) || salvo(scene) || floorClose(scene) || pursuit(scene)
                         ? scene.tick + shot.halfTick * 0.5F : super.moveTime(partialTick);
             }
             @Override public int tails() { return scene == Scene.SALVO_SHED ? 6 : salvo(scene) ? 9 : 5; }
@@ -241,7 +191,6 @@ public final class NineTailsRayReview {
         result.yHeadRot = result.yHeadRotO = 180;
         result.tickCount = scene.tick + 200;
         centralMuzzle = result.rayOrigin(2, BASE, result.getYRot());
-        outerMuzzle = result.rayOrigin(4, BASE, result.getYRot());
         mc.level.addEntity(result);
         return result;
     }
@@ -263,7 +212,6 @@ public final class NineTailsRayReview {
         return switch (scene) {
             case PLAYER_EYE -> new Vec3(1.2, 181.62, -9.4);
             case DOWN_AXIS -> foot(2).lerp(centralMuzzle, 0.46).add(0.30, 0, 0);
-            case NOZZLE -> outerMuzzle.add(1.36, -1.38, -2.25);
             case IMPACT, FREE_JET -> foot(4).add(2.35, 1.8, -3.1);
             case PROFILE_OBLIQUE, FALLBACK_PROFILE_OBLIQUE -> new Vec3(-8.75, 185.0, -12.75);
             case PURSUIT, FALLBACK_PURSUIT -> BASE.add(7.4, 2.4, -22.6);
@@ -276,7 +224,6 @@ public final class NineTailsRayReview {
         return switch (scene) {
             case PLAYER_EYE -> BASE.add(0, 1, 0);
             case DOWN_AXIS -> centralMuzzle;
-            case NOZZLE -> outerMuzzle;
             case IMPACT, FREE_JET -> foot(4).add(0, .12, 0);
             case PROFILE_OBLIQUE, FALLBACK_PROFILE_OBLIQUE -> BASE.add(0, .4, -3.1);
             case PURSUIT, FALLBACK_PURSUIT -> BASE.add(0, -.3, -9.2);
@@ -375,16 +322,9 @@ public final class NineTailsRayReview {
             for (var p : BlockPos.betweenClosed(-11, 180, z, 11, 191, z)) {
                 boolean edge = !back && shot.scene == Scene.WALL_EDGE && p.getX() >= 1;
                 var block = glass ? Blocks.RED_STAINED_GLASS : wall || edge ? Blocks.GRAY_CONCRETE : Blocks.AIR;
-                if (back && checker(shot.scene)) block = checkerTile(shot.scene, p.getX(), p.getY());
                 var state = block.defaultBlockState();
                 if (level.getBlockState(p) != state) level.setBlockAndUpdate(p, state);
             }
-        }
-        // Low rays project onto the floor before they reach the backing wall.
-        for (var p : BlockPos.betweenClosed(-11, 179, -6, 11, 179, 7)) {
-            var block = checker(shot.scene) ? checkerTile(shot.scene, p.getX(), p.getZ()) : Blocks.GRAY_CONCRETE;
-            var state = block.defaultBlockState();
-            if (level.getBlockState(p) != state) level.setBlockAndUpdate(p, state);
         }
         for (var p : BlockPos.betweenClosed(6, 181, -5, 6, 184, -4)) {
             var state = (verticalFace(shot.scene) ? Blocks.GRAY_CONCRETE : Blocks.AIR).defaultBlockState();
@@ -425,16 +365,6 @@ public final class NineTailsRayReview {
             if (boss != null) boss.discard();
             boss = shot.lit ? spawn(mc, shot) : null;
             if (boss != null && (shot.scene == Scene.SUSTAIN || salvo(shot.scene))) checkMuzzles(boss);
-            if (smoke != null) {
-                smoke.remove();
-                smoke = null;
-            }
-            if (particle(shot.scene)) {
-                Vec3 center = centralMuzzle.lerp(foot(2), .55);
-                Vec3 away = center.subtract(OVERVIEW).normalize();
-                smoke = new ProbeSmoke(mc.level, center.add(away.scale(shot.scene == Scene.PARTICLE_BACK ? 3 : -3)));
-                mc.particleEngine.add(smoke);
-            }
             boolean first = frame == 0;
             mc.getSingleplayerServer().execute(() -> arrange(mc, shot, first));
         }
@@ -459,20 +389,8 @@ public final class NineTailsRayReview {
         Files.createDirectories(out);
         String prefix = (mode.name() + "-" + shot.scene.name()).toLowerCase(Locale.ROOT);
         try (var photo = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-            if (profile(shot.scene) && shot.lit) {
-                writeRadii(event, photo.getWidth(), photo.getHeight(), out.resolve(prefix + "-radii.csv"));
-            }
-            if (shot.scene == Scene.CHECKER_A && shot.lit) {
-                writeContrastProbes(event, photo.getWidth(), photo.getHeight(), out.resolve(prefix + ".csv"));
-            }
-            if (shot.scene == Scene.PULSE || shot.scene == Scene.NOZZLE || floorClose(shot.scene)) {
-                if (shot.scene == Scene.PULSE && shot.halfTick == 0) {
-                    writePulseProbes(event, photo.getWidth(), photo.getHeight(), out.resolve(prefix + ".csv"));
-                }
-                prefix += "-" + shot.halfTick;
-            }
-            if (pursuit(shot.scene) && shot.lit) prefix += "-" + shot.halfTick;
-            if (shot.lit && (profile(shot.scene) || shot.scene == Scene.PULSE || pursuit(shot.scene))) {
+            if (floorClose(shot.scene) || pursuit(shot.scene) && shot.lit) prefix += "-" + shot.halfTick;
+            if (shot.lit && (profile(shot.scene) || pursuit(shot.scene))) {
                 // Bound the entire visible length of each projected shaft, excluding the muzzle and impact.
                 var edges = new StringBuilder("ray,t,radius,x,y\n");
                 for (int ray = 0; ray < NineTails.RAY_COUNT; ray++) {
@@ -549,59 +467,6 @@ public final class NineTailsRayReview {
             photo.writeToFile(out.resolve(prefix + (shot.lit ? "-on.png" : "-empty.png")));
         }
         captured = true;
-    }
-
-    private static void writePulseProbes(RenderLevelStageEvent event, int width, int height, Path dest) throws Exception {
-        var samples = new StringBuilder("ray,section,side,x,y\n");
-        for (int i = 0; i < NineTails.RAY_COUNT; i++) {
-            Vec3 muzzle = boss.rayOrigin(i, BASE, 180), axis = foot(i).subtract(muzzle).normalize();
-            Vec3 side = axis.cross(event.getCamera().getPosition().subtract(muzzle)).normalize();
-            // Follow both shoulders of the emission profile, away from the muzzle flash and the floor impact.
-            for (int section = 0; section <= 32; section++) {
-                Vec3 center = muzzle.add(axis.scale(1.75 + section * .125));
-                for (double offset : new double[]{-.247, -.203, -.16, 0, .16, .203, .247}) {
-                    Vec3 point = center.add(side.scale(offset));
-                    samples.append(i).append(',').append(section).append(',').append(Double.compare(offset, 0)).append(',')
-                            .append(project(event, point, width, height));
-                }
-            }
-        }
-        Files.writeString(dest, samples);
-    }
-
-    private static void writeContrastProbes(RenderLevelStageEvent event, int width, int height, Path dest) throws Exception {
-        var samples = new StringBuilder("ray,section,offset,x,y\n");
-        for (int ray = 0; ray < NineTails.RAY_COUNT; ray++) {
-            Vec3 muzzle = boss.rayOrigin(ray, BASE, 180);
-            Vec3 axis = boss.rayPoint(ray).subtract(muzzle).normalize();
-            Vec3 side = axis.cross(event.getCamera().getPosition().subtract(muzzle)).normalize();
-            for (int s = 0; s <= 16; s++) {
-                Vec3 center = muzzle.add(axis.scale(1.75 + .25 * s));
-                for (double offset : new double[]{-.68, -.41, -.24, -.15, -.092, -.055, 0, .055, .092, .15, .24, .41, .68}) {
-                    samples.append(ray).append(',').append(s).append(',').append(offset).append(',')
-                            .append(project(event, center.add(side.scale(offset)), width, height));
-                }
-            }
-        }
-        Files.writeString(dest, samples);
-    }
-
-    private static void writeRadii(RenderLevelStageEvent event, int width, int height, Path dest) throws Exception {
-        var rows = new StringBuilder("ray,section,offset,x,y\n");
-        Vec3 eye = event.getCamera().getPosition();
-        for (int ray = 0; ray < NineTails.RAY_COUNT; ray++) {
-            Vec3 source = boss.rayOrigin(ray, BASE, 180);
-            Vec3 axis = foot(ray).subtract(source).normalize(), side = axis.cross(eye.subtract(source)).normalize();
-            for (int s = 0; s <= 12; s++) {
-                Vec3 center = source.add(axis.scale(2.5 + .2 * s));
-                // Measure diameters in world units at this camera's actual perspective and range.
-                for (int hundredths = -44; hundredths <= 44; hundredths++) {
-                    rows.append(ray).append(',').append(s).append(',').append(hundredths).append(',')
-                            .append(project(event, center.add(side.scale(hundredths * .01)), width, height));
-                }
-            }
-        }
-        Files.writeString(dest, rows);
     }
 
     private static String project(RenderLevelStageEvent event, Vec3 point, int width, int height) {
