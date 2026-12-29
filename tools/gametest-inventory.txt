@@ -442,6 +442,7 @@ singulo:singulo:bossgametests.terminusrecordwakesarchivist
 singulo:singulo:bossgametests.tidaldamageignoresarmorandwardenisboss
 singulo:singulo:bossgametests.wardenbossbarsurvivespartyfightreload
 singulo:singulo:bossgametests.wardendeathplaysout
+singulo:singulo:bossgametests.wardendropslootperchallenger
 singulo:singulo:bossgametests.wardenemergesbeforefighting
 singulo:singulo:bossgametests.wardenphasesfollowhealth
 singulo:singulo:bossgametests.wardenpiercesfromphasetwo
