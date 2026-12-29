@@ -5,7 +5,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
 **Add-on compatibility:** If you use Singulo Arsenal or Applied Singulo, install a version that lists support for Singulo 1.0.0 on your Minecraft version and loader, and update everything together.
 
 ### Changes since 1.0.0-rc3
-- Genesis Engine, Keraunos Tower and Wormhole Generator sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.
+- Genesis Engine, P-Reactor, Keraunos Tower, Wormhole Generator and other machine sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.
 - The Cryogenic Turbine no longer loses liquid nitrogen or an empty cartridge when it cannot take both. The cartridge waits in the input slot instead. Renamed cartridges keep their name when filled or emptied.
 - Spectators can no longer move materials into a machine with the JEI transfer button.
 
