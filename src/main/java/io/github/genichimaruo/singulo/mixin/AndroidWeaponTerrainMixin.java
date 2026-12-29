@@ -24,6 +24,7 @@ abstract class AndroidWeaponTerrainMixin {
     private void singulo$weaponTerrain(LevelRenderer renderer, RenderType type, PoseStack pose, double x, double y, double z,
                                        Matrix4f projection, Operation<Void> original) {
         WeaponTerrainHook.onTerrainDraw();
+        if (type == RenderType.translucent()) GravitationalLensing.beforePackTranslucents();
         // A lens composites the weapon layer itself, after warping it.
         boolean lens = type == RenderType.translucent() && GravitationalLensing.beginTranslucentTerrain();
         boolean capturing = type == RenderType.translucent() && !lens && AndroidWeaponLight.beginTerrain();

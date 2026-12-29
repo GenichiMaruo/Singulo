@@ -51,10 +51,13 @@ final class JetForgeRenderTypes extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
-    /** ビームのシェーダーの描き方（読めなかった・シェーダーパックを使っているときは null）。 */
+    /**
+     * ビームのシェーダーの描き方（読めなかったときは null）。シェーダーパック使用時は、合成のあとで足す組
+     * （{@link GlowDepth#group}）の光にだけ使える。
+     */
     @Nullable
-    static RenderType beam() {
-        return beamShader == null || GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
+    static RenderType beam(@Nullable GlowDepth.JetGroup group) {
+        return beamShader == null || group == null && GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
     }
 
     static void registerShaders(RegisterShadersEvent event) {

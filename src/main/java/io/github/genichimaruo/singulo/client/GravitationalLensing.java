@@ -24,7 +24,6 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
@@ -41,10 +40,10 @@ import org.lwjgl.opengl.GL30;
  * 画面で重なるレンズは手前のものが奥のものを歪めた絵を読めるよう、画面をコピーし直して次のパスで描く（{@link #MAX_PASSES}）。
  * クライアント設定 gravitationalLensing で切れる。
  * <p>
- * Iris 系のシェーダーパックを使っているとき（専用の処理）: シェーダーパックは自分の画面と深度で描き、最後に画面へ合成するので、
- * ワールドを描き終えた時点ではまだ絵ができていない。そこで、レンズの位置だけをその時点で覚えておき、合成が終わったあと
- * （GUI を描く直前）に掛ける。シェーダーパックの深度は読めないので、手前のものを除く処理は使わず、球の範囲の中だけを歪める。
- * lensingWithShaderPacks が false なら、シェーダーパック使用時は掛けない。
+ * Iris 系のシェーダーパックを使っているとき: シェーダーパックは色を自分の画面に描き、LevelRenderer.renderLevel の終わりに合成する。
+ * AFTER_LEVEL はそのあとなので、できあがった絵にここでまとめて掛ける。奥行きは Iris も main の深度テクスチャに書くので、
+ * シェーダーパックなしと同じように読める（{@link #beforePackTranslucents}）。ガラスなどは先に描かれているので、手前にあっても
+ * 景色と一緒に歪み、影と円盤の所では隠れる。lensingWithShaderPacks が false なら、シェーダーパック使用時は掛けない。
  */
 public final class GravitationalLensing {
     private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
@@ -98,7 +97,7 @@ public final class GravitationalLensing {
      * そこからシュバルツシルト時空の曲がり方で影・光子リング・アインシュタインリングを出す。
      */
     public static final float EINSTEIN_PER_HORIZON = 2.2F;
-    /** 影（黒く見える円）の半径 ÷ 地平線の半径（3√3 / 2。lensing.fsh の SHADOW_PER_HORIZON と同じ）。 */
+    /** 影（黒く見える円）の半径 ÷ 地平線の半径（3√3 / 2）。 */
     static final float SHADOW_PER_HORIZON = 2.598F;
 
     /**
@@ -117,7 +116,6 @@ public final class GravitationalLensing {
         SOURCES.clear();
         drawn.clear();
         previous.clear();
-        pending = null;
         deferLensUntilTranslucent = translucentTerrainCaptured = false;
         terrainCells = null;
         weaponArea = List.of();
@@ -141,7 +139,18 @@ public final class GravitationalLensing {
     private static List<Source> drawn = new ArrayList<>(), previous = new ArrayList<>();
 
     /** フレームの初め。 */
-    static void nextFrame() {
+    private static final Matrix4f VIEW = new Matrix4f();
+
+    /**
+     * このフレームの、カメラを原点にしたワールドから視点への行列。1.20.1 の AFTER_LEVEL は投影側の PoseStack を渡すので、空を描いた
+     * 直後のものを覚えて使う。シェーダーパック使用時は、Iris が歩行の揺れもここへ入れる。
+     */
+    static Matrix4f view() {
+        return VIEW;
+    }
+
+    static void nextFrame(com.mojang.blaze3d.vertex.PoseStack pose) {
+        VIEW.set(pose.last().pose());
         List<Source> old = previous;
         previous = drawn;
         drawn = old;
@@ -188,7 +197,7 @@ public final class GravitationalLensing {
     static boolean addBlackHole(LensGroup group, Vec3 pos, float radius, float simpleRadius, float strength, float region,
                                 Vec3 diskNormal, float inner, float outer, float beaming, float brightness, float swirl) {
         if (shadowPass()) return false;
-        boolean detailed = !(shader == null || !enabled() || shaderPackInUse());
+        boolean detailed = shader != null && enabled();
         float lensRadius = detailed ? radius : simpleRadius;
         Disk disk = detailed ? new Disk(diskNormal.normalize(), inner, outer, beaming, brightness, swirl) : null;
         SOURCES.add(new Source(pos, lensRadius, strength, Math.max(region, lensRadius * 1.2F), LensType.BLACK_HOLE, disk, group));
@@ -207,10 +216,7 @@ public final class GravitationalLensing {
 
     static void addRemnant(Vec3 pos, float core, float strength, float region) {
         if (shadowPass()) return;
-        // 外部シェーダーの合成後は深度がない。手前の機体にも掛かる画面効果は避け、ワールドの核と降着環を使う。
-        if (!shaderPackInUse()) {
-            SOURCES.add(new Source(pos, core, strength, region, LensType.REMNANT, null));
-        }
+        SOURCES.add(new Source(pos, core, strength, region, LensType.REMNANT, null));
     }
 
     /** 杖の先の球の見かけの半径に対する、歪みの大きさと範囲。 */
@@ -235,25 +241,20 @@ public final class GravitationalLensing {
                         == (p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
                 Vec3 tip;
                 if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
-                    // 画面上の位置から、今の視野角で同じ所に写るワールドの点を逆算する
-                    var cam = event.getCamera();
+                    // 画面上の位置から、今の視野角と画面の揺れで同じ所に写るワールドの点を逆算する
                     Matrix4f proj = event.getProjectionMatrix();
-                    Vec3 look = new Vec3(cam.getLookVector());
-                    Vec3 up = new Vec3(cam.getUpVector());
-                    Vec3 left = new Vec3(cam.getLeftVector());
                     // 手の揺れ・振り・持ち替えに合わせるため、直前のフレームで実際に杖の球が描かれた位置を使う。
                     // まだ描かれていない（持ち替えた直後など）なら歪みも出さない
                     float[] seen = StaffTipTracker.recent(right);
                     if (seen == null) {
                         continue;
                     }
-                    float sx = seen[0];
-                    float sy = seen[1];
                     float lensUv = seen[2] * STAFF_LENS_PER_ORB;
                     float regionUv = seen[2] * STAFF_REGION_PER_ORB;
                     float d = STAFF_DEPTH;
-                    tip = cam.getPosition().add(look.scale(d))
-                            .add(left.scale(-sx * d / proj.m00())).add(up.scale(sy * d / proj.m11()));
+                    Vector3f at = new Matrix4f(proj).mul(VIEW).invert()
+                            .transformProject(new Vector3f(seen[0], seen[1], (proj.m32() - proj.m22() * d) / d));
+                    tip = event.getCamera().getPosition().add(at.x, at.y, at.z);
                     // 縦の UV での大きさ → ブロック（r_uv = m11 × 半径 ÷ 奥行き ÷ 2 の逆）
                     float radius = lensUv * 2 * d / proj.m11();
                     float region = regionUv * 2 * d / proj.m11();
@@ -337,25 +338,17 @@ public final class GravitationalLensing {
         }
     }
 
-    /** シェーダーパック使用時に、合成のあとで掛けるために覚えておくレンズ（ワールドを描き終えた時点のもの）。 */
-    private record Pending(List<Source> sources, Vec3 cam, Matrix4f proj, Quaternionf rotation) {}
+    /** シェーダーパックの合成のあとで、レンズを掛けるか。このときジェットの組も、レンズとはさんで合成のあとで足す。 */
+    static boolean afterShaderPack() {
+        return shader != null && shaderPackInUse() && enabled();
+    }
 
-    private static Pending pending;
-
-    /** GUI を描く直前（シェーダーパックの合成が終わったあと）に、覚えておいたレンズを掛ける。 */
-    static void onRenderGui(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
-        Pending p = pending;
-        pending = null;
-        if (p == null || shader == null) {
-            return;
-        }
-        SOURCES.clear();
-        SOURCES.addAll(p.sources());
-        try {
-            apply(p.cam(), p.proj(), p.rotation(), false, false);
-        } finally {
-            SOURCES.clear();
-        }
+    /**
+     * シェーダーパック使用時、透ける地形を描く直前（固体と手に持った物は描き終えている）: 固体だけの奥行きを写す。
+     * 写さないと、手前のガラスの所だけ歪みが切れて、奥の景色がまっすぐ見える。
+     */
+    public static void beforePackTranslucents() {
+        if (afterShaderPack() && (hasSources() || GlowDepth.lateGlowPending())) GlowDepth.captureSolidDepth();
     }
 
     static void onRenderStage(RenderLevelStageEvent event) {
@@ -369,13 +362,7 @@ public final class GravitationalLensing {
                 addHeldStaffs(event);
             }
             if (!SOURCES.isEmpty() && shader != null && enabled()) {
-                if (shaderPackInUse()) {
-                    // シェーダーパックの合成のあとで掛ける
-                    pending = new Pending(List.copyOf(SOURCES), event.getCamera().getPosition(), new Matrix4f(event.getProjectionMatrix()),
-                            new Quaternionf(event.getCamera().rotation()));
-                } else {
-                    applyWithJets(event, false);
-                }
+                applyWithJets(event, false);
             }
         } finally {
             SOURCES.clear();
@@ -466,19 +453,15 @@ public final class GravitationalLensing {
     private static List<LensTerrainCells.Lens> terrainLenses(List<Source> sources, RenderLevelStageEvent event) {
         if (sources.isEmpty()) return List.of();
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        return project(sources, event.getCamera().getPosition(), event.getProjectionMatrix(), event.getCamera().rotation(),
+        return project(sources, event.getCamera().getPosition(), event.getProjectionMatrix(), VIEW,
                 main.width, main.height).stream().map(Draw::terrain).toList();
-    }
-
-    private static Matrix4f viewRotation(Quaternionf camera) {
-        return new Matrix4f().rotationY((float) Math.PI).rotate(camera.conjugate(new Quaternionf()));
     }
 
     /** ワールドの点の深度バッファの値（カメラの後ろなら 0）。 */
     private static float depthOf(Vec3 at, RenderLevelStageEvent event) {
         Vec3 d = at.subtract(event.getCamera().getPosition());
         var clip = new Vector4f((float) d.x, (float) d.y, (float) d.z, 1);
-        viewRotation(event.getCamera().rotation()).transform(clip);
+        VIEW.transform(clip);
         event.getProjectionMatrix().transform(clip);
         return clip.w <= 0.05F ? 0 : Mth.clamp(clip.z / clip.w * 0.5F + 0.5F, 0F, 1F);
     }
@@ -490,7 +473,7 @@ public final class GravitationalLensing {
         }
         SOURCES.clear();
         SOURCES.addAll(sources);
-        apply(cam, event.getProjectionMatrix(), event.getCamera().rotation(), true, writeDepth);
+        apply(cam, event.getProjectionMatrix(), VIEW, writeDepth);
     }
 
     /**
@@ -498,7 +481,7 @@ public final class GravitationalLensing {
      * 奥の景色を歪めてから、手前のガラスがその上に描かれる。影と降着円盤の所はレンズが奥行きを書くので、ブラックホールより
      * 奥のガラスは影や円盤の上に出ない。
      * 鍛造炉のジェットも、レンズとの前後の重ね方（奥のレンズ → ジェット → 手前のレンズ）のまま、ここで一緒に描く。
-     * シェーダーパック使用時は、これまでどおり合成のあとで掛ける。手に持った杖のレンズは、ワールドを描き終えてから足すので、
+     * シェーダーパック使用時は、合成のあとで掛ける（{@link #afterShaderPack}）。手に持った杖のレンズは、ワールドを描き終えてから足すので、
      * そのとき掛ける。
      * <p>
      * 1.0.0-rc3: 処理優先・描画優先（Fast・Fancy）では、透ける地形を別の画面に描かせておき（{@link #beginTranslucentTerrain}）、
@@ -576,26 +559,26 @@ public final class GravitationalLensing {
     }
 
     /**
-     * レンズを掛ける。useDepth が false なら深度を使わない（シェーダーパック使用時）。writeDepth なら、影と降着円盤の所に
-     * ブラックホールの奥行きを書く（透ける物を描く前に掛けるとき。あとで描く奥のガラスを、影や円盤の上に出さない）。
+     * レンズを掛ける。writeDepth なら、影と降着円盤の所にブラックホールの奥行きを書く（透ける物を描く前に掛けるとき。
+     * あとで描く奥のガラスを、影や円盤の上に出さない）。
      */
-    private static void apply(Vec3 cam, Matrix4f proj, Quaternionf cameraRotation, boolean useDepth, boolean writeDepth) {
+    private static void apply(Vec3 cam, Matrix4f proj, Matrix4f view, boolean writeDepth) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
         // Fabulous composites color back into main and clears its depth first. The
         // translucent target retains opaque terrain plus the translucent depth.
         // 0.23.0: ガラスなどの透ける物は、手前にあってもレンズを隠さない（向こうのブラックホールが見える）。透ける物を描く前に
         // 写した固体だけの奥行きを読む。写していない（このフレームの途中で足したレンズだけの）ときは、これまでどおり
-        RenderTarget solid = useDepth ? GlowDepth.solidDepthThisFrame() : null;
+        RenderTarget solid = GlowDepth.solidDepthThisFrame();
         RenderTarget depthSource = solid != null ? solid : mc.levelRenderer.getTranslucentTarget();
-        if (depthSource == null || !useDepth || writeDepth) {
+        if (depthSource == null || writeDepth) {
             // 透ける物を描く前（writeDepth）は、画面の奥行きがそのまま固体だけの奥行き。先に掛けたレンズが書いた影の奥行きも
             // 次の回で読めるよう、画面から写す
             depthSource = main;
         }
         // 奥のレンズから描く。同じ場所に重ねた歪みと影では、影と円盤を手前（あと）にする
         SOURCES.sort(Comparator.comparingDouble((Source s) -> -s.pos.distanceToSqr(cam)).thenComparing(s -> s.disk != null));
-        List<Draw> draws = project(SOURCES, cam, proj, cameraRotation, main.width, main.height);
+        List<Draw> draws = project(SOURCES, cam, proj, view, main.width, main.height);
         if (draws.isEmpty()) {
             return;
         }
@@ -610,7 +593,7 @@ public final class GravitationalLensing {
         int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try (var bindings = new FramebufferBindings()) {
             RenderSystem.disableScissor();
-            drawPasses(main, depthSource, proj, draws, useDepth, writeDepth);
+            drawPasses(main, depthSource, proj, draws, writeDepth);
         } finally {
             RenderSystem.setShaderTexture(0, sampler0);
             RenderSystem.setShaderTexture(1, sampler1);
@@ -625,10 +608,13 @@ public final class GravitationalLensing {
         }
     }
 
-    /** 画面に写るレンズを、sources の順のまま描画の値に直す（カメラの後ろ・画面の外・1画素に満たないものは除く）。 */
-    private static List<Draw> project(List<Source> sources, Vec3 cam, Matrix4f proj, Quaternionf cameraRotation, int w, int h) {
+    /**
+     * 画面に写るレンズを、sources の順のまま描画の値に直す（カメラの後ろ・画面の外・1画素に満たないものは除く）。
+     * view は景色を描いたのと同じ視点の行列。歩くときの画面の揺れは、ふつうは proj に、Iris のシェーダーパック使用時は view に入る
+     * （カメラの向きだけから作ると、歩いている間レンズが景色からずれて揺れる）。
+     */
+    private static List<Draw> project(List<Source> sources, Vec3 cam, Matrix4f proj, Matrix4f view, int w, int h) {
         float aspect = (float) w / h;
-        Matrix4f view = viewRotation(cameraRotation);
         List<Draw> draws = new ArrayList<>();
         for (Source s : sources) {
             Vector4f v = new Vector4f((float) (s.pos.x - cam.x), (float) (s.pos.y - cam.y), (float) (s.pos.z - cam.z), 1);
@@ -693,7 +679,7 @@ public final class GravitationalLensing {
     }
 
     private static void drawPasses(RenderTarget main, RenderTarget depthSource, Matrix4f proj, List<Draw> draws,
-                                   boolean useDepth, boolean writeDepth) {
+                                   boolean writeDepth) {
         int w = main.width, h = main.height;
         if (copy == null || copy.width != w || copy.height != h || copy.isStencilEnabled() != depthSource.isStencilEnabled()) {
             if (copy != null) {
@@ -716,11 +702,10 @@ public final class GravitationalLensing {
         shader.safeGetUniform("DepthParams").set(proj.m22(), proj.m32());
         shader.safeGetUniform("Aspect").set((float) w / h);
         shader.safeGetUniform("Focal").set(proj.m11() * 0.5F);
-        shader.safeGetUniform("UseDepth").set(useDepth ? 1.0F : 0.0F);
         // drawWithShader は描く直前に SamplerN を RenderSystem のシェーダーテクスチャで上書きするので、
         // setSampler ではなくそちらに画面のコピーを渡す（でないと別のテクスチャを読んで画面が真っ黒になる）
         RenderSystem.setShaderTexture(0, copy.getColorTextureId());
-        // 深度: 球より手前のものを歪めないのに使う（コピーしたもの。シェーダーパック使用時は読まない）
+        // 深度: 球より手前のものを歪めないのに使う（コピーしたもの）
         RenderSystem.setShaderTexture(1, copy.getDepthTextureId());
 
         if (writeDepth) {
@@ -734,7 +719,7 @@ public final class GravitationalLensing {
         }
         RenderSystem.disableBlend();
         RenderSystem.setShader(() -> shader);
-        drawLayer(main, depthSource, draws, useDepth, writeDepth, false);
+        drawLayer(main, depthSource, draws, writeDepth, false);
         // The translucent weapon layer is composited with glass later. Refract its color and depth
         // now, while the same ordered lenses and camera projection are still available.
         RenderTarget weapons = writeDepth ? AndroidWeaponLight.lensTarget() : null;
@@ -746,7 +731,7 @@ public final class GravitationalLensing {
             near.add(d);
             weaponArea.add(new WeaponArea.Rect(d.minX, d.minY, d.maxX, d.maxY));
         }
-        if (!near.isEmpty()) drawLayer(weapons, weapons, near, true, true, true);
+        if (!near.isEmpty()) drawLayer(weapons, weapons, near, true, true);
     }
 
     /** パスを割り当てる: 画面で重なる奥のレンズより後のパスにする（重ならないレンズは同じコピーを読んで同じパスで描ける）。 */
@@ -763,7 +748,7 @@ public final class GravitationalLensing {
         return passes;
     }
 
-    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws, boolean useDepth,
+    private static void drawLayer(RenderTarget target, RenderTarget depthSource, List<Draw> draws,
                                   boolean writeDepth, boolean weaponLayer) {
         shader.safeGetUniform("WeaponLayer").set(weaponLayer ? 1 : 0);
         int[] passes = passes(draws);
@@ -787,7 +772,7 @@ public final class GravitationalLensing {
                 }
                 drawTerrain(terrainCells.behindEach(lenses));
             }
-            copyScreen(target, depthSource, minX, minY, maxX, maxY, useDepth && (pass == 0 || writeDepth));
+            copyScreen(target, depthSource, minX, minY, maxX, maxY, pass == 0 || writeDepth);
             minX = minY = 1;
             maxX = maxY = 0;
             for (int i = 0; i < passes.length; i++) {

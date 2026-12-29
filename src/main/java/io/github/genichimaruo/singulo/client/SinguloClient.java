@@ -85,7 +85,6 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::join);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::leave);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
-        MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         MinecraftForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);

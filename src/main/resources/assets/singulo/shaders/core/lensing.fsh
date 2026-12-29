@@ -37,9 +37,6 @@ uniform vec2 DepthParams;
 uniform float Aspect;
 // 視線から 1 ラジアンずれた方向が、縦の UV でどれだけ離れて写るか（投影行列の m11 ÷ 2）
 uniform float Focal;
-// 1 なら深度で手前のものを除く。0 なら深度を使わない（Iris 系のシェーダーパック使用時。深度バッファが読めないため、
-// 球の範囲の中をすべて奥の景色とみなす）
-uniform float UseDepth;
 uniform int WeaponLayer;
 
 in vec2 texCoord;
@@ -50,8 +47,8 @@ out vec4 fragColor;
 const float EDGE = 0.08;
 // 球に入る点の前後で、歪みをなめらかに効かせる幅（ブロック）
 const float SOFT = 0.4;
-// 影の半径 ÷ 地平線の半径（3√3 / 2。GravitationalLensing.SHADOW_PER_HORIZON と同じ）
-const float SHADOW_PER_HORIZON = 2.598;
+// 手前の物の輪郭から、色を読む所までの余白（画素）
+const float CLEAR = 4.0;
 const float PI = 3.14159265;
 const vec2 LO = vec2(0.0005);
 const vec2 HI = vec2(0.9995);
@@ -69,9 +66,6 @@ float sceneDepth() {
 
 // 深度バッファの値 → カメラからの奥行き（ブロック）
 float dist(vec2 uv) {
-    if (UseDepth < 0.5) {
-        return 1.0e9;
-    }
     float ndc = texture(Sampler1, clamp(uv, LO, HI)).r * 2.0 - 1.0;
     // 透視投影では ndc + m22 は常に負（m32 も負）。0 割りを避けるときも符号を保つ
     return DepthParams.y / min(ndc + DepthParams.x, -1e-6);
@@ -90,12 +84,8 @@ vec2 deflection(float u) {
 // 影の内側。強さが 1 未満のレンズ（重力異常点など）は影が半分しか黒くならないので、そのまま見せると歪んでいない窓に
 // 見える。反対側の 影の半径² ÷ r の所（上下左右が反転した周りの景色）を読み、中心ほど遠くの景色を押しつぶして写す。
 // 影の縁と、遠くて画面や球の外になる所は周りの景色の平均の色にする（外側の光子リングの近くとつながる）。
-// 深度が読めないとき（シェーダーパック使用時）は、ワールドに描いた円盤などを歪めないよう、そのまま見せる
 vec2 insideShadow(vec2 p, inout mat2 J, vec4 l, vec4 sph, vec2 d, float r, vec2 n, float here, inout float far,
                   inout vec3 farAt) {
-    if (UseDepth < 0.5) {
-        return p;
-    }
     float w = smoothstep(sph.x - sph.y - SOFT, sph.x - sph.y + SOFT, here);
     if (w <= 0.0) {
         return p;
@@ -149,10 +139,7 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     if (hole) {
         // 影で隠れるのは地平線より奥にあるものだけ。それより手前（降着円盤の手前側や横、描いた黒い球）はそのまま見える
         vis = smoothstep(sph.x + 0.5 * sph.y, sph.x + 1.5 * sph.y, here) * l.w;
-        // 深度が読めないときは手前のものと見分けられないので、黒くするのは地平線の大きさまで（その外の影の中は
-        // 歪めずにそのまま見せる。降着円盤を黒で塗りつぶさないように）
-        float rd = UseDepth < 0.5 ? rs / SHADOW_PER_HORIZON : rs;
-        dark = max(dark, (1.0 - smoothstep(rd - pix, rd + pix, r)) * vis);
+        dark = max(dark, (1.0 - smoothstep(rs - pix, rs + pix, r)) * vis);
         // 光子リング: 影の縁のすぐ外の細い輪
         float xr = (r - rs) / max(rs * 0.012, pix);
         float glow = exp(-xr * xr) * vis;
@@ -219,13 +206,16 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     }
     // 色を取るのも奥の景色からだけ。曲がった先がレンズより手前のブロックなら、
     // そこに当たらない範囲でいちばん大きく曲げる（二分探索。手前のものを写し込んで二重に見せない）
-    if (dist(p + s * scale) < back) {
+    // 輪郭のすぐ外の画素には、シェーダーパックのぼかしで手前の物の色が混ざっている。そこを読むと、混ざった色が
+    // 放射状の縞や点線になって伸びるので、CLEAR 画素先まで手前の物がない所で止める
+    float clear = CLEAR * pix / max(abs(m), 1e-6);
+    if (dist(p + s * scale) < back || dist(p + s * (scale + clear)) < back) {
         clipped = true;
         float lo = 0.0;
         float hi = scale;
         for (int i = 0; i < 7; i++) {
             float mid = (lo + hi) * 0.5;
-            if (dist(p + s * mid) >= back) {
+            if (dist(p + s * mid) >= back && dist(p + s * (mid + clear)) >= back) {
                 lo = mid;
             } else {
                 hi = mid;
@@ -483,5 +473,5 @@ void main() {
     // あとで描く、ブラックホールより奥のガラスなどが、影や円盤の上に出ないように。ほかの所は元の奥行きのまま
     float z = sceneDepth();
     float cover = max(clamp(dark, 0.0, 1.0), disk.a);
-    gl_FragDepth = cover > 0.5 && UseDepth > 0.5 ? min(z, depthOf(Sphere.x)) : z;
+    gl_FragDepth = cover > 0.5 ? min(z, depthOf(Sphere.x)) : z;
 }

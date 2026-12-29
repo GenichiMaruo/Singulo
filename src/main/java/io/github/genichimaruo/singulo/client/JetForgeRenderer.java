@@ -201,7 +201,7 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
         MultiBufferSource nearJets = GlowDepth.additive(buffers, group, true);
         VertexConsumer glow = new Lazy(jets, JetForgeRenderTypes.GLOW);
         VertexConsumer nearGlow = new Lazy(nearJets, JetForgeRenderTypes.GLOW);
-        RenderType beamType = JetForgeRenderTypes.beam();
+        RenderType beamType = JetForgeRenderTypes.beam(group);
         VertexConsumer beam = beamType == null ? null : new Lazy(jets, beamType);
         VertexConsumer nearBeam = beamType == null ? null : new Lazy(nearJets, beamType);
         Sides sides = cam.subtract(core).dot(axis) >= 0 ? new Sides(nearGlow, nearBeam, glow, beam) : new Sides(glow, beam, nearGlow, nearBeam);
@@ -259,7 +259,7 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
         boolean traced = GravitationalLensing.addBlackHole(lensGroup, coreW, radius, radius, 1, LENS_REGION, f.axis(), SHADOW * 1.1F, DISK_OUTER, beaming, bright,
                 swirlClock(be, f.time(), tl.power()));
         if (!traced) {
-            // 重力レンズを掛けない（設定・シェーダーパック）: 黒い球と、光る円盤をワールドに描く
+            // 重力レンズを掛けない（設定で切っている）: 黒い球と、光る円盤をワールドに描く
             VertexConsumer solid = FxDraw.glow(buffers);
             PoseStack ps = new PoseStack();
             ps.last().pose().set(f.pose().pose());

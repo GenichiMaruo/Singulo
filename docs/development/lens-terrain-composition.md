@@ -36,7 +36,12 @@ screen; glass behind the remaining small ones may stay straight.
 - The terrain target keeps one color and one depth per pixel. Where glass in
   front of and behind a lens overlaps, the pixel counts as being in front. This is
   not order-independent transparency.
-- Fabulous graphics, shader packs and first-person items keep their own paths.
+- Fabulous graphics and first-person items keep their own paths.
+- Shader packs: Iris writes depth to the main target and finishes compositing before
+  AFTER_LEVEL, so all lenses and the glow groups around them are applied there.
+  `beforePackTranslucents` keeps the opaque depth. Translucent terrain is already in
+  the image: in front of a lens it bends with the background, and the shadow and the
+  disk cover it.
 
 ## Cost
 
