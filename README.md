@@ -52,7 +52,7 @@ Download mod JARs from CurseForge. GitHub Releases contain release notes and a l
 - [画像付きレシピ](docs/recipes/README.md)
 - [Modパック向けの機械性能・電力・ボス難易度の設定](docs/development/pack-balance.md)
 - [Modパック向けのレシピ調整とサンプル](docs/development/recipe-packs.md)
-- [1.0.0-rc1の変更と確認](docs/1.0.0-rc1/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
+- [1.0.0の変更と確認](docs/1.0.0/README.md) · [過去の版の資料](docs/README.md) · [課題](issue.md)
 
 ## 作者を支援する
 

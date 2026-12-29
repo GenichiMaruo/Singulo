@@ -52,7 +52,7 @@ $PY tools/check_gameplay_text.py
 $PY tools/check_models.py
 $PY tools/check_advancements.py
 $PY tools/check_supporters.py
-$PY tools/check_gametests.py --check-manifest      # --write-manifest after adding or removing tests
+$PY tools/check_gametests.py --check-manifest      # --write-manifest after adding or removing tests; update tools/gametest_groups.json too
 $PY -m unittest discover -s tools -p 'test_*.py'
 $PY tools/check_recipe_parity.py
 $PY tools/check_port_1201.py
