@@ -179,7 +179,7 @@ Three modules only fit an Open-Pit Mining Station, one of each:
 | Research Building | Quantum Data Fragments and Degraded Cold Atom Traps for quantum technology |
 | Culture Facility | Culture Data and Degraded Time Crystal Seeds for temporal technology and exotic matter |
 | Underground Android Laboratory | Tune the compass at the Research Building to find the main shaft. The Foundry Overseer guards a cache with Precision Actuators and Android Kits |
-| Final Lab | The Horizon Warden guards the cache. Degraded Anomaly Samples replenish. A Dormant Singularity Seed appears only the first time each cache is opened |
+| Final Lab | The Horizon Warden guards the cache and drops Exotic Matter and H-Condensate. Degraded Anomaly Samples replenish. A Dormant Singularity Seed appears only the first time each cache is opened |
 | Sunken Reactor Sector | A dead second reactor: exotic matter, Jet Condensate and H-Condensate, guarded by the Ergosphere Leviathan |
 | Android Hangar | Found by calibrating the compass at the Underground Android Laboratory. Guarded by the Nine Tails, which drops Fusion Circuits (for memory upgrades) and sometimes a Portable Jammer |
 

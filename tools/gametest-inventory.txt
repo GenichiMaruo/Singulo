@@ -1794,6 +1794,7 @@ singulo:wardenandrapidmodifiers
 singulo:wardenbossbarsurvivespartyfightreload
 singulo:wardendeathplaysout
 singulo:wardendeflectsblackholebomb
+singulo:wardendropslootperchallenger
 singulo:wardenemergesbeforefighting
 singulo:wardenmoduleletsonlyitsguardfightbosses
 singulo:wardenphasesfollowhealth

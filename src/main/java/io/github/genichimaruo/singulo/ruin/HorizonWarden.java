@@ -397,6 +397,14 @@ public class HorizonWarden extends Monster implements BombDeflector {
         return super.spawnAtLocation(stack, offsetY);
     }
 
+    /** 落とす物は、戦いが始まったときの挑戦者の人数ぶん（ほかのボスと同じ）。 */
+    @Override
+    protected void dropFromLootTable(DamageSource source, boolean recentlyHit) {
+        for (int roll = 0; roll < BossScaling.lootRolls(rewardParticipants()); roll++) {
+            super.dropFromLootTable(source, recentlyHit);
+        }
+    }
+
     @Override
     protected void dropExperience() {
         if (intruderGuard) {
