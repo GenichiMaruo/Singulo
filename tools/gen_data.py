@@ -27,7 +27,9 @@ from recipes import (RECIPES, ORDER, EXPLORE, REPAIR, RESTORED, CARDS, STAGE_NAM
                      REPAIR_WEAR, MAX_REPAIRS, WORKBENCH_MAX_ITEMS, CONTROLLER_PARTS, PART_FRAMES)
 import config_spec  # noqa: E402
 import ruins  # noqa: E402
+import android_outfits  # noqa: E402
 import androids  # noqa: E402
+import attire_content  # noqa: E402
 import drones  # noqa: E402
 import lure_beacon_model  # noqa: E402
 from assembly_shapes import assembly_rows, board_materials, boards_overlap  # noqa: E402
@@ -1109,14 +1111,14 @@ UI_LANG = {
     'gui.singulo.android.decor.2': ('手', 'Hand'),
     'gui.singulo.android.decor.3': ('顔', 'Face'),
     'gui.singulo.android.decor.4': ('腰', 'Waist'),
-    'gui.singulo.android.decor.0.hint': ('リボン・髪飾り・ベレー帽・ヘッドドレス・猫耳・うさ耳・帽子・付け毛・ティアラ・ヘッドホン',
-                                         'Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones'),
-    'gui.singulo.android.decor.1.hint': ('マント・マフラー・妖精の羽・機械の翼・ネクタイ・ネックレス・チョーカー',
-                                         'Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker'),
-    'gui.singulo.android.decor.2.hint': ('文庫本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ（待機している間だけ持つ）',
-                                         'Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)'),
-    'gui.singulo.android.decor.3.hint': ('メガネ・モノクル・バイザー・イヤリング', 'Glasses, monocle, visor or earrings'),
-    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・猫やうさぎのしっぽ・工具ポーチ', 'Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch'),
+    'gui.singulo.android.decor.0.hint': ('リボンや髪飾り・帽子・耳やつののカチューシャ・付け毛・ティアラ・ヘッドホン・ヘルメット・軌道リング',
+                                         'Ribbons and hair flowers, hats, ears or antlers, hair extensions, a tiara, headphones, a helmet or an orbit ring'),
+    'gui.singulo.android.decor.1.hint': ('マント・マフラー・羽や翼・ネクタイ・ネックレス・チョーカー・付け襟・ケープ・ゼンマイ・ひよこ',
+                                         'Capes, scarf, wings, necktie, necklace, choker, ruffled collar, wind-up key or a chick'),
+    'gui.singulo.android.decor.2.hint': ('文庫本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ・抱き枕・小瓶（待機している間だけ持つ）',
+                                         'Paperback, bouquet, teacup, umbrella, lantern, broom, teddy bear, hug pillow or bottle (held only while idle)'),
+    'gui.singulo.android.decor.3.hint': ('メガネ・モノクル・バイザー・イヤリング・お面・キャンディー', 'Glasses, monocle, visor, earrings, mask or lollipop'),
+    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・猫やうさぎのしっぽ・ポーチ・ベルト', 'Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt'),
     'gui.singulo.android.decor.dye': ('染料と一緒に作業台で染められる', 'Dye them with dyes on a crafting table'),
     'gui.singulo.android.hair_color': ('髪の色 %s', 'Hair color %s'),
     'gui.singulo.charge.in': ('充電する物を入れる', 'Put in something to charge'),
@@ -1915,7 +1917,7 @@ def lang_files():
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
+                   attire_content, infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -2310,6 +2312,7 @@ def textures():
                {'parent': 'minecraft:item/template_spawn_egg'})
     # 遺構のアンドロイド（128×64。tools/androids.py）
     androids.textures(te, save)
+    android_outfits.textures(te, save)
     drones.entity_textures(te, save)
     # 地面に置いた携帯型アンドロイド印刷機（tools/portable_printer.py）
     import portable_printer
@@ -4482,6 +4485,7 @@ TAB_GROUPS = [
         'android_diamond_earrings', 'android_diamond_tiara', 'android_diamond_brooch',
         'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch',
         'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail',
+        *attire_content.ORDER,
     ]),
     ('ドローン', [
         'drone_station', 'drone_kit', 'drone_memory', 'drone_memory_jet',
@@ -5017,6 +5021,7 @@ def main():
     recipes, skipped = recipe_files()
     sound_files_and_registry(sounds)
     android_colors()
+    (JAVA / 'GeneratedAndroidOutfits.java').write_text(android_outfits.java(PKG), encoding='utf-8')
     lang_files()
     models()
     textures()

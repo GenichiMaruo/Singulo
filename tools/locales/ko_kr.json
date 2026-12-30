@@ -2203,6 +2203,106 @@
     "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "동글동글 폭신한 토끼 꼬리. 가끔 씰룩씰룩 움직입니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
   },
+  "desc.singulo.android_orbit_ring": {
+    "source": "A thin, tilted ring that floats above the head, with two small planets orbiting along it. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ring.",
+    "translation": "머리 위에 비스듬히 떠 있는 가느다란 고리. 고리를 따라 작은 행성 두 개가 돕니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 고리의 색이 바뀝니다."
+  },
+  "desc.singulo.android_space_helmet": {
+    "source": "A space helmet with a clear visor. The face stays visible, with lamps at the ears. For looks only: it gives no protection. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the frame.",
+    "translation": "투명한 창이 달린 우주 헬멧. 얼굴은 그대로 보이고, 귀 옆에 앞을 비추는 등이 달려 있습니다. 겉모습만 바뀌며 방어력은 변하지 않습니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 테두리의 색이 바뀝니다."
+  },
+  "desc.singulo.android_mini_top_hat": {
+    "source": "A tiny top hat worn at a jaunty angle, with a small gear turning beside its ribbon. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ribbon.",
+    "translation": "머리 옆에 비스듬히 얹는 작은 실크해트. 리본 옆에서 작은 톱니바퀴가 돕니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 리본의 색이 바뀝니다."
+  },
+  "desc.singulo.android_casquette": {
+    "source": "A soft, puffy cap with a short brim. Fox ears poke out of the top. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "둥글고 폭신한 천 모자. 앞에 짧은 챙이 있습니다. 여우 귀는 모자 위로 나옵니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_deer_antlers": {
+    "source": "A headband with small forked antlers and sideways ears that twitch now and then. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ears and the band.",
+    "translation": "두 갈래의 작은 뿔과 옆으로 향한 귀가 달린 머리띠. 귀만 가끔 쫑긋 움직입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 귀와 머리띠의 색이 바뀝니다."
+  },
+  "desc.singulo.android_dog_ears": {
+    "source": "A headband with round, floppy dog ears that bounce while walking and settle a moment after stopping. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "아래로 처진 둥근 강아지 귀가 달린 머리띠. 걸으면 통통 튀고, 멈추면 조금 늦게 가라앉습니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_bear_ears": {
+    "source": "A headband with small, round bear ears that wiggle together now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "작고 둥근 곰 귀가 달린 머리띠. 가끔 두 귀가 함께 쫑긋거립니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_fox_mask": {
+    "source": "A white fox mask worn tilted on the side of the head, so the face stays visible. Goes in the face slot of the decoration page. Dyeing it on a crafting table changes the painted markings.",
+    "translation": "머리 옆에 비스듬히 거는 하얀 여우 가면. 얼굴은 가리지 않습니다. 장식 페이지의 얼굴 칸에 답니다. 염료와 함께 제작대에서 염색하면 무늬의 색이 바뀝니다."
+  },
+  "desc.singulo.android_lollipop": {
+    "source": "A swirled lollipop held in the corner of the mouth. The stick bobs now and then. It cannot be eaten. Goes in the face slot of the decoration page. Dyeing it on a crafting table changes the candy.",
+    "translation": "입가에 무는 소용돌이무늬 막대 사탕. 가끔 막대가 위아래로 움직입니다. 먹을 수는 없습니다. 장식 페이지의 얼굴 칸에 답니다. 염료와 함께 제작대에서 염색하면 사탕의 색이 바뀝니다."
+  },
+  "desc.singulo.android_windup_key": {
+    "source": "A big wind-up key turning on the back: slowly while idle, faster while walking. It slides back to make room when weapons on the back are used. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "등에서 도는 커다란 태엽 손잡이. 대기 중에는 천천히, 걸으면 빠르게 돕니다. 등의 무기를 쓰는 동안에는 뒤로 물러나 비켜 줍니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_shoulder_chick": {
+    "source": "A little chick riding on the right shoulder. It hops while walking and dozes off while waiting. It makes no sound. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes its feathers.",
+    "translation": "오른쪽 어깨에 앉은 작은 병아리. 걸으면 통통 튀고, 기다리는 동안에는 눈을 감고 잡니다. 울음소리는 나지 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색하면 깃털의 색이 바뀝니다."
+  },
+  "desc.singulo.android_starry_capelet": {
+    "source": "A short cape over the shoulders and chest, with stars twinkling on its folded lining. The back is left open for anything carried there. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the outer cloth.",
+    "translation": "어깨와 가슴 앞만 덮는 짧은 케이프. 앞을 젖힌 안감에서 별이 반짝입니다. 등을 비워 두어 등에 멘 물건과 겹치지 않습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색하면 겉감의 색이 바뀝니다."
+  },
+  "desc.singulo.android_ruffle_collar": {
+    "source": "A detachable collar of white ruffles with a small ribbon in front. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the ribbon and the edging.",
+    "translation": "목둘레를 꾸미는 하얀 프릴 옷깃. 앞에 작은 리본이 달려 있습니다. 장식 페이지의 목·등 칸에 답니다. 염료와 함께 제작대에서 염색하면 리본과 가장자리의 색이 바뀝니다."
+  },
+  "desc.singulo.android_test_tube_belt": {
+    "source": "A leather belt with three test tubes of glowing liquid that sloshes while walking. For looks only: it cannot hold fluids. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the liquid.",
+    "translation": "빛나는 액체가 든 시험관 세 개를 꽂은 가죽 벨트. 걸으면 액체가 출렁입니다. 겉모습만 바뀌며 액체는 담을 수 없습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 액체의 색이 바뀝니다."
+  },
+  "desc.singulo.android_strawberry_pochette": {
+    "source": "A plump strawberry pouch worn at the waist that bounces while walking. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the berry.",
+    "translation": "허리에 매다는 통통한 딸기 모양 주머니. 걸으면 통통 튑니다. 겉모습만 바뀌며 물건은 넣을 수 없습니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 열매의 색이 바뀝니다."
+  },
+  "desc.singulo.android_black_hole_bottle": {
+    "source": "A corked bottle with a tiny black hole and its accretion disk spinning inside, held by an idle android. It pulls nothing in. Goes in the hand slot of the decoration page. Dyeing it on a crafting table changes the disk.",
+    "translation": "코르크 마개를 한 병 속에서 작은 블랙홀과 강착 원반이 돕니다. 대기 중인 안드로이드가 손에 듭니다. 주변을 빨아들이지 않습니다. 장식 페이지의 손 칸에 답니다. 염료와 함께 제작대에서 염색하면 원반의 색이 바뀝니다."
+  },
+  "desc.singulo.android_sheep_pillow": {
+    "source": "A fluffy sheep pillow. An idle android puts its weapon away and hugs it with both arms. Goes in the hand slot of the decoration page. Dyeing it on a crafting table changes its wool.",
+    "translation": "폭신폭신한 양 베개. 대기 중인 안드로이드가 무기를 넣고 두 팔로 안습니다. 장식 페이지의 손 칸에 답니다. 염료와 함께 제작대에서 염색하면 털의 색이 바뀝니다."
+  },
+  "desc.singulo.android_long_skirt": {
+    "source": "Swaps the uniform skirt for one that reaches the ankles. The glowing hem keeps the model color. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the skirt.",
+    "translation": "제복 치마를 발목 가까이 내려오는 긴 치마로 바꿉니다. 밑단의 빛나는 선은 기종의 색 그대로 남습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 치마의 색이 바뀝니다."
+  },
+  "desc.singulo.android_maid_dress": {
+    "source": "A long dress with puffed sleeves under a white apron. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the dress.",
+    "translation": "하얀 앞치마를 겹친, 소매가 봉긋한 긴 원피스. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 원피스의 색이 바뀝니다."
+  },
+  "desc.singulo.android_sailor_uniform": {
+    "source": "A top with a wide collar and a red scarf, and a finely pleated skirt. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the collar and the skirt.",
+    "translation": "큰 옷깃과 빨간 스카프가 달린 상의에, 주름이 촘촘한 치마. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 옷깃과 치마의 색이 바뀝니다."
+  },
+  "desc.singulo.android_hakama": {
+    "source": "An arrow-feather patterned kimono with a long, high-waisted hakama and laced boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the hakama.",
+    "translation": "화살 깃 무늬 기모노에, 가슴 아래부터 내려오는 긴 하카마와 끈 부츠. 기모노 소매는 팔의 움직임을 따라 흔들립니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 하카마의 색이 바뀝니다."
+  },
+  "desc.singulo.android_lab_coat": {
+    "source": "A knee-length coat worn open over the uniform. Its tails flow while walking and show the colored lining. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the lining and the collar edge.",
+    "translation": "제복 위에 앞을 열고 걸치는 무릎 길이의 흰 가운. 걸으면 옷자락이 나부끼며 색이 있는 안감이 보입니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 안감과 옷깃 가장자리의 색이 바뀝니다."
+  },
+  "desc.singulo.android_mechanic_overalls": {
+    "source": "Work overalls with the sleeves tied around the waist over a white tank top, with baggy trousers and work boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the overalls.",
+    "translation": "상체를 벗어 소매를 허리에 묶은 작업복과 하얀 민소매 셔츠. 헐렁한 긴 바지와 작업화도 함께입니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 작업복의 색이 바뀝니다."
+  },
+  "desc.singulo.android_hoodie_outfit": {
+    "source": "An oversized hoodie with long sleeves, and shorts. The hood is folded small behind the neck. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the hoodie.",
+    "translation": "소매가 조금 남는 넉넉한 후드티와 반바지. 후드는 목 뒤에 작게 접혀 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 후드티의 색이 바뀝니다."
+  },
+  "desc.singulo.android_starry_dress": {
+    "source": "A long dress that fades into a night sky toward the hem, where stars twinkle even in the dark. It does not light the area. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the upper part.",
+    "translation": "밑단으로 갈수록 밤하늘이 되는 긴 드레스. 밑단에서 별이 반짝이며 어두운 곳에서도 빛나 보입니다. 주변을 밝히지는 않습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 윗부분의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -4992,40 +5092,48 @@
     "translation": "머리"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
-    "translation": "리본·머리 장식·베레모·헤드드레스·고양이 귀·토끼 귀·모자·붙임머리·티아라·헤드폰"
+    "source": "Ribbons and hair flowers, hats, ears or antlers, hair extensions, a tiara, headphones, a helmet or an orbit ring",
+    "translation": "리본과 머리 장식·모자·귀나 뿔 머리띠·붙임머리·티아라·헤드폰·헬멧·궤도 고리"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "목・등"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
-    "translation": "망토·목도리·요정 날개·기계 날개·넥타이·목걸이·초커"
+    "source": "Capes, scarf, wings, necktie, necklace, choker, ruffled collar, wind-up key or a chick",
+    "translation": "망토·목도리·날개·넥타이·목걸이·초커·옷깃·태엽 열쇠·병아리"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "손"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
-    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루·곰 인형(대기 중에만 듭니다)"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom, teddy bear, hug pillow or bottle (held only while idle)",
+    "translation": "문고본·꽃다발·찻잔·우산·랜턴·빗자루·곰 인형·안는 베개·유리병(대기 중에만 듭니다)"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
     "translation": "얼굴"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle, visor or earrings",
-    "translation": "안경·외알 안경·바이저·귀걸이"
+    "source": "Glasses, monocle, visor, earrings, mask or lollipop",
+    "translation": "안경·외알 안경·바이저·귀걸이·가면·막대 사탕"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "허리"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
-    "translation": "허리 리본·앞치마·브로치·고양이 꼬리·토끼 꼬리·공구 파우치"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt",
+    "translation": "허리 리본·앞치마·브로치·고양이나 토끼 꼬리·주머니·벨트"
+  },
+  "gui.singulo.android.decor.5": {
+    "source": "Outfit",
+    "translation": "옷"
+  },
+  "gui.singulo.android.decor.5.hint": {
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie or dress",
+    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·드레스"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12367,6 +12475,106 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.android_orbit_ring": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_space_helmet": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_mini_top_hat": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_casquette": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_deer_antlers": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_dog_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_bear_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_fox_mask": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_lollipop": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_windup_key": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_shoulder_chick": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_starry_capelet": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_ruffle_collar": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_test_tube_belt": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_strawberry_pochette": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_black_hole_bottle": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_sheep_pillow": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_long_skirt": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_maid_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_sailor_uniform": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_hakama": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_lab_coat": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_mechanic_overalls": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_hoodie_outfit": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_starry_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14382,6 +14590,106 @@
   "item.singulo.android_bunny_tail": {
     "source": "Bunny Tail",
     "translation": "토끼 꼬리"
+  },
+  "item.singulo.android_orbit_ring": {
+    "source": "Orbit Ring",
+    "translation": "궤도 고리"
+  },
+  "item.singulo.android_space_helmet": {
+    "source": "Astronaut Helmet",
+    "translation": "우주 비행사 헬멧"
+  },
+  "item.singulo.android_mini_top_hat": {
+    "source": "Mini Top Hat",
+    "translation": "미니 실크해트"
+  },
+  "item.singulo.android_casquette": {
+    "source": "Casquette",
+    "translation": "뉴스보이 캡"
+  },
+  "item.singulo.android_deer_antlers": {
+    "source": "Deer Antler Headband",
+    "translation": "사슴뿔 머리띠"
+  },
+  "item.singulo.android_dog_ears": {
+    "source": "Floppy Dog Ear Headband",
+    "translation": "처진 강아지 귀 머리띠"
+  },
+  "item.singulo.android_bear_ears": {
+    "source": "Bear Ear Headband",
+    "translation": "곰 귀 머리띠"
+  },
+  "item.singulo.android_fox_mask": {
+    "source": "Fox Mask",
+    "translation": "여우 가면"
+  },
+  "item.singulo.android_lollipop": {
+    "source": "Lollipop",
+    "translation": "막대 사탕"
+  },
+  "item.singulo.android_windup_key": {
+    "source": "Wind-up Key",
+    "translation": "태엽 열쇠"
+  },
+  "item.singulo.android_shoulder_chick": {
+    "source": "Shoulder Chick",
+    "translation": "어깨 병아리"
+  },
+  "item.singulo.android_starry_capelet": {
+    "source": "Starry Capelet",
+    "translation": "별하늘 케이프"
+  },
+  "item.singulo.android_ruffle_collar": {
+    "source": "Ruffled Collar",
+    "translation": "프릴 옷깃"
+  },
+  "item.singulo.android_test_tube_belt": {
+    "source": "Test Tube Belt",
+    "translation": "시험관 벨트"
+  },
+  "item.singulo.android_strawberry_pochette": {
+    "source": "Strawberry Pochette",
+    "translation": "딸기 포셰트"
+  },
+  "item.singulo.android_black_hole_bottle": {
+    "source": "Bottled Black Hole",
+    "translation": "블랙홀 유리병"
+  },
+  "item.singulo.android_sheep_pillow": {
+    "source": "Sheep Hug Pillow",
+    "translation": "양 안는 베개"
+  },
+  "item.singulo.android_long_skirt": {
+    "source": "Long Uniform Skirt",
+    "translation": "롱스커트"
+  },
+  "item.singulo.android_maid_dress": {
+    "source": "Classic Maid Dress",
+    "translation": "클래식 메이드복"
+  },
+  "item.singulo.android_sailor_uniform": {
+    "source": "Sailor Uniform",
+    "translation": "세일러복"
+  },
+  "item.singulo.android_hakama": {
+    "source": "Hakama",
+    "translation": "하카마"
+  },
+  "item.singulo.android_lab_coat": {
+    "source": "Lab Coat",
+    "translation": "실험 가운"
+  },
+  "item.singulo.android_mechanic_overalls": {
+    "source": "Mechanic Overalls",
+    "translation": "정비사 작업복"
+  },
+  "item.singulo.android_hoodie_outfit": {
+    "source": "Hoodie and Shorts",
+    "translation": "후드티와 반바지"
+  },
+  "item.singulo.android_starry_dress": {
+    "source": "Starry Dress",
+    "translation": "별하늘 드레스"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18619,6 +18927,106 @@
     "source": "A fluffy bunny tail for an android.",
     "translation": "안드로이드 허리에 다는 토끼 꼬리."
   },
+  "summary.singulo.android_orbit_ring": {
+    "source": "A floating ring with orbiting planets for an android.",
+    "translation": "안드로이드 머리 위에 뜨는, 행성이 도는 고리."
+  },
+  "summary.singulo.android_space_helmet": {
+    "source": "A clear space helmet for an android.",
+    "translation": "안드로이드가 쓰는 투명한 우주 헬멧."
+  },
+  "summary.singulo.android_mini_top_hat": {
+    "source": "A tiny tilted top hat for an android.",
+    "translation": "안드로이드 머리에 비스듬히 얹는 작은 실크해트."
+  },
+  "summary.singulo.android_casquette": {
+    "source": "A soft, puffy cap for an android.",
+    "translation": "안드로이드가 쓰는 폭신한 천 모자."
+  },
+  "summary.singulo.android_deer_antlers": {
+    "source": "Small antlers and deer ears for an android.",
+    "translation": "안드로이드 머리에 다는 작은 뿔과 사슴 귀."
+  },
+  "summary.singulo.android_dog_ears": {
+    "source": "Floppy dog ears for an android.",
+    "translation": "안드로이드 머리에 다는 처진 강아지 귀."
+  },
+  "summary.singulo.android_bear_ears": {
+    "source": "Round bear ears for an android.",
+    "translation": "안드로이드 머리에 다는 둥근 곰 귀."
+  },
+  "summary.singulo.android_fox_mask": {
+    "source": "A fox mask for the side of the head.",
+    "translation": "안드로이드 머리 옆에 거는 여우 가면."
+  },
+  "summary.singulo.android_lollipop": {
+    "source": "A lollipop for an android.",
+    "translation": "안드로이드가 무는 막대 사탕."
+  },
+  "summary.singulo.android_windup_key": {
+    "source": "A big wind-up key for an android.",
+    "translation": "안드로이드 등에서 도는 커다란 태엽 열쇠."
+  },
+  "summary.singulo.android_shoulder_chick": {
+    "source": "A chick that rides on an android's shoulder.",
+    "translation": "안드로이드 어깨에 앉은 병아리."
+  },
+  "summary.singulo.android_starry_capelet": {
+    "source": "A short cape with twinkling stars for an android.",
+    "translation": "별이 반짝이는 안드로이드용 짧은 케이프."
+  },
+  "summary.singulo.android_ruffle_collar": {
+    "source": "A ruffled collar for an android.",
+    "translation": "안드로이드 목을 꾸미는 프릴 옷깃."
+  },
+  "summary.singulo.android_test_tube_belt": {
+    "source": "A belt of glowing test tubes for an android.",
+    "translation": "안드로이드 허리에 차는 빛나는 시험관 벨트."
+  },
+  "summary.singulo.android_strawberry_pochette": {
+    "source": "A strawberry pouch for an android.",
+    "translation": "안드로이드 허리에 매다는 딸기 주머니."
+  },
+  "summary.singulo.android_black_hole_bottle": {
+    "source": "A tiny bottled black hole an idle android holds.",
+    "translation": "대기 중인 안드로이드가 드는 작은 블랙홀 병."
+  },
+  "summary.singulo.android_sheep_pillow": {
+    "source": "A fluffy sheep an idle android hugs.",
+    "translation": "대기 중인 안드로이드가 안는 폭신한 양."
+  },
+  "summary.singulo.android_long_skirt": {
+    "source": "Gives an android uniform a long skirt.",
+    "translation": "안드로이드 제복을 긴 치마로 바꿉니다."
+  },
+  "summary.singulo.android_maid_dress": {
+    "source": "A long maid dress for an android.",
+    "translation": "안드로이드에게 입히는 긴 메이드복."
+  },
+  "summary.singulo.android_sailor_uniform": {
+    "source": "A sailor uniform for an android.",
+    "translation": "안드로이드에게 입히는 세일러복."
+  },
+  "summary.singulo.android_hakama": {
+    "source": "A kimono and hakama for an android.",
+    "translation": "안드로이드에게 입히는 기모노와 하카마."
+  },
+  "summary.singulo.android_lab_coat": {
+    "source": "A lab coat worn over an android uniform.",
+    "translation": "안드로이드 제복 위에 걸치는 흰 가운."
+  },
+  "summary.singulo.android_mechanic_overalls": {
+    "source": "Work overalls for an android.",
+    "translation": "안드로이드에게 입히는, 소매를 허리에 묶은 작업복."
+  },
+  "summary.singulo.android_hoodie_outfit": {
+    "source": "An oversized hoodie and shorts for an android.",
+    "translation": "안드로이드에게 입히는 넉넉한 후드티."
+  },
+  "summary.singulo.android_starry_dress": {
+    "source": "A dress with a starry hem for an android.",
+    "translation": "밑단에 별하늘이 펼쳐진 안드로이드용 드레스."
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "들고 다니면 따라오는 안드로이드를 걸으면서 충전한다."
@@ -19798,6 +20206,10 @@
   "tooltip.singulo.android_accessory.4": {
     "source": "Worn on an android's waist (decoration page)",
     "translation": "안드로이드 허리에 답니다(장식 페이지)"
+  },
+  "tooltip.singulo.android_accessory.5": {
+    "source": "Worn by an android (decoration page)",
+    "translation": "안드로이드에게 입힙니다(장식 페이지)"
   },
   "tooltip.singulo.android_armor_plate": {
     "source": "Chestplate for an android (+8 armor, +2 toughness)",

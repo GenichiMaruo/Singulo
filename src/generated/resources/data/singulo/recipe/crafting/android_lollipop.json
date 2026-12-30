@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SRS",
+    " T "
+  ],
+  "key": {
+    "S": "minecraft:sugar",
+    "R": "#c:dyes/red",
+    "T": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "singulo:android_lollipop",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "WPW",
+    "WPW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "S": "#c:strings",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "singulo:android_maid_dress",
+    "count": 1
+  }
+}

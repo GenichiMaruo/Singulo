@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "singulo:item/android_black_hole_bottle",
+    "tints": [
+      {
+        "type": "singulo:dynamic",
+        "kind": "accessory"
+      }
+    ]
+  }
+}

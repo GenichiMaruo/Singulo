@@ -28,6 +28,8 @@ final class ScytheRig {
 
     /** 立てて持つ: 柄を体の右に立て、刃を頭の上から左前へ。左手は空ける。 */
     static final Grasp REST = Grasp.of(-6.4F, -2.6F, -4.2F, new Vector3f(0.03F, -1, 0.07F), new Vector3f(0.9F, 0, -0.42F), -4.5F, 0);
+    /** 頭や傘を避けて立てる: 柄を右へ少し離して外へ傾け、刃は頭の上ではなく前へ向ける。 */
+    static final Grasp CLEAR = Grasp.of(-7.6F, -2.6F, -4.6F, new Vector3f(-0.16F, -1, 0.02F), new Vector3f(0.05F, 0, -1), -4.5F, 0);
     /** 皆既の間: 鎌を右後ろへ高く掲げ、左手は黒い太陽へ差し向ける。 */
     static final Grasp CHANNEL = Grasp.of(-7.6F, -6.4F, -2.2F, new Vector3f(-0.42F, -0.84F, 0.34F), new Vector3f(0.8F, -0.3F, -0.5F), -4.5F, 0);
     /** 引き寄せ: 刃を下へ向けて前へ伸ばす → 手前へ引き上げる。 */
@@ -93,6 +95,12 @@ final class ScytheRig {
         Vector3f hand = new Vector3f(armR.x, armR.y, armR.z).add(upper.transform(new Vector3f(0, UPPER, 0)))
                 .add(fore.transform(new Vector3f(grip.x, grip.y, grip.z)));
         reach(armL, forearmL, hand.add(aim.transform(new Vector3f(0, leftAt, 0))), leftHold);
+    }
+
+    /** 今の腕のまま、握った物 grip の +Y を、胴の座標の向き dir へ向ける。 */
+    static void point(ModelPart arm, ModelPart forearm, ModelPart grip, Vector3f dir) {
+        Quaternionf held = rotation(arm).mul(rotation(forearm)).conjugate();
+        rotate(grip, held.mul(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), dir)), 1);
     }
 
     private ScytheRig() {}

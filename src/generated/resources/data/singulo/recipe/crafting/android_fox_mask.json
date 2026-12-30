@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P P",
+    "PRP",
+    " P "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "R": "#c:dyes/red"
+  },
+  "result": {
+    "id": "singulo:android_fox_mask",
+    "count": 1
+  }
+}

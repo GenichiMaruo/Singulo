@@ -2367,25 +2367,31 @@ public final class AndroidGameTests {
     }
 
     /**
-     * 装飾の枠は頭・首/背中・手・顔・腰の5つで、5つ同時に着けられ、どれもクライアントへ伝わる（描くため）。
+     * 装飾の枠は頭・首/背中・手・顔・腰・服の6つで、6つ同時に着けられ、どれもクライアントへ伝わる（描くため）。
      * どの装飾も着ける所が決まっていて、その枠にだけ入り、染められる。染めた色が描く色になる。
      * 装飾を増やしたら、ここの一覧にも足す（足し忘れると失敗する）。
      */
     @GameTest(template = EMPTY)
-    public static void androidWearsFiveAccessoriesAtOnce(GameTestHelper helper) {
+    public static void androidWearsSixAccessoriesAtOnce(GameTestHelper helper) {
         BladeAndroid a = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         a.makeGuard(null, helper.absolutePos(STATION), RuinAndroid.MODE_GUARD, 30);
-        helper.assertTrue(RuinAndroid.DECOR_SLOTS == 5, "装飾の枠が5つでない");
-        // 枠の順（AndroidAccessoryItem の HEAD, BACK, HAND, FACE, WAIST）
+        helper.assertTrue(RuinAndroid.DECOR_SLOTS == 6, "装飾の枠が6つでない");
+        // 枠の順（AndroidAccessoryItem の HEAD, BACK, HAND, FACE, WAIST, OUTFIT）
         String[][] wear = {
                 {"android_ribbon", "android_hair_flower", "android_beret", "android_headdress", "android_witch_hat", "android_cat_ears",
                         "android_straw_hat", "android_ponytail", "android_twin_tails", "android_diamond_tiara", "android_headphones",
-                        "android_bunny_ears"},
+                        "android_bunny_ears", "android_orbit_ring", "android_space_helmet", "android_mini_top_hat", "android_casquette",
+                        "android_deer_antlers", "android_dog_ears", "android_bear_ears"},
                 {"android_cape", "android_scarf", "android_fairy_wings", "android_necktie", "android_diamond_necklace", "android_mech_wings",
-                        "android_bell_choker"},
-                {"android_book", "android_bouquet", "android_teacup", "android_umbrella", "android_broom", "android_lantern", "android_teddy_bear"},
-                {"android_glasses", "android_monocle", "android_diamond_earrings", "android_visor", "android_heart_glasses"},
-                {"android_waist_ribbon", "android_apron", "android_diamond_brooch", "android_cat_tail", "android_tool_pouch", "android_bunny_tail"}};
+                        "android_bell_choker", "android_windup_key", "android_shoulder_chick", "android_starry_capelet", "android_ruffle_collar"},
+                {"android_book", "android_bouquet", "android_teacup", "android_umbrella", "android_broom", "android_lantern", "android_teddy_bear",
+                        "android_black_hole_bottle", "android_sheep_pillow"},
+                {"android_glasses", "android_monocle", "android_diamond_earrings", "android_visor", "android_heart_glasses", "android_fox_mask",
+                        "android_lollipop"},
+                {"android_waist_ribbon", "android_apron", "android_diamond_brooch", "android_cat_tail", "android_tool_pouch", "android_bunny_tail",
+                        "android_test_tube_belt", "android_strawberry_pochette"},
+                {"android_long_skirt", "android_maid_dress", "android_sailor_uniform", "android_hakama", "android_lab_coat",
+                        "android_mechanic_overalls", "android_hoodie_outfit", "android_starry_dress"}};
         long listed = java.util.Arrays.stream(wear).mapToLong(p -> p.length).sum();
         long registered = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(i -> i instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem).count();
@@ -2399,13 +2405,13 @@ public final class AndroidGameTests {
                         id + " の着ける所が違う");
                 helper.assertTrue(stack.is(net.minecraft.tags.ItemTags.CAULDRON_CAN_REMOVE_DYE) || stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.Identifier.withDefaultNamespace("dyeable"))), id + " が染められない");
                 for (int other = 0; other < wear.length; other++) {
-                    helper.assertTrue(menu.getSlot(RuinAndroid.SLOT_DECOR + other).mayPlace(stack) == (other == part),
+                    helper.assertTrue(menu.getSlot(RuinAndroid.decorSlot(other)).mayPlace(stack) == (other == part),
                             id + " が枠 " + other + " に入るかどうかが違う");
                 }
             }
             ItemStack worn = new ItemStack(item(wear[part][0]));
             worn.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x123450 + part));
-            a.inventory().setItem(RuinAndroid.SLOT_DECOR + part, worn);
+            a.inventory().setItem(RuinAndroid.decorSlot(part), worn);
         }
         for (int part = 0; part < wear.length; part++) {
             ItemStack worn = a.decor(part);
@@ -2436,6 +2442,39 @@ public final class AndroidGameTests {
                 "移したあとに元の枠に残る");
         a.discard();
         b.discard();
+        helper.succeed();
+    }
+
+    /**
+     * 服の枠を足しても、前からある枠の番号は変わらない（1.0.0-rc3 までの保存では、最後の枠が武装モジュールだった）。
+     * 服の枠を知らない保存を読むと服は空になり、ほかの物はそのまま残る。服を着て保存すると、読み込んでも着ている。
+     */
+    @GameTest(template = EMPTY)
+    public static void theOutfitSlotKeepsOldInventories(GameTestHelper helper) {
+        helper.assertTrue(RuinAndroid.SLOT_WEAPON == RuinAndroid.SLOT_DECOR + 5 && RuinAndroid.SLOT_OUTFIT == RuinAndroid.SLOT_WEAPON + 1
+                && RuinAndroid.INVENTORY_SIZE == RuinAndroid.SLOT_OUTFIT + 1, "前からある枠の番号がずれた");
+        BladeAndroid a = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        a.inventory().setItem(RuinAndroid.SLOT_WEAPON, new ItemStack(item("android_weapon_module")));
+        a.inventory().setItem(RuinAndroid.decorSlot(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST), new ItemStack(item("android_apron")));
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(a, old);
+        BladeAndroid b = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(b, old);
+        helper.assertTrue(b.inventory().getItem(RuinAndroid.SLOT_WEAPON).is(item("android_weapon_module"))
+                && b.decor(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST).is(item("android_apron"))
+                && b.inventory().getItem(RuinAndroid.SLOT_OUTFIT).isEmpty(), "服の枠のない保存を読むと、持ち物が変わる");
+        ItemStack dress = new ItemStack(item("android_starry_dress"));
+        dress.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x884422));
+        b.inventory().setItem(RuinAndroid.SLOT_OUTFIT, dress.copy());
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        io.github.genichimaruo.singulo.test.harness.TestNbt.save(b, tag);
+        BladeAndroid c = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        io.github.genichimaruo.singulo.test.harness.TestNbt.load(c, tag);
+        helper.assertTrue(ItemStack.matches(c.inventory().getItem(RuinAndroid.SLOT_OUTFIT), dress)
+                && c.inventory().getItem(RuinAndroid.SLOT_WEAPON).is(item("android_weapon_module")), "着ている服が保存されない");
+        a.discard();
+        b.discard();
+        c.discard();
         helper.succeed();
     }
 
@@ -2941,7 +2980,7 @@ public final class AndroidGameTests {
         helper.succeed();
     }
 
-    /** 測量メガネの掛ける高さは範囲に収まり、絵の切り替えの値になる（装飾のメガネは androidWearsFiveAccessoriesAtOnce）。 */
+    /** 測量メガネの掛ける高さは範囲に収まり、絵の切り替えの値になる（装飾のメガネは androidWearsSixAccessoriesAtOnce）。 */
     @GameTest(template = EMPTY)
     public static void surveyGlassesKeepTheirHeight(GameTestHelper helper) {
         ItemStack survey = new ItemStack(item("survey_glasses"));

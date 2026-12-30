@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "W W",
+    "W W"
+  ],
+  "key": {
+    "S": "#c:strings",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_dog_ears",
+    "count": 1
+  }
+}

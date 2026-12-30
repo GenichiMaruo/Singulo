@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "WEW",
+    " W "
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "E": "minecraft:egg"
+  },
+  "result": {
+    "id": "singulo:android_shoulder_chick",
+    "count": 1
+  }
+}

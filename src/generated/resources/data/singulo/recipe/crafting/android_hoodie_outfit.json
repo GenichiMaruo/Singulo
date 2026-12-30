@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "WWW",
+    "B B"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "S": "#c:strings",
+    "B": "#c:dyes/blue"
+  },
+  "result": {
+    "id": "singulo:android_hoodie_outfit",
+    "count": 1
+  }
+}

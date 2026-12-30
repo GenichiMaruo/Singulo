@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "W W",
+    "WPW",
+    "W W"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "singulo:android_lab_coat",
+    "count": 1
+  }
+}

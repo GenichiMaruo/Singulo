@@ -47,6 +47,12 @@ final class FxVolume {
         return 1 - Math.min(1, Math.abs(dx * WN.x + dy * WN.y + dz * WN.z) / (pl * nl));
     }
 
+    /** at にある面の向き normal（長さ1）が、目をどれだけ向いているか（-1〜1）。 */
+    static float toward(Vector3f at, Vector3f normal) {
+        float dx = EYE.x - at.x, dy = EYE.y - at.y, dz = EYE.z - at.z;
+        return (dx * normal.x + dy * normal.y + dz * normal.z) / Math.max(1e-4F, org.joml.Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
     /** 正面の濃さ face から、輪郭の濃さ rim へ（power が大きいほど輪郭に寄る）。 */
     static int fresnel(PoseStack.Pose last, float x, float y, float z, float nx, float ny, float nz, int face, int rim, float power) {
         float e = edge(last, x, y, z, nx, ny, nz);

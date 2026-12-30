@@ -95,6 +95,8 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
     /** 装甲板を積んだときだけ見える、胸の銀の板と左肩の小さな肩当て（さりげなく）。 */
     final ModelPart armorChest;
     final ModelPart armorPad;
+    /** 胸の陶磁の板（胴まで覆う服の間は隠す）。 */
+    final ModelPart chest;
     /** 右の肩当て（改良の段数の印を描く場所）。 */
     final ModelPart padR;
     /** バックパックアップグレードを積んだときの、背中のバックパックと肩ひも（背中のスラスターの代わりに付く）。 */
@@ -145,6 +147,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         this.katanaGripL = forearmL.hasChild("katana_grip_l") ? forearmL.getChild("katana_grip_l") : null;
         this.katanaRig = katanaGrip == null ? null : new KatanaRig(this, hips.getChild("hip_saya"), torso.getChild("back_saya"));
         this.hairSide = ponytail.getInitialPose().x() > 0 ? 1 : -1;
+        this.chest = torso.getChild("chest");
         this.armorChest = torso.getChild("armor_chest");
         this.armorPad = armL.getChild("armor_pad");
         this.padR = armR.getChild("pad_r");
@@ -345,12 +348,17 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
     void toSkirtBack(PoseStack pose) {
         toHips(pose);
         skirtBack.translateAndRotate(pose);
+        pose.translate(0, -room.lift() / 16, room.bow() / 16);
     }
 
-    /** スカートの前の面までの変形（エプロンを、スカートの角度に合わせて沿わせる）。 */
+    /** 着ている服のぶん、腰の装飾を外へずらす量。 */
+    AndroidOutfit.Room room = AndroidOutfit.Room.NONE;
+
+    /** スカートの前の面までの変形（エプロンを、スカートの角度に合わせて沿わせる。服を着ていれば、その布の外）。 */
     void toSkirtFront(PoseStack pose) {
         toHips(pose);
         skirtFront.translateAndRotate(pose);
+        pose.translate(0, -room.lift() / 16, -room.front() / 16);
     }
 
     /** 胴までの変形（背中の装飾）。 */
@@ -526,6 +534,26 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         }
         blend(android, pt, t);
         holdSideLocks(android);
+        clearShoulders(android);
+        if (wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "space_helmet")) {
+            tuckHair();
+        }
+    }
+
+    /** ヘルメットの丸い窓の中に髪を収める: サイドテールは頭の横へ短くたたみ、横の房は首の輪の上で終える。大きな動きでも窓を突き抜けない。 */
+    private void tuckHair() {
+        ponytail.x = 4.0F * hairSide;
+        ponytail.y = -6.9F;
+        ponytail.z = 1.6F;
+        ponytail.xRot = 0.06F;
+        ponytail.zRot = -0.05F * hairSide;
+        ponytail.yScale = 0.72F;
+        for (ModelPart lock : new ModelPart[] {sideLockL, sideLockR}) {
+            lock.xRot = 0;
+            lock.zRot = lock.getInitialPose().zRot();
+        }
+        sideLockL.yScale = 0.62F;
+        ahoge.yScale = 0.75F;
     }
 
     /** バイザーやヘッドホンが横の髪を押さえる: 髪が大きくなびく動きでも、こめかみの機械や耳当てを突き抜けない。 */
@@ -539,6 +567,73 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             lock.xRot = Mth.clamp(lock.xRot, -0.12F, 0.1F);
             lock.zRot = Mth.clamp(lock.zRot, rest - 0.04F, rest + 0.04F);
         }
+    }
+
+    /**
+     * 着けた物が、体とぶつからない姿勢にそろえる: 顔の装飾は、肩越しに見下ろすと肩当てに刺さるので、横を向くほど見下ろす角度を抑えて
+     * 肩を下げる。肩を覆う布の下では、角の張った肩当てを小さくする。すその広い服では、力なく垂らした腕を少し開く。
+     */
+    private void clearShoulders(RuinAndroid android) {
+        room = AndroidOutfit.Room.of(android);
+        String back = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK);
+        boolean collar = back.equals("ruffle_collar") || back.equals("scarf");
+        String hat = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD);
+        padR.skipDraw = back.equals("starry_capelet");                     // 布の下に隠れる（改良の印も、布の中へ収める）
+        if (padR.skipDraw) {
+            padR.xScale = padR.yScale = padR.zScale = 0.5F;
+        } else if (collar || hat.equals("twin_tails")) {
+            padR.xScale = padR.zScale = 0.78F;
+            padR.yScale = 0.9F;
+            padR.y += collar ? 1.5F : 0.8F;
+        }
+        boolean dressed = !android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT).isEmpty();
+        if (dressed || collar || padR.skipDraw) {
+            restOnShoulder(sideLockL, 8);
+            restOnShoulder(sideLockR, 4);
+        }
+        // 右肩のひよこと同じ側のサイドテールは、ひよこの後ろへ流す
+        if (back.equals("shoulder_chick") && hairSide < 0) {
+            ponytail.z = Math.max(ponytail.z, 3);
+            ponytail.xRot = Math.max(ponytail.xRot, 0.25F + Math.max(0, head.xRot));
+        }
+        // 斧は、広いつばに柄が当たらないよう、右の外へ傾けて持つ（構えている間はそのまま）
+        int state = android.state();
+        if (axeGrip != null && AndroidDecorations.wideOnHead(hat) && (state == RuinAndroid.STATE_LOW_POWER || state == RuinAndroid.STATE_RESTING
+                || state == RuinAndroid.STATE_SIT || state == RuinAndroid.STATE_SIT_GROUND || state == RuinAndroid.STATE_MINING)) {
+            ScytheRig.point(armR, forearmR, axeGrip, new org.joml.Vector3f(-0.75F, -0.5F, -0.45F).normalize());
+        }
+        if (AndroidDecorations.coversEyes(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE))) {
+            float over = Mth.clamp(Math.abs(Mth.sin(head.yRot)) * 1.5F, 0, 1);
+            if (head.xRot > 0.02F) head.xRot = Mth.lerp(over, head.xRot, 0.02F);
+            padR.y += 0.9F * over * (collar ? 0 : 1);
+            padR.x -= 0.5F * over;
+        }
+        if (state == RuinAndroid.STATE_LOW_POWER && dressed) {
+            armL.zRot = Math.min(armL.zRot, -0.2F);
+            armR.zRot = Math.max(armR.zRot, 0.2F);
+        }
+    }
+
+    /** 長さ length の横の髪を、先が同じ側の腕や袖に刺さらない長さに縮める（腕を上げた動きでは、髪は肩に載って止まる）。 */
+    private void restOnShoulder(ModelPart lock, float length) {
+        ModelPart arm = lock.x > 0 ? armL : armR;
+        org.joml.Vector3f from = new org.joml.Vector3f(lock.x, lock.y, lock.z), way = new org.joml.Vector3f(0, 1, 0).rotateX(lock.xRot).rotateY(lock.yRot).rotateZ(lock.zRot);
+        org.joml.Vector3f axis = new org.joml.Vector3f(0, 1, 0).rotateX(arm.xRot).rotateY(arm.yRot).rotateZ(arm.zRot);
+        from.rotateX(head.xRot).rotateY(head.yRot).rotateZ(head.zRot).add(head.x, head.y, head.z);
+        way.rotateX(head.xRot).rotateY(head.yRot).rotateZ(head.zRot);
+        float free = length;
+        for (float at = 0.35F * length; at <= length; at += 0.25F) {
+            float x = from.x + way.x * at - arm.x, y = from.y + way.y * at - arm.y, z = from.z + way.z * at - arm.z;
+            float along = Mth.clamp(x * axis.x + y * axis.y + z * axis.z, 0, 4.5F);
+            x -= axis.x * along;
+            y -= axis.y * along;
+            z -= axis.z * along;
+            if (x * x + y * y + z * z < 1.95F * 1.95F) {
+                free = at;
+                break;
+            }
+        }
+        lock.yScale = free / length;
     }
 
     private static boolean wears(RuinAndroid android, int part, String style) {
@@ -732,12 +827,29 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
      * 右手だけで斧を前上がりに担ぐ。左手に装飾を持っている間は、いつも片手持ち。
      */
     private static boolean axeOneHanded(RuinAndroid android) {
+        // 広いつばの帽子では、柄を頭の横に立てず、いつも両手で低く持つ
+        if (AndroidDecorations.wideOnHead(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD)) && !android.showsHeldDecor()) return false;
         return android.showsHeldDecor() || Math.floorMod(android.tickCount + android.getId() * 977, 600) < 240;
+    }
+
+    /** 服を着ている間、服に覆われる制服の部品を描かない（子のバッテリーや、描画の側が使う位置はそのまま）。 */
+    private void dress(RuinAndroid android) {
+        AndroidOutfit outfit = android.printed() ? AndroidOutfit.of(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT)) : null;
+        boolean skirt = outfit != null && outfit.hide().contains("skirt");
+        for (ModelPart panel : new ModelPart[]{skirtFront, skirtBack, skirtLeft, skirtRight, skirtTail}) {
+            panel.skipDraw = skirt;
+        }
+        if (outfit != null && outfit.hide().contains("skirt_tail")) skirtTail.skipDraw = true;
+        chest.skipDraw = outfit != null && outfit.hide().contains("chest");
+        shinL.skipDraw = shinR.skipDraw = outfit != null && outfit.hide().contains("shins");
     }
 
     private void pose(RuinAndroid android, float limbSwing, float limbSwingAmount, float age, float netHeadYaw, float headPitch, float t, float pt) {
         for (ModelPart part : parts) part.resetPose();
-        scytheAim.set(ScytheRig.REST.aim());
+        boolean crowded = !android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD).isEmpty()
+                || wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "umbrella");
+        ScytheRig.Grasp upright = crowded ? ScytheRig.CLEAR : ScytheRig.REST;
+        scytheAim.set(upright.aim());
         scytheLeftHold = 0;
         boolean armored = !android.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty();
         armorChest.visible = armored;
@@ -746,12 +858,15 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         backpack.visible = pack;
         strapL.visible = pack;
         strapR.visible = pack;
-        thrusterL.visible = !pack;
-        thrusterR.visible = !pack;
-        // 帽子（ベレー帽・魔女の帽子・麦わら帽子）をかぶっている間は、アホ毛を帽子の中にしまう（突き抜けないように）
-        ahoge.visible = !(android.decor(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD).getItem()
-                instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem acc
-                && (acc.style().equals("beret") || acc.style().equals("witch_hat") || acc.style().equals("straw_hat")));
+        // 背中の噴射口は、背中を覆う布（マント・厚いパーカー）の下にしまう
+        thrusterL.visible = thrusterR.visible = !pack && !wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "cape")
+                && !wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "hoodie_outfit");
+        // ツインテールに結い直している間は、もとのサイドテールをほどく
+        ponytail.visible = !wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "twin_tails");
+        // 帽子（ベレー帽・魔女の帽子・麦わら帽子・キャスケット）をかぶっている間は、アホ毛を帽子の中にしまう（突き抜けないように）
+        ahoge.visible = !AndroidDecorations.hidesAhoge(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD))
+                && !(wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "headphones") && wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "shoulder_chick"));      // 頭に乗ったひよこの下
+        dress(android);
         int batteries = android.batteries();
         // 放電型は、追加のバッテリーを腰の機械に収める（機械の蓄電セルが灯る: 描画の側）
         batteryL.visible = batteries >= 1 && sparkUnit == null;
@@ -817,7 +932,17 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
         switch (state) {
             case RuinAndroid.STATE_LOW_POWER -> lowPower();
             case RuinAndroid.STATE_CRAFTING -> crafting(age);
-            case RuinAndroid.STATE_MINING -> mining(age);
+            case RuinAndroid.STATE_MINING -> {
+                mining(age);
+                // つばの広い帽子やヘルメットでは、ひじを外へ張って、振りかぶったツルハシを頭から離す
+                if (AndroidDecorations.wideOnHead(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD))) {
+                    armL.yRot = -0.6F;
+                    armL.zRot = 0.28F;                                      // 上げた腕は、正の向きで外へ開く
+                }
+                if (scytheGrip != null && crowded) {
+                    hold(upright, 0, ScytheGear.Drawn.at(((ScytheAndroid) android).scytheOut(pt)).arm());
+                }
+            }
             case RuinAndroid.STATE_CHARGING -> charging(t, age);
             case RuinAndroid.STATE_SOLAR -> solar(t, age);
             case RuinAndroid.STATE_SOLAR_FOLD -> solarFold(t, age);
@@ -927,7 +1052,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
                 if (scytheGrip != null) {
                     // 大鎌を体の右に立てて持ち、歩みに合わせて小さく上下させる。しまうと腕を下ろし、出し入れの間は手元を見る
                     var drawn = ScytheGear.Drawn.at(((ScytheAndroid) android).scytheOut(pt));
-                    hold(ScytheRig.REST, 0.35F * Mth.sin(w) * walk, drawn.arm());
+                    hold(upright, 0.35F * Mth.sin(w) * walk, drawn.arm());
                     head.xRot = Mth.lerp(0.8F * drawn.gaze(), head.xRot, 0.3F);
                     head.yRot = Mth.lerp(0.8F * drawn.gaze(), head.yRot, 0.42F);
                 }
@@ -1015,6 +1140,16 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
                 forearmL.xRot = -1.157F;
                 forearmL.yRot = 1.051F;
                 head.zRot += 0.09F;
+            } else if (wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "sheep_pillow")) {
+                // 抱き枕は両腕で抱える: 両ひじを少し開き、前腕を枕の前へ回して、頭をうずめるように少しうつむく
+                armL.xRot = armR.xRot = -0.70F;
+                armL.zRot = -0.42F;
+                armR.zRot = 0.42F;
+                armL.yRot = armR.yRot = 0;
+                forearmL.xRot = forearmR.xRot = -1.05F;
+                forearmL.yRot = 0.85F;
+                forearmR.yRot = -0.85F;
+                head.xRot += 0.10F;
             }
         }
     }

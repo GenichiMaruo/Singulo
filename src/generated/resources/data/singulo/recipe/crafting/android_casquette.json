@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "LWW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "L": "#c:leathers"
+  },
+  "result": {
+    "id": "singulo:android_casquette",
+    "count": 1
+  }
+}

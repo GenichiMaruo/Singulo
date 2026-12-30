@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "LBL",
+    " L "
+  ],
+  "key": {
+    "S": "#c:strings",
+    "L": "#c:leathers",
+    "B": "minecraft:sweet_berries"
+  },
+  "result": {
+    "id": "singulo:android_strawberry_pochette",
+    "count": 1
+  }
+}

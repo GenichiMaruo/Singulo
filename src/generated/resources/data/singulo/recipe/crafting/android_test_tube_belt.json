@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "BBB"
+  ],
+  "key": {
+    "L": "#c:leathers",
+    "B": "minecraft:glass_bottle"
+  },
+  "result": {
+    "id": "singulo:android_test_tube_belt",
+    "count": 1
+  }
+}

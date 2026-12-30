@@ -209,7 +209,10 @@ final class ShiftGear {
         // Complete the entire opaque model before acquiring an effect buffer. In a portrait or
         // a shader-pack render the source can own just one active BufferBuilder at a time.
         VertexConsumer body = buffers.getBuffer(RenderTypes.entityCutout(FxDraw.WHITE));
-        ears(m, pose, body, light, a, partialTick, age);
+        // カチューシャの耳やヘルメットを着けている間は、自分の耳をしまう（耳が4つにならないように）
+        if (!AndroidDecorations.hidesFoxEars(a.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD))) {
+            ears(m, pose, body, light, a, partialTick, age, AndroidDecorations.foxEarLift(a.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD)));
+        }
         pose.pushPose();
         m.toShiftTail(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
@@ -371,14 +374,14 @@ final class ShiftGear {
         }
     }
 
-    /** 狐の耳の形のセンサー（頭の上の左右）。白い外側、前に薄緑の内側、先が光る。 */
-    private static void ears(AndroidModel m, PoseStack pose, VertexConsumer body, int light, ShiftAndroid a, float pt, double age) {
+    /** 狐の耳の形のセンサー（頭の上の左右。lift は、帽子の上に出すために持ち上げる量）。白い外側、前に薄緑の内側、先が光る。 */
+    private static void ears(AndroidModel m, PoseStack pose, VertexConsumer body, int light, ShiftAndroid a, float pt, double age, float lift) {
         pose.pushPose();
         m.toHead(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
-            pose.translate(side * 2.6F, -8.6F, 0.2F);
+            pose.translate(side * 2.6F, -8.6F - lift, 0.2F);
             float attention = greetingAttention(a, pt, side);
             pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * (14 - 6 * attention)));
             pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8 - 13 * attention + 3 * (float) Math.sin(age * .09 + side)));
