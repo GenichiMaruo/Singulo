@@ -12,7 +12,8 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.21.1 (NeoF
   - Neck and back: wind-up key, shoulder chick, starry capelet, ruffled collar
   - Waist: test tube belt, strawberry pochette
   - Hand: bottled black hole, sheep hug pillow
-- The beret, witch hat, straw hat, umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
+- The umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
+- Capes now drape over backpacks and skirts, spread out on the floor when an android sits, and are worn short above a long tail.
 - All 27 are made on a crafting table and can be dyed. Decorations your androids already wear stay on.
 - Viewing a Medic Android with a backpack in its screen no longer crashes the game.
 - The glow around the Blade Android sword no longer flickers on its gauntlet.
