@@ -107,7 +107,7 @@ final class AndroidDrape {
 
     /** 腰から裾へ f（0〜1）進んだ所の、布の広がる角度。lift は体の動きで上がるぶん。 */
     static float bend(Cloth cloth, float lift, float f) {
-        return Mth.clamp((cloth.flare() + lift) * (1 - cloth.settle() * f), -0.1F, 1.35F);
+        return Mth.clamp((cloth.flare() + lift) * (1 - cloth.settle() * f) + cloth.hem() * f * f, -0.1F, 1.35F);
     }
 
     /** 今の姿勢の布の形を決める。seated はいすに座っているとき（座面の外は、床が低い）。 */
@@ -250,7 +250,7 @@ final class AndroidDrape {
         float f = at - k;
         k %= COLUMNS;
         int p = at(k, row), q = at(l, row);
-        float depth = cloth.pleat() * Math.min(1, row / 3F) * (column % 4 < 2 ? 1 : -1);
+        float depth = cloth.pleat() * Math.min(1, row / 3F) * (1 + 4 * cloth.hem() * row / rows) * (column % 4 < 2 ? 1 : -1);
         return out.set(Mth.lerp(f, x[p], x[q]) + Mth.lerp(f, outX[k], outX[l]) * depth, Mth.lerp(f, y[p], y[q]),
                 Mth.lerp(f, z[p], z[q]) + Mth.lerp(f, outZ[k], outZ[l]) * depth);
     }
