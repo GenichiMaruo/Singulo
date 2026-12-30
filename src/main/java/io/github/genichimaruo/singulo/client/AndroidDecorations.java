@@ -47,7 +47,7 @@ final class AndroidDecorations {
 
     /** 換装型の狐の耳を持ち上げる量（ピクセル。ふくらんだ帽子の上に耳を出す）。 */
     static float foxEarLift(String head) {
-        return head.equals("casquette") ? 2.6F : head.equals("straw_hat") ? 2.4F : 0;
+        return head.equals("casquette") ? 2.6F : head.equals("straw_hat") ? 3.4F : head.equals("beret") ? 1.5F : 0;
     }
 
     static boolean hidesAhoge(String head) {
@@ -517,60 +517,56 @@ final class AndroidDecorations {
     private static final Lathe CASQUETTE_BUTTON = new Lathe(8, new float[]{-3.95F, 0.8F, 0.8F, 2, 0.3F, 0.5F}, new float[]{-4.3F, 0.75F, 0.75F, 2, 0.3F, 0.5F},
             new float[]{-4.48F, 0.4F, 0.4F, 2, 0.3F, 0.5F});
 
-    private static final Lathe BERET = new Lathe(8, new float[]{0.75F, 4.55F, 4.05F, 12}, new float[]{-0.45F, 5.2F, 4.75F, 7},
-            new float[]{-1.4F, 4.5F, 4.1F, 6, -0.15F}, new float[]{-1.9F, 2.7F, 2.5F, 5, -0.2F});
-    private static final Lathe BERET_STEM = new Lathe(8, new float[]{-1.8F, 0.42F, 0.42F, 2, -0.2F}, new float[]{-2.6F, 0.24F, 0.24F, 2, -0.05F});
+    // 前からある帽子（ベレー帽・魔女の帽子・麦わら帽子）は、箱を積んだ形のまま
 
-    /** ベレー帽: 片側へ傾けた、ふっくらした円い帽子と、てっぺんの小さな柄。頭の角（髪の殻）が突き抜けないよう、下は四角に近い。 */
+    /** ベレー帽: 片側へ傾けたふっくらした帽子と、てっぺんの小さなつまみ。 */
     private void beret() {
         at(-0.3F, -8.4F, 0);
         turnZ(-10);
-        turn(BERET, (segment, i) -> segment == 0 ? mix(c, 0x000000, 0.12F) : c);
-        turn(BERET_STEM, dark);
+        b(-4.5F, -1.1F, -4.0F, 4.5F, 0.75F, 4.0F, c);
+        b(-3.8F, -1.6F, -3.3F, 3.8F, -1.0F, 3.3F, c);
+        b(-0.3F, -2.3F, -0.3F, 0.3F, -1.5F, 0.3F, dark);
         pose.popPose();
     }
 
-    private static final Lathe WITCH_BRIM = new Lathe(8, new float[]{0, 3.5F, 3.5F, 6}, new float[]{0.4F, 7.4F, 6.6F, 5},
-            new float[]{-0.3F, 7.5F, 6.7F, 5}, new float[]{-1.05F, 3.6F, 3.6F, 6});
-    private static final Lathe WITCH_LINING = new Lathe(8, new float[]{1, 4.8F, 4.35F, 12}, new float[]{-0.2F, 5, 4.5F, 12});
-    private static final Lathe WITCH_CONE = new Lathe(8, new float[]{-0.9F, 4.35F, 4.35F, 6}, new float[]{-4.3F, 2.95F, 2.95F, 6, 0, 0.1F},
-            new float[]{-7.6F, 1.65F, 1.65F, 5, 0, 0.6F}, new float[]{-9.6F, 0.95F, 0.95F, 5, 0, 2}, new float[]{-9.8F, 0.35F, 0.45F, 4, 0, 4});
-    private static final Lathe WITCH_BAND = new Lathe(8, new float[]{-0.75F, 4.6F, 4.6F, 6}, new float[]{-2.05F, 4.15F, 4.15F, 6});
-
-    /** 魔女の帽子: 縁の少し下がる広いつばと、斜めに細って先が後ろへ折れるとんがり。山のすそに金の帯と留め金。 */
+    /** 魔女の帽子: 広いつばと、段々に細って先が後ろへ折れるとんがり。山のすそに金の帯と留め金。 */
     private void witchHat() {
         at(0, -8.5F, 0);
         turnZ(-3);
-        turn(WITCH_BRIM, (segment, i) -> segment < 1 ? dark : c);
-        turn(WITCH_LINING, dark);
-        turn(WITCH_CONE, (segment, i) -> segment < 1 ? c : segment == 1 ? mix(c, dark, 0.5F) : dark);
-        turn(WITCH_BAND, 0xE0B850);
-        b(-1, -2.15F, -4.85F, 1, -0.95F, -4.2F, 0xF4D27A);
-        b(-0.5F, -1.85F, -4.92F, 0.5F, -1.3F, -4.8F, 0xA87A2C);
+        b(-7, -1, -6, 7, 0, 6, c);                                       // つば
+        b(-5, 0, -4.5F, 5, 1, 4.5F, dark);                                // 内側の帯
+        b(-4, -4, -4, 4, -1, 4, c);                                      // 山
+        b(-4.5F, -2, -4.5F, 4.5F, -1, 4.5F, 0xE0B850);                    // 金の帯
+        b(-1, -2, -4.75F, 1, -1, -4.5F, 0xF4D27A);                        // 留め金
+        b(-3, -6, -3, 3, -4, 3, c);
+        b(-2, -8, -2, 2, -6, 2, dark);
+        b(-1, -9, -1, 1, -8, 2, dark);                                    // 折れた先
+        b(-1, -10, 1, 1, -9, 3, dark);
+        b(-1, -10, 3, 1, -9.5F, 4, dark);
         pose.popPose();
     }
 
-    private static final Lathe STRAW_BRIM = new Lathe(8, new float[]{0, 3.5F, 3.5F, 6}, new float[]{0.5F, 7.4F, 7.4F, 5},
-            new float[]{0, 7.55F, 7.55F, 5}, new float[]{-0.27F, 6.5F, 6.5F, 5}, new float[]{-0.5F, 5.6F, 5.6F, 5.4F},
-            new float[]{-1.05F, 3.5F, 3.5F, 6});
-    private static final Lathe STRAW_LINING = new Lathe(8, new float[]{0.7F, 4.75F, 4.25F, 12}, new float[]{-0.2F, 4.9F, 4.4F, 12});
-    private static final Lathe STRAW_CROWN = new Lathe(8, new float[]{-0.9F, 4.35F, 4.35F, 6}, new float[]{-3.9F, 3.95F, 3.95F, 6},
-            new float[]{-5, 2.8F, 2.8F, 6});
-    private static final Lathe STRAW_BAND = new Lathe(8, new float[]{-0.7F, 4.62F, 4.62F, 6}, new float[]{-2.1F, 4.44F, 4.44F, 6});
-
-    /** 麦わら帽子: 縁の下がるつばと、上の丸い山。山に巻いた染めた色のリボンは後ろで結ぶ。麦わらは筋の模様。 */
+    /** 麦わら帽子: 縁と内側に編み目の筋があるつばと、2段の山。染めた色のリボンは後ろで結ぶ。 */
     private void strawHat() {
         int straw = 0xE8C878, straw2 = 0xF0D48A, weave = 0xC9A458;
         at(0, -8.5F, 0);
         turnZ(4);
-        turn(STRAW_BAND, c);
-        b(-1, -2.6F, 4.3F, 1, -1, 5.1F, dark);                             // 後ろの結び目
-        b(-1.05F, -1.2F, 4.75F, -0.05F, 0.9F, 5.2F, c);                     // 垂れ
-        b(0.05F, -1.2F, 4.75F, 1.05F, 0.5F, 5.2F, c);
+        b(-4.5F, -2, -4.5F, 4.5F, -1, 4.5F, c);                           // リボン
+        b(-1, -3, 4.5F, 1, -1, 5, dark);                                  // 後ろの結び目
+        b(-1, -1, 4.6F, 0, 1, 5.1F, c);                                   // 垂れ
+        b(0, -1, 4.6F, 1, 0.5F, 5.1F, c);
         vc = buffers.getBuffer(RenderType.entityCutoutNoCull(AndroidRenderer.Accessories.STRANDS));
-        turn(STRAW_LINING, weave);
-        turn(STRAW_BRIM, (segment, i) -> segment == 1 || segment == 3 ? weave : straw);
-        turn(STRAW_CROWN, (segment, i) -> segment == 0 ? straw : straw2);
+        b(-7, -1, -7, 7, 0, 7, straw);                                    // つばと、縁の筋
+        b(-7, 0, -7, 7, 0.5F, -6, weave);
+        b(-7, 0, 6, 7, 0.5F, 7, weave);
+        b(-7, 0, -6, -6, 0.5F, 6, weave);
+        b(6, 0, -6, 7, 0.5F, 6, weave);
+        b(-6, -1.06F, -6, 6, -1, -5, weave);                              // つばの上の編み目
+        b(-6, -1.06F, 5, 6, -1, 6, weave);
+        b(-6, -1.06F, -5, -5, -1, 5, weave);
+        b(5, -1.06F, -5, 6, -1, 5, weave);
+        b(-4, -4, -4, 4, -1, 4, straw);                                   // 山
+        b(-3, -5, -3, 3, -4, 3, straw2);
         pose.popPose();
     }
 
