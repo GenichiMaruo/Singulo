@@ -2311,6 +2311,34 @@
     "source": "A doll dress in two halves: plain on the right, cream with diamonds on the left. Only the left sleeve is puffed, and silent golden bells swing from the pointed hem. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the plain half and the pattern.",
     "translation": "左右花紋不同的服裝：身體右側為純色，左側為米白底菱形花紋。只有左袖大大蓬起，尖角裙襬的末端搖晃著金色鈴鐺。鈴鐺不會發出聲音。放在裝飾頁的服裝欄。在工作台與染料合成染色，會改變純色一側和花紋的顏色。"
   },
+  "desc.singulo.android_fox_tail": {
+    "source": "A thick, fluffy fox tail with a white tip. It sways slowly and streams back while walking. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes everything except the white tip.",
+    "translation": "中間蓬鬆飽滿的粗大狐狸尾巴，尖端為白色。緩緩搖擺，行走時會向後飄動。裝在裝飾頁的腰部槽中。與染料一起在工作台上染色會改變白色尖端以外部分的顏色。"
+  },
+  "desc.singulo.android_dog_tail": {
+    "source": "A dog tail curled upwards. It wags all the time, and faster when someone is near. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "向上捲起的狗尾巴。平時輕快地搖著，附近有人時會搖得更快更大。裝在裝飾頁的腰部槽中。與染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_imp_tail": {
+    "source": "A long, thin tail with a spade tip. It snakes from side to side, and the tip flicks now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "細長、尖端呈箭頭形的尾巴。左右蜿蜒擺動，偶爾只有尖端會輕輕一彈。裝在裝飾頁的腰部槽中。與染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_dragon_tail": {
+    "source": "A heavy dragon tail with a row of small spikes along the back. It sweeps low and slow. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the scales.",
+    "translation": "根部粗壯、背上排列著小尖刺的龍尾巴。在低處大幅而悠然地擺動。裝在裝飾頁的腰部槽中。與染料一起在工作台上染色會改變鱗片的顏色。"
+  },
+  "desc.singulo.android_fox_ears": {
+    "source": "A headband with tall, black-tipped fox ears. Each ear turns now and then, as if it heard something. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes everything except the tips and the inside.",
+    "translation": "帶有黑尖長狐耳的髮箍。兩隻耳朵偶爾會各自轉動，像是聽到了什麼聲音。裝在裝飾頁的頭部槽中。與染料一起在工作台上染色會改變尖端和內側以外部分的顏色。"
+  },
+  "desc.singulo.android_imp_horns": {
+    "source": "A headband with two small horns that curve inwards. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "帶有一對向外張開再向內彎曲的小角的髮箍。裝在裝飾頁的頭部槽中。與染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_dragon_horns": {
+    "source": "A headband with two swept-back horns and small fins at the ears that flap now and then. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the fins and the band.",
+    "translation": "帶有兩隻向後伸展的角，以及耳邊小鰭的髮箍。小鰭偶爾會搧動一下。裝在裝飾頁的頭部槽中。與染料一起在工作台上染色會改變小鰭和髮箍的顏色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "隨身攜帶時，跟隨中的仿生人會靠近你，邊跟著走邊充電（充滿時可充滿仿生人 30 次）。右鍵點擊能輸出電力的方塊為其充電。"
@@ -5132,8 +5160,8 @@
     "translation": "腰部"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt",
-    "translation": "腰部緞帶、圍裙、胸針、貓或兔尾巴、小包、腰帶"
+    "source": "Waist ribbon, apron, brooch, tails, pouches or a belt",
+    "translation": "腰部緞帶、圍裙、胸針、各種尾巴、小包、腰帶"
   },
   "gui.singulo.android.decor.5": {
     "source": "Outfit",
@@ -12591,6 +12619,34 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
+  "howto.singulo.android_fox_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_dog_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_imp_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_dragon_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_fox_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_imp_horns": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
+  "howto.singulo.android_dragon_horns": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "製作：工作台（階段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "製作：精密組裝台（階段2）"
@@ -14714,6 +14770,34 @@
   "item.singulo.android_harlequin_dress": {
     "source": "Harlequin Doll Dress",
     "translation": "小丑人偶服"
+  },
+  "item.singulo.android_fox_tail": {
+    "source": "Fox Tail",
+    "translation": "狐狸尾巴"
+  },
+  "item.singulo.android_dog_tail": {
+    "source": "Curly Dog Tail",
+    "translation": "捲捲狗尾巴"
+  },
+  "item.singulo.android_imp_tail": {
+    "source": "Imp Tail",
+    "translation": "小惡魔尾巴"
+  },
+  "item.singulo.android_dragon_tail": {
+    "source": "Dragon Tail",
+    "translation": "龍尾巴"
+  },
+  "item.singulo.android_fox_ears": {
+    "source": "Fox Ear Headband",
+    "translation": "狐耳髮箍"
+  },
+  "item.singulo.android_imp_horns": {
+    "source": "Imp Horn Headband",
+    "translation": "小惡魔角髮箍"
+  },
+  "item.singulo.android_dragon_horns": {
+    "source": "Dragon Horn Headband",
+    "translation": "龍角髮箍"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19058,6 +19142,34 @@
   "summary.singulo.android_harlequin_dress": {
     "source": "A two-tone jester dress for an android.",
     "translation": "左右花紋不同的仿生人小丑服。"
+  },
+  "summary.singulo.android_fox_tail": {
+    "source": "A big, fluffy fox tail for an android.",
+    "translation": "戴在仿生人腰後的蓬鬆狐狸尾巴。"
+  },
+  "summary.singulo.android_dog_tail": {
+    "source": "A curled, wagging dog tail for an android.",
+    "translation": "戴在仿生人腰後的捲曲狗尾巴。"
+  },
+  "summary.singulo.android_imp_tail": {
+    "source": "A thin tail with a spade tip for an android.",
+    "translation": "戴在仿生人腰後的箭頭細尾。"
+  },
+  "summary.singulo.android_dragon_tail": {
+    "source": "A spiked dragon tail for an android.",
+    "translation": "戴在仿生人腰後的帶刺龍尾。"
+  },
+  "summary.singulo.android_fox_ears": {
+    "source": "Tall fox ears for an android.",
+    "translation": "戴在仿生人頭上的大狐耳。"
+  },
+  "summary.singulo.android_imp_horns": {
+    "source": "Small, curved horns for an android.",
+    "translation": "戴在仿生人頭上的彎曲小角。"
+  },
+  "summary.singulo.android_dragon_horns": {
+    "source": "Dragon horns and small fins for an android.",
+    "translation": "戴在仿生人頭上的龍角和小鰭。"
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

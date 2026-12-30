@@ -2311,6 +2311,34 @@
     "source": "A doll dress in two halves: plain on the right, cream with diamonds on the left. Only the left sleeve is puffed, and silent golden bells swing from the pointed hem. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the plain half and the pattern.",
     "translation": "몸의 오른쪽은 무지, 왼쪽은 크림색 바탕에 마름모 무늬로 좌우가 다른 옷. 왼쪽 소매만 크게 부풀고, 뾰족한 밑단 끝에서 금색 방울이 흔들립니다. 방울 소리는 나지 않습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 무지 쪽과 무늬의 색이 바뀝니다."
   },
+  "desc.singulo.android_fox_tail": {
+    "source": "A thick, fluffy fox tail with a white tip. It sways slowly and streams back while walking. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes everything except the white tip.",
+    "translation": "가운데가 폭신하게 부푼 굵은 여우 꼬리. 끝은 하얗습니다. 천천히 흔들리고, 걸으면 뒤로 흘러갑니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 하얀 끝을 뺀 부분의 색이 바뀝니다."
+  },
+  "desc.singulo.android_dog_tail": {
+    "source": "A dog tail curled upwards. It wags all the time, and faster when someone is near. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "위로 동그랗게 말린 강아지 꼬리. 살랑살랑 흔들고, 가까이에 사람이 있으면 더 빠르고 크게 흔듭니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_imp_tail": {
+    "source": "A long, thin tail with a spade tip. It snakes from side to side, and the tip flicks now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "끝이 화살촉 모양인 가늘고 긴 꼬리. 구불구불 흔들리고, 가끔 끝만 휙 튑니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_dragon_tail": {
+    "source": "A heavy dragon tail with a row of small spikes along the back. It sweeps low and slow. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the scales.",
+    "translation": "뿌리가 굵고 등에 작은 가시가 늘어선 드래곤 꼬리. 낮은 곳에서 크고 느긋하게 흔들립니다. 장식 페이지의 허리 칸에 답니다. 염료와 함께 제작대에서 염색하면 비늘의 색이 바뀝니다."
+  },
+  "desc.singulo.android_fox_ears": {
+    "source": "A headband with tall, black-tipped fox ears. Each ear turns now and then, as if it heard something. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes everything except the tips and the inside.",
+    "translation": "끝이 검고 길쭉한 여우 귀 머리띠. 가끔 한쪽씩, 소리가 나는 쪽을 듣는 것처럼 움직입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 끝과 안쪽을 뺀 부분의 색이 바뀝니다."
+  },
+  "desc.singulo.android_imp_horns": {
+    "source": "A headband with two small horns that curve inwards. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "바깥으로 벌어졌다가 안으로 휘는 작은 뿔 머리띠. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색할 수 있습니다."
+  },
+  "desc.singulo.android_dragon_horns": {
+    "source": "A headband with two swept-back horns and small fins at the ears that flap now and then. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the fins and the band.",
+    "translation": "뒤로 뻗은 두 개의 뿔과 귀 자리의 작은 지느러미가 달린 머리띠. 지느러미가 가끔 파닥입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 지느러미와 머리띠의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -5132,8 +5160,8 @@
     "translation": "허리"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt",
-    "translation": "허리 리본·앞치마·브로치·고양이나 토끼 꼬리·주머니·벨트"
+    "source": "Waist ribbon, apron, brooch, tails, pouches or a belt",
+    "translation": "허리 리본·앞치마·브로치·여러 가지 꼬리·주머니·벨트"
   },
   "gui.singulo.android.decor.5": {
     "source": "Outfit",
@@ -12591,6 +12619,34 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.android_fox_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_dog_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_imp_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_dragon_tail": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_fox_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_imp_horns": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_dragon_horns": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14714,6 +14770,34 @@
   "item.singulo.android_harlequin_dress": {
     "source": "Harlequin Doll Dress",
     "translation": "어릿광대 인형 옷"
+  },
+  "item.singulo.android_fox_tail": {
+    "source": "Fox Tail",
+    "translation": "여우 꼬리"
+  },
+  "item.singulo.android_dog_tail": {
+    "source": "Curly Dog Tail",
+    "translation": "말린 강아지 꼬리"
+  },
+  "item.singulo.android_imp_tail": {
+    "source": "Imp Tail",
+    "translation": "꼬마 악마 꼬리"
+  },
+  "item.singulo.android_dragon_tail": {
+    "source": "Dragon Tail",
+    "translation": "드래곤 꼬리"
+  },
+  "item.singulo.android_fox_ears": {
+    "source": "Fox Ear Headband",
+    "translation": "여우 귀 머리띠"
+  },
+  "item.singulo.android_imp_horns": {
+    "source": "Imp Horn Headband",
+    "translation": "꼬마 악마 뿔 머리띠"
+  },
+  "item.singulo.android_dragon_horns": {
+    "source": "Dragon Horn Headband",
+    "translation": "드래곤 뿔 머리띠"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19058,6 +19142,34 @@
   "summary.singulo.android_harlequin_dress": {
     "source": "A two-tone jester dress for an android.",
     "translation": "좌우 무늬가 다른 안드로이드용 어릿광대 옷."
+  },
+  "summary.singulo.android_fox_tail": {
+    "source": "A big, fluffy fox tail for an android.",
+    "translation": "안드로이드 허리에 다는 복슬복슬한 여우 꼬리."
+  },
+  "summary.singulo.android_dog_tail": {
+    "source": "A curled, wagging dog tail for an android.",
+    "translation": "안드로이드 허리에 다는 동그랗게 말린 강아지 꼬리."
+  },
+  "summary.singulo.android_imp_tail": {
+    "source": "A thin tail with a spade tip for an android.",
+    "translation": "안드로이드 허리에 다는 화살촉 달린 가는 꼬리."
+  },
+  "summary.singulo.android_dragon_tail": {
+    "source": "A spiked dragon tail for an android.",
+    "translation": "안드로이드 허리에 다는 가시 달린 드래곤 꼬리."
+  },
+  "summary.singulo.android_fox_ears": {
+    "source": "Tall fox ears for an android.",
+    "translation": "안드로이드 머리에 다는 커다란 여우 귀."
+  },
+  "summary.singulo.android_imp_horns": {
+    "source": "Small, curved horns for an android.",
+    "translation": "안드로이드 머리에 다는 작고 휜 뿔."
+  },
+  "summary.singulo.android_dragon_horns": {
+    "source": "Dragon horns and small fins for an android.",
+    "translation": "안드로이드 머리에 다는 드래곤 뿔과 지느러미."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

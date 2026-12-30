@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  W",
+    " OW",
+    "S  "
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "O": {
+      "tag": "forge:dyes/orange"
+    },
+    "S": {
+      "tag": "forge:string"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_fox_tail"
+  }
+}

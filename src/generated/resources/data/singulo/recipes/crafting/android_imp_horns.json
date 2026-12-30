@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R R",
+    "B B",
+    "SSS"
+  ],
+  "key": {
+    "R": {
+      "tag": "forge:dyes/red"
+    },
+    "B": {
+      "item": "minecraft:bone"
+    },
+    "S": {
+      "tag": "forge:string"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_imp_horns"
+  }
+}
