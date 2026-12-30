@@ -50,14 +50,20 @@ final class MedicGear {
             pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
             VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
             FxDraw.box(pose, body, -2.2F, -6.2F, 3.0F, 2.2F, -1.8F, 3.2F, light, WHITE);
+            for (int i = 0; i < MedicAndroid.DRONES; i++) {
+                float x = i == 0 ? -3.2F : 3.2F;
+                FxDraw.box(pose, body, x - 0.9F, -6.0F, 1.2F, x + 0.9F, -4.6F, 3.06F, light, LIGHT);          // 巣の受け皿
+                if (medic.dronePhase(i) == MedicAndroid.DRONE_DOCKED) {
+                    FxDraw.box(pose, body, x - 0.8F, -4.6F, 1.3F, x + 0.8F, -3.9F, 2.9F, light, WHITE);     // 留まっているドローン
+                }
+            }
+            // 光は、固い形をすべて描いてから（画面の姿の枠では、光の描き込み先を求めた時点で body が閉じて落ちる）
             VertexConsumer fx = AndroidWeaponLight.lightning(buffers, AndroidWeaponLight.Layer.GLOW);
             AndroidRenderer.glowBox(pose, fx, -0.45F, -5.5F, 3.2F, 0.45F, -2.5F, 3.32F, MedicAndroid.ACCENT, a);
             AndroidRenderer.glowBox(pose, fx, -1.5F, -4.45F, 3.2F, 1.5F, -3.55F, 3.32F, MedicAndroid.ACCENT, a);
             for (int i = 0; i < MedicAndroid.DRONES; i++) {
                 float x = i == 0 ? -3.2F : 3.2F;
-                FxDraw.box(pose, body, x - 0.9F, -6.0F, 1.2F, x + 0.9F, -4.6F, 3.0F, light, LIGHT);          // 巣の受け皿
                 if (medic.dronePhase(i) == MedicAndroid.DRONE_DOCKED) {
-                    FxDraw.box(pose, body, x - 0.8F, -4.6F, 1.3F, x + 0.8F, -3.9F, 2.9F, light, WHITE);     // 留まっているドローン
                     AndroidRenderer.glowBox(pose, fx, x - 0.35F, -3.95F, 1.75F, x + 0.35F, -3.75F, 2.45F, MedicAndroid.ACCENT, a);
                 }
             }
