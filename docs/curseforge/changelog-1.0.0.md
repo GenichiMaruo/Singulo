@@ -5,6 +5,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.21.1 (NeoF
 **Add-on compatibility:** If you use Singulo Arsenal or Applied Singulo, install a version that lists support for Singulo 1.0.0, and update everything together.
 
 ### Changes since 1.0.0-rc3
+- Viewing a Medic Android with a backpack in its screen no longer crashes the game.
 - Removing or updating another mod no longer empties the whole Dimensional Pocket, and no longer deletes Android Work Consoles or working androids that were using its items. Only the removed items are lost.
 - Genesis Engine, P-Reactor, Keraunos Tower, Wormhole Generator and other machine sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.
 - With Iris shader packs, black holes now bend only the scenery behind them, as they do without shaders. Blocks in front used to be bent too, distant black holes showed through Jet Forge jets, and the distortion wobbled while you walked.
