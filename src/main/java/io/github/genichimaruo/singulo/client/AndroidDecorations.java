@@ -955,6 +955,9 @@ final class AndroidDecorations {
             ledge(hips, -3.4F, 4.6F);
             ledge(hips, -1.6F, 6.2F);
         }
+        AndroidOutfit outfit = AndroidOutfit.of(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT));
+        var hem = outfit == null ? null : outfit.hem(model);
+        if (hem != null) ledge(hips, hem.x, hem.y);
         // スカート（長い服の布は、制服のスカートと同じ角度で下まで続く）と、後ろの面のバッテリー
         var skirt = model.skirtBack;
         hips.translate(skirt.x, skirt.y, skirt.z).rotateZYX(skirt.zRot, skirt.yRot, skirt.xRot);

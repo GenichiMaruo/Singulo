@@ -417,6 +417,14 @@ public final class SinguloItems {
     public static final RegistryObject<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STARRY_DRESS = ITEMS.register(
             "android_starry_dress", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "starry_dress", 0x6F7FC8));
+    /** 服: ステージ衣装（1.0.0。左右で長さの違うスカート。染まるのはフリル以外）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STAGE_OUTFIT = ITEMS.register(
+            "android_stage_outfit", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "stage_outfit", 0xE8648E));
+    /** 服: 道化師のドール服（1.0.0。左右で柄の違う服。染まるのは無地の側と模様）。 */
+    public static final RegistryObject<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HARLEQUIN_DRESS = ITEMS.register(
+            "android_harlequin_dress", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "harlequin_dress", 0x7F5CBC));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<RegistryObject<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
@@ -428,7 +436,8 @@ public final class SinguloItems {
             ANDROID_DOG_EARS, ANDROID_BEAR_EARS, ANDROID_FOX_MASK, ANDROID_LOLLIPOP, ANDROID_WINDUP_KEY,
             ANDROID_SHOULDER_CHICK, ANDROID_STARRY_CAPELET, ANDROID_RUFFLE_COLLAR, ANDROID_TEST_TUBE_BELT, ANDROID_STRAWBERRY_POCHETTE,
             ANDROID_BLACK_HOLE_BOTTLE, ANDROID_SHEEP_PILLOW, ANDROID_LONG_SKIRT, ANDROID_MAID_DRESS, ANDROID_SAILOR_UNIFORM,
-            ANDROID_HAKAMA, ANDROID_LAB_COAT, ANDROID_MECHANIC_OVERALLS, ANDROID_HOODIE_OUTFIT, ANDROID_STARRY_DRESS);
+            ANDROID_HAKAMA, ANDROID_LAB_COAT, ANDROID_MECHANIC_OVERALLS, ANDROID_HOODIE_OUTFIT, ANDROID_STARRY_DRESS,
+            ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final RegistryObject<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", () -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties()));

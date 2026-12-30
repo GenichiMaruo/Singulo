@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VNW",
+    "VNW",
+    "N N"
+  ],
+  "key": {
+    "V": {
+      "tag": "forge:dyes/purple"
+    },
+    "N": {
+      "tag": "forge:nuggets/gold"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_harlequin_dress"
+  }
+}

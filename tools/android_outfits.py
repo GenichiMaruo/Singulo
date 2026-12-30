@@ -6,6 +6,7 @@
 絵は1枚（128×192）に3つの層を縦に並べる: 上から、染める層（灰色。染めた色を掛ける）、染めない層、型の光の色の層。
 同じドットは1つの層にだけ置く（同じ面を3回描くので、重なるとちらつく）。
 """
+import math
 import random
 
 WIDTH, LAYER = 128, 64
@@ -87,6 +88,7 @@ class Cloth:
 
     def __init__(self, outfit, uv, columns, length):
         self.outfit, self.uv, self.columns, self.length = outfit, uv, columns, length
+        self.bells = []
 
     def put(self, x, y, c):
         if 0 <= y < self.length:
@@ -103,6 +105,15 @@ class Cloth:
             self.put(x, y if y >= 0 else self.length + y, self.outfit.vary(c, noise))
         return self
 
+    def bell(self, x, y):
+        """列 x・段 y の下の端に、小さな金の鈴を下げる（client/AndroidDrape.bells）。絵は服ごとに1つ。"""
+        self.bells.append((x, y))
+        if self.outfit.bell_uv is None:
+            u, v = self.outfit.bell_uv = self.outfit.room(8, 4)
+            for j in range(4):
+                for i in range(8):
+                    self.outfit.put(u + i, v + j, (250, 220, 132) if j < 2 else GOLD if j == 2 else (92, 62, 30) if i % 2 else GOLD_SH)
+
 
 class Outfit:
     def __init__(self, style, seed, hide=()):
@@ -110,6 +121,7 @@ class Outfit:
         self.rng = random.Random(seed)
         self.pixels = {}
         self.shelf = [0, 0, 0]              # 次に置く x、棚の上、棚の高さ
+        self.bell_uv = None
 
     def vary(self, c, noise):
         if noise <= 0:
@@ -231,6 +243,39 @@ def body(o, c, grow, folds=True, **kw):
             for y in range(8):
                 t.put(face, 1, y, o.vary(shade(c, -20), 2))
     return t
+
+
+def bodice(o, base, z, out=0.75, end=None, inset=0.12, ys=(-6.7, -5.3, -3.9), art=None, colors=None):
+    """身ごろの前の厚み: 制服の胸当て（服では隠す）の代わりに、なだらかに前へ出て、腰へ戻る（装甲板があるときは描かない）。
+
+    base: 柄を写す胴の箱、z: 始まる深さ（下の服の前の面）、out: 前へ出る量、end: 腰へ戻ったときの深さ（なければ z）、
+    inset: 左右を服の横の面より内側へ入れる幅、ys: 始まり・いちばん前・終わりの高さ（制服の胸当ては -7〜-4 なので、中心をそろえる。ゆるい服では、終わりを下げて垂らす）、art: 写した柄の上に置く絵（上の箱が2段、残りが下の箱）。
+    """
+    end = z if end is None else end
+    top = int(ys[0] + 8)
+    pieces = []
+    for (y0, y1), h, first, z0, z1 in ((ys[:2], 2, 0, z, z + out), (ys[1:], round(ys[2] - ys[1] - 0.1), 2, z + out, end)):
+        p = o.box('torso_bodice', (-3, (y0 + y1 - h) / 2, -2), (6, h, 1), (-inset, (y1 - y0 - h) / 2, z0 - 2), flare=(0, 0, z1 - z0, 0))
+        u, v = base.faces['front'][:2]
+        for y in range(h):
+            row = top + first + y
+            for x in range(6):
+                c = o.pixels.get((u + x, v + row))
+                if c is not None:
+                    p.put('front', x, y, shade(c, -8) if first else c)
+            for face, x in (('side_a', 0), ('side_b', 5)):
+                c = o.pixels.get((u + x, v + row))
+                if c is not None:
+                    p.put(face, 0, y, shade(c, -8))
+            if art and first + y < len(art):
+                p.art('front', [art[first + y]], colors, y=y)
+        if not first:
+            for x in range(6):
+                c = p.outfit.pixels.get((p.faces['front'][0] + x, p.faces['front'][1]))
+                if c is not None:
+                    p.put('up', x, 0, c)
+        pieces.append(p)
+    return pieces
 
 
 def sleeve(o, side, c, grow, length=5, at_y=-0.5):
@@ -652,8 +697,247 @@ def starry_dress():
     return o
 
 
-OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress)
+def turn(*steps):
+    """順にかける回転（('x'|'y'|'z', 角度) を先にかける方から）を、box の rot（x, y, z。Z・Y・X の順の行列）に直す。"""
+    m = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    for axis, a in steps:
+        c, s = math.cos(a), math.sin(a)
+        r = {'x': [[1, 0, 0], [0, c, -s], [0, s, c]], 'y': [[c, 0, s], [0, 1, 0], [-s, 0, c]], 'z': [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[axis]
+        m = [[sum(r[i][k] * m[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return round(math.atan2(m[2][1], m[2][2]), 4), round(math.asin(max(-1, min(1, -m[2][0]))), 4), round(math.atan2(m[1][0], m[0][0]), 4)
 
+
+def frill(piece, light=WHITE, dark=WHITE_SH, only=AROUND):
+    """フリル: 1列おきに明るい山と暗い谷。2段以上なら、いちばん下の段は山だけを残して波形にする。"""
+    for face in only:
+        w, h = piece.span(face)
+        for y in range(h):
+            for x in range(w):
+                if h == 1 or y < h - 1 or x % 2 == 0:
+                    piece.put(face, x, y, piece.outfit.vary(light if x % 2 == 0 else dark, 2))
+    return piece
+
+
+def bare(o, part, y, h, grow=0.06):
+    """制服の袖や靴下の上に重ねる素肌。"""
+    w = 3 if part[:3] in ('leg', 'shi') else 2
+    return o.box(part, (-w / 2, y, -w / 2), (w, h, w), (grow, 0.05, grow)).fill(SKIN)
+
+
+def pumps(o, side, c, dark):
+    """低い靴（左右の太さを少し変える: 足をそろえると同じ平面に重なってちらつく）。"""
+    k = 0 if side == 'l' else 0.025
+    b = o.box(f'shin_{side}', (-1.5, 4, -1.5), (3, 2, 3), (0.13 + k, 0.02 + k, 0.13 + k)).fill(c)
+    b.rows(1, dark)
+    b.dots('front', [(1, 0)], SKIN if o.style == 'stage_outfit' and side == 'r' else c)
+    toe = o.box(f'shin_{side}', (-1.5, 5, -2.5), (3, 1, 1), (0.1 + k, 0.03 + k, 0.05)).fill(c)
+    toe.dots('front', [(0, 0), (2, 0)], shade(c, -14))
+    return b
+
+
+def stage_outfit():
+    """ステージ衣装: 左の肩を出した上着に、右前が短く左後ろへ長くなる2段のフリルのスカート。左の腰に大きなリボン。"""
+    o = Outfit('stage_outfit', 309, hide=('skirt', 'chest'))
+
+    def hem(x, short, long):
+        """裾の段: 右前（列 35）が短く、左後ろ（列 15）が長い。"""
+        return round((long + short) / 2 + (long - short) / 2 * math.cos(math.tau * (x // 2 * 2 + 1 - 15) / 40))
+
+    waist = dict(flare=0.4, settle=0.35, half=(3.66, 2.16), swing=1.2)
+    under = o.cloth(12, pleat=0.24, **waist)
+    upper = o.cloth(8, pleat=0.24, over=0.42, **waist)
+    for cloth, short, long, light, dark in ((under, 5, 12, 176, 142), (upper, 3, 8, 252, 214)):
+        for x in range(cloth.columns):
+            h, hill = hem(x, short, long), x % 4 < 2
+            for y in range(h):
+                cloth.put(x, y, o.vary(Dye(light if hill else dark), 2))
+            cloth.put(x, h - 2, o.vary(WHITE if hill else WHITE_SH, 2))
+            if hill:
+                cloth.put(x, h - 1, o.vary(WHITE, 2))
+            if cloth is upper:
+                cloth.put(x, h - 3, Lit(255))
+    # 腰のリボンの長い端: スカートの表に沿って揺れる（ほかの所は何も塗らない）
+    tails = o.cloth(11, over=0.62, **waist)
+    for x0, long, step in ((4, 9, 1), (8, 11, 0)):
+        for x in range(3):                          # 端は斜めに切る
+            for y in range(long - (x if step else 2 - x)):
+                tails.put(x0 + x, y, o.vary(Dye(255) if x == 1 else WHITE, 2))
+    # 上着: 右の肩から左のわきへ斜めに切れ、左の肩は素肌
+    t = body(o, Dye(240), (0.26, 0.06, 0.26))
+    for x, h in enumerate((0, 1, 2, 2, 3, 3)):
+        for y in range(h):
+            t.put('front', x, y, SKIN)
+            t.put('back', 5 - x, y, SKIN_SH)
+    for y in range(4):
+        t.dots('side_b', [(0, y), (1, y), (2, y)], SKIN_SH if y == 3 else SKIN)
+    t.fill(SKIN, only=('up',))
+    t.dots('up', [(0, 0), (0, 1), (0, 2)], Dye(240))
+    for y in range(4, 8):                           # 身ごろの切り替えの線
+        for x in (1, 4):
+            t.put('front', x, y, Dye(204))
+            t.put('back', x, y, Dye(204))
+    t.dots('front', [(2, 4), (3, 4), (2, 6), (3, 6)], GOLD)
+    bodice(o, t, 1.78, out=0.8, ys=(-5.95, -5.1, -3.85), art=['DdDDdD'] * 3, colors={'D': Dye(244), 'd': Dye(208)})
+    # 斜めのフリル（前・後ろ・左のわき）
+    for z, back in ((-2.3, False), (2.0, True)):
+        f = o.box('torso', (-4, -0.7, -0.5), (8, 2, 1), (-0.1, -0.05, -0.2), pivot=(0.1, -6.35, z), rot=(0, 0, 0.47),
+                  flare=(0, 0, 0.05 if back else 0.55, 0.55 if back else 0.05))
+        frill(f)
+        f.fill(WHITE_SH, only=('up',))
+    frill(o.box('torso', (3, -4.9, -2), (1, 2, 4), (-0.2, -0.05, 0.1), flare=(0, 0.45, 0.1, 0.1)))
+    # 肩の留め飾り（金の星と、型の光の色の石）
+    o.box('torso', (-3.1, -8.1, -3.25), (2, 2, 1), (-0.1, -0.1, -0.2)).fill(GOLD).rows(1, GOLD_SH)
+    o.box('torso', (-2.6, -7.6, -3.3), (1, 1, 1), (-0.1, -0.1, -0.05)).fill(Lit(255), noise=0)
+    o.box('hips', (-3.5, -3, -2), (7, 1, 4), (0.4, 0.12, 0.4)).fill(Dye(212))
+    # 左の腰の大きなリボン（正面からも横からも見えるよう、左前を向く）
+    at, face = (3.5, -2.3, -2.5), ('y', -0.62)
+    for side in (1, -1):
+        loop = o.box('hips_bow', (-1.5, 0.3, -0.5), (3, 3, 1), (-0.55, 0, 0.05), pivot=at, rot=turn(('z', side * -(math.pi / 2 + 0.22)), face),
+                     flare=(0.7, 0.7, 0.3, 0.3)).fill(Dye(255))
+        for f in ('front', 'back'):
+            for y in range(3):
+                loop.put(f, 0, y, WHITE)
+                loop.put(f, 2, y, WHITE)
+            loop.put(f, 1, 0, Dye(176))
+        loop.fill(WHITE, only=('side_a', 'side_b'))
+        loop.fill(Dye(214), only=('down',))
+    o.box('hips_bow', (-1, -1, -1), (2, 2, 2), (-0.25, -0.15, -0.15), pivot=at, rot=turn(face)).fill(Dye(232)).rows(1, Dye(196))
+    # 左腕: 素肌と、ひじ上からの長い手袋
+    bare(o, 'arm_l', -0.5, 4)
+    o.box('arm_l', (-1, 2.7, -1), (2, 2, 2), (0.17, 0.02, 0.17)).fill(Dye(236))
+    frill(o.box('arm_l', (-1, 1.9, -1), (2, 1, 2), (0.6, 0, 0.6), flare=(-0.35,) * 4))
+    k = cuff(o, Dye(236), (0.15, 0.02, 0.15))
+    k.rows(3, Lit(255)).rows(4, SKIN)
+    # 右腕: 肩当ての下から出る短い袖と、フリル
+    o.box('arm_r', (-1.5, -0.9, -1.5), (3, 2, 3), (0.2, 0.1, 0.2)).fill(Dye(246)).rows(1, Dye(206))
+    frill(o.box('arm_r', (-1, 1.1, -1), (2, 1, 2), (0.45, 0, 0.45), flare=(0.35,) * 4))
+    bare(o, 'arm_r', 1.5, 3)
+    # 脚: 右は短い靴下、左はひざ上の靴下とガーター
+    shoe, sole, sock = Dye(214), Dye(150), Dye(116)
+    bare(o, 'leg_r', 0, 6, 0.02)
+    bare(o, 'leg_l', 0, 3, 0.02)
+    bare(o, 'shin_r', 0, 4, 0.03)
+    o.box('leg_l', (-1.5, 2.2, -1.5), (3, 4, 3), (0.07, 0.03, 0.07)).fill(sock).rows(1, WHITE)
+    frill(o.box('leg_l', (-1.5, 1.5, -1.5), (3, 1, 3), (0.2, 0, 0.2), flare=(0.4,) * 4))
+    o.box('leg_l', (-1.5, 1.2, -1.5), (3, 1, 3), (0.24, -0.25, 0.24)).fill(Dye(255))
+    o.box('shin_l', (-1.5, 0, -1.5), (3, 5, 3), (0.09, 0.05, 0.09)).fill(sock)
+    o.box('shin_r', (-1.5, 3, -1.5), (3, 2, 3), (0.09, 0, 0.09)).fill(WHITE)
+    frill(o.box('shin_r', (-1.5, 2.8, -1.5), (3, 1, 3), (0.12, 0, 0.12), flare=(0.3,) * 4))
+    for side in 'lr':
+        pumps(o, side, shoe, sole)
+    return o
+
+
+CREAM, CREAM_SH = (250, 241, 224), (226, 212, 194)
+DIAMOND = ['.D.', 'DDD', '.D.', '...']
+
+
+def diamonds(piece, face, x0, w, shift=0):
+    """ひし形の模様（3列ごと）。"""
+    _, h = piece.span(face)
+    for y in range(h):
+        for x in range(w):
+            on = DIAMOND[(y + shift) % 4][x % 3] == 'D'
+            piece.put(face, x0 + x, y, piece.outfit.vary(Dye(246) if on else CREAM, 2))
+
+
+def harlequin_dress():
+    """道化師のドール服: 体の右は無地（染まる）、左は生成りにひし形。先のとがった裾に鈴が付き、脚の色は左右が逆。"""
+    o = Outfit('harlequin_dress', 310, hide=('skirt', 'chest'))
+    plain, deep = Dye(246), Dye(206)
+    s = o.cloth(8, flare=0.72, settle=0.6, half=(3.66, 2.16), swing=1.1)
+    for x in range(s.columns):
+        panel, k = divmod(x, 5)
+        tip = 8 if panel % 2 == 0 else 6
+        h = tip - abs(k - 2)
+        dyed = panel % 2 == 0
+        for y in range(h):
+            s.put(x, y, o.vary((deep if k in (0, 4) else plain) if dyed else (CREAM_SH if k in (0, 4) else CREAM), 2))
+        if not dyed and k == 2:
+            s.put(x, 3, plain)
+        if not dyed and 1 <= k <= 3:
+            s.put(x, 2, plain)
+            if k == 2:
+                s.put(x, 1, plain)
+        s.put(x, h - 1, GOLD if k % 2 == 0 else GOLD_SH)
+        if k == 2:
+            s.bell(x, tip)
+    petticoat = o.cloth(5, flare=0.72, settle=0.6, half=(3.66, 2.16), over=-0.3)
+    for y in range(5):
+        for x in range(petticoat.columns):
+            if y < 4 or x % 4 < 2:
+                petticoat.put(x, y, o.vary(WHITE if x % 4 < 2 else WHITE_SH, 2))
+    # 胴: 真ん中で色が分かれる
+    t = body(o, plain, (0.26, 0.06, 0.26))
+    diamonds(t, 'front', 3, 3)
+    diamonds(t, 'back', 0, 3)
+    diamonds(t, 'side_b', 0, 3, 2)
+    for y in range(8):
+        t.put('front', 2, y, Dye(222))
+    t.fill(CREAM, only=('up',))
+    bodice(o, t, 1.78)
+    for y, z in ((-6.6, -2.85), (-4.6, -2.85), (-2.6, -2.6)):       # 丸いボンボンのボタン
+        p = o.box('torso', (-0.5, y, z), (1, 1, 1), 0.14).fill(WHITE)
+        p.fill(WHITE_SH, only=('down', 'side_a'))
+    # 首のひだ襟（2段）
+    for y, grow, out in ((-8.35, 0.2, 0.95), (-7.75, 0.35, 0.7)):
+        r = frill(o.box('torso', (-3, y, -1.5), (6, 1, 3), (grow, -0.1, grow), flare=(out, out, out, out * 0.8)),
+                  WHITE if y < -8 else Dye(255), WHITE_SH if y < -8 else Dye(212))
+        r.fill(WHITE if y < -8 else Dye(230), only=('up',))
+        r.fill(WHITE_SH if y < -8 else Dye(190), only=('down',))
+    w = o.box('hips', (-3.5, -3, -2), (7, 1, 4), (0.38, 0.12, 0.38)).fill(GOLD)
+    for face in AROUND:
+        n, _ = w.span(face)
+        for x in range(1, n, 2):
+            w.put(face, x, 0, GOLD_SH)
+    o.box('hips', (-0.5, -3, -2.75), (1, 1, 1), (0.05, 0.05, -0.1)).fill(Lit(255), noise=0)
+    # 左の袖: 縞の大きなふくらみと、ほっそりした生成りの袖
+    p = o.box('arm_l', (-1.5, -1.0, -1.5), (3, 2, 3), (0.35, 0.05, 0.35), flare=(0.45, 0.45, 0.45, 0.45))
+    q = o.box('arm_l', (-1.5, 1.0, -1.5), (3, 2, 3), (0.8, 0.02, 0.8), flare=(-0.65, -0.65, -0.65, -0.65))
+    for piece in (p, q):
+        for face in ('front', 'back', 'side_a', 'side_b', 'up', 'down'):
+            _, h = piece.span(face)
+            for y in range(h):
+                for x in range(3):
+                    piece.put(face, x, y, o.vary(plain if x % 2 else CREAM, 2))
+    q.rows(1, Dye(206))
+    frill(o.box('arm_l', (-1, 2.9, -1), (2, 1, 2), (0.3, 0, 0.3), flare=(0.35,) * 4))
+    sleeve(o, 'l', CREAM, (0.12, 0.02, 0.12))
+    k = cuff(o, CREAM, (0.13, 0.02, 0.13), length=4)
+    k.dots('front', [(0, 1), (1, 2)], plain).dots('side_b', [(0, 2), (1, 1)], plain)
+    frill(o.box('forearm_l', (-1, 3.3, -1), (2, 1, 2), (0.2, 0, 0.2), flare=(0.45,) * 4), GOLD, GOLD_SH)
+    # 右の袖: 籠手のじゃまにならない、短い無地
+    sleeve(o, 'r', Dye(240), (0.16, 0.05, 0.16))
+    elbow(o, Dye(236))
+    # かぼちゃ型の下ばき（色は胴と同じ側。タイツは左右が逆）
+    for side in 'lr':
+        z = 1 if side == 'l' else -1
+        d = 0 if side == 'l' else 0.03
+        c, c_sh = (CREAM, CREAM_SH) if side == 'l' else (plain, deep)
+        b = o.box(f'leg_{side}', (-1.5 + z * 0.3, 0, -1.5), (3, 3, 3), (0.42, 0.05, 0.5 + d), flare=((0, 0.5) if z > 0 else (0.5, 0)) + (0.45, 0.45)).fill(c)
+        g = o.box(f'leg_{side}', (-1.5 + z * 0.3, 3, -1.5), (3, 1, 3), (0.62, 0.02, 0.85 + d), flare=((-0.25, -0.55) if z > 0 else (-0.55, -0.25)) + (-0.7, -0.7)).fill(c_sh)
+        for face in AROUND:
+            for y in range(3):
+                b.put(face, 1, y, c_sh)
+        # タイツ: 左は無地、右は縞
+        thigh = o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 6, 3), (0.04, 0.03, 0.04))
+        shin = o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 6, 3), (0.06, 0.05, 0.06))
+        for n, piece in enumerate((thigh, shin)):
+            for y in range(6):
+                stripe = side == 'r' and (y + 6 * n) % 2 == 0
+                piece.rows(y, CREAM if stripe else Dye(226 if side == 'l' else 236), noise=2)
+        # 靴: 足首に上へとがった縁、つま先に金の玉
+        shoe, dark = (CREAM, CREAM_SH) if side == 'l' else (Dye(232), Dye(176))
+        pumps(o, side, shoe, dark)
+        ankle = o.box(f'shin_{side}', (-1.5, 2.3, -1.5), (3, 2, 3), (0.42 + d, 0, 0.42 + d), flare=(-0.24,) * 4)
+        for face in AROUND:
+            ankle.dots(face, [(1, 0), (0, 1), (1, 1), (2, 1)], shoe)
+        o.box(f'shin_{side}', (-0.5, 4.2, -3.0), (1, 1, 1), 0.08).fill(GOLD).rows(0, (250, 222, 140))
+    return o
+
+
+OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
+           stage_outfit, harlequin_dress)
 
 
 def textures(te, save):
@@ -668,6 +952,11 @@ def java(pkg):
     def f(*values):
         return ', '.join(f'{v:g}F' for v in values)
 
+    def bells(o, c):
+        if not c.bells:
+            return 'null'
+        return f'new Bells({o.bell_uv[0]}, {o.bell_uv[1]}, new int[]{{' + ', '.join(f'{x}, {y}' for x, y in c.bells) + '})'
+
     rows = []
     for make in OUTFITS:
         o = make()
@@ -675,14 +964,14 @@ def java(pkg):
             f'                    new Box("{p.part}", {p.uv[0]}, {p.uv[1]}, {f(*p.at)}, {f(*p.size)}, {f(*p.grow)}, {f(*p.pivot)}, {f(*p.rot)}, {f(*p.flare)})'
             for p in o.pieces)
         cloths = ',\n'.join(
-            f'                    new Cloth({c.uv[0]}, {c.uv[1]}, {c.columns}, {c.length}, {f(c.shape[0], c.shape[1], *c.shape[2], *c.shape[3:-1])}, {c.shape[-1]})'
+            f'                    new Cloth({c.uv[0]}, {c.uv[1]}, {c.columns}, {c.length}, {f(c.shape[0], c.shape[1], *c.shape[2], *c.shape[3:-1])}, {c.shape[-1]}, {bells(o, c)})'
             for c in o.cloths)
         hide = ', '.join(f'"{h}"' for h in sorted(o.hide))
         rows.append(f'            Map.entry("{o.style}", new Outfit(\n                    List.of(' + (f'\n{boxes}' if boxes else '')
                     + '),\n                    List.of(' + (f'\n{cloths}' if cloths else '') + f'),\n                    Set.of({hide})))')
     body = ',\n'.join(rows)
     return (f'package {pkg}.generated;\n\n'
-            'import java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n'
+            'import java.util.List;\nimport java.util.Map;\nimport java.util.Set;\nimport javax.annotation.Nullable;\n\n'
             '/** Generated from tools/android_outfits.py. */\n'
             'public final class GeneratedAndroidOutfits {\n'
             '    /** 体の部位 part に重ねる箱: 絵の場所、位置、大きさ、各面を広げる量、支点、回転（ラジアン）、下の端を外へ広げる量（右・左・前・後ろ）。 */\n'
@@ -691,7 +980,9 @@ def java(pkg):
             '                      float rotX, float rotY, float rotZ, float flareRight, float flareLeft, float flareFront, float flareBack) {}\n\n'
             '    /** 腰から垂れる布（tools/android_outfits.py の Outfit.cloth）。columns・rows は絵のドット。 */\n'
             '    public record Cloth(int u, int v, int columns, int rows, float top, float length, float halfX, float halfZ,\n'
-            '                        float flare, float settle, float pleat, float openFront, float swing, float over, int stars) {}\n\n'
+            '                        float flare, float settle, float pleat, float openFront, float swing, float over, int stars, @Nullable Bells bells) {}\n\n'
+            '    /** 布の裾に下げる鈴: 絵の場所と、下げる所（列・段の組を並べたもの）。 */\n'
+            '    public record Bells(int u, int v, int[] at) {}\n\n'
             '    /** hide: 隠す制服の部品（skirt・chest・shins など）。 */\n'
             '    public record Outfit(List<Box> boxes, List<Cloth> cloths, Set<String> hide) {}\n\n'
             f'    public static final int WIDTH = {WIDTH}, LAYER = {LAYER};\n\n'

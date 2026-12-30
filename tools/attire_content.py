@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.0.0: アンドロイドの装飾17種類と、服8種類（服の枠を足して、装飾の枠を6つにした）。
+"""1.0.0: アンドロイドの装飾17種類と、服10種類（服の枠を足して、装飾の枠を6つにした）。
 
 着けたときの形は client/AndroidDecorations（装飾）と tools/android_outfits.py（服）、登録は registry/SinguloItems。
 レシピはどれも作業台の形を決めたレシピで、一覧の番号がずれないよう recipes.py の最後に足す。
@@ -170,6 +170,18 @@ ITEMS = {
         'アンドロイドに着せる、裾が星空のドレス。', 'A dress with a starry hem for an android.',
         '上半身の色', 'the upper part',
         ('NWN', 'WWW', 'GGG'), {'N': '金塊', 'W': '羊毛', 'G': 'グロウストーンダスト'}),          # 金の縁の胸元、長い布、裾の星
+    'ステージ衣装': ('android_stage_outfit', 'Stage Outfit', 'outfit',
+        '左の肩を出した衣装。2段のフリルのスカートは右前が短く、左後ろへ長くなる。左の腰に大きなリボン。脚の長さの違う靴下付き。',
+        'A one-shoulder stage dress. Its two frilled layers are short at the right front and long at the left back, with a big bow on the left hip and uneven socks.',
+        'アンドロイドに着せる、左右で長さの違うステージ衣装。', 'A lopsided, frilly stage dress for an android.',
+        'フリル以外の色', 'everything except the white frills',
+        ('W  ', 'NSR', 'WWW'), {'W': '羊毛', 'N': '金塊', 'S': '糸', 'R': '赤色の染料'}),        # 片方だけの肩、星の留め飾りと腰のリボン、長いスカート
+    '道化師のドール服': ('android_harlequin_dress', 'Harlequin Doll Dress', 'outfit',
+        '体の右は無地、左は生成りにひし形の、左右で柄の違う服。左の袖だけ大きくふくらみ、とがった裾の先で金の鈴が揺れる。鈴の音はしない。',
+        'A doll dress in two halves: plain on the right, cream with diamonds on the left. Only the left sleeve is puffed, and silent golden bells swing from the pointed hem.',
+        'アンドロイドに着せる、左右で柄の違う道化師の服。', 'A two-tone jester dress for an android.',
+        '無地の側と模様の色', 'the plain half and the pattern',
+        ('VNW', 'VNW', 'N N'), {'V': '紫色の染料', 'N': '金塊', 'W': '羊毛'}),               # 染めた右半分、真ん中のボタン、生成りの左半分、裾の鈴
 }
 
 IDS = {name: (row[0], row[1], 'tool') for name, row in ITEMS.items()}
@@ -192,8 +204,8 @@ DESC, SUMMARY = _texts()
 
 UI = {
     'gui.singulo.android.decor.5': ('服', 'Outfit'),
-    'gui.singulo.android.decor.5.hint': ('ロングスカート・メイド服・セーラー服・袴・白衣・つなぎ・パーカー・ドレス',
-                                         'Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie or dress'),
+    'gui.singulo.android.decor.5.hint': ('ロングスカート・メイド服・セーラー服・袴・白衣・つなぎ・パーカー・ドレス・ステージ衣装・道化師の服',
+                                         'Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit or harlequin dress'),
     'tooltip.singulo.android_accessory.5': ('アンドロイドに着せる（装飾のページ）', 'Worn by an android (decoration page)'),
 }
 
@@ -572,7 +584,41 @@ ICONS = {
         '.nnnnnnnnnnnwnn.',
         '.nfnnnNwNnNnnnn.',
         '.gggggggggggggg.')),
+    'android_stage_outfit': (0, (
+        '...gEE..........',
+        '...EWWEw........',
+        '...EWWWwwy......',
+        '....EWWWWwwy....',
+        '....EWWWWWwwEE..',
+        '....EWWWWWEEWWE.',
+        '....SSSSSSSEEE..',
+        '...EWWSWWSEWWSE.',
+        '..EWWSWWSWWEEE..',
+        '..xwxwSWWSWWSE..',
+        '...EE.xwSWWSWSE.',
+        '..EWWS..xwSWWSE.',
+        '..wxwxSS..xwxwE.',
+        '......wxSS..EWSE',
+        '........wxwEWWSE',
+        '...........wxwxw')),
+    'android_harlequin_dress': (0, (
+        '....wxwwwwxw....',
+        '...xwxwxxwxwx...',
+        '..EEWWWWwwwEEE..',
+        '.EWWEWWgwEwWwWE.',
+        '.EWSEWWWEEWwWwWE',
+        '.ESSEWWgwEwWwWwE',
+        '..EE.WWWwww.xxx.',
+        '....EWWgwEwE....',
+        '....gGgGgGgG....',
+        '...EWWwwWWwwE...',
+        '..EWWWwwWWwEwE..',
+        '..EWWSwwWWEEEE..',
+        '.EWWSxwwWSwEwwE.',
+        '..EW.gwxEWgwxw..',
+        '...E..x.EE.wx...',
+        '...g....g...g...')),
 }
 # 上の絵のうち、布の織り目を重ねるもの
 FABRIC = ('android_casquette', 'android_starry_capelet', 'android_long_skirt', 'android_maid_dress', 'android_sailor_uniform', 'android_hakama',
-          'android_mechanic_overalls', 'android_hoodie_outfit', 'android_starry_dress')
+          'android_mechanic_overalls', 'android_hoodie_outfit', 'android_starry_dress', 'android_stage_outfit', 'android_harlequin_dress')

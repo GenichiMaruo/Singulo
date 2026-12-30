@@ -2303,6 +2303,14 @@
     "source": "A long dress that fades into a night sky toward the hem, where stars twinkle even in the dark. It does not light the area. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the upper part.",
     "translation": "밑단으로 갈수록 밤하늘이 되는 긴 드레스. 밑단에서 별이 반짝이며 어두운 곳에서도 빛나 보입니다. 주변을 밝히지는 않습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 윗부분의 색이 바뀝니다."
   },
+  "desc.singulo.android_stage_outfit": {
+    "source": "A one-shoulder stage dress. Its two frilled layers are short at the right front and long at the left back, with a big bow on the left hip and uneven socks. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes everything except the white frills.",
+    "translation": "왼쪽 어깨를 드러낸 의상. 두 겹의 프릴 스커트는 오른쪽 앞이 짧고 왼쪽 뒤로 갈수록 길어집니다. 왼쪽 허리에 큰 리본이 달리고, 양말 길이도 좌우가 다릅니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 흰 프릴을 뺀 부분의 색이 바뀝니다."
+  },
+  "desc.singulo.android_harlequin_dress": {
+    "source": "A doll dress in two halves: plain on the right, cream with diamonds on the left. Only the left sleeve is puffed, and silent golden bells swing from the pointed hem. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the plain half and the pattern.",
+    "translation": "몸의 오른쪽은 무지, 왼쪽은 크림색 바탕에 마름모 무늬로 좌우가 다른 옷. 왼쪽 소매만 크게 부풀고, 뾰족한 밑단 끝에서 금색 방울이 흔들립니다. 방울 소리는 나지 않습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 무지 쪽과 무늬의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -5132,8 +5140,8 @@
     "translation": "옷"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie or dress",
-    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·드레스"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit or harlequin dress",
+    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12575,6 +12583,14 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "제작: 제작대(1단계)"
   },
+  "howto.singulo.android_stage_outfit": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
+  "howto.singulo.android_harlequin_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "제작: 제작대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14690,6 +14706,14 @@
   "item.singulo.android_starry_dress": {
     "source": "Starry Dress",
     "translation": "별하늘 드레스"
+  },
+  "item.singulo.android_stage_outfit": {
+    "source": "Stage Outfit",
+    "translation": "무대 의상"
+  },
+  "item.singulo.android_harlequin_dress": {
+    "source": "Harlequin Doll Dress",
+    "translation": "어릿광대 인형 옷"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19026,6 +19050,14 @@
   "summary.singulo.android_starry_dress": {
     "source": "A dress with a starry hem for an android.",
     "translation": "밑단에 별하늘이 펼쳐진 안드로이드용 드레스."
+  },
+  "summary.singulo.android_stage_outfit": {
+    "source": "A lopsided, frilly stage dress for an android.",
+    "translation": "좌우 길이가 다른 안드로이드용 무대 의상."
+  },
+  "summary.singulo.android_harlequin_dress": {
+    "source": "A two-tone jester dress for an android.",
+    "translation": "좌우 무늬가 다른 안드로이드용 어릿광대 옷."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

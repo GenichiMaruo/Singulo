@@ -5,7 +5,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
 **Add-on compatibility:** If you use Singulo Arsenal or Applied Singulo, install a version that lists support for Singulo 1.0.0 on your Minecraft version and loader, and update everything together.
 
 ### Changes since 1.0.0-rc3
-- Androids have a new outfit slot with eight outfits: long uniform skirt, classic maid dress, sailor uniform, hakama, lab coat, mechanic overalls, hoodie and shorts, and starry dress. They are for looks only and work with armor plates and backpacks.
+- Androids have a new outfit slot with ten outfits: long uniform skirt, classic maid dress, sailor uniform, hakama, lab coat, mechanic overalls, hoodie and shorts, starry dress, stage outfit, and harlequin doll dress. The last two are asymmetrical. They are for looks only and work with armor plates and backpacks.
 - 17 new android decorations:
   - Head: orbit ring, astronaut helmet, mini top hat, casquette, and headbands with deer antlers, floppy dog ears or bear ears
   - Face: fox mask, lollipop
@@ -13,7 +13,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
   - Waist: test tube belt, strawberry pochette
   - Hand: bottled black hole, sheep hug pillow
 - The beret, witch hat, straw hat, umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
-- All 25 are made on a crafting table and can be dyed. Decorations your androids already wear stay on.
+- All 27 are made on a crafting table and can be dyed. Decorations your androids already wear stay on.
 - Viewing a Medic Android with a backpack in its screen no longer crashes the game.
 - The glow around the Blade Android sword no longer flickers on its gauntlet.
 - Genesis Engine, P-Reactor, Keraunos Tower, Wormhole Generator and other machine sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.
@@ -28,7 +28,7 @@ The biggest changes from the three release candidates:
 - **Power:** machines now run in proportion to the power they receive, and the late-game parts moved from the crafting table to the Precision Assembler. The Genesis Engine needs more power than before.
 - **Galaxies:** the universes you create are drawn as nebulae and stars, and shine larger in your night sky.
 - **Sound:** every sound effect has been remade.
-- **Androids:** a new android to discover, 26 new decorations, eight outfits, and a clearer charge display.
+- **Androids:** a new android to discover, 26 new decorations, ten outfits, and a clearer charge display.
 - **Handbook:** 127 pages, with pictures of your first workshop and shopping lists.
 - **Reliability:** items, fluids and energy stay with the sender when a chest, tank or cable is replaced mid-transfer.
 - **Frame rate:** glow effects, bosses, drones and groups of androids are much cheaper to draw.
