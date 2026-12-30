@@ -155,11 +155,12 @@ class Outfit:
         return piece
 
     def cloth(self, length, top=-2.3, half=(3.62, 2.12), flare=0.26, settle=0.5, pleat=0.0, columns=40, open_front=0.0, swing=1.0,
-              over=0.0, stars=0, texels=None):
+              over=0.0, stars=0, texels=None, hem=0.0):
         """腰から垂れる布。
 
         top: 腰の部位の中の上の端、half: 腰まわりの半分の大きさ（x, z）、flare: 広がる角度（ラジアン）、
-        settle: 裾へ行くほど広がりを抑える割合、pleat: ひだの深さ、open_front: 前の真ん中から片側へ開ける角度（ラジアン。0 なら
+        settle: 裾へ行くほど広がりを抑える割合、pleat: ひだの深さ、
+        hem: 裾へ行くほど外へふわりと反る角度（ひだも裾へ向けて深くなる）、open_front: 前の真ん中から片側へ開ける角度（ラジアン。0 なら
         閉じた筒。負なら、前ではなく後ろを開ける: エプロン）、swing: 体の動き（制服のスカートの揺れ）を受ける強さ、
         over: 体や脚から離す隙間。2枚目からの布は、1枚目の布の表に沿わせ、そこから離す隙間（負なら内側）になる、
         stars: 裾でまたたく星の数（0 でなければ、染めた色は裾へ向かって夜空の色に変わる）。
@@ -168,7 +169,7 @@ class Outfit:
         """
         rows = texels or length
         cloth = Cloth(self, self.room(columns, rows), columns, rows)
-        cloth.shape = (top, length, half, flare, settle, pleat, open_front, swing, over, stars)
+        cloth.shape = (top, length, half, flare, settle, hem, pleat, open_front, swing, over, stars)
         self.cloths.append(cloth)
         return cloth
 
@@ -202,7 +203,7 @@ HIGH = -3.3
 def long_skirt():
     """ロングスカート: 制服の上着はそのまま、同じひだと裾の発光ラインを、足首の近くまで伸ばす。"""
     o = Outfit('long_skirt', 301, hide=('skirt',))
-    s = o.cloth(12, top=HIGH, flare=0.25, settle=0.55, pleat=0.16)
+    s = o.cloth(12, top=HIGH, flare=0.24, settle=0.42, pleat=0.18, hem=0.4)
     pleats(s, 250, 214)
     s.rows(0, Dye(232), 2)
     for x in range(s.columns):
@@ -321,12 +322,13 @@ def maid_dress():
     c.art('front', ['wwwwww', 'ww..ww'], {'w': WHITE})
     c.art('back', ['wwwwww'], {'w': WHITE})
     c.art('side_a', ['www'], {'w': WHITE_SH}).art('side_b', ['www'], {'w': WHITE_SH})
-    o.box('torso', (-0.5, -7.3, -2.35), (1, 1, 1), (-0.05, -0.05, -0.2)).fill(Lit(255), noise=0)
+    o.box('torso', (-0.5, -7.4, -2.45), (1, 1, 1), (-0.05, -0.05, -0.2)).fill(Lit(255), noise=0)
     # 胸当て（縁は細かいフリル）と肩ひも
     b = o.box('torso', (-2, -5.6, -2.3), (4, 5, 1), (0.1, 0, -0.32)).fill(WHITE)
     b.rows(0, WHITE_SH)
     b.dots('front', [(1, 0), (2, 0)], WHITE)
     b.dots('front', [(0, 2), (3, 2), (0, 4), (3, 4)], WHITE_SH)
+    bodice(o, t, 1.99, ys=(-6.4, -5.2, -3.9), art=['.WwwW.', '.swws.', '.WwwW.'], colors={'w': WHITE, 'W': (244, 240, 240), 's': WHITE_SH})
     for x, side in ((1.95, 1), (-1.95, -1)):
         strap = o.box('torso', (x - 0.5, -8, -1.5), (1, 8, 3), (-0.05, 0.2, 0.46)).fill(WHITE)
         for face in ('front', 'back'):
@@ -389,6 +391,7 @@ def sailor_uniform():
     for face in ('side_a', 'side_b'):
         c.art(face, ['DDD', 'DDD', 'www'], {'D': Dye(236), 'w': WHITE})
     c.fill(Dye(250), only=('up',))
+    bodice(o, t, 2.18, out=0.65, inset=-0.52, art=['DDttDD', 'wDDDDw', '.wDDw.'], colors={'D': Dye(250), 't': WHITE_SH, 'w': WHITE})
     # スカーフ: 結び目と、左右に分かれて垂れる2枚
     o.box('torso', (-1, -4.5, -2.7), (2, 2, 1), (0, -0.15, 0)).fill(RED).rows(1, RED_SH)
     for side in (1, -1):
@@ -442,6 +445,7 @@ def hakama():
     e.art('front', ['wwaaww', 'CwwawC', '.CwwC.', '..CC..'], {'w': WHITE, 'C': Dye(240), 'a': SKIN})
     e.art('back', ['wwwwww'], {'w': WHITE})
     e.art('side_a', ['www'], {'w': WHITE_SH}).art('side_b', ['www'], {'w': WHITE_SH})
+    bodice(o, t, 1.96, out=0.65, inset=-0.3, art=['CwwawC', '.CwwC.', '..CC..'], colors={'w': WHITE, 'C': Dye(240), 'a': SKIN})
     # 袴の腰: 胸の下まで巻いた帯と、前の結び
     w = o.box('torso', (-3, -3, -1.5), (6, 3, 3), (0.52, 0.1, 0.52)).fill(Dye(236))
     w.rows(0, Dye(255)).rows(1, Dye(206))
@@ -561,6 +565,7 @@ def mechanic_overalls():
     t.rows(-1, (204, 202, 204))
     t.dots('front', [(1, 5), (2, 6), (4, 6), (3, 5)], (206, 204, 204)).dots('back', [(2, 5), (3, 6), (1, 6)], (206, 204, 204))
     t.dots('front', [(4, 3)], Lit(255))
+    bodice(o, t, 1.87, out=0.65, end=2.36, inset=-0.36, ys=(-6.7, -5.3, -0.7), art=['tttttt'], colors={'t': tank})
     o.box('arm_r', (-1, -0.5, -1), (2, 5, 2), (0.06, 0.02, 0.06)).fill(SKIN)      # 右腕も、制服の袖をぬいだ姿に
     # 腰: ぬいだ上半身が厚い帯のように丸まり（上は斜めにふくらみ、下はすぼまる）、前で袖を結ぶ
     h = o.box('hips', (-3.5, -3, -2), (7, 3, 4), (0.42, 0.05, 0.5), flare=(0.35, 0.35, 0.25, 0.3)).fill(cloth)
@@ -632,13 +637,14 @@ def hoodie_outfit():
         w, _ = h.span(face)
         for x in range(0, w, 2):
             h.put(face, x, 2, Dye(176))
+    bodice(o, t, 2.22, out=0.55, end=2.45, inset=-0.35, ys=(-6.7, -5.3, -2.5))[0].dots('front', [(4, 1)], Lit(255))
     # お腹のポケット
     p = o.box('torso', (-2, -2.6, -2.8), (4, 3, 1), (0.1, 0, -0.1)).fill(Dye(236))
     p.art('front', ['.pppp.'.strip('.'), 'spps', 'dppd'], {'p': Dye(248), 's': rib, 'd': rib})
     # 首まわりに折りたたんだフード（前は開き、後ろは小さくふくらむ）と、ひも
     for side in (1, -1):
         o.box('torso', (-0.5, -0.8, -2), (1, 2, 4), (0.15, 0, 0.15), pivot=(side * 2.7, -8.0, -0.2), rot=(0, side * -0.16, side * 0.3)).fill(Dye(250)).rows(-1, sh)
-        o.box('torso', (-0.5, 0, -0.5), (1, 3, 1), (-0.3, 0, -0.3), pivot=(side * 1.0, -6.9, -2.5), rot=(0, 0, side * -0.06)).fill(WHITE).rows(-1, Lit(255))
+        o.box('torso', (-0.5, 0, -0.5), (1, 3, 1), (-0.3, 0, -0.3), pivot=(side * 1.0, -6.9, -2.55), rot=(-0.16, 0, side * -0.06)).fill(WHITE).rows(-1, Lit(255))
     b = o.box('torso', (-2.5, -8.6, 1.3), (5, 3, 1), (0.3, 0.1, 0.35)).fill(Dye(250))
     b.rows(-1, sh)
     b.dots('back', [(1, 1), (2, 1), (3, 1)], sh)
@@ -681,7 +687,8 @@ def starry_dress():
     e = o.box('torso', (-3, -8, -1.5), (6, 4, 3), (0.34, 0.16, 0.34))
     e.art('front', ['gGGGGg', '.gGGg.', '..gg..'], {'g': GOLD, 'G': Dye(255)})
     e.art('back', ['gggggg'], {'g': GOLD}).art('side_a', ['ggg'], {'g': GOLD_SH}).art('side_b', ['ggg'], {'g': GOLD_SH})
-    o.box('torso', (-0.5, -5.9, -2.35), (1, 1, 1), (0.1, 0.1, -0.25)).fill(Lit(255), noise=0)
+    bodice(o, t, 1.86, art=['.gGGg.', '..gg..'], colors={'g': GOLD, 'G': Dye(255)})
+    o.box('torso', (-0.5, -5.9, -2.95), (1, 1, 1), (0.1, 0.1, -0.15)).fill(Lit(255), noise=0)
     # 夜空の帯と、金の縁
     w = o.box('torso', (-3, -3, -1.5), (6, 2, 3), (0.4, 0.1, 0.4)).fill((36, 42, 98))
     w.rows(0, GOLD)
@@ -980,7 +987,7 @@ def java(pkg):
             '                      float rotX, float rotY, float rotZ, float flareRight, float flareLeft, float flareFront, float flareBack) {}\n\n'
             '    /** 腰から垂れる布（tools/android_outfits.py の Outfit.cloth）。columns・rows は絵のドット。 */\n'
             '    public record Cloth(int u, int v, int columns, int rows, float top, float length, float halfX, float halfZ,\n'
-            '                        float flare, float settle, float pleat, float openFront, float swing, float over, int stars, @Nullable Bells bells) {}\n\n'
+            '                        float flare, float settle, float hem, float pleat, float openFront, float swing, float over, int stars, @Nullable Bells bells) {}\n\n'
             '    /** 布の裾に下げる鈴: 絵の場所と、下げる所（列・段の組を並べたもの）。 */\n'
             '    public record Bells(int u, int v, int[] at) {}\n\n'
             '    /** hide: 隠す制服の部品（skirt・chest・shins など）。 */\n'
