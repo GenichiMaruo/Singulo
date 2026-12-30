@@ -353,6 +353,8 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
 
     /** 着ている服のぶん、腰の装飾を外へずらす量。 */
     AndroidOutfit.Room room = AndroidOutfit.Room.NONE;
+    /** 腰にベルトを巻く装飾を着けている（服の腰のリボンをしまう）。 */
+    boolean belted;
 
     /** スカートの前の面までの変形（エプロンを、スカートの角度に合わせて沿わせる。服を着ていれば、その布の外）。 */
     void toSkirtFront(PoseStack pose) {
@@ -575,6 +577,10 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
      */
     private void clearShoulders(RuinAndroid android) {
         room = AndroidOutfit.Room.of(android);
+        belted = switch (android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST)) {
+            case "tool_pouch", "test_tube_belt", "strawberry_pochette", "apron" -> true;
+            default -> false;
+        };
         String back = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK);
         boolean collar = back.equals("ruffle_collar") || back.equals("scarf");
         String hat = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD);

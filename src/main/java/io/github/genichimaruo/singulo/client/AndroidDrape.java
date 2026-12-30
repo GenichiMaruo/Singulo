@@ -24,6 +24,8 @@ final class AndroidDrape {
     private static final float LEG = 2.0F;
     /** 床に着いた布が、1ピクセルごとに外へ広がる長さ（残りはたるみ）。 */
     private static final float SPREAD = 0.55F;
+    /** 立っているときの、制服の後ろのスカートの角度。 */
+    static final float REST_BACK = 0.28F;
     /** 足元の高さ（床）。 */
     private static final float FLOOR = 23.9F;
     /** 星のまたたく布の、裾の夜空の色。 */
@@ -103,6 +105,11 @@ final class AndroidDrape {
         v.set((cloth.halfX() + cloth.over()) * fx, cloth.top(), (cloth.halfZ() + cloth.over()) * fz);
     }
 
+    /** 腰から裾へ f（0〜1）進んだ所の、布の広がる角度。lift は体の動きで上がるぶん。 */
+    static float bend(Cloth cloth, float lift, float f) {
+        return Mth.clamp((cloth.flare() + lift) * (1 - cloth.settle() * f), -0.1F, 1.35F);
+    }
+
     /** 今の姿勢の布の形を決める。seated はいすに座っているとき（座面の外は、床が低い）。 */
     void solve(AndroidModel m, Cloth cloth, boolean seated) {
         rows = Math.min(MAX_ROWS, Math.round(cloth.length()));
@@ -122,12 +129,12 @@ final class AndroidDrape {
             float ox = n.x / flat, oz = n.z / flat;
             outX[k] = ox;
             outZ[k] = oz;
-            float rest = co > 0 ? 0.22F : 0.28F;
+            float rest = co > 0 ? 0.22F : REST_BACK;
             float open = (co > 0 ? front : back) * co * co + (s > 0 ? left : right) * s * s;
             float lift = (open - (rest * co * co + 0.28F * s * s)) * cloth.swing();
             for (int i = 1; i <= rows; i++) {
                 float f = (float) (i - 1) / rows;
-                float bend = Mth.clamp((cloth.flare() + lift) * (1 - cloth.settle() * f), -0.1F, 1.35F);
+                float bend = bend(cloth, lift, f);
                 float sin = Mth.sin(bend), cos = Mth.cos(bend);
                 // 上は腰の向き、下は真下へ垂れる
                 float dx = Mth.lerp(f, n.x * sin + c.x * cos, ox * sin), dy = Mth.lerp(f, n.y * sin + c.y * cos, cos),
@@ -280,6 +287,41 @@ final class AndroidDrape {
         for (int corner = 0; corner < 4; corner++) {
             float u = corner == 0 || corner == 3 ? 1 : -1, v = corner < 2 ? -1 : 1;
             FxDraw.uvVertex(vc, pose, (x + sx * w * u) * px, (y + h * v) * px, (z + sz * w * u) * px, 0.5F, 0.5F, FxDraw.FULL_BRIGHT, rgb, 255, nx, 0, nz);
+        }
+    }
+
+    /** 裾の先に下げた鈴（1辺1.4ピクセルの箱）。上の端を布の先に合わせて真下へ下げ、布が振れた向きへ少し傾ける。 */
+    void bells(PoseStack.Pose pose, VertexConsumer vc, Cloth cloth, int light) {
+        int[] at = cloth.bells().at();
+        float px = 1 / 16F, half = 0.7F;
+        for (int i = 0; i < at.length; i += 2) {
+            int row = Math.min(rows, at[i + 1] * rows / cloth.rows());
+            point(cloth, a, at[i], row);
+            point(cloth, b, at[i] + 1, row);
+            v.set(a).add(b).mul(0.5F);
+            point(cloth, a, at[i], row - 1);
+            point(cloth, b, at[i] + 1, row - 1);
+            a.add(b).mul(0.5F);
+            // 下（布の向きと真下の間）・外・横
+            c.set(v).sub(a).normalize().mul(0.4F).add(0, 0.6F, 0).normalize();
+            int k = Math.min(COLUMNS - 1, at[i] * COLUMNS / cloth.columns());
+            n.set(outX[k], 0, outZ[k]);
+            n.sub(a.set(c).mul(n.dot(c))).normalize();
+            b.set(c).cross(n);
+            v.add(c.x * (half - 0.25F), c.y * (half - 0.25F), c.z * (half - 0.25F));
+            for (int face = 0; face < 6; face++) {
+                // 面の向き w と、面の中の横 s・縦 d
+                Vector3f w = face < 2 ? n : face < 4 ? b : c, s = face < 2 ? b : n, d = face < 4 ? c : b;
+                float sign = face % 2 == 0 ? 1 : -1;
+                float u0 = cloth.bells().u() + (face < 4 ? face * 2 : 0), v0 = cloth.bells().v() + (face < 4 ? 2 : 0);
+                for (int corner = 0; corner < 4; corner++) {
+                    float x1 = corner == 0 || corner == 3 ? -half : half, y1 = corner < 2 ? -half : half;
+                    FxDraw.uvVertex(vc, pose, (v.x + w.x * sign * half + s.x * x1 + d.x * y1) * px, (v.y + w.y * sign * half + s.y * x1 + d.y * y1) * px,
+                            (v.z + w.z * sign * half + s.z * x1 + d.z * y1) * px, (u0 + (x1 < 0 ? 0 : 2)) / GeneratedAndroidOutfits.WIDTH,
+                            (GeneratedAndroidOutfits.LAYER + v0 + (y1 < 0 ? 0 : 2)) / (3F * GeneratedAndroidOutfits.LAYER), light, 0xFFFFFF, 255,
+                            w.x * sign, w.y * sign, w.z * sign);
+                }
+            }
         }
     }
 

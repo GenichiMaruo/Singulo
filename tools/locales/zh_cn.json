@@ -2303,6 +2303,14 @@
     "source": "A long dress that fades into a night sky toward the hem, where stars twinkle even in the dark. It does not light the area. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the upper part.",
     "translation": "越往裙摆越化为夜空的长礼服。裙摆上星光闪烁，在暗处也看得见。不会照亮周围。装在装饰页的服装槽中。与染料一起在工作台上染色会改变上半身的颜色。"
   },
+  "desc.singulo.android_stage_outfit": {
+    "source": "A one-shoulder stage dress. Its two frilled layers are short at the right front and long at the left back, with a big bow on the left hip and uneven socks. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes everything except the white frills.",
+    "translation": "露出左肩的服装。双层荷叶边裙右前方较短，越往左后方越长。左腰系着大蝴蝶结，左右袜子的长度也不同。放在装饰页的服装栏。在工作台与染料合成染色，会改变白色荷叶边以外部分的颜色。"
+  },
+  "desc.singulo.android_harlequin_dress": {
+    "source": "A doll dress in two halves: plain on the right, cream with diamonds on the left. Only the left sleeve is puffed, and silent golden bells swing from the pointed hem. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the plain half and the pattern.",
+    "translation": "左右花纹不同的服装：身体右侧为纯色，左侧为米白底菱形花纹。只有左袖大大蓬起，尖角裙摆的末端摇晃着金色铃铛。铃铛不会发出声音。放在装饰页的服装栏。在工作台与染料合成染色，会改变纯色一侧和花纹的颜色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -5132,8 +5140,8 @@
     "translation": "服装"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie or dress",
-    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、礼服"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit or harlequin dress",
+    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、星空礼服、舞台装、小丑服"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12575,6 +12583,14 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
+  "howto.singulo.android_stage_outfit": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_harlequin_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14690,6 +14706,14 @@
   "item.singulo.android_starry_dress": {
     "source": "Starry Dress",
     "translation": "星空礼服"
+  },
+  "item.singulo.android_stage_outfit": {
+    "source": "Stage Outfit",
+    "translation": "舞台装"
+  },
+  "item.singulo.android_harlequin_dress": {
+    "source": "Harlequin Doll Dress",
+    "translation": "小丑人偶服"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19026,6 +19050,14 @@
   "summary.singulo.android_starry_dress": {
     "source": "A dress with a starry hem for an android.",
     "translation": "给仿生人穿的、裙摆为星空的礼服。"
+  },
+  "summary.singulo.android_stage_outfit": {
+    "source": "A lopsided, frilly stage dress for an android.",
+    "translation": "左右长短不一的仿生人舞台装。"
+  },
+  "summary.singulo.android_harlequin_dress": {
+    "source": "A two-tone jester dress for an android.",
+    "translation": "左右花纹不同的仿生人小丑服。"
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
