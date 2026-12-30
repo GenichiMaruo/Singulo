@@ -424,6 +424,34 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HARLEQUIN_DRESS = ITEMS.register(
             "android_harlequin_dress", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "harlequin_dress", 0x7F5CBC));
+    /** 狐のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FOX_TAIL = ITEMS.register(
+            "android_fox_tail", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "fox_tail", 0xE08A3C));
+    /** 犬のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DOG_TAIL = ITEMS.register(
+            "android_dog_tail", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "dog_tail", 0xD09A5E));
+    /** 小悪魔のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_IMP_TAIL = ITEMS.register(
+            "android_imp_tail", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "imp_tail", 0xA8324E));
+    /** ドラゴンのしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DRAGON_TAIL = ITEMS.register(
+            "android_dragon_tail", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "dragon_tail", 0x3F9484));
+    /** 狐耳カチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FOX_EARS = ITEMS.register(
+            "android_fox_ears", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "fox_ears", 0xE08A3C));
+    /** 小悪魔のつののカチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_IMP_HORNS = ITEMS.register(
+            "android_imp_horns", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "imp_horns", 0xA8324E));
+    /** ドラゴンのつののカチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DRAGON_HORNS = ITEMS.register(
+            "android_dragon_horns", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "dragon_horns", 0x3F9484));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
@@ -436,7 +464,8 @@ public final class SinguloItems {
             ANDROID_SHOULDER_CHICK, ANDROID_STARRY_CAPELET, ANDROID_RUFFLE_COLLAR, ANDROID_TEST_TUBE_BELT, ANDROID_STRAWBERRY_POCHETTE,
             ANDROID_BLACK_HOLE_BOTTLE, ANDROID_SHEEP_PILLOW, ANDROID_LONG_SKIRT, ANDROID_MAID_DRESS, ANDROID_SAILOR_UNIFORM,
             ANDROID_HAKAMA, ANDROID_LAB_COAT, ANDROID_MECHANIC_OVERALLS, ANDROID_HOODIE_OUTFIT, ANDROID_STARRY_DRESS,
-            ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS);
+            ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS,
+            ANDROID_FOX_TAIL, ANDROID_DOG_TAIL, ANDROID_IMP_TAIL, ANDROID_DRAGON_TAIL, ANDROID_FOX_EARS, ANDROID_IMP_HORNS, ANDROID_DRAGON_HORNS);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", () -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties()));

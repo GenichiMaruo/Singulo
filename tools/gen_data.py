@@ -1074,7 +1074,7 @@ UI_LANG = {
     'gui.singulo.android.decor.2.hint': ('文庫本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ・抱き枕・小瓶（待機している間だけ持つ）',
                                          'Paperback, bouquet, teacup, umbrella, lantern, broom, teddy bear, hug pillow or bottle (held only while idle)'),
     'gui.singulo.android.decor.3.hint': ('メガネ・モノクル・バイザー・イヤリング・お面・キャンディー', 'Glasses, monocle, visor, earrings, mask or lollipop'),
-    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・猫やうさぎのしっぽ・ポーチ・ベルト', 'Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt'),
+    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・いろいろなしっぽ・ポーチ・ベルト', 'Waist ribbon, apron, brooch, tails, pouches or a belt'),
     'gui.singulo.android.decor.dye': ('染料と一緒に作業台で染められる', 'Dye them with dyes on a crafting table'),
     'gui.singulo.android.hair_color': ('髪の色 %s', 'Hair color %s'),
     'gui.singulo.charge.in': ('充電する物を入れる', 'Put in something to charge'),

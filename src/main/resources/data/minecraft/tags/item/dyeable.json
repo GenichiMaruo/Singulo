@@ -64,6 +64,13 @@
     "singulo:android_hoodie_outfit",
     "singulo:android_starry_dress",
     "singulo:android_stage_outfit",
-    "singulo:android_harlequin_dress"
+    "singulo:android_harlequin_dress",
+    "singulo:android_fox_tail",
+    "singulo:android_dog_tail",
+    "singulo:android_imp_tail",
+    "singulo:android_dragon_tail",
+    "singulo:android_fox_ears",
+    "singulo:android_imp_horns",
+    "singulo:android_dragon_horns"
   ]
 }

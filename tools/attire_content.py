@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""1.0.0: アンドロイドの装飾17種類と、服10種類（服の枠を足して、装飾の枠を6つにした）。
+"""1.0.0: アンドロイドの装飾24種類と、服10種類（服の枠を足して、装飾の枠を6つにした）。
 
-着けたときの形は client/AndroidDecorations（装飾）と tools/android_outfits.py（服）、登録は registry/SinguloItems。
+着けたときの形は client/AndroidDecorations・AndroidTails（装飾）と tools/android_outfits.py（服）、登録は registry/SinguloItems。
 レシピはどれも作業台の形を決めたレシピで、一覧の番号がずれないよう recipes.py の最後に足す。
 """
 
@@ -182,6 +182,49 @@ ITEMS = {
         'アンドロイドに着せる、左右で柄の違う道化師の服。', 'A two-tone jester dress for an android.',
         '無地の側と模様の色', 'the plain half and the pattern',
         ('VNW', 'VNW', 'N N'), {'V': '紫色の染料', 'N': '金塊', 'W': '羊毛'}),               # 染めた右半分、真ん中のボタン、生成りの左半分、裾の鈴
+    # ---- 尻尾と、合わせて着ける耳やつの
+    '狐のしっぽ': ('android_fox_tail', 'Fox Tail', 'waist',
+        '真ん中がふっくらした太い狐の尾。先は白い。ゆっくり振れて、歩くと後ろへ流れる。',
+        'A thick, fluffy fox tail with a white tip. It sways slowly and streams back while walking.',
+        'アンドロイドの腰に着ける、ふさふさの狐の尾。', 'A big, fluffy fox tail for an android.',
+        '先の白い毛以外の色', 'everything except the white tip',
+        ('  W', ' OW', 'S  '), {'W': '羊毛', 'O': '橙色の染料', 'S': '糸'}),                  # 糸の付け根から、橙の胴、白い毛先へ
+    '犬のしっぽ': ('android_dog_tail', 'Curly Dog Tail', 'waist',
+        'くるんと上へ巻いた犬の尾。小刻みに振り、近くに人がいると速く大きく振る。',
+        'A dog tail curled upwards. It wags all the time, and faster when someone is near.',
+        'アンドロイドの腰に着ける、くるんと巻いた犬の尾。', 'A curled, wagging dog tail for an android.',
+        '', '',
+        ('WWW', 'W W', 'S  '), {'W': '羊毛', 'S': '糸'}),                              # 糸の付け根から、上へ巻く
+    '小悪魔のしっぽ': ('android_imp_tail', 'Imp Tail', 'waist',
+        '細くて長い、先が矢じりの形の尾。くねくねと揺れ、ときどき先だけぴくっと跳ねる。',
+        'A long, thin tail with a spade tip. It snakes from side to side, and the tip flicks now and then.',
+        'アンドロイドの腰に着ける、矢じりの付いた細い尾。', 'A thin tail with a spade tip for an android.',
+        '', '',
+        (' R ', 'LLL', ' S '), {'R': '赤色の染料', 'L': '革', 'S': '糸'}),                  # 上へ向いた矢じりの下に、糸の細い尾
+    'ドラゴンのしっぽ': ('android_dragon_tail', 'Dragon Tail', 'waist',
+        '根元が太く、背に小さなとげの並ぶドラゴンの尾。低い所で大きくゆったり振る。',
+        'A heavy dragon tail with a row of small spikes along the back. It sweeps low and slow.',
+        'アンドロイドの腰に着ける、とげの並ぶドラゴンの尾。', 'A spiked dragon tail for an android.',
+        'うろこの色', 'the scales',
+        ('B  ', 'LB ', 'GLL'), {'B': '骨', 'L': '革', 'G': '緑色の染料'}),                  # 革の胴の背に、骨のとげが並ぶ
+    '狐耳カチューシャ': ('android_fox_ears', 'Fox Ear Headband', 'head',
+        '縦に長い、先の黒い狐の耳のカチューシャ。ときどき片方ずつ、音のする方を向くように動く。',
+        'A headband with tall, black-tipped fox ears. Each ear turns now and then, as if it heard something.',
+        'アンドロイドの頭に着ける、大きな狐の耳。', 'Tall fox ears for an android.',
+        '先と内側以外の色', 'everything except the tips and the inside',
+        ('K K', 'W W', 'SSS'), {'K': '黒色の染料', 'W': '羊毛', 'S': '糸'}),                 # 上から、黒い先・耳・カチューシャ
+    '小悪魔のつののカチューシャ': ('android_imp_horns', 'Imp Horn Headband', 'head',
+        '外へ開いてから内へ曲がる、小さなつののカチューシャ。',
+        'A headband with two small horns that curve inwards.',
+        'アンドロイドの頭に着ける、小さな曲がったつの。', 'Small, curved horns for an android.',
+        '', '',
+        ('R R', 'B B', 'SSS'), {'R': '赤色の染料', 'B': '骨', 'S': '糸'}),                  # 赤く染めた骨のつのを、カチューシャに立てる
+    'ドラゴンのつののカチューシャ': ('android_dragon_horns', 'Dragon Horn Headband', 'head',
+        '後ろへ流れる2本のつのと、耳の位置の小さなひれのカチューシャ。ひれがときどきぱたっと動く。',
+        'A headband with two swept-back horns and small fins at the ears that flap now and then.',
+        'アンドロイドの頭に着ける、ドラゴンのつのとひれ。', 'Dragon horns and small fins for an android.',
+        'ひれとカチューシャの色', 'the fins and the band',
+        ('B B', 'L L', 'SSS'), {'B': '骨', 'L': '革', 'S': '糸'}),                        # 上から、骨のつの・革のひれ・カチューシャ
 }
 
 IDS = {name: (row[0], row[1], 'tool') for name, row in ITEMS.items()}
@@ -618,7 +661,104 @@ ICONS = {
         '..EW.gwxEWgwxw..',
         '...E..x.EE.wx...',
         '...g....g...g...')),
+    'android_fox_tail': (1, (
+        '...........eee..',
+        '.........eewwwe.',
+        '.......EEwwwwwe.',
+        '......EWWwwwwxe.',
+        '.....EWWWWwwxe..',
+        '....EWWWWWWxe...',
+        '....EWWWWWSE....',
+        '...EWWWWWSE.....',
+        '...EWWWWSE......',
+        '...EWWWSE.......',
+        '..EWWSSE........',
+        '..EWSEE.........',
+        '..EEE...........')),
+    'android_dog_tail': (1, (
+        '....EEEEEEE.....',
+        '..EEWWWWWWWEE...',
+        '.EWWWWWWWWWWWE..',
+        '.EWWWEEEEEWWWE..',
+        '.EWWE.....EWWWE.',
+        '.EWWE.EEE.EWWWE.',
+        '.EWWEEttwEEWWWE.',
+        '.EWWWtwwwtEWWWE.',
+        '..ESSttwtEEWWSE.',
+        '...EEEEE..EWWSE.',
+        '.........EWWSE..',
+        '.......EEWWSE...',
+        '.......ESSEE....')),
+    'android_imp_tail': (1, (
+        '....E...........',
+        '...EWE..........',
+        '..EWWWE.........',
+        '.EWWWWWE........',
+        '.EWWWWSE........',
+        '.ESWSWSE........',
+        '..EEWEE....EEE..',
+        '...EWE....EWWWE.',
+        '...EWE...EWSESE.',
+        '...EWSE..EWE.E..',
+        '....EWSEEWSE....',
+        '.....EWWWSE.....',
+        '......EEEE......')),
+    'android_dragon_tail': (1, (
+        '......t..EWWWWE.',
+        '......ttEWWWWWE.',
+        '....t.tEWWWWWSE.',
+        '....ttEWWWWWSfE.',
+        '..t.tEWWWWWSfE..',
+        '..ttEWWWWSSfE...',
+        '..tEWWWWSffE....',
+        '..EWWWSSfE......',
+        '..EWSSfEE....E..',
+        '..EWSfE....EEWE.',
+        '...EWSfEEEEWSE..',
+        '....EESSSSSEE...',
+        '......EEEEE.....')),
+    'android_fox_ears': (1, (
+        '..K..........K..',
+        '.KKK........KKK.',
+        '.KKKK......KKKK.',
+        '.EKWWE....EWWKE.',
+        '.EWwWWE..EWWwWE.',
+        '.EWwwWE..EWwwWE.',
+        '.EWwwwWEEWwwwWE.',
+        '.EWwwwWEEWwwwWE.',
+        '.EWWwwWEEWwwWWE.',
+        '..EEEEEEEEEEEE..',
+        '..ESSSSSSSSSSE..',
+        '..ESE......ESE..',
+        '..EE........EE..')),
+    'android_imp_horns': (2, (
+        '..t..........t..',
+        '.EtE........EtE.',
+        '.EWE........EWE.',
+        '.EWWE......EWWE.',
+        '.EWWWE....EWWWE.',
+        '..EWWWE..EWWWE..',
+        '..ESWWSEESWWSE..',
+        '...ESSSEESSSE...',
+        '..EEEEEEEEEEEE..',
+        '..ESSSSSSSSSSE..',
+        '..ESE......ESE..',
+        '..EE........EE..')),
+    'android_dragon_horns': (2, (
+        '.b............b.',
+        '.tb..........bt.',
+        '.ttb........btt.',
+        '..ttb......btt..',
+        '..Bttb....bttB..',
+        '...tttb..bttt...',
+        '....ttB..Btt....',
+        '.EE.EEEEEEEE.EE.',
+        '.EWEESSSSSSEEWE.',
+        '.EWWEEEEEEEEWWE.',
+        '..EWSE....ESWE..',
+        '...EE......EE...')),
 }
 # 上の絵のうち、布の織り目を重ねるもの
 FABRIC = ('android_casquette', 'android_starry_capelet', 'android_long_skirt', 'android_maid_dress', 'android_sailor_uniform', 'android_hakama',
-          'android_mechanic_overalls', 'android_hoodie_outfit', 'android_starry_dress', 'android_stage_outfit', 'android_harlequin_dress')
+          'android_mechanic_overalls', 'android_hoodie_outfit', 'android_starry_dress', 'android_stage_outfit', 'android_harlequin_dress',
+          'android_fox_tail', 'android_dog_tail')

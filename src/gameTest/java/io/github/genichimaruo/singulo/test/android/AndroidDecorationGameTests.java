@@ -68,7 +68,7 @@ public final class AndroidDecorationGameTests {
                 {"android_ribbon", "android_hair_flower", "android_beret", "android_headdress", "android_witch_hat", "android_cat_ears",
                         "android_straw_hat", "android_ponytail", "android_twin_tails", "android_diamond_tiara", "android_headphones",
                         "android_bunny_ears", "android_orbit_ring", "android_space_helmet", "android_mini_top_hat", "android_casquette",
-                        "android_deer_antlers", "android_dog_ears", "android_bear_ears"},
+                        "android_deer_antlers", "android_dog_ears", "android_bear_ears", "android_fox_ears", "android_imp_horns", "android_dragon_horns"},
                 {"android_cape", "android_scarf", "android_fairy_wings", "android_necktie", "android_diamond_necklace", "android_mech_wings",
                         "android_bell_choker", "android_windup_key", "android_shoulder_chick", "android_starry_capelet", "android_ruffle_collar"},
                 {"android_book", "android_bouquet", "android_teacup", "android_umbrella", "android_broom", "android_lantern", "android_teddy_bear",
@@ -76,7 +76,8 @@ public final class AndroidDecorationGameTests {
                 {"android_glasses", "android_monocle", "android_diamond_earrings", "android_visor", "android_heart_glasses", "android_fox_mask",
                         "android_lollipop"},
                 {"android_waist_ribbon", "android_apron", "android_diamond_brooch", "android_cat_tail", "android_tool_pouch", "android_bunny_tail",
-                        "android_test_tube_belt", "android_strawberry_pochette"},
+                        "android_test_tube_belt", "android_strawberry_pochette", "android_fox_tail", "android_dog_tail", "android_imp_tail",
+                        "android_dragon_tail"},
                 {"android_long_skirt", "android_maid_dress", "android_sailor_uniform", "android_hakama", "android_lab_coat",
                         "android_mechanic_overalls", "android_hoodie_outfit", "android_starry_dress", "android_stage_outfit",
                         "android_harlequin_dress"}};

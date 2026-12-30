@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "LLL",
+    " S "
+  ],
+  "key": {
+    "R": {
+      "tag": "c:dyes/red"
+    },
+    "L": {
+      "tag": "c:leathers"
+    },
+    "S": {
+      "tag": "c:strings"
+    }
+  },
+  "result": {
+    "id": "singulo:android_imp_tail",
+    "count": 1
+  }
+}
