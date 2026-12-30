@@ -23,6 +23,8 @@ final class AndroidSway {
     float turn;
     /** ゼンマイの軸が後ろへよける量（0〜1。少し行き過ぎてから止まる）。 */
     float dodge;
+    /** 犬のしっぽを振る位相（ラジアン）と、うれしさ（近くに人がいると 1 へ近づき、速く大きく振る）。 */
+    float wag, glad;
     private float bounceSpeed, turnSpeed, dodgeSpeed, yaw;
     private double last = Double.NEGATIVE_INFINITY;
 
@@ -34,10 +36,13 @@ final class AndroidSway {
         double now = android.animationAge(partialTick);
         float yaw = Mth.rotLerp(partialTick, android.yBodyRotO, android.yBodyRot);
         float step = walk * (0.55F + 0.45F * Mth.sin(limbSwing * 0.6662F * 2)), away = dodging(android) ? 1 : 0;
+        float glad = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST).equals("dog_tail")
+                && android.level().getNearestPlayer(android, 5) != null ? 1 : 0;
         double dt = now - s.last;
         if (dt < 0 || dt > 10) {
             s.bounce = step;
             s.dodge = away;
+            s.glad = glad;
             s.turn = s.bounceSpeed = s.turnSpeed = s.dodgeSpeed = 0;
         } else {
             float turned = Mth.clamp(Mth.wrapDegrees(yaw - s.yaw), -45, 45) * Mth.DEG_TO_RAD;
@@ -50,6 +55,8 @@ final class AndroidSway {
                 s.turn += s.turnSpeed * h;
                 s.dodgeSpeed += (0.55F * (away - s.dodge) - 0.62F * s.dodgeSpeed) * h;
                 s.dodge += s.dodgeSpeed * h;
+                s.glad += 0.12F * (glad - s.glad) * h;
+                s.wag = (s.wag + (0.28F + 0.5F * s.glad) * h) % Mth.TWO_PI;
             }
         }
         s.last = now;

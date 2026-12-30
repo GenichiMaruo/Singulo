@@ -15,7 +15,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * アンドロイドの装飾のうち、1.0.0 で足した17種類と、丸みを {@link Lathe} で作る物の形（ほかは {@link AndroidRenderer} の Accessories）。
+ * アンドロイドの装飾のうち、1.0.0 で足した物（尻尾は {@link AndroidTails}）と、丸みを {@link Lathe} で作る物の形（ほかは {@link AndroidRenderer} の Accessories）。
  * 座標は体の部位の中のピクセル（1/16 ブロック）で、下が +y、前が -z、体の左が +x。
  *
  * <p>描くのは描画スレッドだけなので、1つを使い回す。{@link #draw} が、その装飾の色・時刻・揺れを入れてから形を描く。
@@ -25,11 +25,13 @@ final class AndroidDecorations {
     private static final float P = 1 / 16F;
     private static final int METAL = 0x3A4150, STEEL = 0xB8C0CC, LAMP = 0x7FE8FF, GOLD = 0xF0C24A, GOLD_SH = 0xB07F28, WHITE = 0xFFFFFF, INK = 0x2A2430;
     /** 着けている間、換装型の狐の耳を隠す頭の装飾（耳が4つにならないように。魔女の帽子は、とんがりの途中から耳の先だけが出てしまうため）。 */
-    private static final Set<String> HIDES_FOX_EARS = Set.of("cat_ears", "bunny_ears", "deer_antlers", "dog_ears", "bear_ears", "space_helmet", "witch_hat");
+    private static final Set<String> HIDES_FOX_EARS = Set.of("cat_ears", "bunny_ears", "deer_antlers", "dog_ears", "bear_ears", "fox_ears", "imp_horns",
+            "dragon_horns", "space_helmet", "witch_hat");
     /** かぶっている間、アホ毛を中にしまう帽子。 */
     private static final Set<String> HIDES_AHOGE = Set.of("beret", "witch_hat", "straw_hat", "casquette", "mini_top_hat", "bunny_ears");
     /** 振りかぶった道具が当たりやすい、大きな頭の装飾。 */
-    private static final Set<String> WIDE_ON_HEAD = Set.of("beret", "witch_hat", "straw_hat", "casquette", "space_helmet", "diamond_tiara", "bunny_ears", "deer_antlers");
+    private static final Set<String> WIDE_ON_HEAD = Set.of("beret", "witch_hat", "straw_hat", "casquette", "space_helmet", "diamond_tiara", "bunny_ears", "deer_antlers",
+            "dragon_horns");
     /** 顔の前へ出る装飾。 */
     private static final Set<String> COVERS_EYES = Set.of("glasses", "heart_glasses", "visor", "monocle");
 
@@ -108,6 +110,9 @@ final class AndroidDecorations {
             case "deer_antlers" -> deerAntlers();
             case "dog_ears" -> dogEars();
             case "bear_ears" -> bearEars();
+            case "fox_ears" -> foxEars();
+            case "imp_horns" -> impHorns();
+            case "dragon_horns" -> dragonHorns();
             case "fox_mask" -> foxMask();
             case "lollipop" -> lollipop();
             case "windup_key" -> windupKey();
@@ -120,7 +125,7 @@ final class AndroidDecorations {
             case "black_hole_bottle" -> blackHoleBottle();
             case "sheep_pillow" -> sheepPillow();
             default -> {
-                return false;
+                return AndroidTails.draw(style, android, model, sway, pose, buffers, light, c, walk, age);
             }
         }
         return true;
@@ -669,6 +674,105 @@ final class AndroidDecorations {
         }
     }
 
+    /** 狐耳: 縦に長く、根元の広い耳。先は黒く、内側は白い毛。ときどき片方ずつ、音のする方へ向きを変えるように動く。 */
+    private void foxEars() {
+        int tip = 0x3B2A2C, fur = 0xFFF6E8, shade = mix(c, 0x000000, 0.1F);
+        band(dark);
+        for (int side = -1; side <= 1; side += 2) {
+            float twitch = 11 * now(105, side * 41, 6), listen = 26 * now(260, side * 90, 34);
+            pose.pushPose();
+            pose.scale(side, 1, 1);
+            at(2.75F, -8.6F, -0.65F);
+            turnZ(13 + twitch - 7 * sway.bounce);
+            turnY(-10 - listen);
+            // 根元が広く、段ごとに細くなる直方体。外側の辺をまっすぐ立て、先を外へ寄せる
+            b(-2.0F, -1.3F, -0.4F, 1.9F, 0.35F, 0.6F, c);
+            b(-1.6F, -2.6F, -0.36F, 1.82F, -1.25F, 0.55F, c);
+            b(-0.95F, -3.75F, -0.32F, 1.7F, -2.55F, 0.5F, tip);
+            b(-0.2F, -4.75F, -0.28F, 1.45F, -3.7F, 0.42F, tip);
+            b(-1.3F, -2.1F, 0.5F, 1.35F, 0.3F, 0.95F, shade);                  // 裏のふくらみ
+            b(-1.35F, -1.25F, -0.52F, 1.3F, -0.05F, -0.36F, fur);              // 内側の毛
+            b(-0.95F, -2.45F, -0.48F, 1.25F, -1.2F, -0.32F, fur);
+            b(-0.3F, -3.3F, -0.44F, 1.05F, -2.4F, -0.28F, mix(fur, c, 0.3F));
+            b(-1.0F, -0.95F, -0.72F, -0.35F, 0.1F, -0.5F, WHITE);              // 根元の、前へふくらむ房
+            b(0.3F, -0.8F, -0.68F, 0.95F, 0.1F, -0.5F, mix(fur, 0x000000, 0.05F));
+            pose.popPose();
+            pose.popPose();
+        }
+    }
+
+    /** 小悪魔のつの: 外へ開いてから内へ曲がる、小さなつの。先へ細くなる直方体を、向きを変えてつなぐ。 */
+    private void impHorns() {
+        int tip = mix(c, 0xFFE3D0, 0.62F), root = mix(c, 0x000000, 0.42F);
+        band(root);
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            pose.scale(side, 1, 1);
+            at(2.5F, -8.6F, -0.6F);
+            turnX(-9);
+            turnZ(40);
+            b(-1.05F, -0.55F, -1.0F, 1.05F, 0.5F, 1.0F, root);
+            b(-0.85F, -1.6F, -0.8F, 0.85F, -0.4F, 0.8F, c);
+            pose.translate(0, -1.4F * P, 0);
+            turnZ(-26);
+            b(-0.68F, -1.5F, -0.64F, 0.68F, 0.25F, 0.64F, c);
+            pose.translate(0, -1.3F * P, 0);
+            turnZ(-26);
+            b(-0.48F, -1.25F, -0.45F, 0.48F, 0.22F, 0.45F, mix(c, tip, 0.35F));
+            pose.translate(0, -1.1F * P, 0);
+            turnZ(-16);
+            b(-0.27F, -0.95F, -0.26F, 0.27F, 0.18F, 0.26F, tip);
+            pose.popPose();
+            pose.popPose();
+        }
+    }
+
+    /** ドラゴンのつの: 後ろへ流れて先が上を向く2本のつの（いつも象牙色）と、耳の位置の小さなひれ。ひれがときどきぱたっと動く。 */
+    private void dragonHorns() {
+        int horn = 0xE9DCBE, ring = 0xB8A27C, tip = 0x8D765A, web = mix(c, 0xFFF0CE, 0.45F);
+        band(dark);
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            pose.scale(side, 1, 1);
+            at(2.35F, -8.55F, -0.5F);
+            turnZ(20);
+            turnX(-44);
+            b(-0.9F, -0.6F, -0.85F, 0.9F, 0.45F, 0.85F, dark);                 // 付け根のうろこ
+            b(-0.7F, -2.1F, -0.65F, 0.7F, -0.4F, 0.65F, horn);
+            b(-0.76F, -1.5F, -0.71F, 0.76F, -1.15F, 0.71F, ring);
+            pose.translate(0, -1.9F * P, 0);
+            turnX(-26);
+            turnZ(-6);
+            b(-0.57F, -1.95F, -0.53F, 0.57F, 0.25F, 0.53F, horn);
+            b(-0.62F, -1.2F, -0.58F, 0.62F, -0.9F, 0.58F, ring);
+            pose.translate(0, -1.75F * P, 0);
+            turnX(26);
+            turnZ(-8);
+            b(-0.42F, -1.6F, -0.39F, 0.42F, 0.22F, 0.39F, horn);
+            pose.translate(0, -1.45F * P, 0);
+            turnX(20);
+            b(-0.26F, -1.15F, -0.24F, 0.26F, 0.18F, 0.24F, tip);
+            pose.popPose();
+            // ひれ: 3本の骨の間に張った薄い膜。上ほど長い
+            float flap = 20 * now(150, side * 47, 9) + 14 * sway.bounce;
+            at(4.4F, -7.55F, -0.55F);
+            turnY(-32 + flap);
+            for (int k = 0; k < 3; k++) {
+                float len = 3.5F - 0.75F * k;
+                pose.pushPose();
+                turnZ(-34 + 27 * k);
+                b(-0.3F, -0.26F, -0.27F + 0.02F * k, len, 0.26F, 0.27F - 0.02F * k, k == 0 ? dark : c);
+                if (k < 2) {
+                    turnZ(13);
+                    b(0, -0.5F, -0.1F - 0.02F * k, len - 0.95F, 0.6F, 0.1F + 0.02F * k, web);
+                }
+                pose.popPose();
+            }
+            pose.popPose();
+            pose.popPose();
+        }
+    }
+
     /** 前を向いた、ふちを斜めに落とした円い板（半径 r、z0〜z1）。 */
     private void disc(float x, float y, float r, float z0, float z1, int rgb) {
         at(x, y, (z0 + z1) / 2);
@@ -970,7 +1074,7 @@ final class AndroidDecorations {
 
     /**
      * マント: 肩から背中へ垂れる1枚の布。背負った物やスカートの角に上から掛かり、そこから下へ垂れる。床に着けば床の上へ広がる。
-     * 歩くと後ろへなびく。背中の大きな尾（換装型・猫のしっぽ）には掛けられないので、その上で終える短い丈にする。
+     * 歩くと後ろへなびく。背中の大きな尾（換装型の尾・長いしっぽ）には掛けられないので、その上で終える短い丈にする。
      */
     private void cape() {
         b(-3.4F, -8.3F, -1.8F, 3.4F, -7.5F, 1.9F, dark);                    // 襟
@@ -981,7 +1085,7 @@ final class AndroidDecorations {
         var root = new org.joml.Matrix4f().translate(h.x, h.y, h.z).rotateZYX(h.zRot, h.yRot, h.xRot).mul(torso);
         var out = root.invert(new org.joml.Matrix4f()).transformDirection(new Vector3f(0, 0, 1));     // 床に沿って後ろへ向かう向き
         boolean tail = android.kind() == AndroidKind.SHIFT
-                || android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST).equals("cat_tail");
+                || AndroidTails.isTail(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST));
         int rows = tail ? 8 : CAPE_ROWS;
         float hang = (6 + 22 * walk + 3 * Mth.sin(age * 0.08F)) * Mth.DEG_TO_RAD, y = -7.8F, z = 1.7F;
         if (tail) hang *= 0.4F;

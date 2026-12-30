@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "K K",
+    "W W",
+    "SSS"
+  ],
+  "key": {
+    "K": "#c:dyes/black",
+    "W": "#minecraft:wool",
+    "S": "#c:strings"
+  },
+  "result": {
+    "id": "singulo:android_fox_ears",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B  ",
+    "LB ",
+    "GLL"
+  ],
+  "key": {
+    "B": "minecraft:bone",
+    "L": "#c:leathers",
+    "G": "#c:dyes/green"
+  },
+  "result": {
+    "id": "singulo:android_dragon_tail",
+    "count": 1
+  }
+}
