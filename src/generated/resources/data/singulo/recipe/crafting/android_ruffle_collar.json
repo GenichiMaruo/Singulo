@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "WBW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "tag": "c:strings"
+    },
+    "B": {
+      "tag": "c:dyes/blue"
+    }
+  },
+  "result": {
+    "id": "singulo:android_ruffle_collar",
+    "count": 1
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WSW",
+    "W W",
+    "G G"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "tag": "c:strings"
+    },
+    "G": {
+      "tag": "c:dusts/glowstone"
+    }
+  },
+  "result": {
+    "id": "singulo:android_starry_capelet",
+    "count": 1
+  }
+}

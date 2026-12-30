@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BWB",
+    "WRW",
+    "WWW"
+  ],
+  "key": {
+    "B": {
+      "tag": "c:dyes/blue"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "R": {
+      "tag": "c:dyes/red"
+    }
+  },
+  "result": {
+    "id": "singulo:android_sailor_uniform",
+    "count": 1
+  }
+}

@@ -30,6 +30,9 @@ final class KatanaRig {
         if (android.hasBackpack()) {
             backMouth.z += 1.35F;
         }
+        // 紅い刀は、マントの外に背負う。ヘルメットの間は、柄が窓に当たらない所まで離す
+        if (android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD).equals("space_helmet")) backMouth.z += 2.6F;
+        else if (android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK).equals("cape")) backMouth.z += 1.2F;
         int state = android.state();
         float t = android.stateTime(partialTick);
         if (state == KatanaAndroid.STATE_MAINTENANCE) {

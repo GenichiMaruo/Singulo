@@ -32,20 +32,25 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class EntityBatches {
     /** 引いた描き方の種類。 */
     private static final byte OTHER = 0, OPAQUE = 1, TRANSLUCENT = 2;
+    /**
+     * 飾りの透けるガラス（メガネ・ヘルメット・瓶）。奥行きを書くので、ほかの型の目や服の光より先に描くと、ガラスの奥の光が消える。
+     * いつも最後に描く。
+     */
+    static final String DECOR_GLASS = "singulo_decor_glass";
     /** 足もとの影（entity_shadow）は地面にだけ重なり、体とは深度で決まるので、不透明と一緒に描く。 */
     private static final Set<String> OPAQUE_NAMES = Set.of("entity_solid", "entity_cutout", "entity_cutout_no_cull",
             "entity_cutout_no_cull_z_offset", "entity_smooth_cutout", "armor_cutout_no_cull", "neoforge_item_entity_cutout",
             "singulo_shine", "entity_shadow");
     private static final Set<String> TRANSLUCENT_NAMES = Set.of("eyes", "entity_translucent", "entity_translucent_cull",
             "entity_translucent_emissive", "item_entity_translucent_cull", "beacon_beam", "lightning", "singulo_exhaust",
-            "singulo_rotor_blur", "singulo_drone_glare", "armor_entity_glint", "neoforge_text", "neoforge_text_polygon_offset");
+            "singulo_rotor_blur", "singulo_drone_glare", DECOR_GLASS, "armor_entity_glint", "neoforge_text", "neoforge_text_polygon_offset");
     /** 深度を書かない足し合わせの光。重なる順によらないので、面を並べ替えない（並べ替えは面の多い体の発光で重い）。 */
     private static final Set<String> UNORDERED_NAMES = Set.of("eyes", "singulo_drone_glare");
     /** 描き方ごとの入れ物の上限。超えたら描き切って作り直す。 */
     private static final int LIMIT = 96;
 
-    /** 描き方の種類と、面を遠い順に並べ替えるか。 */
-    private record Kind(byte pass, boolean sort) {}
+    /** 描き方の種類と、面を遠い順に並べ替えるか、透ける物の最後に描くか。 */
+    private record Kind(byte pass, boolean sort, boolean last) {}
 
     private static final Map<RenderType, Kind> KINDS = new WeakHashMap<>();
     private static final LinkedHashMap<RenderType, ByteBufferBuilder> BUFFERS = new LinkedHashMap<>();
@@ -152,7 +157,7 @@ public final class EntityBatches {
         String name = name(type.toString());
         byte pass = !type.canConsolidateConsecutiveGeometry() ? OTHER
                 : OPAQUE_NAMES.contains(name) ? OPAQUE : TRANSLUCENT_NAMES.contains(name) ? TRANSLUCENT : OTHER;
-        return new Kind(pass, !UNORDERED_NAMES.contains(name));
+        return new Kind(pass, !UNORDERED_NAMES.contains(name), name.equals(DECOR_GLASS));
     }
 
     /** 「RenderType[名前:状態…]」の名前。 */
@@ -168,7 +173,8 @@ public final class EntityBatches {
         opaque.forEach(QUEUE::draw);
         SOLID.draw(FxBatch.SOLID_TYPE, null);
         CULLED.draw(FxBatch.SOLID_CULLED_TYPE, null);
-        translucent.forEach(QUEUE::draw);
+        for (RenderType type : translucent) if (!KINDS.get(type).last) QUEUE.draw(type);
+        for (RenderType type : translucent) if (KINDS.get(type).last) QUEUE.draw(type);
         opaque.clear();
         translucent.clear();
     }
