@@ -28,9 +28,13 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class AndroidOutfit {
     private static final int DYE = 0, PLAIN = 1, LIT = 2, LAYERS = 3;
+    /** 腰の横の大きなリボン。腰にベルトを巻く装飾とは場所が重なるので、着けている間は描かない。 */
+    private static final String BOW = "hips_bow";
+    /** 上着の前の厚み。装甲の胸当てと場所が重なるので、装甲板があるときは描かない。 */
+    private static final String BODICE = "torso_bodice";
     private static final Map<String, AndroidOutfit> ALL = new HashMap<>();
     /** 描くのは描画スレッドだけなので、布の形の作業場は使い回す（重ねた布のぶん）。 */
-    private static final AndroidDrape[] DRAPES = {new AndroidDrape(), new AndroidDrape()};
+    private static final AndroidDrape[] DRAPES = {new AndroidDrape(), new AndroidDrape(), new AndroidDrape()};
 
     private final ResourceLocation texture;
     private final GeneratedAndroidOutfits.Outfit shape;
@@ -60,7 +64,9 @@ final class AndroidOutfit {
                 "lab_coat", new Room(0.3F, 0.5F, 0.1F, 0.9F, 1.1F, 0.45F, 0),
                 "mechanic_overalls", new Room(0.6F, 0.9F, 1.6F, 1.9F, 1.9F, 0.05F, 0),
                 "hoodie_outfit", new Room(0.2F, 0.5F, 0.6F, 0.5F, 0.5F, 0.65F, 0),
-                "starry_dress", new Room(0.1F, 0.1F, 0.3F, 0.4F, 0.7F, 1.05F, 1));
+                "starry_dress", new Room(0.1F, 0.1F, 0.3F, 0.4F, 0.7F, 1.05F, 1),
+                "stage_outfit", new Room(0.12F, 0.12F, 0.4F, 0.6F, 0.8F, 0.45F, 0),
+                "harlequin_dress", new Room(0.12F, 0.12F, 0.5F, 0.6F, 0.9F, 0.9F, 0));
 
         static Room of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), NONE);
@@ -83,6 +89,17 @@ final class AndroidOutfit {
     /** 隠す制服の部品（skirt・chest・shins など）。 */
     Set<String> hide() {
         return shape.hide();
+    }
+
+    /** 短く大きく広がる布の、後ろの裾の張り出し（腰の部位の中の y・z）。マントがその上に掛かる。長い布や広がらない布では null。 */
+    @Nullable
+    org.joml.Vector2f hem(AndroidModel m) {
+        if (shape.cloths().isEmpty()) return null;
+        var cloth = shape.cloths().getFirst();
+        if (cloth.length() > 8 || cloth.flare() < 0.5F) return null;
+        float bend = AndroidDrape.bend(cloth, (m.skirtBack.xRot - AndroidDrape.REST_BACK) * cloth.swing(), 0.5F);
+        return new org.joml.Vector2f(cloth.top() + cloth.length() * net.minecraft.util.Mth.cos(bend),
+                cloth.halfZ() + cloth.length() * net.minecraft.util.Mth.sin(bend) + (cloth.bells() == null ? 0 : 0.5F));
     }
 
     private static boolean slanted(GeneratedAndroidOutfits.Box box) {
@@ -139,6 +156,7 @@ final class AndroidOutfit {
         }
 
         void draw(AndroidModel m, PoseStack pose, VertexConsumer vc, int layer, int light, int rgb) {
+            if (hidden(m, part)) return;
             pose.pushPose();
             attach(m, pose, part);
             pose.translate(pivotX, pivotY, pivotZ);
@@ -173,12 +191,17 @@ final class AndroidOutfit {
         return baked;
     }
 
+    /** 今の装飾や装備と場所が重なるので、描かない部位か。 */
+    private static boolean hidden(AndroidModel m, String part) {
+        return m.belted && part.equals(BOW) || m.armorChest.visible && part.equals(BODICE);
+    }
+
     /** 体の部位までの変形を pose に積む。 */
     private static void attach(AndroidModel m, PoseStack pose, String part) {
         switch (part) {
             case "head" -> m.toHead(pose);
-            case "torso" -> m.toTorso(pose);
-            case "hips" -> m.toHips(pose);
+            case "torso", BODICE -> m.toTorso(pose);
+            case "hips", BOW -> m.toHips(pose);
             case "arm_l", "arm_r" -> {
                 m.toArm(pose, part.equals("arm_l"));
                 if (m.padR.skipDraw) pose.scale(0.91F, 1, 0.91F);           // ケープの下では、袖のふくらみを押さえる
@@ -200,6 +223,7 @@ final class AndroidOutfit {
             int rgb = layer == DYE ? color : layer == PLAIN ? 0xFFFFFF : accent;
             int shine = layer == LIT && glow ? FxDraw.FULL_BRIGHT : light;
             for (var part : layers.get(layer).entrySet()) {
+                if (hidden(m, part.getKey())) continue;
                 pose.pushPose();
                 attach(m, pose, part.getKey());
                 part.getValue().render(pose, vc, shine, OverlayTexture.NO_OVERLAY, 0xFF000000 | rgb);
@@ -217,6 +241,7 @@ final class AndroidOutfit {
                 DRAPES[i].draw(pose.last(), vc, cloth, layer, layer == LIT && glow ? FxDraw.FULL_BRIGHT : light,
                         layer == DYE ? color : layer == PLAIN ? 0xFFFFFF : accent);
             }
+            if (cloth.bells() != null) DRAPES[i].bells(pose.last(), vc, cloth, light);
             pose.popPose();
         }
         if (glow) shine(m, pose, buffers, accent);
@@ -234,6 +259,7 @@ final class AndroidOutfit {
     private void shine(AndroidModel m, PoseStack pose, MultiBufferSource buffers, int accent) {
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(texture));
         for (var part : layers.get(LIT).entrySet()) {
+            if (hidden(m, part.getKey())) continue;
             pose.pushPose();
             attach(m, pose, part.getKey());
             part.getValue().render(pose, vc, FxDraw.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFF000000 | accent);

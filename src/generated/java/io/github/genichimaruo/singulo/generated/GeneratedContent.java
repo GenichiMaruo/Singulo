@@ -579,6 +579,8 @@ public final class GeneratedContent {
             "android_mechanic_overalls",
             "android_hoodie_outfit",
             "android_starry_dress",
+            "android_stage_outfit",
+            "android_harlequin_dress",
             "drone_station",
             "drone_kit",
             "drone_memory",
