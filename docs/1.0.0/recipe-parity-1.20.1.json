@@ -1,0 +1,31 @@
+{
+  "source": "44ce15a0d5449c22cd1a1d24af42940aeab0a642",
+  "removed": [],
+  "recipes": {
+    "crafting/android_bear_ears.json": "428ca7a0f5ffe6494c94db95dc38078333bd00fba2d143a750aa6b1a43a03c65",
+    "crafting/android_black_hole_bottle.json": "93b29f78dafec252a92e958b990d3f8aa6dae3e215a2615eb9a239738bea8bce",
+    "crafting/android_casquette.json": "8380b5e28c6b769c3cbadd5e53478859606107feb808893e847500f3e3da270c",
+    "crafting/android_deer_antlers.json": "87549ef79d388b6b286dfc65c006454aec28e98c7cced4cd7798fb6c4645b8b0",
+    "crafting/android_dog_ears.json": "97aed3bb975b41777ab269fecdcd0515cc2c8254c22c74169a3dcc61ede94f71",
+    "crafting/android_fox_mask.json": "6c901722b37c946d4d81ce1cf74f6acc799be2a3d44a8691a234b0c2c02805b1",
+    "crafting/android_hakama.json": "654b4ddf2ae2d53b8c0f8a7f591a7c4ebb8039913685f450e9495621348dcbee",
+    "crafting/android_hoodie_outfit.json": "b4711935b468bf8f244c9dd2edcb4956c8ed4f64d7816ca6adb175c8ea817335",
+    "crafting/android_lab_coat.json": "93d80482df9d5e629977b32e32e04afdfd689f59040d0b73bfed64a3eb77b734",
+    "crafting/android_lollipop.json": "6f5c7a5d4baa0d20fe225f671aec9d6aac0ff8e221372839be0dd61e91cbb9a5",
+    "crafting/android_long_skirt.json": "296af592657067bbb4488f9a1f3d2a99bccd1629149f3440ef3f365a1dcd7c24",
+    "crafting/android_maid_dress.json": "50535b806dfab1794e59d7a60f02281e81d63ad6cff01fee1a047d239bb536f2",
+    "crafting/android_mechanic_overalls.json": "e445e63481c4636ede77e9b301e2706d31b9cd2ed4683def56176fb941362345",
+    "crafting/android_mini_top_hat.json": "bef67c30386e0f8d84fbccc4482f509906ebbf68bf5c461e96bc26ccfa76a1e1",
+    "crafting/android_orbit_ring.json": "abfb3148d05b784cf3ddd6d3b2bcda1dbe2bcc2d982414ac49ba16cefae1ca30",
+    "crafting/android_ruffle_collar.json": "6f072cb3e444e7f9a926f51ec307bd24f7884aef03fcfd1a3ea4d378891de546",
+    "crafting/android_sailor_uniform.json": "32294c88acedb3d3498cf6b4742873cba4a24275291c6fdd2f7a52e1951b9043",
+    "crafting/android_sheep_pillow.json": "d28e3f9a5ea413c64d51dea3425d867c00f9fb9ae3291ee882cb36e17dca826c",
+    "crafting/android_shoulder_chick.json": "ff22b661ef0447a9b2f18ce69ba4ee40db651d612673c462a70443bcf94ea282",
+    "crafting/android_space_helmet.json": "152072029b85ef64b84ec48c1246155cb4cecfc7fd79d5f3da2bba7f6fa523d8",
+    "crafting/android_starry_capelet.json": "cc8bcf4fdf659e47368f312c3ce86672c04d4795b8f5530f75e310ac108b4d83",
+    "crafting/android_starry_dress.json": "b04c1af9f8a6357f2ae31cf20f46915bf7cf468f8ebafc32fe5bbc403004c3d0",
+    "crafting/android_strawberry_pochette.json": "b8190fe5b766b80ac3c473ae987a996ca520f6dd4d27a126a3ea89f6afbe11c6",
+    "crafting/android_test_tube_belt.json": "927f037d683c76458cacacf02baf8c237fe18bc48b743c67ba54e03d1cb94394",
+    "crafting/android_windup_key.json": "db097fd03283a625b67e6e79e23e0dfa09acc943644c54eb3f2de959a98fb83b"
+  }
+}

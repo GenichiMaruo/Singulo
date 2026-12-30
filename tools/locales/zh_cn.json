@@ -2203,6 +2203,106 @@
     "source": "A round, fluffy bunny tail that wiggles now and then. Goes in the waist slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "圆滚滚、毛茸茸的兔尾巴，偶尔会抖一抖。装在装饰页的腰部槽中。与染料一起在工作台上可以染色。"
   },
+  "desc.singulo.android_orbit_ring": {
+    "source": "A thin, tilted ring that floats above the head, with two small planets orbiting along it. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ring.",
+    "translation": "斜斜地浮在头顶的细环，两颗小行星沿着环运转。装在装饰页的头部槽中。与染料一起在工作台上染色会改变环的颜色。"
+  },
+  "desc.singulo.android_space_helmet": {
+    "source": "A space helmet with a clear visor. The face stays visible, with lamps at the ears. For looks only: it gives no protection. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the frame.",
+    "translation": "带透明面罩的太空头盔。面部仍然可见，耳边装有朝前的灯。仅改变外观，不提供防护。装在装饰页的头部槽中。与染料一起在工作台上染色会改变外框的颜色。"
+  },
+  "desc.singulo.android_mini_top_hat": {
+    "source": "A tiny top hat worn at a jaunty angle, with a small gear turning beside its ribbon. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ribbon.",
+    "translation": "斜戴在头侧的小礼帽，缎带旁有一枚小齿轮在转动。装在装饰页的头部槽中。与染料一起在工作台上染色会改变缎带的颜色。"
+  },
+  "desc.singulo.android_casquette": {
+    "source": "A soft, puffy cap with a short brim. Fox ears poke out of the top. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "圆鼓鼓的布帽，前面有短帽檐。狐耳会从帽顶露出来。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_deer_antlers": {
+    "source": "A headband with small forked antlers and sideways ears that twitch now and then. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the ears and the band.",
+    "translation": "带有分叉小鹿角和横向鹿耳的发箍，只有耳朵偶尔会抖动一下。装在装饰页的头部槽中。与染料一起在工作台上染色会改变耳朵和发箍的颜色。"
+  },
+  "desc.singulo.android_dog_ears": {
+    "source": "A headband with round, floppy dog ears that bounce while walking and settle a moment after stopping. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带有圆润垂耳的狗耳发箍。行走时会弹动，停下后稍晚才静止。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_bear_ears": {
+    "source": "A headband with small, round bear ears that wiggle together now and then. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "带有小巧圆熊耳的发箍，两只耳朵偶尔会一起抖动。装在装饰页的头部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_fox_mask": {
+    "source": "A white fox mask worn tilted on the side of the head, so the face stays visible. Goes in the face slot of the decoration page. Dyeing it on a crafting table changes the painted markings.",
+    "translation": "斜挂在头侧的白色狐狸面具，不会遮住脸。装在装饰页的脸部槽中。与染料一起在工作台上染色会改变面纹的颜色。"
+  },
+  "desc.singulo.android_lollipop": {
+    "source": "A swirled lollipop held in the corner of the mouth. The stick bobs now and then. It cannot be eaten. Goes in the face slot of the decoration page. Dyeing it on a crafting table changes the candy.",
+    "translation": "叼在嘴角的漩涡棒棒糖，棒子偶尔会上下晃动。不能食用。装在装饰页的脸部槽中。与染料一起在工作台上染色会改变糖果的颜色。"
+  },
+  "desc.singulo.android_windup_key": {
+    "source": "A big wind-up key turning on the back: slowly while idle, faster while walking. It slides back to make room when weapons on the back are used. Goes in the neck / back slot of the decoration page. Dye it with dyes on a crafting table.",
+    "translation": "在背后转动的大发条钥匙。待机时缓慢转动，行走时加快。使用背部武器时会向后伸出让开。装在装饰页的颈部・背部槽中。与染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_shoulder_chick": {
+    "source": "A little chick riding on the right shoulder. It hops while walking and dozes off while waiting. It makes no sound. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes its feathers.",
+    "translation": "停在右肩上的小鸡。行走时会蹦跳，等待时会闭眼打盹。不会发出叫声。装在装饰页的颈部・背部槽中。与染料一起在工作台上染色会改变羽毛的颜色。"
+  },
+  "desc.singulo.android_starry_capelet": {
+    "source": "A short cape over the shoulders and chest, with stars twinkling on its folded lining. The back is left open for anything carried there. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the outer cloth.",
+    "translation": "只覆盖肩膀和胸前的短披肩，翻开的里衬上星光闪烁。背部留空，不会与背负的物品重叠。装在装饰页的颈部・背部槽中。与染料一起在工作台上染色会改变外层布料的颜色。"
+  },
+  "desc.singulo.android_ruffle_collar": {
+    "source": "A detachable collar of white ruffles with a small ribbon in front. Goes in the neck / back slot of the decoration page. Dyeing it on a crafting table changes the ribbon and the edging.",
+    "translation": "装饰颈部的白色荷叶边假领，前面系着小蝴蝶结。装在装饰页的颈部・背部槽中。与染料一起在工作台上染色会改变蝴蝶结和镶边的颜色。"
+  },
+  "desc.singulo.android_test_tube_belt": {
+    "source": "A leather belt with three test tubes of glowing liquid that sloshes while walking. For looks only: it cannot hold fluids. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the liquid.",
+    "translation": "插着三支发光液体试管的皮带，行走时液面会晃动。仅改变外观，不能装液体。装在装饰页的腰部槽中。与染料一起在工作台上染色会改变液体的颜色。"
+  },
+  "desc.singulo.android_strawberry_pochette": {
+    "source": "A plump strawberry pouch worn at the waist that bounces while walking. For looks only: it does not hold items. Goes in the waist slot of the decoration page. Dyeing it on a crafting table changes the berry.",
+    "translation": "挂在腰间的圆润草莓小包，行走时会弹动。仅改变外观，不能存放物品。装在装饰页的腰部槽中。与染料一起在工作台上染色会改变果实的颜色。"
+  },
+  "desc.singulo.android_black_hole_bottle": {
+    "source": "A corked bottle with a tiny black hole and its accretion disk spinning inside, held by an idle android. It pulls nothing in. Goes in the hand slot of the decoration page. Dyeing it on a crafting table changes the disk.",
+    "translation": "软木塞瓶中，微小的黑洞和吸积盘在旋转，由待机中的仿生人拿在手上。不会吸入周围的东西。装在装饰页的手部槽中。与染料一起在工作台上染色会改变吸积盘的颜色。"
+  },
+  "desc.singulo.android_sheep_pillow": {
+    "source": "A fluffy sheep pillow. An idle android puts its weapon away and hugs it with both arms. Goes in the hand slot of the decoration page. Dyeing it on a crafting table changes its wool.",
+    "translation": "毛茸茸的绵羊抱枕。待机中的仿生人会收起武器，用双臂抱住它。装在装饰页的手部槽中。与染料一起在工作台上染色会改变羊毛的颜色。"
+  },
+  "desc.singulo.android_long_skirt": {
+    "source": "Swaps the uniform skirt for one that reaches the ankles. The glowing hem keeps the model color. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the skirt.",
+    "translation": "把制服短裙换成接近脚踝的长裙。裙摆的发光线保持机型的颜色。装在装饰页的服装槽中。与染料一起在工作台上染色会改变裙子的颜色。"
+  },
+  "desc.singulo.android_maid_dress": {
+    "source": "A long dress with puffed sleeves under a white apron. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the dress.",
+    "translation": "外罩白色围裙、袖子蓬起的长连衣裙。装在装饰页的服装槽中。与染料一起在工作台上染色会改变连衣裙的颜色。"
+  },
+  "desc.singulo.android_sailor_uniform": {
+    "source": "A top with a wide collar and a red scarf, and a finely pleated skirt. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the collar and the skirt.",
+    "translation": "带大翻领和红色领巾的上衣，搭配细褶裙。装在装饰页的服装槽中。与染料一起在工作台上染色会改变衣领和裙子的颜色。"
+  },
+  "desc.singulo.android_hakama": {
+    "source": "An arrow-feather patterned kimono with a long, high-waisted hakama and laced boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the hakama.",
+    "translation": "箭羽纹和服，配上从胸下垂落的长袴和系带靴。和服的袖子会随手臂摆动。装在装饰页的服装槽中。与染料一起在工作台上染色会改变袴的颜色。"
+  },
+  "desc.singulo.android_lab_coat": {
+    "source": "A knee-length coat worn open over the uniform. Its tails flow while walking and show the colored lining. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the lining and the collar edge.",
+    "translation": "敞开前襟披在制服外的及膝白大褂。行走时下摆飘动，露出有颜色的里衬。装在装饰页的服装槽中。与染料一起在工作台上染色会改变里衬和领边的颜色。"
+  },
+  "desc.singulo.android_mechanic_overalls": {
+    "source": "Work overalls with the sleeves tied around the waist over a white tank top, with baggy trousers and work boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the overalls.",
+    "translation": "脱下上半身、把袖子系在腰间的工作服，内穿白色背心，配有宽松的长裤和工作靴。装在装饰页的服装槽中。与染料一起在工作台上染色会改变工作服的颜色。"
+  },
+  "desc.singulo.android_hoodie_outfit": {
+    "source": "An oversized hoodie with long sleeves, and shorts. The hood is folded small behind the neck. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the hoodie.",
+    "translation": "袖子略长的宽松连帽衫，搭配短裤。帽子折叠在颈后。装在装饰页的服装槽中。与染料一起在工作台上染色会改变连帽衫的颜色。"
+  },
+  "desc.singulo.android_starry_dress": {
+    "source": "A long dress that fades into a night sky toward the hem, where stars twinkle even in the dark. It does not light the area. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the upper part.",
+    "translation": "越往裙摆越化为夜空的长礼服。裙摆上星光闪烁，在暗处也看得见。不会照亮周围。装在装饰页的服装槽中。与染料一起在工作台上染色会改变上半身的颜色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -4992,40 +5092,48 @@
     "translation": "头部"
   },
   "gui.singulo.android.decor.0.hint": {
-    "source": "Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones",
-    "translation": "缎带、发饰、贝雷帽、头饰、猫耳、兔耳、帽子、接发、头冠、耳机"
+    "source": "Ribbons and hair flowers, hats, ears or antlers, hair extensions, a tiara, headphones, a helmet or an orbit ring",
+    "translation": "缎带和发饰、帽子、耳朵或鹿角发箍、接发、头冠、耳机、头盔、轨道环"
   },
   "gui.singulo.android.decor.1": {
     "source": "Neck / back",
     "translation": "颈部・背部"
   },
   "gui.singulo.android.decor.1.hint": {
-    "source": "Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker",
-    "translation": "披风、围巾、妖精之翼、机械之翼、领带、项链、颈圈"
+    "source": "Capes, scarf, wings, necktie, necklace, choker, ruffled collar, wind-up key or a chick",
+    "translation": "披风、围巾、翅膀、领带、项链、颈圈、假领、发条钥匙、小鸡"
   },
   "gui.singulo.android.decor.2": {
     "source": "Hand",
     "translation": "手部"
   },
   "gui.singulo.android.decor.2.hint": {
-    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)",
-    "translation": "文库本、花束、茶杯、伞、提灯、扫帚、小熊玩偶（仅在待机时拿着）"
+    "source": "Paperback, bouquet, teacup, umbrella, lantern, broom, teddy bear, hug pillow or bottle (held only while idle)",
+    "translation": "文库本、花束、茶杯、伞、提灯、扫帚、小熊玩偶、抱枕、小瓶（仅在待机时拿着）"
   },
   "gui.singulo.android.decor.3": {
     "source": "Face",
     "translation": "脸部"
   },
   "gui.singulo.android.decor.3.hint": {
-    "source": "Glasses, monocle, visor or earrings",
-    "translation": "眼镜、单片眼镜、护目镜、耳环"
+    "source": "Glasses, monocle, visor, earrings, mask or lollipop",
+    "translation": "眼镜、单片眼镜、护目镜、耳环、面具、棒棒糖"
   },
   "gui.singulo.android.decor.4": {
     "source": "Waist",
     "translation": "腰部"
   },
   "gui.singulo.android.decor.4.hint": {
-    "source": "Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch",
-    "translation": "腰部缎带、围裙、胸针、猫尾巴、兔尾巴、工具包"
+    "source": "Waist ribbon, apron, brooch, cat or bunny tail, pouches or a belt",
+    "translation": "腰部缎带、围裙、胸针、猫或兔尾巴、小包、腰带"
+  },
+  "gui.singulo.android.decor.5": {
+    "source": "Outfit",
+    "translation": "服装"
+  },
+  "gui.singulo.android.decor.5.hint": {
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie or dress",
+    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、礼服"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12367,6 +12475,106 @@
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "制作：工作台（阶段1）"
   },
+  "howto.singulo.android_orbit_ring": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_space_helmet": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_mini_top_hat": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_casquette": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_deer_antlers": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_dog_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_bear_ears": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_fox_mask": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_lollipop": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_windup_key": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_shoulder_chick": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_starry_capelet": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_ruffle_collar": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_test_tube_belt": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_strawberry_pochette": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_black_hole_bottle": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_sheep_pillow": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_long_skirt": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_maid_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_sailor_uniform": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_hakama": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_lab_coat": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_mechanic_overalls": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_hoodie_outfit": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
+  "howto.singulo.android_starry_dress": {
+    "source": "Made in: Crafting Table (stage 1)",
+    "translation": "制作：工作台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14382,6 +14590,106 @@
   "item.singulo.android_bunny_tail": {
     "source": "Bunny Tail",
     "translation": "兔尾巴"
+  },
+  "item.singulo.android_orbit_ring": {
+    "source": "Orbit Ring",
+    "translation": "轨道环"
+  },
+  "item.singulo.android_space_helmet": {
+    "source": "Astronaut Helmet",
+    "translation": "宇航员头盔"
+  },
+  "item.singulo.android_mini_top_hat": {
+    "source": "Mini Top Hat",
+    "translation": "迷你礼帽"
+  },
+  "item.singulo.android_casquette": {
+    "source": "Casquette",
+    "translation": "报童帽"
+  },
+  "item.singulo.android_deer_antlers": {
+    "source": "Deer Antler Headband",
+    "translation": "鹿角发箍"
+  },
+  "item.singulo.android_dog_ears": {
+    "source": "Floppy Dog Ear Headband",
+    "translation": "垂耳犬发箍"
+  },
+  "item.singulo.android_bear_ears": {
+    "source": "Bear Ear Headband",
+    "translation": "熊耳发箍"
+  },
+  "item.singulo.android_fox_mask": {
+    "source": "Fox Mask",
+    "translation": "狐狸面具"
+  },
+  "item.singulo.android_lollipop": {
+    "source": "Lollipop",
+    "translation": "棒棒糖"
+  },
+  "item.singulo.android_windup_key": {
+    "source": "Wind-up Key",
+    "translation": "发条钥匙"
+  },
+  "item.singulo.android_shoulder_chick": {
+    "source": "Shoulder Chick",
+    "translation": "肩上小鸡"
+  },
+  "item.singulo.android_starry_capelet": {
+    "source": "Starry Capelet",
+    "translation": "星空短披肩"
+  },
+  "item.singulo.android_ruffle_collar": {
+    "source": "Ruffled Collar",
+    "translation": "荷叶边假领"
+  },
+  "item.singulo.android_test_tube_belt": {
+    "source": "Test Tube Belt",
+    "translation": "试管腰带"
+  },
+  "item.singulo.android_strawberry_pochette": {
+    "source": "Strawberry Pochette",
+    "translation": "草莓小包"
+  },
+  "item.singulo.android_black_hole_bottle": {
+    "source": "Bottled Black Hole",
+    "translation": "瓶装黑洞"
+  },
+  "item.singulo.android_sheep_pillow": {
+    "source": "Sheep Hug Pillow",
+    "translation": "绵羊抱枕"
+  },
+  "item.singulo.android_long_skirt": {
+    "source": "Long Uniform Skirt",
+    "translation": "制服长裙"
+  },
+  "item.singulo.android_maid_dress": {
+    "source": "Classic Maid Dress",
+    "translation": "古典女仆装"
+  },
+  "item.singulo.android_sailor_uniform": {
+    "source": "Sailor Uniform",
+    "translation": "水手服"
+  },
+  "item.singulo.android_hakama": {
+    "source": "Hakama",
+    "translation": "袴装"
+  },
+  "item.singulo.android_lab_coat": {
+    "source": "Lab Coat",
+    "translation": "白大褂"
+  },
+  "item.singulo.android_mechanic_overalls": {
+    "source": "Mechanic Overalls",
+    "translation": "机修工连体服"
+  },
+  "item.singulo.android_hoodie_outfit": {
+    "source": "Hoodie and Shorts",
+    "translation": "连帽衫与短裤"
+  },
+  "item.singulo.android_starry_dress": {
+    "source": "Starry Dress",
+    "translation": "星空礼服"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -18619,6 +18927,106 @@
     "source": "A fluffy bunny tail for an android.",
     "translation": "系在仿生人腰后的兔尾巴。"
   },
+  "summary.singulo.android_orbit_ring": {
+    "source": "A floating ring with orbiting planets for an android.",
+    "translation": "浮在仿生人头顶、有行星环绕的环。"
+  },
+  "summary.singulo.android_space_helmet": {
+    "source": "A clear space helmet for an android.",
+    "translation": "仿生人戴的透明太空头盔。"
+  },
+  "summary.singulo.android_mini_top_hat": {
+    "source": "A tiny tilted top hat for an android.",
+    "translation": "斜戴在仿生人头上的小礼帽。"
+  },
+  "summary.singulo.android_casquette": {
+    "source": "A soft, puffy cap for an android.",
+    "translation": "仿生人戴的圆鼓鼓的布帽。"
+  },
+  "summary.singulo.android_deer_antlers": {
+    "source": "Small antlers and deer ears for an android.",
+    "translation": "戴在仿生人头上的小鹿角和鹿耳。"
+  },
+  "summary.singulo.android_dog_ears": {
+    "source": "Floppy dog ears for an android.",
+    "translation": "戴在仿生人头上的下垂狗耳。"
+  },
+  "summary.singulo.android_bear_ears": {
+    "source": "Round bear ears for an android.",
+    "translation": "戴在仿生人头上的圆圆熊耳。"
+  },
+  "summary.singulo.android_fox_mask": {
+    "source": "A fox mask for the side of the head.",
+    "translation": "挂在仿生人头侧的狐狸面具。"
+  },
+  "summary.singulo.android_lollipop": {
+    "source": "A lollipop for an android.",
+    "translation": "仿生人叼着的棒棒糖。"
+  },
+  "summary.singulo.android_windup_key": {
+    "source": "A big wind-up key for an android.",
+    "translation": "在仿生人背后转动的大发条钥匙。"
+  },
+  "summary.singulo.android_shoulder_chick": {
+    "source": "A chick that rides on an android's shoulder.",
+    "translation": "停在仿生人肩上的小鸡。"
+  },
+  "summary.singulo.android_starry_capelet": {
+    "source": "A short cape with twinkling stars for an android.",
+    "translation": "星光闪烁的仿生人短披肩。"
+  },
+  "summary.singulo.android_ruffle_collar": {
+    "source": "A ruffled collar for an android.",
+    "translation": "装饰仿生人颈部的荷叶边领。"
+  },
+  "summary.singulo.android_test_tube_belt": {
+    "source": "A belt of glowing test tubes for an android.",
+    "translation": "系在仿生人腰间的发光试管腰带。"
+  },
+  "summary.singulo.android_strawberry_pochette": {
+    "source": "A strawberry pouch for an android.",
+    "translation": "挂在仿生人腰间的草莓小包。"
+  },
+  "summary.singulo.android_black_hole_bottle": {
+    "source": "A tiny bottled black hole an idle android holds.",
+    "translation": "待机中的仿生人拿着的小瓶黑洞。"
+  },
+  "summary.singulo.android_sheep_pillow": {
+    "source": "A fluffy sheep an idle android hugs.",
+    "translation": "待机中的仿生人抱着的绵羊。"
+  },
+  "summary.singulo.android_long_skirt": {
+    "source": "Gives an android uniform a long skirt.",
+    "translation": "把仿生人的制服换成长裙。"
+  },
+  "summary.singulo.android_maid_dress": {
+    "source": "A long maid dress for an android.",
+    "translation": "给仿生人穿的长款女仆装。"
+  },
+  "summary.singulo.android_sailor_uniform": {
+    "source": "A sailor uniform for an android.",
+    "translation": "给仿生人穿的水手服。"
+  },
+  "summary.singulo.android_hakama": {
+    "source": "A kimono and hakama for an android.",
+    "translation": "给仿生人穿的箭羽纹和服与袴。"
+  },
+  "summary.singulo.android_lab_coat": {
+    "source": "A lab coat worn over an android uniform.",
+    "translation": "披在仿生人制服外的白大褂。"
+  },
+  "summary.singulo.android_mechanic_overalls": {
+    "source": "Work overalls for an android.",
+    "translation": "给仿生人穿的、袖子系在腰间的工作服。"
+  },
+  "summary.singulo.android_hoodie_outfit": {
+    "source": "An oversized hoodie and shorts for an android.",
+    "translation": "给仿生人穿的宽松连帽衫。"
+  },
+  "summary.singulo.android_starry_dress": {
+    "source": "A dress with a starry hem for an android.",
+    "translation": "给仿生人穿的、裙摆为星空的礼服。"
+  },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
     "translation": "随身携带时，为跟随的仿生人边走边充电。"
@@ -19798,6 +20206,10 @@
   "tooltip.singulo.android_accessory.4": {
     "source": "Worn on an android's waist (decoration page)",
     "translation": "戴在仿生人腰部（装饰页）"
+  },
+  "tooltip.singulo.android_accessory.5": {
+    "source": "Worn by an android (decoration page)",
+    "translation": "穿在仿生人身上（装饰页）"
   },
   "tooltip.singulo.android_armor_plate": {
     "source": "Chestplate for an android (+8 armor, +2 toughness)",

@@ -102,6 +102,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         super(context, new AndroidModel(context.bakeLayer(variant.layer)), 0.35F);
         this.variant = variant;
         addLayer(new Glow(this));
+        addLayer(new Clothes(this));
         addLayer(new UpgradeMarks(this));
         addLayer(new Blade(this));
         addLayer(new Whip(this));
@@ -1202,6 +1203,27 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         }
     }
 
+    /** 服（装飾の「服」の枠）。体に重ねる箱と、腰から垂れる布（{@link AndroidOutfit}）。 */
+    final class Clothes extends RenderLayer<RuinAndroid, AndroidModel> {
+        Clothes(RenderLayerParent<RuinAndroid, AndroidModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, RuinAndroid android, float limbSwing, float limbSwingAmount,
+                           float partialTick, float age, float netHeadYaw, float headPitch) {
+            net.minecraft.world.item.ItemStack worn = android.decor(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT);
+            if (!android.printed() || !(worn.getItem() instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem acc)) {
+                return;
+            }
+            AndroidOutfit outfit = AndroidOutfit.of(acc.style());
+            if (outfit != null) {
+                boolean glow = android.state() != RuinAndroid.STATE_LOW_POWER && !android.jammed();
+                outfit.draw(getParentModel(), pose, buffers, light, acc.color(worn), variant.accent, glow, android.state() == RuinAndroid.STATE_SIT, age);
+            }
+        }
+    }
+
     /**
      * 改良の段数の印: 右の肩当ての外側に、小さな光の粒を段数だけ並べる。上の列が1〜3段（菫）、下の列が4〜6段（橙）。
      * 色は改良台の段数の印と同じ。目の光と同じく、充電切れ・妨害・印刷の途中は消える。
@@ -1655,6 +1677,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
      * 装飾: 頭（リボン・髪飾り・ベレー帽・ヘッドドレス・猫耳・魔女の帽子・麦わら帽子・付け毛・ヘッドホン・うさ耳）、顔（メガネ・モノクル・バイザー・ハートのメガネ）、
      * 首/背中（マント・マフラー・妖精の羽・機械の翼・鈴のチョーカー）、腰（腰リボン・エプロン・猫やうさぎのしっぽ・工具ポーチ）、
      * 手（本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ）。
+     * 1.0.0 で足した装飾は {@link AndroidDecorations}、服は {@link AndroidOutfit} が描く。
      * 染めた色で描く。手に持つ物は、待機している間だけ。大きさは体のピクセル（1/16）で決める。
      */
     final class Accessories extends RenderLayer<RuinAndroid, AndroidModel> {
@@ -1696,10 +1719,27 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 switch (part) {
                     case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD,
                          io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE -> m.toHead(pose);
-                    case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK -> m.toTorso(pose);
-                    case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST -> m.toHips(pose);
+                    case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK -> {
+                        m.toTorso(pose);
+                        if (acc.style().equals("scarf") && m.room != AndroidOutfit.Room.NONE) pose.scale(1.03F, 1, 1.07F);      // 服の襟やひもの外
+                    }
+                    case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST -> {
+                        m.toHips(pose);
+                        var room = m.room;                                  // 服の外へ
+                        switch (acc.style()) {
+                            case "tool_pouch", "test_tube_belt", "strawberry_pochette", "apron" -> {
+                                pose.translate(0, (room.side() > 0 ? -0.07F : 0) * P - room.lift() * P, 0);
+                                pose.scale(1 + room.side() / 4, 1, 1 + room.deep() / 2.5F);
+                            }
+                            case "waist_ribbon" -> pose.translate(0, -room.lift() * P, room.bow() * P);
+                            case "cat_tail", "bunny_tail" -> pose.translate(0, -0.7F * room.tail() * P, room.tail() * P);
+                            default -> {}
+                        }
+                    }
                     default -> {
-                        if (acc.style().equals("teddy_bear")) {
+                        if (acc.style().equals("sheep_pillow")) {
+                            m.toTorso(pose);                    // 両腕で胸の前に抱える（腕の形は AndroidModel）
+                        } else if (acc.style().equals("teddy_bear")) {
                             // 手先ではなく、胸の左に抱き寄せる（腕の形は AndroidModel）。手の座標（上は -z、前は +y）に合わせ、
                             // 腕の方へ少し傾けて、息をするようにゆっくり揺らす
                             m.toTorso(pose);
@@ -1715,24 +1755,39 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     pose.mulPose(Axis.XP.rotationDegrees(25));      // 花を前へ傾けて、前に立った人に見せる
                 }
                 if (acc.style().equals("umbrella")) {
-                    pose.mulPose(Axis.XP.rotationDegrees(UMBRELLA_TILT));   // 傘を後ろへ傾け、肩にあずけるように持つ
+                    // 傘を後ろへ傾け、肩にあずけるように持つ（大鎌の型は、頭の後ろの光輪の上へ差しかける）
+                    pose.mulPose(Axis.XP.rotationDegrees(android.kind() == io.github.genichimaruo.singulo.android.AndroidKind.SCYTHE ? -10 : UMBRELLA_TILT));
+                }
+                boolean fox = android.kind() == io.github.genichimaruo.singulo.android.AndroidKind.SHIFT;
+                if (acc.style().equals("cat_tail") && fox) {
+                    // 換装型は、右へ巻き上がる自分の尾の左どなりから生やす
+                    pose.translate(2.6F * P, 0, -0.6F * P);
+                    pose.mulPose(Axis.YP.rotationDegrees(38));
+                }
+                if (acc.style().equals("waist_ribbon") && android.kind() == io.github.genichimaruo.singulo.android.AndroidKind.SPARK) {
+                    pose.translate(0, 0, 2.3F * P);                    // 腰の機械の外へ結ぶ
                 }
                 if (acc.style().equals("broom")) {
                     pose.mulPose(Axis.XP.rotationDegrees(BROOM_TILT));      // ほうきは少し前へ傾けて立てて持つ
                 }
                 // 描き込み先は装飾ごとに取り直す（筋の模様や透ける物で別の描き方を求めると、前の描き込み先は閉じられる）
+                if (AndroidDecorations.draw(acc.style(), android, m, pose, grain(buffers), buffers, light, c, Math.min(1, limbSwingAmount), age,
+                        limbSwing, partialTick)) {
+                    pose.popPose();
+                    continue;
+                }
                 draw(acc.style(), pose, grain(buffers), buffers, light, c, Math.min(1, limbSwingAmount), age, hair);
                 if (acc.style().equals("fairy_wings")) {
                     fairyWings(pose, buffers, c, age);
                 }
                 if (acc.style().equals("monocle")) {
-                    FxDraw.box(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), -3 * P, -3 * P, -3.86F * P,
+                    FxDraw.box(pose, buffers.getBuffer(AndroidDecorations.Glass.TYPE), -3 * P, -3 * P, -3.86F * P,
                             -1 * P, -1 * P, -3.8F * P, light, 0xD2ECFF, 70);
                 }
                 if (acc.style().equals("visor")) {
                     // 光る板は透かして、奥の目が見えるようにする。端は枠の中へ差し込む（枠と同じ平面に面があるとちらつく）。
                     // 板の上を、透ける細い横線がゆっくり上下する（不透明な縦線だと、髪の房が突き抜けたように見える）
-                    VertexConsumer pane = buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE));
+                    VertexConsumer pane = buffers.getBuffer(AndroidDecorations.Glass.TYPE);
                     int full = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
                     FxDraw.box(pose, pane, -4.2F * P, -3.7F * P, -4.3F * P, 4.2F * P, -0.7F * P, -4.12F * P, full, c, 120);
                     float scan = -2.2F + 1.0F * Mth.sin(age * 0.06F);
@@ -1740,14 +1795,14 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                             mix(c, 0xFFFFFF, 0.6F), 90);
                 }
                 if (acc.style().equals("heart_glasses")) {
-                    heartLenses(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), light, c);
+                    heartLenses(pose, buffers.getBuffer(AndroidDecorations.Glass.TYPE), light, c);
                 }
                 if (acc.style().equals("bouquet")) {
                     // 透ける包装は、形を描き終えてから別の描き方で
                     bouquetWrap(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), light);
                 }
                 if (acc.style().equals("glasses")) {
-                    glassesLenses(pose, buffers.getBuffer(RenderType.entityTranslucent(FxDraw.WHITE)), light);
+                    glassesLenses(pose, buffers.getBuffer(AndroidDecorations.Glass.TYPE), light);
                 }
                 pose.popPose();
             }
@@ -1996,25 +2051,13 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 }
                 case "hair_flower" -> {
                     // 右の側頭部に、花びら4枚と黄色い芯
-                    float x = -4.25F;
-                    b(pose, vc, light, x - 0.5F, -7.4F, -1.9F, x, -6.4F, -0.9F, 0xF7E07A);
-                    b(pose, vc, light, x - 0.4F, -8.6F, -1.9F, x + 0.1F, -7.4F, -0.9F, c);
-                    b(pose, vc, light, x - 0.4F, -6.4F, -1.9F, x + 0.1F, -5.2F, -0.9F, c);
-                    b(pose, vc, light, x - 0.4F, -7.4F, -3.1F, x + 0.1F, -6.4F, -1.9F, c);
-                    b(pose, vc, light, x - 0.4F, -7.4F, -0.9F, x + 0.1F, -6.4F, 0.3F, c);
-                }
-                case "beret" -> {
-                    // 頭の上に少し傾けた円盤と、てっぺんの小さな柄。頭より少し小さく、少し右（-X）へ寄せて載せる。
-                    // 傾けて低くなる側でも髪の殻（頭のてっぺん -8.45）がつばを突き抜けないよう少し上げ、つばを下へ厚くする
-                    // （高い側は、つばの下の端が髪のてっぺんに届くので、すき間もできない）。
-                    // 髪の殻の面（x ±4.45・z ±3.95）とつばの面は重ねない（重なるとちらつく）
-                    pose.pushPose();
-                    pose.translate(-0.3F * P, -8.4F * P, 0);
-                    pose.mulPose(Axis.ZP.rotationDegrees(-10));
-                    b(pose, vc, light, -4.5F, -1.1F, -4.0F, 4.5F, 0.75F, 4.0F, c);
-                    b(pose, vc, light, -3.8F, -1.6F, -3.3F, 3.8F, -1.0F, 3.3F, c);
-                    b(pose, vc, light, -0.3F, -2.3F, -0.3F, 0.3F, -1.5F, 0.3F, dark);
-                    pose.popPose();
+                    // 頭の横の白い板（fin）に重ならない、前の上寄りに
+                    float x = -4.25F, y = -6.95F, z = -2.2F;
+                    b(pose, vc, light, x - 0.5F, y - 0.5F, z - 0.5F, x, y + 0.5F, z + 0.5F, 0xF7E07A);
+                    b(pose, vc, light, x - 0.4F, y - 1.7F, z - 0.5F, x + 0.1F, y - 0.5F, z + 0.5F, c);
+                    b(pose, vc, light, x - 0.4F, y + 0.5F, z - 0.5F, x + 0.1F, y + 1.7F, z + 0.5F, c);
+                    b(pose, vc, light, x - 0.4F, y - 0.5F, z - 1.7F, x + 0.1F, y + 0.5F, z - 0.5F, c);
+                    b(pose, vc, light, x - 0.4F, y - 0.5F, z + 0.5F, x + 0.1F, y + 0.5F, z + 1.7F, c);
                 }
                 case "headdress" -> {
                     // 頭の上の前寄りに帯、前の縁にひだ（交互に）、両わきに小さなリボン
@@ -2036,15 +2079,6 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     b(pose, vc, light, 3.75F, -2.75F, z0, 4.1F, -2.35F, 0.5F, dark);
                 }
                 // ---- 背中（胴の箱: x -3〜3、y -8〜0、z -1.5〜1.5。後ろは +z）
-                case "cape" -> {
-                    // 肩から背中へ垂れるマント。歩くと後ろへなびく
-                    b(pose, vc, light, -3.4F, -8.3F, -1.8F, 3.4F, -7.5F, 1.9F, dark);           // 襟
-                    pose.pushPose();
-                    pose.translate(0, -7.8F * P, 1.7F * P);
-                    pose.mulPose(Axis.XP.rotationDegrees(6 + 22 * walk + 3 * Mth.sin(age * 0.08F)));
-                    b(pose, vc, light, -3.8F, 0, 0, 3.8F, 15.5F, 0.4F, c);
-                    pose.popPose();
-                }
                 case "mech_wings" -> {
                     // 背負った物（バックパックは z 4.6 まで）に重ならないよう、背中から離れて浮く機械の翼（妖精の羽と同じ所）。
                     // 真ん中の浮遊装置から左右に腕が伸び、3枚ずつの板の羽が開く。立っている間は半ば閉じ、歩くと大きく開く。
@@ -2083,12 +2117,12 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 }
                 case "scarf" -> {
                     // 首に巻いて、前の左に垂れ（箱どうしを重ねない: 同じ面が重なるとちらつく）
-                    b(pose, vc, light, -3.4F, -8.2F, -1.9F, 3.4F, -6.8F, -1.5F, c);
-                    b(pose, vc, light, -3.4F, -8.2F, 1.5F, 3.4F, -6.8F, 1.9F, c);
+                    b(pose, vc, light, -3.4F, -8.2F, -1.98F, 3.4F, -6.8F, -1.5F, c);
+                    b(pose, vc, light, -3.4F, -8.2F, 1.5F, 3.4F, -6.8F, 1.98F, c);
                     b(pose, vc, light, -3.4F, -8.2F, -1.5F, -3.0F, -6.8F, 1.5F, c);
                     b(pose, vc, light, 3.0F, -8.2F, -1.5F, 3.4F, -6.8F, 1.5F, c);
                     pose.pushPose();
-                    pose.translate(1.6F * P, -6.8F * P, -1.9F * P);
+                    pose.translate(1.6F * P, -6.8F * P, -1.98F * P);
                     pose.mulPose(Axis.XP.rotationDegrees(-8 - 15 * walk));
                     b(pose, vc, light, 0.05F, 0, -0.35F, 1.55F, 4.4F, -0.05F, c);
                     b(pose, vc, light, 0, 4.4F, -0.4F, 1.6F, 5.0F, 0, dark);
@@ -2097,8 +2131,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                 case "waist_ribbon" -> {
                     // 腰の後ろに大きな蝶結び（腰の箱: x -3.5〜3.5、y -3〜0、z -2〜2）
                     b(pose, vc, light, -0.9F, -2.4F, 2.0F, 0.9F, -0.8F, 2.9F, dark);
-                    b(pose, vc, light, -4.0F, -3.4F, 2.1F, -0.9F, -0.2F, 2.8F, c);
-                    b(pose, vc, light, 0.9F, -3.4F, 2.1F, 4.0F, -0.2F, 2.8F, c);
+                    b(pose, vc, light, -4.12F, -3.4F, 2.1F, -0.9F, -0.2F, 2.8F, c);
+                    b(pose, vc, light, 0.9F, -3.4F, 2.1F, 4.12F, -0.2F, 2.8F, c);
                     // 垂れ: スカートの後ろの面の外側に沿わせる（スカートの角度・揺れに合わせる。バッテリーの内側）
                     pose.popPose();
                     pose.pushPose();
@@ -2121,29 +2155,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         float lift = i == 0 ? 0 : 3 * Mth.sin(age * 0.07F - i * 0.5F);
                         pose.mulPose(Axis.XP.rotationDegrees(bend[i] + lift));
                         pose.mulPose(Axis.YP.rotationDegrees(i == 0 ? sway * 0.5F : sway));
-                        bz(pose, st, light, -1, -1, i == 0 ? 0 : -0.5F, 1, 1, 2, i == bend.length - 1 ? tip : c);
+                        float w = i % 2 == 0 ? 1 : 0.97F;         // 重なる節の面を同じ平面にしない（ちらつく）
+                        bz(pose, st, light, -w, -w, i == 0 ? 0 : -0.5F, w, w, 2, i == bend.length - 1 ? tip : c);
                         pose.translate(0, 0, 2 * P);
-                    }
-                    pose.popPose();
-                }
-                case "bunny_tail" -> {
-                    // まるいしっぽ: 後ろへ重ねた輪切り5枚の玉（1枚は縦長・横長・正方形の箱を重ねて角を落とす）。先ほど明るい。
-                    // ときどき左右へぴこぴこ振る
-                    float t = age % 80;
-                    float wag = (t < 16 ? 14 * Mth.sin(t * Mth.PI / 4) : 0) + 6 * walk * Mth.sin(age * 0.5F);
-                    int soft = mix(c, 0xFFFFFF, 0.45F);
-                    pose.pushPose();
-                    pose.translate(0, -1.0F * P, 2.0F * P);
-                    pose.mulPose(Axis.YP.rotationDegrees(wag));
-                    pose.mulPose(Axis.XP.rotationDegrees(18));
-                    b(pose, vc, light, -0.8F, -0.8F, -0.6F, 0.8F, 0.8F, 0.8F, dark);
-                    float[] cut = {0.2F, 0.8F, 1.4F, 3.0F, 3.6F, 4.1F}, radius = {1.2F, 1.75F, 2.1F, 1.75F, 1.15F};
-                    for (int i = 0; i < radius.length; i++) {
-                        float r = radius[i], z0 = cut[i], z1 = cut[i + 1];
-                        int col = i < 3 ? c : i == 3 ? mix(c, soft, 0.5F) : soft;
-                        b(pose, vc, light, -r, -0.5F * r, z0, r, 0.5F * r, z1, col);
-                        b(pose, vc, light, -0.5F * r, -r, z0 + 0.03F, 0.5F * r, r, z1 - 0.03F, col);
-                        b(pose, vc, light, -0.8F * r, -0.8F * r, z0 + 0.06F, 0.8F * r, 0.8F * r, z1 - 0.06F, col);
                     }
                     pose.popPose();
                 }
@@ -2173,7 +2187,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     // 立てて開いた本（表紙は染めた色、中は白いページ）
                     b(pose, vc, light, -1.5F, 0.6F, -3.6F, 1.5F, 1.1F, -0.2F, c);
                     b(pose, vc, light, -1.3F, 0.3F, -3.4F, 1.3F, 0.6F, -0.4F, 0xF4F1E6);
-                    b(pose, vc, light, -0.1F, 0.2F, -3.6F, 0.1F, 1.1F, -0.2F, dark);
+                    b(pose, vc, light, -0.1F, 0.2F, -3.66F, 0.1F, 1.16F, -0.14F, dark);
                 }
                 case "teddy_bear" -> {
                     // 前（+y）を向いて抱かれるくま。毛は染めた色で、鼻先・おなか・足の裏は生成り、首に赤いリボン
@@ -2263,24 +2277,6 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     b(pose, vc, light, 0.9F, 1.05F, -0.95F, 1.55F, 1.55F, -0.75F, c);               // 取っ手（下）
                     b(pose, vc, light, 1.35F, 1.05F, -1.55F, 1.55F, 1.55F, -0.95F, c);              // 取っ手（外側）
                 }
-                case "umbrella" -> {
-                    // 柄を上へ。頭の上に、染めた色の傘（下ほど広い4段のなだらかな屋根）、縁の8か所に骨の先、
-                    // てっぺんの石突き。手元は曲がった持ち手（z は負の向きが上）
-                    b(pose, vc, light, -0.25F, 0.2F, -22F, 0.25F, 0.7F, 0.6F, 0x5A4A3A);              // 柄
-                    b(pose, vc, light, -0.25F, 0.2F, 0.6F, 1.2F, 0.7F, 1.1F, 0x4A3A2C);              // 持ち手（下へ曲がる）
-                    b(pose, vc, light, 0.8F, 0.2F, -0.4F, 1.3F, 0.7F, 0.6F, 0x4A3A2C);
-                    // 布: 下ほど広い4段の輪（内側を抜く）。下から見ると、内側が段々に凹んで見える
-                    ring(pose, vc, light, -8.5F, -8.0F, 8.5F, 8.9F, -6.8F, -6.3F, 6.8F, 7.2F, -21.3F, -20.8F, c);
-                    ring(pose, vc, light, -6.8F, -6.3F, 6.8F, 7.2F, -4.5F, -4.0F, 4.5F, 4.9F, -22.0F, -21.3F, c);
-                    ring(pose, vc, light, -4.5F, -4.0F, 4.5F, 4.9F, -2.2F, -1.7F, 2.2F, 2.6F, -22.6F, -22.0F, dark);
-                    b(pose, vc, light, -2.2F, -1.7F, -23.1F, 2.2F, 2.6F, -22.6F, c);                // てっぺん
-                    b(pose, vc, light, -0.3F, 0.15F, -24.0F, 0.3F, 0.75F, -23.1F, 0xC8C8C8);         // 石突き
-                    float[][] tips = {{-8.5F, -8.0F}, {-0.3F, -8.0F}, {8.0F, -8.0F}, {-8.5F, 0.15F}, {8.0F, 0.15F},
-                            {-8.5F, 8.4F}, {-0.3F, 8.4F}, {8.0F, 8.4F}};
-                    for (float[] t : tips) {                                                            // 骨の先
-                        b(pose, vc, light, t[0], t[1], -20.8F, t[0] + 0.5F, t[1] + 0.5F, -20.4F, 0xC8C8C8);
-                    }
-                }
                 case "cat_ears" -> {
                     // 細いカチューシャ（髪の殻 y -8.45・x ±4.45 から少し離す）と、本物の猫に似せた耳。
                     // 耳は箱が主で、段の角だけ斜めの三角で埋めた、根元の広い低い三角（先は小さく平ら）。裏は真ん中ほど厚く丸い。
@@ -2324,49 +2320,6 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                         b(pose, vc, light, 0.35F, -0.6F, -0.55F, 1.0F, 0.0F, z0, 0xF6EEF2);
                         pose.popPose();
                     }
-                }
-                case "witch_hat" -> {
-                    // 広いつばと、上ほど細い段のとんがり（先は後ろへ折れる）。山のすそに金の帯と留め金。
-                    // つばの下に頭に沿う内側の帯（少し傾けても髪の角がのぞかない）。整数ピクセルの箱
-                    pose.pushPose();
-                    pose.translate(0, -8.5F * P, 0);
-                    pose.mulPose(Axis.ZP.rotationDegrees(-3));
-                    b(pose, vc, light, -7, -1, -6, 7, 0, 6, c);                                       // つば
-                    b(pose, vc, light, -5, 0, -4.5F, 5, 1, 4.5F, dark);                               // 内側の帯
-                    b(pose, vc, light, -4, -4, -4, 4, -1, 4, c);                                      // 山
-                    b(pose, vc, light, -4.5F, -2, -4.5F, 4.5F, -1, 4.5F, 0xE0B850);                    // 金の帯
-                    b(pose, vc, light, -1, -2, -4.75F, 1, -1, -4.5F, 0xF4D27A);                        // 留め金
-                    b(pose, vc, light, -3, -6, -3, 3, -4, 3, c);
-                    b(pose, vc, light, -2, -8, -2, 2, -6, 2, dark);
-                    b(pose, vc, light, -1, -9, -1, 1, -8, 2, dark);
-                    b(pose, vc, light, -1, -10, 1, 1, -9, 3, dark);                                    // 後ろへ折れる先
-                    b(pose, vc, light, -1, -10, 3, 1, -9.5F, 4, dark);
-                    pose.popPose();
-                }
-                case "straw_hat" -> {
-                    // 麦わらのつば（縁は少し下がる）と、上が少しまるい山。山に巻いた染めた色のリボンは後ろで結ぶ。
-                    // 麦わらは筋の模様、つばの上に編み目の輪。整数ピクセルの箱
-                    int straw = 0xE8C878, straw2 = 0xF0D48A, weave = 0xC9A458;
-                    pose.pushPose();
-                    pose.translate(0, -8.5F * P, 0);
-                    pose.mulPose(Axis.ZP.rotationDegrees(4));
-                    b(pose, vc, light, -4.5F, -2, -4.5F, 4.5F, -1, 4.5F, c);                         // リボン
-                    b(pose, vc, light, -1, -3, 4.5F, 1, -1, 5, dark);                                 // 後ろの結び目
-                    b(pose, vc, light, -1, -1, 4.6F, 0, 1, 5.1F, c);                                  // 垂れ
-                    b(pose, vc, light, 0, -1, 4.6F, 1, 0.5F, 5.1F, c);
-                    VertexConsumer st = strands(buffers);
-                    b(pose, st, light, -7, -1, -7, 7, 0, 7, straw);                                  // つば
-                    b(pose, st, light, -7, 0, -7, 7, 0.5F, -6, weave);                                // 縁（少し下がる）
-                    b(pose, st, light, -7, 0, 6, 7, 0.5F, 7, weave);
-                    b(pose, st, light, -7, 0, -6, -6, 0.5F, 6, weave);
-                    b(pose, st, light, 6, 0, -6, 7, 0.5F, 6, weave);
-                    b(pose, st, light, -6, -1.06F, -6, 6, -1, -5, weave);                             // 編み目の輪（つばの上）
-                    b(pose, st, light, -6, -1.06F, 5, 6, -1, 6, weave);
-                    b(pose, st, light, -6, -1.06F, -5, -5, -1, 5, weave);
-                    b(pose, st, light, 5, -1.06F, -5, 6, -1, 5, weave);
-                    b(pose, st, light, -4, -4, -4, 4, -1, 4, straw);                                  // 山
-                    b(pose, st, light, -3, -5, -3, 3, -4, 3, straw2);                                 // 山の上のまるみ
-                    pose.popPose();
                 }
                 case "ponytail" -> {
                     // 後頭部の高い所に、染めた色のシュシュと小さなリボン。そこからアンドロイド自身の髪の色の房が、
@@ -4063,10 +4016,11 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     OverlayTexture.NO_OVERLAY, argb((int) (255 * k), 0xFFFFFF));
             m.blade.visible = false;
             // 刃のまわりの、ほのかな光（刃より少しだけ大きい、薄い光の箱を2重に。刃の明るさに合わせて息づく）
+            // 内側の光の前後の面は、籠手の面（±1.4）の外に置く（同じ平面だと網目のようにちらつく）
             m.blade.translateAndRotate(pose);
             float p = 1 / 16F;
             VertexConsumer fx = AndroidWeaponLight.buffer(buffers, AndroidWeaponLight.Layer.GLOW);
-            glowBox(pose, fx, -0.9F * p, -0.4F * p, -1.4F * p, 0.9F * p, 14.9F * p, 1.4F * p, variant.accent, (int) (38 * k));
+            glowBox(pose, fx, -0.9F * p, -0.4F * p, -1.5F * p, 0.9F * p, 14.9F * p, 1.5F * p, variant.accent, (int) (38 * k));
             glowBox(pose, fx, -1.5F * p, -0.8F * p, -2.0F * p, 1.5F * p, 15.3F * p, 2.0F * p, variant.accent, (int) (16 * k));
             pose.popPose();
         }

@@ -129,9 +129,9 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 水の中で動くときの、1 tick に足す速さの割合と、毎 tick 残る速さの割合（ふつうの水の中より、ずっと速く軽く動ける）。 */
     static final float SWIM_PUSH = 0.06F, SWIM_DRAG = 0.85F;           // ふつうは毎秒3ブロックほど（追従で急ぐときは、プレイヤーのダッシュ泳ぎにもついていける）
 
-    /** 手の武器をしまっているか（作業台などで物を作っている間。両手を使うので。クライアントでも見える）。 */
+    /** 手の武器をしまっているか（作業台などで物を作っている間と、抱き枕を抱えている間。両手を使うので。クライアントでも見える）。 */
     public boolean weaponStowed() {
-        return state() == STATE_CRAFTING;
+        return state() == STATE_CRAFTING || decorStyle(AndroidAccessoryItem.HAND).equals("sheep_pillow") && showsHeldDecor();
     }
 
     /** 拠点の暮らしの動きか。 */
@@ -276,9 +276,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private static final EntityDataAccessor<Integer> BATTERIES = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** タンクの見た目: 流体の番号（+1。0 は空）と入っている割合（0〜100）を、タンクごとに1つの数にまとめる。-1 はタンクなし。 */
     private static final EntityDataAccessor<Integer> TANK_A = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
-    /** 装飾（頭・首/背中・手・顔・腰。クライアントで描くため）。 */
+    /** 装飾（頭・首/背中・手・顔・腰・服。クライアントで描くため）。 */
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<net.minecraft.world.item.ItemStack>[] DECOR = new EntityDataAccessor[] {
+            SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
@@ -359,11 +360,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public static final int BACKPACK_SLOTS_BASIC = 12, BACKPACK_SLOTS_REINFORCED = 18;
     /** 伐採アップグレード・タンクアップグレードの枠（あとから足したので、持ち物のうしろ）。 */
     public static final int SLOT_FELLING = PACK_START + PACK_SLOTS, SLOT_TANK = SLOT_FELLING + 1;
-    /** 装飾の枠（{@link AndroidAccessoryItem#HEAD} などの番号の順。顔と腰は 0.18.0 でうしろに足した）。 */
+    /**
+     * 装飾の枠（{@link AndroidAccessoryItem#HEAD} などの番号の順）。服の枠だけは、武装モジュールの枠のうしろにある:
+     * 部位から持ち物の位置へは {@link #decorSlot} を使う。
+     */
     public static final int SLOT_DECOR = SLOT_TANK + 1, DECOR_SLOTS = AndroidAccessoryItem.PARTS;
-    /** 武装モジュールの枠（0.23.0。持ち物のいちばんうしろ）。積んだモジュールは利き手の装備に写す。 */
-    public static final int SLOT_WEAPON = SLOT_DECOR + DECOR_SLOTS;
-    public static final int INVENTORY_SIZE = SLOT_WEAPON + 1;
+    /** 武装モジュールの枠（0.23.0）。積んだモジュールは利き手の装備に写す。 */
+    public static final int SLOT_WEAPON = SLOT_DECOR + AndroidAccessoryItem.OUTFIT;
+    /** 服の枠（1.0.0。今ある持ち物の位置をずらさないよう、いちばんうしろに足した）。 */
+    public static final int SLOT_OUTFIT = SLOT_WEAPON + 1;
+    public static final int INVENTORY_SIZE = SLOT_OUTFIT + 1;
+
+    /** 装飾の部位（{@link AndroidAccessoryItem#HEAD} など）の、持ち物の中の位置。 */
+    public static int decorSlot(int part) {
+        return part == AndroidAccessoryItem.OUTFIT ? SLOT_OUTFIT : SLOT_DECOR + part;
+    }
     /** タンクアップグレードのタンクの数と、1つの容量（mB）。1つのタンクには1種類の流体。 */
     public static final int TANKS = 2, TANK_CAPACITY = 32000;
     /** バッテリーアップグレードは2個まで。1個につき充電の満タンが半分（CHARGE_MAX / 2）ずつ増える。 */
@@ -614,7 +625,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 entityData.set(BACKPACK, isBackpackUpgrade(inventory.getItem(SLOT_BACKPACK)));
                 syncTanks();
                 for (int i = 0; i < DECOR_SLOTS; i++) {
-                    net.minecraft.world.item.ItemStack d = inventory.getItem(SLOT_DECOR + i);
+                    net.minecraft.world.item.ItemStack d = inventory.getItem(decorSlot(i));
                     if (!net.minecraft.world.item.ItemStack.matches(d, entityData.get(DECOR[i]))) {
                         entityData.set(DECOR[i], d.copy());
                     }
@@ -745,6 +756,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 着けている装飾（part: {@link AndroidAccessoryItem#HEAD} など。クライアントでも見える）。 */
     public net.minecraft.world.item.ItemStack decor(int part) {
         return entityData.get(DECOR[part]);
+    }
+
+    /** 着けている装飾の見た目の種類（{@link AndroidAccessoryItem#style}。着けていなければ空の文字）。 */
+    public String decorStyle(int part) {
+        return decor(part).getItem() instanceof AndroidAccessoryItem acc ? acc.style() : "";
     }
 
     /** タンクの欄に積める物か（タンク・ガスタンク・ガス・液体のアップグレード）。 */
@@ -2397,10 +2413,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      */
     private void moveDecorToItsPart() {
         for (int i = 0; i < DECOR_SLOTS; i++) {
-            net.minecraft.world.item.ItemStack d = inventory.getItem(SLOT_DECOR + i);
-            if (d.getItem() instanceof AndroidAccessoryItem acc && acc.part() != i && inventory.getItem(SLOT_DECOR + acc.part()).isEmpty()) {
-                inventory.setItem(SLOT_DECOR + acc.part(), d);
-                inventory.setItem(SLOT_DECOR + i, net.minecraft.world.item.ItemStack.EMPTY);
+            net.minecraft.world.item.ItemStack d = inventory.getItem(decorSlot(i));
+            if (d.getItem() instanceof AndroidAccessoryItem acc && acc.part() != i && inventory.getItem(decorSlot(acc.part())).isEmpty()) {
+                inventory.setItem(decorSlot(acc.part()), d);
+                inventory.setItem(decorSlot(i), net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
     }

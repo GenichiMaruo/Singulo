@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "singulo:item/android_shoulder_chick",
+    "layer1": "singulo:item/android_shoulder_chick_detail"
+  }
+}
