@@ -719,7 +719,7 @@ public final class AndroidGameTests {
         helper.onEachTick(() -> {
             for (RuinAndroid a : androids(helper)) {
                 if (a.printed() && a.tickCount % 60 == 0 && a.state() == RuinAndroid.STATE_IDLE) {
-                    a.lifeNow();
+                    a.lifeNow("SIT");                      // 過ごし方は多いので、座るところだけを確かめる
                 }
                 sat[0] |= a.state() == RuinAndroid.STATE_SIT
                         && a.position().subtract(Vec3.atBottomCenterOf(helper.absolutePos(stair))).horizontalDistance() < 0.45;

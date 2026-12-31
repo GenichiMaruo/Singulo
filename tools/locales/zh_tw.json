@@ -17887,6 +17887,10 @@
     "source": "Androids chatter",
     "translation": "仿生人閒聊"
   },
+  "subtitles.singulo.android.hum": {
+    "source": "Android hums",
+    "translation": "仿生人哼著歌"
+  },
   "subtitles.singulo.android.gunner_shot": {
     "source": "Pistol fires",
     "translation": "小型槍開火"

@@ -3072,5 +3072,14 @@
         "attenuation_distance": 20
       }
     ]
+  },
+  "android.hum": {
+    "subtitle": "subtitles.singulo.android.hum",
+    "sounds": [
+      {
+        "name": "singulo:android/hum",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

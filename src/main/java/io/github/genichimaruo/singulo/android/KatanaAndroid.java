@@ -271,6 +271,11 @@ public class KatanaAndroid extends RuinAndroid {
         return entityData.get(DRAWN);
     }
 
+    @Override
+    protected boolean weaponDrawn() {
+        return drawn();
+    }
+
     /** 紅刀と左手の時計。礼の途中で接敵したら、右の打刀で戦いながら残りの納刀を4 tickで終える。 */
     public float victoryTime(float partialTick) {
         return saluteTime(STATE_VICTORY, VICTORY, 4, partialTick);
