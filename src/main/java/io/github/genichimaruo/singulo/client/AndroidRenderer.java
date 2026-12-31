@@ -1700,9 +1700,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                          io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE -> m.toHead(pose);
                     case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK -> {
                         m.toTorso(pose);
-                        if (acc.style().equals("scarf") && m.room != AndroidOutfit.Room.NONE) {                                 // 服の襟やひもの外
-                            boolean puffy = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT).equals("down_jacket");
-                            pose.scale(puffy ? 1.14F : 1.03F, 1, puffy ? 1.3F : 1.07F);                                         // ふくらんだ身ごろの外
+                        if (acc.style().equals("scarf") && m.room != AndroidOutfit.Room.NONE) {
+                            var neck = AndroidOutfit.Neck.of(android);
+                            pose.scale(neck.side(), 1, neck.deep());
                         }
                     }
                     case io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST -> {
