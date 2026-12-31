@@ -171,7 +171,7 @@ class Model:
     def parse(self,r,rid):
         kind=r['type'];ins=[]
         if kind=='singulo:smes_upgrade':kind='minecraft:crafting_shaped'
-        if kind in {'minecraft:crafting_shaped','singulo:smes_upgrade'}:
+        if kind in {'minecraft:crafting_shaped','singulo:smes_upgrade','singulo:android_attire'}:
             counts=Counter(''.join(r['pattern']));ins=[{'options':self.options(v),'count':counts[k],'uses':0,'tier':0} for k,v in r['key'].items()]
         elif kind=='minecraft:crafting_shapeless':ins=[{'options':self.options(i),'count':1,'uses':0,'tier':0} for i in r['ingredients']]
         elif kind in {'minecraft:smelting','minecraft:blasting'}:ins=[{'options':self.options(r['ingredient']),'count':1,'uses':0,'tier':0}]

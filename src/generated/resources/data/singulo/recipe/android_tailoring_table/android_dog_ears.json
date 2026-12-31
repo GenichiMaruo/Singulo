@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "SSS",
+    "W W",
+    "W W"
+  ],
+  "key": {
+    "S": "#c:strings",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_dog_ears",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "GIG"
+  ],
+  "key": {
+    "G": "#c:glass_panes/colorless",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "singulo:android_glasses",
+    "count": 1
+  }
+}

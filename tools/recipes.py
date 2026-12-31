@@ -1394,6 +1394,15 @@ for _name, _shape in _attire_shaped.items():
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
+# 1.0.0 アンドロイド仕立て台。装飾と服は、作業台ではなくこの台で作る
+import tailoring_content as _tailoring
+_tailoring_shaped = {}
+_tailoring.recipes(R, _tailoring_shaped)
+for _name, _shape in _tailoring_shaped.items():
+    SHAPED[_name] = _shape
+    RECIPES[_name]['shape'] = _shape
+_tailoring.move(RECIPES)
+
 # Apply saved boards after all content modules and optional recipes are registered.
 from assembly_shapes import load_edits
 load_edits(RECIPES)

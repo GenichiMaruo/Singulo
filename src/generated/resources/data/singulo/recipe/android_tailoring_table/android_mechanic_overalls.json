@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WIW",
+    "W W",
+    "L L"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "I": "#c:ingots/iron",
+    "L": "#c:leathers"
+  },
+  "result": {
+    "id": "singulo:android_mechanic_overalls",
+    "count": 1
+  }
+}

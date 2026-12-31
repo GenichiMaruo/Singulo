@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SWS",
+    "PCP",
+    "BKB"
+  ],
+  "key": {
+    "S": "#c:strings",
+    "W": "#minecraft:wool",
+    "P": "#c:plates/steel",
+    "C": "minecraft:crafting_table",
+    "B": "#minecraft:planks",
+    "K": "singulo:basic_circuit"
+  },
+  "result": {
+    "id": "singulo:android_tailoring_table",
+    "count": 1
+  }
+}

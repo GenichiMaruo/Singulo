@@ -93,7 +93,9 @@ public final class AndroidRecipeReachabilityGameTests {
                 if (!machine.byproduct().isEmpty()) products.add(machine.byproduct().getItem());
                 machine.fluidResults().forEach(fluid -> products.add(fluid.getFluid()));
             } else {
-                h.assertTrue(recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof StonecutterRecipe,
+                boolean attire = recipe instanceof io.github.genichimaruo.singulo.recipe.AttireRecipe;
+                if (attire) inputs.add(Set.of(SinguloBlocks.ANDROID_TAILORING_TABLE.get().asItem()));
+                h.assertTrue(attire || recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof StonecutterRecipe,
                         "Unmodeled Singulo recipe type " + holder.id());
                 for (var ingredient : recipe.placementInfo().ingredients()) {
                     inputs.add(choices(ingredient, level));

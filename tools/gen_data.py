@@ -30,6 +30,8 @@ import ruins  # noqa: E402
 import android_outfits  # noqa: E402
 import androids  # noqa: E402
 import attire_content  # noqa: E402
+import tailoring_content  # noqa: E402
+import attire_tables  # noqa: E402
 import drones  # noqa: E402
 import lure_beacon_model  # noqa: E402
 from assembly_shapes import assembly_rows, board_materials, boards_overlap  # noqa: E402
@@ -275,7 +277,8 @@ def recipe_files(*, write=True):
             }, required_mod)
             continue
 
-        if station == '作業台':
+        if station in ('作業台', tailoring_content.STATION):
+            attire = station == tailoring_content.STATION
             items, fluids, mass = item_inputs(r['inputs'], name)
             slots = sum(i.get('count', 1) for i in items)
             if fluids or mass or any('uses' in i for i in items):
@@ -291,6 +294,15 @@ def recipe_files(*, write=True):
                 for ch, mat in key.items():
                     one, _, _ = item_inputs({mat: 1}, name)
                     key_json[ch] = one[0]['ingredient']
+                if attire:
+                    # 装飾と服は、作業台では作れない専用の種類（recipe/AttireRecipe）
+                    add(f'{STATIONS[station]}/{rid}', {
+                        'type': f'{MODID}:android_attire',
+                        'pattern': [row.ljust(width) for row in rows],
+                        'key': key_json,
+                        'result': {'id': result_id, 'count': r['out']},
+                    }, required_mod)
+                    continue
                 add(f'crafting/{rid}', {
                     'type': {'SMESモジュール（セルから）': 'singulo:smes_upgrade',
                              'プログラムカード（写し）': 'singulo:program_card_copy'}.get(name, 'minecraft:crafting_shaped'),
@@ -299,6 +311,9 @@ def recipe_files(*, write=True):
                     'key': key_json,
                     'result': {'id': result_id, 'count': r['out']},
                 }, required_mod)
+                continue
+            if attire:
+                warn(f'{name}: 仕立て台のレシピには並べ方が要る')
                 continue
             ingredients = []
             for i in items:
@@ -1917,7 +1932,7 @@ def lang_files():
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   attire_content, infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
+                   attire_content, tailoring_content, infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -2057,6 +2072,9 @@ def models():
                 if iid in ('drone_station', 'drone_port', 'fluid_drone_port'):
                     # 上面は着陸パッド（光の輪が広がる）と、縞の縁の昇降口（tools/drones.py）
                     model['textures']['top'] = f'{MODID}:block/{iid}_top'
+                if iid in attire_tables.TABLES:
+                    # 6面とも専用の絵（稼働中の状態を持たないので、どちらの状態も同じ絵）
+                    attire_tables.dress_model(model, iid, lambda texture: f'{MODID}:block/{texture}')
                 if iid.endswith('android_workbench'):
                     # 上面は 3×3 のマスの作業面（blocks_extra3.workbench_top。段階ごとに格子の色が違う）
                     model['textures']['top'] = f'{MODID}:block/{iid}_top'
@@ -2279,7 +2297,7 @@ def textures():
         'precision_assembler': (200, 220, 255),
     }
     for n, (iid, _, kind) in MOD.items():
-        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in fronts:
+        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in fronts and iid not in attire_tables.TABLES:
             fronts[iid] = STAGE_COLORS[stage_of(n)]
     for iid, col in fronts.items():
         for on in (False, True):
@@ -2532,16 +2550,22 @@ def art_textures():
         art16.save(art16.machine_frame(stage), tb / f'machine_frame_t{stage}.png')
     art16.save(art16.glass(), tb / 'machine_glass.png')
     art16.save(art16.inner(), tb / 'machine_inner.png')
+    # 仕立て台と染色台の6面。HD版は16pxの絵をそのまま拡大する
+    for iid in attire_tables.TABLES:
+        for face in attire_tables.FACES:
+            im = attire_tables.face(iid, face)
+            art16.save(im, tb / f'{iid}_{face}.png')
+            art.save(im.resize((32, 32), __import__('PIL').Image.NEAREST), hb / f'{iid}_{face}.png')
     for name, (iid, _, kind) in MOD.items():
-        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM:
+        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in attire_tables.TABLES:
             if iid == 'strange_matter_collector':
                 continue  # accelerator_assets が専用の正面と捕集槽のアニメーションを生成する
             for on in (False, True):
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
                 art16.save(sheet, path)
-                if iid in ('rgb_dye_station', 'android_upgrade_bench'):
-                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
+                if iid == 'android_upgrade_bench':
+                    # メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
                     # コマの数ぶんの高さで拡大し、両方に動きの設定を書く（書かないと、コマが1面に縦に詰まって見える）
                     hd = hb / f'{iid}_front{"_on" if on else ""}.png'
                     art.save(sheet.resize((32, 32 * frames), __import__('PIL').Image.NEAREST), hd)
@@ -4475,7 +4499,7 @@ TAB_GROUPS = [
         'android_farming_upgrade',
     ]),
     ('アンドロイド装飾', [
-        'rgb_dye_station',
+        'android_tailoring_table', 'rgb_dye_station',
         'android_ribbon', 'android_hair_flower', 'android_beret', 'android_headdress',
         'android_glasses', 'android_cape', 'android_scarf', 'android_waist_ribbon',
         'android_book', 'android_bouquet', 'android_teacup', 'android_umbrella',
@@ -4851,7 +4875,7 @@ def validate():
                 errs.append(f'未定義の製作場所: {n} @ {st}')
             elif RECIPES[st]['stage'] > r['stage']:
                 errs.append(f'製作場所が後の段階: {n}(段階{r["stage"]}) @ {st}(段階{RECIPES[st]["stage"]})')
-        if r['station'] == '作業台' and sum(r['inputs'].values()) > WORKBENCH_MAX_ITEMS:
+        if r['station'] in ('作業台', tailoring_content.STATION) and sum(r['inputs'].values()) > WORKBENCH_MAX_ITEMS:
             errs.append(f'作業台の枠を超える: {n}（{sum(r["inputs"].values())}個）')
         if r['station'] == '精密組立台':
             rid = ALIAS_RECIPE_IDS[n] if n in ALIAS_RECIPE_IDS else MOD[n][0]

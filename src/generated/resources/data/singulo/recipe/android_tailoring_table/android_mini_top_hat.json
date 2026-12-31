@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " W ",
+    " W ",
+    "WRW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "R": "#c:dyes/red"
+  },
+  "result": {
+    "id": "singulo:android_mini_top_hat",
+    "count": 1
+  }
+}

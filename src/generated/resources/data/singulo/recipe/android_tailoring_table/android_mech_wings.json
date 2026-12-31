@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "S S",
+    "SCS",
+    "G G"
+  ],
+  "key": {
+    "S": "#c:plates/steel",
+    "C": "singulo:basic_circuit",
+    "G": "#c:dusts/glowstone"
+  },
+  "result": {
+    "id": "singulo:android_mech_wings",
+    "count": 1
+  }
+}

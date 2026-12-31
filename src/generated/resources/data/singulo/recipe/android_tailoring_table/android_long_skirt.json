@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "SSS",
+    "WWW",
+    "WWW"
+  ],
+  "key": {
+    "S": "#c:strings",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_long_skirt",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WSW",
+    "WBW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "S": "#c:strings",
+    "B": "#c:dyes/blue"
+  },
+  "result": {
+    "id": "singulo:android_ruffle_collar",
+    "count": 1
+  }
+}

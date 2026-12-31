@@ -153,7 +153,7 @@ public final class Singulo {
 
     /** Sync the recipe types used by machine screens and JEI after login/reload. */
     private static void syncRecipes(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
-        event.sendRecipes(SinguloRecipes.MACHINE.get(),
+        event.sendRecipes(SinguloRecipes.MACHINE.get(), SinguloRecipes.ATTIRE.get(),
                 net.minecraft.world.item.crafting.RecipeType.CRAFTING,
                 net.minecraft.world.item.crafting.RecipeType.SMELTING,
                 net.minecraft.world.item.crafting.RecipeType.BLASTING,

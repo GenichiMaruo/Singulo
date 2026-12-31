@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "GGG",
+    "G G",
+    "IDI"
+  ],
+  "key": {
+    "G": "#c:glass_blocks/colorless",
+    "I": "#c:ingots/iron",
+    "D": "#c:dusts/glowstone"
+  },
+  "result": {
+    "id": "singulo:android_space_helmet",
+    "count": 1
+  }
+}

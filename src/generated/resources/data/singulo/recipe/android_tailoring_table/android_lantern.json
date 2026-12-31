@@ -1,0 +1,18 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " C ",
+    "GTG",
+    " I "
+  ],
+  "key": {
+    "C": "minecraft:iron_chain",
+    "G": "#c:glass_panes/colorless",
+    "T": "minecraft:torch",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "singulo:android_lantern",
+    "count": 1
+  }
+}

@@ -410,6 +410,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
         event.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
+        event.register(SinguloMenus.ANDROID_TAILORING_TABLE.get(), TailoringTableScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
         event.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
