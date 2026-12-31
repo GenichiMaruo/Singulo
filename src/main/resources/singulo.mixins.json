@@ -13,6 +13,7 @@
     "HorizonLevelAccess",
     "HorizonRemovalAccess",
     "HorizonSectionAccess",
+    "RefusedUnloadMixin",
     "WormholeProjectileTickMixin",
     "DaylightDetectorBlockMixin",
     "HealOrHarmMobEffectMixin",
