@@ -591,6 +591,7 @@ public final class GeneratedContent {
             "android_dragon_horns",
             "android_winter_coat",
             "android_fluffy_loungewear",
+            "android_down_jacket",
             "drone_station",
             "drone_kit",
             "drone_memory",

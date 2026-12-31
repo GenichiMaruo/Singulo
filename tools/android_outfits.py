@@ -1105,9 +1105,80 @@ def fluffy_loungewear():
     return o
 
 
+DENIM, DENIM_SH, DENIM_LT = (96, 126, 176), (72, 97, 144), (170, 192, 222)
+
+
+def puff(piece):
+    """ダウンのふくらみ1段（染まる）: 上の面が明るく、下の端が暗い。段のあいだの溝は、下に重ねた暗い布が見える。"""
+    piece.fill(Dye(244), noise=2).rows(-1, Dye(222), noise=2)
+    return piece.fill(Dye(255), only=('up',), noise=0).fill(Dye(190), only=('down',), noise=2)
+
+
+def down_jacket():
+    """ダウンジャケットとデニムのショートパンツ: 丈の短い、段々にふくらんだダウン（染まる）。開けた前から白と紺の横縞のニットがのぞく。"""
+    o = Outfit('down_jacket', 313, hide=('skirt', 'chest'))
+    groove = Dye(164)
+    border = (WHITE, (84, 98, 140))                                         # 中のニット（生成りは肌に見えるので、はっきりした横縞にする）
+    # 段の下の布: 前の真ん中は中のニット、ほかは溝の色
+    t = body(o, groove, (0.46, 0.06, 0.5), folds=False)
+    for y in range(8):
+        for x in (2, 3):
+            t.put('front', x, y, o.vary(border[y % 2], 3))
+    chest = o.box('torso_bodice', (-1, -6.8, -2.32), (2, 3, 1)).fill(WHITE)
+    chest.rows(0, border[1], noise=3).rows(2, border[1], noise=3)                  # ダウンの前の面（-2.45）より奥
+    # 身ごろ3段: 後ろは1枚、前は左右に分かれる。胸の2段は前へふくらませる（装甲板があるときは描かない）
+    for part, y, deep in (('torso_bodice', -7.75, 0.95), ('torso_bodice', -5.4, 1.25), ('torso', -3.05, 0.95)):
+        puff(o.box('torso', (-3, y, -0.5), (6, 2, 2), (0.7, 0.08, 0.7)))
+        for side in (1, -1):
+            front = puff(o.box(part, (1.3 if side > 0 else -3.3, y, -1.5), (2, 2, 1), (0.46, 0.08, deep)))
+            front.fill((206, 212, 222), only=('side_a' if side > 0 else 'side_b',), noise=2)       # 開いた前の端のファスナー
+    rib = o.box('torso', (-3, -0.95, -1.5), (6, 1, 3), (0.56, -0.02, 0.6)).fill(groove)            # 裾のゴム
+    for face in AROUND:
+        w, _ = rib.span(face)
+        for x in range(0, w, 2):
+            rib.put(face, x, 0, Dye(196))
+    rib.dots('front', [(2, 0), (3, 0)], border[1])
+    o.box('torso_bodice', (-2.7, -4.9, -2.95), (1, 1, 1), (-0.1, -0.1, 0)).fill(Lit(255), noise=0)               # 胸の小さなタグ（マフラーの垂れない側）
+    # ボアの四角い襟（前の真ん中から、ニットの首がのぞく）
+    collar = fluff(o.box('torso_collar', (-3, -7.85, -1.5), (6, 1, 3), (0.86, 0.18, 1.06)), 0.06)
+    collar.dots('front', [(2, 0), (3, 0)], border[1])
+    # 袖: 左は手首まで4段、右はひじまで2段。袖口はゴム
+    for side in 'lr':
+        o.box(f'arm_{side}', (-1, -0.5, -1), (2, 5, 2), (0.42, 0.06, 0.42)).fill(groove)
+        for y in (-0.55, 1.85):
+            puff(o.box(f'arm_{side}', (-1, y, -1), (2, 2, 2), (0.72, 0.1, 0.72)))
+    cuff(o, groove, (0.4, 0, 0.4), length=4)
+    for y in (0.05, 2.3):
+        puff(o.box('forearm_l', (-1, y, -1), (2, 2, 2), (0.66, 0.05, 0.66)))
+    o.box('forearm_l', (-1, 4.35, -1), (2, 1, 2), (0.4, 0.06, 0.4)).fill(groove)
+    elbow(o, groove)
+    # デニム: 腰の帯・前のボタンと縫い目・後ろのポケット
+    h = o.box('hips', (-3.5, -3, -2), (7, 3, 4), (0.2, 0.04, 0.22)).fill(DENIM)
+    h.rows(0, DENIM_SH, noise=2)
+    h.dots('front', [(3, 0)], GOLD).dots('front', [(3, 1), (3, 2)], DENIM_SH).dots('front', [(0, 1), (1, 1), (5, 1), (6, 1)], shade(DENIM, 22))
+    h.dots('back', [(1, 1), (2, 1), (4, 1), (5, 1)], shade(DENIM, 22)).dots('back', [(1, 2), (2, 2), (4, 2), (5, 2)], DENIM_SH).dots('back', [(5, 0)], (168, 116, 74))
+    for side in 'lr':
+        d = 0 if side == 'l' else 0.03                                      # 足をそろえると同じ平面に重なるので、太さを少し変える
+        s = o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 2, 3), (0.24, 0.02, 0.26 + d)).fill(DENIM)
+        s.dots('side_a' if side == 'r' else 'side_b', [(1, 0), (1, 1)], DENIM_SH)
+        for face in ('front', 'back'):
+            s.dots(face, [(0 if (side == 'l') == (face == 'front') else 2, 1)], DENIM_SH)
+        o.box(f'leg_{side}', (-1.5, 2, -1.5), (3, 1, 3), (0.36, -0.04, 0.4 + d)).fill(DENIM_LT)     # 折り返した裾
+        o.box(f'leg_{side}', (-1.5, 3, -1.5), (3, 1, 3), (0.03, 0.05, 0.03 + d)).fill(SKIN)
+        # 厚手の靴下と、ダウンとおそろいのスノーブーツ（白い底）
+        sock = o.box(f'leg_{side}', (-1.5, 4, -1.5), (3, 2, 3), (0.12, 0.03, 0.12 + d)).fill((64, 64, 80))
+        sock.rows(0, WHITE)
+        o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 3, 3), (0.07, 0.05, 0.07 + d)).fill((64, 64, 80))
+        fluff(o.box(f'shin_{side}', (-1.5, 1.7, -1.5), (3, 1, 3), (0.42, -0.05, 0.46 + d)), 0.06)
+        puff(o.box(f'shin_{side}', (-1.5, 2.6, -1.5), (3, 2, 3), (0.34, -0.08, 0.36 + d)))
+        shoe = puff(o.box(f'shin_{side}', (-1.5, 4, -2.5), (3, 2, 4), (0.24, 0.02 + d, 0.24 + d)))
+        shoe.rows(-1, WHITE_SH)
+    return o
+
+
 OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
            stage_outfit, harlequin_dress, winter_coat,
-           fluffy_loungewear)
+           fluffy_loungewear, down_jacket)
 
 
 def textures(te, save):

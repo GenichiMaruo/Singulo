@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""1.0.0: アンドロイドの装飾24種類と、服12種類（服の枠を足して、装飾の枠を6つにした）。
+"""1.0.0: アンドロイドの装飾24種類と、服13種類（服の枠を足して、装飾の枠を6つにした）。
 
 着けたときの形は client/AndroidDecorations・AndroidTails（装飾）と tools/android_outfits.py（服）、登録は registry/SinguloItems。
 レシピはどれも作業台の形を決めたレシピで、一覧の番号がずれないよう recipes.py の最後に足す。
@@ -7,7 +7,7 @@
 
 # レシピに使うバニラの物（ids.VANILLA に足す）
 VANILLA = {'砂糖': 'minecraft:sugar', '卵': 'minecraft:egg', 'スイートベリー': 'minecraft:sweet_berries',
-           'ウサギの皮': 'minecraft:rabbit_hide'}
+           'ウサギの皮': 'minecraft:rabbit_hide', '羽根': 'minecraft:feather'}
 
 _SLOT_JA = {'head': '頭', 'face': '顔', 'back': '首・背中', 'waist': '腰', 'hand': '手', 'outfit': '服'}
 _SLOT_EN = {'head': 'head', 'face': 'face', 'back': 'neck / back', 'waist': 'waist', 'hand': 'hand', 'outfit': 'outfit'}
@@ -238,6 +238,12 @@ ITEMS = {
         'アンドロイドに着せる、ふわふわの部屋着。', 'Fluffy striped loungewear with shorts for an android.',
         '縞とショートパンツの色', 'the stripes and the shorts',
         ('WSW', 'HWH', 'W W'), {'H': 'ウサギの皮', 'S': '糸', 'W': '羊毛'}),                 # 胸のリボン、ふわふわの身ごろ、ショートパンツ
+    'ダウンジャケットとデニム': ('android_down_jacket', 'Down Jacket and Denim Shorts', 'outfit',
+        '段々にふくらんだ丈の短いダウンジャケットと、裾を折り返したデニムのショートパンツ。襟はふわふわのボアで、開けた前から横縞のニットがのぞく。厚手の靴下と、おそろいのスノーブーツ付き。',
+        'A short, puffy down jacket with a fleece collar, worn open over a striped knit, with cuffed denim shorts. Comes with thick socks and matching snow boots.',
+        'アンドロイドに着せる、羽毛のジャケットとデニム。', 'A puffy down jacket and denim shorts for an android.',
+        'ジャケットとブーツの色', 'the jacket and the boots',
+        ('WFW', 'WFW', 'B B'), {'F': '羽根', 'W': '羊毛', 'B': '青色の染料'}),               # 布のあいだに羽根を詰めた身ごろと、青いショートパンツ
 }
 
 IDS = {name: (row[0], row[1], 'tool') for name, row in ITEMS.items()}
@@ -260,8 +266,8 @@ DESC, SUMMARY = _texts()
 
 UI = {
     'gui.singulo.android.decor.5': ('服', 'Outfit'),
-    'gui.singulo.android.decor.5.hint': ('ロングスカート・メイド服・セーラー服・袴・白衣・つなぎ・パーカー・ドレス・ステージ衣装・道化師の服・冬コート・ルームウェア',
-                                         'Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat or loungewear'),
+    'gui.singulo.android.decor.5.hint': ('ロングスカート・メイド服・セーラー服・袴・白衣・つなぎ・パーカー・ドレス・ステージ衣装・道化師の服・冬コート・ルームウェア・ダウン',
+                                         'Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear or down jacket'),
     'tooltip.singulo.android_accessory.5': ('アンドロイドに着せる（装飾のページ）', 'Worn by an android (decoration page)'),
 }
 
@@ -802,9 +808,25 @@ ICONS = {
         '...EWWWEEWWWE...',
         '...EWWE..EWWE...',
         '...wwxw..wxww...')),
+    'android_down_jacket': (0, (
+        '....wwxwwxww....',
+        '..EEwwUUUUwwEE..',
+        '.EWWWWEwwEWWWWE.',
+        '.WWWWWEUUEWWWWW.',
+        '.EEEEEEwwEEEEEE.',
+        '.WWEWWEUUEWWEWW.',
+        '.WSEWSEwwESWESW.',
+        '.EEEEEEUUEEEEEE.',
+        '.WWEWWEwwEWWEWW.',
+        '.EEEESEUUESEEEE.',
+        '....UUUggUUU....',
+        '....uuuUUuuu....',
+        '...UuuuUUuuuU...',
+        '...UuuU..UuuU...',
+        '...cccc..cccc...')),
 }
 # 上の絵のうち、布の織り目を重ねるもの
 FABRIC = ('android_casquette', 'android_starry_capelet', 'android_long_skirt', 'android_maid_dress', 'android_sailor_uniform', 'android_hakama',
           'android_mechanic_overalls', 'android_hoodie_outfit', 'android_starry_dress', 'android_stage_outfit', 'android_harlequin_dress',
           'android_fox_tail', 'android_dog_tail', 'android_winter_coat',
-          'android_fluffy_loungewear')
+          'android_fluffy_loungewear', 'android_down_jacket')

@@ -2355,6 +2355,10 @@
     "source": "A fluffy sweater with wide stripes, matching shorts and a pink ribbon. Comes with a bunny pocket, long knitted socks and fluffy slippers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the stripes and the shorts.",
     "translation": "넓은 줄무늬의 복슬복슬한 스웨터와 잘 어울리는 반바지. 가슴에는 분홍 리본, 배에는 토끼 주머니가 있습니다. 긴 니트 양말과 복슬복슬한 슬리퍼가 함께 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 줄무늬와 반바지의 색이 바뀝니다."
   },
+  "desc.singulo.android_down_jacket": {
+    "source": "A short, puffy down jacket with a fleece collar, worn open over a striped knit, with cuffed denim shorts. Comes with thick socks and matching snow boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the jacket and the boots.",
+    "translation": "층층이 부푼 짧은 패딩 재킷과 밑단을 접어 올린 데님 반바지. 옷깃은 복슬복슬한 보아털이고, 열린 앞섶 사이로 줄무늬 니트가 보입니다. 두꺼운 양말과 잘 어울리는 스노 부츠가 함께 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 재킷과 부츠의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -5184,8 +5188,8 @@
     "translation": "옷"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat or loungewear",
-    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷·겨울 코트·라운지웨어"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear or down jacket",
+    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷·겨울 코트·라운지웨어·패딩"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12683,6 +12687,10 @@
     "source": "Made in: Android Tailoring Table (stage 1)",
     "translation": "제작: 안드로이드 재봉대(1단계)"
   },
+  "howto.singulo.android_down_jacket": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "제작: 안드로이드 재봉대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14842,6 +14850,10 @@
   "item.singulo.android_fluffy_loungewear": {
     "source": "Fluffy Loungewear",
     "translation": "복슬복슬 라운지웨어"
+  },
+  "item.singulo.android_down_jacket": {
+    "source": "Down Jacket and Denim Shorts",
+    "translation": "패딩 재킷과 데님 반바지"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19230,6 +19242,10 @@
   "summary.singulo.android_fluffy_loungewear": {
     "source": "Fluffy striped loungewear with shorts for an android.",
     "translation": "안드로이드에게 입히는 복슬복슬한 줄무늬 실내복. 반바지 차림."
+  },
+  "summary.singulo.android_down_jacket": {
+    "source": "A puffy down jacket and denim shorts for an android.",
+    "translation": "안드로이드에게 입히는 패딩 재킷과 데님 반바지."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
