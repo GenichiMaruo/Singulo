@@ -113,6 +113,7 @@ public final class BombCompatGameTests {
 
     @GameTest(template = "huge", batch = "bomb_fixed_mobs")
     public static void bombPiercesBarrierAndErasesFixedMobs(GameTestHelper helper) {
+        TestScope.clearBlackHoles(helper);
         var level = helper.getLevel();
         var direct = new FixedMob(helper, 5, 5, 6, true);
         var fixed = new FixedMob(helper, 12, 5, 6, false);

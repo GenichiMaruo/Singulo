@@ -61,6 +61,7 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 - While iterating: `bash ./gradlew runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so include the ones they call (`RaidGameTests` needs `AstroGameTests`, `OpenPitGameTests` needs `ConstructionWorkerGameTests`).
 - Judge a run by Gradle's exit code and the test count. Piping through `tail` or `grep` hides a failed build. Failures print to the console; everything else is in `build/gametest/logs/latest.log`.
 - GameTests run side by side at a random origin: stay in `helper.getBounds()` and fix positions and randomness. One run per worktree at a time.
+- Black hole bombs and micro black holes ignore `kill` and `discard`, so they outlive their test and eat the next arena: tests that throw one use their own batch and start with `TestScope.clearBlackHoles(helper)`.
 - A rare failure is a real bug until explained. Do not add retries or longer timeouts. To measure it, generate many copies of the test in their own batches (the server ignores `attempts`).
 - By eye: `bash ./gradlew -I tools/review/showcase.gradle runClient`. Each new exhibit gets its own marker file.
 

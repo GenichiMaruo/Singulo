@@ -150,6 +150,7 @@ public final class ControlGameTests {
     /** ウォーデンは、飛んでくるブラックホール爆弾を届く前に打ち返し、近くでは開かせない。 */
     @GameTest(template = EMPTY, batch = "warden_bomb", timeoutTicks = 120)
     public static void wardenDeflectsBlackHoleBomb(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestScope.clearBlackHoles(helper);
         HorizonWarden warden = helper.spawn(SinguloEntities.HORIZON_WARDEN.get(), new BlockPos(4, 1, 4));
         Zombie thrower = helper.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 0));
         BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
@@ -168,6 +169,7 @@ public final class ControlGameTests {
     /** Singulo 以外のモブは爆弾に気づけない: ブリーズ（飛び道具を何でもはね返す）に当たっても、はね返らずにその場で開く。 */
     @GameTest(template = EMPTY, batch = "breeze_bomb", timeoutTicks = 80)
     public static void breezeCannotDeflectBlackHoleBomb(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestScope.clearBlackHoles(helper);
         var breeze = helper.spawnWithNoFreeWill(EntityType.BREEZE, new BlockPos(4, 1, 5));
         Zombie thrower = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
         BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
