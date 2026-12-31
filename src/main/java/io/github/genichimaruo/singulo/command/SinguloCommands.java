@@ -32,7 +32,8 @@ import net.minecraftforge.event.RegisterCommandsEvent;
  * /singulo build &lt;マルチブロック&gt; [大きさ] — クリエイティブ用。見ている向きの数ブロック先に、マルチブロックを一発で組み立てる。
  * /singulo blackhole [位置] [質量] — 野良ブラックホールを出す（消すには /setblock で空気にする）。
  * /singulo ruin &lt;遺構&gt; [位置] — 遺構をその場に建てる（床の中心が位置。省くと足もと）。保管庫や警備機も入る。
- * コントローラが手前、形が奥に伸びる（ホロ投影機と同じ向き）。権限レベル2（オペレーター）が要る。
+ * コントローラが手前、形が奥に伸びる（ホロ投影機と同じ向き）。ここまでは権限レベル2（オペレーター）が要る。
+ * /singulo world — このワールドを開いた Singulo の版の記録を見る（だれでも使える）。
  */
 public final class SinguloCommands {
     private static final Gson PRETTY_JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -44,6 +45,7 @@ public final class SinguloCommands {
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("singulo")
+                .then(Commands.literal("world").executes(SinguloCommands::showWorld))
                 .then(Commands.literal("recipe").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("show")
                                 .then(Commands.argument("id", ResourceLocationArgument.id())
@@ -71,6 +73,18 @@ public final class SinguloCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(c -> ruin(c, net.minecraft.commands.arguments.coordinates.BlockPosArgument
                                                 .getLoadedBlockPos(c, "pos")))))));
+    }
+
+    /** /singulo world — このワールドを開いた版。不具合の報告にも使う。 */
+    private static int showWorld(CommandContext<CommandSourceStack> context) {
+        var record = io.github.genichimaruo.singulo.world.WorldRecord.get(context.getSource().getServer());
+        var text = Component.translatable("command.singulo.world.opened", String.join(", ", record.versions()));
+        if (!record.before().isEmpty()) {
+            text.append("\n").append(Component.translatable("command.singulo.world.before", record.before()));
+        }
+        text.append("\n").append(Component.translatable("command.singulo.world.format", record.format()));
+        context.getSource().sendSuccess(() -> text, false);
+        return record.versions().size();
     }
 
     private static int showRecipe(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

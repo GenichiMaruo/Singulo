@@ -1975,6 +1975,18 @@
     "source": "Unknown ruin: %s",
     "translation": "알 수 없는 폐허: %s"
   },
+  "command.singulo.world.opened": {
+    "source": "Opened with Singulo: %s",
+    "translation": "이 월드를 연 Singulo: %s"
+  },
+  "command.singulo.world.before": {
+    "source": "Before the record began: %s",
+    "translation": "기록 시작 전 버전: %s"
+  },
+  "command.singulo.world.format": {
+    "source": "Save format: %s",
+    "translation": "저장 형식: %s"
+  },
   "compass.singulo.already_tuned": {
     "source": "This compass is already tuned here",
     "translation": "이 나침반은 이미 여기서 조정했습니다"
