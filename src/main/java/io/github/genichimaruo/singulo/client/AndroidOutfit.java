@@ -74,7 +74,8 @@ final class AndroidOutfit {
                 Map.entry("harlequin_dress", new Room(0.12F, 0.12F, 0.5F, 0.6F, 0.9F, 0.9F, 0)),
                 Map.entry("winter_coat", new Room(0.3F, 0.45F, 0.65F, 0.6F, 0.8F, 0.75F, 0)),
                 Map.entry("fluffy_loungewear", new Room(0.25F, 0.55F, 0.7F, 0.6F, 0.6F, 0.7F, 0)),
-                Map.entry("down_jacket", new Room(0.1F, 0.2F, 0.25F, 0.35F, 0.4F, 0.9F, 0)));
+                Map.entry("down_jacket", new Room(0.1F, 0.2F, 0.25F, 0.35F, 0.4F, 0.9F, 0)),
+                Map.entry("plaid_miniskirt", new Room(0.4F, 0.5F, 0.45F, 0.6F, 0.7F, 0.6F, 0)));
 
         static Room of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), NONE);
