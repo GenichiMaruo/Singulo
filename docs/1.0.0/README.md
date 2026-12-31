@@ -217,6 +217,17 @@ Irisでシェーダーパックを使うと、ブラックホールのまわり�
 
 確認手順: rc3のワールドを開いて`/singulo world`を実行し、「記録を始める前の版: 1.0.0-rc3」と出ることを見る。
 
+## 1.21.1のワールドの引き継ぎ
+
+この版だけの不具合で、rc3にもありました。1.21.1のワールドを開いても、Singuloがワールドに保存した記録を引き継がず、空から始まっていました。ワームホールとドローンポートの登録、飛行中の荷物、育てた銀河、天文観測所の記録、アンドロイドの預かり品と材料の予約、遺構と隕石の使用済みの記録などです。
+
+26.1.2は古いワールドを開くとき、地形や本体のデータを`dimensions/minecraft/`へ移しますが、MODのファイルは`data`・`DIM-1/data`・`DIM1/data`に残します。取り込みは移した先だけを見ていました。残った場所も見るようにしました（`LegacySavedDataTypes.legacyFile`）。
+
+- 新しい場所にファイルがあれば、そちらを使う。以前のrcの26.1.2版で一度開いたワールドには空の記録ができているので、この修正では戻らない。1.21.1のときのバックアップから開き直す
+- 元のファイルは消さない
+
+rc3の1.21.1のワールドをコピーして専用サーバーで開き、銀河・観測記録・ワームホール・ドローンポートが引き継がれることを確かめました。
+
 ## ほかのMODを外したワールド
 
 ほかのMODを外す（または更新する）と、そのMODのアイテムがワールドから消えます。消えた分以外は残るはずですが、次の2つで残りまで失われていました。
@@ -256,6 +267,7 @@ Irisでシェーダーパックを使うと、ブラックホールのまわり�
 | 観戦中の材料の移動 | `spectatorsCannotTransferRecipes` |
 | 消えた品目 | `pocketKeepsOtherSlotsAfterAnItemIsRemoved`、`consoleStillSavesAfterAWaitingMaterialIsRemoved`、`androidStillSavesAfterACarriedMaterialIsRemoved` |
 | 装置の音 | `tools/test_machine_sounds.py` |
+| 1.21.1のワールドの引き継ぎ | `legacyFilesAreFoundWhereTheUpgradeLeavesThem`、`legacyWorldDataIsImportedOnce` |
 | ワールドを開いた版の記録 | `worldRemembersEveryVersionThatOpenedIt`、`worldRecordNoticesOlderVersions`、`previousVersionBelongsToItsWorld`、`worldCommandShowsTheRecord` |
 | ウォーデンの戦利品 | `wardenDropsLootPerChallenger` |
 | 九尾の光砲 | `nineTailsRayLeavesItsTargetFreeToWalk`、`nineTailsRaysRiseAndBurnTheTarget` |
