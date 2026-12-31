@@ -1066,6 +1066,7 @@ public final class NineTailsGameTests {
      */
     @GameTest(template = EMPTY, batch = "nine_tails_bomb", timeoutTicks = 160)
     public static void nineTailsAlwaysDeflectsBlackHoleBombs(GameTestHelper h) {
+        TestScope.clearBlackHoles(h);
         NineTails b = boss(h, new BlockPos(4, 0, 3));
         Husk thrower = dummy(h, new BlockPos(4, 0, 0));
         var bombs = new io.github.genichimaruo.singulo.reactor.BlackHoleBomb[2];
