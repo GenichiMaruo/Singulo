@@ -1,0 +1,19 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "P P",
+    " G "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "G": {
+      "tag": "forge:dusts/glowstone"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_fairy_wings"
+  }
+}

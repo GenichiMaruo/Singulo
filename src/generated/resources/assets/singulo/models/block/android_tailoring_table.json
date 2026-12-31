@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "front": "singulo:block/android_tailoring_table_front",
+    "back": "singulo:block/android_tailoring_table_back",
+    "left": "singulo:block/android_tailoring_table_left",
+    "right": "singulo:block/android_tailoring_table_right",
+    "top": "singulo:block/android_tailoring_table_top",
+    "bottom": "singulo:block/android_tailoring_table_bottom",
+    "particle": "singulo:block/android_tailoring_table_bottom"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#back"
+        },
+        "east": {
+          "texture": "#left"
+        },
+        "west": {
+          "texture": "#right"
+        },
+        "up": {
+          "texture": "#top",
+          "rotation": 180
+        },
+        "down": {
+          "texture": "#bottom"
+        }
+      }
+    }
+  ]
+}

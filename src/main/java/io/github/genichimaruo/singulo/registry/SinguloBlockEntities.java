@@ -253,6 +253,8 @@ public final class SinguloBlockEntities {
             REGISTER.register("android_supply_port", () -> build(io.github.genichimaruo.singulo.android.work.SupplyPortBlockEntity::new, SinguloBlocks.ANDROID_SUPPLY_PORT.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity>> RGB_DYE_STATION =
             REGISTER.register("rgb_dye_station", () -> build(io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::new, SinguloBlocks.RGB_DYE_STATION.get()));
+    public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.tailor.TailoringTableBlockEntity>> ANDROID_TAILORING_TABLE =
+            REGISTER.register("android_tailoring_table", () -> build(io.github.genichimaruo.singulo.tailor.TailoringTableBlockEntity::new, SinguloBlocks.ANDROID_TAILORING_TABLE.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity>> ANDROID_UPGRADE_BENCH =
             REGISTER.register("android_upgrade_bench", () -> build(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity::new, SinguloBlocks.ANDROID_UPGRADE_BENCH.get()));
     public static final Supplier<BlockEntityType<io.github.genichimaruo.singulo.raid.LureBeaconBlockEntity>> LURE_BEACON =

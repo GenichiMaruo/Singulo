@@ -2,6 +2,7 @@ package io.github.genichimaruo.singulo.network;
 
 import io.github.genichimaruo.singulo.dye.RgbDyeStationMenu;
 import io.github.genichimaruo.singulo.food.FoodPrinterMenu;
+import io.github.genichimaruo.singulo.tailor.TailoringTableMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -23,7 +24,7 @@ public record LegacyMenuButtonPayload(int containerId, int buttonId) {
         if (player == null || player.isSpectator()) return false;
         var menu = player.containerMenu;
         if (menu.containerId != p.containerId() || !menu.stillValid(player)
-                || !(menu instanceof RgbDyeStationMenu || menu instanceof FoodPrinterMenu)) return false;
+                || !(menu instanceof RgbDyeStationMenu || menu instanceof FoodPrinterMenu || menu instanceof TailoringTableMenu)) return false;
         boolean accepted = menu.clickMenuButton(player, p.buttonId());
         if (accepted) menu.broadcastChanges();
         return accepted;

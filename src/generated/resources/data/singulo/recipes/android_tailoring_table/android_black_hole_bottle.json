@@ -1,0 +1,26 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " P ",
+    "GEG",
+    " B "
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "G": {
+      "tag": "forge:dusts/glowstone"
+    },
+    "E": {
+      "tag": "forge:ender_pearls"
+    },
+    "B": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_black_hole_bottle"
+  }
+}

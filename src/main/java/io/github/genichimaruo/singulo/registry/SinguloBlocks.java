@@ -230,6 +230,10 @@ public final class SinguloBlocks {
             "rgb_dye_station", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.RGB_DYE_STATION,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::new,
                     io.github.genichimaruo.singulo.dye.RgbDyeStationBlockEntity::serverTick));
+    /** アンドロイド仕立て台（1.0.0）。アンドロイドの装飾と服を作る。 */
+    public static final RegistryObject<SimpleMachineBlock<io.github.genichimaruo.singulo.tailor.TailoringTableBlockEntity>> ANDROID_TAILORING_TABLE = BLOCKS.register(
+            "android_tailoring_table", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.ANDROID_TAILORING_TABLE,
+                    io.github.genichimaruo.singulo.tailor.TailoringTableBlockEntity::new, null));
     /** アンドロイドメモリ改良台（0.24.0）。メモリの改良を1段ずつ上げる。 */
     public static final RegistryObject<SimpleMachineBlock<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchBlockEntity>> ANDROID_UPGRADE_BENCH = BLOCKS.register(
             "android_upgrade_bench", () -> new SimpleMachineBlock<>(machineProperties(), SinguloBlockEntities.ANDROID_UPGRADE_BENCH,

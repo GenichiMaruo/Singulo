@@ -14,7 +14,10 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
   - Hand: bottled black hole, sheep hug pillow
 - The umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
 - Capes now drape over backpacks and skirts, spread out on the floor when an android sits, and are worn short above a long tail.
-- All 34 are made on a crafting table and can be dyed. Decorations your androids already wear stay on.
+- New Android Tailoring Table: every android decoration and outfit is now made here instead of on a crafting table (the teacup is still fired in a furnace), so the recipes no longer clash with other mods. The ingredients are unchanged. Pick an item from the list to lay out its materials and see it worn in the mirror. It needs no power.
+- The RGB Dye Station has a new look that pairs with the tailoring table: both are now little workbenches with a face, and every side shows what the block does.
+  - Android Recipe Cards that craft decorations stop working, because androids cannot use this table. No materials are lost.
+- All 34 can be dyed. Decorations your androids already wear stay on.
 - Viewing a Medic Android with a backpack in its screen no longer crashes the game.
 - The glow around the Blade Android sword no longer flickers on its gauntlet.
 - Genesis Engine, P-Reactor, Keraunos Tower, Wormhole Generator and other machine sounds now fade out with distance. The Genesis Engine alarm used to sound almost as loud 64 blocks away as it did next to the engine.

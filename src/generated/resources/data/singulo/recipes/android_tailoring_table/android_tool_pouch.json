@@ -1,0 +1,22 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "LSL",
+    "LIL"
+  ],
+  "key": {
+    "L": {
+      "tag": "forge:leather"
+    },
+    "S": {
+      "tag": "forge:string"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_tool_pouch"
+  }
+}

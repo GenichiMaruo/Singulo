@@ -903,6 +903,9 @@ VANILLA.update(_FOOD_VANILLA)
 from attire_content import IDS as _ATTIRE_IDS, VANILLA as _ATTIRE_VANILLA
 MOD.update(_ATTIRE_IDS)
 VANILLA.update(_ATTIRE_VANILLA)
+from tailoring_content import IDS as _TAILORING_IDS, STATION as _TAILORING
+MOD.update(_TAILORING_IDS)
+STATIONS[_TAILORING] = _TAILORING_IDS[_TAILORING][0]
 from cover_content import IDS as _COVER_IDS
 MOD.update(_COVER_IDS)
 
