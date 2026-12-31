@@ -1,4 +1,6 @@
 """アンドロイド仕立て台で作る物が、Java 側の装飾の一覧と同じかを確かめる。"""
+import itertools
+import math
 import re
 import unittest
 from pathlib import Path
@@ -54,6 +56,45 @@ class TailoringTests(unittest.TestCase):
                 self.assertLessEqual(inner, 1.55, (outfit.style, p.part, p.at))
                 checked += 1
         self.assertGreater(checked, 40)
+
+    def test_overlapping_faces_do_not_share_a_plane(self):
+        """重なる面が同じ平面にあると、ちらつく。ひじ・ひざは曲げても左右の面の平面が変わらないので、上下の箱どうしも比べる。"""
+        def box(at, size, grow):
+            return [(at[i] - grow[i], at[i] + size[i] + grow[i]) for i in range(3)]
+
+        def bent(point, angle, height):
+            """先の部位の点（y, z）を、根元の部位の中の点に直す。"""
+            y, z = point
+            return y * math.cos(angle) - z * math.sin(angle) + height, y * math.sin(angle) + z * math.cos(angle)
+
+        checked = 0
+        for make in android_outfits.OUTFITS:
+            outfit, parts = make(), {}
+            for part, shape in android_outfits.BODY.items():
+                if not (part.startswith('shin') and 'shins' in outfit.hide):
+                    parts.setdefault(part, []).append((box(*shape), (0, 0, 0, 0)))
+            for p in outfit.pieces:
+                if not any(p.rot) and not any(p.pivot):
+                    parts.setdefault(p.part if p.part in android_outfits.BODY else p.part.split('_')[0], []).append((box(p.at, p.size, p.grow), p.flare))
+            sloped = lambda flare, axis, end: axis != 1 and flare[(0 if axis == 0 else 2) + end]
+            for part, boxes in parts.items():                              # 同じ部位の中
+                for (a, fa), (b, fb) in itertools.combinations(boxes, 2):
+                    for axis, end in itertools.product(range(3), range(2)):
+                        over = [min(a[i][1], b[i][1]) - max(a[i][0], b[i][0]) for i in range(3) if i != axis]
+                        if min(over) > 0.02 and not sloped(fa, axis, end) and not sloped(fb, axis, end):
+                            self.assertGreater(abs(a[axis][end] - b[axis][end]), 0.015, (outfit.style, part, axis, a, b))
+                            checked += 1
+            for tip, (base, height) in android_outfits.JOINT.items():       # ひじ・ひざをはさむ箱
+                for (a, fa), (b, fb), angle in itertools.product(parts[tip], parts[base], (0.4, 1.0, 1.7, 2.2)):
+                    points = [bent((a[1][0] + (a[1][1] - a[1][0]) * i / 8, a[2][0] + (a[2][1] - a[2][0]) * j / 8),
+                                   angle if 'shin' in tip else -angle, height) for i in range(9) for j in range(9)]
+                    if not any(b[1][0] < y < b[1][1] and b[2][0] < z < b[2][1] for y, z in points):
+                        continue
+                    for end in range(2):
+                        if not sloped(fa, 0, end) and not sloped(fb, 0, end):
+                            self.assertGreater(abs(a[0][end] - b[0][end]), 0.015, (outfit.style, tip, angle, a, b))
+                            checked += 1
+        self.assertGreater(checked, 500)
 
     def test_only_the_eyes_move(self):
         for iid in attire_tables.TABLES:

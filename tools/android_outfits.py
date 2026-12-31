@@ -6,6 +6,7 @@
 絵は1枚（128×192）に3つの層を縦に並べる: 上から、染める層（灰色。染めた色を掛ける）、染めない層、型の光の色の層。
 同じドットは1つの層にだけ置く（同じ面を3回描くので、重なるとちらつく）。
 """
+import functools
 import math
 import random
 
@@ -140,6 +141,58 @@ def apart(part, at, w, grow, flare):
     return (round(low + wide, 4), at[1], at[2]), (round(wide, 4), grow[1], grow[2]), (right, left, front, back)
 
 
+# 体（client/AndroidModel.createLayer）の箱: 位置・大きさ・広げる量
+BODY = {
+    'torso': ((-3, -8, -1.5), (6, 8, 3), (0, 0, 0)), 'hips': ((-3.5, -3, -2), (7, 3, 4), (0, 0, 0)),
+    'arm_l': ((-1, -0.5, -1), (2, 5, 2), (-0.05,) * 3), 'forearm_l': ((-1, 0, -1), (2, 5, 2), (-0.1,) * 3),
+    'arm_r': ((-1, -0.5, -1), (2, 5, 2), (-0.05,) * 3), 'forearm_r': ((-1.5, 0, -1.5), (3, 5, 3), (-0.1,) * 3),
+    'leg_l': ((-1.5, 0, -1.5), (3, 6, 3), (-0.1, 0, -0.1)), 'shin_l': ((-1.5, 0, -1.5), (3, 6, 3), (-0.05,) * 3),
+    'leg_r': ((-1.5, 0, -1.5), (3, 6, 3), (-0.1, 0, -0.1)), 'shin_r': ((-1.5, 0, -1.5), (3, 6, 3), (-0.05,) * 3)}
+# 曲がる所（ひじ・ひざ）: 先の部位 → 根元の部位と、根元の部位の中での高さ
+JOINT = {'forearm_l': ('arm_l', 4.5), 'forearm_r': ('arm_r', 4.5), 'shin_l': ('leg_l', 6), 'shin_r': ('leg_r', 6)}
+# 重なる面どうしを、少なくともこれだけ離す（ピクセル。近いと、離れて見たときにちらつく）
+APART = 0.02
+
+
+class Solid:
+    """面の重なりを調べる箱。piece がなければ体（動かさない）。"""
+
+    def __init__(self, part, at, size, grow, flare=(0, 0, 0, 0), piece=None):
+        self.part, self.piece = part if part in BODY else part.split('_')[0], piece
+        self.low = [at[i] - grow[i] for i in range(3)]
+        self.high = [at[i] + size[i] + grow[i] for i in range(3)]
+        self.flat = {(1, -1), (1, 1)} | {side for side, f in zip(((0, -1), (0, 1), (2, -1), (2, 1)), flare) if not f}
+
+    def plane(self, axis, sign):
+        return self.high[axis] if sign > 0 else self.low[axis]
+
+    def move(self, axis, sign, to):
+        """axis の sign の側の面を to へ動かす（反対の面と絵はそのまま）。"""
+        (self.high if sign > 0 else self.low)[axis] = to
+        p, middle, half = self.piece, (self.low[axis] + self.high[axis]) / 2, (self.high[axis] - self.low[axis]) / 2
+        p.at = tuple(round(middle - p.size[i] / 2, 4) if i == axis else v for i, v in enumerate(p.at))
+        p.grow = tuple(round(half - p.size[i] / 2, 4) if i == axis else v for i, v in enumerate(p.grow))
+
+    def reach(self, height):
+        """曲がる所（高さ height）から、横（x）に見たときの、いちばん近い所と遠い所までの距離。"""
+        y, z = (self.low[1] - height, self.high[1] - height), (self.low[2], self.high[2])
+        near = [0 if a <= 0 <= b else min(abs(a), abs(b)) for a, b in (y, z)]
+        return math.hypot(*near), math.hypot(max(map(abs, y)), max(map(abs, z)))
+
+    def meets(self, other, axis):
+        """axis を向く面どうしが、同じ平面に来たら重なるか（曲がる所をはさむ箱は、曲げたときも）。"""
+        if self.part == other.part:
+            return all(min(self.high[i], other.high[i]) - max(self.low[i], other.low[i]) > 0.01 for i in range(3) if i != axis)
+        for tip, base in ((self, other), (other, self)):
+            joint = JOINT.get(tip.part)
+            if joint and joint[0] == base.part and axis == 0:       # 曲げても、左右の面の平面は変わらない
+                a, b = tip.reach(0), base.reach(joint[1])
+                return min(a[1], b[1]) > max(a[0], b[0]) and max(a[0], b[0]) < 3.6
+            if joint and joint[0] == base.part and axis == 2:       # まっすぐ伸ばしたときの、前後の面
+                return base.high[1] - joint[1] - tip.low[1] > 0.01
+        return False
+
+
 class Outfit:
     def __init__(self, style, seed, hide=()):
         self.style, self.hide, self.pieces, self.cloths = style, set(hide), [], []
@@ -199,6 +252,30 @@ class Outfit:
         cloth.shape = (top, length, half, flare, settle, hem, pleat, open_front, swing, over, stars)
         self.cloths.append(cloth)
         return cloth
+
+    def settle(self):
+        """同じ平面に来た面を離す。外側の面（同じなら、あとに作った箱の面）を少し外へ動かす。
+
+        ひじやひざを曲げると、上下の箱の横の面どうしが同じ平面で重なる。袖の太さが上腕と前腕で同じだと、そこがちらつく。
+        """
+        solids = [Solid(part, *box) for part, box in BODY.items() if not (part.startswith('shin') and 'shins' in self.hide)]
+        solids += [Solid(p.part, p.at, p.size, p.grow, p.flare, p) for p in self.pieces if not any(p.rot)
+                   and not any(p.pivot)]
+        for _ in range(60):
+            moved = False
+            for i, b in enumerate(solids):
+                for a in solids[:i]:
+                    for axis, sign in a.flat & b.flat:
+                        gap = (b.plane(axis, sign) - a.plane(axis, sign)) * sign
+                        if abs(gap) > APART - 1e-3 or not a.meets(b, axis):
+                            continue
+                        inner, outer = (a, b) if gap >= 0 or not a.piece else (b, a)
+                        if outer.piece:
+                            outer.move(axis, sign, inner.plane(axis, sign) + sign * APART)
+                            moved = True
+            if not moved:
+                return self
+        raise ValueError(f'{self.style}: 重なる面を離せない')
 
     def image(self, Image):
         im = Image.new('RGBA', (WIDTH, LAYER * 3), (0, 0, 0, 0))
@@ -835,7 +912,7 @@ def stage_outfit():
             loop.put(f, 1, 0, Dye(176))
         loop.fill(WHITE, only=('side_a', 'side_b'))
         loop.fill(Dye(214), only=('down',))
-    o.box('hips_bow', (-1, -1, -1), (2, 2, 2), (-0.25, -0.15, -0.15), pivot=at, rot=turn(face)).fill(Dye(232)).rows(1, Dye(196))
+    o.box('hips_bow', (-1, -1, -1), (2, 2, 2), (-0.25, -0.11, -0.15), pivot=at, rot=turn(face)).fill(Dye(232)).rows(1, Dye(196))
     # 左腕: 素肌と、ひじ上からの長い手袋
     bare(o, 'arm_l', -0.5, 4)
     o.box('arm_l', (-1, 2.7, -1), (2, 2, 2), (0.17, 0.02, 0.17)).fill(Dye(236))
@@ -1326,9 +1403,18 @@ def slouchy_sweater():
     return o
 
 
-OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
+def settled(make):
+    """仕上げに、重なる面を離した服を作る。"""
+    @functools.wraps(make)
+    def made():
+        return make().settle()
+    return made
+
+
+OUTFITS = tuple(settled(make) for make in (
+           long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
            stage_outfit, harlequin_dress, winter_coat,
-           fluffy_loungewear, down_jacket, plaid_miniskirt, slouchy_sweater)
+           fluffy_loungewear, down_jacket, plaid_miniskirt, slouchy_sweater))
 
 
 def textures(te, save):
