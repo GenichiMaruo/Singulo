@@ -59,6 +59,7 @@ public final class Singulo {
 
         modBus.addListener(SinguloCapabilities::register);
         modBus.addListener(ModpackRecipePacks::register);
+        modBus.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onMismatch);
         modBus.addListener(io.github.genichimaruo.singulo.network.SinguloNetwork::register);
         java.util.Objects.requireNonNull(io.github.genichimaruo.singulo.ruin.PrototypeMemories.RECEIVED);  // 記録の登録先へ加える
         io.github.genichimaruo.singulo.ruin.AncientRecords.REGISTER.register(modBus);
@@ -102,6 +103,7 @@ public final class Singulo {
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onAdvancement);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
+        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
         io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.register();
         NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);

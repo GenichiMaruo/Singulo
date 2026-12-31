@@ -34,6 +34,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.21.1 (NeoF
 - The Nine Tails light cannon no longer holds you in place, so you can walk out of the beam. The beam is also thinner, in both looks and hit area, and is drawn like the Accretion Jet Forge beam.
 - The Cryogenic Turbine no longer loses liquid nitrogen or an empty cartridge when it cannot take both. The cartridge waits in the input slot instead. Renamed cartridges keep their name when filled or emptied.
 - The Android Work Console now remembers alternative materials that need specific enchantments or other item data. This affects recipes from data packs and other mods. Record the recipe again if one of your cards had lost its alternatives.
+- Worlds now remember which Singulo versions have opened them. `/singulo world` shows the list, which helps with bug reports. Opening a world with an older version than last time writes a warning to the log.
 - Spectators can no longer move materials into a machine with the JEI transfer button.
 
 ### Coming from 0.30.1 or earlier?
