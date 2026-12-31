@@ -39,6 +39,24 @@ class TailoringTests(unittest.TestCase):
             for u in drips:
                 self.assertEqual(top[at(u)], face[u, 1], (side, u))
 
+    def test_only_the_eyes_move(self):
+        for iid in attire_tables.TABLES:
+            sheet, meta = attire_tables.gaze(iid)
+            still, px, frames = attire_tables.face(iid, 'front').load(), sheet.load(), sheet.height // 16
+            self.assertEqual({f['index'] for f in meta['animation']['frames']}, set(range(frames)), iid)
+            eye, visor = still[4, 6], still[2, 4]
+            for n in range(frames):
+                for y in range(16):
+                    for x in range(16):
+                        now = px[x, 16 * n + y]
+                        if n == 0:
+                            self.assertEqual(now, still[x, y], (iid, x, y))
+                        elif now != still[x, y]:                # 変わるのは目だけ。口・染料の垂れ・バイザーの外には触れない
+                            self.assertTrue(4 <= y <= 8 and (3 <= x <= 6 or 9 <= x <= 12), (iid, n, x, y))
+                            self.assertIn(now, (eye, visor, (255, 255, 255, 255)), (iid, n, x, y))
+        loops = [sum(time for _, time in attire_tables.GAZE[iid]) for iid in attire_tables.TABLES]
+        self.assertNotEqual(*loops)
+
 
 if __name__ == '__main__':
     unittest.main()
