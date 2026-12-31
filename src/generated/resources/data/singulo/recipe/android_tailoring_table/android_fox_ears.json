@@ -1,0 +1,23 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "K K",
+    "W W",
+    "SSS"
+  ],
+  "key": {
+    "K": {
+      "tag": "c:dyes/black"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "tag": "c:strings"
+    }
+  },
+  "result": {
+    "id": "singulo:android_fox_ears",
+    "count": 1
+  }
+}

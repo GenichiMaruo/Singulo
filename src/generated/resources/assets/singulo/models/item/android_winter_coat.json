@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "singulo:item/android_winter_coat",
+    "layer1": "singulo:item/android_winter_coat_detail"
+  }
+}

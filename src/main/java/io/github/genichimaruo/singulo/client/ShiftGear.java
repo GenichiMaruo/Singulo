@@ -209,7 +209,10 @@ final class ShiftGear {
         // Complete the entire opaque model before acquiring an effect buffer. In a portrait or
         // a shader-pack render the source can own just one active BufferBuilder at a time.
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(FxDraw.WHITE));
-        ears(m, pose, body, light, a, partialTick, age);
+        // カチューシャの耳やヘルメットを着けている間は、自分の耳をしまう（耳が4つにならないように）
+        if (!AndroidDecorations.hidesFoxEars(a.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD))) {
+            ears(m, pose, body, light, a, partialTick, age, AndroidDecorations.foxEarLift(a.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD)));
+        }
         pose.pushPose();
         m.toShiftTail(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
@@ -371,14 +374,14 @@ final class ShiftGear {
         }
     }
 
-    /** 狐の耳の形のセンサー（頭の上の左右）。白い外側、前に薄緑の内側、先が光る。 */
-    private static void ears(AndroidModel m, PoseStack pose, VertexConsumer body, int light, ShiftAndroid a, float pt, double age) {
+    /** 狐の耳の形のセンサー（頭の上の左右。lift は、帽子の上に出すために持ち上げる量）。白い外側、前に薄緑の内側、先が光る。 */
+    private static void ears(AndroidModel m, PoseStack pose, VertexConsumer body, int light, ShiftAndroid a, float pt, double age, float lift) {
         pose.pushPose();
         m.toHead(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
-            pose.translate(side * 2.6F, -8.6F, 0.2F);
+            pose.translate(side * 2.6F, -8.6F - lift, 0.2F);
             float attention = greetingAttention(a, pt, side);
             pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * (14 - 6 * attention)));
             pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8 - 13 * attention + 3 * (float) Math.sin(age * .09 + side)));
@@ -512,7 +515,7 @@ final class ShiftGear {
     /** One ear catches the greeting first, then both relax with the hand. */
     static float greetingAttention(ShiftAndroid android, float pt, int side) {
         int gesture = android.gesture();
-        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_NOD) return 0;
+        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_HELLO && gesture != RuinAndroid.GESTURE_NOD) return 0;
         float perk = greetingEnvelope(android.gestureTime(pt), side < 0 ? 0 : 2.5F, 5);
         return gesture == RuinAndroid.GESTURE_WAVE ? perk : .55F * perk;
     }
@@ -520,13 +523,13 @@ final class ShiftGear {
     /** Lift the plume to greet a returning owner. The tip follows the base and settles in a smaller arc. */
     static Shape greetingTail(ShiftAndroid android, Shape rest, float pt) {
         int gesture = android.gesture();
-        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_NOD) return rest;
+        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_HELLO && gesture != RuinAndroid.GESTURE_NOD) return rest;
         float t = android.gestureTime(pt);
         float lift = greetingEnvelope(t, 2, 7);
         if (lift <= 0) return rest;
         float flick = gesture == RuinAndroid.GESTURE_WAVE
                 ? Mth.sin((t - 5) * .44F) * (1 - ease((t - 8) / 17)) : 0;
-        if (gesture == RuinAndroid.GESTURE_NOD) lift *= .45F;
+        if (gesture != RuinAndroid.GESTURE_WAVE) lift *= .45F;
         Vector3f bend = new Vector3f(rest.p2()).add(lift * (-1.8F + flick), -2.8F * lift, 0);
         Vector3f tip = new Vector3f(rest.p3()).add(lift * (-3.8F + 3.2F * flick), -4.5F * lift, -1.5F * lift);
         return new Shape(rest.p0(), rest.p1(), bend, tip, rest.toolDir(), rest.tool(), rest.extend());

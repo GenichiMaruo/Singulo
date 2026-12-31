@@ -57,7 +57,7 @@ class CreativeTabOrderTests(unittest.TestCase):
         devices = self.span('発電と蓄電', '配線と配管', '加工機', '機械のアップグレード', 'マルチブロック',
                             '重力と宇宙の設備', 'ワームホール')
         machines = {i for i, kind in self.kinds.items() if kind in ('machine', 'gravity', 'genesis')}
-        machines -= set(self.groups['クリエイティブ専用']) | {'food_printer', 'rgb_dye_station'}
+        machines -= set(self.groups['クリエイティブ専用']) | {'food_printer', 'rgb_dye_station', 'android_tailoring_table'}
         # 設置型ブラックホール爆弾（0.29.0）は、投げる爆弾の隣（道具の群）に置く
         machines -= {'black_hole_charge'}
         machines -= {i for i in machines if 'android' in i or 'drone' in i or i == 'horizon_vault'}

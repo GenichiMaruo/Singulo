@@ -1,0 +1,26 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "W  ",
+    "NSR",
+    "WWW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "N": {
+      "tag": "c:nuggets/gold"
+    },
+    "S": {
+      "tag": "c:strings"
+    },
+    "R": {
+      "tag": "c:dyes/red"
+    }
+  },
+  "result": {
+    "id": "singulo:android_stage_outfit",
+    "count": 1
+  }
+}

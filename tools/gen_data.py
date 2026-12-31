@@ -27,7 +27,11 @@ from recipes import (RECIPES, ORDER, EXPLORE, REPAIR, RESTORED, CARDS, STAGE_NAM
                      REPAIR_WEAR, MAX_REPAIRS, WORKBENCH_MAX_ITEMS, CONTROLLER_PARTS, PART_FRAMES)
 import config_spec  # noqa: E402
 import ruins  # noqa: E402
+import android_outfits  # noqa: E402
 import androids  # noqa: E402
+import attire_content  # noqa: E402
+import tailoring_content  # noqa: E402
+import attire_tables  # noqa: E402
 import drones  # noqa: E402
 import lure_beacon_model  # noqa: E402
 from assembly_shapes import assembly_rows, board_materials, boards_overlap  # noqa: E402
@@ -230,7 +234,8 @@ def recipe_files(*, write=True):
             }, required_mod)
             continue
 
-        if station == '作業台':
+        if station in ('作業台', tailoring_content.STATION):
+            attire = station == tailoring_content.STATION
             items, fluids, mass = item_inputs(r['inputs'], name)
             slots = sum(i.get('count', 1) for i in items)
             if fluids or mass or any('uses' in i for i in items):
@@ -246,6 +251,15 @@ def recipe_files(*, write=True):
                 for ch, mat in key.items():
                     one, _, _ = item_inputs({mat: 1}, name)
                     key_json[ch] = one[0]['ingredient']
+                if attire:
+                    # 装飾と服は、作業台では作れない専用の種類（recipe/AttireRecipe）
+                    add(f'{STATIONS[station]}/{rid}', {
+                        'type': f'{MODID}:android_attire',
+                        'pattern': [row.ljust(width) for row in rows],
+                        'key': key_json,
+                        'result': {'id': result_id, 'count': r['out']},
+                    }, required_mod)
+                    continue
                 add(f'crafting/{rid}', {
                     'type': {'SMESモジュール（セルから）': 'singulo:smes_upgrade',
                              'プログラムカード（写し）': 'singulo:program_card_copy'}.get(name, 'minecraft:crafting_shaped'),
@@ -254,6 +268,9 @@ def recipe_files(*, write=True):
                     'key': key_json,
                     'result': {'id': result_id, 'count': r['out']},
                 }, required_mod)
+                continue
+            if attire:
+                warn(f'{name}: 仕立て台のレシピには並べ方が要る')
                 continue
             ingredients = []
             for i in items:
@@ -684,6 +701,9 @@ UI_LANG = {
     'compass.singulo.max': ('これ以上は調整できない', 'Fully tuned'),
     'command.singulo.ruin.done': ('%s を %s, %s, %s に生成した', 'Placed %s at %s, %s, %s'),
     'command.singulo.ruin.unknown': ('不明な遺構: %s', 'Unknown ruin: %s'),
+    'command.singulo.world.opened': ('このワールドを開いたSingulo: %s', 'Opened with Singulo: %s'),
+    'command.singulo.world.before': ('記録を始める前の版: %s', 'Before the record began: %s'),
+    'command.singulo.world.format': ('保存形式: %s', 'Save format: %s'),
     'gui.singulo.power.on': ('稼働中（クリックで停止）', 'Running (click to stop)'),
     'gui.singulo.power.off': ('停止中（クリックで再開）', 'Stopped (click to resume)'),
     'gui.singulo.make_free.on': ('材料なしのレシピも作る', 'Also runs recipes without ingredients'),
@@ -1065,14 +1085,14 @@ UI_LANG = {
     'gui.singulo.android.decor.2': ('手', 'Hand'),
     'gui.singulo.android.decor.3': ('顔', 'Face'),
     'gui.singulo.android.decor.4': ('腰', 'Waist'),
-    'gui.singulo.android.decor.0.hint': ('リボン・髪飾り・ベレー帽・ヘッドドレス・猫耳・うさ耳・帽子・付け毛・ティアラ・ヘッドホン',
-                                         'Ribbon, hair flower, beret, headdress, cat or bunny ears, a hat, a hair extension, a tiara or headphones'),
-    'gui.singulo.android.decor.1.hint': ('マント・マフラー・妖精の羽・機械の翼・ネクタイ・ネックレス・チョーカー',
-                                         'Cape, scarf, fairy wings, mechanical wings, necktie, necklace or choker'),
-    'gui.singulo.android.decor.2.hint': ('文庫本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ（待機している間だけ持つ）',
-                                         'Paperback, bouquet, teacup, umbrella, lantern, broom or teddy bear (held only while idle)'),
-    'gui.singulo.android.decor.3.hint': ('メガネ・モノクル・バイザー・イヤリング', 'Glasses, monocle, visor or earrings'),
-    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・猫やうさぎのしっぽ・工具ポーチ', 'Waist ribbon, apron, brooch, cat or bunny tail, or tool pouch'),
+    'gui.singulo.android.decor.0.hint': ('リボンや髪飾り・帽子・耳やつののカチューシャ・付け毛・ティアラ・ヘッドホン・ヘルメット・軌道リング',
+                                         'Ribbons and hair flowers, hats, ears or antlers, hair extensions, a tiara, headphones, a helmet or an orbit ring'),
+    'gui.singulo.android.decor.1.hint': ('マント・マフラー・羽や翼・ネクタイ・ネックレス・チョーカー・付け襟・ケープ・ゼンマイ・ひよこ',
+                                         'Capes, scarf, wings, necktie, necklace, choker, ruffled collar, wind-up key or a chick'),
+    'gui.singulo.android.decor.2.hint': ('文庫本・花束・ティーカップ・傘・ランタン・ほうき・ぬいぐるみ・抱き枕・小瓶（待機している間だけ持つ）',
+                                         'Paperback, bouquet, teacup, umbrella, lantern, broom, teddy bear, hug pillow or bottle (held only while idle)'),
+    'gui.singulo.android.decor.3.hint': ('メガネ・モノクル・バイザー・イヤリング・お面・キャンディー', 'Glasses, monocle, visor, earrings, mask or lollipop'),
+    'gui.singulo.android.decor.4.hint': ('腰リボン・エプロン・ブローチ・いろいろなしっぽ・ポーチ・ベルト', 'Waist ribbon, apron, brooch, tails, pouches or a belt'),
     'gui.singulo.android.decor.dye': ('染料と一緒に作業台で染められる', 'Dye them with dyes on a crafting table'),
     'gui.singulo.android.hair_color': ('髪の色 %s', 'Hair color %s'),
     'gui.singulo.charge.in': ('充電する物を入れる', 'Put in something to charge'),
@@ -1871,7 +1891,7 @@ def lang_files():
     ui = UI_LANG.copy()
     for module in (cosmic_content, logistics_content, food_content, cover_content,
                    decor_content, factory_content, program_content, upgrade_content, raid_content, diagnostics_content, astro_content,
-                   infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
+                   attire_content, tailoring_content, infra_content, imprinter_content, construction_content, open_pit_content, black_hole_charge_content, camera_gui_text, player_help_text):
         duplicates = ui.keys() & module.UI.keys()
         if duplicates:
             raise ValueError(f'{module.__name__}: 重複する翻訳キー: {sorted(duplicates)}')
@@ -2011,6 +2031,9 @@ def models():
                 if iid in ('drone_station', 'drone_port', 'fluid_drone_port'):
                     # 上面は着陸パッド（光の輪が広がる）と、縞の縁の昇降口（tools/drones.py）
                     model['textures']['top'] = f'{MODID}:block/{iid}_top'
+                if iid in attire_tables.TABLES:
+                    # 6面とも専用の絵（稼働中の状態を持たないので、どちらの状態も同じ絵）
+                    attire_tables.dress_model(model, iid, lambda texture: f'{MODID}:block/{texture}')
                 if iid.endswith('android_workbench'):
                     # 上面は 3×3 のマスの作業面（blocks_extra3.workbench_top。段階ごとに格子の色が違う）
                     model['textures']['top'] = f'{MODID}:block/{iid}_top'
@@ -2233,7 +2256,7 @@ def textures():
         'precision_assembler': (200, 220, 255),
     }
     for n, (iid, _, kind) in MOD.items():
-        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in fronts:
+        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in fronts and iid not in attire_tables.TABLES:
             fronts[iid] = STAGE_COLORS[stage_of(n)]
     for iid, col in fronts.items():
         for on in (False, True):
@@ -2266,6 +2289,7 @@ def textures():
                {'parent': 'minecraft:item/template_spawn_egg'})
     # 遺構のアンドロイド（128×64。tools/androids.py）
     androids.textures(te, save)
+    android_outfits.textures(te, save)
     drones.entity_textures(te, save)
     # 地面に置いた携帯型アンドロイド印刷機（tools/portable_printer.py）
     import portable_printer
@@ -2485,16 +2509,24 @@ def art_textures():
         art16.save(art16.machine_frame(stage), tb / f'machine_frame_t{stage}.png')
     art16.save(art16.glass(), tb / 'machine_glass.png')
     art16.save(art16.inner(), tb / 'machine_inner.png')
+    # 仕立て台と染色台の6面。HD版は16pxの絵をそのまま拡大する
+    for iid in attire_tables.TABLES:
+        for face in attire_tables.FACES:
+            im, motion = attire_tables.gaze(iid) if face == 'front' else (attire_tables.face(iid, face), None)
+            for out, scale, save in ((tb, 1, art16.save), (hb, 2, art.save)):
+                save(im.resize((im.width * scale, im.height * scale), __import__('PIL').Image.NEAREST), out / f'{iid}_{face}.png')
+                if motion:
+                    write_json(out / f'{iid}_{face}.png.mcmeta', motion)
     for name, (iid, _, kind) in MOD.items():
-        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM:
+        if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in attire_tables.TABLES:
             if iid == 'strange_matter_collector':
                 continue  # accelerator_assets が専用の正面と捕集槽のアニメーションを生成する
             for on in (False, True):
                 sheet, frames = art16.machine_front(iid, stage_of(name), on)
                 path = tb / f'{iid}_front{"_on" if on else ""}.png'
                 art16.save(sheet, path)
-                if iid in ('rgb_dye_station', 'android_upgrade_bench'):
-                    # 色の輪・メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
+                if iid == 'android_upgrade_bench':
+                    # メモリのドットは16pxの絵をそのまま拡大する。動く絵（改良台の動いている間）はコマを縦に並べた絵なので、
                     # コマの数ぶんの高さで拡大し、両方に動きの設定を書く（書かないと、コマが1面に縦に詰まって見える）
                     hd = hb / f'{iid}_front{"_on" if on else ""}.png'
                     art.save(sheet.resize((32, 32 * frames), __import__('PIL').Image.NEAREST), hd)
@@ -3214,6 +3246,7 @@ SOUNDS = {
     'tidal_spindle_running': ('machine/tidal_spindle_running', '潮汐紡糸機が糸を巻く', 'Tidal spindle winds thread', 24),
     'food_printer_running': ('machine/food_printer_running', 'フードプリンターが印刷する', 'Food printer prints', 12),
     'penrose_reactor_ignition': ('machine/penrose_reactor_ignition', 'Pリアクターが点火を始める', 'P-Reactor ignition begins', 48),
+    'penrose_reactor_collapse': ('black_hole/formation', 'ブラックホールができる', 'Black hole forms', 64),
     'probe_station_launch': ('machine/probe_station_launch', '探査機が飛び立つ', 'Probe launches', 24),
     'probe_station_return': ('machine/probe_station_return', '探査機が帰ってくる', 'Probe returns', 24),
     'gravitational_wave_detector_ping': ('machine/gravitational_wave_detector_ping', '重力波検出器が反応する', 'Detector pings', 16),
@@ -3326,6 +3359,10 @@ SOUNDS = {
     'genesis.big_bang': ('genesis/big_bang', '宇宙が生まれる', 'A universe is born', 128),
     'genesis.sky': ('genesis/sky', '銀河が空へ昇る', 'A galaxy rises into the sky', 128),
     'genesis.synth': ('genesis/synth', '質量が生まれる', 'Mass is synthesized', 24),
+    # 異変の音。音源はボスと同じだが、装置の音は音量1で鳴らすので、届く距離を別に持つ
+    'genesis.echoes': ('boss/echo_sentinel_summon', '分身が現れる', 'Echoes appear', 40),
+    'genesis.lift': ('boss/gravity_remnant_lift', '重力が反転する', 'Gravity inverts', 40),
+    'genesis.slam': ('boss/gravity_remnant_slam', '重力が叩きつける', 'Gravity slams down', 40),
     'foundry.emerge': ('boss/foundry_emerge', 'ファウンドリが起動する', 'Foundry powers up', 32),
     'foundry.hurt': ('boss/foundry_hurt', 'ファウンドリの装甲が軋む', 'Foundry armor groans', 16),
     'foundry.arm_aim': ('boss/foundry_arm_aim', 'ロボットアームが動く', 'Robot arm moves', 24),
@@ -3491,6 +3528,8 @@ SOUNDS = {
     # 設計図台（0.28.0）: 機種と寸法を書き込んだ時。ボタンのクリック音の代わり
     'blueprint_table.write': ('construction/blueprint_write', '設計図が書き込まれる', 'Blueprint written', 16),
     'horizon_warden.melee': ('boss/horizon_warden_melee', 'ウォーデンの刃が当たる', 'Warden blade strikes', 20),
+    # 手が空いているときの鼻歌（1音ずつ。1.0.0）
+    'android.hum': ('android/hum', 'アンドロイドが鼻歌を歌う', 'Android hums', 12),
 }
 # 装置の回転数や、ほかの音と重ねたときの音量を調整する。
 SOUND_PLAYBACK = {
@@ -3853,6 +3892,9 @@ def tags():
     # 降着ジェット鍛造炉のジェットとビーム（防具を無視する）
     write_json(DATA / 'damage_type' / 'jet_beam.json', {'message_id': 'singulo.jet_beam', 'exhaustion': 0.0, 'scaling': 'never',
                                                         'effects': 'burning'})
+    # 九尾の光砲: モブの攻撃と同じ強さと守り方で、続けて当たっても押さず、足を止めない（下の no_knockback・no_impact）
+    write_json(DATA / 'damage_type' / 'tail_ray.json', {'message_id': 'mob', 'exhaustion': 0.1,
+                                                        'scaling': 'when_caused_by_living_non_player'})
     # 事象の地平線: どんな守りも効かない（不死のトーテムも、無敵も、耐性も）
     write_json(DATA / 'damage_type' / 'event_horizon.json',
                {'message_id': 'singulo.event_horizon', 'exhaustion': 0.0, 'scaling': 'never'})
@@ -3865,6 +3907,8 @@ def tags():
             values.insert(0, f'{MODID}:tidal')
         if tag == 'bypasses_armor':
             values.insert(1, f'{MODID}:jet_beam')
+        if tag in ('no_knockback', 'no_impact'):
+            values.append(f'{MODID}:tail_ray')
         write_json(t / 'minecraft' / 'tags' / 'damage_type' / f'{tag}.json', {'values': values})
     from building_variants import MIXED_SLAB, MIXED_PANEL_SLAB, MIXED_COLLAPSAR_SLAB, MIXED_PANEL_GLASS_SLAB
     mixed_slab = f'{MODID}:{MIXED_SLAB}'
@@ -4026,6 +4070,8 @@ BOSS_LOOT = {
     'foundry_overseer': [('精密アクチュエーター', 3, 4), ('アンドロイドキット', 1, 2)],
     # 携帯ジャマーは、ときどき（4つ目は1回の抽選で出る確率）
     'nine_tails': [('融合回路', 2, 3), ('精密アクチュエーター', 2, 3), ('携帯ジャマー', 1, 1, 0.15)],
+    # 保管庫（特異点の種・サンプル）とは別に、戦うたびに落とす。エルゴ球の大蛇より少なめ
+    'horizon_warden': [('エキゾチック物質', 3, 4), ('H凝縮体', 1, 2)],
     # 前室の中ボス（搬送機は段階4、炉殻修理機は段階5の装備で挑む）
     'containment_hauler': [('高圧結晶', 2, 3), ('クリスタルメモリ', 1, 2)],
     'hull_repairer': [('エキゾチック物質', 1, 2), ('クリスタルメモリ', 1, 2)],
@@ -4416,7 +4462,7 @@ TAB_GROUPS = [
         'android_farming_upgrade',
     ]),
     ('アンドロイド装飾', [
-        'rgb_dye_station',
+        'android_tailoring_table', 'rgb_dye_station',
         'android_ribbon', 'android_hair_flower', 'android_beret', 'android_headdress',
         'android_glasses', 'android_cape', 'android_scarf', 'android_waist_ribbon',
         'android_book', 'android_bouquet', 'android_teacup', 'android_umbrella',
@@ -4426,6 +4472,7 @@ TAB_GROUPS = [
         'android_diamond_earrings', 'android_diamond_tiara', 'android_diamond_brooch',
         'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch',
         'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail',
+        *attire_content.ORDER,
     ]),
     ('ドローン', [
         'drone_station', 'drone_kit', 'drone_memory', 'drone_memory_jet',
@@ -4791,7 +4838,7 @@ def validate():
                 errs.append(f'未定義の製作場所: {n} @ {st}')
             elif RECIPES[st]['stage'] > r['stage']:
                 errs.append(f'製作場所が後の段階: {n}(段階{r["stage"]}) @ {st}(段階{RECIPES[st]["stage"]})')
-        if r['station'] == '作業台' and sum(r['inputs'].values()) > WORKBENCH_MAX_ITEMS:
+        if r['station'] in ('作業台', tailoring_content.STATION) and sum(r['inputs'].values()) > WORKBENCH_MAX_ITEMS:
             errs.append(f'作業台の枠を超える: {n}（{sum(r["inputs"].values())}個）')
         if r['station'] == '精密組立台':
             rid = ALIAS_RECIPE_IDS[n] if n in ALIAS_RECIPE_IDS else MOD[n][0]
@@ -4961,6 +5008,7 @@ def main():
     recipes, skipped = recipe_files()
     sound_files_and_registry(sounds)
     android_colors()
+    (JAVA / 'GeneratedAndroidOutfits.java').write_text(android_outfits.java(PKG), encoding='utf-8')
     lang_files()
     models()
     textures()

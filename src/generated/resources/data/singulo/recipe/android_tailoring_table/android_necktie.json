@@ -1,0 +1,20 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "S",
+    "W",
+    "W"
+  ],
+  "key": {
+    "S": {
+      "tag": "c:strings"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "id": "singulo:android_necktie",
+    "count": 1
+  }
+}

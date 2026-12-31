@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.test;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.item.CatalystHelper;
 import io.github.genichimaruo.singulo.item.UsesHelper;
+import io.github.genichimaruo.singulo.machine.CoolantCartridges;
 import io.github.genichimaruo.singulo.machine.CosmicMuonCollectorBlockEntity;
 import io.github.genichimaruo.singulo.machine.CryogenicTurbineBlockEntity;
 import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
@@ -12,10 +13,12 @@ import io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloFluids;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -726,5 +729,64 @@ public final class Stage2GameTests {
             helper.assertTrue(anchor.loadedRadius() == 1, "入れ替えのあいだに止まった");
             helper.succeed();
         });
+    }
+
+    /** 投入直前のタービンを1 tick だけ動かす。高温源がないので、入れた液体窒素は減らない。 */
+    private static CryogenicTurbineBlockEntity feedTurbine(GameTestHelper helper, ItemStack in, ItemStack out, FluidStack held) {
+        BlockPos pos = new BlockPos(2, 1, 2);
+        helper.setBlock(pos, Blocks.AIR);
+        helper.setBlock(pos, SinguloBlocks.CRYOGENIC_TURBINE.get());
+        CryogenicTurbineBlockEntity turbine = helper.getBlockEntity(pos);
+        turbine.items().setStackInSlot(0, in);
+        turbine.items().setStackInSlot(1, out);
+        if (!held.isEmpty()) {
+            helper.assertTrue(turbine.tank().fill(held, IFluidHandler.FluidAction.EXECUTE) == held.getAmount(), "液体窒素を用意できない");
+        }
+        CryogenicTurbineBlockEntity.serverTick(helper.getLevel(), turbine.getBlockPos(), turbine.getBlockState(), turbine);
+        return turbine;
+    }
+
+    private static ItemStack named(String id, String name) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(Singulo.id(id)));
+        if (name != null) stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        return stack;
+    }
+
+    /** タービンの入口のカートリッジは、液体と空の容器の両方を受け取れるときだけ使う。使えないときは入口で待ち、何も失わない。 */
+    @GameTest(template = EMPTY)
+    public static void turbineKeepsCartridgesItCannotEmpty(GameTestHelper helper) {
+        var plain = feedTurbine(helper, named("coolant_cartridge", null), named("empty_coolant_cartridge", null), FluidStack.EMPTY);
+        helper.assertTrue(plain.tank().getFluidInTank(0).getAmount() == 100 && plain.items().getStackInSlot(0).isEmpty()
+                && plain.items().getStackInSlot(1).getCount() == 2, "普通のカートリッジを空けられない");
+
+        var tagged = new FluidStack(fluid("liquid_nitrogen"), 47);
+        tagged.set(DataComponents.CUSTOM_NAME, Component.literal("T"));
+        var other = feedTurbine(helper, named("coolant_cartridge", null), ItemStack.EMPTY, tagged);
+        helper.assertTrue(other.tank().getFluidInTank(0).getAmount() == 47 && other.items().getStackInSlot(0).getCount() == 1
+                && other.items().getStackInSlot(1).isEmpty(), "混ざらない液体窒素に注いで、カートリッジの中身を失った");
+
+        var blocked = feedTurbine(helper, named("coolant_cartridge", null), named("empty_coolant_cartridge", "B"), FluidStack.EMPTY);
+        helper.assertTrue(blocked.tank().getFluidInTank(0).isEmpty() && blocked.items().getStackInSlot(0).getCount() == 1
+                && blocked.items().getStackInSlot(1).getCount() == 1, "返す場所がないのに空けて、空の容器を失った");
+
+        var renamed = feedTurbine(helper, named("coolant_cartridge", "A"), ItemStack.EMPTY, FluidStack.EMPTY);
+        helper.assertTrue(ItemStack.matches(renamed.items().getStackInSlot(1), named("empty_coolant_cartridge", "A")),
+                "付けた名前が消えた: " + renamed.items().getStackInSlot(1).getHoverName().getString());
+        helper.succeed();
+    }
+
+    /** 手で汲む・注ぐときも、カートリッジに付けた名前は残る。 */
+    @GameTest(template = EMPTY)
+    public static void cartridgesKeepTheirNameWhenFilledAndEmptied(GameTestHelper helper) {
+        for (String liquid : new String[]{"liquid_nitrogen", "liquid_helium"}) {
+            var full = new CoolantCartridges.Handler(named("empty_coolant_cartridge", "A"));
+            helper.assertTrue(full.fill(new FluidStack(fluid(liquid), 1000), IFluidHandler.FluidAction.EXECUTE) > 0, "汲めない: " + liquid);
+            String id = liquid.equals("liquid_helium") ? "helium_cartridge" : "coolant_cartridge";
+            helper.assertTrue(ItemStack.matches(full.getContainer(), named(id, "A")), "汲むと名前が消える: " + liquid);
+            var drained = new CoolantCartridges.Handler(full.getContainer());
+            helper.assertFalse(drained.drain(1000, IFluidHandler.FluidAction.EXECUTE).isEmpty(), "注げない: " + liquid);
+            helper.assertTrue(ItemStack.matches(drained.getContainer(), named("empty_coolant_cartridge", "A")), "注ぐと名前が消える: " + liquid);
+        }
+        helper.succeed();
     }
 }

@@ -84,7 +84,6 @@ public final class SinguloClient {
         NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
         NeoForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
-        NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         NeoForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
@@ -404,6 +403,7 @@ public final class SinguloClient {
         event.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
         event.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
+        event.register(SinguloMenus.ANDROID_TAILORING_TABLE.get(), TailoringTableScreen::new);
         event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
         event.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);

@@ -155,6 +155,31 @@ public final class BossGameTests {
         });
     }
 
+    /** 倒すと、保管庫とは別に、封印コンソールの上へ挑戦者の人数ぶんの戦利品が落ちる。排除モードの個体は落とさない。 */
+    @GameTest(template = EMPTY)
+    public static void wardenDropsLootPerChallenger(GameTestHelper helper) {
+        SealConsoleBlockEntity console = arena(helper);
+        HorizonWarden guard = console.spawnIntruderGuard(helper.getLevel());
+        guard.skipEmerging();
+        guard.kill();
+        helper.assertTrue(loot(helper, "exotic_matter") == 0, "排除モードの守護機が戦利品を落とした");
+        guard.discard();
+        HorizonWarden warden = console.activate(helper.getLevel(), null);
+        warden.skipEmerging();
+        warden.setParticipants(2);
+        warden.kill();
+        int rolls = io.github.genichimaruo.singulo.ruin.BossScaling.lootRolls(2);
+        int exotic = loot(helper, "exotic_matter"), condensate = loot(helper, "hawking_condensate");
+        helper.assertTrue(exotic >= 3 * rolls && exotic <= 4 * rolls, "2人ぶんのエキゾチック物質が落ちない: " + exotic);
+        helper.assertTrue(condensate >= rolls && condensate <= 2 * rolls, "2人ぶんのH凝縮体が落ちない: " + condensate);
+        helper.succeed();
+    }
+
+    private static int loot(GameTestHelper helper, String id) {
+        return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds(),
+                e -> e.getItem().is(item(id))).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
     @GameTest(template = EMPTY)
     public static void defeatOpensVaultWithSeed(GameTestHelper helper) {
         HorizonWarden warden = arena(helper).activate(helper.getLevel(), null);

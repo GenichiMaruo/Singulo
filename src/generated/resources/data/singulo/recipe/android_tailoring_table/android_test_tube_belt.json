@@ -1,0 +1,19 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "LLL",
+    "BBB"
+  ],
+  "key": {
+    "L": {
+      "tag": "c:leathers"
+    },
+    "B": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "id": "singulo:android_test_tube_belt",
+    "count": 1
+  }
+}

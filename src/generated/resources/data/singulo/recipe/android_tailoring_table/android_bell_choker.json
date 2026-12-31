@@ -1,0 +1,22 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "LSL",
+    " N "
+  ],
+  "key": {
+    "L": {
+      "tag": "c:leathers"
+    },
+    "S": {
+      "tag": "c:strings"
+    },
+    "N": {
+      "tag": "c:nuggets/gold"
+    }
+  },
+  "result": {
+    "id": "singulo:android_bell_choker",
+    "count": 1
+  }
+}

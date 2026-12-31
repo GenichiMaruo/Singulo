@@ -38,7 +38,7 @@ class SoundTests(unittest.TestCase):
                     self.assertEqual(strings[key], ja if lang == 'ja_jp' else en)
 
     def test_unique_vorbis_files(self):
-        used = set()
+        used = {}
         for name, entry in self.events.items():
             source, _, _, distance = self.sources[name]
             self.assertTrue(entry['sounds'], name)
@@ -46,8 +46,8 @@ class SoundTests(unittest.TestCase):
                 self.assertEqual(sound['attenuation_distance'], distance, name)
                 self.assertRegex(sound['name'], rf'^singulo:{re.escape(source)}(?:_\d+)?$')
                 path = SOUNDS / (sound['name'].removeprefix('singulo:') + '.ogg')
-                self.assertNotIn(path, used)
-                used.add(path)
+                # 同じ音源を別の距離で使う音は、SOUNDS に同じ source を書く。それ以外で同じファイルを使わない。
+                self.assertEqual(used.setdefault(path, source), source, name)
                 with path.open('rb') as f:
                     header = f.read(128)
                 self.assertEqual(header[:4], b'OggS', path)
@@ -55,4 +55,4 @@ class SoundTests(unittest.TestCase):
                 self.assertGreaterEqual(start, 0, path)
                 # 識別ヘッダーのバージョン、チャンネル数、サンプルレート。
                 self.assertEqual(struct.unpack_from('<IBI', header, start + 7), (0, 1, 22050), path)
-        self.assertEqual(used, set(SOUNDS.rglob('*.ogg')))
+        self.assertEqual(set(used), set(SOUNDS.rglob('*.ogg')))

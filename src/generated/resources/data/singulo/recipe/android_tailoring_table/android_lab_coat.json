@@ -1,0 +1,20 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "W W",
+    "WPW",
+    "W W"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "id": "singulo:android_lab_coat",
+    "count": 1
+  }
+}

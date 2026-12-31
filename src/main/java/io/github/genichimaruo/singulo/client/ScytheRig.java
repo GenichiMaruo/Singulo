@@ -28,22 +28,31 @@ final class ScytheRig {
 
     /** 立てて持つ: 柄を体の右に立て、刃を頭の上から左前へ。左手は空ける。 */
     static final Grasp REST = Grasp.of(-6.4F, -2.6F, -4.2F, new Vector3f(0.03F, -1, 0.07F), new Vector3f(0.9F, 0, -0.42F), -4.5F, 0);
+    /** 頭や傘を避けて立てる: 柄を右へ少し離して外へ傾け、刃は頭の上ではなく前へ向ける。 */
+    static final Grasp CLEAR = Grasp.of(-7.6F, -2.6F, -4.6F, new Vector3f(-0.16F, -1, 0.02F), new Vector3f(0.05F, 0, -1), -4.5F, 0);
     /** 皆既の間: 鎌を右後ろへ高く掲げ、左手は黒い太陽へ差し向ける。 */
     static final Grasp CHANNEL = Grasp.of(-7.6F, -6.4F, -2.2F, new Vector3f(-0.42F, -0.84F, 0.34F), new Vector3f(0.8F, -0.3F, -0.5F), -4.5F, 0);
-    /** 引き寄せ: 刃を下へ向けて前へ伸ばす → 手前へ引き上げる。 */
-    static final Grasp HOOK_REACH = Grasp.of(-2.2F, -6.2F, -7.4F, new Vector3f(0.05F, -0.36F, -0.93F), new Vector3f(0.25F, 0.9F, -0.35F), -4.5F, 1);
-    static final Grasp HOOK_DRAW = Grasp.of(-5.6F, -3.2F, -2.6F, new Vector3f(-0.18F, -0.62F, -0.76F), new Vector3f(0.3F, 0.76F, -0.6F), -4.2F, 1);
+    /** 引き寄せ: 刃を下へ向けて前へ伸ばす → 手前へ引き上げる。どちらも、両手と石突きが胴の外を通る位置。 */
+    static final Grasp HOOK_REACH = Grasp.of(-2.8F, -6.6F, -8, new Vector3f(0.15F, -0.3F, -0.93F), new Vector3f(0.25F, 0.9F, -0.35F), -4.5F, 1);
+    static final Grasp HOOK_DRAW = Grasp.of(-3.8F, -6.2F, -4.8F, new Vector3f(-0.5F, -0.8F, -0.3F), new Vector3f(0.3F, 0.76F, -0.6F), -4, 1);
 
     /** 水平に薙ぐ途中の持ち方。turn は柄の向き（度。0 が正面、正が体の左）、lift は刃先の上がり方。 */
     static Grasp swing(float turn, float lift) {
         float s = Mth.sin(turn * Mth.DEG_TO_RAD), c = Mth.cos(turn * Mth.DEG_TO_RAD);
-        return Grasp.of(-2 + 4.5F * s, -4.5F, -3.6F - 4 * c, new Vector3f(s, -lift, -c), new Vector3f(c, 0, s), -4.5F, 1);
+        return Grasp.of(palmX(s), -4.5F, palmZ(s, c), new Vector3f(s, -lift, -c), new Vector3f(c, 0, s), spread(s), 1);
     }
+
+    /** 横へ振るほど、柄を体から前へ離す（柄に添えた左の前腕が、胴に食い込まない）。左へ振るときは、両手の間も詰めて、左手を柄に届かせる。 */
+    private static float palmX(float s) { return -2 + 4.5F * s - 1.5F * Math.max(0, s); }
+
+    private static float palmZ(float s, float c) { return -3.6F - 4 * c - 1.3F * Math.abs(s); }
+
+    private static float spread(float s) { return -4.5F + Math.max(0, s); }
 
     /** 逆向きに斬り上げる途中の持ち方。刃を返して、turn の減る向きへ刃先を向ける。 */
     static Grasp back(float turn, float lift) {
         float s = Mth.sin(turn * Mth.DEG_TO_RAD), c = Mth.cos(turn * Mth.DEG_TO_RAD);
-        return Grasp.of(-2 + 4.5F * s, -4.5F - 1.5F * lift, -3.6F - 4 * c, new Vector3f(s, -lift, -c), new Vector3f(-c, 0, -s), -4.5F, 1);
+        return Grasp.of(palmX(s), -4.5F - 1.5F * lift, palmZ(s, c), new Vector3f(s, -lift, -c), new Vector3f(-c, 0, -s), spread(s), 1);
     }
 
     /** 腰の後ろの円刃を取る所と、前へ投げきった左手の位置。 */
@@ -85,14 +94,29 @@ final class ScytheRig {
         forearm.zRot *= 1 - weight;
     }
 
+    /** 左手を添える強さ: 柄が体の右から前へ回り始めてから手を伸ばし、右へ戻る前に離す（右に立てた柄へは、胴を突き抜けないと届かない）。 */
+    static float grab(float k) {
+        float u = Mth.clamp((k - 0.35F) / 0.65F, 0, 1);
+        return u * u * (3 - 2 * u);
+    }
+
     /** つなぎのあとの腕に合わせて、鎌の向きを aim に保ち、左手を柄へ添える。 */
     static void settle(ModelPart armR, ModelPart forearmR, ModelPart grip, ModelPart armL, ModelPart forearmL, Quaternionf aim, float leftAt, float leftHold) {
         Quaternionf upper = rotation(armR), fore = new Quaternionf(upper).mul(rotation(forearmR));
         rotate(grip, new Quaternionf(fore).conjugate().mul(aim), 1);
-        if (leftHold <= 0) return;
+        float hold = grab(leftHold);
+        if (hold <= 0) return;
         Vector3f hand = new Vector3f(armR.x, armR.y, armR.z).add(upper.transform(new Vector3f(0, UPPER, 0)))
                 .add(fore.transform(new Vector3f(grip.x, grip.y, grip.z)));
-        reach(armL, forearmL, hand.add(aim.transform(new Vector3f(0, leftAt, 0))), leftHold);
+        hand.add(aim.transform(new Vector3f(0, leftAt, 0))).sub(armL.x, armL.y, armL.z);
+        KatanaRig.fitLimb(armL, forearmL, FORE, hand, new Vector3f(1, 0.35F, -0.6F), hold);     // ひじは体の前の外へ張る
+        armL.zRot -= 1.4F * hold * (1 - hold);                                                    // 手を添える・離す間は、胴をよけて外を回す
+    }
+
+    /** 今の腕のまま、握った物 grip の +Y を、胴の座標の向き dir へ向ける。 */
+    static void point(ModelPart arm, ModelPart forearm, ModelPart grip, Vector3f dir) {
+        Quaternionf held = rotation(arm).mul(rotation(forearm)).conjugate();
+        rotate(grip, held.mul(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), dir)), 1);
     }
 
     private ScytheRig() {}

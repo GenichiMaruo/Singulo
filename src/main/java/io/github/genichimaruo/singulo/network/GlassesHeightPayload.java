@@ -25,6 +25,7 @@ public record GlassesHeightPayload(boolean offHand, int height) implements Custo
 
     static void handle(GlassesHeightPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
+            if (context.player().isSpectator() || !context.player().isAlive()) return;
             ItemStack stack = context.player().getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
             if (stack.getItem() instanceof SurveyGlassesItem) {
                 SurveyGlassesItem.setHeight(stack, payload.height());

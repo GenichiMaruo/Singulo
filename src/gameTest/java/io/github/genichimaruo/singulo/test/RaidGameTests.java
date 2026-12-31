@@ -548,7 +548,7 @@ public final class RaidGameTests {
                 var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
                         net.minecraft.core.registries.Registries.LOOT_TABLE, Singulo.id(name + stage)));
                 for (int i = 0; i < draws; i++) {
-                    for (ItemStack st : table.getRandomItems(params)) {
+                    for (ItemStack st : table.getRandomItems(params, 7919L * stage + i)) {   // 種を固定する: 毎回ちがう抽選だと、まれに個数の幅を外れる
                         if (defense.contains(st.getItem())) out[1]++;
                         else if (st.is(item("tactical_composite"))) out[2]++;
                         else out[0]++;

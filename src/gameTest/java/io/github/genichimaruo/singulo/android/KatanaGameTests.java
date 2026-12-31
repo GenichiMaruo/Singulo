@@ -63,7 +63,7 @@ public final class KatanaGameTests {
                 .thenExecute(() -> helper.assertTrue(gun.gesture() == GunnerAndroid.GESTURE_INSPECT && gun.ammo() == ammo,
                         "弾数を変えずに相手の手入れを待つ"))
                 .thenWaitUntil(() -> helper.assertTrue(rouge.gesture() == RuinAndroid.GESTURE_NOD
-                        && gun.gesture() == RuinAndroid.GESTURE_NOD, "片付けが終わった二人の会釈を待つ"))
+                        && gun.gesture() == RuinAndroid.GESTURE_NOD, "片付けが終わった二人のうなずきを待つ"))
                 .thenSucceed();
     }
 
@@ -385,20 +385,20 @@ public final class KatanaGameTests {
                 .thenWaitUntil(() -> helper.assertFalse(first.isAlive(), "最初の敵を倒すのを待つ"))
                 .thenIdle(16)
                 .thenExecute(() -> {
-                    helper.assertFalse(salutedEarly[0], "次の敵が残っている間に刀礼を始めた");
+                    helper.assertFalse(salutedEarly[0], "次の敵が残っている間に勝利の構えを始めた");
                     second.setHealth(1);
                     k.setTarget(second);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(k.state() == KatanaAndroid.STATE_VICTORY
                         && k.stateTicks >= KatanaAndroid.VICTORY_RAISE, "最後の敵を倒して紅刀を掲げるのを待つ"))
                 .thenExecute(() -> {
-                    helper.assertFalse(second.isAlive() || salutedEarly[0], "最後の敵を倒す前に刀礼を始めた");
+                    helper.assertFalse(second.isAlive() || salutedEarly[0], "最後の敵を倒す前に勝利の構えを始めた");
                     newcomer[0] = dummy(helper, new BlockPos(7, 1, 10));
                     newcomer[0].setPos(k.getX() + 1, k.getY(), k.getZ());
                     k.setTarget(newcomer[0]);
                 })
                 .thenIdle(2)
-                .thenExecute(() -> helper.assertTrue(k.state() != KatanaAndroid.STATE_VICTORY && k.drawn(), "新たな敵を前に刀礼を続けた"))
+                .thenExecute(() -> helper.assertTrue(k.state() != KatanaAndroid.STATE_VICTORY && k.drawn(), "新たな敵を前に勝利の構えを続けた"))
                 .thenWaitUntil(() -> helper.assertTrue(newcomer[0].getHealth() < 200,
                         "再接敵後の打刀の命中を待つ。状態=" + k.state() + " 敵との距離=" + k.distanceTo(newcomer[0])
                                 + " 狙っているか=" + (k.getTarget() == newcomer[0])))
@@ -444,7 +444,7 @@ public final class KatanaGameTests {
                         && k.stateTicks == KatanaAndroid.IAI_VICTORY_SEAT && !k.greatBladeInHand(0) && k.drawn(),
                         "腰の打刀を持ったまま、背中の紅刀だけが鞘に収まるのを待つ"))
                 .thenWaitUntil(() -> helper.assertTrue(k.state() == KatanaAndroid.STATE_IDLE && !k.drawn(), "通常の腰への納刀を待つ"))
-                .thenExecute(() -> helper.assertTrue(salutes[0] == 1, "刀礼の回数が違う: " + salutes[0]))
+                .thenExecute(() -> helper.assertTrue(salutes[0] == 1, "勝利の構えの回数が違う: " + salutes[0]))
                 .thenExecute(k::discard)
                 .thenSucceed();
     }
@@ -472,7 +472,7 @@ public final class KatanaGameTests {
                     k.setTarget(newcomer[0]);
                 })
                 .thenIdle(2)
-                .thenExecute(() -> helper.assertTrue(k.state() != KatanaAndroid.STATE_IAI_VICTORY && k.drawn(), "再接敵しても刀礼を中断しない"))
+                .thenExecute(() -> helper.assertTrue(k.state() != KatanaAndroid.STATE_IAI_VICTORY && k.drawn(), "再接敵しても勝利の構えを中断しない"))
                 .thenWaitUntil(() -> helper.assertTrue(newcomer[0].getHealth() < 200 && k.drawn(), "再接敵後の打刀の命中を待つ"))
                 .thenExecute(k::discard)
                 .thenSucceed();

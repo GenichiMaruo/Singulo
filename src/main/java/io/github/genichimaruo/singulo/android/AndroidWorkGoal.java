@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.android.work.PathRetry;
 import io.github.genichimaruo.singulo.android.work.ProcedureStep;
 import io.github.genichimaruo.singulo.android.work.WorkAreaSearch;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
+import io.github.genichimaruo.singulo.android.work.WorkOrder;
 import io.github.genichimaruo.singulo.android.work.WormholeOrders;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
@@ -207,9 +208,7 @@ final class AndroidWorkGoal extends Goal {
         processingMoved = false;
         if (t.contains("processing_pending")) {
             processingPending = new java.util.ArrayList<>();
-            for (var input : t.getList("processing_pending", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                processingPending.add(ItemCount.load((net.minecraft.nbt.CompoundTag) input, android.registryAccess()));
-            }
+            WorkOrder.loadCounts(t.getList("processing_pending", net.minecraft.nbt.Tag.TAG_COMPOUND), processingPending, android.registryAccess());
         }
         batchIndex = t.getInt("batch");
         procIndex = t.getInt("procedure");
@@ -230,12 +229,7 @@ final class AndroidWorkGoal extends Goal {
             for (var element : t.getList("pickups", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                 var pt = (net.minecraft.nbt.CompoundTag) element;
                 var items = new java.util.ArrayList<ItemCount>();
-                for (var item : pt.getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-                    var count = ItemCount.load((net.minecraft.nbt.CompoundTag) item, android.registryAccess());
-                    if (count != null) {
-                        items.add(count);
-                    }
-                }
+                WorkOrder.loadCounts(pt.getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND), items, android.registryAccess());
                 pickups.add(new WorkConsoleBlockEntity.Pickup(BlockPos.of(pt.getLong("point")), items));
             }
         }

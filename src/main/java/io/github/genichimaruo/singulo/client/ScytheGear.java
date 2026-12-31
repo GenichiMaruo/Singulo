@@ -414,7 +414,14 @@ final class ScytheGear {
         pose.pushPose();
         m.toHead(pose);
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
-        pose.translate(0, -5.2F + 0.18F * Mth.sin(age * 0.07F), 6.6F);
+        // つばの広い帽子の後ろの縁は、輪に触れない所まで離す
+        float brim = switch (a.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD)) {
+            case "straw_hat" -> 2.0F;
+            case "witch_hat" -> 1.4F;
+            case "space_helmet" -> 1.0F;
+            default -> 0;
+        };
+        pose.translate(0, -5.2F + 0.18F * Mth.sin(age * 0.07F), 6.6F + brim);
         pose.mulPose(Axis.XP.rotationDegrees(-7));
         float r = 6.3F;
         int seg = 36;

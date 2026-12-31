@@ -1,0 +1,23 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WFW",
+    "WFW",
+    "B B"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "B": {
+      "tag": "c:dyes/blue"
+    }
+  },
+  "result": {
+    "id": "singulo:android_down_jacket",
+    "count": 1
+  }
+}

@@ -1207,6 +1207,12 @@ SUMMARY.update(_LOGISTICS_SUMMARY)
 from decor_content import DESC as _DECOR_DESC, SUMMARY as _DECOR_SUMMARY
 DESC.update(_DECOR_DESC)
 SUMMARY.update(_DECOR_SUMMARY)
+from attire_content import DESC as _ATTIRE_DESC, SUMMARY as _ATTIRE_SUMMARY
+DESC.update(_ATTIRE_DESC)
+SUMMARY.update(_ATTIRE_SUMMARY)
+from tailoring_content import DESC as _TAILORING_DESC, SUMMARY as _TAILORING_SUMMARY
+DESC.update(_TAILORING_DESC)
+SUMMARY.update(_TAILORING_SUMMARY)
 # 0.18.0: SMESセルの説明に充電の枠を足して長くなったので、要約を足す
 SUMMARY['SMESセル'] = ('大量の電力をためる超伝導の蓄電ブロック。', 'Superconducting storage for a lot of power.')
 # 0.18.0 印刷された食品

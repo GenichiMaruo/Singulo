@@ -51,10 +51,10 @@ public class AndroidMenu extends AbstractContainerMenu {
     /** 装飾のページ: 姿の右に、頭・背中/腰・手の枠を縦に並べる。 */
     public static final int DECOR_X = 96, DECOR_Y = 34, DECOR_STEP = 28;
     /**
-     * 装飾の枠の位置（部位の番号の順: 頭・首/背中・手・顔・腰）。体の並びに合わせて、左の列に上から頭・首/背中・腰、
-     * 右の列に顔（頭のとなり）と手（腰のとなり）。
+     * 装飾の枠の位置（部位の番号の順: 頭・首/背中・手・顔・腰・服）。体の並びに合わせて、左の列に上から頭・首/背中・腰、
+     * 右の列に顔（頭のとなり）・服（胴のとなり）・手（腰のとなり）。
      */
-    private static final int[][] DECOR_AT = {{0, 0}, {0, 1}, {1, 2}, {1, 0}, {0, 2}};
+    private static final int[][] DECOR_AT = {{0, 0}, {0, 1}, {1, 2}, {1, 0}, {0, 2}, {1, 1}};
 
     public static int decorX(int part) {
         return DECOR_X + DECOR_AT[part][0] * DECOR_STEP;
@@ -178,14 +178,9 @@ public class AndroidMenu extends AbstractContainerMenu {
                 return !working() && (android == null || android.tanksEmpty());
             }
         });
-        for (int i = 0; i < RuinAndroid.DECOR_SLOTS; i++) {
-            int part = i;
-            addSlot(new PageSlot(items, RuinAndroid.SLOT_DECOR + i, decorX(i), decorY(i), PAGE_DECOR, 1) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return AndroidAccessoryItem.isAccessory(stack, part);
-                }
-            });
+        // スロットの番号は持ち物の位置と同じにする（服の枠は武装モジュールのうしろ）
+        for (int i = 0; i < AndroidAccessoryItem.OUTFIT; i++) {
+            addSlot(decorSlot(items, i));
         }
         addSlot(new PageSlot(items, RuinAndroid.SLOT_WEAPON, WEAPON_X, PLATE_Y, PAGE_STATUS, 1) {
             @Override
@@ -193,6 +188,7 @@ public class AndroidMenu extends AbstractContainerMenu {
                 return RuinAndroid.isWeaponModule(stack);
             }
         });
+        addSlot(decorSlot(items, AndroidAccessoryItem.OUTFIT));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
@@ -202,6 +198,15 @@ public class AndroidMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
         }
         addDataSlots(data);
+    }
+
+    private Slot decorSlot(Container items, int part) {
+        return new PageSlot(items, RuinAndroid.decorSlot(part), decorX(part), decorY(part), PAGE_DECOR, 1) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return AndroidAccessoryItem.isAccessory(stack, part);
+            }
+        };
     }
 
     /** ページごとに出し入れするスロット（見えないページのものは隠す）。 */
@@ -416,7 +421,7 @@ public class AndroidMenu extends AbstractContainerMenu {
                 && !(RuinAndroid.isTankUpgrade(stack) && moveIntoAndroid(stack, RuinAndroid.SLOT_TANK, RuinAndroid.SLOT_TANK + 1))
                 && !(RuinAndroid.isWeaponModule(stack) && moveIntoAndroid(stack, RuinAndroid.SLOT_WEAPON, RuinAndroid.SLOT_WEAPON + 1))
                 && !(stack.getItem() instanceof AndroidAccessoryItem acc
-                        && moveIntoAndroid(stack, RuinAndroid.SLOT_DECOR + acc.part(), RuinAndroid.SLOT_DECOR + acc.part() + 1))
+                        && moveIntoAndroid(stack, RuinAndroid.decorSlot(acc.part()), RuinAndroid.decorSlot(acc.part()) + 1))
                 && !moveIntoAndroid(stack, 0, RuinAndroid.CARRY_START)          // 修理キット・装甲板・アップグレードの枠
                 && !moveIntoAndroid(stack, RuinAndroid.CARRY_START, RuinAndroid.SLOT_FELLING)) {     // 持ち物、バックパックの中
             return ItemStack.EMPTY;

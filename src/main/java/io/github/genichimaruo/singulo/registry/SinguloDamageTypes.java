@@ -19,7 +19,17 @@ public final class SinguloDamageTypes {
     /** 降着ジェット鍛造炉のジェットとビーム。防具を無視する（タグ minecraft:bypasses_armor）。 */
     public static final ResourceKey<DamageType> JET_BEAM = ResourceKey.create(Registries.DAMAGE_TYPE, Singulo.id("jet_beam"));
 
+    /**
+     * 九尾の光砲。強さと守り方はふつうのモブの攻撃と同じで、押さない・勢いを止めない（タグ no_knockback・no_impact）。
+     * 続けて当たるので、当たるたびに動きを上書きすると、歩いて抜け出せない。
+     */
+    public static final ResourceKey<DamageType> TAIL_RAY = ResourceKey.create(Registries.DAMAGE_TYPE, Singulo.id("tail_ray"));
+
     private SinguloDamageTypes() {}
+
+    public static DamageSource tailRay(Level level, Entity attacker) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(TAIL_RAY), attacker);
+    }
 
     public static DamageSource jetBeam(Level level) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(JET_BEAM));

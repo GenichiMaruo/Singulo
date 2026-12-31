@@ -362,7 +362,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 formed = now;
                 if (formed && stage == UNFORMED) {
                     stage = CRADLE;
-                    level.playSound(null, worldPosition, SinguloSounds.get("genesis.form"), SoundSource.BLOCKS, 2.0F, 1.0F);
+                    level.playSound(null, worldPosition, SinguloSounds.get("genesis.form"), SoundSource.BLOCKS, 1.0F, 1.0F);
                     tellNear(level, "gui.singulo.genesis.formed", 12);
                     SinguloTriggers.milestoneNear(level, worldPosition, 16, "genesis_formed");
                 }
@@ -397,7 +397,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             showStatus(level);
         }
         if (stage >= KINDLING && level.getGameTime() % 80 == 0) {
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.ambient"), SoundSource.BLOCKS, 1.5F,
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.ambient"), SoundSource.BLOCKS, 1.0F,
                     stage == STABILIZING ? 0.8F : 1.0F);
         }
         if (dirtySync || ++syncTimer >= SYNC_INTERVAL) {
@@ -436,7 +436,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             stage = STABILIZING;
             instability = 0;
             nextSurge = 600;
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.ignite"), SoundSource.BLOCKS, 3.0F, 0.9F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.ignite"), SoundSource.BLOCKS, 1.0F, 0.9F);
             tellNear(level, "gui.singulo.genesis.kindled", 48);
             markSync();
         }
@@ -461,7 +461,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             if (surgeTicks <= SURGE_ACTIVE) {
                 instability += feeding ? (shield ? 0.18F : 0.3F) : -0.25F;
                 if (surgeTicks % 20 == 0) {
-                    level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.surge"), SoundSource.BLOCKS, 2.5F, feeding ? 1.2F : 0.8F);
+                    level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.surge"), SoundSource.BLOCKS, 1.0F, feeding ? 1.2F : 0.8F);
                 }
             }
             if (surgeTicks == 0) {
@@ -475,7 +475,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             if (--nextSurge <= 0) {
                 surgeTicks = SURGE_WARN + SURGE_ACTIVE;
                 nextSurge = 600 + level.random.nextInt(300);
-                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.alarm"), SoundSource.BLOCKS, 3.0F, 1.0F);
+                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.alarm"), SoundSource.BLOCKS, 1.0F, 1.0F);
                 tellNear(level, "gui.singulo.genesis.surge", 48);
                 markSync();
             }
@@ -521,7 +521,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 200, 3, 3, 3, 1.2);
         level.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 2, 0.1, 0.1, 0.1, 0);
-        level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.collapse"), SoundSource.BLOCKS, 4.0F, 0.6F);
+        level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.collapse"), SoundSource.BLOCKS, 1.0F, 0.6F);
         for (Player p : players(level, 16)) {
             p.hurt(SinguloDamageTypes.tidal(level, null), 8);
             Vec3 push = p.position().subtract(c).multiply(1, 0, 1);
@@ -563,7 +563,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                     level.addFreshEntity(echo);
                     level.sendParticles(ParticleTypes.FLASH, echo.getX(), echo.getY() + 1.2, echo.getZ(), 1, 0, 0, 0, 0);
                 }
-                level.playSound(null, worldPosition.above(5), SinguloSounds.get("echo_sentinel.summon"), SoundSource.HOSTILE, 2.5F, 0.8F);
+                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.echoes"), SoundSource.HOSTILE, 1.0F, 0.8F);
                 tellNear(level, "gui.singulo.genesis.event.echoes", 48);
             }
             default -> {
@@ -573,7 +573,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                     level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.4, 0.4, 0.4, 0.05);
                 }
                 slamTicks = 20;
-                level.playSound(null, worldPosition.above(5), SinguloSounds.get("gravity_remnant.lift"), SoundSource.HOSTILE, 2.5F, 0.8F);
+                level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.lift"), SoundSource.HOSTILE, 1.0F, 0.8F);
                 tellNear(level, "gui.singulo.genesis.event.wave", 48);
             }
         }
@@ -594,7 +594,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
                 p.hurtMarked = true;
             }
         }
-        level.playSound(null, worldPosition.above(5), SinguloSounds.get("gravity_remnant.slam"), SoundSource.HOSTILE, 2.5F, 0.8F);
+        level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.slam"), SoundSource.HOSTILE, 1.0F, 0.8F);
     }
 
     /**
@@ -606,7 +606,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         int t = ++birthTicks;
         Vec3 c = lens();
         if (t == 1) {
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.birth_collapse"), SoundSource.BLOCKS, 4.0F, 0.7F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.birth_collapse"), SoundSource.BLOCKS, 1.0F, 0.7F);
             tellNear(level, "gui.singulo.genesis.birth_1", 64);
             for (ServerPlayer p : serverPlayers(level, 48)) {
                 p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, BIRTH_BANG + 20, 0, false, false));
@@ -629,7 +629,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             }
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 2, 0.5, 0.5, 0.5, 0);
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 400, 0.2, 0.2, 0.2, 1.2);
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.big_bang"), SoundSource.BLOCKS, 6.0F, 0.8F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.big_bang"), SoundSource.BLOCKS, 1.0F, 0.8F);
             for (Player p : players(level, 24)) {
                 Vec3 push = p.position().subtract(c).multiply(1, 0, 1);
                 if (push.lengthSqr() > 1e-4) {
@@ -656,7 +656,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         }
         if (t == BIRTH_SKY) {
             GenesisGalaxies.add(level.getServer(), galaxySeed, galaxyTraits);
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.sky"), SoundSource.BLOCKS, 3.0F, 1.0F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.sky"), SoundSource.BLOCKS, 1.0F, 1.0F);
             tellNear(level, "gui.singulo.genesis.birth_sky", 64);
             SinguloTriggers.milestoneNear(level, worldPosition, 64, "genesis_birth");
             for (ServerPlayer p : serverPlayers(level, 64)) {
@@ -704,7 +704,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             }
             Vec3 c = lens();
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 2, c.z, 12 + e.tier() * 10, 0.2, 0.2, 0.2, 0.05 + e.tier() * 0.05);
-            level.playSound(null, worldPosition.above(6), SinguloSounds.get("genesis.synth"), SoundSource.BLOCKS, 1.0F + e.tier() * 0.3F,
+            level.playSound(null, worldPosition.above(6), SinguloSounds.get("genesis.synth"), SoundSource.BLOCKS, 1.0F,
                     1.4F - e.tier() * 0.15F);
             if (e.tier() >= MassSynthesis.MAX_TIER) {
                 SinguloTriggers.milestoneNear(level, worldPosition, 16, "synth_legendary");
@@ -732,7 +732,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             }
             stage = KINDLING;
             charge = 0;
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.seed"), SoundSource.BLOCKS, 2.5F, 1.0F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.seed"), SoundSource.BLOCKS, 1.0F, 1.0F);
             tellNear(level, "gui.singulo.genesis.seeded", 32);
             markSync();
             return true;
@@ -778,7 +778,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
             birthTicks = 0;
             galaxyTraits = 0;
             reborn = true;
-            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.seed"), SoundSource.BLOCKS, 2.5F, 1.0F);
+            level.playSound(null, worldPosition.above(5), SinguloSounds.get("genesis.seed"), SoundSource.BLOCKS, 1.0F, 1.0F);
             tellNear(level, "gui.singulo.genesis.reseeded", 32);
             markSync();
             return true;
@@ -892,7 +892,7 @@ public class GenesisCoreBlockEntity extends BlockEntity implements io.github.gen
         ServerLevel level = (ServerLevel) getLevel();
         manualStop = !manualStop;
         feeding = !manualStop && !level.hasNeighborSignal(worldPosition);
-        level.playSound(null, worldPosition, SinguloSounds.get("genesis.lever"), SoundSource.BLOCKS, 1.2F, manualStop ? 0.7F : 1.2F);
+        level.playSound(null, worldPosition, SinguloSounds.get("genesis.lever"), SoundSource.BLOCKS, 1.0F, manualStop ? 0.7F : 1.2F);
         tell(player, manualStop ? "gui.singulo.genesis.stopped" : "gui.singulo.genesis.resumed");
         markSync();
     }

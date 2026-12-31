@@ -437,12 +437,7 @@ public final class WorkOrder {
         o.materialEndpointId = t.hasUUID("material_endpoint_id") ? t.getUUID("material_endpoint_id") : null;
         o.toStock = t.getBoolean("to_stock");
         o.notify = t.getBoolean("notify");
-        for (Tag p : t.getList("pending_reserve", Tag.TAG_COMPOUND)) {
-            ItemCount c = ItemCount.load((CompoundTag) p, registries);
-            if (c != null) {
-                o.pendingReserve.add(c);
-            }
-        }
+        loadCounts(t.getList("pending_reserve", Tag.TAG_COMPOUND), o.pendingReserve, registries);
         for (Tag tag : t.getList("held", Tag.TAG_COMPOUND)) {
             CompoundTag ht = (CompoundTag) tag;
             ItemStack item = ItemStack.parseOptional(registries, ht.getCompound("item"));
@@ -464,7 +459,8 @@ public final class WorkOrder {
         return out;
     }
 
-    static void loadCounts(ListTag tags, List<ItemCount> out, HolderLookup.Provider registries) {
+    /** 数の一覧を読む。MODを外すなどして消えた品目は除く（空の物は保存できず、持ち主ごと保存から落ちる）。 */
+    public static void loadCounts(ListTag tags, List<ItemCount> out, HolderLookup.Provider registries) {
         for (Tag t : tags) {
             ItemCount c = ItemCount.load((CompoundTag) t, registries);
             if (c != null && !c.item.isEmpty()) {
