@@ -110,6 +110,7 @@ public final class HoloSignScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         g.drawString(font, title, left() + 8, top() + 8, TITLE, false);
     }

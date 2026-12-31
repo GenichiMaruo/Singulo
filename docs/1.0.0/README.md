@@ -125,6 +125,15 @@ rc3からの変更です。それまでの変更は[rc1](../1.0.0-rc1/README.md)
 
 バックパックを背負った治療型の画面を開くと、姿を描く所で「Not building!」の例外が出ました。光の描き込み先を先に取ったあとで固い部品を描いていたためです。固い部品をすべて描いてから光を描く順にしました。
 
+## 画面の枠と背景
+
+この版だけの不具合で、rc3にもありました。Minecraft 1.20.1の`Screen.render`は、1.21.1と違って`renderBackground`を呼びません。
+
+- 監視モニター、携帯監視端末、カメラの制御盤と設定、工場モニター、ホログラム看板、シールド許可証の画面は、枠と見出しを`renderBackground`で描いているため、ボタンや入力欄だけが宙に浮いて見えた
+- 仕立て台、RGB染色台、多くの装置、プログラムカード、測量メガネの画面は、後ろの世界が暗くならなかった
+
+共通の`FramedScreen`と、`Screen`を直接継承する画面が、描き始めに一度だけ呼ぶようにしました。
+
 ## 装置の音の届く距離
 
 [rc3で直した鍛造炉](../1.0.0-rc3/README.md#ジェット鍛造炉の音の届く距離)と同じ原因が残っていました。音量を1より大きくしても音は大きくならず、弱まりきる距離だけが伸びます。そのため、届く範囲の端でも大きく聞こえ、そこを越えると突然消えていました。たとえば創世炉の警報は音量3で鳴らしていて、64ブロック先でも約3分の2の大きさで聞こえました。安定化の間は30〜45秒ごとに鳴ります。
@@ -232,6 +241,7 @@ Irisでシェーダーパックを使うと、ブラックホールのまわり�
 | タービンとカートリッジ | `turbineKeepsCartridgesItCannotEmpty`、`cartridgesKeepTheirNameWhenFilledAndEmptied` |
 | 観戦中の材料の移動 | `spectatorsCannotTransferRecipes` |
 | 装置の音 | `tools/test_machine_sounds.py` |
+| 画面の枠と背景 | `tools/check_port_1201.py`（呼び忘れと二重の呼び出しを見つける） |
 | ウォーデンの戦利品 | `wardenDropsLootPerChallenger` |
 | 九尾の光砲 | `nineTailsRayLeavesItsTargetFreeToWalk`、`nineTailsRaysRiseAndBurnTheTarget` |
 

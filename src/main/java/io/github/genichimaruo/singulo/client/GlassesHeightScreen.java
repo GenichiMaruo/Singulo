@@ -94,6 +94,7 @@ public final class GlassesHeightScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = left();
         int y = top();

@@ -32,6 +32,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
 - The Horizon Warden now drops Exotic Matter and H-Condensate for each challenger, like the other bosses. The vault contents are unchanged.
 - The Nine Tails light cannon no longer holds you in place, so you can walk out of the beam. The beam is also thinner, in both looks and hit area, and is drawn like the Accretion Jet Forge beam.
 - The Cryogenic Turbine no longer loses liquid nitrogen or an empty cartridge when it cannot take both. The cartridge waits in the input slot instead. Renamed cartridges keep their name when filled or emptied.
+- Monitor, camera, factory monitor, hologram sign and shield permit screens show their window again. Only the buttons and text fields used to appear, floating over the world. All other screens now dim the world behind them.
 - Spectators can no longer move materials into a machine with the JEI transfer button.
 
 ### Coming from 0.30.1 or earlier?

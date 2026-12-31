@@ -855,6 +855,7 @@ public final class ProgramEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         List<Component> tip = new ArrayList<>();
         // 見出し（カードの最初の行のコメントがあれば、それも）
