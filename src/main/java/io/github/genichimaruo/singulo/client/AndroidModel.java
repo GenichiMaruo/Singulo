@@ -355,6 +355,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     AndroidOutfit.Room room = AndroidOutfit.Room.NONE;
     /** 腰にベルトを巻く装飾を着けている（服の腰のリボンをしまう）。 */
     boolean belted;
+    /** 首に巻く装飾を着けているか（服の襟は、その場所を空ける）。 */
+    boolean collared;
 
     /** スカートの前の面までの変形（エプロンを、スカートの角度に合わせて沿わせる。服を着ていれば、その布の外）。 */
     void toSkirtFront(PoseStack pose) {
@@ -583,6 +585,10 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         };
         String back = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK);
         boolean collar = back.equals("ruffle_collar") || back.equals("scarf");
+        collared = collar || switch (back) {
+            case "starry_capelet", "necktie", "diamond_necklace", "bell_choker" -> true;
+            default -> false;
+        };
         String hat = android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD);
         padR.skipDraw = back.equals("starry_capelet");                     // 布の下に隠れる（改良の印も、布の中へ収める）
         if (padR.skipDraw) {

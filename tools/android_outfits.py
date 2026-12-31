@@ -943,8 +943,111 @@ def harlequin_dress():
     return o
 
 
+FUR, FUR_SH = (253, 251, 248), (226, 221, 222)
+KNIT, KNIT_SH = (244, 232, 214), (216, 200, 182)
+
+
+def fluff(piece, rough=0.34):
+    """毛皮: 明るい毛と影の毛をまばらに混ぜる（下を向いた面は影だけ）。rough は下の端の影の多さ。"""
+    for face in piece.faces:
+        w, h = piece.span(face)
+        for y in range(h):
+            for x in range(w):
+                dark = face == 'down' or piece.outfit.rng.random() < (0.16 if y < h - 1 else rough)
+                piece.put(face, x, y, piece.outfit.vary(FUR_SH if dark else FUR, 3))
+    return piece
+
+
+def knit(piece):
+    """毛糸の編み目: 縦のうね。"""
+    for face in piece.faces:
+        w, h = piece.span(face)
+        for y in range(h):
+            for x in range(w):
+                piece.put(face, x, y, piece.outfit.vary(KNIT_SH if x % 2 else KNIT, 3))
+    return piece
+
+
+SNOWFLAKE = ['.f.f.', '..f..', 'fflff', '..f..', '.f.f.']
+
+
+def winter_coat():
+    """もこもこの冬コート: 毛皮で縁取ったAラインのコート（染まる）。胸に揺れるぽんぽん、裾に雪の結晶。毛糸のスカートと靴下、ブーツ。"""
+    o = Outfit('winter_coat', 311, hide=('skirt', 'chest'))
+    coat, deep, wood = Dye(246), Dye(206), (158, 104, 64)
+    shape = dict(flare=0.42, settle=0.35, half=(3.8, 2.35), swing=1.1)
+    s = o.cloth(8.4, pleat=0.07, texels=10, **shape)
+    for y in range(10):
+        for x in range(s.columns):
+            s.put(x, y, o.vary(deep if x % 8 == 0 else Dye(234) if x % 8 == 7 else coat, 2))
+    for x0 in (2, 12, 23, 33):                      # 雪の結晶（真ん中は型の光の色）と、間の小さな粒
+        for y, row in enumerate(SNOWFLAKE):
+            for x, ch in enumerate(row):
+                if ch != '.':
+                    s.put(x0 + x, 1 + y, Lit(255) if ch == 'l' else FUR)
+    for x, y in ((9, 2), (8, 5), (30, 2), (31, 5), (20, 1), (19, 4)):
+        s.put(x, y, FUR)
+    skirt = o.cloth(10, over=-0.3, texels=10, **shape)
+    for y in range(10):                             # コートの下からのぞく、毛糸のスカート
+        for x in range(skirt.columns):
+            skirt.put(x, y, o.vary(KNIT_SH if x % 2 or y == 9 else KNIT, 3))
+    fur = o.cloth(8.8, over=0.38, texels=10, **shape)
+    for x in range(fur.columns):                    # 裾の毛皮（上の端は毛並みでぎざぎざ）と、前の合わせ目
+        for y in range(8 - (x * 7 % 5 < 2), 10):
+            fur.put(x, y, o.vary(FUR_SH if o.rng.random() < 0.2 or y == 9 and x % 3 == 0 else FUR, 3))
+    for y in range(7):
+        for x in (-1, 0):
+            fur.put(x, y, o.vary(FUR_SH if (x + y) % 3 == 0 else FUR, 3))
+    # 身ごろ: 前の合わせ目に毛皮、木のトグル
+    t = body(o, coat, (0.42, 0.08, 0.42))
+    for y in range(8):
+        for x in (2, 3):
+            t.put('front', x, y, o.vary(FUR_SH if (x + y) % 3 == 0 else FUR, 3))
+        for x in (2, 3):
+            t.put('back', x, y, o.vary(Dye(232), 2))
+    bodice(o, t, 1.94, out=0.62, end=2.2, inset=-0.2, ys=(-6.7, -5.3, -2.7))
+    for y, z in ((-3.9, -2.95), (-2.1, -2.6)):
+        o.box('torso', (-1, y, z), (2, 1, 1), (0.1, -0.12, -0.15)).fill(wood).rows(0, (186, 130, 84), only=('up',))
+    w = o.box('hips', (-3.5, -3, -2), (7, 1, 4), (0.5, 0.12, 0.55)).fill(Dye(190))
+    w.dots('back', [(2, 0), (4, 0)], wood)
+    # 首もとの毛皮の襟: まっすぐな箱1つ。厚くしたり濃淡を強くしたりすると、首が埋もれてごわついて見える
+    fluff(o.box('torso_collar', (-3, -7.85, -1.5), (6, 1, 3), (0.8, 0.15, 0.95)), 0.06)
+    o.box('torso_collar', (-0.5, -7.85, -2.95), (1, 1, 1), (0, 0, -0.1)).fill(Lit(255), noise=0)
+    # 襟から下がる毛糸のひもと、ぽんぽん。根本は襟の箱の中（下の面 y=-6.7、前の面 z=-2.45）に入れ、胸に沿って前へ傾ける
+    for side, long in ((1, 2), (-1, 1)):
+        root, lean, end = (side * 1.7, -6.75, -2.2), 0.42, long + 0.2
+        o.box('torso', (-0.5, 0, -0.5), (1, long, 1), (-0.3, 0.2, -0.3), pivot=root, rot=(-lean, 0, side * -0.12)).fill(KNIT)
+        tip = (round(root[0] + side * 0.12 * end, 2), round(root[1] + math.cos(lean) * end, 2), round(root[2] - math.sin(lean) * end, 2))
+        fluff(o.box('torso', (-0.5, -0.15, -0.5), (1, 1, 1), 0.1, pivot=tip), 0.06)
+    # 背中に畳んだフード
+    b = o.box('torso', (-2.5, -7.2, 1.4), (5, 3, 1), (0.2, 0.1, 0.35), flare=(-0.5, -0.5, 0, 0.15)).fill(Dye(250))
+    b.rows(-1, deep)
+    # 袖と、毛皮の袖口。左手はミトン、右はひじの上まで
+    for side in 'lr':
+        sleeve(o, side, coat, (0.42, 0.12, 0.42))
+    cuff(o, coat, (0.42, 0.02, 0.42), length=3)
+    fluff(o.box('forearm_l', (-1, 2.5, -1), (2, 1, 2), (0.78, 0.12, 0.78)))
+    knit(o.box('forearm_l', (-1, 3.4, -1), (2, 2, 2), (0.34, 0.02, 0.34)))
+    o.box('forearm_l', (-0.5, 3.6, -1.9), (1, 1, 1), (-0.05, 0.05, 0)).fill(KNIT)
+    elbow(o, coat)
+    fluff(o.box('arm_r', (-1, 3.6, -1), (2, 1, 2), (0.8, 0.1, 0.8)))
+    # 毛糸の靴下と、毛皮のついたブーツ（左右の太さを少し変える: 足をそろえると同じ平面に重なってちらつく）
+    suede, suede_sh = (176, 124, 84), (128, 86, 58)
+    for side in 'lr':
+        z, d = (1, 0) if side == 'l' else (-1, 0.03)
+        knit(o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 6, 3), (0.05, 0.03, 0.05)))
+        knit(o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 3, 3), (0.07, 0.05, 0.07)))
+        boot = o.box(f'shin_{side}', (-1.5 + z * 0.12, 3, -1.5), (3, 3, 3), (0.24, 0.03 + d, 0.26 + d)).fill(suede)
+        boot.rows(-1, suede_sh)
+        toe = o.box(f'shin_{side}', (-1.5 + z * 0.12, 4, -2.5), (3, 2, 1), (0.2, 0.02 + d, 0.08 + d)).fill(suede)
+        toe.rows(-1, suede_sh)
+        fluff(o.box(f'shin_{side}', (-1.5 + z * 0.22, 2.2, -1.5), (3, 1, 3), (0.42, 0.12, 0.55 + d)))
+        fluff(o.box(f'shin_{side}', (-0.5 + z * 1.5, 3.5, -2.1), (1, 1, 1), 0.08))
+    return o
+
+
 OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
-           stage_outfit, harlequin_dress)
+           stage_outfit, harlequin_dress, winter_coat)
 
 
 def textures(te, save):

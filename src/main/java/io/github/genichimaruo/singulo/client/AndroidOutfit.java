@@ -32,6 +32,8 @@ final class AndroidOutfit {
     private static final String BOW = "hips_bow";
     /** 上着の前の厚み。装甲の胸当てと場所が重なるので、装甲板があるときは描かない。 */
     private static final String BODICE = "torso_bodice";
+    /** 首を包む毛皮の襟。マフラーや付け襟と場所が重なるので、着けている間は描かない。 */
+    private static final String COLLAR = "torso_collar";
     private static final Map<String, AndroidOutfit> ALL = new HashMap<>();
     /** 描くのは描画スレッドだけなので、布の形の作業場は使い回す（重ねた布のぶん）。 */
     private static final AndroidDrape[] DRAPES = {new AndroidDrape(), new AndroidDrape(), new AndroidDrape()};
@@ -56,17 +58,18 @@ final class AndroidOutfit {
      */
     record Room(float side, float deep, float front, float bow, float tail, float sleeve, float lift) {
         static final Room NONE = new Room(0, 0, 0, 0, 0, 0, 0);
-        private static final Map<String, Room> BY_STYLE = Map.of(
-                "long_skirt", new Room(0.05F, 0.05F, 0.25F, 0.35F, 0.65F, 0, 1),
-                "maid_dress", new Room(0.12F, 0.12F, 0.35F, 1.3F, 0.5F, 1.1F, 0),
-                "sailor_uniform", new Room(0.06F, 0.06F, 0.15F, 0.3F, 0.4F, 0.35F, 0),
-                "hakama", new Room(0.1F, 0.1F, 1.2F, 0.3F, 0.8F, 0.45F, 0),
-                "lab_coat", new Room(0.3F, 0.5F, 0.1F, 0.9F, 1.1F, 0.45F, 0),
-                "mechanic_overalls", new Room(0.6F, 0.9F, 1.6F, 1.9F, 1.9F, 0.05F, 0),
-                "hoodie_outfit", new Room(0.2F, 0.5F, 0.6F, 0.5F, 0.5F, 0.65F, 0),
-                "starry_dress", new Room(0.1F, 0.1F, 0.3F, 0.4F, 0.7F, 1.05F, 1),
-                "stage_outfit", new Room(0.12F, 0.12F, 0.4F, 0.6F, 0.8F, 0.45F, 0),
-                "harlequin_dress", new Room(0.12F, 0.12F, 0.5F, 0.6F, 0.9F, 0.9F, 0));
+        private static final Map<String, Room> BY_STYLE = Map.ofEntries(
+                Map.entry("long_skirt", new Room(0.05F, 0.05F, 0.25F, 0.35F, 0.65F, 0, 1)),
+                Map.entry("maid_dress", new Room(0.12F, 0.12F, 0.35F, 1.3F, 0.5F, 1.1F, 0)),
+                Map.entry("sailor_uniform", new Room(0.06F, 0.06F, 0.15F, 0.3F, 0.4F, 0.35F, 0)),
+                Map.entry("hakama", new Room(0.1F, 0.1F, 1.2F, 0.3F, 0.8F, 0.45F, 0)),
+                Map.entry("lab_coat", new Room(0.3F, 0.5F, 0.1F, 0.9F, 1.1F, 0.45F, 0)),
+                Map.entry("mechanic_overalls", new Room(0.6F, 0.9F, 1.6F, 1.9F, 1.9F, 0.05F, 0)),
+                Map.entry("hoodie_outfit", new Room(0.2F, 0.5F, 0.6F, 0.5F, 0.5F, 0.65F, 0)),
+                Map.entry("starry_dress", new Room(0.1F, 0.1F, 0.3F, 0.4F, 0.7F, 1.05F, 1)),
+                Map.entry("stage_outfit", new Room(0.12F, 0.12F, 0.4F, 0.6F, 0.8F, 0.45F, 0)),
+                Map.entry("harlequin_dress", new Room(0.12F, 0.12F, 0.5F, 0.6F, 0.9F, 0.9F, 0)),
+                Map.entry("winter_coat", new Room(0.3F, 0.45F, 0.65F, 0.6F, 0.8F, 0.75F, 0)));
 
         static Room of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), NONE);
@@ -193,14 +196,14 @@ final class AndroidOutfit {
 
     /** 今の装飾や装備と場所が重なるので、描かない部位か。 */
     private static boolean hidden(AndroidModel m, String part) {
-        return m.belted && part.equals(BOW) || m.armorChest.visible && part.equals(BODICE);
+        return m.belted && part.equals(BOW) || m.armorChest.visible && part.equals(BODICE) || m.collared && part.equals(COLLAR);
     }
 
     /** 体の部位までの変形を pose に積む。 */
     private static void attach(AndroidModel m, PoseStack pose, String part) {
         switch (part) {
             case "head" -> m.toHead(pose);
-            case "torso", BODICE -> m.toTorso(pose);
+            case "torso", BODICE, COLLAR -> m.toTorso(pose);
             case "hips", BOW -> m.toHips(pose);
             case "arm_l", "arm_r" -> {
                 m.toArm(pose, part.equals("arm_l"));
