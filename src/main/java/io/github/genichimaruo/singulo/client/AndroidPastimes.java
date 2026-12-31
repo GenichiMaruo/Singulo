@@ -432,8 +432,8 @@ final class AndroidPastimes {
     private static void page(PoseStack pose, VertexConsumer glow, float t, int seed, int accent) {
         float open = ease((t - 4) / 8);
         if (open <= 0) return;
-        pose.translate(0, -4.3F / 16, -8.8F / 16);
-        pose.mulPose(com.mojang.math.Axis.XP.rotation(-0.75F));        // 見下ろす顔の方へ寝かせる
+        pose.translate(0, -3.9F / 16, -8.7F / 16);
+        pose.mulPose(com.mojang.math.Axis.XP.rotation(0.62F));         // 本を持つように、下の辺を手前・上の辺を奥へ倒して、面を見下ろす顔に向ける
         pose.scale(1F / 16, open / 16, 1F / 16);
         float w = 4.6F, h = 3.1F;
         plate(pose, glow, -w, -h, w, h, 0, accent, 46);
@@ -448,23 +448,23 @@ final class AndroidPastimes {
         else if (turn >= 1) lines(pose, glow, seed + page + 1, 0, accent);
     }
 
-    /** ページの中身。shift は横へのずれ（-1 で左へ消え、1 で右から入る）。体の左右は描く向きの反対。 */
+    /** ページの中身。shift は横へのずれ（-1 で左へ消え、1 で右から入る）。左右は読んでいる本人から見た向きで、本人の左は +X。 */
     private static void lines(PoseStack pose, VertexConsumer glow, int page, float shift, int accent) {
         float fade = 1 - Math.abs(shift);
         if (fade <= 0.02F) return;
         int white = (int) (210 * fade), pale = (int) (150 * fade);
         float x = -3.9F + shift * 3F;
-        plate(pose, glow, x, -2.5F, x + 3.4F, -2.05F, 0.05F, 0xFFFFFF, white);
+        plate(pose, glow, -x - 3.4F, -2.5F, -x, -2.05F, 0.05F, 0xFFFFFF, white);
         boolean picture = Math.floorMod(page, 2) == 0;
         for (int i = 0; i < 5; i++) {
             float len = 3.2F + Math.floorMod(page * 31 + i * 17, 9) * 0.5F;
             if (picture) len = Math.min(len, 4.1F);
-            plate(pose, glow, x, -1.4F + i * 0.8F, x + len, -1.12F + i * 0.8F, 0.05F, FxDraw.lerpRgb(accent, 0xFFFFFF, 0.6F), pale);
+            plate(pose, glow, -x - len, -1.4F + i * 0.8F, -x, -1.12F + i * 0.8F, 0.05F, FxDraw.lerpRgb(accent, 0xFFFFFF, 0.6F), pale);
         }
         if (picture) {
             for (int i = 0; i < 4; i++) {
                 float tall = 0.6F + Math.floorMod(page * 13 + i * 7, 5) * 0.55F;
-                plate(pose, glow, x + 4.9F + i * 0.75F, 2.1F - tall, x + 5.35F + i * 0.75F, 2.1F, 0.05F, accent, white);
+                plate(pose, glow, -x - 5.35F - i * 0.75F, 2.1F - tall, -x - 4.9F - i * 0.75F, 2.1F, 0.05F, accent, white);
             }
         }
     }
