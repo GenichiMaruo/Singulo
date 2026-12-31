@@ -54,28 +54,42 @@ public final class AndroidPastimeGameTests {
         UUID owner = UUID.randomUUID();
         var a = android(h, owner, LEFT);
         var b = android(h, owner, RIGHT);
-        var thrown = new java.util.HashSet<UUID>();
+        // 立ち位置の抽選を固定し、この2体の最初の1試合だけを観察する。
+        a.getRandom().setSeed(831);
+        b.getRandom().setSeed(997);
+        var fromA = new java.util.HashSet<UUID>();
+        var fromB = new java.util.HashSet<UUID>();
         int[] hits = {0};
-        boolean[] was = {false, false};
+        boolean[] was = {false, false}, played = {false, false};
         start(h, a, "SNOW");
         h.onEachTick(() -> {
-            for (var ball : h.getLevel().getEntitiesOfClass(AndroidLife.PlaySnowball.class, h.getBounds())) thrown.add(ball.getUUID());
+            // 立ち位置は拠点から最大12ブロック離れる。隣の試験の雪玉は数えない。
+            var area = new net.minecraft.world.phys.AABB(h.absolutePos(HOME)).inflate(15);
+            for (var ball : h.getLevel().getEntitiesOfClass(AndroidLife.PlaySnowball.class, area)) {
+                if (ball.getOwner() == a) fromA.add(ball.getUUID());
+                if (ball.getOwner() == b) fromB.add(ball.getUUID());
+            }
             for (int i = 0; i < 2; i++) {
-                boolean now = (i == 0 ? a : b).gesture() == RuinAndroid.GESTURE_SNOWED;
+                var player = i == 0 ? a : b;
+                played[i] |= player.state() == RuinAndroid.STATE_SNOWPLAY;
+                boolean now = player.gesture() == RuinAndroid.GESTURE_SNOWED;
                 if (now && !was[i]) hits[0]++;
                 was[i] = now;
             }
         });
-        h.succeedWhen(() -> {
-            h.assertTrue(thrown.size() == 6 && a.state() == RuinAndroid.STATE_IDLE && b.state() == RuinAndroid.STATE_IDLE,
-                    "3回ずつ投げ終わるのを待つ: " + thrown.size() + " " + a.lifeState() + " / " + b.lifeState());
+        // 成否の判定まで待機条件に入れると、次の試合の投球が混ざって原因が見えなくなる。
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(played[0] && played[1]
+                && a.state() == RuinAndroid.STATE_IDLE && b.state() == RuinAndroid.STATE_IDLE,
+                "雪合戦の終了を待つ: " + a.lifeState() + " / " + b.lifeState())).thenExecute(() -> {
+            h.assertTrue(fromA.size() == 3 && fromB.size() == 3,
+                    "投球数が3回ずつでない: " + fromA.size() + " / " + fromB.size());
             h.assertTrue(hits[0] >= 5, "雪玉が相手に届かない: " + hits[0]);
             h.assertTrue(a.getHealth() == a.getMaxHealth() && b.getHealth() == b.getMaxHealth(), "雪玉で傷ついた");
             h.assertTrue(a.getTarget() == null && b.getTarget() == null, "雪玉で仲間に怒った");
             for (BlockPos p : BlockPos.betweenClosed(1, 0, 1, 13, 0, 13)) {
                 if (!p.equals(HOME)) h.assertBlockPresent(Blocks.SNOW_BLOCK, p);
             }
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = "huge", timeoutTicks = 1200)
