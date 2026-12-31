@@ -197,8 +197,9 @@ public final class ControlGameTests {
     }
 
     /** ウォーデンは、飛んでくるブラックホール爆弾を届く前に打ち返し、近くでは開かせない。 */
-    @GameTest(setupTicks = 20, template = EMPTY, timeoutTicks = 120)
+    @GameTest(setupTicks = 20, template = EMPTY, batch = "warden_bomb", timeoutTicks = 120)
     public static void wardenDeflectsBlackHoleBomb(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestScope.clearBlackHoles(helper);
         io.github.genichimaruo.singulo.test.harness.TestFixtures.isolateFixture(helper);
         HorizonWarden warden = helper.spawn(SinguloEntities.HORIZON_WARDEN.get(), new BlockPos(4, 1, 4));
         Zombie thrower = helper.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 0));
@@ -218,6 +219,7 @@ public final class ControlGameTests {
     /** Vanilla mobs, unlike selected Singulo bosses, cannot deflect a black-hole bomb. */
     @GameTest(template = EMPTY, batch = "vanilla_mob_bomb", timeoutTicks = 80)
     public static void vanillaMobCannotDeflectBlackHoleBomb(GameTestHelper helper) {
+        io.github.genichimaruo.singulo.test.harness.TestScope.clearBlackHoles(helper);
         var target = helper.spawnWithNoFreeWill(EntityType.SKELETON, new BlockPos(4, 1, 5));
         Zombie thrower = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 1, 1));
         BlackHoleBomb bomb = new BlackHoleBomb(helper.getLevel(), thrower);
