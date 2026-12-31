@@ -203,7 +203,7 @@ final class KatanaRig {
         return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
     }
 
-    private static void apply(ModelPart part, Quaternionf rotation, float weight) {
+    static void apply(ModelPart part, Quaternionf rotation, float weight) {
         Quaternionf pose = weight == 1 ? rotation : rotation(part).slerp(rotation, weight);
         // JOML 1.10.5's quaternion ZYX extractor returns an incorrect X angle at large yaw.
         Matrix3f m = new Matrix3f().rotation(pose);

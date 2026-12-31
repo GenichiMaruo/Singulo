@@ -14,6 +14,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.20.1 (Forg
   - Hand: bottled black hole, sheep hug pillow
 - The umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
 - Androids no longer greet each other with deep bows. They raise a hand or tilt their head, only when they meet again after a while, and finish work with a quick nod. The Katana Android now ends a fight with its blade held high.
+- Android combat and work motions are cleaned up. Feet stay on the ground, raised arms no longer cut through the head, the Axe Android swings with both hands on the shaft, sword thrusts and sweeps point the blade where they strike, and scythe swings no longer pass through the body. Timing, reach and damage are unchanged.
 - Androids have ten new things to do in their free time.
   - Anywhere, once in a while: stretching, fussing over their outfit, tapping their toes, yawning (mostly at night) and running a quick self-check.
   - Around their station: humming and dancing (next to a playing jukebox if there is one), petting small animals, reading a hologram, playing rock-paper-scissors, and throwing snowballs at each other in the snow. Snowballs do no damage and leave the terrain alone.
