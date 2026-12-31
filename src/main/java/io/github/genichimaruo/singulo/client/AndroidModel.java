@@ -598,7 +598,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             padR.yScale = 0.9F;
             padR.y += collar ? 1.5F : 0.8F;
         }
-        boolean dressed = !android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT).isEmpty();
+        AndroidOutfit outfit = AndroidOutfit.of(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT));
+        boolean dressed = outfit != null;
+        if (dressed) {
+            legL.x += outfit.stance;
+            legR.x -= outfit.stance;
+        }
         if (dressed || collar || padR.skipDraw) {
             restOnShoulder(sideLockL, 8);
             restOnShoulder(sideLockR, 4);

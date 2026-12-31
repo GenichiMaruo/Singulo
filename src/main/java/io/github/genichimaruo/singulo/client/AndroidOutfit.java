@@ -42,6 +42,8 @@ final class AndroidOutfit {
     private final GeneratedAndroidOutfits.Outfit shape;
     /** 層ごとの、部位の名前 → 箱。 */
     private final List<Map<String, ModelPart>> layers;
+    /** 脚を外へ開く量（ピクセル）。脚に厚みのある服では、左右の脚がくっついて見えないように少し開く。 */
+    final float stance;
     /** 側面の斜めな箱（下の端が広がるか、すぼまる）。 */
     private final List<Slant> slants;
 
@@ -49,6 +51,7 @@ final class AndroidOutfit {
         this.texture = Singulo.id("textures/entity/android_outfit_" + style + ".png");
         this.shape = shape;
         this.layers = java.util.stream.IntStream.range(0, LAYERS).mapToObj(layer -> bake(shape, layer)).toList();
+        this.stance = shape.boxes().stream().anyMatch(b -> b.part().startsWith("leg") || b.part().startsWith("shin")) ? 0.05F : 0;
         this.slants = shape.boxes().stream().filter(AndroidOutfit::slanted).map(Slant::new).toList();
     }
 
