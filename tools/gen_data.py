@@ -3569,6 +3569,8 @@ SOUNDS = {
     # 設計図台（0.28.0）: 機種と寸法を書き込んだ時。ボタンのクリック音の代わり
     'blueprint_table.write': ('construction/blueprint_write', '設計図が書き込まれる', 'Blueprint written', 16),
     'horizon_warden.melee': ('boss/horizon_warden_melee', 'ウォーデンの刃が当たる', 'Warden blade strikes', 20),
+    # 手が空いているときの鼻歌（1音ずつ。1.0.0）
+    'android.hum': ('android/hum', 'アンドロイドが鼻歌を歌う', 'Android hums', 12),
 }
 # 装置の回転数や、ほかの音と重ねたときの音量を調整する。
 SOUND_PLAYBACK = {

@@ -764,7 +764,7 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
                 || state == RuinAndroid.STATE_SOLAR_FOLD || state == RuinAndroid.STATE_RESTING || state == RuinAndroid.STATE_CRAFTING
                 || state == RuinAndroid.STATE_MINING || state == RuinAndroid.STATE_SIT || state == RuinAndroid.STATE_SIT_GROUND
                 || state == RuinAndroid.STATE_TEND || state == RuinAndroid.STATE_SWEEP || state == RuinAndroid.STATE_FLOAT_REST
-                || state == RuinAndroid.STATE_SEABED_REST;
+                || state == RuinAndroid.STATE_SEABED_REST || RuinAndroid.lifeState(state);
     }
 
     /** 区切りが変わったら、前の絵の姿勢から新しい姿勢へ、なめらかに寄せる（どの型・どの行動の組み合わせでも）。 */
@@ -969,6 +969,11 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             case RuinAndroid.STATE_SIT -> sittingOnChair(t, age);
             case RuinAndroid.STATE_TEND -> tending(t, age);
             case RuinAndroid.STATE_SWEEP -> sweeping(age);
+            case RuinAndroid.STATE_DANCE -> AndroidPastimes.dance(this, t);
+            case RuinAndroid.STATE_PET -> AndroidPastimes.pet(this, t, age);
+            case RuinAndroid.STATE_READ -> AndroidPastimes.read(this, t);
+            case RuinAndroid.STATE_JANKEN -> AndroidPastimes.janken(this, android, t);
+            case RuinAndroid.STATE_SNOWPLAY -> AndroidPastimes.snow(this, t);
             case BladeAndroid.STATE_DASH_WINDUP -> dashWindup(t, frameAge);
             case BladeAndroid.STATE_DASH -> dash();
             case BladeAndroid.STATE_SLASH -> slash(t, 4, 1F);
@@ -1207,6 +1212,8 @@ public class AndroidModel extends ExtractedEntityModel<RuinAndroid> {
             armR.zRot = Mth.lerp(k, armR.zRot, 0.35F);
             forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.9F + Mth.sin(t * 0.8F) * 0.2F);
             head.zRot += 0.1F * k * Mth.sin(t * 0.3F);
+        } else if (RuinAndroid.fidgeting(g) || g >= RuinAndroid.GESTURE_ROCK) {
+            AndroidPastimes.gesture(this, android, g, t);
         } else if (android.state() == RuinAndroid.STATE_IDLE) {
             // 射撃型の仕草は、構えていない間だけ（次の構えが始まったら、そちらを優先）
             if (g == GunnerAndroid.GESTURE_INSPECT && android instanceof GunnerAndroid) {
