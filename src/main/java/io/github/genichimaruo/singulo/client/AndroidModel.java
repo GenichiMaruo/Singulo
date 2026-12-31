@@ -1019,7 +1019,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_ZANSHIN -> zanshin(t, age);
             case KatanaAndroid.STATE_IAI_VICTORY -> iaiVictory(t, age);
             case KatanaAndroid.STATE_MAINTENANCE -> maintainKatana(t);
-            case KatanaAndroid.STATE_VICTORY -> victorySalute(t);
+            case KatanaAndroid.STATE_VICTORY -> victoryStance(t);
             case SparkAndroid.STATE_ARC -> sparkArc(t);
             case SparkAndroid.STATE_PALM -> sparkPalm(t);
             case SparkAndroid.STATE_FIELD -> sparkField(t);
@@ -1171,7 +1171,11 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
     }
 
-    /** 挨拶の仕草: 手を振る（左手を上げて左右に）・会釈（頭と上体を軽く下げる）。始めと終わりはなめらかに。 */
+    /**
+     * 仕草: 手を振る（持ち主へ）・小さく手を上げる（仲間へ）・うなずく・話す身ぶり。始めと終わりはなめらかに。
+     *
+     * <p>上体は倒さない。頭と体を一緒に下げると、小さな角度でもお辞儀に見える。
+     */
     private void gestureOverlay(RuinAndroid android, float pt) {
         int g = android.gesture();
         if (g == RuinAndroid.GESTURE_NONE) {
@@ -1181,14 +1185,22 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float k = Mth.clamp(Math.min(t / 5, (RuinAndroid.GESTURE_TICKS - t) / 5), 0, 1);
         k = k * k * (3 - 2 * k);
         if (g == RuinAndroid.GESTURE_WAVE) {
-            armL.xRot = Mth.lerp(k, armL.xRot, -0.3F);
-            armL.zRot = Mth.lerp(k, armL.zRot, -2.5F + Mth.sin(t * 0.7F) * 0.35F);
-            forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.35F);
-            head.zRot += 0.08F * k;
+            // ひじを横へ張って手を上げ、ひじから先だけで軽やかに振る
+            float swing = Mth.sin(t * 0.9F);
+            armL.xRot = Mth.lerp(k, armL.xRot, -0.25F);
+            armL.zRot = Mth.lerp(k, armL.zRot, -2.0F - 0.06F * swing);
+            forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.3F);
+            forearmL.zRot = Mth.lerp(k, forearmL.zRot, -0.5F + 0.45F * swing);
+            head.zRot += 0.12F * k;
+            torso.zRot -= 0.03F * k;
+            ahoge.zRot += 0.2F * Mth.sin(t * 0.9F - 0.8F) * k;
+        } else if (g == RuinAndroid.GESTURE_HELLO) {
+            hello(Math.floorMod(android.getId(), 3), t);
         } else if (g == RuinAndroid.GESTURE_NOD) {
-            float bow = Math.max(0, Mth.sin(t / RuinAndroid.GESTURE_TICKS * Mth.PI));
-            head.xRot += 0.45F * bow;
-            torso.xRot += 0.12F * bow;
+            // 「うん、うん」: 頭だけを、短く2回
+            float nod = beat(t, 1, 8) + 0.6F * beat(t, 8, 14);
+            head.xRot += 0.2F * nod;
+            ahoge.xRot += 0.25F * (beat(t, 3, 10) + 0.6F * beat(t, 10, 16));
         } else if (g == RuinAndroid.GESTURE_TALK) {
             // 話す身ぶり: 右手を胸の前へ出して、手のひらを返しながら小さく動かす。頭も少し傾ける
             armR.xRot = Mth.lerp(k, armR.xRot, -0.7F + Mth.sin(t * 0.5F) * 0.15F);
@@ -1208,6 +1220,32 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
                 twirl(t, k);
             }
         }
+    }
+
+    /** from から to までの間に、0 から 1 へ上がって 0 へ戻る山。 */
+    private static float beat(float t, float from, float to) {
+        return Mth.sin(Mth.clamp((t - from) / (to - from), 0, 1) * Mth.PI);
+    }
+
+    /** 仲間への挨拶。個体ごとに、手を小さく振る・手を上げるだけ・首をかしげるのどれか。始まりも少しずらす。 */
+    private void hello(int manner, float t) {
+        float u = t - 2 * manner;
+        float k = ease(u / 6) * ease((RuinAndroid.GESTURE_TICKS - t) / 7);
+        float hop = u > 0 ? Mth.sin(u * 0.8F) * Math.max(0, 1 - u / 14) : 0;
+        ahoge.zRot += 0.35F * hop;
+        if (manner == 2) {
+            head.zRot += 0.24F * k;
+            head.xRot -= 0.06F * k;
+            torso.zRot += 0.04F * k;
+            return;
+        }
+        // 左手を、肩の横へちょこんと上げる
+        armL.xRot = Mth.lerp(k, armL.xRot, -0.45F);
+        armL.zRot = Mth.lerp(k, armL.zRot, -0.45F);
+        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -2.45F);
+        forearmL.zRot = Mth.lerp(k, forearmL.zRot, manner == 0 ? 0.35F + 0.3F * Mth.sin(u * 0.95F) : 0.3F);     // 正の向きで外へ開く
+        head.zRot += (manner == 0 ? 0.12F : -0.14F) * k;
+        head.xRot -= 0.04F * k;
     }
 
     static float inspectionPose(float t) {
@@ -2782,7 +2820,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         skirtRight.zRot += 0.25F * k;
     }
 
-    /** 残心。遅れて斬撃が走るまで血振りの姿勢を保ち、勝敗が決まったところで納刀か刀礼へ移る。 */
+    /** 残心。遅れて斬撃が走るまで血振りの姿勢を保ち、勝敗が決まったところで納刀か勝利の構えへ移る。 */
     private void zanshin(float t, float age) {
         float flick = ease((t - 3) / 4);
         float free = KatanaMotion.handBlend(KatanaAndroid.STATE_IAI_ZANSHIN, t, true, true);
@@ -2833,10 +2871,13 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         finishSlash(free, 1 - ease(t / 12), age);
         float lift = ease((t - 4) / 9) * (1 - ease((t - KatanaAndroid.IAI_VICTORY_SEAT)
                 / (KatanaAndroid.IAI_VICTORY - KatanaAndroid.IAI_VICTORY_SEAT)));
-        float bow = ease((t - 13) / 5) * (1 - ease((t - KatanaAndroid.IAI_VICTORY_RETURN) / 6));
+        // 胸を張って切っ先を見上げ、納めるときだけ鯉口へ目を落とす
+        float proud = ease((t - 6) / 7) * (1 - ease((t - KatanaAndroid.IAI_VICTORY_RETURN) / 6));
+        float glance = ease((t - KatanaAndroid.IAI_VICTORY_RETURN) / 6)
+                * (1 - ease((t - KatanaAndroid.IAI_VICTORY_SEAT) / (KatanaAndroid.IAI_VICTORY - KatanaAndroid.IAI_VICTORY_SEAT)));
         torso.yRot -= 0.20F * lift;
-        torso.xRot += 0.13F * bow;
-        head.xRot = Mth.lerp(bow, head.xRot, 0.27F);
+        torso.xRot -= 0.05F * proud;
+        head.xRot = Mth.lerp(Math.max(proud, glance), head.xRot, -0.10F * proud + 0.10F * glance);
         head.yRot = Mth.lerp(lift, head.yRot, -0.14F);
         armR.xRot = Mth.lerp(lift, armR.xRot, 0.12F);
         armR.zRot = Mth.lerp(lift, armR.zRot, 0.39F);
@@ -2844,28 +2885,24 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         katanaGrip.zRot = Mth.lerp(lift, katanaGrip.zRot, 1.06F);
         legL.xRot = Mth.lerp(lift, legL.xRot, -0.22F);
         legR.xRot = Mth.lerp(lift, legR.xRot, 0.16F);
-        ponytail.xRot -= 0.16F * bow;
     }
 
-    /** 刀礼。右の打刀を脇に下げ、左肩に半分だけ抜いた紅刀を掲げて一礼する。 */
-    private void victorySalute(float t) {
+    /** 勝利の構え。右の打刀を脇に下げ、左肩に半分だけ抜いた紅刀を、胸を張って掲げる。納めるときに鍔へちらりと目をやる。 */
+    private void victoryStance(float t) {
         katanaGuard(1);
         float open = ease(t / KatanaAndroid.VICTORY_RAISE) * (1 - ease((t - KatanaAndroid.VICTORY_SEAT)
                 / (KatanaAndroid.VICTORY - KatanaAndroid.VICTORY_SEAT)));
-        float bow = ease((t - KatanaAndroid.VICTORY_RAISE) / 5) * (1 - ease((t - KatanaAndroid.VICTORY_RETURN) / 8));
+        float glance = ease((t - KatanaAndroid.VICTORY_RETURN) / 5) * open;
         torso.yRot -= 0.36F * open;
-        torso.xRot += 0.35F * bow;
-        head.yRot = Mth.lerp(open, head.yRot, 0.22F);
-        head.xRot = Mth.lerp(bow, head.xRot, 0.40F);
-        head.zRot *= 1 - open;
+        torso.xRot -= 0.06F * open;
+        head.yRot = Mth.lerp(open, head.yRot, 0.22F - 0.40F * glance);
+        head.xRot = Mth.lerp(open, head.xRot, -0.08F + 0.16F * glance);
+        head.zRot = Mth.lerp(open, head.zRot, -0.06F);
         armR.xRot = Mth.lerp(open, armR.xRot, -0.26F);
         armR.zRot = Mth.lerp(open, armR.zRot, 0.28F);
         forearmR.xRot = Mth.lerp(open, forearmR.xRot, -0.32F);
         katanaGrip.zRot = Mth.lerp(open, katanaGrip.zRot, 1.10F);
         legL.xRot = Mth.lerp(open, legL.xRot, -0.15F);
         legR.xRot = Mth.lerp(open, legR.xRot, 0.12F);
-        ponytail.xRot -= 0.22F * bow;
-        sideLockL.xRot -= 0.18F * bow;
-        sideLockR.xRot -= 0.18F * bow;
     }
 }
