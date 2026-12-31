@@ -32,7 +32,7 @@ final class AndroidOutfit {
     private static final String BOW = "hips_bow";
     /** 上着の前の厚み。装甲の胸当てと場所が重なるので、装甲板があるときは描かない。 */
     private static final String BODICE = "torso_bodice";
-    /** 首を包む毛皮の襟。マフラーや付け襟と場所が重なるので、着けている間は描かない。 */
+    /** 首を包む毛皮やひだの襟。マフラーや付け襟と場所が重なるので、着けている間は描かない。 */
     private static final String COLLAR = "torso_collar";
     private static final Map<String, AndroidOutfit> ALL = new HashMap<>();
     /** 描くのは描画スレッドだけなので、布の形の作業場は使い回す（重ねた布のぶん）。 */
@@ -78,6 +78,20 @@ final class AndroidOutfit {
 
         static Room of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), NONE);
+        }
+    }
+
+    /** 首に巻くマフラーを、服の襟・フード・身ごろの外へ広げる倍率（左右・前後）。首まわりの大きい服だけ、個別に決める。 */
+    record Neck(float side, float deep) {
+        private static final Neck PLAIN = new Neck(1.03F, 1.07F);
+        private static final Map<String, Neck> BY_STYLE = Map.of(
+                "sailor_uniform", new Neck(1.1F, 1.32F),
+                "lab_coat", new Neck(1.1F, 1.34F),
+                "hoodie_outfit", new Neck(1.13F, 1.38F),
+                "down_jacket", new Neck(1.14F, 1.3F));
+
+        static Neck of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
+            return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), PLAIN);
         }
     }
 
