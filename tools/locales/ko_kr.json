@@ -2347,6 +2347,10 @@
     "source": "A headband with two swept-back horns and small fins at the ears that flap now and then. Goes in the head slot of the decoration page. Dyeing it on a crafting table changes the fins and the band.",
     "translation": "뒤로 뻗은 두 개의 뿔과 귀 자리의 작은 지느러미가 달린 머리띠. 지느러미가 가끔 파닥입니다. 장식 페이지의 머리 칸에 답니다. 염료와 함께 제작대에서 염색하면 지느러미와 머리띠의 색이 바뀝니다."
   },
+  "desc.singulo.android_winter_coat": {
+    "source": "A flared coat trimmed with white fur, with snowflakes above the hem and pom-poms on the chest. Comes with a knitted skirt, socks, a mitten and boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the coat cloth.",
+    "translation": "옷깃·소매·밑단을 흰 털로 두른, 넓게 퍼지는 코트. 밑단에는 눈송이 무늬가 있고 가슴에서는 털방울이 흔들립니다. 니트 치마와 양말, 벙어리장갑, 부츠가 함께 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 코트 천의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -5176,8 +5180,8 @@
     "translation": "옷"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit or harlequin dress",
-    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress or winter coat",
+    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷·겨울 코트"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12667,6 +12671,10 @@
     "source": "Made in: Android Tailoring Table (stage 1)",
     "translation": "제작: 안드로이드 재봉대(1단계)"
   },
+  "howto.singulo.android_winter_coat": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "제작: 안드로이드 재봉대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14818,6 +14826,10 @@
   "item.singulo.android_dragon_horns": {
     "source": "Dragon Horn Headband",
     "translation": "드래곤 뿔 머리띠"
+  },
+  "item.singulo.android_winter_coat": {
+    "source": "Fluffy Winter Coat",
+    "translation": "복슬복슬 겨울 코트"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19198,6 +19210,10 @@
   "summary.singulo.android_dragon_horns": {
     "source": "Dragon horns and small fins for an android.",
     "translation": "안드로이드 머리에 다는 드래곤 뿔과 지느러미."
+  },
+  "summary.singulo.android_winter_coat": {
+    "source": "A fur-trimmed winter coat for an android.",
+    "translation": "안드로이드에게 입히는 털 장식 겨울 코트."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
