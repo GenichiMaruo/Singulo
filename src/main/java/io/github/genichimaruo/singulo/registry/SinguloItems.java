@@ -458,6 +458,10 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_WINTER_COAT = ITEMS.register(
             "android_winter_coat", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "winter_coat", 0xC9485C));
+    /** 服: もこもこルームウェア（1.0.0。縞のセーターとショートパンツ。染まるのは縞とショートパンツ）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FLUFFY_LOUNGEWEAR = ITEMS.register(
+            "android_fluffy_loungewear", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "fluffy_loungewear", 0xD2C2F8));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
@@ -472,7 +476,7 @@ public final class SinguloItems {
             ANDROID_HAKAMA, ANDROID_LAB_COAT, ANDROID_MECHANIC_OVERALLS, ANDROID_HOODIE_OUTFIT, ANDROID_STARRY_DRESS,
             ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS,
             ANDROID_FOX_TAIL, ANDROID_DOG_TAIL, ANDROID_IMP_TAIL, ANDROID_DRAGON_TAIL, ANDROID_FOX_EARS, ANDROID_IMP_HORNS, ANDROID_DRAGON_HORNS,
-            ANDROID_WINTER_COAT);
+            ANDROID_WINTER_COAT, ANDROID_FLUFFY_LOUNGEWEAR);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", registryId -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));

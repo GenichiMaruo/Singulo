@@ -1046,8 +1046,68 @@ def winter_coat():
     return o
 
 
+PINK, PINK_SH = (250, 184, 204), (228, 142, 170)
+
+
+def plush(piece, first=None):
+    """ふわふわの生地（染まる）。first を渡すと、2段ごとに生成りと入れ替わる太い縞になる（first は胴の上の端から数えた段。袖と身ごろの縞をそろえる）。"""
+    for face in piece.faces:
+        w, h = piece.span(face)
+        for y in range(h):
+            pale = first is not None and (y + first) // 2 % 2
+            for x in range(w):
+                dark = piece.outfit.rng.random() < 0.1
+                piece.put(face, x, y, piece.outfit.vary((FUR_SH if dark else FUR) if pale else Dye(228 if dark else 248), 3))
+    return piece
+
+
+def fluffy_loungewear():
+    """もこもこルームウェア: 太い縞のふわふわのセーターとショートパンツ（染まる）。お腹にうさぎのポケット、長い靴下とふわふわのスリッパ。"""
+    o = Outfit('fluffy_loungewear', 312, hide=('skirt', 'chest'))
+    # 縞は、身ごろ（0〜7段）・裾（8段〜）・袖（ひじから先は5段〜）でつながる
+    t = plush(body(o, FUR, (0.42, 0.08, 0.42), folds=False), 0)
+    plush(o.box('hips', (-3.5, -3, -2), (7, 2, 4), (0.42, 0.05, 0.48)), 8)
+    fluff(o.box('hips', (-3.5, -1, -2), (7, 1, 4), (0.56, 0.02, 0.62)), 0.06)
+    bodice(o, t, 1.94, out=0.68, end=2.4, inset=-0.2, ys=(-6.7, -5.3, -2.5))
+    # 四角い襟と、大きなリボン（垂れの根本は結び目の中）
+    fluff(o.box('torso_collar', (-3, -7.85, -1.5), (6, 1, 3), (0.8, 0.15, 0.95)), 0.06)
+    for side in (1, -1):
+        loop = o.box('torso_collar', (0.4 if side > 0 else -2.4, -7.75, -3.2), (2, 2, 1), (0, -0.1, -0.1)).fill(PINK)
+        loop.dots('front', [(0 if side > 0 else 1, 0), (0 if side > 0 else 1, 1)], PINK_SH)
+        o.box('torso_collar', (-0.5, 0, -0.5), (1, 1, 1), (-0.05, 0.1, -0.32), pivot=(side * 0.6, -6.35, -2.85), rot=(-0.1, 0, side * -0.3)).fill(PINK_SH)
+    o.box('torso_collar', (-0.5, -7.25, -3.4), (1, 1, 1), 0.08).fill(PINK_SH)
+    # うさぎの顔のポケット。耳は縞の染まる段に重ねて、白くても見えるようにする
+    p = o.box('torso', (-3, -3.15, -3.0), (6, 4, 1), (-0.85, -0.5, -0.05)).fill(FUR, noise=2)
+    p.art('front', ['......', '.k..k.', 'p.nn.p', '......'], {'k': (74, 56, 68), 'n': PINK_SH, 'p': (252, 208, 220)})
+    for side in (1, -1):
+        o.box('torso', (side * 1.25 - 0.5, -4.6, -3.0), (1, 2, 1), (0.05, 0.05, -0.1)).fill(FUR, noise=2).dots('front', [(0, 1)], PINK)
+    # 袖。左は手の甲まで余る長さ、右はひじまで
+    for side in 'lr':
+        plush(sleeve(o, side, FUR, (0.56, 0.1, 0.56)), 0)
+    plush(cuff(o, FUR, (0.5, 0, 0.5)), 5)
+    fluff(o.box('forearm_l', (-1, 4.1, -1), (2, 1, 2), (0.68, 0.12, 0.68)), 0.06)
+    plush(elbow(o, FUR))
+    fluff(o.box('arm_r', (-1, 3.6, -1), (2, 1, 2), (0.74, 0.1, 0.74)), 0.06)
+    # ショートパンツ（縞をつなげず無地にして、上着と見分けられるようにする）、長い靴下、スリッパ
+    # 左右の太さを少し変える: 足をそろえると同じ平面に重なってちらつく
+    for side in 'lr':
+        d = 0 if side == 'l' else 0.03
+        shorts = plush(o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 3, 3), (0.32, 0.0, 0.34 + d)))
+        shorts.rows(-1, Dye(214), noise=2)
+        for face in ('front', 'back'):                                      # 内股の影。左右の脚を分けて見せる
+            shorts.dots(face, [(0 if (side == 'l') == (face == 'front') else 2, 2)], Dye(186))
+        o.box(f'leg_{side}', (-1.5, 3, -1.5), (3, 1, 3), (0.03, 0.05, 0.03 + d)).fill(SKIN)       # 制服の黒い帯を隠す
+        knit(o.box(f'leg_{side}', (-1.5, 4, -1.5), (3, 2, 3), (0.12, 0.03, 0.12 + d))).rows(0, FUR)
+        knit(o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 5, 3), (0.07, 0.05, 0.07 + d)))
+        plush(o.box(f'shin_{side}', (-1.5, 4, -2.5), (3, 2, 4), (0.22, 0.02 + d, 0.22 + d)))
+        fluff(o.box(f'shin_{side}', (-1.5, 3.6, -1.5), (3, 1, 3), (0.34, 0, 0.36 + d)), 0.06)
+        fluff(o.box(f'shin_{side}', (-0.5, 3.5, -2.75), (1, 1, 1), 0.12), 0.06)
+    return o
+
+
 OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
-           stage_outfit, harlequin_dress, winter_coat)
+           stage_outfit, harlequin_dress, winter_coat,
+           fluffy_loungewear)
 
 
 def textures(te, save):

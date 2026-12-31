@@ -899,7 +899,7 @@ MOD.update(_DECOR_IDS)
 from food_content import IDS as _FOOD_IDS, VANILLA as _FOOD_VANILLA
 MOD.update(_FOOD_IDS)
 VANILLA.update(_FOOD_VANILLA)
-# 1.0.0 アンドロイドの装飾24種類と服11種類
+# 1.0.0 アンドロイドの装飾24種類と服12種類
 from attire_content import IDS as _ATTIRE_IDS, VANILLA as _ATTIRE_VANILLA
 MOD.update(_ATTIRE_IDS)
 VANILLA.update(_ATTIRE_VANILLA)
