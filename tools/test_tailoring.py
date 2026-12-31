@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class TailoringTests(unittest.TestCase):
     def test_every_accessory_but_the_fired_teacup_is_tailored(self):
         items = (ROOT / 'src/main/java/io/github/genichimaruo/singulo/registry/SinguloItems.java').read_text(encoding='utf-8')
-        accessories = set(re.findall(r'"(\w+)",\s*\(\) -> new [\w.]*AndroidAccessoryItem\(', items))
+        accessories = set(re.findall(r'"(\w+)",\s*registryId -> new [\w.]*AndroidAccessoryItem\(', items))
         self.assertGreater(len(accessories), 70)
         tailored = {MOD[name][0] for name, r in RECIPES.items() if r['station'] == STATION}
         self.assertEqual(tailored, accessories - {'android_teacup'})
