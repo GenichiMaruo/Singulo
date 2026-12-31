@@ -270,7 +270,7 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
         output.setStackInSlot(0, pair[0]);
         output.setStackInSlot(1, pair[1]);
         progress = 0;
-        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, core(), "wormhole_generator_open", 2.0F, 1.0F);
+        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, core(), "wormhole_generator_open", 1.0F, 1.0F);
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 

@@ -66,7 +66,7 @@ def convert(path: Path, obj):
                 if count is not None and not count.get('conditions'):
                     pool['rolls'] = count['count']
                     functions.remove(count)
-    if 'recipes' in parts and (obj.get('type', '').startswith('minecraft:') or obj.get('type') in ('singulo:smes_upgrade', 'singulo:facility_reconstructor', 'singulo:program_card_copy')):
+    if 'recipes' in parts and (obj.get('type', '').startswith('minecraft:') or obj.get('type') in ('singulo:smes_upgrade', 'singulo:facility_reconstructor', 'singulo:program_card_copy', 'singulo:android_attire')):
         result = obj.get('result')
         if isinstance(result, dict) and 'id' in result: result['item'] = result.pop('id')
         if obj.get('type') == 'minecraft:stonecutting' and isinstance(result, dict):

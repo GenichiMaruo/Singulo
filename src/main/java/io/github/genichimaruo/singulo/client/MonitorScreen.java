@@ -219,6 +219,12 @@ public final class MonitorScreen extends Screen {
     }
 
     @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
     public void renderBackground(GuiGraphics g) {
         super.renderBackground(g);
         int x = left(), y = top();

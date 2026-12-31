@@ -27,9 +27,11 @@ Claude Code and Codex share this checkout. Look at `git status` and `git log -1`
 ## Design rules
 
 - Items, fluids and energy are never lost or duplicated: check that every output fits before consuming input, never drop overflow on the ground, and survive a reload at any tick.
+- When saved data changes meaning, raise `WorldRecord.FORMAT` and convert in `WorldRecord.open`. That number covers the whole world, not each chunk: blocks and entities in unvisited chunks stay old, so they need their own version or shape check.
 - Never load chunks to search. Caches need an invalidation rule and a size limit.
 - Machine recipes are shaped, and the placement means something.
 - Player-owned androids are アンドロイド / android. Use 護衛 / guard / escort only while they protect someone.
+- Sound volume above 1 is not louder, it only stretches the fade: play at 1 or less and set the distance in `SOUNDS` (`tools/gen_data.py`).
 - GUI: header, content, groove, centred player inventory (widths 176/212/248), rail outside the frame. Support the standard, cosmic and android skins. Keep text minimal with details in tooltips; popups are draggable and leave the screen usable.
 
 ## Generated files
@@ -51,7 +53,7 @@ $PY tools/check_gameplay_text.py
 $PY tools/check_models.py
 $PY tools/check_advancements.py
 $PY tools/check_supporters.py
-$PY tools/check_gametests.py --check-manifest      # --write-manifest after adding or removing tests
+$PY tools/check_gametests.py --check-manifest      # --write-manifest after adding or removing tests; update tools/gametest_groups.json too
 $PY -m unittest discover -s tools -p 'test_*.py'
 $PY tools/check_recipe_parity.py
 $PY tools/check_port_1201.py
@@ -62,6 +64,7 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 - While iterating: `bash ./gradlew -Ploader=forge runGameTestServer -PtestClasses=A,B`. Only the listed classes compile, so include the ones they call (`RaidGameTests` needs `AstroGameTests`, `OpenPitGameTests` needs `ConstructionWorkerGameTests`).
 - Judge a run by Gradle's exit code and the test count. Piping through `tail` or `grep` hides a failed build. Failures print to the console; everything else is in `build/<loader>/gametest/logs/latest.log`.
 - GameTests run side by side at a random origin: stay in `helper.getBounds()` and fix positions and randomness. One run per worktree at a time.
+- Black hole bombs and micro black holes ignore `kill` and `discard`, so they outlive their test and eat the next arena: tests that throw one use their own batch and start with `TestScope.clearBlackHoles(helper)`.
 - A rare failure is a real bug until explained. Do not add retries or longer timeouts. To measure it, generate many copies of the test in their own batches (the server ignores `attempts`).
 - By eye: `bash ./gradlew -Ploader=forge --no-configuration-cache -I tools/review/<name>.gradle runClient`, after its `prepare_*.py`. One client review per worktree at a time: they share the compiled classes.
 
@@ -69,9 +72,11 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 
 - Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. A translucent body that must keep its order with solids and glass (Last Archivist wings) uses `GlowDepth.sky(buffers)`, which draws the clouds first. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
 - Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
+- Iris shader packs: the main depth texture is readable, and compositing is finished at `AFTER_LEVEL`, where lenses and `GlowDepth.group` light are drawn. Other glow stays in the pack's pipeline. Project world positions with `GravitationalLensing.view()` (`AFTER_LEVEL` passes the projection stack), never with a matrix built from the camera angles: Iris moves view bobbing there.
 - `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
 - Draw glow and android gear with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`, `sphere`): `FxBatch` shapes them on the GPU, and `EntityBatches` merges mod entities by render type. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
+- Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - A 1.20.1 `BufferBuilder` never gives its native memory back: keep builders static or reuse them (`CameraCapture.buffers`, `CameraTerrain.Memory`).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.

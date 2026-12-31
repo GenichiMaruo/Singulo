@@ -1,0 +1,23 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "GGG",
+    "G G",
+    "IDI"
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:glass/colorless"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "D": {
+      "tag": "forge:dusts/glowstone"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_space_helmet"
+  }
+}

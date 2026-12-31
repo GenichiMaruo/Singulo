@@ -6,6 +6,8 @@
 import json
 import random
 
+import attire_content
+
 # 名前: (u, v, 幅, 高さ, 奥行き)
 ANDROID_PARTS = {
     'head': (0, 0, 8, 8, 7),
@@ -1820,7 +1822,8 @@ ACCESSORY_IDS = ('android_ribbon', 'android_hair_flower', 'android_beret', 'andr
                  'android_cat_tail',
                  # 1.0.0
                  'android_headphones', 'android_visor', 'android_mech_wings', 'android_tool_pouch',
-                 'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail')
+                 'android_bunny_ears', 'android_heart_glasses', 'android_bell_choker', 'android_teddy_bear', 'android_bunny_tail',
+                 *attire_content.ORDER)
 
 
 # 2枚の層を合わせた外形で、上下中央に寄せる装飾
@@ -1843,7 +1846,7 @@ def _vcenter_pair(Image, base, detail):
 
 
 FABRIC_ACCESSORIES = ('android_ribbon', 'android_beret', 'android_headdress', 'android_cape', 'android_scarf', 'android_waist_ribbon',
-                      'android_witch_hat', 'android_apron', 'android_necktie')
+                      'android_witch_hat', 'android_apron', 'android_necktie', *attire_content.FABRIC)
 
 
 def fabric(im, seed):
@@ -2460,7 +2463,10 @@ def accessory_icons(Image):
             '...EESSSSSSEE...',
             '.....EEEEEE.....')),
     })
+    drawings.update(attire_content.ICONS)
     for iid, (top, rows) in drawings.items():
+        if iid in attire_content.ICONS:
+            parts = {k: (*c, 255) for k, c in attire_content.PALETTE.items()}
         b, d = new(), new()
         for y, row in enumerate(rows, top):
             for x, ch in enumerate(row):

@@ -1,0 +1,26 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WSW",
+    "WGW",
+    "L L"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "S": {
+      "tag": "forge:string"
+    },
+    "G": {
+      "tag": "forge:dyes/green"
+    },
+    "L": {
+      "tag": "forge:leather"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_plaid_miniskirt"
+  }
+}

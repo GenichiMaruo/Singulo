@@ -52,6 +52,22 @@ tasks.named('processGameTestResources', ProcessResources) {
         into 'fixtures/recipe-pack'
     }
 }
+// 出力先はローダーごとに違うのに、Gradle が覚えている前回の出力は1つだけ。ローダーを切り替えると、消したクラスや資源が
+// 前の出力先に残って JAR に入るので、切り替えたときは空にしてから作り直す。
+def clearStaleOutputs = tasks.register('clearStaleOutputs') {
+    def loader = selectedLoader
+    def lastLoader = layout.projectDirectory.file('build/last-loader.txt').asFile
+    def stale = ['classes', 'resources'].collect { layout.buildDirectory.dir(it).get().asFile }
+    doLast {
+        if (!lastLoader.exists() || lastLoader.text != loader) {
+            stale.each { it.deleteDir() }
+            lastLoader.parentFile.mkdirs()
+            lastLoader.text = loader
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach { dependsOn clearStaleOutputs }
+tasks.withType(ProcessResources).configureEach { dependsOn clearStaleOutputs }
 sourceSets.main.java.exclude('**/*GameTests.java', '**/test/TestBuild.java')
 configurations {
     gameTestImplementation.extendsFrom implementation

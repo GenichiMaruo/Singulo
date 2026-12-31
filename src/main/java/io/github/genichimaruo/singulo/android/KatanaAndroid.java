@@ -54,7 +54,7 @@ public class KatanaAndroid extends RuinAndroid {
     public static final int STATE_IAI_FLASH = 76;
     public static final int STATE_IAI_ZANSHIN = 77;
 
-    /** 最後の敵を倒したあとの刀礼。右の打刀を下げ、左手で背中の紅刀を半分抜いて礼をする。 */
+    /** 最後の敵を倒したあとの勝利の構え。右の打刀を下げ、左手で背中の紅刀を半分抜いて掲げる。 */
     public static final int STATE_VICTORY = 78;
     public static final int VICTORY_GRIP = 6, VICTORY_RAISE = 13, VICTORY_RETURN = 23, VICTORY_SEAT = 32, VICTORY = 40;
     /** 紅一閃で最後の敵を倒した。抜いたままの紅刀で礼を取り、切っ先を鯉口に合わせて納める。 */
@@ -269,6 +269,11 @@ public class KatanaAndroid extends RuinAndroid {
 
     public boolean drawn() {
         return entityData.get(DRAWN);
+    }
+
+    @Override
+    protected boolean weaponDrawn() {
+        return drawn();
     }
 
     /** 紅刀と左手の時計。礼の途中で接敵したら、右の打刀で戦いながら残りの納刀を4 tickで終える。 */

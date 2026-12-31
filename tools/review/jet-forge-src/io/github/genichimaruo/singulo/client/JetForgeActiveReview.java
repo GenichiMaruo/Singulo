@@ -34,7 +34,7 @@ final class JetForgeActiveReview {
         forge.load(active);
         var renderer = mc.getBlockEntityRenderDispatcher().getRenderer(forge);
         if (renderer == null || !forge.formed() || forge.phase() != JetForgeBlockEntity.IRRADIATE
-                || JetForgeRenderTypes.beam() != JetForgeRenderTypes.BEAM_TYPE) {
+                || JetForgeRenderTypes.beam(null) != JetForgeRenderTypes.BEAM_TYPE) {
             throw new AssertionError("Active textured Jet Forge fixture unavailable");
         }
         var previous = mc.options.graphicsMode().get();

@@ -109,6 +109,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public static final int STATE_MINING = 9;
     /** 拠点の暮らし（{@link AndroidLife}）: 椅子・階段に座る、地面に座る、植木鉢・作物に手をかざす、床を掃く。 */
     public static final int STATE_SIT = 90, STATE_SIT_GROUND = 91, STATE_TEND = 92, STATE_SWEEP = 93;
+    /** 拠点の暮らしの続き: 鼻歌と小さなダンス、動物をなでる、ホログラムを読む、じゃんけん、雪遊び。 */
+    public static final int STATE_DANCE = 81, STATE_PET = 82, STATE_READ = 83, STATE_JANKEN = 84, STATE_SNOWPLAY = 85;
+    /** ダンスのひと区切り（最後にくるっと1回転）と、じゃんけんの1回（出すまでと、次の掛け声まで）、雪玉を作って投げる1回と投げる時刻。 */
+    public static final int DANCE_PHRASE = 120, DANCE_SPIN = 22, JANKEN_SHOW = 32, JANKEN_ROUND = 60, SNOW_ROUND = 64, SNOW_THROW = 46;
     /** 減った体力の自然な回復: この tick ごとに体力1、そのたびに充電をこれだけ使う。充電がこの割合を切っていれば回復しない。 */
     static final int REGEN_INTERVAL = 100, REGEN_COST = 15;
     static final float REGEN_MIN_CHARGE = 0.1F;
@@ -129,14 +133,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 水の中で動くときの、1 tick に足す速さの割合と、毎 tick 残る速さの割合（ふつうの水の中より、ずっと速く軽く動ける）。 */
     static final float SWIM_PUSH = 0.06F, SWIM_DRAG = 0.85F;           // ふつうは毎秒3ブロックほど（追従で急ぐときは、プレイヤーのダッシュ泳ぎにもついていける）
 
-    /** 手の武器をしまっているか（作業台などで物を作っている間。両手を使うので。クライアントでも見える）。 */
+    /** 手の武器をしまっているか（作業台などで物を作っている間と、ダンスや雪遊びなど手を使う遊びの間、抱き枕を抱えている間。両手を使うので。クライアントでも見える）。 */
     public boolean weaponStowed() {
-        return state() == STATE_CRAFTING;
+        return state() == STATE_CRAFTING || state() >= STATE_DANCE && state() <= STATE_SNOWPLAY || decorStyle(AndroidAccessoryItem.HAND).equals("sheep_pillow") && showsHeldDecor();
     }
 
     /** 拠点の暮らしの動きか。 */
     public static boolean lifeState(int state) {
-        return state >= STATE_SIT && state <= STATE_SWEEP;
+        return state >= STATE_SIT && state <= STATE_SWEEP || state >= STATE_DANCE && state <= STATE_SNOWPLAY;
     }
     public static final int FOLD_TICKS = 20;
     /**
@@ -182,11 +186,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Nullable
     private Entity gestureLook;
     private int clientGestureStart;
-    /** 持ち主・許可証の人が最後にそばにいた時刻、仲間と最後に挨拶した時刻（保存しない）。 */
+    /** 持ち主・許可証の人と、仲間が、最後にそばにいた時刻（保存しない）。 */
     private final java.util.Map<java.util.UUID, Long> lastClose = new java.util.HashMap<>();
-    private final java.util.Map<java.util.UUID, Long> lastPeerGreet = new java.util.HashMap<>();
-    /** これだけ離れていた人がそばに来たら挨拶する（5分）。仲間とは1分に1回まで。 */
-    static final int AWAY_TICKS = 20 * 60 * 5, PEER_GREET_TICKS = 20 * 60;
+    private final java.util.Map<java.util.UUID, Long> lastPeerClose = new java.util.HashMap<>();
+    /** これだけ離れていた人がそばに来たら挨拶する（5分）。仲間は1分。そばに居続ける相手には繰り返さない。 */
+    static final int AWAY_TICKS = 20 * 60 * 5, PEER_AWAY_TICKS = 20 * 60;
 
     public int gesture() {
         return entityData.get(GESTURE);
@@ -209,7 +213,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
 
     /** 仕草をする（look があれば、そのあいだそちらを向く）。 */
     public void gesture(int kind, @Nullable Entity look) {
-        gesture(kind, look, GESTURE_TICKS);
+        gesture(kind, look, gestureLength(kind));
     }
 
     void gesture(int kind, @Nullable Entity look, int duration) {
@@ -219,10 +223,58 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         gestureLook = look;
     }
 
-    /** 毎秒: 久しぶりにそばに来た持ち主へ手を振り、そばを通る仲間と会釈する。 */
+    /** 次に小さな仕草をしてよい時刻（tickCount）と、その間隔。近くの仲間が先に始めていれば、少し待つ。 */
+    private int nextFidget;
+    static final int FIDGET_MIN = 20 * 30, FIDGET_MAX = 20 * 90, FIDGET_YIELD = 20 * 5;
+
+    /** 手が空いていて、その場に立っているか（追従中に持ち主が立ち止まったときも）。 */
+    private boolean standingIdle() {
+        return guard && printed() && active() && state() == STATE_IDLE && getTarget() == null && !busy() && !napping()
+                && (life == null || !life.busy()) && !walking() && onGround() && !isPassenger() && !isInWater() && !weaponDrawn();
+    }
+
+    /** 戦いのあと、まだ武器を抜いているか（抜いている間は、小さな仕草をしない）。 */
+    protected boolean weaponDrawn() {
+        return false;
+    }
+
+    /** 毎 tick: 手が空いて立っていれば、ときどき小さな仕草をする。歩き出したり敵が来たりしたら、すぐにやめる。 */
+    private void fidgets(ServerLevel level) {
+        if (nextFidget == 0) {
+            nextFidget = tickCount + FIDGET_MIN + random.nextInt(FIDGET_MAX - FIDGET_MIN);
+        }
+        if (fidgeting(gesture())) {
+            if (!standingIdle()) gesture(GESTURE_NONE, null);
+            return;
+        }
+        if (tickCount < nextFidget || isNoAi() || gestureTicks > 0 || !standingIdle()) {
+            return;
+        }
+        if (!level.getEntitiesOfClass(RuinAndroid.class, getBoundingBox().inflate(6), a -> a != this && fidgeting(a.gesture())).isEmpty()) {
+            nextFidget = tickCount + FIDGET_YIELD;
+            return;
+        }
+        fidget(level);
+    }
+
+    /** その場の小さな仕草を1つ始める。手に装飾を持っていれば、手を使わない仕草だけ。夜はあくびが出やすい。 */
+    void fidget(ServerLevel level) {
+        nextFidget = tickCount + FIDGET_MIN + random.nextInt(FIDGET_MAX - FIDGET_MIN);
+        int kind = GESTURE_TAP;
+        if (decor(AndroidAccessoryItem.HAND).isEmpty()) {
+            int roll = random.nextInt(level.isNight() ? 8 : 5);
+            kind = roll >= 5 ? GESTURE_YAWN : GESTURE_STRETCH + roll;
+        }
+        gesture(kind, null);
+    }
+
+    /** 毎秒: 久しぶりにそばに来た持ち主へ手を振り、離れていた仲間とは小さく手を上げ合う。 */
     private void greetings(ServerLevel level) {
         if (!guard || !printed() || !active() || getTarget() != null || gestureTicks > 0 || napping()) {
             return;                                    // 昼寝中は、挨拶もしない
+        }
+        if (state() == STATE_JANKEN || state() == STATE_SNOWPLAY) {
+            return;                                    // 仲間と遊んでいる最中は、終わってから
         }
         long now = level.getGameTime();
         for (Player p : level.players()) {
@@ -241,18 +293,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 return;
             }
         }
+        // そばにいる仲間は、挨拶できない間も「そばにいた」と覚える。集まりに加わったときの挨拶は、まとめて1回
+        RuinAndroid met = null;
         for (RuinAndroid a : level.getEntitiesOfClass(RuinAndroid.class, getBoundingBox().inflate(2.5),
-                a -> a != this && a.isAlive() && a.guard && a.printed() && a.active() && a.getTarget() == null && a.gestureTicks <= 0
-                        && !a.napping() && java.util.Objects.equals(a.owner, owner))) {
-            Long last = lastPeerGreet.get(a.getUUID());
-            if (last == null || now - last > PEER_GREET_TICKS) {
-                lastPeerGreet.put(a.getUUID(), now);
-                a.lastPeerGreet.put(getUUID(), now);
-                gesture(GESTURE_NOD, a);
-                a.gesture(GESTURE_NOD, this);
-                chirp(level, a, 1.2F);
-                return;
+                a -> a != this && a.isAlive() && a.guard && a.printed() && java.util.Objects.equals(a.owner, owner))) {
+            Long last = lastPeerClose.put(a.getUUID(), now);
+            a.lastPeerClose.put(getUUID(), now);
+            if (met == null && (last == null || now - last > PEER_AWAY_TICKS)
+                    && a.active() && a.getTarget() == null && a.gestureTicks <= 0 && !a.napping()) {
+                met = a;
             }
+        }
+        if (met != null) {
+            gesture(GESTURE_HELLO, met);
+            met.gesture(GESTURE_HELLO, this);
+            chirp(level, met, 1.2F);
         }
     }
 
@@ -276,9 +331,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private static final EntityDataAccessor<Integer> BATTERIES = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** タンクの見た目: 流体の番号（+1。0 は空）と入っている割合（0〜100）を、タンクごとに1つの数にまとめる。-1 はタンクなし。 */
     private static final EntityDataAccessor<Integer> TANK_A = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
-    /** 装飾（頭・首/背中・手・顔・腰。クライアントで描くため）。 */
+    /** 装飾（頭・首/背中・手・顔・腰・服。クライアントで描くため）。 */
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<net.minecraft.world.item.ItemStack>[] DECOR = new EntityDataAccessor[] {
+            SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
             SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.ITEM_STACK),
@@ -299,12 +355,34 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 昼寝している（目を閉じて、頭の上に Z）。 */
     private static final EntityDataAccessor<Boolean> NAPPING = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
-    public static final int GESTURE_NONE = 0, GESTURE_WAVE = 1, GESTURE_NOD = 2, GESTURE_TALK = 3;
+    public static final int GESTURE_NONE = 0, GESTURE_WAVE = 1, GESTURE_NOD = 2, GESTURE_TALK = 3, GESTURE_HELLO = 4;
+    /** 手が空いているときの、その場の小さな仕草: 伸び・服を気にする・つま先トントン・あくび・自己点検（{@link #fidget}）。 */
+    public static final int GESTURE_STRETCH = 5, GESTURE_FUSS = 6, GESTURE_TAP = 7, GESTURE_YAWN = 8, GESTURE_CHECK = 9;
+    /** じゃんけんの手と勝ち負け、雪玉が当たったときの身じろぎ（20〜22 は射撃型が使う）。 */
+    public static final int GESTURE_ROCK = 30, GESTURE_PAPER = 31, GESTURE_SCISSORS = 32, GESTURE_WIN = 33, GESTURE_LOSE = 34, GESTURE_SNOWED = 35;
     /** 採掘の姿勢で持つ道具（0: ツルハシ、1: 斧）。 */
     private static final EntityDataAccessor<Integer> TOOL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     public static final int TOOL_PICKAXE = 0, TOOL_AXE = 1;
     /** 仕草の長さ（tick）。 */
     public static final int GESTURE_TICKS = 30;
+
+    /** 仕草ごとの長さ（tick）。 */
+    public static int gestureLength(int gesture) {
+        return switch (gesture) {
+            case GESTURE_STRETCH -> 70;
+            case GESTURE_FUSS -> 90;
+            case GESTURE_TAP, GESTURE_CHECK -> 80;
+            case GESTURE_YAWN -> 54;
+            case GESTURE_WIN, GESTURE_LOSE -> 40;
+            case GESTURE_SNOWED -> 16;
+            default -> GESTURE_TICKS;
+        };
+    }
+
+    /** その場の小さな仕草か（歩き出したり、ほかのことを始めたりしたら、すぐにやめる）。 */
+    public static boolean fidgeting(int gesture) {
+        return gesture >= GESTURE_STRETCH && gesture <= GESTURE_CHECK;
+    }
     /** 作業中に今していること（{@link #ACT_FETCH} など。クライアントでも見える）。 */
     private static final EntityDataAccessor<Integer> ACTIVITY = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 止まっている理由（{@link #STALL_NONE} など）。少しのあいだだけ出て、同じ理由が続く間は出し続ける。 */
@@ -359,11 +437,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public static final int BACKPACK_SLOTS_BASIC = 12, BACKPACK_SLOTS_REINFORCED = 18;
     /** 伐採アップグレード・タンクアップグレードの枠（あとから足したので、持ち物のうしろ）。 */
     public static final int SLOT_FELLING = PACK_START + PACK_SLOTS, SLOT_TANK = SLOT_FELLING + 1;
-    /** 装飾の枠（{@link AndroidAccessoryItem#HEAD} などの番号の順。顔と腰は 0.18.0 でうしろに足した）。 */
+    /**
+     * 装飾の枠（{@link AndroidAccessoryItem#HEAD} などの番号の順）。服の枠だけは、武装モジュールの枠のうしろにある:
+     * 部位から持ち物の位置へは {@link #decorSlot} を使う。
+     */
     public static final int SLOT_DECOR = SLOT_TANK + 1, DECOR_SLOTS = AndroidAccessoryItem.PARTS;
-    /** 武装モジュールの枠（0.23.0。持ち物のいちばんうしろ）。積んだモジュールは利き手の装備に写す。 */
-    public static final int SLOT_WEAPON = SLOT_DECOR + DECOR_SLOTS;
-    public static final int INVENTORY_SIZE = SLOT_WEAPON + 1;
+    /** 武装モジュールの枠（0.23.0）。積んだモジュールは利き手の装備に写す。 */
+    public static final int SLOT_WEAPON = SLOT_DECOR + AndroidAccessoryItem.OUTFIT;
+    /** 服の枠（1.0.0。今ある持ち物の位置をずらさないよう、いちばんうしろに足した）。 */
+    public static final int SLOT_OUTFIT = SLOT_WEAPON + 1;
+    public static final int INVENTORY_SIZE = SLOT_OUTFIT + 1;
+
+    /** 装飾の部位（{@link AndroidAccessoryItem#HEAD} など）の、持ち物の中の位置。 */
+    public static int decorSlot(int part) {
+        return part == AndroidAccessoryItem.OUTFIT ? SLOT_OUTFIT : SLOT_DECOR + part;
+    }
     /** タンクアップグレードのタンクの数と、1つの容量（mB）。1つのタンクには1種類の流体。 */
     public static final int TANKS = 2, TANK_CAPACITY = 32000;
     /** バッテリーアップグレードは2個まで。1個につき充電の満タンが半分（CHARGE_MAX / 2）ずつ増える。 */
@@ -614,7 +702,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 entityData.set(BACKPACK, isBackpackUpgrade(inventory.getItem(SLOT_BACKPACK)));
                 syncTanks();
                 for (int i = 0; i < DECOR_SLOTS; i++) {
-                    net.minecraft.world.item.ItemStack d = inventory.getItem(SLOT_DECOR + i);
+                    net.minecraft.world.item.ItemStack d = inventory.getItem(decorSlot(i));
                     if (!net.minecraft.world.item.ItemStack.matches(d, entityData.get(DECOR[i]))) {
                         entityData.set(DECOR[i], d.copy());
                     }
@@ -695,7 +783,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     public boolean showsHeldDecor() {
         int s = state();
         boolean calm = (s == STATE_IDLE || s == STATE_SIT || s == STATE_SIT_GROUND) && !napping();     // 座って本を読む、など（昼寝中はしまう）
-        return printed() && calm && !isWorking() && !entityData.get(ALERT) && gesture() == GESTURE_NONE
+        return printed() && calm && !isWorking() && !entityData.get(ALERT) && (gesture() == GESTURE_NONE || gesture() == GESTURE_TAP)
                 && !decor(AndroidAccessoryItem.HAND).isEmpty();
     }
 
@@ -717,6 +805,14 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         float phase = Math.floorMod(tickCount + getId() * 13, period) + partialTick;
         float blink = Mth.clamp(Math.min(phase, 4 - phase), 0, 1);
         float closed = Math.max(blink, Mth.lerp(partialTick, napLidsO, napLids));
+        if (gesture() == GESTURE_YAWN || gesture() == GESTURE_SNOWED) {
+            // あくびの山と、雪玉が当たった瞬間に目をつぶる
+            float t = gestureTime(partialTick), end = gestureLength(gesture());
+            closed = Math.max(closed, Mth.clamp(Math.min(t / (end * 0.25F), (end - t) / (end * 0.35F)), 0, 1));
+        } else if (gesture() == GESTURE_STRETCH) {
+            float t = gestureTime(partialTick);
+            closed = Math.max(closed, Mth.clamp(Math.min((t - 14) / 4, (46 - t) / 4), 0, 1));
+        }
         return closed * closed * (3 - 2 * closed);
     }
 
@@ -737,6 +833,13 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
     }
 
+    /** 次の暮らしを決めて、すぐに始めてよいことにする（テスト・撮影用。{@link AndroidLife.Kind} の名前）。 */
+    public void lifeNow(String kind) {
+        if (life != null) {
+            life.hurry(AndroidLife.Kind.valueOf(kind));
+        }
+    }
+
     /** 拠点の暮らしの様子（テストの説明用）。 */
     public String lifeState() {
         return life == null ? "-" : life.describe();
@@ -745,6 +848,16 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     /** 着けている装飾（part: {@link AndroidAccessoryItem#HEAD} など。クライアントでも見える）。 */
     public net.minecraft.world.item.ItemStack decor(int part) {
         return entityData.get(DECOR[part]);
+    }
+
+    /** 試着の見本に着せる（仕立て台の画面だけが使う、ワールドにいないクライアントの個体）。 */
+    public void wearSample(int part, net.minecraft.world.item.ItemStack stack) {
+        entityData.set(DECOR[part], stack);
+    }
+
+    /** 着けている装飾の見た目の種類（{@link AndroidAccessoryItem#style}。着けていなければ空の文字）。 */
+    public String decorStyle(int part) {
+        return decor(part).getItem() instanceof AndroidAccessoryItem acc ? acc.style() : "";
     }
 
     /** タンクの欄に積める物か（タンク・ガスタンク・ガス・液体のアップグレード）。 */
@@ -2397,10 +2510,10 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
      */
     private void moveDecorToItsPart() {
         for (int i = 0; i < DECOR_SLOTS; i++) {
-            net.minecraft.world.item.ItemStack d = inventory.getItem(SLOT_DECOR + i);
-            if (d.getItem() instanceof AndroidAccessoryItem acc && acc.part() != i && inventory.getItem(SLOT_DECOR + acc.part()).isEmpty()) {
-                inventory.setItem(SLOT_DECOR + acc.part(), d);
-                inventory.setItem(SLOT_DECOR + i, net.minecraft.world.item.ItemStack.EMPTY);
+            net.minecraft.world.item.ItemStack d = inventory.getItem(decorSlot(i));
+            if (d.getItem() instanceof AndroidAccessoryItem acc && acc.part() != i && inventory.getItem(decorSlot(acc.part())).isEmpty()) {
+                inventory.setItem(decorSlot(acc.part()), d);
+                inventory.setItem(decorSlot(i), net.minecraft.world.item.ItemStack.EMPTY);
             }
         }
     }
@@ -3825,6 +3938,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         } else if (tickCount % 20 == 11) {
             greetings((ServerLevel) level());
         }
+        fidgets((ServerLevel) level());
         // 作業中は、作業指令台に毎秒知らせる（充電で作業の手を止めている間も、作業を取り上げられないように）
         if (workJob != null && workJob.jobId() >= 0 && tickCount % 20 == 0 && workConsole != null
                 && LoadedChunks.blockEntity(level(), workConsole) instanceof WorkConsoleBlockEntity c

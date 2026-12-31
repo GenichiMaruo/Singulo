@@ -1,0 +1,23 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " R ",
+    "LLL",
+    " S "
+  ],
+  "key": {
+    "R": {
+      "tag": "forge:dyes/red"
+    },
+    "L": {
+      "tag": "forge:leather"
+    },
+    "S": {
+      "tag": "forge:string"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_imp_tail"
+  }
+}

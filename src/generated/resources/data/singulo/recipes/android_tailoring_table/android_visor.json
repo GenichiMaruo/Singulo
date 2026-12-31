@@ -1,0 +1,22 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "IGI",
+    "PPP"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "G": {
+      "tag": "forge:dusts/glowstone"
+    },
+    "P": {
+      "tag": "forge:glass_panes/colorless"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_visor"
+  }
+}

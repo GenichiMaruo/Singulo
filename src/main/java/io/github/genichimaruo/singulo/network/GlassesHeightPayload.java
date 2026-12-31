@@ -12,7 +12,7 @@ public record GlassesHeightPayload(boolean offHand, int height) {
     static void handle(GlassesHeightPayload p, NetworkEvent.Context context) {
         context.enqueueWork(() -> {
             var player = context.getSender();
-            if (player == null) return;
+            if (player == null || player.isSpectator() || !player.isAlive()) return;
             var stack = player.getItemInHand(p.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
             if (stack.getItem() instanceof SurveyGlassesItem) SurveyGlassesItem.setHeight(stack, p.height());
         });

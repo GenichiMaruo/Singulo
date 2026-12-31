@@ -139,7 +139,7 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
         }
         target = rod;
         chargeStart = level.getGameTime();
-        level.playSound(null, worldPosition, io.github.genichimaruo.singulo.registry.SinguloSounds.get("keraunos_tower.charge"), SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, worldPosition, io.github.genichimaruo.singulo.registry.SinguloSounds.get("keraunos_tower.charge"), SoundSource.BLOCKS, 1.0F, 1.0F);
         sync();
         return true;
     }
@@ -184,7 +184,7 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, target.getX() + 0.5, target.getY() + 0.9,
                 target.getZ() + 0.5, 30, 0.25, 0.4, 0.25, 0.3);
         Vec3 orb = Vec3.atBottomCenterOf(worldPosition).add(0, ORB_HEIGHT, 0);
-        level.playSound(null, orb.x, orb.y, orb.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("keraunos_tower.discharge"), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, orb.x, orb.y, orb.z, io.github.genichimaruo.singulo.registry.SinguloSounds.get("keraunos_tower.discharge"), SoundSource.BLOCKS, 1.0F, 1.0F);
         sync();
     }
 

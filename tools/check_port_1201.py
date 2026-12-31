@@ -34,6 +34,17 @@ def unfinished_vertices(text):
             if re.search(r'\)\s*\.(?:color|uv)\(', m[0]) and 'endVertex()' not in m[0]]
 
 
+def undimmed_screen(text):
+    """1.21 draws a screen's background by itself; on 1.20.1 each base screen must do it first, and only once."""
+    base = re.search(r'\bclass \w+(?:<[^{]*?>)? extends (\w+)', text)
+    if not base or not base[1].endswith('Screen'):
+        return False
+    starts = re.search(r'\bvoid render\(GuiGraphics (\w+)[^{]*\{\s*renderBackground\(\1\);', text)
+    if base[1] in ('Screen', 'AbstractContainerScreen'):
+        return starts is None
+    return starts is not None
+
+
 def validate_source(source=ROOT):
     for root in (source / 'src/main/resources', source / 'src/generated/resources'):
         check_layout([p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()])
@@ -45,6 +56,7 @@ def validate_source(source=ROOT):
         for unsupported in ('net.neoforged.', 'RegistryFriendlyByteBuf', 'net.minecraft.core.component.',
                             'SynchedEntityData.Builder', 'ResourceLocation.withDefaultNamespace'):
             assert unsupported not in text, f'1.21 API {unsupported}: {path.relative_to(source)}'
+        assert not undimmed_screen(text), f'Screen background missing or drawn twice: {path.relative_to(source)}'
         unfinished = unfinished_vertices(text)
         assert not unfinished, f'Vertex without endVertex(): {path.relative_to(source)} lines {unfinished}'
 

@@ -1,0 +1,19 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WWW",
+    "LWW"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "L": {
+      "tag": "forge:leather"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "singulo:android_casquette"
+  }
+}

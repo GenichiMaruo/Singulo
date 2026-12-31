@@ -85,7 +85,6 @@ public final class SinguloClient {
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::join);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::leave);
         MinecraftForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
-        MinecraftForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
         MinecraftForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
         MinecraftForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
@@ -386,6 +385,7 @@ public final class SinguloClient {
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_TAILORING_TABLE.get(), TailoringTableScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
         net.minecraft.client.gui.screens.MenuScreens.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);

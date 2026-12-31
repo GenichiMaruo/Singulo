@@ -61,6 +61,7 @@ public final class Singulo {
         SinguloCreativeTab.REGISTER.register(modBus);
 
         modBus.addListener(ModpackRecipePacks::register);
+        modBus.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onMismatch);
         java.util.Objects.requireNonNull(io.github.genichimaruo.singulo.ruin.PrototypeMemories.RECEIVED);
         modBus.addListener(SinguloEntities::registerAttributes);
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
@@ -117,6 +118,7 @@ public final class Singulo {
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onAdvancement);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
+        MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
         io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.register();
         MinecraftForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);

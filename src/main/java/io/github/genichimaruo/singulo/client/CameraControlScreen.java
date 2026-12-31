@@ -276,6 +276,7 @@ public final class CameraControlScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         Component range = label("wireless_cap", CameraNetwork.limit());

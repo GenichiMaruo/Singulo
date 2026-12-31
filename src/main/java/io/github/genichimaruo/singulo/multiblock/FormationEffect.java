@@ -61,7 +61,7 @@ public final class FormationEffect {
             QUEUE.add(new Spark(level, p.immutable(), now + dist));
             n++;
         }
-        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, controller, "multiblock_formed", 1.5F, 1.0F);
+        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, controller, "multiblock_formed", 1.0F, 1.0F);
     }
 
     /**
@@ -80,7 +80,7 @@ public final class FormationEffect {
                     Math.max(Math.abs(p.getY() - controller.getY()), Math.abs(p.getZ() - controller.getZ())));
             QUEUE.add(new Spark(level, p.immutable(), now + dist));
         }
-        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, controller, "multiblock_formed", 1.5F, 1.0F);
+        io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, controller, "multiblock_formed", 1.0F, 1.0F);
     }
 
     /** テスト用: pos から radius ブロック以内に光る予定の継ぎ目があるか（ほかのテストの演出と混ざらないよう、場所で数える）。 */

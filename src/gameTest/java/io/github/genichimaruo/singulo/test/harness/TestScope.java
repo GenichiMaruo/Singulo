@@ -2,6 +2,8 @@ package io.github.genichimaruo.singulo.test.harness;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
+import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.UUID;
@@ -126,6 +128,20 @@ public final class TestScope implements GameTestListener {
         var pos = entity.getBlockPos();
         defer(() -> {
             if (level.getBlockEntity(pos) == entity) level.removeBlock(pos, false);
+        });
+    }
+
+    /**
+     * 検査が終わるときに、残っている爆弾とブラックホールをワールドから外す。どちらも通常の消去を受け付けず、次の検査場を置くときの
+     * 掃除でも消えないので、残すと次のバッチの床を飲み込む。ワールド全体を片付けるため、専用のバッチの検査だけが使う。
+     */
+    public static void clearBlackHoles(GameTestHelper helper) {
+        of(helper).defer(() -> {
+            var left = new java.util.ArrayList<Entity>();
+            for (Entity entity : helper.getLevel().getAllEntities()) {
+                if (entity instanceof BlackHoleBomb || entity instanceof MicroBlackHole) left.add(entity);
+            }
+            left.forEach(entity -> entity.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK));
         });
     }
 

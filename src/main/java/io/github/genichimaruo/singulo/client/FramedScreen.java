@@ -214,6 +214,13 @@ public abstract class FramedScreen<M extends AbstractContainerMenu> extends Abst
 
     // ------------------------------------------------------------------ 描画
 
+    /** 1.20.1の画面は、自分で呼ばないと後ろの世界が暗くならない（1.21.1は共通の処理が呼ぶ）。各画面で重ねて呼ぶと二重に暗くなる。 */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
     /** 枠・ヘッダー・右レール・溝・インベントリの凹み・電源（画面の座標で描く）。 */
     protected void drawFrame(GuiGraphics g, int mouseX, int mouseY) {
         int x = frameX();

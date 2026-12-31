@@ -15,6 +15,7 @@ public record ToggleAreaPayload() {
     static void handle(ToggleAreaPayload payload, net.minecraftforge.network.NetworkEvent.Context context) {
         context.enqueueWork(() -> {
             Player player = context.getSender();
+            if (player == null || player.isSpectator() || !player.isAlive()) return;
             for (InteractionHand hand : InteractionHand.values()) {
                 ItemStack stack = player.getItemInHand(hand);
                 if (stack.getItem() instanceof GravityGauntletItem g && g.supportsCone()) {

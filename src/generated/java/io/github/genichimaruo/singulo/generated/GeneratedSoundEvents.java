@@ -49,6 +49,7 @@ public final class GeneratedSoundEvents {
             "tidal_spindle_running",
             "food_printer_running",
             "penrose_reactor_ignition",
+            "penrose_reactor_collapse",
             "probe_station_launch",
             "probe_station_return",
             "gravitational_wave_detector_ping",
@@ -161,6 +162,9 @@ public final class GeneratedSoundEvents {
             "genesis.big_bang",
             "genesis.sky",
             "genesis.synth",
+            "genesis.echoes",
+            "genesis.lift",
+            "genesis.slam",
             "foundry.emerge",
             "foundry.hurt",
             "foundry.arm_aim",
@@ -313,7 +317,8 @@ public final class GeneratedSoundEvents {
             "nine_tails.shield",
             "nine_tails.shield_reflect",
             "blueprint_table.write",
-            "horizon_warden.melee"
+            "horizon_warden.melee",
+            "android.hum"
     );
     /** 聞こえる距離（ブロック）。IDS と同じ順。 */
     public static final List<Integer> DISTANCES = List.of(
@@ -359,6 +364,7 @@ public final class GeneratedSoundEvents {
             24,
             12,
             48,
+            64,
             24,
             24,
             16,
@@ -471,6 +477,9 @@ public final class GeneratedSoundEvents {
             128,
             128,
             24,
+            40,
+            40,
+            40,
             32,
             16,
             24,
@@ -623,6 +632,7 @@ public final class GeneratedSoundEvents {
             32,
             32,
             16,
-            20
+            20,
+            12
     );
 }

@@ -30,6 +30,9 @@ final class KatanaRig {
         if (android.hasBackpack()) {
             backMouth.z += 1.35F;
         }
+        // 紅い刀は、マントの外に背負う。ヘルメットの間は、柄が窓に当たらない所まで離す
+        if (android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD).equals("space_helmet")) backMouth.z += 2.6F;
+        else if (android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK).equals("cape")) backMouth.z += 1.2F;
         int state = android.state();
         float t = android.stateTime(partialTick);
         if (state == KatanaAndroid.STATE_MAINTENANCE) {
@@ -200,7 +203,7 @@ final class KatanaRig {
         return new Quaternionf().rotationZYX(part.zRot, part.yRot, part.xRot);
     }
 
-    private static void apply(ModelPart part, Quaternionf rotation, float weight) {
+    static void apply(ModelPart part, Quaternionf rotation, float weight) {
         Quaternionf pose = weight == 1 ? rotation : rotation(part).slerp(rotation, weight);
         // JOML 1.10.5's quaternion ZYX extractor returns an incorrect X angle at large yaw.
         Matrix3f m = new Matrix3f().rotation(pose);
