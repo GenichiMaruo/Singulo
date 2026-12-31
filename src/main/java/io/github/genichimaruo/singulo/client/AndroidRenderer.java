@@ -155,27 +155,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         super.setupRotations(android, pose, bob, yBodyRot, partialTick);
         float spin = AndroidPastimes.spin(android, partialTick);
         if (spin != 0) pose.mulPose(Axis.YP.rotationDegrees(spin));
-        if (android.state() == RuinAndroid.STATE_FLOAT_REST) {
-            float k = Mth.clamp(android.stateTime(partialTick) / 14, 0, 1);
-            k = k * k * (3 - 2 * k);
-            float age = android.tickCount + partialTick;
-            float mid = android.getBbHeight() * 0.5F;
-            pose.translate(0, mid, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(84 * k + 2 * Mth.sin(age * 0.07F)));      // 上が後ろへ: あお向け
-            pose.mulPose(Axis.ZP.rotationDegrees(4 * Mth.sin(age * 0.05F) * k));
-            pose.translate(0, -mid, 0);
-            return;
-        }
-        float open = android.thrusterOpen(partialTick);
-        if (open <= 0) {
-            return;
-        }
-        double vx = android.getX() - android.xo, vz = android.getZ() - android.zo;
-        float yaw = yBodyRot * Mth.DEG_TO_RAD;
-        double forward = -vx * Mth.sin(yaw) + vz * Mth.cos(yaw);
-        double side = vx * Mth.cos(yaw) + vz * Mth.sin(yaw);
-        float pitch = -(float) Mth.clamp(forward * 70, -10, 18) * open;    // 上を前（-Z）へ: 前のめり
-        float roll = (float) Mth.clamp(side * 50, -10, 10) * open;
+        float pitch = android.bodyPitch(partialTick), roll = android.bodyRoll(partialTick);
+        if (pitch == 0 && roll == 0) return;
         float mid = android.getBbHeight() * 0.5F;
         pose.translate(0, mid, 0);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
