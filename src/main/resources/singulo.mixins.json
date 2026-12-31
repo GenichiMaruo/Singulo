@@ -9,6 +9,7 @@
     "MixedGlassExplosionMixin",
     "ProjectileAccessor",
     "BombVisibilityMixin",
+    "RefusedUnloadMixin",
     "DaylightDetectorBlockMixin",
     "HealOrHarmMobEffectMixin",
     "RayleighLightEngineMixin",
