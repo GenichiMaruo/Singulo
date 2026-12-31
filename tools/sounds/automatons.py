@@ -113,6 +113,17 @@ def chatter(d, seed):
     return mix(*syllables)
 
 
+@recipe('android.hum', level=-25)
+def hum_note(d, seed):
+    # 鼻歌の1音。口を閉じた「ん」: 倍音を絞った丸い声に、遅れて入るビブラートと、少しの息。高さは鳴らす側が決める。
+    dur = 0.52
+    vibrato = 1 + 0.007 * lfo(5.4, dur) * env([(0, 0), (0.16, 0), (0.34, 1), (dur, 1)], dur)
+    f = glide(424, 440, dur, 0.35) * vibrato
+    voice = sine(f) + 0.34 * sine(f * 2) + 0.11 * sine(f * 3) + 0.03 * sine(f * 5)
+    breath = lowpass(pink(dur, seed), 900) * 0.05
+    return (voice + breath) * env([(0, 0), (0.05, 0.85), (0.14, 1), (0.3, 0.72), (dur, 0)], dur)
+
+
 # 銃型。小型銃の連射とレールガンで反動の重さを分ける。
 
 @recipe('android.gunner_shot')

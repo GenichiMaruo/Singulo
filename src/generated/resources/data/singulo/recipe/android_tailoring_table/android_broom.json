@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "R",
+    "S",
+    "H"
+  ],
+  "key": {
+    "R": "#c:rods/wooden",
+    "S": "#c:strings",
+    "H": "#c:crops/wheat"
+  },
+  "result": {
+    "id": "singulo:android_broom",
+    "count": 1
+  }
+}

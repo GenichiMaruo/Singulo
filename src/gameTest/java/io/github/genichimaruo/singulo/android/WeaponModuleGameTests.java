@@ -218,4 +218,20 @@ public final class WeaponModuleGameTests {
                 "Mk1 の武装モジュールが Mk2 の1組目の枠へ移らない");
         helper.succeed();
     }
+
+    /** ひつじの抱き枕を抱えている間は武器をしまい、敵に気づくと抱き枕をしまって武器を持つ。 */
+    @GameTest(template = "empty")
+    public static void hugPillowStowsTheWeaponOnlyWhileCalm(GameTestHelper helper) {
+        BladeAndroid a = SinguloEntities.BLADE_ANDROID.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        a.makeGuard(null, helper.absolutePos(new BlockPos(2, 1, 2)), RuinAndroid.MODE_GUARD, 30);
+        helper.assertFalse(a.weaponStowed(), "何も持たないのに武器をしまっている");
+        a.inventory().setItem(RuinAndroid.decorSlot(AndroidAccessoryItem.HAND), new ItemStack(SinguloItems.ANDROID_TEDDY_BEAR.get()));
+        helper.assertFalse(a.weaponStowed(), "抱き枕でない装飾で武器をしまっている");
+        a.inventory().setItem(RuinAndroid.decorSlot(AndroidAccessoryItem.HAND), new ItemStack(SinguloItems.ANDROID_SHEEP_PILLOW.get()));
+        helper.assertTrue(a.showsHeldDecor() && a.weaponStowed(), "抱き枕を抱えているのに武器を持っている");
+        a.setState(BladeAndroid.STATE_DASH);
+        helper.assertFalse(a.showsHeldDecor() || a.weaponStowed(), "動き出しても抱き枕を抱えたままで、武器を持たない");
+        a.discard();
+        helper.succeed();
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.item;
 
+import com.mojang.serialization.Codec;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloSounds;
 import java.util.ArrayList;
@@ -28,9 +29,12 @@ public class DimensionalPocketItem extends SinguloItem {
     public static final int SIZE = 27;
     public static final DeferredRegister<AttachmentType<?>> REGISTER =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singulo.MODID);
+    /** 1枠ずつ読む。MODを外すなどして読めない品目は、その枠だけを空にし、ほかの枠は残す。 */
+    private static final Codec<ItemStack> SLOT = ItemStack.OPTIONAL_CODEC.orElse(
+            (java.util.function.Consumer<String>) error -> Singulo.LOGGER.error("Lost an unreadable item from a dimensional pocket: {}", error), ItemStack.EMPTY);
     public static final Supplier<AttachmentType<List<ItemStack>>> CONTENTS = REGISTER.register("dimensional_pocket",
             () -> AttachmentType.<List<ItemStack>>builder(() -> new ArrayList<>())
-                    .serialize(ItemStack.OPTIONAL_CODEC.listOf().fieldOf("items")).copyOnDeath().build());
+                    .serialize(SLOT.listOf().fieldOf("items")).copyOnDeath().build());
 
     public DimensionalPocketItem(Properties properties, int stage) {
         super(properties.stacksTo(1), stage, false);

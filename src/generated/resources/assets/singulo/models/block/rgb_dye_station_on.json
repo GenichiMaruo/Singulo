@@ -1,13 +1,13 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "top": "singulo:block/machine_top_t1",
-    "side": "singulo:block/machine_side_t1",
-    "bottom": "singulo:block/machine_bottom_t1",
-    "glass": "singulo:block/machine_glass",
-    "inner": "singulo:block/machine_inner",
-    "front": "singulo:block/rgb_dye_station_front_on",
-    "particle": "singulo:block/machine_side_t1"
+    "front": "singulo:block/rgb_dye_station_front",
+    "back": "singulo:block/rgb_dye_station_back",
+    "left": "singulo:block/rgb_dye_station_left",
+    "right": "singulo:block/rgb_dye_station_right",
+    "top": "singulo:block/rgb_dye_station_top",
+    "bottom": "singulo:block/rgb_dye_station_bottom",
+    "particle": "singulo:block/rgb_dye_station_bottom"
   },
   "elements": [
     {
@@ -26,16 +26,17 @@
           "texture": "#front"
         },
         "south": {
-          "texture": "#side"
+          "texture": "#back"
         },
         "east": {
-          "texture": "#side"
+          "texture": "#left"
         },
         "west": {
-          "texture": "#side"
+          "texture": "#right"
         },
         "up": {
-          "texture": "#top"
+          "texture": "#top",
+          "rotation": 180
         },
         "down": {
           "texture": "#bottom"

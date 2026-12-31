@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "VNW",
+    "VNW",
+    "N N"
+  ],
+  "key": {
+    "V": "#c:dyes/purple",
+    "N": "#c:nuggets/gold",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_harlequin_dress",
+    "count": 1
+  }
+}

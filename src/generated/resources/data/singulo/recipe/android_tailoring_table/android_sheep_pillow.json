@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WWW",
+    "WBW",
+    "WWW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "B": "#c:dyes/black"
+  },
+  "result": {
+    "id": "singulo:android_sheep_pillow",
+    "count": 1
+  }
+}

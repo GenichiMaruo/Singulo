@@ -40,7 +40,8 @@ import org.joml.Matrix4fStack;
  * </ul>
  * ジェットと消えかけのビームなどはワールドの終わりに足す（{@link #additive}・{@link #late}）。
  * 一般の後段の光には固体の奥行きと雲だけを合わせる。ジェットをレンズの前後で描く経路には、その時点の奥行きを使い続ける。
- * シェーダーパック使用時は深度の扱いが違うので何もしない。
+ * シェーダーパック使用時は何もせず、ふつうの描き方のままシェーダーパックに任せる。重力レンズの前後に分ける光（{@link JetGroup}）だけは、
+ * レンズと同じく合成のあとで足す（先に描くと、レンズの影と円盤が手前のジェットを塗りつぶす）。
  *
  * <h2>雲との前後（0.27.0 でまとめた）</h2>
  * {@link #of} は明るい所しか深度を書かないので、淡い光（消えかけのビーム・光の縁・リフトの道など）はあとから描く雲に上書きされる
@@ -365,10 +366,15 @@ final class GlowDepth {
         return POOL.get(pooled++);
     }
 
-    /** 炉心 core の炉のジェットの組を、このフレームに作る。ワールドの外やシェーダーパック使用時は null（ふつうの入れ物に描く）。 */
+    /** このフレームの光を、レンズとはさんで描けるか。 */
+    private static boolean withLenses() {
+        return isActive() && (!GravitationalLensing.shaderPackInUse() || GravitationalLensing.afterShaderPack());
+    }
+
+    /** 炉心 core の炉のジェットの組を、このフレームに作る。ワールドの外や、シェーダーパック使用時にレンズを切っていれば null（ふつうの入れ物に描く）。 */
     @Nullable
     static JetGroup group(Vec3 core) {
-        if (!isActive() || GravitationalLensing.shaderPackInUse()) {
+        if (!withLenses()) {
             return null;
         }
         JetGroup g = new JetGroup(core, pooledSource(), pooledSource());
@@ -429,7 +435,7 @@ final class GlowDepth {
 
     /** このフレームのジェットの通り道を覚える（レンズとの前後を決めるのに使う）。 */
     static void jetPath(Vec3 core, Vec3 from, Vec3 to) {
-        if (isActive() && !GravitationalLensing.shaderPackInUse()) {
+        if (withLenses()) {
             JET_PATHS.add(new JetPath(core, from, to));
         }
     }
@@ -648,7 +654,7 @@ final class GlowDepth {
             skyPending = false;
             // Capture only the opaque pass for the early world lenses. The weapon,
             // liquid and special-glass queues are submitted after translucent terrain.
-            if (anyPending() || GravitationalLensing.hasSources()) captureDepth();
+            if (anyPending() || GravitationalLensing.hasSources() || GravitationalLensing.holdsStaff()) captureSolidDepth();
         } else if (event instanceof RenderLevelStageEvent.AfterTranslucentFeatures) {
             active = false;
             // 固体をすべて描いてから、光を奥から順に描き、最後に深度を書く
@@ -668,11 +674,13 @@ final class GlowDepth {
                 SOURCE.endBatch();
                 GLAZED_SOURCE.endBatch();
             } finally { modelView.popMatrix(); }
-            if (anyPending()) captureDepth();
+            // シェーダーパック使用時は、透ける地形の直前に写し直す（GravitationalLensing.beforePackTranslucents）
+            if (anyPending()) captureSolidDepth();
         }
     }
 
-    private static void captureDepth() {
+    /** 今の画面の奥行きを、このフレームの固体だけの奥行きとして写す。 */
+    static void captureSolidDepth() {
         RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         solidDepth = sized(solidDepth, main);
         copyDepth(main, solidDepth);

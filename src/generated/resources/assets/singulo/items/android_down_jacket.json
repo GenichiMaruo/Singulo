@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "singulo:item/android_down_jacket",
+    "tints": [
+      {
+        "type": "singulo:dynamic",
+        "kind": "accessory"
+      }
+    ]
+  }
+}

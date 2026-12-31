@@ -32,30 +32,33 @@ public record MachineRecipeTransferPayload(int containerId, Identifier recipeId,
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     static void handle(MachineRecipeTransferPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            var player = context.player();
-            long now = player.level().getGameTime();
-            Long last = LAST.get(player);
-            if (last != null && now - last < MIN_INTERVAL && now >= last) return;
-            LAST.put(player, now);
-            if (!(player.containerMenu instanceof MachineMenu menu) || menu.containerId != payload.containerId()
-                    || !menu.stillValid(player)) return;
-            if (!(player.level().getBlockEntity(menu.pos()) instanceof io.github.genichimaruo.singulo.machine.MachineBlockEntity machine)
-                    || machine.type() != menu.type()) return;
-            if (!(player.level() instanceof net.minecraft.server.level.ServerLevel server)) return;
-            var holder = server.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.RECIPE, payload.recipeId())).orElse(null);
-            if (holder == null || !(holder.value() instanceof MachineRecipe original)) return;
-            MachineRecipe recipe = RecipeTweaks.adjust(payload.recipeId(), original);
-            if (recipe == null) return;
-            var plan = MachineRecipeTransfer.plan(menu, recipe, payload.maxTransfer());
-            if (plan == null) return;
-            if (menu.type().selectsRecipe()) {
-                int index = RecipeSelection.indexOf(player.level(), menu.type(), payload.recipeId());
-                if (index < 0) return;
-                menu.clickMenuButton(player, MachineMenu.BUTTON_SELECT + index);
-            }
-            MachineRecipeTransfer.apply(menu, plan);
-        });
+        context.enqueueWork(() -> apply(payload, context.player()));
+    }
+
+    /** サーバー: 材料を持ち物から機械へ移す。 */
+    public static void apply(MachineRecipeTransferPayload payload, net.minecraft.world.entity.player.Player player) {
+        if (player.isSpectator() || !player.isAlive()) return;
+        long now = player.level().getGameTime();
+        Long last = LAST.get(player);
+        if (last != null && now - last < MIN_INTERVAL && now >= last) return;
+        LAST.put(player, now);
+        if (!(player.containerMenu instanceof MachineMenu menu) || menu.containerId != payload.containerId()
+                || !menu.stillValid(player)) return;
+        if (!(player.level().getBlockEntity(menu.pos()) instanceof io.github.genichimaruo.singulo.machine.MachineBlockEntity machine)
+                || machine.type() != menu.type()) return;
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+        var holder = server.recipeAccess().byKey(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.RECIPE, payload.recipeId())).orElse(null);
+        if (holder == null || !(holder.value() instanceof MachineRecipe original)) return;
+        MachineRecipe recipe = RecipeTweaks.adjust(payload.recipeId(), original);
+        if (recipe == null) return;
+        var plan = MachineRecipeTransfer.plan(menu, recipe, payload.maxTransfer());
+        if (plan == null) return;
+        if (menu.type().selectsRecipe()) {
+            int index = RecipeSelection.indexOf(player.level(), menu.type(), payload.recipeId());
+            if (index < 0) return;
+            menu.clickMenuButton(player, MachineMenu.BUTTON_SELECT + index);
+        }
+        MachineRecipeTransfer.apply(menu, plan);
     }
 }

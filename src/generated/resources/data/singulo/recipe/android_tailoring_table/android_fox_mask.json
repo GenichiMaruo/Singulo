@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "P P",
+    "PRP",
+    " P "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "R": "#c:dyes/red"
+  },
+  "result": {
+    "id": "singulo:android_fox_mask",
+    "count": 1
+  }
+}

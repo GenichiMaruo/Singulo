@@ -124,7 +124,7 @@ public class DegenerateFurnaceBlockEntity extends CatalystDeviceBlockEntity {
             }
             // 上下のピストンが打ち込む音（描画の打ち込みと同じ時刻）
             if (level.getGameTime() % STROKE_TICKS == SLAM_TICK) {
-                io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition.above(2), "degenerate_furnace_press", 1.2F,
+                io.github.genichimaruo.singulo.registry.SinguloSounds.playAt(level, worldPosition.above(2), "degenerate_furnace_press", 1.0F,
                         0.9F + level.getRandom().nextFloat() * 0.2F);
             }
             burn--;

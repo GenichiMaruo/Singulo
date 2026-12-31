@@ -1,6 +1,7 @@
 package io.github.genichimaruo.singulo.ruin;
 
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -176,7 +177,7 @@ public class NineTails extends RuinBoss implements BombDeflector {
     public static final int RAY_FIRST = 500, RAY_INTERVAL = 700, RAY_INTERVAL_2 = 520;
     /** 覚醒した九尾の光砲の間（最初と、その後の間に掛ける）。 */
     public static final float RAY_AWAKENED = 0.7F;
-    public static final double RAY_HEIGHT = 9, RAY_SPEED = 0.175, RAY_WIDTH = 0.60, RAY_SPREAD = 5.5;
+    public static final double RAY_HEIGHT = 9, RAY_SPEED = 0.175, RAY_WIDTH = 0.40, RAY_SPREAD = 5.5;
     private static final double RAY_PERCH_RADIUS = 10.5, RAY_FRONT_CLEARANCE = 3.0, RAY_REACH = 40;
     // Two cannons over one shoulder and three over the other. Leave the mask and upper body visible down the firing line.
     private static final double[] RAY_SIDE = {-4.15, -2.30, 2.25, 3.65, 4.90, -3.28, 4.47, -2.10, 2.85};
@@ -1569,7 +1570,7 @@ public class NineTails extends RuinBoss implements BombDeflector {
             HitResult cover = fieldRay(from, body);
             if (cover.getType() == HitResult.Type.BLOCK && cover.getLocation().distanceToSqr(body) > 1e-8) continue;
             rayHit.put(e.getUUID(), t + 5);
-            strike("rays", e, 7);
+            strike("rays", e, 7, SinguloDamageTypes.tailRay(level, this));   // 続けて当たる光は、押さず、足も止めない
             e.igniteForSeconds(4);
         }
     }
@@ -2092,8 +2093,11 @@ public class NineTails extends RuinBoss implements BombDeflector {
 
     /** 技を当てる（弾・狐火・砲弾からも呼ぶ）。 */
     public void strike(String attack, LivingEntity e, float damage) {
-        float amount = BossScaling.hardMode() ? damage * 1.25F : damage;
-        hurtWith(attack, e, damageSources().mobAttack(this), amount);
+        strike(attack, e, damage, damageSources().mobAttack(this));
+    }
+
+    private void strike(String attack, LivingEntity e, float damage, DamageSource source) {
+        hurtWith(attack, e, source, BossScaling.hardMode() ? damage * 1.25F : damage);
     }
 
     private List<Player> challengers() {

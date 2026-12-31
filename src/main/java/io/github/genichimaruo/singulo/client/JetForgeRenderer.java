@@ -201,7 +201,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         MultiBufferSource nearJets = GlowDepth.additive(buffers, group, true);
         VertexConsumer glow = new Lazy(jets, JetForgeRenderTypes.GLOW);
         VertexConsumer nearGlow = new Lazy(nearJets, JetForgeRenderTypes.GLOW);
-        RenderType beamType = JetForgeRenderTypes.beam();
+        RenderType beamType = JetForgeRenderTypes.beam(group);
         VertexConsumer beam = beamType == null ? null : new Lazy(jets, beamType);
         VertexConsumer nearBeam = beamType == null ? null : new Lazy(nearJets, beamType);
         Sides sides = cam.subtract(core).dot(axis) >= 0 ? new Sides(nearGlow, nearBeam, glow, beam) : new Sides(glow, beam, nearGlow, nearBeam);
@@ -260,7 +260,7 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
         boolean traced = GravitationalLensing.addBlackHole(lensGroup, coreW, radius, radius, 1, LENS_REGION, f.axis(), SHADOW * 1.1F, DISK_OUTER, beaming, bright,
                 swirlClock(be, f.time(), tl.power()));
         if (!traced) {
-            // 重力レンズを掛けない（設定・シェーダーパック）: 黒い球と、光る円盤をワールドに描く
+            // 重力レンズを掛けない（設定で切っている）: 黒い球と、光る円盤をワールドに描く
             VertexConsumer solid = FxDraw.glow(buffers);
             PoseStack ps = new PoseStack();
             ps.last().pose().set(f.pose().pose());
@@ -522,6 +522,26 @@ public class JetForgeRenderer extends SnapshotBlockRenderer<JetForgeBlockEntity>
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * 3つのリングで絞りきったビームと同じ光を、点の列に沿って描く（九尾の光砲）。w は筒の太さ、a は明るさ、u は流れの位置。
+     * lights は {@link GlowDepth#additive} の入れ物、type は {@link JetForgeRenderTypes#beam}（null なら色だけの筒）。
+     */
+    static void focusedBeam(PoseStack.Pose pose, Vec3 cam, MultiBufferSource lights, @Nullable RenderType type, Vec3[] pts, float[] w,
+                            float[] a, float[] u) {
+        Frame f = new Frame(pose, pts[0], new Vec3(0, 1, 0), new Vec3(0, 1, 0), cam, 0, 0, false);
+        VertexConsumer glow = new Lazy(lights, JetForgeRenderTypes.GLOW), beam = type == null ? null : new Lazy(lights, type);
+        float[] width = new float[w.length], alpha = new float[a.length];
+        int[] color = new int[w.length];
+        for (int layer = 0; layer < 3; layer++) {
+            java.util.Arrays.fill(color, layerColor(layer, 1));
+            for (int i = 0; i < w.length; i++) {
+                width[i] = JetTubeMesh.width(layer, w[i], 1);
+                alpha[i] = a[i] * layerAlpha(layer, 1);
+            }
+            pathTube(f, beam, glow, pts, width, alpha, color, u, layer == 0 ? 2 : layer == 1 ? 0 : 1, 12);
         }
     }
 

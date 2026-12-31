@@ -51,7 +51,8 @@ public final class AndroidProgramCombatGameTests {
         goal.tick();
         h.assertTrue(android.state() == RuinAndroid.STATE_IDLE, "戦闘が終わっても攻撃状態に残った");
         for (int pose : new int[]{RuinAndroid.STATE_MINING, RuinAndroid.STATE_SIT, RuinAndroid.STATE_SIT_GROUND,
-                RuinAndroid.STATE_TEND, RuinAndroid.STATE_SWEEP}) {
+                RuinAndroid.STATE_TEND, RuinAndroid.STATE_SWEEP, RuinAndroid.STATE_DANCE, RuinAndroid.STATE_PET, RuinAndroid.STATE_READ,
+                RuinAndroid.STATE_JANKEN, RuinAndroid.STATE_SNOWPLAY}) {
             android.setState(pose);
             h.assertTrue(!goal.canContinueToUse(), "戦闘終了後も生活・作業モーションを占有した: " + pose);
             goal.stop();

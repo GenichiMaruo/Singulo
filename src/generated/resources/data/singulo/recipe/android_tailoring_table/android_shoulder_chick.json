@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " W ",
+    "WEW",
+    " W "
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "E": "minecraft:egg"
+  },
+  "result": {
+    "id": "singulo:android_shoulder_chick",
+    "count": 1
+  }
+}

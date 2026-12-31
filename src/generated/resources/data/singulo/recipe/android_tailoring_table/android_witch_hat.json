@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " W ",
+    " W ",
+    "WGW"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "G": "#c:nuggets/gold"
+  },
+  "result": {
+    "id": "singulo:android_witch_hat",
+    "count": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "NDN",
+    "NNN"
+  ],
+  "key": {
+    "N": "#c:nuggets/gold",
+    "D": "#c:gems/diamond"
+  },
+  "result": {
+    "id": "singulo:android_diamond_tiara",
+    "count": 1
+  }
+}

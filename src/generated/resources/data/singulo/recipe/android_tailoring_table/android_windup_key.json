@@ -1,0 +1,16 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "C C",
+    "CIC",
+    " I "
+  ],
+  "key": {
+    "C": "#c:ingots/copper",
+    "I": "#c:ingots/iron"
+  },
+  "result": {
+    "id": "singulo:android_windup_key",
+    "count": 1
+  }
+}

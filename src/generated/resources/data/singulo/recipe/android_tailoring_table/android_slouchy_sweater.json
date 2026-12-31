@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "SWS",
+    "WSW",
+    "K K"
+  ],
+  "key": {
+    "W": "#minecraft:wool",
+    "S": "#c:strings",
+    "K": "#c:dyes/black"
+  },
+  "result": {
+    "id": "singulo:android_slouchy_sweater",
+    "count": 1
+  }
+}

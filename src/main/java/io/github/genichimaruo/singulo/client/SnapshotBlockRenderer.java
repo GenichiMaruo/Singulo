@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -116,7 +117,9 @@ abstract class SnapshotBlockRenderer<T extends BlockEntity> implements BlockEnti
     static void submitGeometry(List<Batch> geometry, PoseStack pose, SubmitNodeCollector collector, int outlineColor) {
         for (Batch batch : geometry) {
             if (GlowDepth.submitDeferred(batch,pose)) continue;
-            collector.submitCustomGeometry(pose, batch.type(), (transform, output) -> {
+            // 飾りのガラスは、ほかの透ける物をすべて描いてから（同じ順番の中では、描き方ごとの前後が決まらない）
+            OrderedSubmitNodeCollector target = batch.type() == AndroidDecorations.GLASS ? collector.order(1) : collector;
+            target.submitCustomGeometry(pose, batch.type(), (transform, output) -> {
                 if (!batch.type().isOutline()) batch.mesh().emit(transform, output);
                 if (outlineColor != 0 && (batch.type().isOutline() || batch.type().outline().isPresent())) {
                     // Mirror ModelFeatureRenderer: use the dedicated outline source, flushed by

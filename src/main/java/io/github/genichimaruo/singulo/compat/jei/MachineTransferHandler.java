@@ -49,6 +49,7 @@ final class MachineTransferHandler implements IRecipeTransferHandler<MachineMenu
     @SuppressWarnings("removal")
     public IRecipeTransferError transferRecipe(MachineMenu menu, MachineRecipe recipe, IRecipeSlotsView slots,
                                                Player player, boolean maxTransfer, boolean doTransfer) {
+        if (player.isSpectator()) return helper.createInternalError();
         var id = SinguloJeiPlugin.RECIPE_IDS.get(recipe);
         if (menu.type() != type || id == null || recipe.mass().isPresent()
                 || (recipe.ingredients().isEmpty() && recipe.restore().isEmpty())) return helper.createInternalError();

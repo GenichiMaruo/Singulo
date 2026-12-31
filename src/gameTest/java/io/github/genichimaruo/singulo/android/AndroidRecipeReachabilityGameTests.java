@@ -43,13 +43,13 @@ public final class AndroidRecipeReachabilityGameTests {
         String vanilla = """
                 amethyst_shard black_dye blast_furnace blaze_powder blaze_rod blue_dye blue_ice bone bone_meal book bucket calcite
                 iron_chain charcoal chest clay_ball clock coal coal_block cobblestone compass copper_block copper_ingot crafting_table
-                dandelion deepslate diamond diamond_axe diamond_hoe diamond_pickaxe echo_shard egg ender_eye ender_pearl fishing_rod
+                dandelion deepslate diamond diamond_axe diamond_hoe diamond_pickaxe echo_shard egg ender_eye ender_pearl feather fishing_rod
                 flint glass glass_bottle glass_pane glowstone_dust gold_ingot gold_nugget golden_axe golden_boots golden_chestplate
                 golden_helmet golden_hoe golden_leggings golden_pickaxe golden_shovel golden_sword gravel green_dye gunpowder honeycomb
                 hopper ice iron_axe iron_bars iron_block iron_boots iron_chestplate iron_helmet iron_hoe iron_ingot iron_leggings
                 iron_pickaxe iron_shovel iron_sword iron_trapdoor lapis_lazuli leather lightning_rod moss_block nether_star netherite_ingot
-                note_block oak_log oak_planks observer obsidian orange_dye packed_ice paper phantom_membrane piston purple_dye quartz raw_copper red_dye
-                redstone redstone_lamp sand sandstone sculk sculk_sensor slime_ball snow_block stick stone string torch tuff wheat white_dye white_wool""";
+                note_block oak_log oak_planks observer obsidian orange_dye packed_ice paper phantom_membrane piston purple_dye quartz rabbit_hide raw_copper red_dye
+                redstone redstone_lamp sand sandstone sculk sculk_sensor slime_ball snow_block stick stone string sweet_berries torch tuff wheat white_dye white_wool""";
         for (String id : vanilla.split("\\s+")) known.add(BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id)).orElseThrow(() -> new IllegalArgumentException("Missing vanilla survival item: " + id)));
         for (String id : List.of("alloy_infused", "basic_control_circuit", "basic_chemical_tank", "ingot_osmium"))
             BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("mekanism", id)).ifPresent(known::add);
@@ -93,7 +93,9 @@ public final class AndroidRecipeReachabilityGameTests {
                 if (!machine.byproduct().isEmpty()) products.add(machine.byproduct().getItem());
                 machine.fluidResults().forEach(fluid -> products.add(fluid.getFluid()));
             } else {
-                h.assertTrue(recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof StonecutterRecipe,
+                boolean attire = recipe instanceof io.github.genichimaruo.singulo.recipe.AttireRecipe;
+                if (attire) inputs.add(Set.of(SinguloBlocks.ANDROID_TAILORING_TABLE.get().asItem()));
+                h.assertTrue(attire || recipe instanceof CraftingRecipe || recipe instanceof AbstractCookingRecipe || recipe instanceof StonecutterRecipe,
                         "Unmodeled Singulo recipe type " + holder.id());
                 for (var ingredient : recipe.placementInfo().ingredients()) {
                     inputs.add(choices(ingredient, level));

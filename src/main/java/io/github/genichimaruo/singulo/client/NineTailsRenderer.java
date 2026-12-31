@@ -194,10 +194,9 @@ public class NineTailsRenderer extends SnapshotEntityRenderer<NineTails> {
     @Override
     public void render(NineTails e, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (NineTailsLight.drawWithEntity()) {
-            NineTailsBeams.drawFallbackCore(e, partialTick, pose, buffers);
             NineTailsFx.draw(e, partialTick, pose, buffers);
         }
-        NineTailsBeams.drawPlasma(e, partialTick, pose, buffers);
+        NineTailsBeams.drawJets(e, partialTick, pose, buffers);
         float bodyYaw = Mth.rotLerp(partialTick, e.yBodyRotO, e.yBodyRot);
         float age = e.tickCount + partialTick;
         int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));

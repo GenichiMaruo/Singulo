@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -68,12 +67,6 @@ final class WeaponTransparency {
         return builder.build();
     }
 
-    private static final RenderPipeline JET_PARTICLES = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
-            .withLocation(Singulo.id("pipeline/jet_particles"))
-            .withFragmentShader(Singulo.id("core/jet_particles"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withSampler("JetColor").withSampler("JetDepth").build();
-
     private static final RenderPipeline WEAPON_CLOUDS = RenderPipeline.builder()
             .withLocation(Singulo.id("pipeline/weapon_clouds"))
             .withVertexShader(Singulo.id("core/weapon_transparency"))
@@ -98,22 +91,10 @@ final class WeaponTransparency {
         event.registerPipeline(COMPOSITE);
         event.registerPipeline(WEAPON_CLOUDS);
         event.registerPipeline(RESOLVE_WEAPONS);
-        event.registerPipeline(JET_PARTICLES);
         event.registerPipeline(TERRAIN_BEHIND);
         event.registerPipeline(TERRAIN_OVER_WEAPONS);
         event.registerPipeline(TERRAIN_REST);
         event.registerPipeline(TERRAIN_REST_DEPTH);
-    }
-
-    static void setParticlePipeline(RenderPass pass, RenderPipeline vanilla, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
-        if (weapons == null || vanilla != RenderPipelines.TRANSLUCENT_PARTICLE) {
-            original.call(pass, vanilla);
-            return;
-        }
-        original.call(pass, JET_PARTICLES);
-        var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        pass.bindTexture("JetColor", weapons.getColorTextureView(), sampler);
-        pass.bindTexture("JetDepth", weapons.getDepthTextureView(), sampler);
     }
 
     static void clear() {

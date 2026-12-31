@@ -1,7 +1,7 @@
 """全レシピを画像（docs/recipes/*.png）と一覧（docs/recipes/README.md）に書き出す。gen_data.py の最後に呼ばれる。
 
 レシピの種類ごとに、ゲームの画面に近い形で描く:
-- 作業台: 3×3 の枠（形のあるレシピはその並び、不定形は左上から詰める）→ 完成品
+- 作業台・アンドロイド仕立て台: 3×3 の枠（形のあるレシピはその並び、不定形は左上から詰める）→ 完成品
 - 精密組立台: レシピJSONの21マスの配置 → 完成品。触媒は専用枠に表示する
 - 装置: 材料（アイテムと液体のタンク）→ 装置の正面の絵・時間・電力 → 完成品
 - かまど・溶鉱炉: 材料 → 炉 → 完成品
@@ -373,7 +373,7 @@ def render(name, r):
     inputs = list(r['inputs'].items())
     if station == '精密組立台':
         return render_assembly(name, r, sub)
-    if station == '作業台':
+    if station in ('作業台', 'アンドロイド仕立て台'):
         w = PAD * 2 + SLOT * 3 + 90 + SLOT
         img = panel(max(w, 420), TOP + SLOT * 3 + PAD + 24)
         header(img, name, sub + ('' if 'shape' in r else ' · 不定形'))

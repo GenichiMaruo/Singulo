@@ -32,7 +32,7 @@ final class NineTailsFx {
         Vec3 here = e.getPosition(pt);
         Matrix4f mat = pose.last().pose();
         if (e.fieldTicks() > 0) field(new Fx(buffers.getBuffer(JetForgeRenderTypes.GLOW), mat, here), e, pt);
-        RenderType moveMaterial = NineTailsBeams.firing(e, pt) ? NineTailsLight.RAY_PLASMA : JetForgeRenderTypes.GLOW;
+        RenderType moveMaterial = NineTailsBeams.firing(e, pt) ? NineTailsLight.RAY_LIGHT : JetForgeRenderTypes.GLOW;
         drawMove(new Fx(buffers.getBuffer(moveMaterial), mat, here), e, pt);
     }
 

@@ -13,6 +13,7 @@ import io.github.genichimaruo.singulo.android.work.PathRetry;
 import io.github.genichimaruo.singulo.android.work.ProcedureStep;
 import io.github.genichimaruo.singulo.android.work.WorkAreaSearch;
 import io.github.genichimaruo.singulo.android.work.WorkJob;
+import io.github.genichimaruo.singulo.android.work.WorkOrder;
 import io.github.genichimaruo.singulo.android.work.WormholeOrders;
 import io.github.genichimaruo.singulo.wormhole.UnstableMouthItem;
 import io.github.genichimaruo.singulo.world.LoadedChunks;
@@ -204,9 +205,7 @@ final class AndroidWorkGoal extends Goal {
         processingMoved = false;
         if (t.contains("processing_pending")) {
             processingPending = new java.util.ArrayList<>();
-            for (var input : t.getListOrEmpty("processing_pending")) {
-                processingPending.add(ItemCount.load((net.minecraft.nbt.CompoundTag) input, android.registryAccess()));
-            }
+            WorkOrder.loadCounts(t.getListOrEmpty("processing_pending"), processingPending, android.registryAccess());
         }
         batchIndex = t.getIntOr("batch", 0);
         procIndex = t.getIntOr("procedure", 0);
@@ -227,12 +226,7 @@ final class AndroidWorkGoal extends Goal {
             for (var element : t.getListOrEmpty("pickups")) {
                 var pt = (net.minecraft.nbt.CompoundTag) element;
                 var items = new java.util.ArrayList<ItemCount>();
-                for (var item : pt.getListOrEmpty("items")) {
-                    var count = ItemCount.load((net.minecraft.nbt.CompoundTag) item, android.registryAccess());
-                    if (count != null) {
-                        items.add(count);
-                    }
-                }
+                WorkOrder.loadCounts(pt.getListOrEmpty("items"), items, android.registryAccess());
                 pickups.add(new WorkConsoleBlockEntity.Pickup(BlockPos.of(pt.getLongOr("point", 0L)), items));
             }
         }

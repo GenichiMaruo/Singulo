@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "NLN",
+    "N N",
+    "NRN"
+  ],
+  "key": {
+    "N": "#c:nuggets/gold",
+    "L": "#c:gems/lapis",
+    "R": "#c:dusts/redstone"
+  },
+  "result": {
+    "id": "singulo:android_orbit_ring",
+    "count": 1
+  }
+}

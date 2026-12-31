@@ -437,12 +437,7 @@ public final class WorkOrder {
         o.materialEndpointId = t.read("material_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).isPresent() ? t.read("material_endpoint_id", net.minecraft.core.UUIDUtil.CODEC).orElseThrow() : null;
         o.toStock = t.getBooleanOr("to_stock", false);
         o.notify = t.getBooleanOr("notify", false);
-        for (Tag p : t.getListOrEmpty("pending_reserve")) {
-            ItemCount c = ItemCount.load((CompoundTag) p, registries);
-            if (c != null) {
-                o.pendingReserve.add(c);
-            }
-        }
+        loadCounts(t.getListOrEmpty("pending_reserve"), o.pendingReserve, registries);
         for (Tag tag : t.getListOrEmpty("held")) {
             CompoundTag ht = (CompoundTag) tag;
             ItemStack item = io.github.genichimaruo.singulo.compat.NbtCompat.parseOptional(registries, ht.getCompoundOrEmpty("item"));
@@ -464,7 +459,8 @@ public final class WorkOrder {
         return out;
     }
 
-    static void loadCounts(ListTag tags, List<ItemCount> out, HolderLookup.Provider registries) {
+    /** 数の一覧を読む。MODを外すなどして消えた品目は除く（空の物は保存できず、持ち主ごと保存から落ちる）。 */
+    public static void loadCounts(ListTag tags, List<ItemCount> out, HolderLookup.Provider registries) {
         for (Tag t : tags) {
             ItemCount c = ItemCount.load((CompoundTag) t, registries);
             if (c != null && !c.item.isEmpty()) {

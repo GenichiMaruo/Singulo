@@ -24,6 +24,7 @@ public record ToggleAreaPayload() implements CustomPacketPayload {
     static void handle(ToggleAreaPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
+            if (player.isSpectator() || !player.isAlive()) return;
             for (InteractionHand hand : InteractionHand.values()) {
                 ItemStack stack = player.getItemInHand(hand);
                 if (stack.getItem() instanceof GravityGauntletItem g && g.supportsCone()) {

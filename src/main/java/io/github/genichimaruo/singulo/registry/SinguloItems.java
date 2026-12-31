@@ -318,13 +318,178 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BUNNY_TAIL = ITEMS.register(
             "android_bunny_tail", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "bunny_tail", 0xF4EEF2));
+    /** 軌道リング（1.0.0。頭上に浮く傾いた輪を、小さな惑星が回る）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_ORBIT_RING = ITEMS.register(
+            "android_orbit_ring", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "orbit_ring", 0xF2C14E));
+    /** 宇宙飛行士のヘルメット（1.0.0。透明な丸い窓の中に顔が見える）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SPACE_HELMET = ITEMS.register(
+            "android_space_helmet", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "space_helmet", 0xF0F3F8));
+    /** ミニシルクハット（1.0.0。頭の横に斜めに載せる。染まるのはリボン）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_MINI_TOP_HAT = ITEMS.register(
+            "android_mini_top_hat", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "mini_top_hat", 0xC2334D));
+    /** キャスケット（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_CASQUETTE = ITEMS.register(
+            "android_casquette", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "casquette", 0x8A6A4C));
+    /** 鹿のつのカチューシャ（1.0.0。染まるのは耳とカチューシャ。つのは茶色のまま）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DEER_ANTLERS = ITEMS.register(
+            "android_deer_antlers", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "deer_antlers", 0xC08A58));
+    /** 垂れ犬耳カチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DOG_EARS = ITEMS.register(
+            "android_dog_ears", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "dog_ears", 0xC79A62));
+    /** くま耳カチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BEAR_EARS = ITEMS.register(
+            "android_bear_ears", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "bear_ears", 0x8A5A3A));
+    /** 狐のお面（1.0.0。頭の横に掛ける。染まるのは隈取り）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FOX_MASK = ITEMS.register(
+            "android_fox_mask", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE, "fox_mask", 0xD6303C));
+    /** 棒付きキャンディー（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_LOLLIPOP = ITEMS.register(
+            "android_lollipop", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.FACE, "lollipop", 0xFF6E9C));
+    /** ゼンマイ（1.0.0。背中で回る大きな巻き鍵）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_WINDUP_KEY = ITEMS.register(
+            "android_windup_key", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "windup_key", 0xE8B84A));
+    /** 肩乗りひよこ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SHOULDER_CHICK = ITEMS.register(
+            "android_shoulder_chick", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "shoulder_chick", 0xFFD84E));
+    /** 星空のケープ（1.0.0。肩と胸の前だけを覆う）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STARRY_CAPELET = ITEMS.register(
+            "android_starry_capelet", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "starry_capelet", 0x2E3A78));
+    /** フリルの付け襟（1.0.0。染まるのは前のリボン）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_RUFFLE_COLLAR = ITEMS.register(
+            "android_ruffle_collar", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.BACK, "ruffle_collar", 0x3A3F5C));
+    /** 試験管ベルト（1.0.0。染まるのは光る液体）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_TEST_TUBE_BELT = ITEMS.register(
+            "android_test_tube_belt", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "test_tube_belt", 0x5CF0A0));
+    /** いちごのポシェット（1.0.0。見た目だけで、物は入らない）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STRAWBERRY_POCHETTE = ITEMS.register(
+            "android_strawberry_pochette", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "strawberry_pochette", 0xE8384E));
+    /** ブラックホールの小瓶（1.0.0。染まるのは降着円盤）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_BLACK_HOLE_BOTTLE = ITEMS.register(
+            "android_black_hole_bottle", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "black_hole_bottle", 0xFF9A3C));
+    /** ひつじの抱き枕（1.0.0。待機している間、両腕で抱える）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SHEEP_PILLOW = ITEMS.register(
+            "android_sheep_pillow", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HAND, "sheep_pillow", 0xF6F1E6));
+    /** 服: ロングスカート（1.0.0。制服の上着はそのまま）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_LONG_SKIRT = ITEMS.register(
+            "android_long_skirt", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "long_skirt", 0xF2F4F8));
+    /** 服: クラシックメイド服（1.0.0。染まるのはワンピース）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_MAID_DRESS = ITEMS.register(
+            "android_maid_dress", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "maid_dress", 0x2C2B36));
+    /** 服: セーラー服（1.0.0。染まるのは襟とスカート）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SAILOR_UNIFORM = ITEMS.register(
+            "android_sailor_uniform", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "sailor_uniform", 0x2E4272));
+    /** 服: 袴（1.0.0。染まるのは袴）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HAKAMA = ITEMS.register(
+            "android_hakama", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "hakama", 0x7A2F4A));
+    /** 服: 白衣（1.0.0。制服の上に羽織る。染まるのは裏地と襟の縁）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_LAB_COAT = ITEMS.register(
+            "android_lab_coat", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "lab_coat", 0x4AA3B8));
+    /** 服: 整備士のつなぎ（1.0.0。上半身を腰で結ぶ）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_MECHANIC_OVERALLS = ITEMS.register(
+            "android_mechanic_overalls", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "mechanic_overalls", 0x4E6A8A));
+    /** 服: パーカーとショートパンツ（1.0.0。染まるのはパーカー）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HOODIE_OUTFIT = ITEMS.register(
+            "android_hoodie_outfit", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "hoodie_outfit", 0xE7B7C6));
+    /** 服: 星空のドレス（1.0.0。染まるのは上半身）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STARRY_DRESS = ITEMS.register(
+            "android_starry_dress", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "starry_dress", 0x6F7FC8));
+    /** 服: ステージ衣装（1.0.0。左右で長さの違うスカート。染まるのはフリル以外）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_STAGE_OUTFIT = ITEMS.register(
+            "android_stage_outfit", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "stage_outfit", 0xE8648E));
+    /** 服: 道化師のドール服（1.0.0。左右で柄の違う服。染まるのは無地の側と模様）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_HARLEQUIN_DRESS = ITEMS.register(
+            "android_harlequin_dress", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "harlequin_dress", 0x7F5CBC));
+    /** 狐のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FOX_TAIL = ITEMS.register(
+            "android_fox_tail", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "fox_tail", 0xE08A3C));
+    /** 犬のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DOG_TAIL = ITEMS.register(
+            "android_dog_tail", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "dog_tail", 0xD09A5E));
+    /** 小悪魔のしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_IMP_TAIL = ITEMS.register(
+            "android_imp_tail", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "imp_tail", 0xA8324E));
+    /** ドラゴンのしっぽ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DRAGON_TAIL = ITEMS.register(
+            "android_dragon_tail", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.WAIST, "dragon_tail", 0x3F9484));
+    /** 狐耳カチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FOX_EARS = ITEMS.register(
+            "android_fox_ears", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "fox_ears", 0xE08A3C));
+    /** 小悪魔のつののカチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_IMP_HORNS = ITEMS.register(
+            "android_imp_horns", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "imp_horns", 0xA8324E));
+    /** ドラゴンのつののカチューシャ（1.0.0）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DRAGON_HORNS = ITEMS.register(
+            "android_dragon_horns", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "dragon_horns", 0x3F9484));
+    /** 服: もこもこの冬コート（1.0.0。毛皮で縁取ったコート。染まるのはコートの布）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_WINTER_COAT = ITEMS.register(
+            "android_winter_coat", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "winter_coat", 0xC9485C));
+    /** 服: もこもこルームウェア（1.0.0。縞のセーターとショートパンツ。染まるのは縞とショートパンツ）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_FLUFFY_LOUNGEWEAR = ITEMS.register(
+            "android_fluffy_loungewear", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "fluffy_loungewear", 0xD2C2F8));
+    /** 服: ダウンジャケットとデニムのショートパンツ（1.0.0。染まるのはダウンとブーツ）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_DOWN_JACKET = ITEMS.register(
+            "android_down_jacket", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "down_jacket", 0xFFE08C));
+    /** 服: カーディガンとチェックのミニスカート（1.0.0。染まるのはスカートとリボン）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_PLAID_MINISKIRT = ITEMS.register(
+            "android_plaid_miniskirt", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "plaid_miniskirt", 0xB6F6DE));
+    /** 服: ゆったりしたケーブル編みのセーターと細身のズボン（1.0.0。染まるのはセーターとスニーカー）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SLOUCHY_SWEATER = ITEMS.register(
+            "android_slouchy_sweater", registryId -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId)),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "slouchy_sweater", 0xC2DFFA));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
             ANDROID_CAT_EARS, ANDROID_WITCH_HAT, ANDROID_STRAW_HAT, ANDROID_PONYTAIL, ANDROID_TWIN_TAILS, ANDROID_MONOCLE, ANDROID_FAIRY_WINGS, ANDROID_APRON, ANDROID_LANTERN, ANDROID_BROOM,
             ANDROID_NECKTIE, ANDROID_DIAMOND_NECKLACE, ANDROID_DIAMOND_EARRINGS, ANDROID_DIAMOND_TIARA, ANDROID_DIAMOND_BROOCH,
             ANDROID_CAT_TAIL, ANDROID_HEADPHONES, ANDROID_VISOR, ANDROID_MECH_WINGS, ANDROID_TOOL_POUCH,
-            ANDROID_BUNNY_EARS, ANDROID_HEART_GLASSES, ANDROID_BELL_CHOKER, ANDROID_TEDDY_BEAR, ANDROID_BUNNY_TAIL);
+            ANDROID_BUNNY_EARS, ANDROID_HEART_GLASSES, ANDROID_BELL_CHOKER, ANDROID_TEDDY_BEAR, ANDROID_BUNNY_TAIL,
+            ANDROID_ORBIT_RING, ANDROID_SPACE_HELMET, ANDROID_MINI_TOP_HAT, ANDROID_CASQUETTE, ANDROID_DEER_ANTLERS,
+            ANDROID_DOG_EARS, ANDROID_BEAR_EARS, ANDROID_FOX_MASK, ANDROID_LOLLIPOP, ANDROID_WINDUP_KEY,
+            ANDROID_SHOULDER_CHICK, ANDROID_STARRY_CAPELET, ANDROID_RUFFLE_COLLAR, ANDROID_TEST_TUBE_BELT, ANDROID_STRAWBERRY_POCHETTE,
+            ANDROID_BLACK_HOLE_BOTTLE, ANDROID_SHEEP_PILLOW, ANDROID_LONG_SKIRT, ANDROID_MAID_DRESS, ANDROID_SAILOR_UNIFORM,
+            ANDROID_HAKAMA, ANDROID_LAB_COAT, ANDROID_MECHANIC_OVERALLS, ANDROID_HOODIE_OUTFIT, ANDROID_STARRY_DRESS,
+            ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS,
+            ANDROID_FOX_TAIL, ANDROID_DOG_TAIL, ANDROID_IMP_TAIL, ANDROID_DRAGON_TAIL, ANDROID_FOX_EARS, ANDROID_IMP_HORNS, ANDROID_DRAGON_HORNS,
+            ANDROID_WINTER_COAT, ANDROID_FLUFFY_LOUNGEWEAR, ANDROID_DOWN_JACKET,
+            ANDROID_PLAID_MINISKIRT, ANDROID_SLOUCHY_SWEATER);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", registryId -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, registryId))));
@@ -595,6 +760,7 @@ public final class SinguloItems {
         block(SinguloBlocks.ANDROID_WORK_CONSOLE, 2);
         block(SinguloBlocks.ANDROID_SUPPLY_PORT, 2);
         block(SinguloBlocks.ANDROID_DELIVERY_PORT, 2);
+        block(SinguloBlocks.ANDROID_TAILORING_TABLE, 1);
         block(SinguloBlocks.RGB_DYE_STATION, 1);
         block(SinguloBlocks.FOOD_PRINTER, 1);
         TAB_ORDER.add(FOOD_CARTRIDGE);

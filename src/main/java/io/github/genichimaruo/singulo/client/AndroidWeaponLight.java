@@ -3,13 +3,11 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -145,17 +143,12 @@ public final class AndroidWeaponLight {
     private static boolean lensedForTerrain;
     private static boolean lensedForFabulous;
     private static boolean drawingTerrain;
-    private static boolean queuedJets, jetsForParticles;
     private static final org.joml.Matrix4f terrainView = new org.joml.Matrix4f();
 
     private static MultiBufferSource.BufferSource weaponBuffers() {
         var layers = new LinkedHashMap<RenderType, ByteBufferBuilder>();
         // Finish the textured surface and white core before blending the wider colored glow.
         for (Layer role : DRAW_ORDER) layers.put(role.layered(false), new ByteBufferBuilder(1536));
-        layers.put(NineTailsLight.LAYER_PLASMA, new ByteBufferBuilder(4096));
-        layers.put(NineTailsLight.PLASMA_DEPTH, new ByteBufferBuilder(4096));
-        layers.put(JetForgeRenderTypes.LAYER_FLOW, new ByteBufferBuilder(16384));
-        layers.put(NineTailsLight.LAYER_STREAM, new ByteBufferBuilder(4096));
         layers.put(FABULOUS_GLOW, new ByteBufferBuilder(1536));
         return MultiBufferSource.immediateWithBuffers(layers, new ByteBufferBuilder(256));
     }
@@ -185,17 +178,6 @@ public final class AndroidWeaponLight {
                 // Fast/Fancy batches are drawn only from the terrain wrap; without it, keep vanilla buffers.
                 || !Minecraft.useShaderTransparency() && !WeaponTerrainHook.active()) return original;
         return type -> {
-            if (type == NineTailsLight.RAY_PLASMA) {
-                return VertexMultiConsumer.create(
-                        GlowDepth.route(original, BATCH, NineTailsLight.LAYER_PLASMA),
-                        GlowDepth.route(original, BATCH, NineTailsLight.PLASMA_DEPTH));
-            }
-            if (type == JetForgeRenderTypes.FLOW) {
-                return GlowDepth.route(original, BATCH, JetForgeRenderTypes.LAYER_FLOW);
-            }
-            if (type == NineTailsLight.RAY_STREAM) {
-                return GlowDepth.route(original, BATCH, NineTailsLight.LAYER_STREAM);
-            }
             for (Layer role : DRAW_ORDER) {
                 if (type != role.base()) continue;
                 return GlowDepth.route(original, BATCH, role.layered(Minecraft.useShaderTransparency()));
@@ -207,7 +189,6 @@ public final class AndroidWeaponLight {
     static void noteDeferred(MultiBufferSource source, RenderType actual) {
         if (source != BATCH) return;
         queued = true;
-        if (actual == NineTailsLight.LAYER_PLASMA && !Minecraft.useShaderTransparency()) queuedJets = true;
         for (Layer layer : DRAW_ORDER) if (actual == layer.layered(Minecraft.useShaderTransparency())) weaponsQueued = true;
     }
 
@@ -301,28 +282,13 @@ public final class AndroidWeaponLight {
         boolean weapons = queued, lensed = lensedForTerrain;
         weaponsQueued = queued = lensedForTerrain = false;
         WeaponTransparency.finishLensTerrain(main, rest, weapons ? () -> flush(terrainView) : null, lensed);
-        if (!weapons) return;
-        jetsForParticles = queuedJets;
-        queuedJets = false;
     }
 
     public static void finishTerrain() {
         if (drawingTerrain) {
             drawingTerrain = false;
             WeaponTransparency.finish(Minecraft.getInstance().getMainRenderTarget());
-            jetsForParticles = queuedJets;
-            queuedJets = false;
         }
-    }
-
-    public static void setParticlePipeline(RenderPass pass, RenderPipeline vanilla, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
-        if (jetsForParticles) WeaponTransparency.setParticlePipeline(pass, vanilla, original);
-        else original.call(pass, vanilla);
-    }
-
-    static void resetParticleComposition() {
-        queuedJets = jetsForParticles = false;
-        WeaponArea.clear();
     }
 
     public static @Nullable RenderTarget terrainTarget() {

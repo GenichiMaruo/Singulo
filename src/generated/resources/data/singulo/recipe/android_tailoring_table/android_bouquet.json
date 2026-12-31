@@ -1,0 +1,15 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "FFF",
+    " P "
+  ],
+  "key": {
+    "F": "#minecraft:small_flowers",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "singulo:android_bouquet",
+    "count": 1
+  }
+}

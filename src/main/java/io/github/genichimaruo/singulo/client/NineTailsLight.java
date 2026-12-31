@@ -33,24 +33,16 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Depth-writing coverage before entities and a color-only resolve after the world composite. */
 final class NineTailsLight {
-    private static final OutputTarget WEAPON_LAYER = new OutputTarget("singulo_fox_rays", () -> Minecraft.useShaderTransparency()
-            ? Minecraft.getInstance().levelRenderer.getItemEntityTarget() : WeaponTransparency.weaponTarget());
-    static final RenderType RAY_PLASMA = plasma("plasma", false);
-    static final RenderType LAYER_PLASMA = plasma("plasma", true);
-    static final RenderType RAY_STREAM = plasma("stream", false);
-    static final RenderType LAYER_STREAM = plasma("stream", true);
-    private static final RenderPipeline RAY_DEPTH = pipeline("nine_tails_plasma_depth", "position_color")
-            .withFragmentShader("core/position_color").withDepthStencilState(DepthStencilState.DEFAULT)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), 0)).build();
-    static final RenderType PLASMA_DEPTH = RenderType.create("singulo_nine_tails_plasma_depth",
-            RenderSetup.builder(RAY_DEPTH).setOutputTarget(WEAPON_LAYER).bufferSize(4096).createRenderSetup());
+    /** 口もとと着弾の光（シェーダーパック使用時）。 */
+    static final RenderType RAY_LIGHT = EffectRenderTypes.color("singulo_nine_tails_ray_light",
+            "alpha", false, false, true, OutputTarget.MAIN_TARGET);
     private static final RenderPipeline COVERAGE = pipeline("nine_tails_coverage", "position_color")
             .withFragmentShader(Singulo.id("core/nine_tails_coverage")).withDepthStencilState(DepthStencilState.DEFAULT).build();
     private static final RenderPipeline RESOLVE = resolvePipeline(false);
     private static final RenderPipeline RESOLVE_LAYERS = resolvePipeline(true);
 
     private record Vertices(byte[] data, int indexCount) {}
-    private record Frame(Vertices cores, Vertices coverage) {}
+    private record Frame(Vertices coverage) {}
     private static final ContextKey<Frame> KEY = new ContextKey<>(Singulo.id("nine_tails_coverage"));
     private static final Set<Entity> visibleEffects = new HashSet<>();
     private static TextureTarget scene;
@@ -87,11 +79,6 @@ final class NineTailsLight {
 
     private NineTailsLight() {}
 
-    private static RenderType plasma(String name, boolean layered) {
-        return EffectRenderTypes.color("singulo_nine_tails_" + name + (layered ? "_layered" : ""),
-                "alpha", false, false, true, layered ? WEAPON_LAYER : OutputTarget.MAIN_TARGET);
-    }
-
     private static RenderPipeline.Builder pipeline(String name, String vertex) {
         return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
                 .withLocation(Singulo.id("pipeline/" + name)).withVertexShader("core/" + vertex)
@@ -108,7 +95,6 @@ final class NineTailsLight {
     }
 
     static void register(RegisterRenderPipelinesEvent event) {
-        event.registerPipeline(RAY_DEPTH);
         event.registerPipeline(COVERAGE);
         event.registerPipeline(RESOLVE);
         event.registerPipeline(RESOLVE_LAYERS);
@@ -128,14 +114,13 @@ final class NineTailsLight {
     }
 
     static void extract(ExtractLevelRenderStateEvent event) {
-        event.getRenderState().setRenderData(KEY, new Frame(null, null));
+        event.getRenderState().setRenderData(KEY, new Frame(null));
         if (visibleEffects.isEmpty() || drawWithEntity()) return;
         var mc = Minecraft.getInstance();
         var camera = event.getCamera().position();
         var pose = new PoseStack();
-        try (var storage = new ByteBufferBuilder(8192); var coreStorage = new ByteBufferBuilder(4096)) {
+        try (var storage = new ByteBufferBuilder(8192)) {
             var vertices = new BufferBuilder(storage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            var cores = new BufferBuilder(coreStorage, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (var entity : visibleEffects) {
                 if (entity.level() != event.getLevel() || entity.isRemoved() || !mc.getEntityRenderDispatcher()
                         .shouldRender(entity, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
@@ -144,14 +129,13 @@ final class NineTailsLight {
                 pose.pushPose();
                 pose.translate(offset.x, offset.y, offset.z);
                 if (entity instanceof NineTails boss) {
-                    if (NineTailsBeams.firing(boss, pt)) NineTailsBeams.drawCores(boss, pt, pose, cores);
                     NineTailsFx.draw(boss, pt, pose, vertices);
                 } else if (entity instanceof NineTailsOrb orb) {
                     NineTailsOrbRenderer.draw(orb, pt, pose, vertices, event.getCamera().rotation());
                 }
                 pose.popPose();
             }
-            event.getRenderState().setRenderData(KEY, new Frame(copy(cores.build()), copy(vertices.build())));
+            event.getRenderState().setRenderData(KEY, new Frame(copy(vertices.build())));
         }
     }
 
@@ -178,14 +162,10 @@ final class NineTailsLight {
     static void cover(RenderLevelStageEvent.AfterOpaqueBlocks event) {
         dropPending();
         var frame = event.getLevelRenderState().getRenderData(KEY);
-        if (frame == null || frame.cores == null && frame.coverage == null) return;
+        if (frame == null || frame.coverage == null) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
         transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(event.getModelViewMatrix()),
                 new Vector4f(1), new Vector3f(), new Matrix4f());
-        if (frame.cores != null) {
-            try (var solid = upload(frame.cores)) { draw(main, COVERAGE, solid, frame.cores.indexCount, null); }
-        }
-        if (frame.coverage == null) return;
         if (scene == null || scene.width != main.width || scene.height != main.height || scene.useStencil != main.useStencil) {
             if (scene != null) scene.destroyBuffers();
             scene = new TextureTarget("Singulo Nine Tails resolve background", main.width, main.height, true, main.useStencil);

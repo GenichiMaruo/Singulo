@@ -6,7 +6,7 @@
 
 DYE = 'アンドロイドの装飾。染料で染められる'
 
-# RGB染色台（machine。正面の絵は rgb_front）
+# RGB染色台（machine。絵は attire_tables.py）
 IDS = {
     'RGB染色台': ('rgb_dye_station', 'RGB Dye Station', 'machine'),
 }
@@ -29,33 +29,6 @@ UI = {
     'gui.singulo.rgb_dye_station.no_target': ('染める物を入れる', 'Put in something to dye'),
     'gui.singulo.rgb_dye_station.hex': ('カラーコード（#RRGGBB）', 'Color code (#RRGGBB)'),
 }
-
-
-def rgb_front(stage):
-    """RGB染色台の正面: 外装に、暗いくぼみの中のドットの色の輪（中心ほど白い）と、下に赤・緑・青の小さな染料のしずく。"""
-    import colorsys
-    import art16
-    from art16 import rgba
-    im = art16.casing(stage, 'side', seed=59)
-    px = im.load()
-    for y in range(2, 13):
-        for x in range(2, 14):
-            px[x, y] = rgba((34, 32, 40)) if 3 <= x <= 12 and 3 <= y <= 11 else rgba((70, 66, 78))
-    for y in range(3, 12):
-        for x in range(3, 13):
-            dx, dy = x - 7.5, y - 7.0
-            r = (dx * dx + dy * dy) ** 0.5
-            if r <= 4.4:
-                import math
-                h = (math.atan2(dy, dx) / (2 * math.pi)) % 1
-                cr, cg, cb = colorsys.hsv_to_rgb(h, min(1, r / 4.0), 1.0)
-                px[x, y] = rgba((int(cr * 255), int(cg * 255), int(cb * 255)))
-    px[6, 5] = rgba((255, 255, 255))                 # 光
-    for x, c in ((5, (216, 58, 58)), (7, (76, 176, 76)), (9, (58, 98, 216))):
-        px[x, 13] = rgba(c)
-        px[x + 1, 13] = rgba(tuple(min(255, v + 40) for v in c))
-    return im
-
 
 
 def recipes(R, shaped):

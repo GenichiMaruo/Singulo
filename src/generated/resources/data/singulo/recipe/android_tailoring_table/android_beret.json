@@ -1,0 +1,14 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    " W ",
+    "WWW"
+  ],
+  "key": {
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_beret",
+    "count": 1
+  }
+}

@@ -4,8 +4,10 @@ import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.machine.*;
+import io.github.genichimaruo.singulo.network.MachineRecipeTransferPayload;
 import io.github.genichimaruo.singulo.recipe.MachineRecipe;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -449,6 +451,36 @@ public final class MachineRecipeTransferGameTests {
         MachineRecipeTransfer.apply(menu, plan);
         h.assertTrue(ItemStack.matches(machine.magazine().loaded(), catalyst)
                 && menu.getSlot(menu.type().catalystSlot()).getItem().isEmpty(), "Transfer moved or duplicated active catalyst");
+        h.succeed();
+    }
+
+    /** 画面を開いたまま観戦に切り替えた人の要求では、持ち物も機械の中身も動かさない。 */
+    @GameTest(template = "empty", batch = "jei_transfer")
+    public static void spectatorsCannotTransferRecipes(GameTestHelper h) {
+        var id = Singulo.id("precision_assembler/android_tank_upgrade");
+        h.setBlock(new BlockPos(1, 1, 1), SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+        MachineBlockEntity machine = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, new BlockPos(1, 1, 1));
+        var player = TestScope.loggedInPlayer(h, "spectator_transfer");
+        player.setGameMode(GameType.SURVIVAL);
+        player.setPos(machine.getBlockPos().getCenter());
+        var menu = new MachineMenu(7, player.getInventory(), machine);
+        player.containerMenu = menu;
+        var recipe = RecipeSelection.byIndex(h.getLevel(), menu.type(), RecipeSelection.indexOf(h.getLevel(), menu.type(), id)).value();
+        for (int i = 0; i < recipe.ingredients().size(); i++) {
+            var input = recipe.ingredients().get(i);
+            menu.getSlot(menu.playerSlotStart() + i).set(new ItemStack(input.ingredient().items().findFirst().orElseThrow(), input.count()));
+        }
+        var request = new MachineRecipeTransferPayload(7, id, false);
+        player.setGameMode(GameType.SPECTATOR);
+        MachineRecipeTransferPayload.apply(request, player);
+        for (int cell = 0; cell < MachineRecipe.ASSEMBLY_CELLS; cell++) {
+            h.assertTrue(machine.assemblyGrid().getStackInSlot(cell).isEmpty(), "観戦中に材料が動いた: " + cell);
+        }
+        player.setGameMode(GameType.SURVIVAL);
+        MachineRecipeTransferPayload.apply(request, player);
+        int placed = 0;
+        for (int cell = 0; cell < MachineRecipe.ASSEMBLY_CELLS; cell++) placed += machine.assemblyGrid().getStackInSlot(cell).getCount();
+        h.assertTrue(placed > 0, "観戦をやめても材料を移せない");
         h.succeed();
     }
 }
