@@ -75,6 +75,7 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 - Draw glow with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`): `FxBatch` shapes them on the GPU. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
 - Renderers record geometry around the block corner or entity position, not the camera: take the eye from `SnapshotBlockRenderer.eye(be)` (`FxVolume` gets it from `record`).
 - Create and upload textures before opening a `RenderPass`; uploading inside one crashes.
+- Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - Moving block parts are standalone models (`ModelEvent.RegisterStandalone`) drawn by the block entity renderer; the item keeps the full model.
 
