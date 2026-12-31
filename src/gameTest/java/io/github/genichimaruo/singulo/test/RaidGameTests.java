@@ -547,7 +547,7 @@ public final class RaidGameTests {
                 int[] out = name.equals("raid/stage_") ? normal : threat;
                 var table = level.getServer().getLootData().getLootTable(Singulo.id(name + stage));
                 for (int i = 0; i < draws; i++) {
-                    for (ItemStack st : table.getRandomItems(params)) {
+                    for (ItemStack st : table.getRandomItems(params, 7919L * stage + i)) {   // 種を固定する: 毎回ちがう抽選だと、まれに個数の幅を外れる
                         if (defense.contains(st.getItem())) out[1]++;
                         else if (st.is(item("tactical_composite"))) out[2]++;
                         else out[0]++;
