@@ -25,6 +25,19 @@ public final class LegacySavedDataTypes {
             level -> CompoundTag.CODEC.xmap(tag -> read.apply(tag, level.registryAccess()),
                 value -> write.save(value, new CompoundTag(), level.registryAccess())));
     }
+    /** For notes that are not worth blocking the world for: an unreadable file is logged and replaced by an empty value. */
+    public static <T extends SavedData> SavedDataType<T> createOrReset(String oldName, Supplier<T> empty,
+            BiFunction<CompoundTag, HolderLookup.Provider, T> read, Writer<T> write) {
+        var strict = create(oldName, empty, read, write);
+        return new SavedDataType<>(strict.id(), level -> {
+            try {
+                return strict.factory().create(level);
+            } catch (IllegalStateException unreadable) {
+                io.github.genichimaruo.singulo.Singulo.LOGGER.warn("Starting {} again", oldName, unreadable);
+                return empty.get();
+            }
+        }, strict.codecFactory());
+    }
     private static <T extends SavedData> T migrateOrCreate(ServerLevel level, Identifier id, String oldName,
             Supplier<T> empty, BiFunction<CompoundTag, HolderLookup.Provider, T> read) {
         var data = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("data");

@@ -199,6 +199,24 @@ Irisでシェーダーパックを使うと、ブラックホールのまわり�
 
 ゲーム内では、光に当たりながら横へ歩いて抜けられることと、太さ・見た目を確かめます。
 
+## ワールドを開いた版の記録
+
+ワールドに`data/singulo/singulo_world.dat`を足し、どの版のSinguloで開いてきたかを残します（`WorldRecord`）。後の版は`WorldRecord.get(server).openedWith("1.0.0")`で、1.0.0で開かれたワールドかを確かめられます。`level.dat`にも版は残りますが、最後に保存したものだけです。
+
+| 項目 | 内容 |
+| --- | --- |
+| `format` | 保存形式の番号。1.0.0が1。保存したデータの意味を変えたときだけ上げる |
+| `versions` | 開いたことのある版（初めて開いた順） |
+| `last` | 最後に開いた版。今より新しければ、起動時に警告をログへ出す |
+| `before` | 記録を始める前に、最後にワールドを保存した版（rc3以前からのワールドだけ） |
+
+- 地上を読み込んだ直後、チャンクを読み込む前に書き足し、すぐ保存する。中身が変わらなければ書き直さない
+- `/singulo world`で、だれでも記録を見られる。起動時のログにも1行出る
+- 保存形式を変えるときは、`FORMAT`を上げて`WorldRecord.open`で変換する。古い版で開き直すと番号は戻るので、変換は二度行っても同じ結果にする
+- 訪れていないチャンクは古い形式のまま残る。ブロックやアンドロイドの保存形式を変えるときは、そのデータ自体に番号を付けるか、形で見分ける
+
+確認手順: rc3のワールドを開いて`/singulo world`を実行し、「記録を始める前の版: 1.0.0-rc3」と出ることを見る。
+
 ## ほかのMODを外したワールド
 
 ほかのMODを外す（または更新する）と、そのMODのアイテムがワールドから消えます。消えた分以外は残るはずですが、次の2つで残りまで失われていました。
@@ -238,9 +256,10 @@ Irisでシェーダーパックを使うと、ブラックホールのまわり�
 | 観戦中の材料の移動 | `spectatorsCannotTransferRecipes` |
 | 消えた品目 | `pocketKeepsOtherSlotsAfterAnItemIsRemoved`、`consoleStillSavesAfterAWaitingMaterialIsRemoved`、`androidStillSavesAfterACarriedMaterialIsRemoved` |
 | 装置の音 | `tools/test_machine_sounds.py` |
+| ワールドを開いた版の記録 | `worldRemembersEveryVersionThatOpenedIt`、`worldRecordNoticesOlderVersions`、`previousVersionBelongsToItsWorld`、`worldCommandShowsTheRecord` |
 | ウォーデンの戦利品 | `wardenDropsLootPerChallenger` |
 | 九尾の光砲 | `nineTailsRayLeavesItsTargetFreeToWalk`、`nineTailsRaysRiseAndBurnTheTarget` |
 
-装飾と服のほかは、どれも修正前のコードで失敗することを確かめました。装飾・服の見た目と治療型の画面には、自動の検査がありません。測量メガネとガントレットの観戦中の制限には、専用の検査がありません。
+装飾と服、ワールドの記録のほかは、どれも修正前のコードで失敗することを確かめました。装飾・服の見た目と治療型の画面には、自動の検査がありません。測量メガネとガントレットの観戦中の制限には、専用の検査がありません。
 
 シェーダーパック使用時の歪みにも、自動の検査はありません。Iris 1.11.4とBSL 10.1.1で、歩いて近づきながら撮った画面を、シェーダーパックなしの画面と見比べました。開発環境でIrisを使うときは、`-Dneoforge.disableGlValidation=true`を付けます。付けないと、アイテムの絵を記録して描く物（飛んでいるブラックホール爆弾など）が、開発環境だけの検査で`Missing sampler Sampler1`になって止まります。製品版ではこの検査が動かず、Irisが代わりの絵を結び付けます。
