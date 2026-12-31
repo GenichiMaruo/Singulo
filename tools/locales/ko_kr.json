@@ -2363,6 +2363,10 @@
     "source": "A chocolate cardigan over a white-collared blouse with a big ribbon, and a pleated plaid miniskirt worn over shorts and thick tights. Comes with slouchy socks and loafers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the skirt and the ribbon.",
     "translation": "초콜릿색 카디건에 흰 옷깃의 블라우스와 큰 리본, 체크무늬 주름 미니스커트. 치마는 반바지와 두꺼운 타이츠 위에 겹쳐 입습니다. 느슨하게 주름진 양말과 로퍼가 함께 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 치마와 리본의 색이 바뀝니다."
   },
+  "desc.singulo.android_slouchy_sweater": {
+    "source": "An oversized cable-knit sweater with a loose roll neck and a sleeve that covers the left hand. A white shirt peeks out below it. Comes with slim trousers and sneakers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the sweater and the sneakers.",
+    "translation": "손등까지 덮는 넉넉한 꽈배기 니트 스웨터. 목은 느슨한 롤넥이고, 밑단 아래로 흰 셔츠가 보입니다. 날씬한 바지와 운동화가 함께 있습니다. 장식 페이지의 옷 칸에 답니다. 염료와 함께 제작대에서 염색하면 스웨터와 운동화의 색이 바뀝니다."
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "들고 다니면 따라오는 안드로이드가 가까이 와서 함께 걸으며 충전합니다(가득 차 있으면 안드로이드를 30번 가득 충전). 전력을 내보내는 블록을 우클릭해 충전합니다."
@@ -5192,8 +5196,8 @@
     "translation": "옷"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear, down jacket or miniskirt",
-    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷·겨울 코트·라운지웨어·패딩·미니스커트"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear, down jacket, miniskirt or sweater",
+    "translation": "롱스커트·메이드복·세일러복·하카마·실험 가운·작업복·후드티·별하늘 드레스·무대 의상·어릿광대 옷·겨울 코트·라운지웨어·패딩·미니스커트·스웨터"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12699,6 +12703,10 @@
     "source": "Made in: Android Tailoring Table (stage 1)",
     "translation": "제작: 안드로이드 재봉대(1단계)"
   },
+  "howto.singulo.android_slouchy_sweater": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "제작: 안드로이드 재봉대(1단계)"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "제작: 정밀 조립기(2단계)"
@@ -14866,6 +14874,10 @@
   "item.singulo.android_plaid_miniskirt": {
     "source": "Cardigan and Plaid Miniskirt",
     "translation": "카디건과 체크 미니스커트"
+  },
+  "item.singulo.android_slouchy_sweater": {
+    "source": "Slouchy Sweater",
+    "translation": "루즈핏 스웨터"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19262,6 +19274,10 @@
   "summary.singulo.android_plaid_miniskirt": {
     "source": "A cardigan and a plaid miniskirt for an android.",
     "translation": "안드로이드에게 입히는 카디건과 체크무늬 미니스커트."
+  },
+  "summary.singulo.android_slouchy_sweater": {
+    "source": "An oversized cable-knit sweater for an android.",
+    "translation": "안드로이드에게 입히는 넉넉한 꽈배기 니트 스웨터."
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

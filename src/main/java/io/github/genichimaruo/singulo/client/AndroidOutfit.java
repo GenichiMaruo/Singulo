@@ -75,7 +75,8 @@ final class AndroidOutfit {
                 Map.entry("winter_coat", new Room(0.3F, 0.45F, 0.65F, 0.6F, 0.8F, 0.75F, 0)),
                 Map.entry("fluffy_loungewear", new Room(0.25F, 0.55F, 0.7F, 0.6F, 0.6F, 0.7F, 0)),
                 Map.entry("down_jacket", new Room(0.1F, 0.2F, 0.25F, 0.35F, 0.4F, 0.9F, 0)),
-                Map.entry("plaid_miniskirt", new Room(0.4F, 0.5F, 0.45F, 0.6F, 0.7F, 0.6F, 0)));
+                Map.entry("plaid_miniskirt", new Room(0.4F, 0.5F, 0.45F, 0.6F, 0.7F, 0.6F, 0)),
+                Map.entry("slouchy_sweater", new Room(0.8F, 0.9F, 1, 1, 1, 0.9F, 0)));
 
         static Room of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), NONE);
@@ -89,7 +90,8 @@ final class AndroidOutfit {
                 "sailor_uniform", new Neck(1.1F, 1.32F),
                 "lab_coat", new Neck(1.1F, 1.34F),
                 "hoodie_outfit", new Neck(1.13F, 1.38F),
-                "down_jacket", new Neck(1.14F, 1.3F));
+                "down_jacket", new Neck(1.14F, 1.3F),
+                "slouchy_sweater", new Neck(1.12F, 1.32F));
 
         static Neck of(io.github.genichimaruo.singulo.android.RuinAndroid android) {
             return BY_STYLE.getOrDefault(android.decorStyle(io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT), PLAIN);

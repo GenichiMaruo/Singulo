@@ -1268,9 +1268,67 @@ def plaid_miniskirt():
     return o
 
 
+SLACKS, SLACKS_SH = (74, 78, 98), (56, 60, 78)
+
+
+def cable(piece, faces_=('front', 'back'), at=2):
+    """アラン編み: at の前後4列に、明るい編み目のひし形を縦に並べる（ひし形の中は影）。"""
+    for face in faces_:
+        w, h = piece.span(face)
+        for y in range(h):
+            for x in range(4):
+                line = x in (1, 2) if y % 3 == 0 else x in (0, 3)
+                if 0 <= at - 1 + x < w:
+                    piece.put(face, at - 1 + x, y, piece.outfit.vary(Dye(255 if line else 212), 2))
+    return piece
+
+
+def slouchy_sweater():
+    """ゆったりセーター: 肩の落ちた大きめの編み込みのセーター（染まる）。左の袖は手の甲まで余る。裾から白いシャツ、細身のズボンとスニーカー。"""
+    o = Outfit('slouchy_sweater', 315, hide=('skirt', 'chest'))
+    c, rib, rib_sh = Dye(242), Dye(230), Dye(196)
+    # 白いシャツの裾（脚の動きについて揺れる）
+    shirt = o.cloth(2.6, top=-0.2, flare=0.14, settle=0.2, half=(3.72, 2.28), texels=3)
+    for x in range(shirt.columns):
+        for y in range(3):
+            shirt.put(x, y, o.vary(WHITE_SH if x % 5 == 0 or y == 0 else WHITE, 2))
+    # 身ごろ: 腰でたるんで、ゴム編みの裾ですぼまる
+    t = cable(body(o, c, (0.64, 0.1, 0.7), folds=False, flare=(0.35, 0.35, 0, 0.25)))
+    bodice(o, t, 2.22, out=0.5, end=2.85, inset=-0.36, ys=(-6.7, -5.2, -1.5))
+    h = o.box('hips', (-3.5, -3, -2), (7, 3, 4), (1.0, -0.1, 1.05), flare=(-0.25,) * 4).fill(c)
+    h.rows(-1, Dye(222), noise=2)
+    ribbed(o.box('hips', (-3.5, -0.25, -2), (7, 1, 4), (0.5, 0.06, 0.56)), rib, rib_sh)
+    o.box('hips', (2.2, -0.25, -2.75), (1, 1, 1), (-0.1, -0.1, 0)).fill(Lit(255), noise=0)                      # 裾の小さなタグ
+    # ゆったりした四角いロールネック
+    ribbed(o.box('torso_collar', (-3, -7.85, -1.5), (6, 1, 3), (0.86, 0.28, 1.0)).fill(c), Dye(250), Dye(214))
+    # 袖: 肩からふくらんで、手首のゴム編みへ
+    for side in 'lr':
+        a = sleeve(o, side, c, (0.74, 0.12, 0.74))
+        for face in ('side_b' if side == 'l' else 'side_a', 'front'):
+            for y in range(4):
+                a.put(face, y % 2, y, Dye(255))
+                a.put(face, 1 - y % 2, y, Dye(226))
+    cuff(o, c, (0.95, 0, 0.95), length=4).rows(-1, Dye(220), noise=2)
+    ribbed(o.box('forearm_l', (-1, 4, -1), (2, 2, 2), (0.46, -0.05, 0.46)).fill(rib), rib, rib_sh)
+    elbow(o, c)
+    ribbed(o.box('arm_r', (-1, 3.8, -1), (2, 1, 2), (0.52, 0.14, 0.52)).fill(rib), rib, rib_sh)
+    # 細身のズボン（裾は折り返し）と、白い底のスニーカー。左右の太さを少し変える
+    for side in 'lr':
+        d = 0 if side == 'l' else 0.03
+        s = o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 6, 3), (0.14, 0.03, 0.14 + d)).fill(SLACKS)
+        s.rows(-1, SLACKS_SH, noise=2)
+        s.dots('side_a' if side == 'r' else 'side_b', [(1, y) for y in range(6)], SLACKS_SH)
+        o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 3, 3), (0.1, 0.05, 0.1 + d)).fill(SLACKS)
+        o.box(f'shin_{side}', (-1.5, 2.2, -1.5), (3, 1, 3), (0.22, 0.02, 0.24 + d)).fill(shade(SLACKS, 34))
+        o.box(f'shin_{side}', (-1.5, 3.2, -1.5), (3, 1, 3), (0.1, 0, 0.1 + d)).fill(WHITE)                     # 靴下
+        shoe = o.box(f'shin_{side}', (-1.5, 4, -2.5), (3, 2, 4), (0.2, 0.02 + d, 0.2 + d)).fill(Dye(236))
+        shoe.rows(-1, WHITE_SH).dots('front', [(0, 0), (1, 0), (2, 0)], WHITE).dots('up', [(0, 0), (1, 0), (2, 0)], WHITE).dots('up', [(1, 1)], WHITE)
+    return o
+
+
 OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
            stage_outfit, harlequin_dress, winter_coat,
-           fluffy_loungewear, down_jacket, plaid_miniskirt)
+           fluffy_loungewear, down_jacket, plaid_miniskirt, slouchy_sweater)
 
 
 def textures(te, save):

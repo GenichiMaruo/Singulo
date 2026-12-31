@@ -2363,6 +2363,10 @@
     "source": "A chocolate cardigan over a white-collared blouse with a big ribbon, and a pleated plaid miniskirt worn over shorts and thick tights. Comes with slouchy socks and loafers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the skirt and the ribbon.",
     "translation": "巧克力色开衫，搭配白领衬衫、大蝴蝶结和格纹百褶迷你裙。裙子穿在短裤和厚连裤袜外面。附带堆堆袜和乐福鞋。放在装饰页的服装栏。在工作台与染料合成染色，会改变裙子和蝴蝶结的颜色。"
   },
+  "desc.singulo.android_slouchy_sweater": {
+    "source": "An oversized cable-knit sweater with a loose roll neck and a sleeve that covers the left hand. A white shirt peeks out below it. Comes with slim trousers and sneakers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the sweater and the sneakers.",
+    "translation": "袖子盖住手背的宽大麻花针织毛衣。领口是松松的卷领，下摆露出白衬衫。附带修身长裤和运动鞋。放在装饰页的服装栏。在工作台与染料合成染色，会改变毛衣和运动鞋的颜色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -5192,8 +5196,8 @@
     "translation": "服装"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear, down jacket or miniskirt",
-    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、星空礼服、舞台装、小丑服、冬季大衣、家居服、羽绒服、迷你裙"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat, loungewear, down jacket, miniskirt or sweater",
+    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、星空礼服、舞台装、小丑服、冬季大衣、家居服、羽绒服、迷你裙、毛衣"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12699,6 +12703,10 @@
     "source": "Made in: Android Tailoring Table (stage 1)",
     "translation": "制作：仿生人裁缝台（阶段1）"
   },
+  "howto.singulo.android_slouchy_sweater": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "制作：仿生人裁缝台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14866,6 +14874,10 @@
   "item.singulo.android_plaid_miniskirt": {
     "source": "Cardigan and Plaid Miniskirt",
     "translation": "开衫与格纹迷你裙"
+  },
+  "item.singulo.android_slouchy_sweater": {
+    "source": "Slouchy Sweater",
+    "translation": "宽松毛衣"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19262,6 +19274,10 @@
   "summary.singulo.android_plaid_miniskirt": {
     "source": "A cardigan and a plaid miniskirt for an android.",
     "translation": "穿在仿生人身上的开衫与格纹迷你裙。"
+  },
+  "summary.singulo.android_slouchy_sweater": {
+    "source": "An oversized cable-knit sweater for an android.",
+    "translation": "穿在仿生人身上的宽大麻花针织毛衣。"
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",

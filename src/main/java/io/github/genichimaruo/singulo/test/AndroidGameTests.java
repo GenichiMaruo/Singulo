@@ -2394,7 +2394,7 @@ public final class AndroidGameTests {
                 {"android_long_skirt", "android_maid_dress", "android_sailor_uniform", "android_hakama", "android_lab_coat",
                         "android_mechanic_overalls", "android_hoodie_outfit", "android_starry_dress", "android_stage_outfit",
                         "android_harlequin_dress", "android_winter_coat", "android_fluffy_loungewear",
-                        "android_down_jacket", "android_plaid_miniskirt"}};
+                        "android_down_jacket", "android_plaid_miniskirt", "android_slouchy_sweater"}};
         long listed = java.util.Arrays.stream(wear).mapToLong(p -> p.length).sum();
         long registered = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
                 .filter(i -> i instanceof io.github.genichimaruo.singulo.android.AndroidAccessoryItem).count();
