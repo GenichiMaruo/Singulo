@@ -3686,7 +3686,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
      * <li>腰の刀（ふだん使いの打刀）: 左の腰に、鯉口を前上がりに、鐺を後ろ下へ差す（黒漆に銀の金具）。抜いている間は右手に。
      *     刀身は素の鋼に、白く冴えた刃文。</li>
      * <li>背中の紅い刀（紅一閃の刀）: 左肩の上から右の腰へ斜めに背負う（朱の漆に金の金具と、背の側の紅の光の線）。
-     *     紅一閃で引き抜き、勝利時は刀礼を取ってから納める。刀身は暗い鋼に紅く光る刃文で、光が満ちるほど強く光る。</li>
+     *     紅一閃で引き抜き、勝利時は掲げてから納める。刀身は暗い鋼に紅く光る刃文で、光が満ちるほど強く光る。</li>
      * </ul>
      */
     /** 換装型の尾・道具・狐の耳（{@link ShiftGear}）。 */
@@ -3970,7 +3970,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
             boolean raised = state == KatanaAndroid.STATE_IAI_VICTORY;
             float gleamTime = time - (raised ? 16 : 15);
             if (beni && (raised || state == KatanaAndroid.STATE_VICTORY) && gleamTime > 0 && gleamTime < 7) {
-                // 半抜きでの一礼は鍔に近い刃、抜き身を掲げる刀礼は切っ先に光が届く瞬間に光らせる。
+                // 半抜きの構えは鍔に近い刃、抜き身を掲げる構えは切っ先に光が届く瞬間に光らせる。
                 float gleam = Mth.sin(gleamTime * Mth.PI / 7);
                 pose.pushPose();
                 pose.translate(0, visibleLength * (raised ? 0.96F : 0.32F), raised ? -KatanaMotion.curveOffset(0.96F) : 0.034F);

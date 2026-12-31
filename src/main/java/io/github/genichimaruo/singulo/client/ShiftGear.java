@@ -515,7 +515,7 @@ final class ShiftGear {
     /** One ear catches the greeting first, then both relax with the hand. */
     static float greetingAttention(ShiftAndroid android, float pt, int side) {
         int gesture = android.gesture();
-        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_NOD) return 0;
+        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_HELLO && gesture != RuinAndroid.GESTURE_NOD) return 0;
         float perk = greetingEnvelope(android.gestureTime(pt), side < 0 ? 0 : 2.5F, 5);
         return gesture == RuinAndroid.GESTURE_WAVE ? perk : .55F * perk;
     }
@@ -523,13 +523,13 @@ final class ShiftGear {
     /** Lift the plume to greet a returning owner. The tip follows the base and settles in a smaller arc. */
     static Shape greetingTail(ShiftAndroid android, Shape rest, float pt) {
         int gesture = android.gesture();
-        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_NOD) return rest;
+        if (gesture != RuinAndroid.GESTURE_WAVE && gesture != RuinAndroid.GESTURE_HELLO && gesture != RuinAndroid.GESTURE_NOD) return rest;
         float t = android.gestureTime(pt);
         float lift = greetingEnvelope(t, 2, 7);
         if (lift <= 0) return rest;
         float flick = gesture == RuinAndroid.GESTURE_WAVE
                 ? Mth.sin((t - 5) * .44F) * (1 - ease((t - 8) / 17)) : 0;
-        if (gesture == RuinAndroid.GESTURE_NOD) lift *= .45F;
+        if (gesture != RuinAndroid.GESTURE_WAVE) lift *= .45F;
         Vector3f bend = new Vector3f(rest.p2()).add(lift * (-1.8F + flick), -2.8F * lift, 0);
         Vector3f tip = new Vector3f(rest.p3()).add(lift * (-3.8F + 3.2F * flick), -4.5F * lift, -1.5F * lift);
         return new Shape(rest.p0(), rest.p1(), bend, tip, rest.toolDir(), rest.tool(), rest.extend());
