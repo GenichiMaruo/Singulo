@@ -1,0 +1,23 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "WVW",
+    "WWW",
+    "L L"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "V": {
+      "tag": "c:dyes/purple"
+    },
+    "L": {
+      "tag": "c:leathers"
+    }
+  },
+  "result": {
+    "id": "singulo:android_hakama",
+    "count": 1
+  }
+}

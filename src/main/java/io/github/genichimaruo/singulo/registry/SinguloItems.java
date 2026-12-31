@@ -735,6 +735,7 @@ public final class SinguloItems {
         block(SinguloBlocks.ANDROID_WORK_CONSOLE, 2);
         block(SinguloBlocks.ANDROID_SUPPLY_PORT, 2);
         block(SinguloBlocks.ANDROID_DELIVERY_PORT, 2);
+        block(SinguloBlocks.ANDROID_TAILORING_TABLE, 1);
         block(SinguloBlocks.RGB_DYE_STATION, 1);
         block(SinguloBlocks.FOOD_PRINTER, 1);
         TAB_ORDER.add(FOOD_CARTRIDGE);

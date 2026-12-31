@@ -756,6 +756,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         return entityData.get(DECOR[part]);
     }
 
+    /** 試着の見本に着せる（仕立て台の画面だけが使う、ワールドにいないクライアントの個体）。 */
+    public void wearSample(int part, net.minecraft.world.item.ItemStack stack) {
+        entityData.set(DECOR[part], stack);
+    }
+
     /** 着けている装飾の見た目の種類（{@link AndroidAccessoryItem#style}。着けていなければ空の文字）。 */
     public String decorStyle(int part) {
         return decor(part).getItem() instanceof AndroidAccessoryItem acc ? acc.style() : "";

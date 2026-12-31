@@ -110,6 +110,7 @@ public class SinguloJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
         registration.addUniversalRecipeTransferHandler(new WorkConsoleTransferHandler(registration.getTransferHelper()));
+        registration.addRecipeTransferHandler(new AttireTransferHandler(registration.getTransferHelper()), AttireRecipeCategory.TYPE);
         for (MachineType type : MachineType.values()) {
             registration.addRecipeTransferHandler(new MachineTransferHandler(type, registration.getTransferHelper()), TYPES.get(type));
         }
@@ -120,6 +121,7 @@ public class SinguloJeiPlugin implements IModPlugin {
         for (MachineType t : MachineType.values()) {
             registration.addRecipeCategories(new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(), t, TYPES.get(t)));
         }
+        registration.addRecipeCategories(new AttireRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new MultiblockInfoCategory(registration.getJeiHelpers().getGuiHelper()));
         // 鍛造炉: 材料3枠と冷媒1つ、完成品1つ。電力は鍛造炉そのものが大きく受け取るので、容量アップグレードの案内は出さない
         registration.addRecipeCategories(new MachineRecipeCategory(registration.getJeiHelpers().getGuiHelper(),
@@ -179,6 +181,8 @@ public class SinguloJeiPlugin implements IModPlugin {
         byType.forEach((t, list) -> registration.addRecipes(TYPES.get(t), list));
         registration.addRecipes(JET_FORGE, forge);
         registration.addRecipes(TIDAL_SPINDLE, spindle);
+        registration.addRecipes(AttireRecipeCategory.TYPE,
+                io.github.genichimaruo.singulo.recipe.AttireRecipe.all(Minecraft.getInstance().level));
         // JEI のレシピで作れないアイテムには説明と入手方法（遺構の回収物・粒子加速器の副産物・Pリアクターの運転で生まれる物・
         // 専用の処理で作る物・クリエイティブ専用など）
         var registries = Minecraft.getInstance().level.registryAccess();
@@ -256,5 +260,6 @@ public class SinguloJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.HOLO_PROJECTOR.get()), MultiblockInfoCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(SinguloBlocks.JET_FORGE_CORE.get()), JET_FORGE);
         registration.addRecipeCatalyst(new ItemStack(SinguloBlocks.TIDAL_SPINDLE.get()), TIDAL_SPINDLE);
+        registration.addRecipeCatalyst(new ItemStack(SinguloBlocks.ANDROID_TAILORING_TABLE.get()), AttireRecipeCategory.TYPE);
     }
 }

@@ -719,6 +719,10 @@
     "source": "Android Supply Port",
     "translation": "仿生人資材口"
   },
+  "block.singulo.android_tailoring_table": {
+    "source": "Android Tailoring Table",
+    "translation": "仿生人裁縫台"
+  },
   "block.singulo.android_upgrade_bench": {
     "source": "Android Memory Upgrade Bench",
     "translation": "仿生人記憶體改良台"
@@ -2170,6 +2174,10 @@
   "desc.singulo.android_headphones": {
     "source": "Headphones with a microphone and softly pulsing ear lights. Goes in the head slot of the decoration page. Dye it with dyes on a crafting table.",
     "translation": "附麥克風的耳機，耳罩上的光環緩緩明滅。裝在裝飾頁的頭部槽中。與染料一起在工作台上可以染色。"
+  },
+  "desc.singulo.android_tailoring_table": {
+    "source": "Makes android decorations and outfits. Needs no power. Pick one from the list to lay out its materials and see it worn in the mirror. Materials stay on the table when you close the screen, and drop when you break it.",
+    "translation": "製作仿生人的裝飾和服裝。無需電力。從清單中選擇後會擺好材料，並可在鏡子中查看穿上後的樣子。關閉介面後材料仍留在台上，破壞方塊時會掉落。"
   },
   "desc.singulo.android_visor": {
     "source": "A pane of light across the eyes, swept by a slow scanning line. Goes in the face slot of the decoration page, like glasses. Dyeing it on a crafting table changes the light.",
@@ -5870,6 +5878,14 @@
   "gui.singulo.android_station.weapon": {
     "source": "Weapon (fitted to the printed android)",
     "translation": "武裝（裝配到列印出的仿生人）"
+  },
+  "gui.singulo.android_tailoring_table.turn": {
+    "source": "Drag to turn",
+    "translation": "拖曳以旋轉"
+  },
+  "gui.singulo.android_tailoring_table.place": {
+    "source": "Click to place materials (Shift for as many as possible)",
+    "translation": "點擊擺放材料（按住Shift盡可能多放）"
   },
   "gui.singulo.android_upgrade_bench.cost": {
     "source": "Needed for level %s",
@@ -12396,8 +12412,8 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.android_apron": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_armor_plate": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12444,208 +12460,212 @@
     "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.android_beret": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_book": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_bouquet": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_broom": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_cape": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_capsule": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.android_cat_ears": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_cat_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_headphones": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
+  },
+  "howto.singulo.android_tailoring_table": {
     "source": "Made in: Crafting Table (stage 1)",
     "translation": "製作：工作台（階段1）"
   },
   "howto.singulo.android_visor": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_mech_wings": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_tool_pouch": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_bunny_ears": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_heart_glasses": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_bell_choker": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_teddy_bear": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_bunny_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_orbit_ring": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_space_helmet": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_mini_top_hat": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_casquette": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_deer_antlers": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_dog_ears": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_bear_ears": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_fox_mask": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_lollipop": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_windup_key": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_shoulder_chick": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_starry_capelet": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_ruffle_collar": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_test_tube_belt": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_strawberry_pochette": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_black_hole_bottle": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_sheep_pillow": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_long_skirt": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_maid_dress": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_sailor_uniform": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_hakama": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_lab_coat": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_mechanic_overalls": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_hoodie_outfit": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_starry_dress": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_stage_outfit": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_harlequin_dress": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_fox_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_dog_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_imp_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_dragon_tail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_fox_ears": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_imp_horns": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_dragon_horns": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12664,20 +12684,20 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.android_diamond_brooch": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_diamond_earrings": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_diamond_necklace": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_diamond_tiara": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_dual_tank_upgrade": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12688,8 +12708,8 @@
     "translation": "製作：精密組裝台（階段4）"
   },
   "howto.singulo.android_fairy_wings": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_farming_upgrade": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12732,24 +12752,24 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.android_glasses": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_hair_flower": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_headdress": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_kit": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.android_lantern": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_large_backpack_upgrade": {
     "source": "Made in: Precision Assembler (stage 4)",
@@ -12760,16 +12780,16 @@
     "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.android_monocle": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_necktie": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_ponytail": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_production_upgrade": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12788,20 +12808,20 @@
     "translation": "製作：工作台（階段2）"
   },
   "howto.singulo.android_ribbon": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_scarf": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_station": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.android_straw_hat": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_supply_port": {
     "source": "Made in: Crafting Table (stage 2)",
@@ -12820,20 +12840,20 @@
     "translation": "製作：精密組裝台（階段2）"
   },
   "howto.singulo.android_twin_tails": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_umbrella": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_upgrade_bench": {
     "source": "Made in: Precision Assembler (stage 4)",
     "translation": "製作：精密組裝台（階段4）"
   },
   "howto.singulo.android_waist_ribbon": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_weapon_module": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -12848,8 +12868,8 @@
     "translation": "製作：精密組裝台（階段5）"
   },
   "howto.singulo.android_witch_hat": {
-    "source": "Made in: Crafting Table (stage 1)",
-    "translation": "製作：工作台（階段1）"
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "製作：仿生人裁縫台（階段1）"
   },
   "howto.singulo.android_work_console": {
     "source": "Made in: Precision Assembler (stage 2)",
@@ -17691,6 +17711,10 @@
     "source": "Accretion Jet Forge",
     "translation": "吸積噴流鍛造爐"
   },
+  "station.singulo.android_tailoring_table": {
+    "source": "Android Tailoring Table",
+    "translation": "仿生人裁縫台"
+  },
   "station.singulo.archive_terminal": {
     "source": "Archive Terminal",
     "translation": "檔案終端"
@@ -19002,6 +19026,10 @@
   "summary.singulo.android_headphones": {
     "source": "Headphones for an android.",
     "translation": "戴在仿生人頭上的耳機。"
+  },
+  "summary.singulo.android_tailoring_table": {
+    "source": "Makes android decorations and outfits.",
+    "translation": "製作仿生人裝飾和服裝的工作台。"
   },
   "summary.singulo.android_visor": {
     "source": "A glowing visor for an android.",
@@ -21068,8 +21096,8 @@
     "translation": "用於：創世爐核心、原初之種、大型銀河全像投影台、星界誘引催化劑"
   },
   "uses.singulo.basic_circuit": {
-    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 83 more",
-    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 83 個"
+    "source": "Used in: Settings Card, Explorer's Compass, Holo Projector, Thermoelectric Generator, Kiln and 84 more",
+    "translation": "用於：設定卡、探索羅盤、全像投影器、熱電發電機、燒製爐 等 84 個"
   },
   "uses.singulo.basic_frame": {
     "source": "Used in: Thermoelectric Generator, Kiln, Compressor, Electrolyzer, Archive Terminal and 43 more",
@@ -21804,8 +21832,8 @@
     "translation": "用於：基本框架、鋼板、壓縮機、移設扳手、無瑕廢墟柱 等 1 個"
   },
   "uses.singulo.steel_plate": {
-    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 141 more",
-    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 141 個"
+    "source": "Used in: White Panel, Black Reinforced Panel, White Sliding Door, Black Reinforced Glass, Cooling Tower Base and 142 more",
+    "translation": "用於：白色面板、黑色強化面板、白色滑動門、黑色強化玻璃、冷卻塔底座 等 142 個"
   },
   "uses.singulo.superconducting_cable": {
     "source": "Used in: Inertial Control Gauntlet",
