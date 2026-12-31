@@ -132,6 +132,8 @@ Fabulous で検査するには、下記のコマンドに `-PcameraFabulous` を
 
 `occlusion.gradle` は、FancyとFabulousで重力レンズの手前を壁が覆う9場面を検査する。発光とレンズの描画中に他の描画バッチを保留したまま、読み取り先と書き込み先を別々に設定し、描画後の状態を照合する。
 
+`plasma.gradle` は、ブラックホール爆弾の立体のプラズマが爆弾のある所にだけ出ることと、カメラの向きを使うほかの描画を調べる。撮ったあとに `$PY tools/review/check_plasma.py build/forge/plasma-review/screenshots` を実行する。
+
 `boss-clouds.gradle` は、空を背にしたボスの光の上に奥の雲が描かれないことを、3つの画質とレンズの有無で調べる。撮ったあとに `$PY tools/review/check_boss_clouds.py build/forge/boss-clouds-review/screenshots`（NeoForge なら `build/neoforge/…`）を実行する。
 
 `fx-batch.gradle` は、GPUで形を作る光・箱・液体を、頂点をCPUで作る描き方と画素で比べる。ワールドは要らない。[GPUで形を作る描画](gpu-effects.md)を参照する。

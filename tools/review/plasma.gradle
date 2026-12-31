@@ -1,0 +1,44 @@
+// GameTest を1度流したあとで:
+//   gradlew -Ploader=forge --no-configuration-cache -I tools/review/plasma.gradle runClient
+//   python tools/review/check_plasma.py build/forge/plasma-review/screenshots
+allprojects {
+    afterEvaluate {
+        if (!plugins.hasPlugin('net.neoforged.moddev.legacyforge')) return
+        def game = layout.buildDirectory.dir('plasma-review').get().asFile
+        sourceSets.main.java.srcDir(file('tools/review/plasma-src'))
+        legacyForge.runs.client {
+            gameDirectory = game
+            systemProperty 'singulo.plasmaReview', new File(game, 'screenshots').absolutePath
+            programArguments.addAll('--quickPlaySingleplayer', 'Review', '--width', '960', '--height', '640')
+        }
+        tasks.named('runClient').configure {
+            doFirst {
+                def world = new File(game, 'saves/Review')
+                if (!new File(world, 'level.dat').isFile()) {
+                    project.copy {
+                        def metadata = layout.buildDirectory.file('gametest/world/level.dat').get().asFile
+                        if (!metadata.isFile()) throw new GradleException('Run GameTests first to produce ' + metadata)
+                        from metadata
+                        into world
+                    }
+                }
+                new File(game, 'options.txt').setText('''tutorialStep:none
+lang:en_us
+maxFps:60
+enableVsync:false
+renderDistance:8
+simulationDistance:5
+pauseOnLostFocus:false
+onboardAccessibility:false
+soundCategory_master:0.0
+bobView:false
+fovEffectScale:0.0
+entityShadows:false
+''', 'UTF-8')
+                def config = new File(game, 'config')
+                config.mkdirs()
+                new File(config, 'fml.toml').setText('earlyWindowControl = false\n', 'UTF-8')
+            }
+        }
+    }
+}

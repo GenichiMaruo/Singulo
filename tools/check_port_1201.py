@@ -45,6 +45,18 @@ def undimmed_screen(text):
     return starts is not None
 
 
+def raw_camera_axes(text):
+    """The 1.20.1 camera quaternion has +X left and +Z away; FxDraw.screen turns it into the 1.21.1 axes."""
+    views = re.finditer(r'\b(?:getCamera\(\)|getMainCamera\(\)|camera)\.rotation\(\)', text)
+    letters = re.finditer(r'mulPose\((?!FxDraw\.screen\()[^;]*cameraOrientation\(\)\);(?:(?!popPose|pushPose)[\s\S])*?drawInBatch', text)
+    return sorted(text.count('\n', 0, m.start()) + 1 for m in (*views, *letters)
+                  if not re.search(r'FxDraw\.screen\([^;]*$', text[:m.start()]))
+
+
+# These turn it by themselves, or only draw round glows with it.
+CAMERA_AXES_HANDLED = {'JetForgeRenderer.java', 'NineTailsLight.java', 'SkyGalaxyRenderer.java'}
+
+
 def validate_source(source=ROOT):
     for root in (source / 'src/main/resources', source / 'src/generated/resources'):
         check_layout([p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()])
@@ -57,6 +69,8 @@ def validate_source(source=ROOT):
                             'SynchedEntityData.Builder', 'ResourceLocation.withDefaultNamespace'):
             assert unsupported not in text, f'1.21 API {unsupported}: {path.relative_to(source)}'
         assert not undimmed_screen(text), f'Screen background missing or drawn twice: {path.relative_to(source)}'
+        raw = [] if path.name in CAMERA_AXES_HANDLED else raw_camera_axes(text)
+        assert not raw, f'1.21 camera axes, use FxDraw.screen or GravitationalLensing.view: {path.relative_to(source)} lines {raw}'
         unfinished = unfinished_vertices(text)
         assert not unfinished, f'Vertex without endVertex(): {path.relative_to(source)} lines {unfinished}'
 

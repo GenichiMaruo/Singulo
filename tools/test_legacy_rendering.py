@@ -33,6 +33,17 @@ class LegacyRenderingTests(unittest.TestCase):
                                 ("class B extends FramedScreen<M> ", plain, False), ("class B extends FramedScreen<M> ", draw, True)):
             self.assertEqual(undimmed_screen(head + body), bad, head + body)
 
+    def test_camera_axes_are_turned_for_1201(self):
+        from check_port_1201 import raw_camera_axes
+        for line, bad in (('view.rotation(event.getCamera().rotation().conjugate(new Quaternionf()));', True),
+                          ('var orientation = camera.rotation();', True),
+                          ('var orientation = FxDraw.screen(camera.rotation());', False),
+                          ('Matrix4f view = GravitationalLensing.view();', False),
+                          ('pose.mulPose(dispatcher.cameraOrientation());\nmc.font.drawInBatch("Z");', True),
+                          ('pose.mulPose(FxDraw.screen(dispatcher.cameraOrientation()));\nmc.font.drawInBatch("Z");', False),
+                          ('pose.mulPose(dispatcher.cameraOrientation());\ndisc(pose);\npose.popPose();\nmc.font.drawInBatch("Z");', False)):
+            self.assertEqual(raw_camera_axes(line), [1] if bad else [], line)
+
 
 if __name__ == '__main__':
     unittest.main()
