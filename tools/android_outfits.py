@@ -915,7 +915,7 @@ def harlequin_dress():
         p.fill(WHITE_SH, only=('down', 'side_a'))
     # 首のひだ襟（2段）
     for y, grow, out in ((-8.35, 0.2, 0.95), (-7.75, 0.35, 0.7)):
-        r = frill(o.box('torso', (-3, y, -1.5), (6, 1, 3), (grow, -0.1, grow), flare=(out, out, out, out * 0.8)),
+        r = frill(o.box('torso_collar', (-3, y, -1.5), (6, 1, 3), (grow, -0.1, grow), flare=(out, out, out, out * 0.8)),
                   WHITE if y < -8 else Dye(255), WHITE_SH if y < -8 else Dye(212))
         r.fill(WHITE if y < -8 else Dye(230), only=('up',))
         r.fill(WHITE_SH if y < -8 else Dye(190), only=('down',))
