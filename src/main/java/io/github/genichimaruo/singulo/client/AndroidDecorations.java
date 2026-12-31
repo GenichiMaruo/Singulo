@@ -1235,9 +1235,15 @@ final class AndroidDecorations {
 
     /** 4つの角で決まる布の1枚（ピクセル単位。両面）。 */
     private void patch(float[] a, float[] b, float[] c, float[] d, int rgb, int light) {
+        patch(a, b, c, d, rgb, light, 1);
+    }
+
+    /** up は、上を向いた面の光の受け方（1 = 面の向きのまま。小さいほど、縦に垂れた布と同じ明るさになる）。 */
+    private void patch(float[] a, float[] b, float[] c, float[] d, int rgb, int light, float up) {
         Vector3f n = new Vector3f(c[0] - a[0], c[1] - a[1], c[2] - a[2]).cross(d[0] - b[0], d[1] - b[1], d[2] - b[2]);
         // 体の中心から外を向かせる
         if (n.x * (a[0] + c[0]) + n.z * (a[2] + c[2]) - n.y < 0) n.negate();
+        n.y *= up;
         if (n.lengthSquared() < 1e-8F) return;
         n.normalize();
         float u = Math.floorMod((int) (a[0] * 3 + a[1] * 5), 24) / 32F, v = Math.floorMod((int) (a[2] * 4 + a[1]), 24) / 32F, k = 2 / 32F;
@@ -1290,7 +1296,9 @@ final class AndroidDecorations {
 
     /** フリルの付け襟: 首のまわりに、波打つ白い布を2段。縁に染めた色の細い線、前に蝶結び。 */
     private void ruffleCollar() {
-        int cloth = 0xFFFDF8, fold = 0xE6DFD8;
+        // 寝た白い布は光をまともに受けて、服の白より光って見えるので、色と光の受け方を抑える
+        int cloth = 0xF6F4F2, fold = 0xDFDCDA;
+        float up = 0.45F;
         for (int tier = 0; tier < 2; tier++) {
             float rx = tier == 0 ? 5.3F : 4.5F, rz = tier == 0 ? 3.75F : 3.2F, y = tier == 0 ? -7.7F : -8.15F, drop = tier == 0 ? 1.75F : 0.95F;
             int waves = tier == 0 ? 12 : 10;
@@ -1310,9 +1318,9 @@ final class AndroidDecorations {
                 lie(out, s, gap);
                 float[] edge = {out[0] * 1.02F, out[1] + 0.2F, out[2] * 1.02F};
                 if (in0 != null) {
-                    patch(in0, in, mid, mid0, i % 2 == 0 ? cloth : fold, light);
-                    patch(mid0, mid, out, out0, i % 2 == 0 ? cloth : fold, light);
-                    patch(out0, out, edge, edge0, i % 2 == 0 ? c : dark, light);
+                    patch(in0, in, mid, mid0, i % 2 == 0 ? cloth : fold, light, up);
+                    patch(mid0, mid, out, out0, i % 2 == 0 ? cloth : fold, light, up);
+                    patch(out0, out, edge, edge0, i % 2 == 0 ? c : dark, light, up);
                 }
                 in0 = in;
                 mid0 = mid;
