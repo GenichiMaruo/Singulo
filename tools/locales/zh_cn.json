@@ -2351,6 +2351,10 @@
     "source": "A flared coat trimmed with white fur, with snowflakes above the hem and pom-poms on the chest. Comes with a knitted skirt, socks, a mitten and boots. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the coat cloth.",
     "translation": "以白色毛皮镶边、裙摆蓬松展开的大衣。下摆有雪花图案，胸前晃动着毛绒球。附带针织裙、袜子、连指手套和靴子。放在装饰页的服装栏。在工作台与染料合成染色，会改变大衣布料的颜色。"
   },
+  "desc.singulo.android_fluffy_loungewear": {
+    "source": "A fluffy sweater with wide stripes, matching shorts and a pink ribbon. Comes with a bunny pocket, long knitted socks and fluffy slippers. Goes in the outfit slot of the decoration page. Dyeing it on a crafting table changes the stripes and the shorts.",
+    "translation": "宽条纹的毛茸茸毛衣，搭配同款短裤。胸前有粉色蝴蝶结，肚子上有兔子口袋。附带针织长袜和毛茸茸拖鞋。放在装饰页的服装栏。在工作台与染料合成染色，会改变条纹和短裤的颜色。"
+  },
   "desc.singulo.android_charger": {
     "source": "While you carry it, a following android comes close and recharges as it walks with you (30 full charges when full). Right-click a block that supplies power to charge it.",
     "translation": "随身携带时，跟随中的仿生人会靠近你，边跟着走边充电（充满时可充满仿生人 30 次）。右键点击能输出电力的方块为其充电。"
@@ -5180,8 +5184,8 @@
     "translation": "服装"
   },
   "gui.singulo.android.decor.5.hint": {
-    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress or winter coat",
-    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、星空礼服、舞台装、小丑服、冬季大衣"
+    "source": "Long skirt, maid dress, sailor uniform, hakama, lab coat, overalls, hoodie, starry dress, stage outfit, harlequin dress, winter coat or loungewear",
+    "translation": "长裙、女仆装、水手服、袴装、白大褂、连体服、连帽衫、星空礼服、舞台装、小丑服、冬季大衣、家居服"
   },
   "gui.singulo.android.decor.dye": {
     "source": "Dye them with dyes on a crafting table",
@@ -12675,6 +12679,10 @@
     "source": "Made in: Android Tailoring Table (stage 1)",
     "translation": "制作：仿生人裁缝台（阶段1）"
   },
+  "howto.singulo.android_fluffy_loungewear": {
+    "source": "Made in: Android Tailoring Table (stage 1)",
+    "translation": "制作：仿生人裁缝台（阶段1）"
+  },
   "howto.singulo.android_charger": {
     "source": "Made in: Precision Assembler (stage 2)",
     "translation": "制作：精密组装台（阶段2）"
@@ -14830,6 +14838,10 @@
   "item.singulo.android_winter_coat": {
     "source": "Fluffy Winter Coat",
     "translation": "毛茸茸冬季大衣"
+  },
+  "item.singulo.android_fluffy_loungewear": {
+    "source": "Fluffy Loungewear",
+    "translation": "毛茸茸家居服"
   },
   "item.singulo.android_charger": {
     "source": "Android Wireless Charger",
@@ -19214,6 +19226,10 @@
   "summary.singulo.android_winter_coat": {
     "source": "A fur-trimmed winter coat for an android.",
     "translation": "穿在仿生人身上的毛皮镶边冬季大衣。"
+  },
+  "summary.singulo.android_fluffy_loungewear": {
+    "source": "Fluffy striped loungewear with shorts for an android.",
+    "translation": "穿在仿生人身上的毛茸茸条纹家居服，搭配短裤。"
   },
   "summary.singulo.android_charger": {
     "source": "Recharges a following android as it walks with you.",
