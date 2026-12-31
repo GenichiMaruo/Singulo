@@ -182,11 +182,11 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     @Nullable
     private Entity gestureLook;
     private int clientGestureStart;
-    /** 持ち主・許可証の人が最後にそばにいた時刻、仲間と最後に挨拶した時刻（保存しない）。 */
+    /** 持ち主・許可証の人と、仲間が、最後にそばにいた時刻（保存しない）。 */
     private final java.util.Map<java.util.UUID, Long> lastClose = new java.util.HashMap<>();
-    private final java.util.Map<java.util.UUID, Long> lastPeerGreet = new java.util.HashMap<>();
-    /** これだけ離れていた人がそばに来たら挨拶する（5分）。仲間とは1分に1回まで。 */
-    static final int AWAY_TICKS = 20 * 60 * 5, PEER_GREET_TICKS = 20 * 60;
+    private final java.util.Map<java.util.UUID, Long> lastPeerClose = new java.util.HashMap<>();
+    /** これだけ離れていた人がそばに来たら挨拶する（5分）。仲間は1分。そばに居続ける相手には繰り返さない。 */
+    static final int AWAY_TICKS = 20 * 60 * 5, PEER_AWAY_TICKS = 20 * 60;
 
     public int gesture() {
         return entityData.get(GESTURE);
@@ -219,7 +219,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         gestureLook = look;
     }
 
-    /** 毎秒: 久しぶりにそばに来た持ち主へ手を振り、そばを通る仲間と会釈する。 */
+    /** 毎秒: 久しぶりにそばに来た持ち主へ手を振り、離れていた仲間とは小さく手を上げ合う。 */
     private void greetings(ServerLevel level) {
         if (!guard || !printed() || !active() || getTarget() != null || gestureTicks > 0 || napping()) {
             return;                                    // 昼寝中は、挨拶もしない
@@ -241,18 +241,21 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
                 return;
             }
         }
+        // そばにいる仲間は、挨拶できない間も「そばにいた」と覚える。集まりに加わったときの挨拶は、まとめて1回
+        RuinAndroid met = null;
         for (RuinAndroid a : level.getEntitiesOfClass(RuinAndroid.class, getBoundingBox().inflate(2.5),
-                a -> a != this && a.isAlive() && a.guard && a.printed() && a.active() && a.getTarget() == null && a.gestureTicks <= 0
-                        && !a.napping() && java.util.Objects.equals(a.owner, owner))) {
-            Long last = lastPeerGreet.get(a.getUUID());
-            if (last == null || now - last > PEER_GREET_TICKS) {
-                lastPeerGreet.put(a.getUUID(), now);
-                a.lastPeerGreet.put(getUUID(), now);
-                gesture(GESTURE_NOD, a);
-                a.gesture(GESTURE_NOD, this);
-                chirp(level, a, 1.2F);
-                return;
+                a -> a != this && a.isAlive() && a.guard && a.printed() && java.util.Objects.equals(a.owner, owner))) {
+            Long last = lastPeerClose.put(a.getUUID(), now);
+            a.lastPeerClose.put(getUUID(), now);
+            if (met == null && (last == null || now - last > PEER_AWAY_TICKS)
+                    && a.active() && a.getTarget() == null && a.gestureTicks <= 0 && !a.napping()) {
+                met = a;
             }
+        }
+        if (met != null) {
+            gesture(GESTURE_HELLO, met);
+            met.gesture(GESTURE_HELLO, this);
+            chirp(level, met, 1.2F);
         }
     }
 
@@ -300,7 +303,7 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
     private static final EntityDataAccessor<Integer> GESTURE = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     /** 昼寝している（目を閉じて、頭の上に Z）。 */
     private static final EntityDataAccessor<Boolean> NAPPING = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.BOOLEAN);
-    public static final int GESTURE_NONE = 0, GESTURE_WAVE = 1, GESTURE_NOD = 2, GESTURE_TALK = 3;
+    public static final int GESTURE_NONE = 0, GESTURE_WAVE = 1, GESTURE_NOD = 2, GESTURE_TALK = 3, GESTURE_HELLO = 4;
     /** 採掘の姿勢で持つ道具（0: ツルハシ、1: 斧）。 */
     private static final EntityDataAccessor<Integer> TOOL = SynchedEntityData.defineId(RuinAndroid.class, EntityDataSerializers.INT);
     public static final int TOOL_PICKAXE = 0, TOOL_AXE = 1;
