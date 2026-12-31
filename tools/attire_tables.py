@@ -10,6 +10,7 @@
   右      できあがった白い服             色の輪と明るさ（画面と同じ）
   後ろ    道具のハサミと巻き尺           同じ服を染めたもの
 
+正面の目は、まばたきして視線を動かす（EYES と GAZE。動くテクスチャなので、装置が何台あっても描く手間は変わらない）。
 左右は、正面に向かって見たときの左右。染色台の天板の縁から垂れる染料は、上面の染みと側面の垂れが角でつながる（DRIPS）。
 """
 import colorsys
@@ -32,6 +33,20 @@ _C = {'white': ('FFFFFF', 'EEF1F5', 'C9CFD8'), 'pink': ('FFC6D8', 'F08DB0', 'B95
 # 天板の縁から垂れる染料: 面ごとの（左からの位置、垂れる先の行、色）
 DRIPS = {'front': ((3, 2, 'red'), (7, 3, 'green'), (11, 2, 'blue')), 'right': ((3, 2, 'blue'), (11, 3, 'red')),
          'back': ((3, 2, 'green'), (11, 3, 'red')), 'left': ((3, 2, 'green'), (11, 3, 'blue'))}
+
+# 目の形: 名前 → （左目、右目）。それぞれ（横へのずれ、縦へのずれ、まぶた）
+EYES = {'open': ((0, 0, 'open'),) * 2, 'half': ((0, 0, 'half'),) * 2, 'shut': ((0, 0, 'shut'),) * 2,
+        'left': ((-1, 0, 'open'),) * 2, 'right': ((1, 0, 'open'),) * 2, 'up': ((0, -1, 'open'),) * 2, 'down': ((0, 1, 'open'),) * 2,
+        'smile': ((0, 0, 'smile'),) * 2, 'wink': ((0, 0, 'open'), (0, 0, 'smile'))}
+_BLINK = (('half', 1), ('shut', 2), ('half', 1))
+# 目の動き（形、続くtick）。最初のコマは止まった絵（アイコンやレシピの画像）にも使う。2台を並べても揃わないように、1周の長さを変える
+GAZE = {
+    # 裁縫係: 左右の布と服を見比べ、手元へ目を落として、にっこりする
+    'android_tailoring_table': (('open', 64), *_BLINK, ('open', 36), ('left', 22), ('open', 4), ('right', 22), *_BLINK, ('open', 44),
+                                ('down', 34), ('shut', 2), ('down', 18), ('open', 30), ('smile', 28), ('open', 40), *_BLINK, ('open', 5), *_BLINK),
+    # 染色係: 垂れてくる染料を見上げ、左右の色を確かめて、ウインクする
+    'rgb_dye_station': (('open', 52), ('up', 30), *_BLINK, ('open', 40), ('right', 20), ('left', 20), ('open', 34), *_BLINK, ('open', 5), *_BLINK,
+                        ('open', 58), ('up', 16), ('open', 28), ('wink', 18), ('open', 46), *_BLINK)}
 
 
 def _rgba(c):
@@ -99,15 +114,27 @@ def _dress(f, name):
           T=_C['gold'][1], W=_C['pink'][1] if name == 'white' else 'FFFFFF', **_tones(name))
 
 
-def _front(dye):
+def _eye(f, x, y, lid, color):
+    """2×3の目。閉じるときは、まぶたが上から下りる。smile は上へ弧を描く閉じた目。"""
+    if lid == 'smile':
+        f.rect(x, y, x + 1, y, color)                   # 下の端は口（y=8）と角でもつながらない高さにする
+        f.dot(x - 1, y + 1, color)
+        f.dot(x + 2, y + 1, color)
+        return
+    top = {'open': 0, 'half': 1, 'shut': 2}[lid]
+    f.rect(x, y + top, x + 1, y + 2, color)
+    if lid != 'shut':
+        f.rect(x, y + top, x + 1, y + top, 'FFFFFF')
+
+
+def _front(dye, eyes='open'):
     f = _desk()
     color = _C['violet' if dye else 'pink'][1]
     f.rect(2, 3, 13, 10, _FACE)
     f.rect(2, 11, 13, 13, 'FFFFFF')                    # 前掛け
     f.rect(2, 11, 13, 11, color)
-    for x in (4, 10):
-        f.rect(x, 5, x + 1, 7, color)
-        f.rect(x, 5, x + 1, 5, 'FFFFFF')
+    for x, (dx, dy, lid) in zip((4, 10), EYES[eyes]):
+        _eye(f, x + dx, 5 + dy, lid, color)
     f.rect(7, 8, 8, 8, color)
     if dye:
         f.art(4, 11, ('RR..G..B', '.R.GG.BB', '....G..B'), R=_C['red'][1], G=_C['green'][1], B=_C['blue'][1])
@@ -216,10 +243,19 @@ def _bottom(dye):
     return f
 
 
-def face(iid, name):
-    """1面の絵。"""
+def gaze(iid):
+    """正面の動く絵: 使う目の形のコマを縦に並べた絵と、.mcmeta の中身。"""
+    names = list(dict.fromkeys(name for name, _ in GAZE[iid]))
+    sheet = Image.new('RGBA', (16, 16 * len(names)))
+    for n, name in enumerate(names):
+        sheet.paste(face(iid, 'front', name), (0, 16 * n))
+    return sheet, {'animation': {'interpolate': False, 'frames': [{'index': names.index(name), 'time': time} for name, time in GAZE[iid]]}}
+
+
+def face(iid, name, eyes='open'):
+    """1面の絵（止まった絵）。eyes は正面の目の形。"""
     dye = iid == 'rgb_dye_station'
-    f = {'front': _front, 'back': _back, 'left': _left, 'right': _right, 'top': _top, 'bottom': _bottom}[name](dye)
+    f = _front(dye, eyes) if name == 'front' else {'back': _back, 'left': _left, 'right': _right, 'top': _top, 'bottom': _bottom}[name](dye)
     if dye and name in DRIPS:
         _drip(f, name)
     return f.image

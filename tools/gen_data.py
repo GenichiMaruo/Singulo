@@ -2553,9 +2553,11 @@ def art_textures():
     # 仕立て台と染色台の6面。HD版は16pxの絵をそのまま拡大する
     for iid in attire_tables.TABLES:
         for face in attire_tables.FACES:
-            im = attire_tables.face(iid, face)
-            art16.save(im, tb / f'{iid}_{face}.png')
-            art.save(im.resize((32, 32), __import__('PIL').Image.NEAREST), hb / f'{iid}_{face}.png')
+            im, motion = attire_tables.gaze(iid) if face == 'front' else (attire_tables.face(iid, face), None)
+            for out, scale, save in ((tb, 1, art16.save), (hb, 2, art.save)):
+                save(im.resize((im.width * scale, im.height * scale), __import__('PIL').Image.NEAREST), out / f'{iid}_{face}.png')
+                if motion:
+                    write_json(out / f'{iid}_{face}.png.mcmeta', motion)
     for name, (iid, _, kind) in MOD.items():
         if kind == 'machine' and iid not in CABLES and iid not in CUSTOM and iid not in attire_tables.TABLES:
             if iid == 'strange_matter_collector':
