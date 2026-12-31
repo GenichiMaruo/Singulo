@@ -536,7 +536,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             pose(android, limbSwing, limbSwingAmount, age, netHeadYaw, headPitch, contact, pt);
             blendFrom(anticipation, ease((t - contact + 2) / 2));
         }
-        blend(android, pt, t);
+        blend(android, limbSwingAmount, pt, t);
         holdSideLocks(android);
         clearShoulders(android);
         if (wears(android, io.github.genichimaruo.singulo.android.AndroidAccessoryItem.HEAD, "space_helmet")) {
@@ -670,6 +670,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         /** 大鎌の向き（胴の座標）。角度ごとではなく、向きのままつなぐ。 */
         org.joml.Quaternionf lastAim, fromAim;
         double lastAge = Double.NEGATIVE_INFINITY;
+        /** 足を床へ合わせている割合（{@link #plantFeet}）。 */
+        float footing;
     }
 
     private final java.util.Map<RuinAndroid, Blend> blends = new java.util.WeakHashMap<>();
@@ -719,9 +721,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
                 || a == io.github.genichimaruo.singulo.android.SaberAndroid.STATE_SWEEP_WINDUP
                 || a == io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CLEAVE_WINDUP
                 || a == io.github.genichimaruo.singulo.android.AxeAndroid.STATE_SLAM_WINDUP
-                || a == io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP_WINDUP
                 || a == io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_STANCE || a == io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_IAI_FLASH
-                || a == io.github.genichimaruo.singulo.android.KatanaAndroid.STATE_CUT
                 || a == io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_ASSEMBLE || a == io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_CHARGE || a == io.github.genichimaruo.singulo.android.GunnerAndroid.STATE_RAIL_FIRE)) {
             return 0;
         }
@@ -768,11 +768,12 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     }
 
     /** 区切りが変わったら、前の絵の姿勢から新しい姿勢へ、なめらかに寄せる（どの型・どの行動の組み合わせでも）。 */
-    private void blend(RuinAndroid android, float partialTick, float stateTime) {
+    private void blend(RuinAndroid android, float limbSwingAmount, float partialTick, float stateTime) {
         double age = android.animationAge(partialTick);
         Blend b = (AndroidRenderer.inGui ? menuBlends : blends).computeIfAbsent(android, a -> new Blend());
         int key = poseKey(android);
         boolean stale = age < b.lastAge || age - b.lastAge > 4;
+        double since = b.lastAge;
         if (stale) b.from = null;
         float joined = 1;
         if (key != b.key) {
@@ -808,6 +809,54 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             shiftBrushHand(stateTime);
         }
         b.last = storePose(b.last);
+        float target = footing(android, limbSwingAmount), step = (float) (age - since) / 4;
+        b.footing = stale ? target : Mth.clamp(target, b.footing - step, b.footing + step);
+        plantFeet(b.footing);
+    }
+
+    /** 足を床へ合わせる割合。宙にいる・物に乗っている間と、足を交互に出して歩いている間は合わせない。 */
+    private static float footing(RuinAndroid android, float limbSwingAmount) {
+        if (android.isPassenger() || !android.onGround() && !AndroidRenderer.inGui) return 0;
+        return switch (android.state()) {
+            case RuinAndroid.STATE_SIT, RuinAndroid.STATE_FLOAT_REST, BitAndroid.STATE_BACKSTEP, GunnerAndroid.STATE_HOP,
+                    io.github.genichimaruo.singulo.android.AxeAndroid.STATE_LEAP -> 0;
+            case RuinAndroid.STATE_IDLE, RuinAndroid.STATE_ASSIST, BladeAndroid.STATE_SWING, SaberAndroid.STATE_CUT, WhipAndroid.STATE_CRACK,
+                    io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CHOP -> 1 - ease(limbSwingAmount * 2.5F);   // 脚は歩みのまま
+            default -> 1;
+        };
+    }
+
+    /**
+     * いちばん低い足（座っていれば腰）の角が床に着くように、体を上げ下げする。踏み込みやひざ立ちで足が浮いたり、座る・立つ途中で脚が床に
+     * 埋まったりしない。腰と脚は別々の親を持つので、姿勢の側で先に腰を落としてあれば、足が着くまで脚だけを下ろす。
+     */
+    private void plantFeet(float weight) {
+        if (weight <= 0) return;
+        float gap = 24 - Math.max(hips.y, Math.max(lowest(legL, shinL), lowest(legR, shinR)));
+        float drop = gap > 0 ? Math.max(0, gap - Math.max(0, hips.y - 12)) : gap;
+        hips.y += drop * weight;
+        legL.y += gap * weight;
+        legR.y += gap * weight;
+    }
+
+    /** ももとすねの箱（±1.5・0〜6・±1.5）の、いちばん低い角の高さ。 */
+    private static float lowest(ModelPart thigh, ModelPart shin) {
+        var turn = new org.joml.Matrix3f().rotationZYX(thigh.zRot, thigh.yRot, thigh.xRot);
+        float knee = thigh.y + turn.m01 * shin.x + turn.m11 * shin.y + turn.m21 * shin.z, upper = thigh.y + boxDepth(turn);
+        return Math.max(upper, knee + boxDepth(turn.rotateZYX(shin.zRot, shin.yRot, shin.xRot)));
+    }
+
+    private static float boxDepth(org.joml.Matrix3f turn) {
+        return Math.max(0, 6 * turn.m11) + 1.5F * (Math.abs(turn.m01) + Math.abs(turn.m21));
+    }
+
+    /** 握った武器 grip の先（+Y）を、体の正面を基準にした向き dir へ向ける。腰と胴の傾きや、腕の角度によらない。 */
+    private void aimGrip(ModelPart grip, org.joml.Vector3f dir, float weight) {
+        var held = KatanaRig.rotation(hips).mul(KatanaRig.rotation(torso)).mul(KatanaRig.rotation(armR)).mul(KatanaRig.rotation(forearmR));
+        var want = new org.joml.Vector3f(dir).normalize().rotate(held.conjugate());
+        var rest = KatanaRig.rotation(grip);
+        var now = new org.joml.Vector3f(0, 1, 0).rotate(rest);
+        KatanaRig.apply(grip, new org.joml.Quaternionf().rotationTo(now, want).mul(rest), weight);
     }
 
     private void blendFrom(float[] from, float weight) {
@@ -1004,6 +1053,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             case io.github.genichimaruo.singulo.android.AxeAndroid.STATE_CHOP -> {
                 slash(t, 3, 0.75F);
                 grip(1 - ease((t - 3) / 4), -0.5F);
+                chokeDown(1 - ease((t - 3) / 4));
             }
             case io.github.genichimaruo.singulo.android.BitAndroid.STATE_DEPLOY -> deploy(t);
             case io.github.genichimaruo.singulo.android.BitAndroid.STATE_STAB -> stab(t);
@@ -1135,7 +1185,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             float k = ease(t / 6), tremble = Mth.sin(age * 1.5F) * 0.025F;
             armL.xRot = Mth.lerp(k, armL.xRot, -2.45F + tremble);
             armL.yRot = Mth.lerp(k, armL.yRot, 0);
-            armL.zRot = Mth.lerp(k, armL.zRot, -0.12F);
+            armL.zRot = Mth.lerp(k, armL.zRot, 0.24F);              // 上げた腕は、正の向きで外へ開く
             forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.12F);
             torso.xRot -= 0.08F * k;
             head.xRot -= 0.25F * k;
@@ -1319,6 +1369,19 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         armL.zRot = -0.08F + 0.25F * k;
         forearmL.xRot = -0.1F * k;
         head.yRot -= 0.3F * k;
+        levelPoint(k);
+    }
+
+    /** 横に薙ぐ間は、手首を伸ばして、光剣・刀を腕の延長へ寝かせる（刃が立ったままだと、振った跡と合わない）。 */
+    private void layBlade(float weight, float target) {
+        ModelPart grip = hilt != null ? hilt : katanaGrip;
+        if (grip != null) grip.xRot = Mth.lerp(weight, grip.xRot, target);
+    }
+
+    /** 突き: 腕の角度によらず、切っ先を前へまっすぐ向ける（光剣とビット型の短剣）。 */
+    private void levelPoint(float weight) {
+        ModelPart grip = hilt != null ? hilt : daggerGrip;
+        if (grip != null) aimGrip(grip, new org.joml.Vector3f(0, 0.04F, -1), weight);
     }
 
     /** 突き: 腕をまっすぐ前へ伸ばして深く踏み込む。 */
@@ -1341,6 +1404,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         ponytail.xRot += 0.6F * u * k;
         skirtBack.xRot += 0.5F * u * k;
         skirtTail.xRot += 0.5F * u * k;
+        levelPoint(k);
     }
 
     /** 横薙ぎの前触れ: 剣を右へ高く引き、体をひねる。 */
@@ -1349,6 +1413,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         armR.xRot = Mth.lerp(k, armR.xRot, -1.45F);
         armR.yRot = 1.3F * k;
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+        layBlade(k, -0.2F);
         torso.yRot += 0.6F * k;
         hips.y += 1.0F * k;
         armL.zRot = -0.08F - 0.6F * k;
@@ -1363,6 +1428,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         armR.xRot = Mth.lerp(k, armR.xRot, -1.45F);
         armR.yRot = Mth.lerp(u, 1.3F, -1.15F) * k;
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.1F);
+        layBlade(k, -0.2F);
         torso.yRot += Mth.lerp(u, 0.6F, -0.75F) * k;
         hips.yRot += Mth.lerp(u, 0.2F, -0.25F) * k;
         hips.y += 1.2F * k;
@@ -1397,7 +1463,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         if (t < 6) {
             float k = ease(t / 5);
             armR.xRot = Mth.lerp(k, armR.xRot, -2.8F);
-            armR.zRot = Mth.lerp(k, armR.zRot, 0.4F);
+            armR.zRot = Mth.lerp(k, armR.zRot, -0.45F);
             forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.3F);
             torso.xRot -= 0.15F * k;
             armL.xRot = -0.6F * k;
@@ -1406,7 +1472,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float u = easeOut((t - 6) / 2);
         float k = 1 - ease((t - 10) / 4);
         armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.8F, -0.6F));
-        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, 0.4F, -0.3F));
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, -0.45F, -0.3F));
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
         torso.xRot += 0.35F * u * k;
         torso.yRot -= 0.3F * u * k;
@@ -1426,17 +1492,43 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         }
     }
 
+    /** 頭の前上へ振りかぶる → 前の床へ叩きつける、両手の持ち方。柄は頭の前を通し、頭や帽子に当てない。 */
+    private static final ScytheRig.Grasp AXE_RAISED = ScytheRig.Grasp.of(-1.2F, -12.2F, -6.2F, new org.joml.Vector3f(-0.15F, -0.95F, 0.28F),
+            new org.joml.Vector3f(0, 0, -1), -3.5F, 1);
+    private static final ScytheRig.Grasp AXE_LANDED = ScytheRig.Grasp.of(-1.2F, -3.3F, -7.2F, new org.joml.Vector3f(0, -0.18F, -1),
+            new org.joml.Vector3f(0, 1, 0), -3.5F, 1);
+
+    /** 両手で斧を持つ: 右手を grasp の位置へ運び、柄をその向きへ合わせて、左手を柄に添える。 */
+    private void axeHold(ScytheRig.Grasp grasp, float k) {
+        if (axeGrip == null || k <= 0) return;
+        float hold = ScytheRig.grab(k) * grasp.leftHold();
+        var palm = new org.joml.Vector3f(grasp.hand()).sub(armR.x, armR.y, armR.z);
+        KatanaRig.fitLimb(armR, forearmR, axeGrip.y, palm, new org.joml.Vector3f(-1, 0.35F, 0), k);
+        var held = KatanaRig.rotation(armR).mul(KatanaRig.rotation(forearmR));
+        // 斧の刃は握りの±Zにあり、大鎌の刃（+X）とは柄まわりに直角だけ違う
+        KatanaRig.apply(axeGrip, new org.joml.Quaternionf(held).conjugate().mul(grasp.aim()).rotateY(Mth.HALF_PI), k);
+        var along = new org.joml.Vector3f(0, 1, 0).rotate(KatanaRig.rotation(axeGrip));
+        var shaft = new org.joml.Vector3f(axeGrip.x, axeGrip.y, axeGrip.z).fma(grasp.leftAt(), along).rotate(held);
+        var elbow = new org.joml.Vector3f(forearmR.x, forearmR.y, forearmR.z).rotate(KatanaRig.rotation(armR));
+        var other = shaft.add(elbow).add(armR.x, armR.y, armR.z).sub(armL.x, armL.y, armL.z);
+        KatanaRig.fitLimb(armL, forearmL, 4.4F, other, new org.joml.Vector3f(1, 0.35F, -0.6F), hold);
+        armL.zRot -= 1.4F * hold * (1 - hold);              // 手を添える・離す間は、ひじを外へ回して胴をよける
+        chokeDown(Math.min(1, 1.6F * k));
+    }
+
+    /** 斧を柄の端に寄せて握る: 振ったときに石突きが体に当たらない。 */
+    private void chokeDown(float k) {
+        if (axeGrip == null) return;
+        var along = new org.joml.Vector3f(0, 3.5F * k, 0).rotate(KatanaRig.rotation(axeGrip));
+        axeGrip.x += along.x;
+        axeGrip.y += along.y;
+        axeGrip.z += along.z;
+    }
+
     /** 薙ぎ払いの前触れ: 斧を右後ろへ大きく引き、両手で握って腰を落とす。 */
     private void cleaveWindup(float t) {
         float k = ease(t / 8);
-        grip(k, -0.15F);
-        armR.xRot = Mth.lerp(k, armR.xRot, -1.3F);
-        armR.yRot = 1.45F * k;
-        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.35F);
-        armL.xRot = Mth.lerp(k, armL.xRot, -1.2F);
-        armL.yRot = 0.9F * k;
-        armL.zRot = Mth.lerp(k, armL.zRot, 0.5F);
-        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.5F);
+        axeHold(ScytheRig.swing(-80, 0.05F), k);
         torso.yRot += 0.8F * k;
         hips.y += 1.6F * k;
         legL.xRot = -0.55F * k;
@@ -1450,14 +1542,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     private void cleave(float t) {
         float u = easeOut(t / 2.5F);
         float k = 1 - ease((t - 5) / 4);
-        grip(k, -0.15F);
-        armR.xRot = Mth.lerp(k, armR.xRot, -1.35F);
-        armR.yRot = Mth.lerp(u, 1.45F, -1.2F) * k;
-        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
-        armL.xRot = Mth.lerp(k, armL.xRot, -1.25F);
-        armL.yRot = Mth.lerp(u, 0.9F, -1.3F) * k;
-        armL.zRot = Mth.lerp(k, armL.zRot, 0.3F);
-        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.3F);
+        axeHold(ScytheRig.swing(Mth.lerp(u, -80, 60), 0.05F - 0.12F * Mth.sin(Mth.PI * u)), k);
         torso.yRot += Mth.lerp(u, 0.8F, -0.9F) * k;
         hips.yRot += Mth.lerp(u, 0.25F, -0.35F) * k;
         hips.y += 1.6F * k;
@@ -1474,13 +1559,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** 斧を両手で頭上へ振り上げる（k: 0〜1）。体を少し反らして伸び上がる。 */
     private void axeRaise(float k, double age) {
         float tremble = (float) Math.sin(age * 1.9) * 0.02F * k;
-        armR.xRot = Mth.lerp(k, armR.xRot, -2.95F + tremble);
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.3F);
-        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.35F);
-        armL.xRot = Mth.lerp(k, armL.xRot, -2.95F - tremble);
-        armL.zRot = Mth.lerp(k, armL.zRot, -0.3F);
-        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.35F);
-        torso.xRot -= 0.2F * k;
+        axeHold(AXE_RAISED, k);
+        torso.xRot -= 0.2F * k - tremble;
         head.xRot -= 0.15F * k;
         legL.xRot = -0.3F * k;
         legR.xRot = 0.3F * k;
@@ -1490,13 +1570,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     private void axeSlam(float t) {
         float u = easeOut(t / 2.5F);
         float k = 1 - ease((t - 8) / 4);
-        grip(k, Mth.lerp(u, -2.3F, -0.45F));
-        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.95F, -0.75F));
-        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, 0.3F, -0.25F));
-        forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
-        armL.xRot = Mth.lerp(k, armL.xRot, Mth.lerp(u, -2.95F, -0.75F));
-        armL.zRot = Mth.lerp(k, armL.zRot, Mth.lerp(u, -0.3F, 0.35F));
-        forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.2F);
+        axeHold(AXE_RAISED.mix(AXE_LANDED, u), k);
         torso.xRot += 0.65F * u * k;
         hips.y += 2.8F * u * k;
         legL.xRot = Mth.lerp(k, legL.xRot, -1.0F * u);
@@ -1512,7 +1586,8 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** 踏み込み斬りの前触れ: 低くかがみ、斧を右下へ引いて構える。小さく震える。 */
     private void leapWindup(float t, double age) {
         float k = ease(t / 6);
-        grip(k, 0.3F);
+        grip(k, 0.65F - Mth.TWO_PI);                        // 斧は肩の外を越えて後ろへ回す（足元を通すと床に刺さる）
+        if (axeGrip != null) axeGrip.zRot = -0.6F * Mth.sin(Mth.PI * k);
         hips.y += 2.6F * k;
         torso.xRot += 0.45F * k;
         torso.zRot += (float) Math.sin(age * 2.2) * 0.02F * k;
@@ -1522,7 +1597,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         legR.xRot = 0.3F * k;
         shinR.xRot = 1.1F * k;
         armR.xRot = 0.9F * k;
-        armR.zRot = 0.12F + 0.3F * k;
+        armR.zRot = 0.12F + 0.42F * k;
         forearmR.xRot = -0.6F * k;
         armL.xRot = 0.5F * k;
         armL.zRot = -0.08F - 0.3F * k;
@@ -1704,7 +1779,9 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     /** 返し刃: 刃を返して左下へ沈め、右上へ斬り上げる。体は逆へねじれ、伸び上がる。 */
     private void scytheRise(float t) {
         float in = ease(t / 3.2F), u = easeOut((t - 3.6F) / 2.4F), k = 1 - ease((t - 9) / 5);
-        hold(ScytheRig.REST.mix(ScytheRig.back(Mth.lerp(u, 78, -78), Mth.lerp(u, -0.45F, 0.75F)), k), 0);
+        var grasp = ScytheRig.REST.mix(ScytheRig.back(Mth.lerp(u, 78, -78), Mth.lerp(u, -0.45F, 0.75F)), in * k);
+        grasp.hand().z -= 2.6F * Mth.sin(Mth.PI * in);         // 立てた柄を左下へ回す間は、顔の前へ離して通す
+        hold(grasp, 0);
         torso.yRot += Mth.lerp(u, -0.85F * in, 0.8F) * k;
         torso.xRot += Mth.lerp(u, 0.3F * in, -0.12F) * k;
         head.yRot -= Mth.lerp(u, -0.55F * in, 0.5F) * k;
@@ -2136,7 +2213,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
     private void lashWindup(float t) {
         float k = ease(t / 6);
         armR.xRot = Mth.lerp(k, armR.xRot, -2.75F);
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.35F);
+        armR.zRot = Mth.lerp(k, armR.zRot, -0.45F);        // 上げた右腕は、負の向きで頭の外へ開く
         forearmR.xRot = -0.5F * k;
         torso.xRot -= 0.18F * k;
         torso.yRot += 0.35F * k;
@@ -2153,7 +2230,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float u = easeOut(t / 2);
         float k = (1 - ease((t - 3) / 5)) * amount;
         armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.75F, -1.15F));
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.15F);
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, -0.45F, 0.15F));
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.1F);
         torso.xRot += 0.3F * u * k;
         torso.yRot += Mth.lerp(u, 0.35F, -0.25F) * k;
@@ -2208,7 +2285,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float k = ease(t / 5);
         double spin = age * 1.4;
         armR.xRot = Mth.lerp(k, armR.xRot, -2.9F + (float) Math.sin(spin) * 0.15F);
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.25F + (float) Math.cos(spin) * 0.15F);
+        armR.zRot = Mth.lerp(k, armR.zRot, -0.45F + (float) Math.cos(spin) * 0.13F);
         forearmR.xRot = -0.2F * k;
         torso.xRot -= 0.12F * k;
         hips.y -= 0.6F * k;
@@ -2224,7 +2301,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float u = easeOut(t / 2);
         float k = 1 - ease((t - 8) / 5);
         armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -2.9F, -0.55F));
-        armR.zRot = Mth.lerp(k, armR.zRot, 0.1F);
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, -0.45F, 0.1F));
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
         torso.xRot += 0.6F * u * k;
         hips.y += 2.6F * u * k;
@@ -2262,7 +2339,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         torso.xRot += 0.1F;
         head.xRot = 0.25F;
         armL.xRot = -1.5F + down * 1.0F;
-        armL.zRot = -0.12F;
+        armL.zRot = 0.1F - 0.22F * Math.max(0, down);      // 上げたひじは頭の外へ
         forearmL.xRot = -0.45F;
         armR.xRot = -0.25F;
         armR.zRot = 0.18F;
@@ -2532,6 +2609,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         armR.yRot = Mth.lerp(u, 1.25F, -0.95F) * k;
         armR.zRot = Mth.lerp(k, armR.zRot, 0.2F);
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.15F);
+        layBlade(back, -0.35F);
         torso.yRot += Mth.lerp(u, 0.5F, -0.6F) * k;
         torso.xRot += 0.15F * k;
         hips.yRot += Mth.lerp(u, 0.15F, -0.2F) * k;
@@ -2673,12 +2751,13 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         float raise = ease(t / 2);
         float u = easeOut((t - 1.5F) / 2.5F);
         float k = 1 - ease((t - 5) / 3);
-        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, Mth.lerp(raise, -0.55F, -2.7F), -0.45F));
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, Mth.lerp(raise, -0.55F, -2.7F), -0.75F));
         armR.yRot = Mth.lerp(k, armR.yRot, Mth.lerp(u, 0.35F, -0.85F));
-        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, 0.55F, -0.15F));
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, Mth.lerp(raise, 0.1F, -0.4F), -0.15F));
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, Mth.lerp(u, -0.7F, -0.15F));
         armL.xRot = Mth.lerp(k, armL.xRot, Mth.lerp(u, -2.3F, -0.6F));
-        armL.yRot = Mth.lerp(k, armL.yRot, Mth.lerp(u, 0.25F, 0.7F));
+        armL.yRot = Mth.lerp(k, armL.yRot, Mth.lerp(u, -0.1F, 0.7F));
+        armL.zRot = Mth.lerp(k, armL.zRot, Mth.lerp(u, 0.25F, 0));
         forearmL.xRot = Mth.lerp(k, forearmL.xRot, -0.6F);
         torso.yRot += Mth.lerp(u, 0.35F, -0.45F) * k;
         torso.xRot += 0.2F * u * k;
@@ -2689,15 +2768,19 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         shinR.xRot = Mth.lerp(k, shinR.xRot, 0.3F);
         ponytail.zRot -= 0.45F * u * k * hairSide;
         skirtTail.zRot += 0.35F * u * k;
+        aimGrip(katanaGrip, CUT_END, u * k);
     }
+
+    /** 袈裟斬りの終わり（左下）と、返し斬りの終わり（右上）の切っ先の向き。 */
+    private static final org.joml.Vector3f CUT_END = new org.joml.Vector3f(0.6F, 0.35F, -0.72F), RETURN_END = new org.joml.Vector3f(-0.6F, -0.75F, -0.25F);
 
     /** 返し斬り: 袈裟斬りで振り下ろした左下から、右上へ斬り上げる。 */
     private void katanaReturnCut(float t) {
         float u = easeOut(t / 3);
         float k = 1 - ease((t - 4) / 4);
-        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -0.45F, -2.35F));
+        armR.xRot = Mth.lerp(k, armR.xRot, Mth.lerp(u, -0.75F, -2.35F));
         armR.yRot = Mth.lerp(k, armR.yRot, Mth.lerp(u, -0.85F, 0.55F));
-        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, -0.15F, 0.6F));
+        armR.zRot = Mth.lerp(k, armR.zRot, Mth.lerp(u, -0.15F, -0.4F));
         forearmR.xRot = Mth.lerp(k, forearmR.xRot, Mth.lerp(u, -0.15F, -0.35F));
         armL.xRot = Mth.lerp(k, armL.xRot, -0.5F);
         armL.zRot = Mth.lerp(k, armL.zRot, -0.55F);
@@ -2708,6 +2791,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
         legR.xRot = Mth.lerp(k, legR.xRot, 0.4F);
         ponytail.zRot += 0.45F * u * k * hairSide;
         skirtTail.zRot -= 0.3F * u * k;
+        aimGrip(katanaGrip, new org.joml.Vector3f(CUT_END).lerp(RETURN_END, u), k);
     }
 
     /** 踏み込み斬り: 低く前へ飛び込み（刀は後ろへ流す）、間合いに入ると横一文字に振り抜く。 */
@@ -2724,6 +2808,7 @@ public class AndroidModel extends HierarchicalModel<RuinAndroid> {
             armR.xRot = Mth.lerp(k, armR.xRot, 1.1F);
             armR.zRot = Mth.lerp(k, armR.zRot, 0.55F);
             forearmR.xRot = Mth.lerp(k, forearmR.xRot, -0.2F);
+            layBlade(k, 0.15F);
             armL.xRot = Mth.lerp(k, armL.xRot, -0.6F);
             backHair.xRot += 0.7F * k;
             ponytail.xRot += 0.9F * k;
