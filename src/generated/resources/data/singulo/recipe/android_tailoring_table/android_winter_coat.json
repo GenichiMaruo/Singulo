@@ -1,0 +1,17 @@
+{
+  "type": "singulo:android_attire",
+  "pattern": [
+    "HSH",
+    "WWW",
+    "W W"
+  ],
+  "key": {
+    "H": "minecraft:rabbit_hide",
+    "S": "#c:strings",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "singulo:android_winter_coat",
+    "count": 1
+  }
+}

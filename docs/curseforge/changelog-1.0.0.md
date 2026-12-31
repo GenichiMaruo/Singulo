@@ -5,7 +5,7 @@ Singulo leaves Beta. This is the first stable release for Minecraft 26.1.2 (NeoF
 **Add-on compatibility:** If you use Singulo Arsenal or Applied Singulo, install a version that lists support for Singulo 1.0.0 on your Minecraft version, and update everything together.
 
 ### Changes since 1.0.0-rc3
-- Androids have a new outfit slot with ten outfits: long uniform skirt, classic maid dress, sailor uniform, hakama, lab coat, mechanic overalls, hoodie and shorts, starry dress, stage outfit, and harlequin doll dress. The last two are asymmetrical. They are for looks only and work with armor plates and backpacks.
+- Androids have a new outfit slot with eleven outfits: long uniform skirt, classic maid dress, sailor uniform, hakama, lab coat, mechanic overalls, hoodie and shorts, starry dress, stage outfit, harlequin doll dress, and fluffy winter coat. The stage outfit and the doll dress are asymmetrical. They are for looks only and work with armor plates and backpacks.
 - 24 new android decorations:
   - Head: orbit ring, astronaut helmet, mini top hat, casquette, and headbands with deer antlers, dragon horns, imp horns, or floppy dog, bear or fox ears
   - Face: fox mask, lollipop
@@ -15,9 +15,9 @@ Singulo leaves Beta. This is the first stable release for Minecraft 26.1.2 (NeoF
 - The umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
 - Capes now drape over backpacks and skirts, spread out on the floor when an android sits, and are worn short above a long tail.
 - New Android Tailoring Table: every android decoration and outfit is now made here instead of on a crafting table (the teacup is still fired in a furnace), so the recipes no longer clash with other mods. The ingredients are unchanged. Pick an item from the list to lay out its materials and see it worn in the mirror. It needs no power.
-- The RGB Dye Station has a new look that pairs with the tailoring table: both are now little workbenches with a face, and every side shows what the block does.
   - Android Recipe Cards that craft decorations stop working, because androids cannot use this table. No materials are lost.
-- All 34 can be dyed. Decorations your androids already wear stay on.
+- The RGB Dye Station has a new look that pairs with the tailoring table: both are now little workbenches with a face, and every side shows what the block does.
+- All 35 can be dyed. Decorations your androids already wear stay on.
 - Viewing a Medic Android with a backpack in its screen no longer crashes the game.
 - The glow around the Blade Android sword no longer flickers on its gauntlet.
 - Removing or updating another mod no longer empties the whole Dimensional Pocket, and no longer deletes Android Work Consoles or working androids that were using its items. Only the removed items are lost.
@@ -34,7 +34,7 @@ The biggest changes from the three release candidates:
 - **Power:** machines now run in proportion to the power they receive, and the late-game parts moved from the crafting table to the Precision Assembler. The Genesis Engine needs more power than before.
 - **Galaxies:** the universes you create are drawn as nebulae and stars, and shine larger in your night sky.
 - **Sound:** every sound effect has been remade.
-- **Androids:** a new android to discover, 33 new decorations, ten outfits, and a clearer charge display.
+- **Androids:** a new android to discover, 33 new decorations, eleven outfits, and a clearer charge display.
 - **Handbook:** 127 pages, with pictures of your first workshop and shopping lists.
 - **Reliability:** items, fluids and energy stay with the sender when a chest, tank or cable is replaced mid-transfer.
 - **Frame rate:** glow effects, galaxies and Jet Forge jets are much cheaper to draw.
