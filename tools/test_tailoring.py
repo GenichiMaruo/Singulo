@@ -3,6 +3,7 @@ import re
 import unittest
 from pathlib import Path
 
+import android_outfits
 import attire_tables
 from ids import MOD
 from recipes import RECIPES
@@ -38,6 +39,21 @@ class TailoringTests(unittest.TestCase):
             self.assertEqual(len(drips), 2 * len(attire_tables.DRIPS[side]), side)
             for u in drips:
                 self.assertEqual(top[at(u)], face[u, 1], (side, u))
+
+    def test_legs_stay_apart(self):
+        """脚の服の内側が厚いと、左右の脚の間の隙間がなくなり、1つの筒に見える。"""
+        checked = 0
+        for make in android_outfits.OUTFITS:
+            outfit = make()
+            for p in outfit.pieces:
+                if p.part[:-2] not in ('leg', 'shin'):
+                    continue
+                left = p.part.endswith('_l')
+                low, high = p.pivot[0] + p.at[0] - p.grow[0], p.pivot[0] + p.at[0] + p.size[0] + p.grow[0]
+                inner = -low + max(0, p.flare[0]) if left else high + max(0, p.flare[1])
+                self.assertLessEqual(inner, 1.55, (outfit.style, p.part, p.at))
+                checked += 1
+        self.assertGreater(checked, 40)
 
     def test_only_the_eyes_move(self):
         for iid in attire_tables.TABLES:
