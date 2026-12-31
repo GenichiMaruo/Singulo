@@ -14,6 +14,10 @@ Singulo leaves Beta. This is the first stable release for Minecraft 1.21.1 (NeoF
   - Hand: bottled black hole, sheep hug pillow
 - The umbrella and bunny tail have cleaner shapes with angled faces instead of stacked steps.
 - Androids no longer greet each other with deep bows. They raise a hand or tilt their head, only when they meet again after a while, and finish work with a quick nod. The Katana Android now ends a fight with its blade held high.
+- Androids have ten new things to do in their free time.
+  - Anywhere, once in a while: stretching, fussing over their outfit, tapping their toes, yawning (mostly at night) and running a quick self-check.
+  - Around their station: humming and dancing (next to a playing jukebox if there is one), petting small animals, reading a hologram, playing rock-paper-scissors, and throwing snowballs at each other in the snow. Snowballs do no damage and leave the terrain alone.
+- Androids at their station no longer give up on a pastime because they stopped one block short of the spot.
 - Capes now drape over backpacks and skirts, spread out on the floor when an android sits, and are worn short above a long tail.
 - New Android Tailoring Table: every android decoration and outfit is now made here instead of on a crafting table (the teacup is still fired in a furnace), so the recipes no longer clash with other mods. The ingredients are unchanged. Pick an item from the list to lay out its materials and see it worn in the mirror. It needs no power.
   - Android Recipe Cards that craft decorations stop working, because androids cannot use this table. No materials are lost.

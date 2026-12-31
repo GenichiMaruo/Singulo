@@ -317,7 +317,8 @@ public final class GeneratedSoundEvents {
             "nine_tails.shield",
             "nine_tails.shield_reflect",
             "blueprint_table.write",
-            "horizon_warden.melee"
+            "horizon_warden.melee",
+            "android.hum"
     );
     /** 聞こえる距離（ブロック）。IDS と同じ順。 */
     public static final List<Integer> DISTANCES = List.of(
@@ -631,6 +632,7 @@ public final class GeneratedSoundEvents {
             32,
             32,
             16,
-            20
+            20,
+            12
     );
 }

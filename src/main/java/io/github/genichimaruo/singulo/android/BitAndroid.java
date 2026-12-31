@@ -163,6 +163,11 @@ public class BitAndroid extends RuinAndroid {
         return entityData.get(DEPLOYED);
     }
 
+    @Override
+    protected boolean weaponDrawn() {
+        return deployed() > 0;
+    }
+
     public int shotBit() {
         return entityData.get(SHOT_BIT);
     }

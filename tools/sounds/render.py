@@ -36,6 +36,9 @@ def sound_paths():
     end = src.index('\n}\n', start)
     table = ast.literal_eval(src[start + len('SOUNDS = '):end + 2])
     paths = {event: spec[0] for event, spec in table.items()}
+    # 同じ音源を別の距離で使うイベント（SOUNDS に同じパスを書く）は、レシピのあるほうだけが音を作る
+    paths = {event: path for event, path in paths.items()
+             if event in RECIPES or not any(path == paths[other] for other in RECIPES if other in paths)}
     if len(set(paths.values())) != len(paths):
         raise ValueError('複数のイベントが同じ音源を上書きする')
     return paths

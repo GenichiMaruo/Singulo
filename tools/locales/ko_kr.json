@@ -17887,6 +17887,10 @@
     "source": "Androids chatter",
     "translation": "안드로이드가 수다를 떤다"
   },
+  "subtitles.singulo.android.hum": {
+    "source": "Android hums",
+    "translation": "안드로이드가 콧노래를 부른다"
+  },
   "subtitles.singulo.android.gunner_shot": {
     "source": "Pistol fires",
     "translation": "소형 총이 발사됨"

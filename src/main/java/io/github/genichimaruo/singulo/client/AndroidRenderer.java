@@ -152,6 +152,8 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
     @Override
     protected void setupRotations(RuinAndroid android, PoseStack pose, float bob, float yBodyRot, float partialTick, float scale) {
         super.setupRotations(android, pose, bob, yBodyRot, partialTick, scale);
+        float spin = AndroidPastimes.spin(android, partialTick);
+        if (spin != 0) pose.mulPose(Axis.YP.rotationDegrees(spin));
         float pitch = android.bodyPitch(partialTick), roll = android.bodyRoll(partialTick);
         if (pitch == 0 && roll == 0) return;
         float mid = android.getBbHeight() * 0.5F;
@@ -200,6 +202,9 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
         super.render(android, yaw, partialTick, pose, buffers, light);
         renderMoves(android, partialTick, pose, buffers);
         AndroidRaidFx.render(android, partialTick, pose, buffers);
+        PoseStack stack = pose;
+        AndroidPastimes.render(model, android, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), variant.accent, light,
+                () -> modelSpace(android, partialTick, stack));
         if (android instanceof SparkAndroid spark) {
             SparkGear.renderFx(spark, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation(), sparkAnchors);
         }
