@@ -33,6 +33,8 @@ final class AndroidDrape {
 
     private final float[] x = new float[COLUMNS * (MAX_ROWS + 1)], y = new float[x.length], z = new float[x.length];
     private final float[] outX = new float[COLUMNS], outZ = new float[COLUMNS];
+    /** 重ねた布を浮かせる前の形（{@link #stand}）。 */
+    private final float[] foldX = new float[x.length], foldY = new float[x.length], foldZ = new float[x.length];
     /** 脚の筒の両端: 左の太もも・左のすね・右の太もも・右のすね。 */
     private final Vector3f[] bones = new Vector3f[8];
     /** 曲げたひざの角の張り出し（左・右）。 */
@@ -194,6 +196,34 @@ final class AndroidDrape {
                 set(k, i);
             }
         }
+        stand(cloth.over(), cloth.openFront() == 0);
+    }
+
+    /**
+     * 重ねた布は、下の布と段や列の位置がずれているので、ひざなどで鋭く折れた所では、点の間をまっすぐ渡って下の布に負ける。
+     * 離す側（over の符号の側）へ折れた所だけ、折れた分をさらに浮かせる。
+     */
+    private void stand(float over, boolean ring) {
+        System.arraycopy(x, 0, foldX, 0, at(0, rows + 1));
+        System.arraycopy(y, 0, foldY, 0, at(0, rows + 1));
+        System.arraycopy(z, 0, foldZ, 0, at(0, rows + 1));
+        for (int i = 1; i <= rows; i++) {
+            for (int k = 0; k < COLUMNS; k++) {
+                int o = at(k, i);
+                v.set(foldX[o], foldY[o], foldZ[o]);
+                a.zero();
+                if (i < rows) fold(o, o - COLUMNS, o + COLUMNS, over, outX[k], outZ[k]);
+                if (ring || k > 0 && k < COLUMNS - 1) fold(o, at((k + COLUMNS - 1) % COLUMNS, i), at((k + 1) % COLUMNS, i), over, outX[k], outZ[k]);
+                v.add(a);
+                set(k, i);
+            }
+        }
+    }
+
+    /** 点 o が、となりの2点 p・q を結ぶ線から離す側へ出ている分を、a へ足す。 */
+    private void fold(int o, int p, int q, float over, float ox, float oz) {
+        b.set(foldX[o] - (foldX[p] + foldX[q]) / 2, foldY[o] - (foldY[p] + foldY[q]) / 2, foldZ[o] - (foldZ[p] + foldZ[q]) / 2);
+        if ((b.x * ox + b.z * oz) * over > 0) a.add(b);
     }
 
     private void corner(Vector3f out, int o) {
