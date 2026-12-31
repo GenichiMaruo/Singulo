@@ -1386,7 +1386,7 @@ for _name, _items, _shape, _note in (
     SHAPED[_name] = _shape
     RECIPES[_name]['shape'] = _shape
 
-# 1.0.0 アンドロイドの装飾24種類と服14種類
+# 1.0.0 アンドロイドの装飾24種類と服15種類
 from attire_content import recipes as _attire_recipes
 _attire_shaped = {}
 _attire_recipes(R, _attire_shaped)

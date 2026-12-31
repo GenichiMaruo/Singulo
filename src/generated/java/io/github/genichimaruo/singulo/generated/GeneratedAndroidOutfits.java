@@ -418,6 +418,34 @@ public final class GeneratedAndroidOutfits {
                     new Box("shin_r", 98, 19, -1.6035F, 4F, -2.5F, 3F, 2F, 4F, 0.0965F, 0.05F, 0.23F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F)),
                     List.of(
                     new Cloth(0, 0, 40, 6, -2.3F, 5.2F, 3.66F, 2.16F, 0.52F, 0.25F, 0F, 0.3F, 0F, 1F, 0F, 0, null)),
+                    Set.of("chest", "skirt"))),
+            Map.entry("slouchy_sweater", new Outfit(
+                    List.of(
+                    new Box("torso", 40, 0, -3F, -8F, -1.5F, 6F, 8F, 3F, 0.64F, 0.1F, 0.7F, 0F, 0F, 0F, 0F, 0F, 0F, 0.35F, 0.35F, 0F, 0.25F),
+                    new Box("torso_bodice", 58, 0, -3F, -6.95F, -2F, 6F, 2F, 1F, 0.36F, -0.25F, 0.22F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0.5F, 0F),
+                    new Box("torso_bodice", 72, 0, -3F, -5.35F, -2F, 6F, 4F, 1F, 0.36F, -0.15F, 0.72F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0.13F, 0F),
+                    new Box("hips", 86, 0, -3.5F, -3F, -2F, 7F, 3F, 4F, 1F, -0.1F, 1.05F, 0F, 0F, 0F, 0F, 0F, 0F, -0.25F, -0.25F, -0.25F, -0.25F),
+                    new Box("hips", 0, 11, -3.5F, -0.25F, -2F, 7F, 1F, 4F, 0.5F, 0.06F, 0.56F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("hips", 22, 11, 2.2F, -0.25F, -2.75F, 1F, 1F, 1F, -0.1F, -0.1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("torso_collar", 26, 11, -3F, -7.85F, -1.5F, 6F, 1F, 3F, 0.86F, 0.28F, 1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("arm_l", 44, 11, -1F, -0.5F, -1F, 2F, 5F, 2F, 0.74F, 0.12F, 0.74F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("arm_r", 52, 11, -1F, -0.5F, -1F, 2F, 5F, 2F, 0.74F, 0.12F, 0.74F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("forearm_l", 60, 11, -1F, 0F, -1F, 2F, 4F, 2F, 0.95F, 0F, 0.95F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("forearm_l", 68, 11, -1F, 4F, -1F, 2F, 2F, 2F, 0.46F, -0.05F, 0.46F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("forearm_r", 76, 11, -1.5F, 0F, -1.5F, 3F, 1F, 3F, 0.02F, 0.06F, 0.02F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("arm_r", 88, 11, -1F, 3.8F, -1F, 2F, 1F, 2F, 0.52F, 0.14F, 0.52F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("leg_l", 96, 11, -1.401F, 0F, -1.5F, 3F, 6F, 3F, 0.041F, 0.03F, 0.14F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_l", 108, 11, -1.4415F, 0F, -1.5F, 3F, 3F, 3F, 0.0415F, 0.05F, 0.1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_l", 0, 20, -1.3875F, 2.2F, -1.5F, 3F, 1F, 3F, 0.1075F, 0.02F, 0.24F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_l", 12, 20, -1.4415F, 3.2F, -1.5F, 3F, 1F, 3F, 0.0415F, 0F, 0.1F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_l", 24, 20, -1.3965F, 4F, -2.5F, 3F, 2F, 4F, 0.0965F, 0.02F, 0.2F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("leg_r", 38, 20, -1.599F, 0F, -1.5F, 3F, 6F, 3F, 0.041F, 0.03F, 0.17F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_r", 50, 20, -1.5585F, 0F, -1.5F, 3F, 3F, 3F, 0.0415F, 0.05F, 0.13F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_r", 62, 20, -1.6125F, 2.2F, -1.5F, 3F, 1F, 3F, 0.1075F, 0.02F, 0.27F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_r", 74, 20, -1.5585F, 3.2F, -1.5F, 3F, 1F, 3F, 0.0415F, 0F, 0.13F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F),
+                    new Box("shin_r", 86, 20, -1.6035F, 4F, -2.5F, 3F, 2F, 4F, 0.0965F, 0.05F, 0.23F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F, 0F)),
+                    List.of(
+                    new Cloth(0, 0, 40, 3, -0.2F, 2.6F, 3.72F, 2.28F, 0.14F, 0.2F, 0F, 0F, 0F, 1F, 0F, 0, null)),
                     Set.of("chest", "skirt")))
     );
 

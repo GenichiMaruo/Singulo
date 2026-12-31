@@ -468,6 +468,10 @@ public final class SinguloItems {
     public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_PLAID_MINISKIRT = ITEMS.register(
             "android_plaid_miniskirt", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
                     io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "plaid_miniskirt", 0xB6F6DE));
+    /** 服: ゆったりしたケーブル編みのセーターと細身のズボン（1.0.0。染まるのはセーターとスニーカー）。 */
+    public static final DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem> ANDROID_SLOUCHY_SWEATER = ITEMS.register(
+            "android_slouchy_sweater", () -> new io.github.genichimaruo.singulo.android.AndroidAccessoryItem(new Item.Properties(),
+                    io.github.genichimaruo.singulo.android.AndroidAccessoryItem.OUTFIT, "slouchy_sweater", 0xC2DFFA));
     /** アンドロイドの装飾の一覧（染めた色の付け方・描き方で使う）。 */
     public static final java.util.List<DeferredItem<io.github.genichimaruo.singulo.android.AndroidAccessoryItem>> ACCESSORIES = java.util.List.of(
             ANDROID_RIBBON, ANDROID_HAIR_FLOWER, ANDROID_BERET, ANDROID_HEADDRESS, ANDROID_GLASSES, ANDROID_CAPE, ANDROID_SCARF, ANDROID_WAIST_RIBBON, ANDROID_BOOK, ANDROID_BOUQUET, ANDROID_TEACUP, ANDROID_UMBRELLA,
@@ -483,7 +487,7 @@ public final class SinguloItems {
             ANDROID_STAGE_OUTFIT, ANDROID_HARLEQUIN_DRESS,
             ANDROID_FOX_TAIL, ANDROID_DOG_TAIL, ANDROID_IMP_TAIL, ANDROID_DRAGON_TAIL, ANDROID_FOX_EARS, ANDROID_IMP_HORNS, ANDROID_DRAGON_HORNS,
             ANDROID_WINTER_COAT, ANDROID_FLUFFY_LOUNGEWEAR, ANDROID_DOWN_JACKET,
-            ANDROID_PLAID_MINISKIRT);
+            ANDROID_PLAID_MINISKIRT, ANDROID_SLOUCHY_SWEATER);
     /** 流体の見本（作業の自動化の内部の目印。手に入れる物ではない）。 */
     public static final DeferredItem<io.github.genichimaruo.singulo.android.work.FluidSampleItem> FLUID_SAMPLE = ITEMS.register(
             "fluid_sample", () -> new io.github.genichimaruo.singulo.android.work.FluidSampleItem(new Item.Properties()));
