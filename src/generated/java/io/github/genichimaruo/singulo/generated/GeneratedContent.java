@@ -592,6 +592,7 @@ public final class GeneratedContent {
             "android_winter_coat",
             "android_fluffy_loungewear",
             "android_down_jacket",
+            "android_plaid_miniskirt",
             "drone_station",
             "drone_kit",
             "drone_memory",

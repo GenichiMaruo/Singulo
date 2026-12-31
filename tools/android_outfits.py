@@ -1199,9 +1199,78 @@ def down_jacket():
     return o
 
 
+COCOA, COCOA_SH, COCOA_DK = (126, 88, 74), (106, 72, 62), (84, 56, 50)
+TIGHTS = (62, 52, 62)
+
+
+def ribbed(piece, light, dark, only=AROUND):
+    """ゴム編み: 1列おきのうね。"""
+    for face in only:
+        w, h = piece.span(face)
+        for y in range(h):
+            for x in range(w):
+                piece.put(face, x, y, piece.outfit.vary(dark if x % 2 else light, 2))
+    return piece
+
+
+def plaid_miniskirt():
+    """カーディガンとミニスカート: チョコ色のカーディガンに白い襟のブラウス、大きなリボンとチェックのプリーツスカート（染まる）。
+
+    スカートの下は、厚手のタイツとショートパンツ。
+    """
+    o = Outfit('plaid_miniskirt', 314, hide=('skirt', 'chest'))
+    s = o.cloth(5.2, flare=0.52, settle=0.25, pleat=0.3, half=(3.66, 2.16), texels=6)
+    for y in range(6):                              # チェック: 白い横線と縦線、あいだに濃い横帯と縦帯。裾は型の光の色
+        for x in range(s.columns):
+            hill = x % 4 < 2
+            if y == 3 or x % 8 == 0:
+                c = WHITE if hill else WHITE_SH
+            else:
+                dark = (y in (1, 5)) + (x % 8 in (4, 5))        # 帯の重なる所は、いちばん濃い
+                c = Dye((255, 206, 164)[dark] - (0 if hill else 44))
+            s.put(x, y, Lit(255) if y == 5 else o.vary(c, 2))
+    # カーディガン: 白い線で縁取った V の襟ぐりから、ブラウスがのぞく。下は金のボタン
+    t = body(o, COCOA, (0.4, 0.08, 0.42))
+    t.art('front', ['cwwwwc', 'cwwwwc', '.cwwc.', '..cc..'], {'c': WHITE_SH, 'w': WHITE})
+    for y in range(4, 8):
+        t.put('front', 3, y, o.vary(COCOA_SH, 2))
+        t.put('front', 2, y, GOLD if y % 2 == 0 else o.vary(COCOA, 2))
+    bodice(o, t, 1.94, out=0.6, end=2.15, inset=-0.2, ys=(-6.7, -5.3, -2.7))
+    ribbed(o.box('hips', (-3.5, -3, -2), (7, 1, 4), (0.5, 0.14, 0.52)), COCOA_SH, COCOA_DK)
+    # 白い四角い襟と、大きなリボン（垂れの根本は結び目の中）
+    o.box('torso_collar', (-3, -7.85, -1.5), (6, 1, 3), (0.62, 0.18, 0.8)).fill(WHITE).rows(-1, WHITE_SH)
+    for side in (1, -1):
+        loop = o.box('torso_collar', (0.4 if side > 0 else -2.4, -7.6, -3.25), (2, 2, 1), (0.05, -0.1, -0.1)).fill(Dye(250))
+        loop.dots('front', [(0 if side > 0 else 1, 0), (0 if side > 0 else 1, 1)], Dye(206))
+        o.box('torso_collar', (-0.5, 0, -0.5), (1, 2, 1), (-0.02, 0.05, -0.32), pivot=(side * 0.55, -6.2, -2.95), rot=(-0.12, 0, side * -0.24)).fill(Dye(236)).rows(-1, Dye(206))
+    o.box('torso_collar', (-0.5, -7.1, -3.45), (1, 1, 1), 0.08).fill(Lit(255), noise=0)
+    # 袖: 上腕に白い線2本。左は手首まで（ブラウスの袖口がのぞく）、右はひじまで
+    for side in 'lr':
+        a = sleeve(o, side, COCOA, (0.48, 0.1, 0.48))
+        a.rows(1, WHITE_SH).rows(3, WHITE_SH)
+    cuff(o, COCOA, (0.44, 0, 0.44), length=3)
+    ribbed(o.box('forearm_l', (-1, 3, -1), (2, 1, 2), (0.54, 0.05, 0.54)), COCOA_SH, COCOA_DK)
+    o.box('forearm_l', (-1, 4, -1), (2, 1, 2), (0.36, -0.08, 0.36)).fill(WHITE)
+    elbow(o, COCOA)
+    ribbed(o.box('arm_r', (-1, 3.7, -1), (2, 1, 2), (0.6, 0.08, 0.6)), COCOA_SH, COCOA_DK)
+    # ショートパンツ、厚手のタイツ、くしゅっとした靴下、ローファー（左右の太さを少し変える）
+    for side in 'lr':
+        d = 0 if side == 'l' else 0.03
+        o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 2, 3), (0.14, 0.02, 0.16 + d)).fill(COCOA_DK)
+        o.box(f'leg_{side}', (-1.5, 1, -1.5), (3, 5, 3), (0.05, 0.03, 0.05 + d)).fill(TIGHTS)
+        o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 4, 3), (0.06, 0.05, 0.06 + d)).fill(TIGHTS)
+        for y, g in ((1.5, 0.3), (2.5, 0.42)):
+            sock = o.box(f'shin_{side}', (-1.5, y, -1.5), (3, 1, 3), (g, 0.04, g + 0.03 + d)).fill(WHITE)
+            sock.rows(0, WHITE_SH, only=('side_a', 'side_b')) if y > 2 else ribbed(sock, WHITE, WHITE_SH)
+        shoe = o.box(f'shin_{side}', (-1.5, 4, -2.5), (3, 2, 4), (0.2, 0.02 + d, 0.2 + d)).fill(COCOA)
+        shoe.rows(-1, COCOA_DK)
+        shoe.dots('up', [(0, 0), (1, 0), (2, 0)], COCOA).dots('up', [(0, 1), (2, 1)], COCOA_SH).dots('up', [(1, 1)], GOLD)
+    return o
+
+
 OUTFITS = (long_skirt, maid_dress, sailor_uniform, hakama, lab_coat, mechanic_overalls, hoodie_outfit, starry_dress,
            stage_outfit, harlequin_dress, winter_coat,
-           fluffy_loungewear, down_jacket)
+           fluffy_loungewear, down_jacket, plaid_miniskirt)
 
 
 def textures(te, save):
