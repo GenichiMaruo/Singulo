@@ -115,6 +115,31 @@ class Cloth:
                     self.outfit.put(u + i, v + j, (250, 220, 132) if j < 2 else GOLD if j == 2 else (92, 62, 30) if i % 2 else GOLD_SH)
 
 
+# 脚の箱の、内側の面の位置（体の脚の面のすぐ外。脚の中心からの距離）
+LEG_INNER = {'leg': 1.42, 'shin': 1.47}
+
+
+def apart(part, at, w, grow, flare):
+    """脚の服の厚みを、外側だけに付ける。内側にも付けると、左右の脚の間の隙間がなくなって、1つの筒に見える。
+
+    内側へ出た分は1割だけ残す（重ねた布どうしが同じ平面に来て、ちらつかないように）。
+    """
+    side = 1 if part.endswith('_l') else -1
+    low, high = at[0] - grow[0], at[0] + w + grow[0]
+    edge = LEG_INNER[part[:-2]]
+    inner = -low if side > 0 else high
+    if inner > edge:
+        inner = edge + (inner - edge) * 0.1
+        low, high = (-inner, high) if side > 0 else (low, inner)
+    wide = (high - low - w) / 2
+    right, left, front, back = flare
+    if side > 0:
+        right = min(right, 0)
+    else:
+        left = min(left, 0)
+    return (round(low + wide, 4), at[1], at[2]), (round(wide, 4), grow[1], grow[2]), (right, left, front, back)
+
+
 class Outfit:
     def __init__(self, style, seed, hide=()):
         self.style, self.hide, self.pieces, self.cloths = style, set(hide), [], []
@@ -149,6 +174,8 @@ class Outfit:
         """
         grow = grow if isinstance(grow, tuple) else (grow, grow, grow)
         w, h, d = size
+        if part[:-2] in LEG_INNER and w >= 3 and not any(pivot) and not any(rot):
+            at, grow, flare = apart(part, at, w, grow, flare)
         uv = mirror_of.uv if mirror_of else self.room(2 * (w + d), h + d)
         piece = Piece(self, part, at, size, grow, pivot, rot, uv, flare)
         self.pieces.append(piece)
@@ -1094,8 +1121,6 @@ def fluffy_loungewear():
         d = 0 if side == 'l' else 0.03
         shorts = plush(o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 3, 3), (0.32, 0.0, 0.34 + d)))
         shorts.rows(-1, Dye(214), noise=2)
-        for face in ('front', 'back'):                                      # 内股の影。左右の脚を分けて見せる
-            shorts.dots(face, [(0 if (side == 'l') == (face == 'front') else 2, 2)], Dye(186))
         o.box(f'leg_{side}', (-1.5, 3, -1.5), (3, 1, 3), (0.03, 0.05, 0.03 + d)).fill(SKIN)       # 制服の黒い帯を隠す
         knit(o.box(f'leg_{side}', (-1.5, 4, -1.5), (3, 2, 3), (0.12, 0.03, 0.12 + d))).rows(0, FUR)
         knit(o.box(f'shin_{side}', (-1.5, 0, -1.5), (3, 5, 3), (0.07, 0.05, 0.07 + d)))
@@ -1161,8 +1186,6 @@ def down_jacket():
         d = 0 if side == 'l' else 0.03                                      # 足をそろえると同じ平面に重なるので、太さを少し変える
         s = o.box(f'leg_{side}', (-1.5, 0, -1.5), (3, 2, 3), (0.24, 0.02, 0.26 + d)).fill(DENIM)
         s.dots('side_a' if side == 'r' else 'side_b', [(1, 0), (1, 1)], DENIM_SH)
-        for face in ('front', 'back'):
-            s.dots(face, [(0 if (side == 'l') == (face == 'front') else 2, 1)], DENIM_SH)
         o.box(f'leg_{side}', (-1.5, 2, -1.5), (3, 1, 3), (0.36, -0.04, 0.4 + d)).fill(DENIM_LT)     # 折り返した裾
         o.box(f'leg_{side}', (-1.5, 3, -1.5), (3, 1, 3), (0.03, 0.05, 0.03 + d)).fill(SKIN)
         # 厚手の靴下と、ダウンとおそろいのスノーブーツ（白い底）
