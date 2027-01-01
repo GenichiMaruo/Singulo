@@ -6,6 +6,15 @@ import curseforge_guard as guard
 
 
 class GuardTests(unittest.TestCase):
+    def test_fabric_lock_is_separate_from_neoforge(self):
+        for tag in ('v1.0.0-beta.1-1.21.1-Fabric', 'v1.0.0-1.21.1-Fabric'):
+            self.assertEqual(guard.ref_name(tag), guard.PREFIX + tag)
+            self.assertEqual(guard.ref_name(tag + '-r2'), guard.PREFIX + tag)
+        for invalid in ('v1.0.0-beta.1', 'v1.0.0-beta.0-1.21.1-Fabric', 'v1.0.0-beta1-1.21.1-Fabric',
+                        'v1.0.0-beta.1-1.21.1N', 'v1.0.0-beta.1-1.21.1-Fabric/other'):
+            with self.subTest(invalid=invalid), self.assertRaises(guard.GuardError):
+                guard.ref_name(invalid)
+
     def test_complete_paginated_listing_finds_multiple_drafts_for_same_tag(self):
         calls = []
         def api(endpoint):

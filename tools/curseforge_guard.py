@@ -15,7 +15,7 @@ REPO = 'GenichiMaruo/Singulo'
 PROTOCOL = 1
 PREFIX = 'refs/tags/singulo-cf-upload-lock-v1/'
 WORKFLOW_DIGESTS = {
-    '1.21.1': '8f497239983f7538b209488e0d2a604f5795124d71def9322358099648919a6a',
+    '1.21.1': '5d62532e6864c1f09fcf3a16a80f57a7cdba21525cbba98f30ad7ac1471ca07b',  # This branch publishes Fabric. NeoForge is released from 1.21.1.
     '1.20.1': '575840636748e67f4171858a89898b1cf5c3662f15b3e06c15c4c5e18ddf0fc3',
 }
 WORKFLOW_COMMAND = 'python3 tools/curseforge_guard.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --commit "$(git -C release-source rev-parse HEAD)" --run-id "$GITHUB_RUN_ID" --receipt cf-lock-receipt.json'
@@ -26,7 +26,7 @@ class GuardError(RuntimeError):
 
 
 def ref_name(tag):
-    match = re.fullmatch(r'(v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?(?:-1\.20\.1[FN])?)(?:-r[1-9][0-9]*)?', tag)
+    match = re.fullmatch(r'(v[0-9]+\.[0-9]+\.[0-9]+(?:-rc[1-9][0-9]*)?(?:-1\.20\.1[FN])?|v[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]*)?-1\.21\.1-Fabric)(?:-r[1-9][0-9]*)?', tag)
     if not match:
         raise GuardError('Invalid release tag')
     # Revised tags must not evade the lock for the same release filename.

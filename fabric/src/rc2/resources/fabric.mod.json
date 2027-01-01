@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "id": "singulo",
   "version": "${version}",
-  "name": "Singulo (Fabric experiment)",
-  "description": "Singulo for Fabric 1.21.1, based on the 1.0.0 gameplay and content. Use a new world.",
+  "name": "Singulo",
+  "description": "Recover the lost catalytic engineering of a vanished civilization and finish its rotating black hole power plant.",
   "authors": ["Genichi Maruo"],
   "contact": {
-    "sources": "https://github.com/GenichiMaruo/Singulo/tree/experiment/fabric-1.21.1",
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/singulo",
+    "sources": "https://github.com/GenichiMaruo/Singulo/tree/1.21.1-fabric",
     "issues": "https://github.com/GenichiMaruo/Singulo/issues"
   },
   "license": "All Rights Reserved",

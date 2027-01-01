@@ -26,26 +26,25 @@ class WorkflowSafetyTests(unittest.TestCase):
             with self.subTest(workflow=name):
                 self.assertIn('  workflow_dispatch:\n', text)
                 self.assertNotRegex(text, r'(?m)^  (?:push|pull_request|pull_request_target|workflow_run):')
-                self.assertIn("    if: github.ref == 'refs/heads/1.21.1'\n", text)
+                # Modrinth is not set up for Fabric. Its NeoForge workflow cannot run from this branch.
+                branch = '1.21.1-fabric' if name == 'publish-curseforge.yml' else '1.21.1'
+                self.assertIn(f"    if: github.ref == 'refs/heads/{branch}'\n", text)
                 self.assertNotRegex(text, r'(?m)^      (?:GH_TOKEN|MODRINTH_TOKEN|CURSEFORGE_TOKEN):')
 
     def test_curseforge_never_retries_an_uncertain_publication(self):
         text = (WORKFLOWS / 'publish-curseforge.yml').read_text()
-        block = re.search(r'      - name: Publish NeoForge to CurseForge\n(.*?)(?=      - name:|\Z)', text, re.S)[1]
+        block = re.search(r'      - name: Publish Fabric to CurseForge\n(.*?)(?=      - name:|\Z)', text, re.S)[1]
         self.assertEqual(re.findall(r'^          retry-attempts: (\d+)\s*$', block, re.M), ['1'])
         self.assertNotIn('curseforge-retry-attempts:', block)
         self.assertIn('          fail-mode: fail\n', block)
         self.assertLess(text.index('gh release create '), text.index('uses: Kira-NT/mc-publish@'))
 
-    def test_only_stable_releases_become_latest_after_the_upload(self):
+    def test_fabric_releases_never_become_latest(self):
         text = (WORKFLOWS / 'publish-curseforge.yml').read_text()
-        create, publish = re.findall(r'^ +gh release (?:create|edit) .*$', text, re.M)
+        create, publish = re.findall(r'^ +(?:run: )?gh release (?:create|edit) .*$', text, re.M)
         self.assertIn(' --draft ', create)
         self.assertIn(' --latest=false ', create)
-        self.assertTrue(publish.endswith(' --draft=false --latest="$latest"'), publish)
-        block = text[text.index('      - name: Publish release notes with CurseForge links only\n'):text.index(publish)]
-        self.assertIn('          TYPE: ${{ steps.version.outputs.type }}\n', block)
-        self.assertIn('          latest=false\n          if [[ "$TYPE" == release ]]; then latest=true; fi\n', block)
+        self.assertTrue(publish.endswith(' --draft=false --latest=false'), publish)
         self.assertGreater(text.index(publish), text.index('uses: Kira-NT/mc-publish@'))
 
     def test_pull_requests_have_read_only_permissions_and_no_publication_secrets(self):
@@ -64,8 +63,9 @@ class WorkflowSafetyTests(unittest.TestCase):
         for name in ('publish-curseforge.yml', 'publish-modrinth.yml'):
             text = (WORKFLOWS / name).read_text()
             with self.subTest(workflow=name):
-                self.assertIn('python3 tools/verified_release_1211.py check ', text)
-                self.assertIn('python3 tools/verified_release_1211.py promote ', text)
+                tool = 'fabric' if name == 'publish-curseforge.yml' else '1211'
+                self.assertIn(f'python3 tools/verified_release_{tool}.py check ', text)
+                self.assertIn(f'python3 tools/verified_release_{tool}.py promote ', text)
                 self.assertNotRegex(text, r'python3\s+release-source/tools/')
 
     def test_no_python_runs_from_the_tag_checkout(self):
@@ -78,7 +78,7 @@ class WorkflowSafetyTests(unittest.TestCase):
 
     def test_release_tool_knows_every_validation_job(self):
         # 名前が食い違うと、公開の段階になって初めて止まる。
-        from verified_release_1211 import VALIDATION_JOBS
+        from verified_release_fabric import VALIDATION_JOBS
         text = (WORKFLOWS / 'pr-validation.yml').read_text(encoding='utf-8')
         jobs = set()
         for name, body in re.findall(r'^  ([\w-]+):\n((?:(?!  \S).*\n)*)', text.split('\njobs:\n', 1)[1], re.M):

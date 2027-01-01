@@ -2,7 +2,7 @@
 
 **From a thermocouple to a rotating black hole.**
 
-Singulo is a technology mod for Minecraft 1.21.1 (NeoForge), 1.20.1 (Forge or NeoForge) and 26.1.2 (NeoForge).
+Singulo is a technology mod for Minecraft 1.21.1 (NeoForge, and Fabric in beta), 1.20.1 (Forge or NeoForge) and 26.1.2 (NeoForge).
 Build a factory, recover lost technology from guarded ruins and work your way up through cryogenics, quantum physics and time crystals.
 You ignite a black hole and draw power from its spin, and in the end you use that power to give birth to a universe.
 
@@ -152,17 +152,20 @@ With **JEI** installed, you can also browse every machine recipe and multiblock 
 
 ## Requirements and downloads
 
-Choose the file for your Minecraft version. The suffix **F** means Forge and **N** means NeoForge.
+Choose the file for your Minecraft version. The suffix **F** means Forge, **N** means NeoForge and **-Fabric** means Fabric.
 
 | Minecraft | Mod loader | Java | Files and source |
 | --- | --- | --- | --- |
 | **1.20.1** | **Forge 47.4.26** or later for 1.20.1 | **17** | [1.20.1F files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=1) · [1.20.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
 | **1.20.1** | **NeoForge 47.1.106** or later for 1.20.1 | **17** | [1.20.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=6) · [1.20.1 NeoForge source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
 | **1.21.1** | **NeoForge 21.1.256** or later for 1.21.1 | **21** | [1.21.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.21.1&gameVersionTypeId=6) · [1.21.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/main) |
+| **1.21.1** | **Fabric Loader 0.16.14** or later, with **Fabric API** (beta) | **21** | [1.21.1-Fabric files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.21.1&gameVersionTypeId=4) · [1.21.1 Fabric source](https://github.com/GenichiMaruo/Singulo/tree/1.21.1-fabric) |
 | **26.1.2** | **NeoForge 26.1.2.126** or later for 26.1.2 | **25** | [26.1.2N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=26.1.2&gameVersionTypeId=6) · [26.1.2 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/26.1.2) |
 
 You can also filter the CurseForge Files tab by Minecraft version and mod loader.
 JEI is optional.
+
+The Fabric version is a beta with the content of Singulo 1.0.0. It needs its own world: worlds from the other loaders cannot be moved to it. It has no Mekanism support, and the add-ons Singulo Arsenal and Applied Singulo are not available for Fabric.
 
 Multiplayer servers and clients both need the mod.
 Recipes and many values can be changed in the server config.

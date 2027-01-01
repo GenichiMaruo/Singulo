@@ -2,7 +2,7 @@
 
 Singulo is a Minecraft tech mod: black hole reactors, multiblock machines, androids and drones, bosses. People run it in long-lived survival worlds and on servers, so a change is good when it plays well, keeps every existing save intact and costs little server time.
 
-This branch line is MC 1.21.1 / NeoForge / Java 21. `1.20.1` (Forge and NeoForge) and `26.1.2` are separate lines with their own ports. Work happens on `feature/<version>`; `mod_version` stays at the last release until release work starts.
+This branch line is MC 1.21.1 / Fabric / Java 21. New content is made on `1.21.1` (NeoForge) and ported here on `port/<version>-fabric-1.21.1`; `1.20.1` and `26.1.2` are other ports. The mod is in [fabric/](fabric/README.md): a build converts the NeoForge sources of one pinned commit and applies `fabric/src/rc2/patches`. Keep behaviour, IDs and texts equal to `1.21.1`, and do not edit the root `src/`, `tools/` generators or `gradle.properties` here, because the Fabric build does not read them.
 
 This file holds what the code cannot tell you. Look up the rest: [docs/README.md](docs/README.md) (per-version notes; "開発中" is the current one), [development guide](docs/development/README.md) (which source file generates what), [testing](docs/development/testing.md), [releasing](docs/development/releasing.md), [issue.md](issue.md). When code and docs disagree, trust the code and fix the doc.
 
@@ -17,10 +17,10 @@ This file holds what the code cannot tell you. Look up the rest: [docs/README.md
 ## Limits: only when the user asks
 
 - Change versions, merge, tag, push or publish. JARs go to CurseForge, never to GitHub Releases.
-- Commit to `1.21.1`, `1.20.1` or `main`: they take PRs only. New branches track their own remote.
+- Commit to `1.21.1-fabric`, `1.21.1`, `1.20.1`, `26.1.2` or `main`: they take PRs only. New branches track their own remote.
 - Break saves: registry IDs, NBT/component meaning, slot order (append new slots) and config values already written in worlds.
 - Commit visual work. The user approves it in game first: give a short checklist instead of a screenshot loop.
-- Bring Forge back to 1.21.1, or add player gear or dimensions (gear belongs to the Singulo Arsenal add-on).
+- Add player gear or dimensions (gear belongs to the Singulo Arsenal add-on).
 
 Claude Code and Codex share this checkout. Look at `git status` and `git log -1` before large edits, commit another agent's work separately, and never discard changes you did not make. For experiments and before/after comparisons, use a worktree under `.worktrees/`.
 
@@ -44,9 +44,23 @@ Claude Code and Codex share this checkout. Look at `git status` and `git log -1`
 - Model elements stay within 0..16 because UVs come from positions. Item art fits the central 14×14.
 - Revert `structure/lab/freight_lift.nbt` when only its compression changed.
 
-## Checks
+## Checks for Fabric
 
-CI runs all of these; the Python ones take seconds and can run in parallel. `PY` is defined under Windows.
+CI runs these on every pull request to `1.21.1-fabric`. Run the Gradle ones inside `fabric/`; on Windows add `-PportPython=<path to a real python.exe>`.
+
+```sh
+$PY -m unittest discover -s tools -p 'test_*.py'
+bash ./gradlew validateAccessWidener build runGameTest
+bash ./gradlew runParity                          # all portable NeoForge GameTests; -PtestClasses=A,B while iterating
+bash ./gradlew runClientProbe                     # opens every screen in a real client; also -PwithSodium -PwithJei, -PprobeCamera
+```
+
+- Edit `fabric/build/generated/rc2/java`, then save it with `fabric/tools/rc2/stage.py save`; the next build overwrites unsaved edits. New classes go in `fabric/src/rc2/java`.
+- Changing entity data, menu slots or a payload needs a new `ConfigFiles.CHANNEL`. `syncedLayoutMatchesTheJoinChannel` catches entity data only.
+
+## Checks of the NeoForge source (on `1.21.1`)
+
+CI runs all of these there; the Python ones take seconds and can run in parallel. `PY` is defined under Windows.
 
 ```sh
 $PY tools/localization.py --check
