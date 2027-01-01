@@ -434,6 +434,7 @@ singulo:singulo:bossgametests.abandonedawakenedfightreturnscore
 singulo:singulo:bossgametests.anomalyshrinkswhilewardenawake
 singulo:singulo:bossgametests.archivistdeathleaveshalo
 singulo:singulo:bossgametests.archivistdropsafterglowwings
+singulo:singulo:bossgametests.archivistforgetsaconsoleoutsideitsroom
 singulo:singulo:bossgametests.archivistpatchesthefloor
 singulo:singulo:bossgametests.archivistphasesfollowhealth
 singulo:singulo:bossgametests.archivistsealsthechamber

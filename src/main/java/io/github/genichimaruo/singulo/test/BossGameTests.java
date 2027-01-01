@@ -600,6 +600,26 @@ public final class BossGameTests {
     }
 
 
+    /** 最後の記録者を別の場所へ移して読み直したら（構造物ブロックなど）、遠いコンソールを拠点にしない。 */
+    @GameTest(template = EMPTY)
+    public static void archivistForgetsAConsoleOutsideItsRoom(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var archivist = SinguloEntities.LAST_ARCHIVIST.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 3, 2));
+        archivist.setPos(at.getCenter());
+        var data = io.github.genichimaruo.singulo.test.harness.TestNbt.save(archivist);
+        data.putBoolean("shield", true);
+        for (int away : new int[]{10, 80}) {
+            data.put("home", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(at.east(away)));
+            var loaded = SinguloEntities.LAST_ARCHIVIST.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            io.github.genichimaruo.singulo.test.harness.TestNbt.load(loaded, data);
+            boolean near = away == 10;
+            helper.assertTrue(loaded.arenaHome().isPresent() == near && loaded.hasHome() == near && loaded.shieldTicks() > 0 == near,
+                    away + "ブロック先のコンソール: 拠点 " + loaded.arenaHome() + "、行動範囲 " + loaded.hasHome() + "、力場 " + loaded.shieldTicks());
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY)
     public static void ruinDronesKeepReadableIdsAfterReload(GameTestHelper helper) {
         var level = helper.getLevel();
