@@ -20,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
@@ -122,7 +121,7 @@ final class PlasmaVolume {
         Matrix4f proj = event.getProjectionMatrix();
         Matrix4f inverse = new Matrix4f(proj).invert();
         Vec3 camera = event.getCamera().getPosition();
-        Matrix4f view = new Matrix4f().rotation(event.getCamera().rotation().conjugate(new Quaternionf()));
+        Matrix4f view = GravitationalLensing.view();                // レンズと同じ、このフレームの視点（1.20.1 のカメラの向きから作ると真後ろに出る）
         int noiseTexture = noise().getId();
         try {
             for (Cloud cloud : clouds) {

@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -101,9 +100,5 @@ public class CasimirCavityRenderer implements BlockEntityRenderer<FixedShapeCont
     @Override
     public boolean shouldRenderOffScreen(FixedShapeControllerBlockEntity.Cavity be) {
         return true;
-    }
-
-    public AABB getRenderBoundingBox(FixedShapeControllerBlockEntity.Cavity be) {
-        return new AABB(be.getBlockPos()).inflate(5, 5, 5);
     }
 }

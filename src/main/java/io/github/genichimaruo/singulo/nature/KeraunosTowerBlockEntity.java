@@ -258,4 +258,10 @@ public class KeraunosTowerBlockEntity extends BlockEntity implements AbstractMac
             mode = Mode.MANUAL;
         }
     }
+
+    /** 塔から届く放電の全体。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(RANGE + 1);
+    }
 }

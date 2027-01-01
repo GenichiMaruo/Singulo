@@ -681,6 +681,20 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             entityData.set(TIER, Mth.clamp(tag.getInt("tier"), 1, 3));
         }
         io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, (int) tag.getFloat("home_radius")));
+        raidBeacon = null;
+        if (tag.contains("raid", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag raid = tag.getCompound("raid");
+            var dimension = net.minecraft.resources.ResourceLocation.tryParse(raid.getString("dimension"));
+            var pos = io.github.genichimaruo.singulo.compat.Legacy.readBlockPos(raid, "pos").orElse(null);
+            if (dimension != null && pos != null) {
+                raidBeacon = net.minecraft.core.GlobalPos.of(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.DIMENSION, dimension), pos);
+                raidSession = raid.getLong("session");
+                raidAttack = Math.max(0, raid.getFloat("attack"));
+                raidCarrier = raid.getBoolean("carrier");
+                raidHunter = raid.getBoolean("hunter");
+            }
+        }
     }
 
     /**

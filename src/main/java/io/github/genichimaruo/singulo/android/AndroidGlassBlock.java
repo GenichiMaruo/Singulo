@@ -7,9 +7,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.AbstractGlassBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.PipeBlock;
-import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * アンドロイドの道探しにも効く（遮断はふさがった所、透過は空いた所として探す）。
  * 無地のもの（connected）は、同じガラスが隣り合う向きを状態に持ち、つながった側の縁を消す（大きな1枚のガラスに見える）。
  */
-public class AndroidGlassBlock extends HalfTransparentBlock {
+public class AndroidGlassBlock extends AbstractGlassBlock {
     private final boolean gate;
     private final boolean connected;
 

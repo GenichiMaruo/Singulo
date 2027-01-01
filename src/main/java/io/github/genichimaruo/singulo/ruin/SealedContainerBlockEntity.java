@@ -373,4 +373,10 @@ public class SealedContainerBlockEntity extends net.minecraft.world.level.block.
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
+
+    /** 開いたふたと、浮かぶ中身まで。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.5, 0.6, 0.5);
+    }
 }

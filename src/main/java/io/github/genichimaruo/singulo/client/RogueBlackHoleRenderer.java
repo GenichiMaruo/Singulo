@@ -5,7 +5,6 @@ import io.github.genichimaruo.singulo.reactor.RogueBlackHoleBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.world.phys.AABB;
 
 /** 野良ブラックホール: 炉心と同じ黒い地平線と降着円盤。景色の歪む範囲は、質量とともに少しずつ広がる。 */
 public class RogueBlackHoleRenderer implements BlockEntityRenderer<RogueBlackHoleBlockEntity> {
@@ -33,9 +32,5 @@ public class RogueBlackHoleRenderer implements BlockEntityRenderer<RogueBlackHol
     @Override
     public int getViewDistance() {
         return 128;
-    }
-
-    public AABB getRenderBoundingBox(RogueBlackHoleBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(6);
     }
 }

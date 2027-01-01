@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 
 /**
  * ティプラー・シリンダーの円柱: コアの上（高さ1〜6）で縦に回る白い円柱。縞の濃淡で回転が見える。
@@ -113,9 +112,5 @@ public class TiplerCylinderRenderer implements BlockEntityRenderer<TiplerCylinde
     @Override
     public boolean shouldRenderOffScreen(TiplerCylinderBlockEntity be) {
         return true;
-    }
-
-    public AABB getRenderBoundingBox(TiplerCylinderBlockEntity be) {
-        return new AABB(be.axis()).expandTowards(0, 8, 0).inflate(3);
     }
 }

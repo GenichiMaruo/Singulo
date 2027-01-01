@@ -138,12 +138,4 @@ public class ConstructionStationRenderer implements BlockEntityRenderer<Construc
     public boolean shouldRenderOffScreen(ConstructionStationBlockEntity be) {
         return true;
     }
-
-    public AABB getRenderBoundingBox(ConstructionStationBlockEntity be) {
-        AABB station = new AABB(be.getBlockPos());
-        if (!be.active()) return station;
-        var area = station.minmax(new AABB(be.shaft())).minmax(new AABB(be.landing()));
-        if (be.workBounds() != null) area = area.minmax(be.workBounds()).expandTowards(0, 1, 0);
-        return area.inflate(0.05);
-    }
 }

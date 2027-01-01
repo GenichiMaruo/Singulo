@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** 建物を下から一段ずつ往復して読み取る。箱全体を透かさず、今読んでいる断面だけを照らす。 */
@@ -147,12 +146,6 @@ public final class ConstructionScannerRenderer implements BlockEntityRenderer<Co
 
     @Override
     public boolean shouldRender(ConstructionScannerBlockEntity be, Vec3 camera) {
-        return be.scanBounds() != null && getRenderBoundingBox(be).distanceToSqr(camera) <= getViewDistance() * getViewDistance();
-    }
-
-    public AABB getRenderBoundingBox(ConstructionScannerBlockEntity be) {
-        var scanner = new AABB(be.getBlockPos());
-        var bounds = be.scanBounds();
-        return bounds == null ? scanner : scanner.minmax(bounds).inflate(0.45);
+        return be.scanBounds() != null && be.getRenderBoundingBox().distanceToSqr(camera) <= getViewDistance() * getViewDistance();
     }
 }

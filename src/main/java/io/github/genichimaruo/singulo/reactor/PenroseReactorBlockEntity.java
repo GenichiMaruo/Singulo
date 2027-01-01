@@ -1641,4 +1641,10 @@ public class PenroseReactorBlockEntity extends BlockEntity implements MenuProvid
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
+
+    /** 重力レンズは構造の外まで届く。 */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition.above(Structures.CONTROLLER_BELOW_CENTER)).inflate(Structures.REACTOR_RADIUS + 8);
+    }
 }

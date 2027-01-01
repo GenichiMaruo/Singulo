@@ -101,6 +101,21 @@ public final class WeaponModuleGameTests {
         helper.succeed();
     }
 
+    /** 出力増幅器の火属性: 当てた相手が燃える（レベル1ごとに4秒）。付けていなければ燃えない。 */
+    @GameTest(template = "empty")
+    public static void amplifierFireAspectIgnitesTheTarget(GameTestHelper helper) {
+        SparkAndroid s = guard(helper, new ItemStack(SinguloItems.ANDROID_WEAPON_MODULE.get()));
+        Zombie z = dummy(helper, 0);
+        palm(helper, s, z);
+        helper.assertTrue(z.getRemainingFireTicks() <= 0, "火属性のない増幅器で燃えた");
+        ItemStack fire = new ItemStack(SinguloItems.ANDROID_WEAPON_MODULE.get());
+        fire.enchant(Enchantments.FIRE_ASPECT, 2);
+        s.inventory().setItem(RuinAndroid.SLOT_WEAPON, fire);
+        palm(helper, s, z);
+        helper.assertTrue(z.getRemainingFireTicks() == 160, "火属性IIで8秒燃えない: " + z.getRemainingFireTicks());
+        helper.succeed();
+    }
+
     /** 重撃: 大技は 2.2 倍、ほかの技はそのまま。 */
     @GameTest(template = "empty")
     public static void heavyFavoursFinishingMoves(GameTestHelper helper) {

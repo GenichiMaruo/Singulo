@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 
 /**
  * イベントホライズン・シールド発生塔の見た目: 放射冠の上に浮かんで回るリングと、守りが始まると上から降りてくる
@@ -38,7 +37,9 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
         double time = be.getLevel().getGameTime() + (double) partialTick;
         boolean active = be.shownProtection() > 0;
         boolean core = be.shownProtection() >= 5;
-        VertexConsumer vc = GlowDepth.of(buffers, WHITE);
+        // 球は空を覆うので、奥の雲も膜を通して見えるようにする（雲をあとから塗ると、雲の所だけ膜が抜ける）
+        float progress = be.domeProgress(partialTick);
+        VertexConsumer vc = progress > 0 ? GlowDepth.sky(buffers) : GlowDepth.of(buffers, WHITE);
         // ここから先は塔の軸の根元を原点にする
         net.minecraft.core.BlockPos axis = be.axis();
         pose.pushPose();
@@ -48,7 +49,6 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
         if (active) {
             renderEnergy(pose, vc, time, core, deploy, turns);
         }
-        float progress = be.domeProgress(partialTick);
         if (progress > 0) {
             renderDome(pose, vc, time, core, deploy, progress, be.shownRadius());
         }
@@ -196,9 +196,5 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
     @Override
     public int getViewDistance() {
         return 160;
-    }
-
-    public AABB getRenderBoundingBox(ShieldTowerBlockEntity be) {
-        return new AABB(be.axis()).inflate(Math.max(12, be.shownRadius()));
     }
 }

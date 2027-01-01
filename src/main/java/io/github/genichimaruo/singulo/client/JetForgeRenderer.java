@@ -24,7 +24,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.IQuadTransformer;
 import org.joml.Vector3f;
@@ -69,12 +68,6 @@ public class JetForgeRenderer implements BlockEntityRenderer<JetForgeBlockEntity
     @Override
     public int getViewDistance() {
         return 192;
-    }
-
-    public AABB getRenderBoundingBox(JetForgeBlockEntity be) {
-        BlockPos p = be.getBlockPos();
-        int r = JetForgeLayout.W;
-        return new AABB(p).inflate(r, JetForgeLayout.H, r);
     }
 
     /** 1回の描画で使う基準（形の向きと、カメラの位置）。 */

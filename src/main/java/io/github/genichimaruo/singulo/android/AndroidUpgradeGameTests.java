@@ -217,6 +217,39 @@ public final class AndroidUpgradeGameTests {
         h.succeed();
     }
 
+    /** 斧型の跳びかかり: 武器を改造すると、着地の斬撃が届く範囲も広がる。 */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void axeLeapReachGrowsWithItsWeapon(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 7, 0, 7)) h.setBlock(p, net.minecraft.world.level.block.Blocks.STONE);
+        var husk = h.spawn(EntityType.HUSK, new BlockPos(6, 1, 3));
+        husk.setNoAi(true);
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        husk.setHealth(200);
+        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        // 的は、改造なしの範囲のすぐ外、2回改造した範囲の内側
+        AxeAndroid[] axe = {leaping(h, husk, 0)};
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(axe[0].state() != AxeAndroid.STATE_LEAP, "着地を待っている"))
+                .thenExecute(() -> {
+                    h.assertTrue(husk.getHealth() == 200, "改造していない斧が、範囲の外まで届いた");
+                    axe[0].discard();
+                    axe[0] = leaping(h, husk, 2);
+                })
+                .thenWaitUntil(() -> h.assertTrue(axe[0].state() != AxeAndroid.STATE_LEAP, "着地を待っている"))
+                .thenExecute(() -> h.assertTrue(husk.getHealth() < 200, "武器を改造しても、跳びかかりの範囲が広がらない"))
+                .thenSucceed();
+    }
+
+    private static AxeAndroid leaping(GameTestHelper h, net.minecraft.world.entity.monster.Monster target, int weapon) {
+        AxeAndroid axe = armed(h, SinguloEntities.AXE_ANDROID.get(), weapon);
+        axe.moveTo(target.getX() - AxeAndroid.LEAP_RADIUS - AxeAndroid.LEAP_STEP - target.getBbWidth() / 2, target.getY(), target.getZ(), 0, 0);
+        h.getLevel().addFreshEntity(axe);
+        io.github.genichimaruo.singulo.test.harness.TestScope.of(h).defer(axe::discard);
+        axe.setTarget(target);
+        axe.setState(AxeAndroid.STATE_LEAP);
+        return axe;
+    }
+
     /** 武器の改造: 型ごとの数が、改造の回数だけ増える。回数は手元へも送る（鞭の長さ・衝撃波の描画に使う）。 */
     @GameTest(template = EMPTY)
     public static void weaponModificationsScaleEachKind(GameTestHelper h) {

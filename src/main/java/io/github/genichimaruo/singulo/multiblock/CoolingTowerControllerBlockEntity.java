@@ -94,4 +94,10 @@ public class CoolingTowerControllerBlockEntity extends MachineBlockEntity {
         ports.onRemoved(level);
         super.setRemoved();
     }
+
+    /** 塔の内側の光と、上へ立ちのぼる湯気まで。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(6, 3, 6).expandTowards(0, Shapes.TOWER_MAX_HEIGHT + 6, 0);
+    }
 }

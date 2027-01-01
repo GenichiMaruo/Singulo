@@ -28,6 +28,8 @@ Claude Code and Codex share this checkout. Look at `git status` and `git log -1`
 
 - Items, fluids and energy are never lost or duplicated: check that every output fits before consuming input, never drop overflow on the ground, and survive a reload at any tick.
 - When saved data changes meaning, raise `WorldRecord.FORMAT` and convert in `WorldRecord.open`. That number covers the whole world, not each chunk: blocks and entities in unvisited chunks stay old, so they need their own version or shape check.
+- Compatibility fixes work on vanilla state and stay generic: no class, function or ID of the other mod in the code, even by reflection. Optional integrations through a public API (`compat/`) are separate.
+- A player's walking is not in `getDeltaMovement()` on the server: use `KnownMovement.of(entity)` where 1.21.1 uses `getKnownMovement()`.
 - Never load chunks to search. Caches need an invalidation rule and a size limit.
 - Machine recipes are shaped, and the placement means something.
 - Player-owned androids are アンドロイド / android. Use 護衛 / guard / escort only while they protect someone.
@@ -73,10 +75,13 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 - Transparent world effects seen against the sky, or fading out: `FxDraw.lateGlow(buffers)` or `GlowDepth.additive(buffers).getBuffer(JetForgeRenderTypes.GLOW)`, which draw after clouds. `FxDraw.glow` is only for bright light in front of blocks. A translucent body that must keep its order with solids and glass (Last Archivist wings) uses `GlowDepth.sky(buffers)`, which draws the clouds first. Do not add direct `entityTranslucentEmissive` world effects: clouds paint over them.
 - Volumetric plasma: `GlowDepth.group(center).volume(PlasmaVolume.Cloud…)`, drawn after that group's lens. Keep a mesh fallback for `!PlasmaVolume.available()` (shader packs).
 - Iris shader packs: the main depth texture is readable, and compositing is finished at `AFTER_LEVEL`, where lenses and `GlowDepth.group` light are drawn. Other glow stays in the pack's pipeline. Project world positions with `GravitationalLensing.view()` (`AFTER_LEVEL` passes the projection stack), never with a matrix built from the camera angles: Iris moves view bobbing there.
+- Lens maths runs in the plane facing the lens (`LensFrame`), never in screen circles: perspective stretches whatever sits near the screen edge, so a round shadow drifts off its disk at a wide field of view.
 - `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
+- The 1.20.1 camera quaternion (`Camera.rotation()`, `cameraOrientation()`) has +X left and +Z away from the viewer, half a turn from 1.21.1. Round glows take it as is; anything with a left, a front or a view matrix goes through `FxDraw.screen`, and so does a view of our own before `overrideCameraOrientation` (`CameraCapture`).
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
 - Draw glow and android gear with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`, `sphere`): `FxBatch` shapes them on the GPU, and `EntityBatches` merges mod entities by render type. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
 - Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
+- 1.20.1 culls a block entity's renderer by `BlockEntity.getRenderBoundingBox()` (one block by default) and never asks the renderer: override it on the block entity whenever something is drawn outside the block.
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - A 1.20.1 `BufferBuilder` never gives its native memory back: keep builders static or reuse them (`CameraCapture.buffers`, `CameraTerrain.Memory`).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.

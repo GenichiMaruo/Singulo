@@ -160,7 +160,7 @@ public class EchoSentinelRenderer extends EntityRenderer<EchoSentinel> {
         float reach = Mth.clamp(t / 4, 0, 1);
         float length = 3.4F * (1 - (1 - reach) * (1 - reach));
         float fade = Mth.clamp((13 - t) / 9, 0, 1);
-        Quaternionf plane = new Quaternionf(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation()).rotateZ(30 * Mth.DEG_TO_RAD);
+        Quaternionf plane = FxDraw.screen(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation()).rotateZ(30 * Mth.DEG_TO_RAD);
         Vector3f center = plane.transform(new Vector3f((length - 3.4F) / 2, 0, 0.38F));
         pose.pushPose();
         pose.translate(center.x(), 1.53F + bob + center.y(), center.z());

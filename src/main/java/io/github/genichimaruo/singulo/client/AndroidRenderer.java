@@ -254,7 +254,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
             }
             pose.pushPose();
             pose.translate(0.15F + phase * 0.35F, android.getBbHeight() + 0.05F + phase * 0.7F, 0);
-            pose.mulPose(entityRenderDispatcher.cameraOrientation());
+            pose.mulPose(FxDraw.screen(entityRenderDispatcher.cameraOrientation()));      // 裏返しの文字は描かれない
             float scale = 0.012F + phase * 0.012F;
             pose.scale(scale, -scale, scale);
             mc.font.drawInBatch("Z", -2.5F, 0, (alpha << 24) | 0xE8F0FF, false, pose.last().pose(), buffers,
@@ -1140,7 +1140,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glow));
+            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             LegacyRender.model(getParentModel(), pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）

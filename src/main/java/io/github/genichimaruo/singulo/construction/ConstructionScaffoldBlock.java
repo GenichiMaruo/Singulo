@@ -150,6 +150,12 @@ public class ConstructionScaffoldBlock extends GlassBlock implements EntityBlock
             super(SinguloBlockEntities.CONSTRUCTION_SCAFFOLD.get(), pos, state);
         }
 
+        /** 足場の上の手すりまで。 */
+        @Override
+        public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+            return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, RAIL_HEIGHT + 0.025, 0);
+        }
+
         @Override
         protected void saveAdditional(CompoundTag tag) {
             super.saveAdditional(tag);

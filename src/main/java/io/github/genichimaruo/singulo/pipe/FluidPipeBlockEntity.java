@@ -236,4 +236,10 @@ public class FluidPipeBlockEntity extends MeteredConduitBlockEntity {
         leaveNetwork();
         super.setRemoved();
     }
+
+    /** 隣へのびる液体まで（配管の当たり判定より広い）。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition);
+    }
 }

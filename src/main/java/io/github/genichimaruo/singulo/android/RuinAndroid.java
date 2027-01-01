@@ -2537,6 +2537,12 @@ public abstract class RuinAndroid extends Monster implements io.github.genichima
         }
     }
 
+    /** 目の高さ。1.20.1 には種類ごとの指定がなく、そのままだと背の85%（顔より少し低い）になる。 */
+    @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return dimensions.height * (1.46F / 1.65F);
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 30)

@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -76,9 +75,5 @@ public class CoolingTowerRenderer implements BlockEntityRenderer<CoolingTowerCon
     @Override
     public boolean shouldRenderOffScreen(CoolingTowerControllerBlockEntity be) {
         return true;
-    }
-
-    public AABB getRenderBoundingBox(CoolingTowerControllerBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(6, 3, 6).expandTowards(0, Shapes.TOWER_MAX_HEIGHT + 6, 0);
     }
 }

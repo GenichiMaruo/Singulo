@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -79,9 +78,5 @@ public class WormholeGeneratorRenderer implements BlockEntityRenderer<WormholeGe
     @Override
     public boolean shouldRenderOffScreen(WormholeGeneratorBlockEntity be) {
         return true;
-    }
-
-    public AABB getRenderBoundingBox(WormholeGeneratorBlockEntity be) {
-        return new AABB(be.core()).inflate(3);
     }
 }

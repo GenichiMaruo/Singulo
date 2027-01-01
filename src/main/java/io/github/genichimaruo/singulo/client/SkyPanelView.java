@@ -38,7 +38,7 @@ final class SkyPanelView {
         // カメラの向き C で C B C⁻¹ に戻し、平行移動は仮想の視点、回転は各面の2軸に反映する。
         bob.setIdentity();
         ((GameRendererAccessor) mc.gameRenderer).singulo$bobView(bob, mc.getFrameTime());
-        var orientation = camera.rotation();
+        var orientation = FxDraw.screen(camera.rotation());
         rotation.rotation(orientation).mul(bob.last().pose()).rotate(orientation.conjugate(new Quaternionf()));
         Vector3f offset = rotation.invertAffine(new Matrix4f()).getTranslation(new Vector3f());
         eye = eye.add(offset.x, offset.y, offset.z);

@@ -84,6 +84,12 @@ public abstract class FixedShapeControllerBlockEntity extends MachineBlockEntity
         super.setRemoved();
     }
 
+    /** 構造の全体。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(5);
+    }
+
     /** 縮退圧縮炉（5×5×5）。 */
     public static class Compactor extends FixedShapeControllerBlockEntity {
         public Compactor(BlockPos pos, BlockState state) {

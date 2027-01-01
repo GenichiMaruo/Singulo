@@ -91,6 +91,29 @@ public final class RaidRecoveryGameTests {
         h.succeed();
     }
 
+    /** 襲撃のドローンは、読み直しても同じ襲撃・同じ役のまま（忘れると、ビーコンの名簿から外れて普通のドローンになる）。 */
+    @GameTest(template = "empty")
+    public static void raidDronesKeepTheirRaidAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var beacon = GlobalPos.of(level.dimension(), h.absolutePos(AT));
+        for (boolean carrier : new boolean[]{true, false}) {
+            var drone = SinguloEntities.SECURITY_DRONE.get().create(level);
+            drone.setPos(h.absolutePos(AT.above(3)).getCenter());
+            drone.joinRaid(beacon, 7_000_000_001L, 1.5F);
+            drone.setRaidRole(carrier);
+            var restored = SinguloEntities.SECURITY_DRONE.get().create(level);
+            restored.load(drone.saveWithoutId(new CompoundTag()));
+            h.assertTrue(beacon.equals(restored.raidBeacon()) && restored.raidSession() == 7_000_000_001L && restored.raidAttack() == 1.5F,
+                    "襲撃の場所・回・攻撃力を忘れた: " + restored.raidBeacon() + " " + restored.raidSession() + " " + restored.raidAttack());
+            h.assertTrue(restored.raidCarrier() == carrier && restored.raidHunter() == !carrier, "運搬・狩りの役を忘れた");
+            h.assertFalse(restored.removeWhenFarAway(1_000_000), "離れると消えるようになった");
+        }
+        var plain = SinguloEntities.SECURITY_DRONE.get().create(level);
+        plain.load(plain.saveWithoutId(new CompoundTag()));
+        h.assertTrue(plain.raidBeacon() == null && !plain.raidCarrier() && !plain.raidHunter(), "襲撃でないドローンに襲撃が付いた");
+        h.succeed();
+    }
+
     @GameTest(setupTicks = 20, template = "empty", batch = "raid_returns")
     public static void delayedRaidRewardsAndCreditSurviveReload(GameTestHelper h) {
         var level = h.getLevel();

@@ -199,4 +199,10 @@ public class DegenerateFurnaceBlockEntity extends CatalystDeviceBlockEntity {
         FixedInventory.load(fuel, tag.getCompound("fuel"));
         burn = tag.getInt("burn");
     }
+
+    /** 構造の全体（上下のピストンまで）。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(5, 7, 5);
+    }
 }

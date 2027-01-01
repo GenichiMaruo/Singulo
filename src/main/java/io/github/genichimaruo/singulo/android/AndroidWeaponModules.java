@@ -97,6 +97,9 @@ public final class AndroidWeaponModules {
             case AMP_1, AMP_2, AMP_3 -> {
                 ItemStack stack = a.getMainHandItem();
                 EnchantmentHelper.doPostDamageEffects(a, target);
+                // 1.20.1 の火属性は、本体の近接攻撃の中でだけ効く（レベル1ごとに4秒）
+                int fire = EnchantmentHelper.getFireAspect(a);
+                if (fire > 0) target.setSecondsOnFire(fire * 4);
                 float knockback = EnchantmentHelper.getKnockbackBonus(a);
                 if (knockback > 0) {
                     float yaw = a.getYRot() * Mth.DEG_TO_RAD;
