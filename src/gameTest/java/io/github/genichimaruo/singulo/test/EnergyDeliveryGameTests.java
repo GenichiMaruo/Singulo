@@ -17,6 +17,7 @@ import io.github.genichimaruo.singulo.machine.ThermoelectricGeneratorBlockEntity
 import io.github.genichimaruo.singulo.multiblock.Blueprints;
 import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.test.harness.TestScope;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -339,6 +340,25 @@ public final class EnergyDeliveryGameTests {
         var load = neighbor(h, panel.output());
         GravityReceiverBlockEntity.serverTick(h.getLevel(), panel.getBlockPos(), panel.getBlockState(), panel);
         load.check(h);
+    }
+
+    /** 発電量の設定を上げるとたまる量も増える。見せる容量はたまった量を下回らない（あとで設定を下げても）。 */
+    @GameTest(template = "empty")
+    public static void impactPanelCapacityCoversItsCharge(GameTestHelper h) {
+        h.setBlock(AT, SinguloBlocks.IMPACT_GENERATOR.get());
+        ImpactGeneratorBlockEntity panel = io.github.genichimaruo.singulo.test.harness.TestBlocks.get(h, AT);
+        int old = ServerConfig.IMPACT_ENERGY_PER_BLOCK.get();
+        try {
+            ServerConfig.IMPACT_ENERGY_PER_BLOCK.set(old * 10);
+            panel.absorb(4000);
+            long amount = panel.output().getAmountAsLong(), capacity = panel.output().getCapacityAsLong();
+            h.assertTrue(amount > ImpactGeneratorBlockEntity.CAPACITY && capacity == amount, "ためた量 " + amount + "、見せる容量 " + capacity);
+            ServerConfig.IMPACT_ENERGY_PER_BLOCK.set(old);
+            h.assertTrue(panel.output().getCapacityAsLong() == amount, "設定を下げると、容量がたまった量を下回る: " + panel.output().getCapacityAsLong());
+        } finally {
+            ServerConfig.IMPACT_ENERGY_PER_BLOCK.set(old);
+        }
+        h.succeed();
     }
 
     @GameTest(template = "empty")

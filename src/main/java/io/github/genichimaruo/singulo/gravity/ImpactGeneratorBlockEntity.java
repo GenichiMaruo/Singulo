@@ -47,7 +47,7 @@ public class ImpactGeneratorBlockEntity extends GravityReceiverBlockEntity {
             stored-=take; outputUsed+=take; return take;
         }
         public long getAmountAsLong(){return stored;}
-        public long getCapacityAsLong(){return CAPACITY;}
+        public long getCapacityAsLong(){return Math.max(stored,capacity());}
         public boolean canExtract(){return true;}
         public boolean canReceive(){return false;}
     };
