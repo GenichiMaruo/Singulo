@@ -2,10 +2,12 @@ package io.github.genichimaruo.singulo;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.HandbookItem;
 import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.item.UsesItem;
+import io.github.genichimaruo.singulo.platform.ConfigFiles;
 import io.github.genichimaruo.singulo.platform.EntityData;
 import io.github.genichimaruo.singulo.platform.LegacyConfigChecks;
 import io.github.genichimaruo.singulo.platform.RecipeConditions;
@@ -28,6 +30,8 @@ import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -350,6 +354,27 @@ public final class PlatformGameTests implements FabricGameTest {
             level.getEntities(type, near, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
             dispenser.clearContent();
         }
+        h.succeed();
+    }
+
+    /** When this fails, raise ConfigFiles.CHANNEL and then update the expected value. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void syncedLayoutMatchesTheJoinChannel(GameTestHelper h) throws ReflectiveOperationException {
+        var items = SynchedEntityData.class.getDeclaredField("itemsById");
+        items.setAccessible(true);
+        var layout = new TreeSet<String>();
+        for (var type : BuiltInRegistries.ENTITY_TYPE) {
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            if (!id.getNamespace().equals("singulo")) continue;
+            var line = new StringBuilder(id.getPath());
+            for (var item : (SynchedEntityData.DataItem<?>[]) items.get(type.create(h.getLevel()).getEntityData())) {
+                line.append(' ').append(EntityDataSerializers.getSerializedId(item.getAccessor().serializer()));
+            }
+            layout.add(line.toString());
+        }
+        String actual = ConfigFiles.CHANNEL + " decor=" + RuinAndroid.DECOR_SLOTS + " entities=" + layout.size()
+                + " data=" + Integer.toHexString(String.join("\n", layout).hashCode());
+        h.assertTrue(actual.equals("balance_v3 decor=6 entities=34 data=3a6e6809"), "Synced data changed: " + actual);
         h.succeed();
     }
 }

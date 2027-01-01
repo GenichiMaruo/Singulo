@@ -41,11 +41,16 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class ConfigFiles {
     private static final String SERVER_FILE = "singulo-server.toml";
     private static final Changes SERVER_CHANGES = new Changes();
+    /**
+     * Joining requires this channel on the client. Raise the number whenever entity data, menu slots or a
+     * payload change shape: registry sync accepts such a client and the connection then breaks in play.
+     */
+    public static final String CHANNEL = "balance_v3";
 
     private ConfigFiles() {}
 
     private record Balance(String text) implements CustomPacketPayload {
-        private static final Type<Balance> TYPE = new Type<>(Singulo.id("balance_v2"));
+        private static final Type<Balance> TYPE = new Type<>(Singulo.id(CHANNEL));
         private static final StreamCodec<FriendlyByteBuf, Balance> CODEC =
                 StreamCodec.composite(ByteBufCodecs.stringUtf8(65536), Balance::text, Balance::new);
         @Override public Type<Balance> type() { return TYPE; }
