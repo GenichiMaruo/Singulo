@@ -686,14 +686,18 @@ public final class NineTailsGameTests {
             b.setTarget(player);
             b.startMove(NineTails.Move.TRIPLE_SHOT, player);
         });
+        Vec3[] shotAt = new Vec3[1];
         h.onEachTick(() -> {
+            if (b.moveTicks() == NineTails.SHOT_FIRST) shotAt[0] = player.position();
             if (b.moveTicks() > 0) run(player, pace);
         });
         h.startSequence()
                 .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SHOT_FIRST + 1))
                 .thenExecute(() -> {
-                    double lead = b.aim().x - player.getX();
-                    h.assertTrue(lead > 0.4, "走っている先を狙っていない: " + lead);
+                    // 九尾は自分でも相手を見つけて寄るので、撃つときの距離は毎回違う。先読みの長さは距離から求める
+                    double flight = b.cannonMuzzle(2).distanceTo(shotAt[0].add(0, player.getBbHeight() * 0.5, 0)) / NineTails.SHOT_SPEED;
+                    double lead = b.aim().x - shotAt[0].x, want = pace.x * flight * NineTails.SHOT_LEAD;
+                    h.assertTrue(want > 0.5 && Math.abs(lead - want) < 0.05, "走っている先を狙っていない: " + lead + " / " + want);
                 }).thenSucceed();
     }
 
