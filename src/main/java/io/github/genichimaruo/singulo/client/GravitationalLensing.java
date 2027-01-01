@@ -46,9 +46,9 @@ import org.lwjgl.opengl.GL30;
  * 景色と一緒に歪み、影と円盤の所では隠れる。lensingWithShaderPacks が false なら、シェーダーパック使用時は掛けない。
  */
 public final class GravitationalLensing {
-    private enum LensType { BLACK_HOLE, DISTORTION, REMNANT }
+    private enum LensType { BLACK_HOLE, DISTORTION, HELD, REMNANT }
 
-    /** region は歪みが及ぶ半径。REMNANT の radius はワールドに描いた黒い核の半径。 */
+    /** region は歪みが及ぶ半径。HELD は手に持った物の DISTORTION で、画面の上の円のまま歪める。REMNANT の radius はワールドに描いた黒い核の半径。 */
     private record Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk, LensGroup group) {
         Source(Vec3 pos, float radius, float strength, float region, LensType type, Disk disk) {
             this(pos, radius, strength, region, type, disk, null);
@@ -62,10 +62,10 @@ public final class GravitationalLensing {
     private record Disk(Vec3 normal, float inner, float outer, float beaming, float brightness, float swirl) {}
 
     /**
-     * 1回の描画に渡すレンズ。minX〜maxY は描く画面の範囲（UV）、depth は中心の深度バッファの値。lens・sphere・disk はシェーダーの
-     * Lens・Sphere・Disk 系にそのまま渡す。
+     * 1回の描画に渡すレンズ。minX〜maxY は描く画面の範囲（UV）、depth は中心の深度バッファの値。frame は歪みを計算する平面、
+     * lens・sphere・disk はシェーダーの Lens・Sphere・Disk 系にそのまま渡す。
      */
-    private record Draw(float[] lens, float[] sphere, float[] disk, float minX, float minY, float maxX, float maxY, float depth) {
+    private record Draw(LensFrame frame, float[] lens, float[] sphere, float[] disk, float minX, float minY, float maxX, float maxY, float depth) {
         LensTerrainCells.Lens terrain() {
             return new LensTerrainCells.Lens(minX, minY, maxX, maxY, depth);
         }
@@ -258,7 +258,7 @@ public final class GravitationalLensing {
                     // 縦の UV での大きさ → ブロック（r_uv = m11 × 半径 ÷ 奥行き ÷ 2 の逆）
                     float radius = lensUv * 2 * d / proj.m11();
                     float region = regionUv * 2 * d / proj.m11();
-                    addDistortion(tip, radius, 0.8F, region);
+                    SOURCES.add(new Source(tip, radius, 0.8F, Math.max(region, radius * 1.2F), LensType.HELD, null));
                     continue;
                 } else {
                     float yaw = net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot) * net.minecraft.util.Mth.DEG_TO_RAD;
@@ -614,7 +614,6 @@ public final class GravitationalLensing {
      * （カメラの向きだけから作ると、歩いている間レンズが景色からずれて揺れる）。
      */
     private static List<Draw> project(List<Source> sources, Vec3 cam, Matrix4f proj, Matrix4f view, int w, int h) {
-        float aspect = (float) w / h;
         List<Draw> draws = new ArrayList<>();
         for (Source s : sources) {
             Vector4f v = new Vector4f((float) (s.pos.x - cam.x), (float) (s.pos.y - cam.y), (float) (s.pos.z - cam.z), 1);
@@ -624,16 +623,17 @@ public final class GravitationalLensing {
             if (v.w <= 0.05F) {
                 continue;                                    // カメラの後ろ
             }
-            float x = v.x / v.w * 0.5F + 0.5F;
-            float y = v.y / v.w * 0.5F + 0.5F;
             float depth = Mth.clamp(v.z / v.w * 0.5F + 0.5F, 0F, 1F);
-            float r = proj.m11() * s.radius / v.w * 0.5F;   // 縦方向の UV での半径
+            // ここからの長さは、レンズを正面に見る平面でのもの。画面の端でも、遠近どおりに写る円盤や景色と影が合う
+            LensFrame frame = s.type == LensType.HELD ? LensFrame.flat(proj, inView) : LensFrame.of(proj, inView);
+            float r = frame.length(s.radius);
             // 歪みは球（region）の中だけ
             float reach = r * s.region / s.radius;
             if (reach * h < 1) {
                 continue;                                    // 1画素に満たない
             }
             float uvPerBlock = r / s.radius;
+            float distance = frame.distance();
             float[] lens;
             float[] sphere;
             float[] disk = NO_DISK;
@@ -642,9 +642,9 @@ public final class GravitationalLensing {
                 float shadow = shadowRadius(horizon, s.region);
                 // 背景までの距離の比 D_ls / D_s。背景はカメラからブラックホールまでと同じくらい（球の中から見るなら
                 // 球の半径くらい）奥にあるとみなす。近くで見るほど影が大きく、遠くから見るほどアインシュタインリングが広がる
-                float behind = Math.max(v.w, s.region);
-                float k = behind / (v.w + behind);
-                sphere = new float[]{v.w, horizon, reach, k};
+                float behind = Math.max(distance, s.region);
+                float k = behind / (distance + behind);
+                sphere = new float[]{distance, horizon, reach, k};
                 if (s.disk != null) {
                     // 光の経路をたどるときの地平線の半径は、影の大きさから逆算する（影を球の範囲に収めて小さくしたときも
                     // 影と円盤の回り込みが合うように）。中心と面の向きはカメラから見た座標で渡す
@@ -653,17 +653,17 @@ public final class GravitationalLensing {
                     disk = new float[]{inView.x, inView.y, inView.z, shadow / SHADOW_PER_HORIZON,
                             nv.x, nv.y, nv.z, s.disk.inner, s.disk.outer, s.disk.beaming * s.strength, s.disk.brightness, s.disk.swirl};
                 }
-                lens = new float[]{x, y, Math.min(shadow * uvPerBlock, 0.5F), s.strength};
+                lens = new float[]{Math.min(shadow * uvPerBlock, 0.5F), s.strength};
             } else if (s.type == LensType.REMNANT) {
-                sphere = new float[]{v.w, s.radius, reach, -1};
-                lens = new float[]{x, y, r, s.strength};
+                sphere = new float[]{distance, s.radius, reach, -1};
+                lens = new float[]{r, s.strength};
             } else {
                 // 歪みだけ: 手前の面はアインシュタイン半径の 0.45 倍（従来どおり）
-                sphere = new float[]{v.w, s.radius * 0.4545F, reach, 0};
-                lens = new float[]{x, y, Math.min(r, 0.5F), s.strength};
+                sphere = new float[]{distance, s.radius * 0.4545F, reach, 0};
+                lens = new float[]{Math.min(r, 0.5F), s.strength};
             }
             // 描く範囲: 歪みの球と円盤を覆う長方形（はみ出した分は切る。画面にかからないレンズはここで落ちる）
-            float[] rect = {x - reach / aspect, y - reach, x + reach / aspect, y + reach};
+            float[] rect = frame.bounds(reach);
             if (s.disk != null) {
                 includeDisk(rect, inView, s.disk.outer, proj);
             }
@@ -672,7 +672,7 @@ public final class GravitationalLensing {
             float maxX = Math.min(rect[2] + 2F / w, 1);
             float maxY = Math.min(rect[3] + 2F / h, 1);
             if (minX < maxX && minY < maxY) {
-                draws.add(new Draw(lens, sphere, disk, minX, minY, maxX, maxY, depth));
+                draws.add(new Draw(frame, lens, sphere, disk, minX, minY, maxX, maxY, depth));
             }
         }
         return draws;
@@ -700,7 +700,6 @@ public final class GravitationalLensing {
 
         shader.safeGetUniform("InvProj").set(new Matrix4f(proj).invert());
         shader.safeGetUniform("DepthParams").set(proj.m22(), proj.m32());
-        shader.safeGetUniform("Aspect").set((float) w / h);
         shader.safeGetUniform("Focal").set(proj.m11() * 0.5F);
         // drawWithShader は描く直前に SamplerN を RenderSystem のシェーダーテクスチャで上書きするので、
         // setSampler ではなくそちらに画面のコピーを渡す（でないと別のテクスチャを読んで画面が真っ黒になる）
@@ -838,7 +837,9 @@ public final class GravitationalLensing {
     }
 
     private static void drawLens(Draw d) {
-        shader.safeGetUniform("Lens").set(d.lens[0], d.lens[1], d.lens[2], d.lens[3]);
+        shader.safeGetUniform("Lens").set(d.lens[0], d.lens[1]);
+        shader.safeGetUniform("ToLens").set(d.frame.toLens());
+        shader.safeGetUniform("ToScreen").set(d.frame.toScreen());
         shader.safeGetUniform("Sphere").set(d.sphere[0], d.sphere[1], d.sphere[2], d.sphere[3]);
         shader.safeGetUniform("Disk").set(d.disk[0], d.disk[1], d.disk[2], d.disk[3]);
         shader.safeGetUniform("DiskN").set(d.disk[4], d.disk[5], d.disk[6], d.disk[7]);
