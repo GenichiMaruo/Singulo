@@ -241,7 +241,7 @@ public class AxeAndroid extends RuinAndroid {
                 case STATE_LEAP -> {
                     getNavigation().stop();
                     if (stateTicks > 3 && (onGround() || stateTicks >= LEAP_MAX)) {
-                        sweep(LEAP_RADIUS, 360, LEAP_DAMAGE, 0.7);
+                        sweep(leapRadius(), 360, LEAP_DAMAGE, 0.7);
                         playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.9F, 1.3F);
                         level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 1, 0, 0, 0, 0);
                         sparks(level, position().add(0, 0.2, 0), 20, 1.0);
