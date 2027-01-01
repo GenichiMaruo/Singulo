@@ -24,8 +24,8 @@
     "translation": "対応するFabric用の化学物質連携MODが必要です"
   },
   "disconnect.singulo.fabric_protocol": {
-    "source": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
-    "translation": "サーバーと同じ Minecraft 1.21.1 用の Singulo Fabric RC2 を導入してください。"
+    "source": "Install the matching Singulo Fabric build for Minecraft 1.21.1.",
+    "translation": "サーバーと同じ Minecraft 1.21.1 用の Singulo Fabric を導入してください。"
   },
   "tag.item.singulo.carbon": {
     "source": "Carbon Sources",

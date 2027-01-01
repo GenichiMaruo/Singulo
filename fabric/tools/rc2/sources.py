@@ -1,7 +1,7 @@
 """Shared mechanical import conversions, before the reviewed Fabric patches."""
 from pathlib import Path
 
-REVISION = "349fc2c32fee229776b792273a3d76e20b062702"
+REVISION = "84f97c76d50e9779e515b5256d8733457fd6b23d"
 PACKAGE = "io.github.genichimaruo.singulo"
 JAVA = Path(*PACKAGE.split("."))
 

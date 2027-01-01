@@ -61,7 +61,7 @@ public final class ConfigFiles {
         ServerConfigurationConnectionEvents.BEFORE_CONFIGURE.register((handler, server) -> {
             if (!ServerConfigurationNetworking.canSend(handler, Balance.TYPE)) {
                 handler.disconnect(Component.translatableWithFallback("disconnect.singulo.fabric_protocol",
-                        "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1."));
+                        "Install the matching Singulo Fabric build for Minecraft 1.21.1."));
                 return;
             }
             ServerConfigurationNetworking.send(handler, new Balance(ServerConfig.SPEC.snapshot()));

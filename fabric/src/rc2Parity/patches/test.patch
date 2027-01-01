@@ -181,7 +181,7 @@
          var terminal = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState();
 --- a/io/github/genichimaruo/singulo/test/BombCompatGameTests.java
 +++ b/io/github/genichimaruo/singulo/test/BombCompatGameTests.java
-@@ -128,7 +128,7 @@
+@@ -129,7 +129,7 @@
                      direct.getBoundingBox().inflate(1)).size() == 1, "狙えない敵に直撃しなかった");
              for (var mob : List.of(direct, fixed)) {
                  helper.assertTrue(mob.isRemoved() && level.getEntity(mob.getUUID()) == null
@@ -207,7 +207,7 @@
  
  /** ホライズン・ウォーデンと封印コンソール・封鎖された保管庫の確認。 */
  public final class BossGameTests {
-@@ -303,7 +303,7 @@
+@@ -328,7 +328,7 @@
                  "潮汐ダメージが防具を無視しない");
          HorizonWarden warden = arena(helper).activate(helper.getLevel(), null);
          warden.skipEmerging();
@@ -216,7 +216,7 @@
          helper.assertTrue(!GravityGauntletItem.canAffect(warden), "ガントレットで操れてしまう");
          helper.succeed();
      }
-@@ -425,7 +425,7 @@
+@@ -450,7 +450,7 @@
          var wings = SinguloItems.AFTERGLOW_WINGS.get();
          ItemStack stack = new ItemStack(wings);
          helper.assertTrue(wings.getEquipmentSlot() == EquipmentSlot.CHEST, "翼を胴に着けられない");
@@ -696,7 +696,40 @@
                      if (!(sign instanceof Receiver receiver)) return null;
 --- a/io/github/genichimaruo/singulo/test/JetForgeGameTests.java
 +++ b/io/github/genichimaruo/singulo/test/JetForgeGameTests.java
-@@ -564,7 +564,7 @@
+@@ -28,8 +28,7 @@
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.phys.AABB;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.PlayLevelSoundEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+@@ -263,18 +262,18 @@
+      */
+     private static Set<String> listen(GameTestHelper helper, JetForgeBlockEntity be, Set<String> wrong) {
+         Set<String> heard = new TreeSet<>();
+-        Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
++        Consumer<ParityEvents.Sound> listener = event -> {
+             if (event.getLevel() != be.getLevel() || event.getSound() == null
+                     || event.getPosition().distanceToSqr(be.getBlockPos().getCenter()) > 20 * 20) return;
+             var sound = event.getSound().value();
+             String name = sound.getLocation().getPath();
+             if (!name.startsWith("jet_forge.") && !name.equals("black_hole.open") && !name.equals("penrose_reactor_ignition")) return;
+             heard.add(name);
+-            float volume = event.getOriginalVolume();
++            float volume = event.getVolume();
+             if (volume > 1 || sound.getRange(volume) > FARTHEST_SOUND) wrong.add(name + " 音量 " + volume + " 距離 " + sound.getRange(volume));
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
+-        TestScope.of(helper).defer(() -> NeoForge.EVENT_BUS.unregister(listener));
++        ParityEvents.SOUND.add(listener);
++        TestScope.of(helper).defer(() -> ParityEvents.SOUND.remove(listener));
+         return heard;
+     }
+ 
+@@ -602,7 +601,7 @@
      @GameTest(template = "singulo:" + EMPTY)
      public static void heliumCartridgeIsAFluidContainer(GameTestHelper helper) {
          var helium = SinguloFluids.get("liquid_helium");
@@ -1245,6 +1278,26 @@
              h.assertFalse(slams.containsKey(player.getUUID()), "Expired attribution retained the boss without fall damage");
          } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
          finally { ServerConfig.BOSS_COMBAT_LOG.set(old); player.discard(); boss.discard(); }
+--- a/io/github/genichimaruo/singulo/test/SaveRecoveryGameTests.java
++++ b/io/github/genichimaruo/singulo/test/SaveRecoveryGameTests.java
+@@ -23,7 +23,7 @@
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentHolder;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+ 
+ public final class SaveRecoveryGameTests {
+     @GameTest(template = "singulo:" + "empty")
+@@ -180,7 +180,7 @@
+         pocket.setItem(5, new ItemStack(Items.GOLD_INGOT, 7));
+         pocket.setChanged();
+         var saved = player.saveWithoutId(new CompoundTag());
+-        saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getList("singulo:dimensional_pocket", Tag.TAG_COMPOUND)
++        saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getList("singulo:dimensional_pocket", Tag.TAG_COMPOUND)
+                 .getCompound(0).putString("id", "removed_mod:old_item");
+         var returning = TestScope.player(h);
+         returning.load(saved);
 --- a/io/github/genichimaruo/singulo/test/SoundRangeGameTests.java
 +++ b/io/github/genichimaruo/singulo/test/SoundRangeGameTests.java
 @@ -54,7 +54,7 @@
@@ -1274,6 +1327,19 @@
          h.assertTrue(client.grid() == 2 && client.source(0) == null, "接続解除がクライアントに反映されない");
          var saved = BlockEntity.loadStatic(pos, screen.getBlockState(), screen.saveWithFullMetadata(registries), registries);
          h.assertTrue(saved instanceof SplitMonitorBlockEntity loaded && loaded.grid() == 2 && loaded.source(0) == null
+--- a/io/github/genichimaruo/singulo/test/Stage2GameTests.java
++++ b/io/github/genichimaruo/singulo/test/Stage2GameTests.java
+@@ -755,8 +755,8 @@
+         helper.assertTrue(plain.tank().getFluidInTank(0).getAmount() == 100 && plain.items().getStackInSlot(0).isEmpty()
+                 && plain.items().getStackInSlot(1).getCount() == 2, "普通のカートリッジを空けられない");
+ 
+-        var tagged = new FluidStack(fluid("liquid_nitrogen"), 47);
+-        tagged.set(DataComponents.CUSTOM_NAME, Component.literal("T"));
++        var tagged = new FluidStack(BuiltInRegistries.FLUID.wrapAsHolder(fluid("liquid_nitrogen")), 47,
++                net.minecraft.core.component.DataComponentPatch.builder().set(DataComponents.CUSTOM_NAME, Component.literal("T")).build());
+         var other = feedTurbine(helper, named("coolant_cartridge", null), ItemStack.EMPTY, tagged);
+         helper.assertTrue(other.tank().getFluidInTank(0).getAmount() == 47 && other.items().getStackInSlot(0).getCount() == 1
+                 && other.items().getStackInSlot(1).isEmpty(), "混ざらない液体窒素に注いで、カートリッジの中身を失った");
 --- a/io/github/genichimaruo/singulo/test/Stage5RomanceGameTests.java
 +++ b/io/github/genichimaruo/singulo/test/Stage5RomanceGameTests.java
 @@ -42,8 +42,6 @@
@@ -1351,6 +1417,36 @@
              helper.succeed();
          } finally {
              helper.getLevel().getServer().getPlayerList().remove(player);
+--- a/io/github/genichimaruo/singulo/test/WorldRecordGameTests.java
++++ b/io/github/genichimaruo/singulo/test/WorldRecordGameTests.java
+@@ -13,7 +13,7 @@
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.world.phys.Vec2;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.fml.ModList;
++import net.fabricmc.loader.api.FabricLoader;
+ 
+ /** ワールドを開いた版の記録（WorldRecord）。 */
+ public final class WorldRecordGameTests {
+@@ -51,6 +51,9 @@
+         record.open("1.10.0", "");
+         helper.assertTrue(record.madeByNewer("1.9.0") && record.madeByNewer("1.10.0-rc1"), "An older version was not noticed");
+         helper.assertTrue(!record.madeByNewer("1.10.0") && !record.madeByNewer("1.11.0"), "The same or a newer version was reported");
++        WorldRecord candidate = new WorldRecord();
++        candidate.open("1.0.0-rc10", "");
++        helper.assertTrue(candidate.madeByNewer("1.0.0-rc2") && !candidate.madeByNewer("1.0.0"), "Release candidates were compared as text");
+         record.open("1.9.0", "1.10.0");
+         helper.assertTrue(record.versions().equals(List.of("1.10.0", "1.9.0")) && !record.madeByNewer("1.9.0"), "Wrong versions: " + record.versions());
+ 
+@@ -76,7 +79,7 @@
+     @GameTest(template = "singulo:" + "empty")
+     public static void worldCommandShowsTheRecord(GameTestHelper helper) {
+         var server = helper.getLevel().getServer();
+-        String version = ModList.get().getModContainerById(Singulo.MODID).orElseThrow().getModInfo().getVersion().toString();
++        String version = FabricLoader.getInstance().getModContainer(Singulo.MODID).orElseThrow().getMetadata().getVersion().getFriendlyString();
+         helper.assertTrue(WorldRecord.get(server).openedWith(version), "This world has no record of " + version);
+         List<String> lines = new ArrayList<>();
+         CommandSource sink = new CommandSource() {
 --- a/io/github/genichimaruo/singulo/test/WormholeRouteGameTests.java
 +++ b/io/github/genichimaruo/singulo/test/WormholeRouteGameTests.java
 @@ -15,15 +15,12 @@
@@ -1540,7 +1636,7 @@
      private record Result(String name, String batch, String template, boolean required,
 --- a/io/github/genichimaruo/singulo/test/harness/TestScope.java
 +++ b/io/github/genichimaruo/singulo/test/harness/TestScope.java
-@@ -13,8 +13,6 @@
+@@ -15,8 +15,6 @@
  import net.minecraft.server.network.CommonListenerCookie;
  import net.minecraft.world.entity.Entity;
  import net.minecraft.world.level.block.entity.BlockEntity;
@@ -1549,7 +1645,7 @@
  
  /** Own resources until the test ends, including assertion failure and timeout. */
  public final class TestScope implements GameTestListener {
-@@ -23,7 +21,7 @@
+@@ -25,7 +23,7 @@
  
      public static TestScope of(GameTestHelper helper) {
          var scope = new TestScope();
@@ -1558,7 +1654,7 @@
          return scope;
      }
  
-@@ -38,21 +36,21 @@
+@@ -40,21 +38,21 @@
      }
  
      /** 再入の試験でも、最初の出現だけに介入する。 */
@@ -1584,7 +1680,7 @@
          }
      }
  
-@@ -94,7 +92,7 @@
+@@ -96,7 +94,7 @@
          var pos = entity.getBlockPos();
          helper.assertTrue(level.getBlockEntity(pos) == entity, "置き換える装置がない");
          var saved = entity.saveWithFullMetadata(level.registryAccess());

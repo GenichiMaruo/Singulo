@@ -32,6 +32,6 @@ abstract class ParityServerLevelMixin {
             at = @At("HEAD"))
     private void singulo$testSound(Player player, double x, double y, double z, Holder<SoundEvent> sound,
                                     SoundSource source, float volume, float pitch, long seed, CallbackInfo ci) {
-        ParityEvents.sound((ServerLevel) (Object) this, x, y, z, sound);
+        ParityEvents.sound((ServerLevel) (Object) this, x, y, z, sound, volume);
     }
 }

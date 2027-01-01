@@ -45,6 +45,7 @@ record Rc2MenuCase(Supplier<? extends MenuType<?>> type, Fixture fixture) {
             block(SinguloBlocks.ANDROID_SUPPLY_PORT, SinguloMenus.ANDROID_SUPPLY_PORT),
             block(SinguloBlocks.ANDROID_DELIVERY_PORT, SinguloMenus.ANDROID_DELIVERY_PORT),
             block(SinguloBlocks.ANDROID_RECIPE_RACK, SinguloMenus.ANDROID_RECIPE_RACK),
+            block(SinguloBlocks.ANDROID_TAILORING_TABLE, SinguloMenus.ANDROID_TAILORING_TABLE),
             block(SinguloBlocks.ANDROID_UPGRADE_BENCH, SinguloMenus.ANDROID_UPGRADE_BENCH),
             block(SinguloBlocks.GRAVITY_LIFT, SinguloMenus.GRAVITY_LIFT),
             block(SinguloBlocks.CONSTRUCTION_STATION, SinguloMenus.CONSTRUCTION_STATION),

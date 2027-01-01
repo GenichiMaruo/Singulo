@@ -370,6 +370,45 @@
          PortableAndroidPrinterItem.moveWeaponsAfterUpgrade(upgraded, 1);
          var moved = PortableAndroidPrinterItem.contents(upgraded);
          helper.assertTrue(moved.get(PortableAndroidPrinterItem.slot(1, PortableAndroidPrinterItem.SLOT_MEMORY)).isEmpty()
+--- a/io/github/genichimaruo/singulo/android/work/AlternativeIngredientGameTests.java
++++ b/io/github/genichimaruo/singulo/android/work/AlternativeIngredientGameTests.java
+@@ -14,12 +14,18 @@
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.item.crafting.Ingredient;
+ import net.minecraft.world.item.enchantment.Enchantments;
+-import io.github.genichimaruo.singulo.platform.common.crafting.CompoundIngredient;
+-import io.github.genichimaruo.singulo.platform.common.crafting.DataComponentIngredient;
+-import io.github.genichimaruo.singulo.platform.common.crafting.DifferenceIngredient;
++import io.github.genichimaruo.singulo.platform.ComponentIngredient;
++import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
++import net.minecraft.core.HolderSet;
++import net.minecraft.core.component.DataComponentPredicate;
+ 
+ /** 「同じ種類の別の物も使う」の材料を、注文とレシピカードへ保存して読み直す。 */
+ public final class AlternativeIngredientGameTests {
++    private static Ingredient components(ItemStack stack) {
++        return new ComponentIngredient(HolderSet.direct(stack.getItemHolder()),
++                DataComponentPredicate.allOf(stack.getComponents()), false).toVanilla();
++    }
++
+     @GameTest(template = "singulo:" + "empty")
+     public static void alternativesSurviveOrdersAndCards(GameTestHelper h) {
+         var registries = h.getLevel().registryAccess();
+@@ -31,10 +37,10 @@
+         Map<String, Ingredient> all = new LinkedHashMap<>();
+         all.put("items", Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT));
+         all.put("tag", planks);
+-        all.put("compound", CompoundIngredient.of(planks, Ingredient.of(Items.IRON_INGOT)));
+-        all.put("difference", DifferenceIngredient.of(planks, Ingredient.of(Items.OAK_PLANKS)));
+-        all.put("components", DataComponentIngredient.of(false, repaired));
+-        all.put("enchanted", DataComponentIngredient.of(false, enchanted));
++        all.put("compound", DefaultCustomIngredients.any(planks, Ingredient.of(Items.IRON_INGOT)));
++        all.put("difference", DefaultCustomIngredients.difference(planks, Ingredient.of(Items.OAK_PLANKS)));
++        all.put("components", components(repaired));
++        all.put("enchanted", components(enchanted));
+         all.forEach((name, wanted) -> {
+             var sample = wanted.getItems()[0];
+             var order = ItemCount.load(new ItemCount(sample, 5, wanted).save(registries), registries);
 --- a/io/github/genichimaruo/singulo/android/work/AndroidAssemblyCardGameTests.java
 +++ b/io/github/genichimaruo/singulo/android/work/AndroidAssemblyCardGameTests.java
 @@ -1,5 +1,6 @@

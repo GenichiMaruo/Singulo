@@ -42,3 +42,7 @@ accessible field net/minecraft/world/entity/Entity ENTITY_COUNTER Ljava/util/con
 # Read a single slot without copying every memory card, and use vanilla flammability for the jet.
 accessible field net/minecraft/world/item/component/ItemContainerContents items Lnet/minecraft/core/NonNullList;
 accessible method net/minecraft/world/level/block/FireBlock getBurnOdds (Lnet/minecraft/world/level/block/state/BlockState;)I
+
+# The end of the world render is reported from GameRenderer, after shader packs composite the image.
+accessible field net/minecraft/client/renderer/LevelRenderer cullingFrustum Lnet/minecraft/client/renderer/culling/Frustum;
+accessible field net/minecraft/client/renderer/LevelRenderer capturedFrustum Lnet/minecraft/client/renderer/culling/Frustum;

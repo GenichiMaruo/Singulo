@@ -100,7 +100,7 @@ def validate_jar(path):
         expected = set()
         data_ids = {}
         recipes = {}
-        # These three source recipes must remain editable with their RC2 patch keys.
+        # These three source recipes must remain editable with their upstream patch keys.
         # The loader converts them after merge. Reject any other unconverted data.
         legacy = {
             "precision_assembler/android_gas_tank_upgrade": ["neoforge:conditions", "neoforge:mod_loaded"],
@@ -130,13 +130,13 @@ def validate_jar(path):
         exact((n for n in names if n.startswith(("data/", "assets/"))),
               (n for n in expected if n.startswith(("data/", "assets/"))), "Pack content")
         baseline = list(rows("rc2-baseline-recipes.tsv"))
-        check(len(baseline) == len(recipes) == 635, "Incomplete recipe inventory")
+        check(len(baseline) == len(recipes) == 675, "Incomplete recipe inventory")
         exact(recipes.items(), ((r["RC2_recipe"], r["type"]) for r in baseline), "Recipe IDs and types")
         languages = {Path(n).stem: json.loads(jar.read(n)) for n in names if n.startswith("assets/singulo/lang/")}
         exact(languages, ("ja_jp", "en_us", "ko_kr", "zh_cn", "zh_tw"), "Translations")
         for locale, messages in languages.items():
             exact(messages, languages["en_us"], locale)
-            check(len(messages) >= 5702, f"Missing translations in {locale}")
+            check(len(messages) >= 5876, f"Missing translations in {locale}")
         sounds = json.loads(jar.read("assets/singulo/sounds.json"))
         for key, sound in sounds.items():
             for ref in sound["sounds"]:
@@ -148,7 +148,7 @@ def validate_jar(path):
                     check(f"assets/singulo/sounds/{ref[8:]}.ogg" in names, f"Missing audio for {key}")
         data_ids["sound_event"] = {"singulo:" + k for k in sounds}
         counts = {k: len(v) for k, v in data_ids.items()}
-        check(counts == {"block": 343, "recipe": 633, "advancement": 80, "sound_event": 307}, f"Unexpected counts {counts}")
+        check(counts == {"block": 344, "recipe": 673, "advancement": 80, "sound_event": 312}, f"Unexpected counts {counts}")
         print(f"{len(classes)} classes, {len(mixins)} mixins, {len(expected)} resource files, "
               f"{len(languages['en_us'])} keys x 5 locales")
         return data_ids
@@ -175,7 +175,7 @@ def validate_live(path, expected):
                   f"Unresolved legacy registry target {row}")
     for key, ids in expected.items():
         exact(registries.get(key, set()), ids, key)
-    for category, count in {"item": 638, "menu": 31, "block_entity_type": 101, "entity_type": 34,
+    for category, count in {"item": 678, "menu": 32, "block_entity_type": 102, "entity_type": 34,
                             "data_component_type": 34, "fluid": 14}.items():
         check(len(registries[category]) == count, f"Incorrect registry size: {category}")
     print("Live registries verified:", {k: len(v) for k, v in sorted(registries.items())})
@@ -208,12 +208,12 @@ def validate_parity(path, full):
     check(not failed, f"{len(failed)} upstream failures: {failed[:15]}")
     if full:
         # NeoForge records namespace:method, Fabric runs class.method. Method
-        # names are unique across all 305 suites in the pinned revision.
+        # names are unique across all 310 suites in the pinned revision.
         (_, data), = upstream("tools/gametest-inventory.txt")
         methods = [row.split(":", 1)[1] for row in data.decode().splitlines()
                    if not row.startswith("singulo_mekanism:")]
-        check(len(tests) == len(methods) == 2086,
-              f"Expected all 2086 portable upstream tests, found {len(tests)}")
+        check(len(tests) == len(methods) == 2116,
+              f"Expected all 2116 portable upstream tests, found {len(tests)}")
         exact((name.rsplit(".", 1)[-1] for name in names), methods, "Portable upstream test methods")
     print(f"{len(tests)} successful upstream tests in {path.name}")
 

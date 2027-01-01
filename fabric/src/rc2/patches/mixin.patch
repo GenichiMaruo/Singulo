@@ -86,7 +86,7 @@
      /**
       * Keep the normal terrain draw, including a replacement chunk renderer, inside the selected target.
       * Optional: if another mod changes renderLevel so this matches nothing, the game still starts;
-@@ -29,6 +96,9 @@
+@@ -31,6 +98,9 @@
          try {
              original.call(renderer, type, x, y, z, view, projection);
              rendered = true;
@@ -123,7 +123,7 @@
      }
 --- a/io/github/genichimaruo/singulo/mixin/JetCloudOrderingMixin.java
 +++ b/io/github/genichimaruo/singulo/mixin/JetCloudOrderingMixin.java
-@@ -1,16 +1,24 @@
+@@ -1,17 +1,26 @@
  package io.github.genichimaruo.singulo.mixin;
  
 -import com.mojang.blaze3d.vertex.PoseStack;
@@ -132,8 +132,8 @@
  import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 +import com.llamalad7.mixinextras.sugar.Local;
 +import com.mojang.blaze3d.vertex.PoseStack;
-+import io.github.genichimaruo.singulo.client.AndroidWeaponLight;
  import io.github.genichimaruo.singulo.client.JetCloudOrdering;
++import io.github.genichimaruo.singulo.client.ParticlePasses;
 +import io.github.genichimaruo.singulo.client.SinguloClient;
 +import io.github.genichimaruo.singulo.platform.client.BoundedBlockRenderer;
 +import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
@@ -143,24 +143,26 @@
  import net.minecraft.client.renderer.LevelRenderer;
 +import net.minecraft.client.renderer.LightTexture;
 +import net.minecraft.client.renderer.MultiBufferSource;
- import net.minecraft.client.renderer.PostChain;
 +import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
  import net.minecraft.client.renderer.culling.Frustum;
 -import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
 +import net.minecraft.world.level.block.entity.BlockEntity;
  import org.joml.Matrix4f;
  import org.spongepowered.asm.mixin.Mixin;
- import org.spongepowered.asm.mixin.Shadow;
-@@ -22,6 +30,8 @@
++import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.Unique;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -19,6 +28,8 @@
+ 
  @Mixin(LevelRenderer.class)
  abstract class JetCloudOrderingMixin {
-     @Shadow private PostChain transparencyChain;
 +    @Shadow private Frustum cullingFrustum;
 +    @Shadow private Frustum capturedFrustum;
      @Unique private boolean singulo$preparedJetClouds;
      @Unique private boolean singulo$normalCloudHookSeen;
  
-@@ -30,15 +40,65 @@
+@@ -27,15 +38,65 @@
          singulo$preparedJetClouds = false;
      }
  
@@ -176,7 +178,7 @@
 -    private void singulo$cloudsBeforeJet(RenderLevelStageEvent.Stage stage, LevelRenderer renderer, PoseStack pose,
 -                                        Matrix4f frustumMatrix, Matrix4f projection, int ticks, Camera camera, Frustum frustum, Operation<Void> original,
 -                                        @Local(argsOnly = true) DeltaTracker deltaTracker) {
--        if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && transparencyChain == null && singulo$normalCloudHookSeen) {
+-        if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && singulo$normalCloudHookSeen) {
 -            singulo$preparedJetClouds = JetCloudOrdering.prepare(renderer, pose, frustumMatrix, projection, camera, deltaTracker.getGameTimeDeltaPartialTick(false));
 +            "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"))
 +    private void singulo$bounds(BlockEntityRenderDispatcher dispatcher, BlockEntity entity, float partial,
@@ -201,7 +203,7 @@
 +    private void singulo$afterBlockEntities(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
 +                                            LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci,
 +                                            @Local PoseStack pose) {
-+        if (transparencyChain == null && singulo$normalCloudHookSeen) {
++        if (singulo$normalCloudHookSeen) {
 +            singulo$preparedJetClouds = JetCloudOrdering.prepare((LevelRenderer) (Object) this, pose, view,
 +                    projection, camera, ticks.getGameTimeDeltaPartialTick(false));
 +        }
@@ -211,7 +213,7 @@
 +    @Inject(method = "renderLevel", require = 0, at = @At(value = "CONSTANT", args = "stringValue=translucent", ordinal = 1))
 +    private void singulo$opaqueParticles(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
 +                                        LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
-+        AndroidWeaponLight.renderSolidParticles(lighting, camera, ticks.getGameTimeDeltaPartialTick(false));
++        ParticlePasses.renderSolid(lighting, camera, ticks.getGameTimeDeltaPartialTick(false));
 +    }
 +
 +    // Fabulous switches targets after these calls. Fabric's generic AFTER_TRANSLUCENT and LAST
@@ -233,24 +235,6 @@
      }
  
      @WrapOperation(method = "renderLevel", require = 0, at = @At(value = "INVOKE", target =
---- a/io/github/genichimaruo/singulo/mixin/JetParticleMixin.java
-+++ b/io/github/genichimaruo/singulo/mixin/JetParticleMixin.java
-@@ -12,7 +12,14 @@
- 
- @Mixin(ParticleEngine.class)
- abstract class JetParticleMixin {
--    @WrapOperation(method = "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;FLnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V",
-+    @WrapOperation(method = "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V",
-+            at = @At(value = "INVOKE", target = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;", remap = false))
-+    private Object singulo$particlePass(java.util.Map<?, ?> sheets, Object type, Operation<Object> original) {
-+        if (type instanceof ParticleRenderType sheet && !AndroidWeaponLight.renderParticleSheet(sheet)) return null;
-+        return original.call(sheets, type);
-+    }
-+
-+    @WrapOperation(method = "render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V",
-             require = 0, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
-     private void singulo$sortParticlesAgainstJets(MeshData mesh, Operation<Void> original, @Local ParticleRenderType type) {
-         AndroidWeaponLight.drawParticleBatch(type, () -> original.call(mesh));
 --- a/io/github/genichimaruo/singulo/mixin/RayleighQuadLightMixin.java
 +++ b/io/github/genichimaruo/singulo/mixin/RayleighQuadLightMixin.java
 @@ -1,27 +1,47 @@

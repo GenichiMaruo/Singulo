@@ -44,7 +44,7 @@
          this.type = type;
          this.helper = helper;
      }
-@@ -37,18 +47,25 @@
+@@ -37,19 +47,25 @@
      @Override
      public RecipeType<MachineRecipe> getRecipeType() { return SinguloJeiPlugin.TYPES.get(type); }
  
@@ -72,15 +72,16 @@
      @SuppressWarnings("removal")
      public IRecipeTransferError transferRecipe(MachineMenu menu, MachineRecipe recipe, IRecipeSlotsView slots,
                                                 Player player, boolean maxTransfer, boolean doTransfer) {
+-        if (player.isSpectator()) return helper.createInternalError();
 +        if (player.isSpectator() || !player.isAlive()) return helper.createInternalError();
          var id = SinguloJeiPlugin.RECIPE_IDS.get(recipe);
          if (menu.type() != type || id == null || recipe.mass().isPresent()
                  || (recipe.ingredients().isEmpty() && recipe.restore().isEmpty())) return helper.createInternalError();
 --- a/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
 +++ b/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
-@@ -111,7 +111,7 @@
-     public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+@@ -112,7 +112,7 @@
          registration.addUniversalRecipeTransferHandler(new WorkConsoleTransferHandler(registration.getTransferHelper()));
+         registration.addRecipeTransferHandler(new AttireTransferHandler(registration.getTransferHelper()), AttireRecipeCategory.TYPE);
          for (MachineType type : MachineType.values()) {
 -            registration.addRecipeTransferHandler(new MachineTransferHandler(type, registration.getTransferHelper()), TYPES.get(type));
 +            registration.addRecipeTransferHandler(MachineTransferHandler.create(type, registration.getTransferHelper()), TYPES.get(type));

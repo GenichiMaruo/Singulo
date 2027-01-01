@@ -65,9 +65,9 @@ public final class PlatformGameTests implements FabricGameTest {
         Files.write(report, ids);
         long blocks = ids.stream().filter(key -> key.startsWith("minecraft:block\t")).count();
         long menus = ids.stream().filter(key -> key.startsWith("minecraft:menu\t")).count();
-        h.assertTrue(blocks == 343, "Wrong number of registered blocks: " + blocks);
-        h.assertTrue(menus == 31, "Wrong number of registered menus: " + menus);
-        h.assertTrue(recipes.size() == 633, "Expected 635 recipes less two Mekanism recipes, found " + recipes.size());
+        h.assertTrue(blocks == 344, "Wrong number of registered blocks: " + blocks);
+        h.assertTrue(menus == 32, "Wrong number of registered menus: " + menus);
+        h.assertTrue(recipes.size() == 673, "Expected 675 recipes less two Mekanism recipes, found " + recipes.size());
         h.assertTrue(advancements.size() == 80, "Wrong number of advancements: " + advancements.size());
         h.assertTrue(ServerConfig.SPEC.isLoaded(), "Server configuration was not loaded");
         h.assertTrue(BuiltInRegistries.CREATIVE_MODE_TAB.get(Singulo.id("singulo"))

@@ -24,8 +24,8 @@
     "translation": "需要支援化學品連動的 Fabric 模組"
   },
   "disconnect.singulo.fabric_protocol": {
-    "source": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
-    "translation": "請安裝與伺服器相同的 Minecraft 1.21.1 版 Singulo Fabric RC2。"
+    "source": "Install the matching Singulo Fabric build for Minecraft 1.21.1.",
+    "translation": "請安裝與伺服器相同的 Minecraft 1.21.1 版 Singulo Fabric。"
   },
   "tag.item.singulo.carbon": {
     "source": "Carbon Sources",

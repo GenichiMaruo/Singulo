@@ -8,6 +8,7 @@ import io.github.genichimaruo.singulo.client.HandbookScreen;
 import io.github.genichimaruo.singulo.client.MachineScreen;
 import io.github.genichimaruo.singulo.client.PortablePrinterScreen;
 import io.github.genichimaruo.singulo.client.Rc2ClientState;
+import io.github.genichimaruo.singulo.compat.jei.Rc2JeiAttire;
 import io.github.genichimaruo.singulo.compat.jei.Rc2JeiChecks;
 import io.github.genichimaruo.singulo.compat.jei.Rc2JeiReloadCheck;
 import io.github.genichimaruo.singulo.generated.GeneratedSoundEvents;
@@ -74,7 +75,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
     private static final boolean WTHIT = FabricLoader.getInstance().isModLoaded("wthit");
     private static final String WORLD = "singulo-rc2-client-probe";
     private enum Step { TITLE, JOIN, BLOCKS, GLASSES, RELOAD, HIDE_SECRET, RESTORE_SECRET,
-        LOOKUP, RESTORE, PREPARE, PLACED, MENU, LOGOUT, FINISHED }
+        LOOKUP, RESTORE, PREPARE, PLACED, MENU, RENDER, LOGOUT, FINISHED }
     private List<Rc2MenuCase> menus;
     private CompletableFuture<Rc2MenuCase.Interaction> prepared;
     private int menuIndex;
@@ -84,6 +85,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
     private CompletableFuture<BlockPos> placed;
     private MachineScreen machine;
     private final Rc2PrinterCheck printer = new Rc2PrinterCheck();
+    private final Rc2RenderSweep sweep = new Rc2RenderSweep();
 
     // Only link each optional API when that mod participates in this launch.
     private static final class JadeCheck {
@@ -231,8 +233,10 @@ public final class Rc2ClientProbe implements ClientModInitializer {
             var model = ItemViews.select(missing, glasses, ItemDisplayContext.HEAD);
             require(model != null && model != missing && heights.add(model), "Incorrect glasses model at height " + h);
         }
-        var shaders = List.of("lensing", "camera_atlas", "jet_beam", "glow_depth", "late_depth", "plasma_volume",
-                "weapon_transparency", "jet_particles", "weapon_clouds", "nine_tails_coverage", "nine_tails_resolve");
+        var shaders = client.getResourceManager().listResources("shaders/core", id -> id.getNamespace().equals(Singulo.MODID)
+                && id.getPath().endsWith(".json")).keySet().stream()
+                .map(id -> id.getPath().substring("shaders/core/".length(), id.getPath().length() - ".json".length())).sorted().toList();
+        require(shaders.size() >= 15, "Missing shader definitions " + shaders);
         for (String name : shaders) {
             require(client.gameRenderer.getShader(Singulo.id(name).toString()) != null, "Missing shader " + name);
         }
@@ -263,7 +267,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                     "Missing sound event or sample " + id);
         }
         long menus = BuiltInRegistries.MENU.keySet().stream().filter(id -> id.getNamespace().equals(Singulo.MODID)).count();
-        require(menus == 31 && !MenuScreens.selfTest(), "Missing screen registration, menus=" + menus);
+        require(menus == 32 && !MenuScreens.selfTest(), "Missing screen registration, menus=" + menus);
         require(blocks > 0 && states > 0 && items > 0 && !SinguloFluids.ALL.isEmpty(), "Empty registries");
         require(invalid.isEmpty(), "Missing baked models " + invalid);
         LOG.info("SINGULO_RC2_RESOURCES_OK blocks={} states={} items={} fluids={} menus={} shaders={} sounds={} lang={}",
@@ -425,10 +429,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 if (client.screen != null || age < 3) return;
                 if (menuIndex == menus.size()) {
                     LOG.info("SINGULO_RC2_MENUS_OK opened={}", menuIndex);
-                    next(Step.LOGOUT);
-                    client.level.disconnect();
-                    client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
-                    client.setScreen(new TitleScreen());
+                    next(Step.RENDER);
                     return;
                 }
                 var fixture = menus.get(menuIndex);
@@ -441,9 +442,22 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                         player.addItem(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE));
                         player.inventoryMenu.broadcastChanges();
                     }
+                    if (JEI && fixture.type().get() == SinguloMenus.ANDROID_TAILORING_TABLE.get()) {
+                        Rc2JeiAttire.materials(player.level()).forEach(player::addItem);
+                        player.inventoryMenu.broadcastChanges();
+                    }
                     return fixture.fixture().prepare(player, pos);
                 });
                 next(Step.PLACED);
+            }
+            case RENDER -> {
+                checkGl("Render sweep");
+                if (!sweep.tick(client, worldFrames)) return;
+                LOG.info("SINGULO_RC2_RENDER_OK {}", sweep.summary());
+                next(Step.LOGOUT);
+                client.level.disconnect();
+                client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+                client.setScreen(new TitleScreen());
             }
             case PLACED -> {
                 require(age < 400, "Server fixture unavailable on the client for " + menus.get(menuIndex).name());
@@ -468,7 +482,8 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                     LOG.info("SINGULO_RC2_PRINTER_OK initial={} updated={} capacity={} repair=1",
                             Rc2PrinterCheck.INITIAL, menu.energy(), menu.capacity());
                 }
-                if (JEI && (type == SinguloMenus.MACHINE.get() || type == SinguloMenus.ANDROID_WORK_CONSOLE.get())) {
+                if (JEI && (type == SinguloMenus.MACHINE.get() || type == SinguloMenus.ANDROID_WORK_CONSOLE.get()
+                        || type == SinguloMenus.ANDROID_TAILORING_TABLE.get())) {
                     if (!awaitingJeiTransfer) {
                         Rc2JeiChecks.transfer(panel.getMenu());
                         awaitingJeiTransfer = true;

@@ -3,7 +3,7 @@
   "id": "singulo",
   "version": "${version}",
   "name": "Singulo (Fabric experiment)",
-  "description": "Singulo for Fabric 1.21.1, based on the 1.0.0-rc2 gameplay and content. Use a new world.",
+  "description": "Singulo for Fabric 1.21.1, based on the 1.0.0 gameplay and content. Use a new world.",
   "authors": ["Genichi Maruo"],
   "contact": {
     "sources": "https://github.com/GenichiMaruo/Singulo/tree/experiment/fabric-1.21.1",

@@ -104,7 +104,7 @@
          }
          intake = intake * 0.9 + receivedSinceTick * 0.1;
          // ブラックホールの点火中のみ、受電した分が直接点火に使われる。
-@@ -1328,9 +1338,13 @@
+@@ -1336,9 +1346,13 @@
  
      /** 進行中の加工の数は開始時に決まっているので、付け外ししても変わらない。 */
      private void setCassette(boolean installed) {
@@ -120,7 +120,7 @@
      }
  
      /** 点火中はコアを外せない（画面のスロットの判定）。 */
-@@ -1475,11 +1489,17 @@
+@@ -1483,11 +1497,17 @@
                      igniting ? (ignitionCharged ? 0 : ignitionEnergy() - ignitionStored) : capacity() - buffer);
              long accepted = Math.max(0, Math.min(amount, room));
              if (!simulate && accepted > 0) {
@@ -139,7 +139,7 @@
              }
              return accepted;
          }
-@@ -1493,6 +1513,9 @@
+@@ -1501,6 +1521,9 @@
          public int extractEnergy(int amount, boolean simulate) {
              return 0;
          }
