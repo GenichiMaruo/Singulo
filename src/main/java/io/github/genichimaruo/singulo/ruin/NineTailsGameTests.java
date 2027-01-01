@@ -614,6 +614,22 @@ public final class NineTailsGameTests {
         player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(to.x, to.y, to.z, true));
     }
 
+    /** 目の高さは 1.21.1 と同じ（狙い・視線・飛び道具の出る所に効く）。 */
+    @GameTest(template = "empty")
+    public static void eyesSitAtTheSameHeightAsIn1211(GameTestHelper h) {
+        int androids = 0;
+        for (var type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (type.create(h.getLevel()) instanceof RuinAndroid android) {
+                androids++;
+                h.assertTrue(Math.abs(android.getEyeHeight() - 1.46F) < 1e-4, type + " の目の高さ: " + android.getEyeHeight());
+            }
+        }
+        h.assertTrue(androids == 11, "アンドロイドの種類が違う: " + androids);
+        NineTails boss = SinguloEntities.NINE_TAILS.get().create(h.getLevel());
+        h.assertTrue(Math.abs(boss.getEyeHeight() - NineTails.HEIGHT * 0.88F) < 1e-4, "九尾の目の高さ: " + boss.getEyeHeight());
+        h.succeed();
+    }
+
     /** 実際の動きは、手元から届いた移動で決まる。自分で操る乗り物も、乗り物だけを見ても同じ。復活や乗り換えで、古い動きを引き継がない。 */
     @GameTest(template = "huge", batch = "known_movement")
     public static void knownMovementFollowsThePlayersOwnSteps(GameTestHelper h) {

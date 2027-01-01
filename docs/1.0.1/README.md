@@ -44,6 +44,7 @@ $PY tools/review/check_plasma.py build/forge/plasma-review/screenshots
 | 場面 | 1.0.0 | 原因と直し方 |
 |---|---|---|
 | 九尾の重力井戸・3連射・重力鈴 | 走っている挑戦者の足が止まる、走る先を狙わない | 1.21.1 の `getKnownMovement()` にあたるものがなく、歩きの入らない `getDeltaMovement()` を使っていた。手元から届いた移動を `KnownMovementMixin` で覚え、`KnownMovement.of` で読む |
+| アンドロイドと九尾の目の高さ | 背の85%で、顔より少し低い | 1.21.1 と同じ高さにする（アンドロイド1.46、九尾は背の88%、素顔では90%） |
 
 `tools/check_port_1201.py` が、環境音があるのに `BossSounds` に声のないボスを見つける。
 

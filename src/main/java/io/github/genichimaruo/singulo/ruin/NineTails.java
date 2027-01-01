@@ -379,6 +379,11 @@ public class NineTails extends RuinBoss implements BombDeflector {
     }
 
     @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dimensions.height * (phase() >= 3 ? 0.9F : 0.88F);
+    }
+
+    @Override
     public int emergeDuration() {
         return EMERGE_TICKS;
     }
