@@ -1,16 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/colored_spawn_egg",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 13165302
-      },
-      {
-        "type": "minecraft:constant",
-        "value": 7270610
-      }
-    ]
+    "model": "singulo:item/gunner_android_spawn_egg"
   }
 }

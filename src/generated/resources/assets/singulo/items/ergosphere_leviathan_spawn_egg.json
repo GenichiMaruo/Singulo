@@ -1,16 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/colored_spawn_egg",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 1709092
-      },
-      {
-        "type": "minecraft:constant",
-        "value": 9067775
-      }
-    ]
+    "model": "singulo:item/ergosphere_leviathan_spawn_egg"
   }
 }

@@ -1,16 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/colored_spawn_egg",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 12578815
-      },
-      {
-        "type": "minecraft:constant",
-        "value": 3837872
-      }
-    ]
+    "model": "singulo:item/echo_sentinel_spawn_egg"
   }
 }
