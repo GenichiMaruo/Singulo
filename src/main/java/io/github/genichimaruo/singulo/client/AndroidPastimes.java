@@ -26,9 +26,6 @@ import org.joml.Quaternionf;
 final class AndroidPastimes {
     private AndroidPastimes() {}
 
-    /** 本のページをめくる間隔と、めくる動きの始まり（tick。音は {@code AndroidLife.read}）。 */
-    private static final int PAGE = 50, FLIP = 36;
-
     private static float ease(float x) {
         x = Mth.clamp(x, 0, 1);
         return x * x * (3 - 2 * x);
@@ -280,11 +277,13 @@ final class AndroidPastimes {
 
     /** ホログラムを読む: 右手を画面の下に添え、左手の指でときどきめくる（画面は {@link #render}）。 */
     static void read(AndroidModel m, float t) {
-        float k = ease(t / 10), page = t % PAGE;
-        float reach = t < PAGE / 2F ? 0 : hold(page, FLIP - 10, FLIP - 2, FLIP + 8, FLIP + 14), swipe = ease((page - FLIP) / 6);
+        int flip = HologramPage.FLIP;
+        float k = ease(t / 10), page = t % HologramPage.INTERVAL;
+        float reach = t < HologramPage.INTERVAL / 2F ? 0 : hold(page, flip - 10, flip - 2, flip + 8, flip + 14);
+        HologramPage.Arm swipe = HologramPage.swipe(t);
         right(m, k, -0.66F, 0.52F, -0.42F, -1.2F);
         left(m, k * 0.9F, -0.62F, 0.35F, -0.3F, -0.95F);
-        left(m, k * reach, Mth.lerp(swipe, -0.89F, -1.3F), Mth.lerp(swipe, 0.18F, 0.4F), Mth.lerp(swipe, -0.6F, -0.78F), Mth.lerp(swipe, -1.25F, -1.0F));
+        left(m, k * reach, swipe.x(), swipe.y(), swipe.z(), swipe.elbow());
         m.head.xRot = Mth.lerp(k, m.head.xRot, 0.3F);
         m.head.yRot = Mth.lerp(k, m.head.yRot, 0.06F * Mth.sin(t * 0.09F));            // 行を目で追う
         m.head.zRot += 0.05F * k;
@@ -428,12 +427,12 @@ final class AndroidPastimes {
         return row < 0 || row >= rows.length || col < 0 || col >= rows[row].length() ? '.' : rows[row].charAt(col);
     }
 
-    /** 胸の前に浮かぶ画面: 薄い板と枠、見出し・本文の行・小さな図。めくると、行が横へ流れて次のページになる。 */
+    /** 胸の前に浮かぶ画面: 薄い板と枠、見出し・本文の行・小さな図。めくると、行が指と一緒に本人の左へ流れて次のページになる。 */
     private static void page(PoseStack pose, VertexConsumer glow, float t, int seed, int accent) {
         float open = ease((t - 4) / 8);
         if (open <= 0) return;
-        pose.translate(0, -3.9F / 16, -8.7F / 16);
-        pose.mulPose(com.mojang.math.Axis.XP.rotation(0.62F));         // 本を持つように、下の辺を手前・上の辺を奥へ倒して、面を見下ろす顔に向ける
+        pose.translate(0, HologramPage.Y, HologramPage.Z);
+        pose.mulPose(com.mojang.math.Axis.XP.rotation(HologramPage.TILT));
         pose.scale(1F / 16, open / 16, 1F / 16);
         float w = 4.6F, h = 3.1F;
         plate(pose, glow, -w, -h, w, h, 0, accent, 46);
@@ -441,8 +440,8 @@ final class AndroidPastimes {
             plate(pose, glow, -w, side * h - 0.09F, w, side * h + 0.09F, 0.02F, accent, 210);
             plate(pose, glow, side * w - 0.09F, -h, side * w + 0.09F, h, 0.02F, accent, 210);
         }
-        int page = (int) (t / PAGE);
-        float turn = ease((t % PAGE - FLIP) / 7);
+        int page = (int) (t / HologramPage.INTERVAL);
+        float turn = HologramPage.flip(t);
         lines(pose, glow, seed + page, -turn, accent);
         if (turn > 0 && turn < 1) lines(pose, glow, seed + page + 1, 1 - turn, accent);
         else if (turn >= 1) lines(pose, glow, seed + page + 1, 0, accent);
@@ -453,7 +452,7 @@ final class AndroidPastimes {
         float fade = 1 - Math.abs(shift);
         if (fade <= 0.02F) return;
         int white = (int) (210 * fade), pale = (int) (150 * fade);
-        float x = -3.9F + shift * 3F;
+        float x = -3.9F + shift * HologramPage.SLIDE;
         plate(pose, glow, -x - 3.4F, -2.5F, -x, -2.05F, 0.05F, 0xFFFFFF, white);
         boolean picture = Math.floorMod(page, 2) == 0;
         for (int i = 0; i < 5; i++) {
