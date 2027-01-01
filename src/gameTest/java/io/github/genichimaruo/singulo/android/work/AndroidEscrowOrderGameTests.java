@@ -339,6 +339,22 @@ public final class AndroidEscrowOrderGameTests {
         h.assertTrue(id.equals(restored.escrowRequest()) && c.owner().equals(restored.escrowOwner()) && restored.escrowLevel()==h.getLevel(),"Entity restore lost custody dimension");
         h.assertTrue(c.getBlockPos().equals(restored.workConsole()) && restored.workOrder()==accepted.receipt().orderId(),"Entity restore lost working assignment"); h.succeed();
     }
+    /** ほかのMODから預かった品を持つ機体は、「使用中」と出す（選んでも、別の注文は受けられない）。 */
+    @GameTest(template="empty",batch=BATCH)
+    public static void consoleShowsAnAndroidHoldingCustodyAsBusy(GameTestHelper h) {
+        var fixture=staffedWorkshop(h,false);var c=fixture.console();var a=fixture.worker();
+        h.assertFalse(androidRow(h,c,a).getBoolean("busy"),"Idle android looked busy");
+        h.assertTrue(offer(h,c,UUID.randomUUID(),1).acceptedNow(),"No acceptance");
+        h.assertTrue(a.escrowRequest()!=null && !c.busy(a),"Fixture must hold custody for this console");
+        h.assertTrue(androidRow(h,c,a).getBoolean("busy"),"Android holding custody looked free"); h.succeed();
+    }
+    /** 指令台の画面へ送る、この機体の行。 */
+    private static net.minecraft.nbt.CompoundTag androidRow(GameTestHelper h,WorkConsoleBlockEntity c,RuinAndroid a) {
+        var view=WorkConsoleView.forPlayer(c,TestScope.loggedInPlayer(h,c.owner(),"escrow-owner"),null,WorkConsoleView.common(c));
+        for(var raw:view.getList("androids",net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if(((net.minecraft.nbt.CompoundTag)raw).getUUID("id").equals(a.getUUID())) return (net.minecraft.nbt.CompoundTag)raw;
+        throw new net.minecraft.gametest.framework.GameTestAssertException("Android missing from the console view");
+    }
     @GameTest(template="empty",batch=BATCH)
     public static void workerDeathRecoversPrivateCargoWithoutDroppingIt(GameTestHelper h) {
         var c=staffedWorkshop(h, false).console();var id=UUID.randomUUID();var accepted=offer(h,c,id,1);h.assertTrue(accepted.acceptedNow(),"No acceptance");

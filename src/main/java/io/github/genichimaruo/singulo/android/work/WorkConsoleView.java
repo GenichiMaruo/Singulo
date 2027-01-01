@@ -201,7 +201,7 @@ public final class WorkConsoleView {
             CompoundTag at = WorkCapacity.available(a).save();
             at.putUUID("id", a.getUUID());
             at.putString("name", Component.Serializer.toJson(a.nickname()));
-            at.putBoolean("busy", c.busy(a));
+            at.putBoolean("busy", c.busy(a) || a.escrowRequest() != null);
             at.putInt("slots", a.isWorking() ? a.carryCapacity() : a.freeCarry());
             at.putInt("accent", a.accent());
             as.add(at);
