@@ -24,6 +24,7 @@ final class Rc2RenderSweep {
     private static final int FRAMES = 8, FIRST_ID = 1_500_000;
     private static final GraphicsStatus[] MODES = {GraphicsStatus.FANCY, GraphicsStatus.FABULOUS, GraphicsStatus.FAST};
     private final List<Entity> entities = new ArrayList<>();
+    private final List<Vec3> homes = new ArrayList<>();
     private final List<BlockPos> blocks = new ArrayList<>();
     private final Set<Integer> seen = new HashSet<>();
     private GraphicsStatus before;
@@ -39,7 +40,11 @@ final class Rc2RenderSweep {
             return false;
         }
         var camera = client.gameRenderer.getMainCamera().getPosition();
-        for (var entity : entities) {
+        for (int i = 0; i < entities.size(); i++) {
+            // A block falling into a black hole leaves the view within seconds, before a slow renderer has looked its way.
+            var entity = entities.get(i);
+            entity.setPos(homes.get(i));
+            entity.setOldPosAndRot();
             if (!entity.isRemoved() && client.getEntityRenderDispatcher().shouldRender(entity, client.levelRenderer.cullingFrustum,
                     camera.x, camera.y, camera.z)) seen.add(entity.getId());
         }
@@ -74,9 +79,10 @@ final class Rc2RenderSweep {
     private void select(Minecraft client, int worldFrames) {
         client.options.graphicsMode().set(MODES[++mode]);
         client.levelRenderer.allChanged();
-        // Fresh copies: some effects, such as blocks falling into a black hole, drift away or fade with age.
+        // Fresh copies: some effects fade with age.
         clear(client);
         entities.clear();
+        homes.clear();
         blocks.clear();
         accessories = 0;
         place(client);
@@ -124,6 +130,7 @@ final class Rc2RenderSweep {
         client.level.addEntity(entity);
         if (client.getEntityRenderDispatcher().getRenderer(entity) == null) throw new IllegalStateException("No renderer for " + type);
         entities.add(entity);
+        homes.add(entity.position());
         return entity;
     }
 
