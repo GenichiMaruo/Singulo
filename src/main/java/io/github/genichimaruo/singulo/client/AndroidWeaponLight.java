@@ -40,12 +40,21 @@ public final class AndroidWeaponLight {
             .withColorTargetState(new ColorTargetState(new BlendFunction(
                     SourceFactor.ONE, DestFactor.ONE, SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA)))
             .withDepthStencilState(DepthStencilState.DEFAULT)
-            .withCull(false).build();
+            .withCull(true).build();
 
     static void register(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(BLADE_PIPELINE);
         event.registerPipeline(LAYER_BLADE_PIPELINE);
         event.registerPipeline(DEPTH_GLOW_PIPELINE);
+    }
+
+    /**
+     * 光の面は表裏の両方の向きで積んであるので（{@link AndroidRenderer#glowBox}）、見えない向きを必ず間引く。
+     * 両方描くと、同じ平面の2枚が奥行きを競い合ってちらつき、明るさも2倍になる。
+     */
+    static boolean cullsGlow() {
+        return DEPTH_GLOW_PIPELINE.isCull() && java.util.stream.Stream.of(CORE, GLOW, LAYER_CORE, LAYER_GLOW, BODY_LIGHTNING, MOUNTED_GLOW, FABULOUS_GLOW)
+                .allMatch(type -> type.pipeline().isCull());
     }
 
     private static RenderPipeline blade(boolean depthWrite) {
@@ -95,7 +104,7 @@ public final class AndroidWeaponLight {
     private static final java.util.Map<RenderType, MultiBufferSource.BufferSource> BODY_LIGHTS = new LinkedHashMap<>();
 
     private static final RenderType BODY_LIGHTNING = EffectRenderTypes.color(
-            "singulo_android_equipment_light", "add", false, false, true, OutputTarget.MAIN_TARGET);
+            "singulo_android_equipment_light", "add", false, true, true, OutputTarget.MAIN_TARGET);
 
     static VertexConsumer bodyLightning(MultiBufferSource buffers) {
         return bodyLight(buffers, RenderTypes.lightning(), BODY_LIGHTNING);
@@ -156,7 +165,7 @@ public final class AndroidWeaponLight {
     private static RenderType material(String name, boolean textured, boolean layered) {
         String id = "singulo_weapon_" + name + (layered ? "_layered" : "");
         OutputTarget target = layered ? LAYER : OutputTarget.MAIN_TARGET;
-        if (!textured) return EffectRenderTypes.color(id, "add", layered, false, true, target);
+        if (!textured) return EffectRenderTypes.color(id, "add", layered, true, true, target);
         return RenderType.create(id, RenderSetup.builder(layered ? LAYER_BLADE_PIPELINE : BLADE_PIPELINE)
                 .setOutputTarget(target).withTexture("Sampler0", AndroidRenderer.Variant.BLADE.texture)
                 .useOverlay().sortOnUpload().bufferSize(1536).createRenderSetup());

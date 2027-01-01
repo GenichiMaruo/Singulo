@@ -79,6 +79,7 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 - Renderers record geometry around the block corner or entity position, not the camera: take the eye from `SnapshotBlockRenderer.eye(be)` (`FxVolume` gets it from `record`).
 - Create and upload textures before opening a `RenderPass`; uploading inside one crashes.
 - Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
+- Glow faces are emitted in both windings (`AndroidRenderer.glowBox`, `glowQuad`), so their pipeline must cull (`withCull(true)`): without it the two copies fight in depth, flicker and double the light.
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - Moving block parts are standalone models (`ModelEvent.RegisterStandalone`) drawn by the block entity renderer; the item keeps the full model.
 
