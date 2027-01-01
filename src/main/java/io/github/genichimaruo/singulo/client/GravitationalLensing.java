@@ -170,9 +170,20 @@ public final class GravitationalLensing {
         if (!needsWorldDepth()) return false;
         // レンズと一緒に雲より先に描かれる光（展示の銀河など）に、奥の雲が上塗りしないように
         if (GlowDepth.lateGlowPending()) return true;
+        // 雲の層の同じ側にあるレンズは、雲を背にする。あとで塗ると、曲がらない雲が影や柱の像の上に重なる
+        if (behindClouds()) return true;
         for (var jet : GlowDepth.jetGroups()) {
             for (var source : SOURCES) if (jet.lensGroup.owns(source.group())) return true;
         }
+        return false;
+    }
+
+    /** 雲を背にするレンズがあるか。 */
+    private static boolean behindClouds() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        double eye = mc.gameRenderer.getMainCamera().getPosition().y, clouds = mc.level.effects().getCloudHeight();
+        for (Source s : SOURCES) if (LensOrder.cloudsBehind(eye, s.pos.y, clouds)) return true;
         return false;
     }
 
