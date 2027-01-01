@@ -49,7 +49,9 @@ def raw_camera_axes(text):
     """The 1.20.1 camera quaternion has +X left and +Z away; FxDraw.screen turns it into the 1.21.1 axes."""
     views = re.finditer(r'\b(?:getCamera\(\)|getMainCamera\(\)|camera)\.rotation\(\)', text)
     letters = re.finditer(r'mulPose\((?!FxDraw\.screen\()[^;]*cameraOrientation\(\)\);(?:(?!popPose|pushPose)[\s\S])*?drawInBatch', text)
-    return sorted(text.count('\n', 0, m.start()) + 1 for m in (*views, *letters)
+    # A view of our own goes the other way: renderers expect the 1.20.1 axes back.
+    given = re.finditer(r'overrideCameraOrientation\((?!FxDraw\.screen\(|oldOrientation\))', text)
+    return sorted(text.count('\n', 0, m.start()) + 1 for m in (*views, *letters, *given)
                   if not re.search(r'FxDraw\.screen\([^;]*$', text[:m.start()]))
 
 

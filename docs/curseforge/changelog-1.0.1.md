@@ -9,5 +9,6 @@ Fixes for Minecraft 1.20.1 (Forge and NeoForge). Worlds, recipes and settings ar
 - Napping androids now show the small Z letters above their heads, which were invisible on 1.20.1.
 - The red slash that sometimes ends the Echo Sentinel fight is now drawn in front of its body, at the right angle.
 - Artificial sky panels no longer sway while you walk.
+- Name tags now show up on camera monitors, where they were missing on 1.20.1.
 - Black holes now remove mobs, projectiles and items from other mods that refuse damage, death and removal. This applies to Black Hole Bombs, Black Hole Charges, the Penrose Reactor, rogue black holes and the Jet Forge. Players and the Ender Dragon are never force-removed. A boss that its own mod keeps recreating will still come back.
 - Entities from other mods that refuse to unload with their chunk no longer stay behind as broken copies, which filled the log with "Fetching packet for removed entity" and "UUID of added entity already exists" warnings.

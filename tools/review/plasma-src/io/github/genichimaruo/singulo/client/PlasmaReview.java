@@ -3,10 +3,13 @@ package io.github.genichimaruo.singulo.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.BladeAndroid;
+import io.github.genichimaruo.singulo.camera.CameraBlock;
+import io.github.genichimaruo.singulo.camera.CameraBlockEntity;
 import io.github.genichimaruo.singulo.generated.ClientConfig;
 import io.github.genichimaruo.singulo.mixin.GameRendererAccessor;
 import io.github.genichimaruo.singulo.reactor.BlackHoleBomb;
 import io.github.genichimaruo.singulo.reactor.MicroBlackHole;
+import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
 import io.github.genichimaruo.singulo.ruin.EchoSentinel;
 import java.nio.file.Files;
@@ -17,6 +20,10 @@ import java.util.Locale;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.GameRules;
@@ -34,6 +41,7 @@ import org.joml.Vector3f;
  * ブラックホール爆弾の立体のプラズマが、爆弾のある所に出るか。同じ景色を爆弾の有無の組で撮り、増えた光の位置を、
  * 本体の投影で求めた爆弾の位置（positions.tsv）と比べる（調べるのは check_plasma.py）。
  * カメラの向きを使うほかの描画（昼寝の Z・エコーセンチネルの斬撃・人工の空の歩行の揺れ）も、同じ取り違えがないかを見る。
+ * 体と名札は、カメラブロックの映像（monitor-*.png）でも撮る。撮影は向きを自分で渡すので、画面とは別に取り違えうる。
  */
 @Mod.EventBusSubscriber(modid = Singulo.MODID, value = Dist.CLIENT)
 public final class PlasmaReview {
@@ -84,6 +92,8 @@ public final class PlasmaReview {
                     @Override public boolean dozing() { return subject == Subject.NAP; }
                 };
         body.yBodyRot = body.yBodyRotO = body.yHeadRot = body.yHeadRotO = 180;
+        body.setCustomName(Component.literal("Name tag"));
+        body.setCustomNameVisible(true);
         return body;
     }
 
@@ -188,6 +198,14 @@ public final class PlasmaReview {
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(file);
         }
+        if (shot.view == View.FRONT && shot.subject.body()) {
+            monitor(mc, shot.subject.name());
+            if (shot.subject == Subject.AWAKE) {
+                mc.options.hideGui = false;                // 名札は、画面の表示を隠している間は出ない
+                monitor(mc, "name");
+                mc.options.hideGui = true;
+            }
+        }
         // 描画の行列は使わず、カメラの3つの向き（本体のもの）と視野角だけから位置を求める
         var camera = mc.gameRenderer.getMainCamera();
         Vec3 d = AT.subtract(camera.getPosition());
@@ -195,5 +213,20 @@ public final class PlasmaReview {
         double k = 1 / Math.tan(Math.toRadians(35)), aspect = mc.getWindow().getWidth() / (double) mc.getWindow().getHeight();
         POSITIONS.append(shot.file()).append(String.format(Locale.ROOT, "\t%.4f\t%.4f\t%.3f\t%.5f%n",
                 0.5 + x * k / aspect / z / 2, 0.5 - y * k / z / 2, z, swayError(mc)));
+    }
+
+    /** 同じ体を、プレイヤーと同じ所から南を向いた監視カメラで撮る。 */
+    private static void monitor(Minecraft mc, String name) throws Exception {
+        var pos = new BlockPos(0, 160, 0);
+        var camera = new CameraBlockEntity(pos, SinguloBlocks.SECURITY_CAMERA.get().defaultBlockState().setValue(CameraBlock.FACING, Direction.SOUTH));
+        try (var terrain = new CameraTerrain(mc.level, pos); var capture = new CameraCapture(false, CameraProjection.SIZE);
+             var output = new DynamicTexture(CameraFeeds.WIDTH, CameraFeeds.HEIGHT, false)) {
+            terrain.update(1, Long.MAX_VALUE);
+            capture.capture(camera, terrain, 0, 0, null, output, 0);
+            output.bind();
+            output.getPixels().downloadTexture(0, true);
+            output.getPixels().writeToFile(Path.of(OUT, "monitor-" + name.toLowerCase(Locale.ROOT) + ".png"));
+        }
+        mc.getMainRenderTarget().bindWrite(true);
     }
 }

@@ -202,7 +202,8 @@ final class CameraCapture implements AutoCloseable {
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
-        mc.getEntityRenderDispatcher().overrideCameraOrientation(rotation);
+        // rotation は +X が右、+Z が手前。描画側が受け取るのは、本体のカメラと同じ +X が左、+Z が奥の向き（名札・昼寝の Z など）
+        mc.getEntityRenderDispatcher().overrideCameraOrientation(FxDraw.screen(rotation));
         var view = new Matrix4f().rotation(new Quaternionf(rotation).conjugate());
         RenderSystem.getModelViewStack().last().pose().set(view);
         RenderSystem.applyModelViewMatrix();

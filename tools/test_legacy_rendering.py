@@ -41,6 +41,9 @@ class LegacyRenderingTests(unittest.TestCase):
                           ('Matrix4f view = GravitationalLensing.view();', False),
                           ('pose.mulPose(dispatcher.cameraOrientation());\nmc.font.drawInBatch("Z");', True),
                           ('pose.mulPose(FxDraw.screen(dispatcher.cameraOrientation()));\nmc.font.drawInBatch("Z");', False),
+                          ('dispatcher.overrideCameraOrientation(rotation);', True),
+                          ('dispatcher.overrideCameraOrientation(FxDraw.screen(rotation));', False),
+                          ('dispatcher.overrideCameraOrientation(oldOrientation);', False),
                           ('pose.mulPose(dispatcher.cameraOrientation());\ndisc(pose);\npose.popPose();\nmc.font.drawInBatch("Z");', False)):
             self.assertEqual(raw_camera_axes(line), [1] if bad else [], line)
 

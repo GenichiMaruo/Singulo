@@ -13,10 +13,19 @@ VIEWS = ('front', 'corner', 'behind', 'behind_corner')
 LIMIT, LIMIT_BOMB, STRAY = 0.06, 0.01, 0.0001
 # 正面から見た、開いている間の光の広さ（渦とジェットが出ていなければ、影の縁だけで届かない）
 CORONA = 0.035
+# 小さな文字に要る画素数（画面の高さの2乗に対する割合。カメラの映像は画面より小さい）
+MARKS = 5e-5
 
 
 def load(path):
     return np.asarray(Image.open(path).convert('RGB'), dtype=float)
+
+
+def slash_tilt(pixels):
+    """赤い斬撃の向き（右上がりが正）と、体の上に見えている赤の画素数。"""
+    red = pixels[..., 0] - pixels[..., 1:].max(axis=2) > 40
+    ys, xs = np.nonzero(red)
+    return -np.cov(xs, ys)[0, 1] / max(np.cov(xs, ys)[0, 0], 1e-9) if len(xs) > 20 else 0
 
 
 def main(folder):
@@ -45,12 +54,21 @@ def main(folder):
             if not ok:
                 bad.append(name)
     # 昼寝の Z は頭の上だけに出る（起きている絵との違い）。人工の空は、歩行の揺れをちょうど打ち消す
-    awake, nap = (load(folder / f'front-{name}.png') for name in ('awake', 'nap'))
-    top = int(awake.shape[0] * 0.485)
-    marks = (np.abs(nap - awake).max(axis=2)[:top] > 15).sum()
-    print(f'{"ok " if marks > 20 else "BAD"} sleeping marks {marks}px')
-    if marks <= 20:
-        bad.append('nap')
+    # カメラブロックの映像（monitor）も同じ。映像では、名札も本体の描き方のまま読める向きで出る
+    for shot, head in (('front', 0.485), ('monitor', 0.57)):
+        awake, nap = (load(folder / f'{shot}-{name}.png') for name in ('awake', 'nap'))
+        marks = {'sleeping marks': (np.abs(nap - awake).max(axis=2)[:int(awake.shape[0] * head)] > 15).sum()}
+        if shot == 'monitor':
+            marks['name tag'] = (np.abs(load(folder / 'monitor-name.png') - awake).max(axis=2) > 15).sum()
+        need = MARKS * awake.shape[0] ** 2
+        for name, count in marks.items():
+            print(f'{"ok " if count > need else "BAD"} {shot} {name} {count}px (more than {need:.0f})')
+            if count <= need:
+                bad.append(f'{shot} {name}')
+        tilt = slash_tilt(load(folder / f'{shot}-slash.png'))
+        print(f'{"ok " if tilt > 0.3 else "BAD"} {shot} slash rises by {tilt:.2f}')
+        if tilt <= 0.3:
+            bad.append(f'{shot} slash')
     sway = max(float(r['sway']) for r in places.values())
     print(f'{"ok " if sway < 0.002 else "BAD"} sky panel sway error {sway:.4f}')
     if sway >= 0.002:

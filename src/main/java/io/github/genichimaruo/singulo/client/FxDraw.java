@@ -216,6 +216,7 @@ final class FxDraw {
     /**
      * 画面の右・上・手前を +X・+Y・+Z にした向き。1.20.1 のカメラの向き（cameraOrientation・Camera.rotation）は +X が画面の左、+Z が奥で、
      * 1.21.1 とは Y 軸で半回転ずれている。左右や前後のある絵と、視点の行列を作る所ではこれを通す（丸い光や輪はそのままでよい）。
+     * 半回転なので、逆向き（自前の視点をカメラの向きとして渡す）にも使える。
      */
     static Quaternionf screen(Quaternionf camera) {
         return new Quaternionf(camera).rotateY(Mth.PI);
