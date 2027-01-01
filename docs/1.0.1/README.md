@@ -3,7 +3,20 @@
 1.0.0 の修正版。セーブデータ・レシピ・設定は 1.0.0 のまま。
 
 - 消去を断る相手: 1.20.1・1.21.1・26.1.2 のすべてに入る。
+- 移植漏れ: 1.21.1 の動きが 26.1.2 に入っていなかった所。26.1.2 だけの不具合。
 - 1.20.1 には、カメラの向きによる描画の修正も入る。26.1.2 にその不具合はない。
+
+## 移植漏れ
+
+1.21.1 のコードと1つずつ比べて見つけた。どれも 1.21.1 の動きにそろえた。
+
+| 場面 | 1.0.0 | 原因と直し方 |
+|---|---|---|
+| 襲撃の警備ドローン | 読み直すと襲撃を忘れ、普通のドローンとして残る | `raid` を保存して読み込む |
+
+### 確認方法
+
+GameTest: `raidDronesKeepTheirRaidAfterReload`、`everyRuinOfTheCommandHasItsTemplate`、`archivistForgetsAConsoleOutsideItsRoom`、`impactPanelCapacityCoversItsCharge`。
 
 ## 消去を断る相手
 

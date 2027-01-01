@@ -667,6 +667,16 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             tag.put("home", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(getHomePosition()));
             tag.putFloat("home_radius", getHomeRadius());
         }
+        if (raidBeacon != null) {
+            CompoundTag raid = new CompoundTag();
+            raid.put("pos", io.github.genichimaruo.singulo.compat.NbtCompat.writeBlockPos(raidBeacon.pos()));
+            raid.putString("dimension", raidBeacon.dimension().identifier().toString());
+            raid.putLong("session", raidSession);
+            raid.putFloat("attack", raidAttack);
+            raid.putBoolean("carrier", raidCarrier);
+            raid.putBoolean("hunter", raidHunter);
+            tag.put("raid", raid);
+        }
 
         values.store(tag);
     }
@@ -682,6 +692,18 @@ public class SecurityDrone extends Monster implements io.github.genichimaruo.sin
             entityData.set(TIER, Mth.clamp(tag.getIntOr("tier", 0), 1, 3));
         }
         io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(tag, "home").ifPresent(home -> setHomeTo(home, (int) tag.getFloatOr("home_radius", 0.0F)));
+        raidBeacon = null;
+        tag.getCompound("raid").ifPresent(raid -> {
+            var dimension = net.minecraft.resources.Identifier.tryParse(raid.getStringOr("dimension", ""));
+            var pos = io.github.genichimaruo.singulo.compat.NbtCompat.readBlockPos(raid, "pos").orElse(null);
+            if (dimension == null || pos == null) return;
+            raidBeacon = net.minecraft.core.GlobalPos.of(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, dimension), pos);
+            raidSession = raid.getLongOr("session", 0L);
+            raidAttack = Math.max(0, raid.getFloatOr("attack", 0F));
+            raidCarrier = raid.getBooleanOr("carrier", false);
+            raidHunter = raid.getBooleanOr("hunter", false);
+        });
     }
 
     /**
