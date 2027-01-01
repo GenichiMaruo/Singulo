@@ -18,10 +18,15 @@
 | 最後の記録者 | 構造物ブロックなどで別の場所へ移すと、遠いコンソールを拠点にしたまま動かない | 64ブロックより遠い拠点は捨てる |
 | 作業指令台のアンドロイドの選択 | 注文の全工程の道具を1体で持つアンドロイドしか選べない。分担できる注文が始められず、選んだあとに条件が外れると選択も外せない | どれか1つの工程を担当できれば選べる。足りない工程があるときは、そう説明する |
 | 衝撃発電機 | 発電量の設定を上げると、ほかの MOD に見せる容量がたまった量を下回る | 実際の容量を見せる |
+| 跳ね返された設置型の爆弾 | 飛んでいる途中で、遅れて届く位置に引き戻されてがたつく | 飛んでいる間は、届いた位置を捨てる |
 
 ### 確認方法
 
-GameTest: `raidDronesKeepTheirRaidAfterReload`、`everyRuinOfTheCommandHasItsTemplate`、`archivistForgetsAConsoleOutsideItsRoom`、`impactPanelCapacityCoversItsCharge`。
+GameTest: `raidDronesKeepTheirRaidAfterReload`、`everyRuinOfTheCommandHasItsTemplate`、`archivistForgetsAConsoleOutsideItsRoom`、`impactPanelCapacityCoversItsCharge`、`flungBlackHoleIgnoresLatePositions`。画面と見た目は自動では確かめられないので、ゲームでは次を見る。
+
+1. 人工空パネル接続ケーブルと有線映像ケーブルにカバーの枠を付け、ブロックをはめる: はめたブロックの見た目になる。
+2. 作業指令台で、伐採と加工のように道具の違う工程のある注文を選ぶ: 片方の道具だけのアンドロイドも選べ、足りない工程があると開始ボタンの説明に出る。
+3. ボスのそばで設置型の爆弾を起動する: なめらかに飛ばされる。
 
 ## 消去を断る相手
 

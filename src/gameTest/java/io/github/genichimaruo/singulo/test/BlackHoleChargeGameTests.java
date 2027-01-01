@@ -428,6 +428,22 @@ public final class BlackHoleChargeGameTests {
         });
     }
 
+    /** 飛ばされている間は、遅れて届く位置の通知で引き戻されない（両側が同じ動きを計算している）。開いたあとは通知に従う。 */
+    @GameTest(template = "empty")
+    public static void flungBlackHoleIgnoresLatePositions(GameTestHelper helper) {
+        var from = helper.absolutePos(new BlockPos(2, 2, 2)).getCenter();
+        var hole = new ChargeBlackHole(helper.getLevel(), from, 0);
+        hole.fling(from.add(20, 0, 0));
+        hole.setPos(from.add(4, 0, 0));
+        hole.moveOrInterpolateTo(from, 0, 0);
+        helper.assertTrue(hole.flying() && hole.position().equals(from.add(4, 0, 0)), "飛んでいる途中で引き戻された: " + hole.position().subtract(from));
+        var open = new ChargeBlackHole(helper.getLevel(), from.add(4, 0, 0), 0);
+        open.tickCount = 5;
+        open.moveOrInterpolateTo(from, 0, 0);
+        helper.assertTrue(!open.flying() && open.position().equals(from), "開いたあとの位置の通知に従わない");
+        helper.succeed();
+    }
+
     /** 爆弾を跳ね返すボスが影響範囲にいると、開く前に、爆発のダメージも届かない所まで飛ばされる。ボスは傷つかない。 */
     @GameTest(template = "huge", batch = "black_hole_charge_boss", timeoutTicks = MicroBlackHole.LIFE + 120)
     public static void blackHoleChargeIsFlungByBoss(GameTestHelper helper) {

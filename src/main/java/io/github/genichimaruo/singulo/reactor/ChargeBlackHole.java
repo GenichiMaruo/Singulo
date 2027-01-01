@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,7 +52,13 @@ public class ChargeBlackHole extends MicroBlackHole {
     private static final EntityDataAccessor<org.joml.Vector3fc> DRIFT = SynchedEntityData.defineId(ChargeBlackHole.class, EntityDataSerializers.VECTOR3);
 
     private boolean opened;
-        private ChargeBlast.@Nullable Wave meal;
+    private ChargeBlast.@Nullable Wave meal;
+    /** 飛んでいる間の位置は、同じ動きから両側で求める。届いた位置は捨てる。 */
+    private final InterpolationHandler flight = new InterpolationHandler(this, 0) {
+        @Override
+        public void interpolateTo(Vec3 position, float yRot, float xRot) {
+        }
+    };
 
     public ChargeBlackHole(EntityType<? extends ChargeBlackHole> type, Level level) {
         super(type, level);
@@ -134,6 +141,11 @@ public class ChargeBlackHole extends MicroBlackHole {
             setPos(position().add(drift()));
         }
         super.tick();
+    }
+
+    @Override
+    public @Nullable InterpolationHandler getInterpolation() {
+        return flying() ? flight : super.getInterpolation();
     }
 
     @Override
