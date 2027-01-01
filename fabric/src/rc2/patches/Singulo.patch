@@ -1,6 +1,6 @@
 --- a/io/github/genichimaruo/singulo/Singulo.java
 +++ b/io/github/genichimaruo/singulo/Singulo.java
-@@ -1,154 +1,78 @@
+@@ -1,154 +1,80 @@
  package io.github.genichimaruo.singulo;
  
  import com.mojang.logging.LogUtils;
@@ -32,6 +32,7 @@
 +import io.github.genichimaruo.singulo.platform.ConfigFiles;
 +import io.github.genichimaruo.singulo.platform.EntityData;
 +import io.github.genichimaruo.singulo.platform.SinguloBlockEntity;
++import io.github.genichimaruo.singulo.platform.SpawnEggs;
 +import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
 +import io.github.genichimaruo.singulo.platform.common.world.chunk.TicketController;
 +import io.github.genichimaruo.singulo.platform.event.GameEvents;
@@ -96,6 +97,7 @@
 +        AfterglowWingsItem.init();
 +        GravityBootsItem.MATERIALS.bind();
 +        SinguloItems.ITEMS.bind();
++        SpawnEggs.registerDispensers();
 +        SinguloBlockEntities.REGISTER.bind();
 +        SinguloMenus.REGISTER.bind();
 +        RecipeConditions.register();

@@ -40,10 +40,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ShulkerBoxSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.phys.AABB;
 
 public final class PlatformGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
@@ -323,5 +327,29 @@ public final class PlatformGameTests implements FabricGameTest {
             Files.deleteIfExists(file);
             Files.deleteIfExists(folder);
         }
+    }
+
+    /** NeoForge registers this for its deferred eggs. Vanilla only covers eggs that exist at bootstrap. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dispensersHatchEverySpawnEgg(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 2, 3));
+        var eggs = BuiltInRegistries.ITEM.stream().filter(item -> item instanceof SpawnEggItem
+                && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("singulo")).toList();
+        h.assertTrue(eggs.size() == 19, "Wrong number of spawn eggs: " + eggs.size());
+        for (var egg : eggs) {
+            level.setBlock(at, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST), 2);
+            var dispenser = (DispenserBlockEntity) level.getBlockEntity(at);
+            dispenser.setItem(0, new ItemStack(egg, 2));
+            level.getBlockState(at).tick(level, at, level.random);
+            var type = ((SpawnEggItem) egg).getType(new ItemStack(egg));
+            var near = new AABB(at).inflate(3);
+            h.assertTrue(level.getEntities(type, near, entity -> true).size() == 1, "Dispenser did not hatch " + egg);
+            h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, near).isEmpty(), "Dispenser threw out " + egg);
+            h.assertTrue(dispenser.getItem(0).getCount() == 1, "Dispenser did not use exactly one " + egg);
+            level.getEntities(type, near, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            dispenser.clearContent();
+        }
+        h.succeed();
     }
 }
