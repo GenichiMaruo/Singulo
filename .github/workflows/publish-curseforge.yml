@@ -5,15 +5,15 @@ on:
   workflow_dispatch:
     inputs:
       verified_run_id:
-        description: 'Successful PR validation with NeoForge, GUI, Mekanism and Sodium lighting'
+        description: 'Successful PR validation of the Fabric release pull request'
         required: true
         type: string
       release_tag:
-        description: 'Existing immutable v<mod_version> tag'
+        description: 'Existing immutable v<mod_version>-1.21.1-Fabric tag'
         required: true
         type: string
       release_type:
-        description: 'auto: Beta for 0.x; Release for stable versions 1.0.0 and later'
+        description: 'auto: Beta for X.Y.Z-beta.N; Release for X.Y.Z'
         type: choice
         options: [auto, beta, release, alpha]
         default: auto
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/1.21.1'
+    if: github.ref == 'refs/heads/1.21.1-fabric'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: curseforge
@@ -55,34 +55,26 @@ jobs:
         working-directory: release-source
         shell: bash
         run: |
-          version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
-          mod_name=$(sed -n 's/^mod_name=//p' gradle.properties | tr -d '\r')
-          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
-          [[ "$RELEASE_TAG" == "v$version" && "$minecraft" == 1.21.1 ]] || exit 1
-          test -f "docs/curseforge/changelog-$version.md"
+          version=$(sed -n 's/^mod_version=//p' fabric/gradle.properties | tr -d '\r')
+          minecraft=$(sed -n 's/^minecraft_version=//p' fabric/gradle.properties | tr -d '\r')
+          [[ "$RELEASE_TAG" == "v$version-1.21.1-Fabric" && "$minecraft" == 1.21.1 ]] || exit 1
+          test -f "docs/curseforge/changelog-$version-fabric.md"
           type="$REQUESTED_TYPE"
           if [[ "$type" == auto ]]; then
-            if [[ "$version" =~ ^([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( BASH_REMATCH[1] >= 1 )); then type=release; else type=beta; fi
+            if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then type=release; else type=beta; fi
           fi
           [[ "$type" == beta || "$type" == release || "$type" == alpha ]] || exit 1
           echo "type=$type" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "neo_name=$mod_name-$version-${minecraft}N" >> "$GITHUB_OUTPUT"
+          echo "jar_name=Singulo-$version-$minecraft-Fabric" >> "$GITHUB_OUTPUT"
       - name: Verify CI provenance and exact tagged source
-        id: verified
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/verified_release_1211.py check --repo "$GITHUB_REPOSITORY" --run "$VERIFIED_RUN_ID" --tag "$RELEASE_TAG" --source release-source
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.verified_run_id }}
-          name: ${{ steps.verified.outputs.neoforge_artifact }}
-          path: verified-artifacts/${{ steps.verified.outputs.neoforge_artifact }}
+        run: python3 tools/verified_release_fabric.py check --repo "$GITHUB_REPOSITORY" --run "$VERIFIED_RUN_ID" --tag "$RELEASE_TAG" --source release-source
       - name: Promote the validated production JAR without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/verified_release_1211.py promote --repo "$GITHUB_REPOSITORY" --run "$VERIFIED_RUN_ID" --tag "$RELEASE_TAG" --source release-source
+        run: python3 tools/verified_release_fabric.py promote --repo "$GITHUB_REPOSITORY" --run "$VERIFIED_RUN_ID" --tag "$RELEASE_TAG" --source release-source
       - name: Acquire permanent shared CurseForge upload lock
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,48 +85,44 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           TYPE: ${{ steps.version.outputs.type }}
         run: |
-          cp "release-source/docs/curseforge/changelog-$VERSION.md" release-notes.md
+          cp "release-source/docs/curseforge/changelog-$VERSION-fabric.md" release-notes.md
           cat >> release-notes.md <<'NOTES'
 
-          Download the NeoForge JAR from CurseForge: https://www.curseforge.com/minecraft/mc-mods/singulo/files
+          Download the Fabric JAR from CurseForge: https://www.curseforge.com/minecraft/mc-mods/singulo/files
           NOTES
           prerelease=--prerelease
           if [[ "$TYPE" == release ]]; then prerelease=--prerelease=false; fi
           # A failed upload keeps this draft: inspect CF before attempting any retry.
-          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft "$prerelease" --latest=false --title "Singulo $VERSION" --notes-file release-notes.md
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft "$prerelease" --latest=false --title "Singulo $VERSION (Fabric 1.21.1)" --notes-file release-notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: verified-release-${{ steps.version.outputs.version }}-1.21.1
+          name: verified-release-${{ steps.version.outputs.version }}-1.21.1-Fabric
           path: release-artifacts/
           if-no-files-found: error
-      - name: Publish NeoForge to CurseForge
+      - name: Publish Fabric to CurseForge
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3
         with:
           curseforge-id: ${{ secrets.CURSEFORGE_PROJECT_ID || vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
-          files: release-artifacts/${{ steps.version.outputs.neo_name }}.jar
-          name: ${{ steps.version.outputs.neo_name }}
+          files: release-artifacts/${{ steps.version.outputs.jar_name }}.jar
+          name: ${{ steps.version.outputs.jar_name }}
           version: ${{ steps.version.outputs.version }}
           version-type: ${{ steps.version.outputs.type }}
-          changelog-file: release-source/docs/curseforge/changelog-${{ steps.version.outputs.version }}.md
-          loaders: neoforge
+          changelog-file: release-source/docs/curseforge/changelog-${{ steps.version.outputs.version }}-fabric.md
+          loaders: fabric
           game-versions: '1.21.1'
           java: '21'
           dependencies: |
+            fabric-api(required)
             jei(optional)
-            mekanism(optional)
           # An accepted upload can still return 5xx; never retry that POST automatically.
           retry-attempts: 1
           fail-mode: fail
       - name: Publish release notes with CurseForge links only
         env:
           GH_TOKEN: ${{ github.token }}
-          TYPE: ${{ steps.version.outputs.type }}
-        run: |
-          # Only a stable release may become "Latest"; GitHub rejects it for prereleases.
-          latest=false
-          if [[ "$TYPE" == release ]]; then latest=true; fi
-          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$latest"
+        # "Latest" belongs to the NeoForge 1.21.1 releases.
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
       - name: Retain permanent CF lock intent
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -3,6 +3,27 @@
 Actionsを利用できない場合の、同じ成功CI成果物と来歴検証を使う経路は
 [ローカルCurseForge公開](local-curseforge.md)を参照。アップロードには別途の明示承認と作者画面での全状態確認が必要。
 
+## Minecraft 1.21.1 Fabric の公開手順
+
+`1.21.1-fabric` ブランチの [公開ワークフロー](../../.github/workflows/publish-curseforge.yml) は Fabric 版だけを公開する。**手動実行のみ**で、タグの push では公開しない。
+以降の節は、移植元の NeoForge 版の手順（`1.21.1` ブランチで行う）。
+
+1. `fabric/gradle.properties` の `mod_version` と、変更履歴 `docs/curseforge/changelog-<版>-fabric.md` を更新した PR を `1.21.1-fabric` に出す。版の付け方は [fabric/README.md](../../fabric/README.md#版番号)。
+2. PR validation の全ジョブ（ビルドと Fabric の試験、移植元の試験 2,116 件、実クライアント 3 種）を通す。PR はマージ先の最新を取り込んだ状態にする。
+3. PR をマージし、**マージコミット**に `v<版>-1.21.1-Fabric`（例: `v1.0.0-beta.1-1.21.1-Fabric`）のタグを付ける。既存のタグは動かさない。
+4. Actions の Publish CurseForge を `1.21.1-fabric` から実行する。`verified_run_id` は成功した PR validation の実行 ID、`release_tag` は上のタグ、`release_type` は通常 `auto`（`-beta.N` は Beta、`X.Y.Z` は Release）。
+
+   ```sh
+   gh workflow run publish-curseforge.yml --ref 1.21.1-fabric -f verified_run_id=<ID> -f release_tag=v<版>-1.21.1-Fabric -f release_type=auto
+   ```
+5. ワークフローは、タグ・PR・CI が試験したソースの一致と試験の結果を `verified_release_fabric.py` で確かめ、CI が作った JAR を作り直さずに送る。送信前に `verified_release_fabric.py check` を手元で実行すると、書き込みなしで同じ照合ができる。
+6. 送信後に、CurseForge のファイルの状態と、依存関係（Fabric API は必須、JEI は任意）を確かめる。失敗したときは再実行せず、先に CurseForge の登録状態を調べる。
+
+- 配布ファイルは `Singulo-<版>-1.21.1-Fabric.jar`。HD パックとレシピの例は CI の成果物にだけ入る。
+- Modrinth への公開は Fabric 版では用意していない。`publish-modrinth.yml` は NeoForge 版用で、このブランチからは動かない。
+- [ローカル公開](local-curseforge.md)も NeoForge 版と 1.20.1 用。
+- CurseForge の説明文は全ローダーで共通。[description.md](../curseforge/description.md) を作者画面に貼る。
+
 ## 対象と配布ファイル
 
 Minecraft 1.21.1は0.9.0以降NeoForgeのみ。Forge版の最終版は0.8.1。1.20.1のForge / NeoForge版は`1.20.1`ブランチで扱う。
@@ -10,6 +31,7 @@ Minecraft 1.21.1は0.9.0以降NeoForgeのみ。Forge版の最終版は0.8.1。1.
 | Minecraft / ローダー | ブランチ | 手元でのビルド | 配布ファイル |
 | --- | --- | --- | --- |
 | 1.21.1 / NeoForge | `1.21.1` | `./gradlew build` | `build/libs/Singulo-<版>-1.21.1N.jar` |
+| 1.21.1 / Fabric | `1.21.1-fabric` | `fabric/` で `./gradlew build` | `fabric/build/libs/Singulo-<版>-1.21.1-Fabric.jar` |
 | 1.20.1 / Forge | `1.20.1` | `./gradlew -Ploader=forge build` | `build/forge/libs/Singulo-<版>-1.20.1F.jar` |
 | 1.20.1 / NeoForge | `1.20.1` | `./gradlew -Ploader=neoforge build` | `build/neoforge/libs/Singulo-<版>-1.20.1N.jar` |
 
