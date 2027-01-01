@@ -45,6 +45,7 @@ $PY tools/review/check_plasma.py build/forge/plasma-review/screenshots
 |---|---|---|
 | 九尾の重力井戸・3連射・重力鈴 | 走っている挑戦者の足が止まる、走る先を狙わない | 1.21.1 の `getKnownMovement()` にあたるものがなく、歩きの入らない `getDeltaMovement()` を使っていた。手元から届いた移動を `KnownMovementMixin` で覚え、`KnownMovement.of` で読む |
 | 九尾の環境音と、光線の持続音 | 鳴らない | `BossSounds` に九尾がなかった |
+| 増幅型の攻撃モジュールの火属性 | 燃えない | 1.20.1 の火属性は近接攻撃の処理の中だけで働くので、ダメージが通ったあとに同じ長さ（1段階4秒）で燃やす |
 | アンドロイドと九尾の目の高さ | 背の85%で、顔より少し低い | 1.21.1 と同じ高さにする（アンドロイド1.46、九尾は背の88%、素顔では90%） |
 
 `tools/check_port_1201.py` が、環境音があるのに `BossSounds` に声のないボスを見つける。
