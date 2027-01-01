@@ -1579,18 +1579,19 @@ public class LastArchivist extends RuinBoss implements BombDeflector {
         super.readAdditionalSaveData(values);
         entityData.set(PHASE, Mth.clamp(tag.getIntOr("phase", 0), 1, GAP.length));
         cycle = tag.getIntOr("cycle", 0);
-        if (home != null) {
-            entityData.set(HOME, java.util.Optional.of(home));
+        if (home != null && !HologramFloor.localAnchor(this, Vec3.atCenterOf(home))) {
+            home = null;
+            clearHome();
         }
-        shieldUp = tag.getBooleanOr("shield", false);
-        hologram.load(level(), tag, "floor", home == null ? null : new Vec3(shieldCenter(home).x, floorY(home), shieldCenter(home).z), FLOOR_RADIUS, "hologram");
+        entityData.set(HOME, java.util.Optional.ofNullable(home));
+        shieldUp = home != null && tag.getBooleanOr("shield", false);
+        Vec3 floor = home == null ? null : Vec3.atBottomCenterOf(home.below(3));
+        hologram.load(level(), tag, "floor", floor, FLOOR_RADIUS, "hologram");
         insiders.clear();
-        if (tag.contains("insiders")) {
-            for (net.minecraft.nbt.Tag t : tag.getListOrEmpty("insiders")) {
-                insiders.add(io.github.genichimaruo.singulo.compat.NbtCompat.loadUUID(t));
-            }
+        if (shieldUp) {
+            ArenaHold.readInsiders(tag, insiders);
         }
-        adoptInsiders = tag.getBooleanOr("shield", false) && !tag.contains("insiders");
+        adoptInsiders = shieldUp && !tag.contains("insiders");
         legacyInsiders = adoptInsiders || tag.getBooleanOr("legacy_insiders", false);
         entityData.set(SHIELD, shieldUp ? SHIELD_RISE + 2 : 0);
         entityData.set(TIDE, tag.getIntOr("tide", 0));

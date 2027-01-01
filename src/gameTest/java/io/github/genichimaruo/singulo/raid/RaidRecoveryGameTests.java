@@ -12,6 +12,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import io.github.genichimaruo.singulo.test.harness.GameTest;
 import io.github.genichimaruo.singulo.test.harness.PendingNoticeCheck;
+import io.github.genichimaruo.singulo.test.harness.TestNbt;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -99,6 +100,29 @@ public final class RaidRecoveryGameTests {
         } finally {
             NeoForge.EVENT_BUS.unregister(listener);
         }
+        h.succeed();
+    }
+
+    /** 襲撃のドローンは、読み直しても同じ襲撃・同じ役のまま（忘れると、ビーコンの名簿から外れて普通のドローンになる）。 */
+    @GameTest(template = "empty")
+    public static void raidDronesKeepTheirRaidAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var beacon = GlobalPos.of(level.dimension(), h.absolutePos(AT));
+        for (boolean carrier : new boolean[]{true, false}) {
+            var drone = SinguloEntities.SECURITY_DRONE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            drone.setPos(h.absolutePos(AT.above(3)).getCenter());
+            drone.joinRaid(beacon, 7_000_000_001L, 1.5F);
+            drone.setRaidRole(carrier);
+            var restored = SinguloEntities.SECURITY_DRONE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            TestNbt.load(restored, TestNbt.save(drone));
+            h.assertTrue(beacon.equals(restored.raidBeacon()) && restored.raidSession() == 7_000_000_001L && restored.raidAttack() == 1.5F,
+                    "襲撃の場所・回・攻撃力を忘れた: " + restored.raidBeacon() + " " + restored.raidSession() + " " + restored.raidAttack());
+            h.assertTrue(restored.raidCarrier() == carrier && restored.raidHunter() == !carrier, "運搬・狩りの役を忘れた");
+            h.assertFalse(restored.removeWhenFarAway(1_000_000), "離れると消えるようになった");
+        }
+        var plain = SinguloEntities.SECURITY_DRONE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        TestNbt.load(plain, TestNbt.save(plain));
+        h.assertTrue(plain.raidBeacon() == null && !plain.raidCarrier() && !plain.raidHunter(), "襲撃でないドローンに襲撃が付いた");
         h.succeed();
     }
 

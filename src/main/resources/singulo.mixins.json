@@ -10,6 +10,7 @@
     "ProjectileAccessor",
     "PocketAttachmentMigrationMixin",
     "BombVisibilityMixin",
+    "RefusedUnloadMixin",
     "DaylightDetectorBlockMixin",
     "HealOrHarmMobEffectMixin",
     "RayleighLightEngineMixin",

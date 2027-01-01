@@ -73,6 +73,8 @@ public final class TeamSharingGameTests {
         io.github.genichimaruo.singulo.multiblock.Blueprints.layout(shieldKind, core, direction, 9)
                 .forEach((p, state) -> level.setBlockAndUpdate(p, state));
         var shield = helper.getBlockEntity(new BlockPos(7, 2, 2), io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.class);
+        // 動いたまま残すと、次のバッチの検査場（ブラックホールなど）まで守ってしまう
+        TestScope.of(helper).ownBlockEntity(helper, shield);
         var catalyst = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
                 io.github.genichimaruo.singulo.Singulo.id("time_crystal_catalyst"));
         shield.catalystSlot().insertItem(0, new ItemStack(catalyst), false);

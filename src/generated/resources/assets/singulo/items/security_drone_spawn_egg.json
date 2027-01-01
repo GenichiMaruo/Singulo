@@ -1,16 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/colored_spawn_egg",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 15527664
-      },
-      {
-        "type": "minecraft:constant",
-        "value": 7918320
-      }
-    ]
+    "model": "singulo:item/security_drone_spawn_egg"
   }
 }

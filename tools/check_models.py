@@ -92,11 +92,11 @@ def check_item_colors(model_root):
         if any(v.get('tints') != [{'type': 'singulo:dynamic', 'kind': 'accessory'}] for v in variants):
             problems.append(f'{key}: アイテムに装飾の染色が反映されない')
     for path in sorted((model_root / 'item').glob('*_spawn_egg.json')):
-        if path.stem == 'colored_spawn_egg':
-            continue
+        name = 'singulo:item/' + path.stem
         model = json.loads((items / path.name).read_text(encoding='utf-8'))['model']
-        if model.get('model') != 'singulo:item/colored_spawn_egg' or len(model.get('tints', [])) != 2:
-            problems.append(f'{path.stem}: スポーンエッグのモデルまたは2色の指定がない')
+        layers = json.loads(path.read_text(encoding='utf-8')).get('textures')
+        if model != {'type': 'minecraft:model', 'model': name} or layers != {'layer0': name}:
+            problems.append(f'{path.stem}: スポーンエッグが自分の絵を使っていない')
     return problems
 
 

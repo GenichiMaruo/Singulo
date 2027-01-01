@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "singulo:item/spawn_egg_base",
-    "layer1": "singulo:item/spawn_egg_spots"
-  }
-}

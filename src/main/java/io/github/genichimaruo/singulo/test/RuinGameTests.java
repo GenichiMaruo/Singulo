@@ -366,6 +366,16 @@ public final class RuinGameTests {
         helper.succeed();
     }
 
+    /** /singulo ruin が候補に出す遺構は、どれも型紙がある（機体格納庫は前室つきだけ）。 */
+    @GameTest(template = EMPTY)
+    public static void everyRuinOfTheCommandHasItsTemplate(GameTestHelper helper) {
+        var targets = java.util.stream.Stream.concat(java.util.Arrays.stream(io.github.genichimaruo.singulo.item.ExplorerCompassItem.TARGETS),
+                java.util.stream.Stream.of(io.github.genichimaruo.singulo.item.ExplorerCompassItem.HANGAR));
+        targets.forEach(id -> helper.assertTrue(io.github.genichimaruo.singulo.command.SinguloCommands.ruinTemplate(helper.getLevel(), id).isPresent(),
+                "建てられない遺構が候補にある: " + id));
+        helper.succeed();
+    }
+
     /** 探索コンパスは、攻略した遺構の保管庫で調整するまで、次の遺構を探せない。 */
     @GameTest(template = EMPTY)
     public static void compassUnlocksNextRuinOnlyAfterClearing(GameTestHelper helper) {

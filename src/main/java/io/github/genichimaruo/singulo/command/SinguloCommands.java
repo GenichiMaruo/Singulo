@@ -128,9 +128,15 @@ public final class SinguloCommands {
         return 1;
     }
 
+    /** 遺構の型紙。機体格納庫は前室つきの型紙しかない（ほかの前室つきの遺構は、前室のない古い型紙を置く）。 */
+    public static java.util.Optional<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate> ruinTemplate(ServerLevel level, String id) {
+        String name = id.equals(io.github.genichimaruo.singulo.item.ExplorerCompassItem.HANGAR) ? id + "_antechamber" : id;
+        return level.getStructureManager().get(io.github.genichimaruo.singulo.Singulo.id("ruins/" + name));
+    }
+
     /** 遺構の構造物を、床の中心が center に来るように置く。置いた大きさを返す（構造物がなければ null）。 */
     public static net.minecraft.core.@org.jspecify.annotations.Nullable Vec3i placeRuin(ServerLevel level, String id, BlockPos center) {
-        var template = level.getStructureManager().get(io.github.genichimaruo.singulo.Singulo.id("ruins/" + id));
+        var template = ruinTemplate(level, id);
         if (template.isEmpty()) {
             return null;
         }

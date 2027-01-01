@@ -1,16 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "singulo:item/colored_spawn_egg",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": 3027773
-      },
-      {
-        "type": "minecraft:constant",
-        "value": 15764540
-      }
-    ]
+    "model": "singulo:item/foundry_overseer_spawn_egg"
   }
 }

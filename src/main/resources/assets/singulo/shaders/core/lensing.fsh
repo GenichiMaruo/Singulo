@@ -7,11 +7,13 @@
 //    （何周も回った光の重なり）になって細い光の輪（光子リング）として光る。アインシュタインリングは曲がり方から自然に出る。
 //  - 歪みだけ（Sphere.w = 0）: 点質量レンズの式 β = θ − θE²/θ で景色を少しずらすだけ（黒い中心も輪もなし）。
 //  - 重力の澱（Sphere.w < 0）: ワールドに描いた核の外縁から降着環まで、背景だけを内側へ引く。
-// Lens = (中心x, 中心y, 大きさ, 強さ)。座標は画面のUV（縦基準、横は Aspect 倍）。大きさはブラックホールなら影の半径、
-// 歪みだけならアインシュタイン半径。
+// Lens = (大きさ, 強さ)。大きさはブラックホールなら影の半径、歪みだけならアインシュタイン半径。
+//
+// 歪みは、レンズを正面に見る平面（中心が原点。単位は画面の縦の UV）の上で計算し、画面の位置へ直す（LensFrame）。
+// 画面の端では球が外側へ伸びて写るので、画面の上の円で計算すると、遠近どおりに写る円盤や景色と影の位置がずれる。
 //
 // 歪みが及ぶのは、レンズを中心とする球の中だけ:
-//  - 画面上で球の外になる所は歪めない（球の縁に向かって歪みを 0 に落とすので、境目は見えない）。
+//  - 平面の上で球の外になる所は歪めない（球の縁に向かって歪みを 0 に落とすので、境目は見えない）。
 //  - レンズの手前の面より手前に見えているものは歪めない。奥の景色だけを歪める。
 //  - 曲がった先の色も奥の景色からだけ取る（手前のブロックを写し込んで二重に見せない）。
 //
@@ -20,14 +22,14 @@
 // ノイズ）が出ず、強く縮められる所もちらつかない。
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
-// (中心までの奥行き, 手前の面までの奥行きの差（ブロック）, 歪みが及ぶ球の半径（UV）, k)
+// (中心までの距離, 手前の面までの距離の差（ブロック）, 歪みが及ぶ球の半径（平面）, k)
 // k は背景までの距離の比 D_ls / D_s（ブラックホール）。0 は点質量レンズ、負は重力の澱。
 // 光の経路をたどって描く降着円盤（ブラックホールのレンズだけ）。座標はカメラから見たもの（ブロック、視線は −z）。
 // Disk = (ブラックホールの中心 xyz, 地平線の半径)。地平線の半径が 0 なら円盤なし（影と円盤はワールドに描いてある）
 // DiskN = (円盤の面の向き xyz, 内側の半径)、DiskP = (外側の半径, ドップラーで明るさが変わる幅, 明るさの倍率, 渦の筋の時計（0 で筋なし）)
 // 投影行列の逆行列。画素ごとの光の出発点と向きを、歩いたときの画面の揺れも含めて正確に求めるのに使う
 // 投影行列の (m22, m32)。深度から距離に戻すのに使う
-// 視線から 1 ラジアンずれた方向が、縦の UV でどれだけ離れて写るか（投影行列の m11 ÷ 2）
+// 1 ラジアンずれた方向が、平面でどれだけ離れるか（投影行列の m11 ÷ 2）
 layout(std140) uniform LensData {
     mat4 InvProj;
     vec4 Projection;
@@ -38,9 +40,13 @@ layout(std140) uniform LensData {
     vec4 DiskN;
     vec4 DiskP;
     vec4 Rect;
+    mat4 LensPlane;
+    mat4 LensScreen;
 };
+// 画面の (u, v, 1) → 平面の (x·z, y·z, z) と、その逆。z は、その画素の奥行き1に対する、レンズへ向かう向きの距離
+#define ToLens mat3(LensPlane)
+#define ToScreen mat3(LensScreen)
 #define DepthParams Projection.xy
-#define Aspect Projection.z
 #define Focal Projection.w
 #define WeaponLayer Options.x
 
@@ -76,6 +82,27 @@ float dist(vec2 uv) {
     return DepthParams.y / min(ndc + DepthParams.x, -1e-6);
 }
 
+// 平面の点 → 画面の UV。目の後ろへ回る向きは、画面のはるか外にする
+vec2 toScreen(vec2 s) {
+    vec3 q = ToScreen * vec3(s, 1.0);
+    return q.xy / max(q.z, 1e-4);
+}
+
+// 平面の点に見えている物の、レンズへ向かう向きに測った距離（ブロック）
+float along(vec2 s) {
+    vec3 q = ToScreen * vec3(s, 1.0);
+    float z = max(q.z, 1e-4);
+    return dist(q.xy / z) / z;
+}
+
+// 射影の写像 m の、点 v でのヤコビアン（列が x, y）
+mat2 slope(mat3 m, vec2 v) {
+    vec3 q = m * vec3(v, 1.0);
+    float z = max(q.z, 1e-4);
+    vec2 s = q.xy / z;
+    return mat2((m[0].xy - s * m[0].z) / z, (m[1].xy - s * m[1].z) / z);
+}
+
 // シュバルツシルト時空での光の偏向角（ラジアン）。u は衝突パラメータ ÷ 光子球の臨界値（影の半径）。
 // 光子球（u → 1）での対数発散と、遠くでの 4M/b + (15π/4)(M/b)² + … の展開をつないだ近似（誤差 0.02 ラジアン以下）。
 // 返り値の y は du での微分
@@ -89,50 +116,49 @@ vec2 deflection(float u) {
 // 影の内側。強さが 1 未満のレンズ（重力異常点など）は影が半分しか黒くならないので、そのまま見せると歪んでいない窓に
 // 見える。反対側の 影の半径² ÷ r の所（上下左右が反転した周りの景色）を読み、中心ほど遠くの景色を押しつぶして写す。
 // 影の縁と、遠くて画面や球の外になる所は周りの景色の平均の色にする（外側の光子リングの近くとつながる）。
-vec2 insideShadow(vec2 p, inout mat2 J, vec4 l, vec4 sph, vec2 d, float r, vec2 n, float here, inout float far,
-                  inout vec3 farAt) {
+// n と r は平面での向きと中心からの距離、plane は画面の1画素が平面でどれだけ動くか。
+vec2 insideShadow(vec2 p, inout mat2 J, mat2 plane, vec2 l, vec4 sph, float r, vec2 n, float here, inout float far) {
     float w = smoothstep(sph.x - sph.y - SOFT, sph.x - sph.y + SOFT, here);
     if (w <= 0.0) {
         return p;
     }
-    float rs = l.z;
+    float rs = l.x;
     float beta = -rs * rs / r;
-    vec2 q = p + (n * (beta - r) / vec2(Aspect, 1.0)) * w;
+    vec2 s = n * (r + (beta - r) * w);
+    vec2 q = toScreen(s);
     float outside = smoothstep(0.0, EDGE, max(max(-q.x, q.x - 1.0), max(-q.y, q.y - 1.0)));
-    float f = max(max(smoothstep(0.75 * rs, rs, r), smoothstep(0.6, 1.0, -beta / sph.z)), outside) * w;
-    if (f > far) {
-        far = f;
-        farAt = vec3(l.xy, sph.z);
-    }
-    // ヤコビアン: 半径方向 dβ/dr = rs²/r²、円周方向 β/r = −rs²/r²（縦横の比をそろえた座標で）
+    far = max(far, max(max(smoothstep(0.75 * rs, rs, r), smoothstep(0.6, 1.0, -beta / sph.z)), outside) * w);
+    // ヤコビアン: 半径方向 dβ/dr = rs²/r²、円周方向 β/r = −rs²/r²
     float k = rs * rs / (r * r);
     mat2 local = (1.0 - w) * mat2(1.0) + w * (-k * mat2(1.0) + 2.0 * k * outerProduct(n, n));
-    J = mat2(1.0 / Aspect, 0.0, 0.0, 1.0) * local * mat2(Aspect, 0.0, 0.0, 1.0) * J;
+    J = slope(ToScreen, s) * local * plane;
     return clamp(q, LO, HI);
 }
 
 // レンズを通す。p は「いま見ている方向」（画面のUV）、J はその p を画面の1画素動かしたときの変化（列が x, y）。
 // 返り値はレンズで曲がったあとの方向。奥のレンズは先に画面へ描いてあるので、手前のレンズ越しには丸ごと一緒にずれて見える。
-// far は「周りの景色の平均の色に置き換える割合」、farAt はその色を取るレンズ（中心x, 中心y, 球の半径）
+// far は「周りの景色の平均の色に置き換える割合」
 // clean: ワールドに黒い球や影を描いていない（シェーダーが円盤を描く）。影の真後ろの景色が画面のコピーに残っている
-vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, inout float dark, inout float far,
-          inout vec3 farAt, out bool clipped) {
+vec2 lens(vec2 p, inout mat2 J, vec2 l, vec4 sph, bool clean, inout float ring, inout float dark, inout float far,
+          out bool clipped) {
     clipped = false;
-    if (l.z <= 0.0 || l.w <= 0.0) {
+    vec3 view = ToLens * vec3(p, 1.0);
+    if (l.x <= 0.0 || l.y <= 0.0 || view.z <= 1e-3) {
         return p;
     }
-    vec2 d = (p - l.xy) * vec2(Aspect, 1.0);
+    vec2 d = view.xy / view.z;
     float r = max(length(d), 1e-6);
     float regionUv = sph.z;
     if (r >= regionUv) {
         return p;
     }
     vec2 n = d / r;
-    float here = dist(p);
+    float here = dist(p) * view.z;
     bool hole = sph.w > 0.0;
-    // 1画素の大きさ（縦の UV）。影の縁と光子リングは、どの解像度でも1〜2画素ぶんなめらかにする
-    float pix = 1.0 / float(textureSize(Sampler0, 0).y);
-    float rs = l.z;
+    // 1画素の、平面での大きさ。影の縁と光子リングは、どの解像度でも1〜2画素ぶんなめらかにする
+    mat2 plane = slope(ToLens, p) * J;
+    float pix = sqrt(abs(determinant(plane)));
+    float rs = l.x;
     // 球の縁に向かって歪みを 0 に落とす（球の外とつながる）。ブラックホールは影の少し外から落とし始める
     float e0 = hole ? min(max(regionUv * 0.55, rs * 1.3), regionUv * 0.9) : regionUv * 0.55;
     float t = clamp((r - e0) / (regionUv - e0), 0.0, 1.0);
@@ -143,27 +169,20 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     float vis = 0.0;
     if (hole) {
         // 影で隠れるのは地平線より奥にあるものだけ。それより手前（降着円盤の手前側や横、描いた黒い球）はそのまま見える
-        vis = smoothstep(sph.x + 0.5 * sph.y, sph.x + 1.5 * sph.y, here) * l.w;
+        vis = smoothstep(sph.x + 0.5 * sph.y, sph.x + 1.5 * sph.y, here) * l.y;
         dark = max(dark, (1.0 - smoothstep(rs - pix, rs + pix, r)) * vis);
         // 光子リング: 影の縁のすぐ外の細い輪
         float xr = (r - rs) / max(rs * 0.012, pix);
         float glow = exp(-xr * xr) * vis;
         ring += glow;
-        if (glow > 0.01) {
-            farAt = vec3(l.xy, regionUv);
-        }
         if (r <= rs + 0.5 * pix) {
-            return insideShadow(p, J, l, sph, d, r, n, here, far, farAt);
+            return insideShadow(p, J, plane, l, sph, r, n, here, far);
         }
         vec2 a = deflection(r / rs);
         disp = Focal * sph.w * a.x;
         dDisp = Focal * sph.w * a.y / rs;
         // 何周も回ってくる光（偏向角がとても大きい所）は、周りの景色の平均の色にする
-        float f = smoothstep(2.0, 3.5, a.x * fade) * vis;
-        if (f > far) {
-            far = f;
-            farAt = vec3(l.xy, regionUv);
-        }
+        far = max(far, smoothstep(2.0, 3.5, a.x * fade) * vis);
     } else {
         float te2 = rs * rs;
         disp = te2 / r;
@@ -171,7 +190,7 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     }
     // 歪めるのはレンズの手前の面より奥の景色だけ
     float back = sph.x - sph.y;
-    float w = smoothstep(back - SOFT, back + SOFT, here) * l.w;
+    float w = smoothstep(back - SOFT, back + SOFT, here) * l.y;
     if (w <= 0.0) {
         return p;
     }
@@ -190,22 +209,15 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
         dm = 1.0 - radialP;
         // アインシュタインリング（β = 0）では、反転した像と正立した像が影の両側から来て合わさる。ここに写るはずの
         // 真後ろの景色は影に隠れて画面にないので、周りの景色の平均の色でつなぐ（境目の線を出さない）
-        float seam = (1.0 - smoothstep(0.0, 0.35 * g, abs(beta))) * w;
-        if (seam > far) {
-            far = seam;
-            farAt = vec3(l.xy, regionUv);
-        }
+        far = max(far, (1.0 - smoothstep(0.0, 0.35 * g, abs(beta))) * w);
     }
-    vec2 s = -n * m / vec2(Aspect, 1.0);
+    vec2 s = -n * m;
     // 引っぱる先が画面の外なら: 歪みだけのレンズはそのぶん歪みを弱め、ブラックホールは周りの平均の色にする
-    vec2 q = p + s;
+    vec2 q = toScreen(d + s);
     float outside = smoothstep(0.0, EDGE, max(max(-q.x, q.x - 1.0), max(-q.y, q.y - 1.0)));
     float scale = 1.0;
     if (hole) {
-        if (outside * w > far) {
-            far = outside * w;
-            farAt = vec3(l.xy, regionUv);
-        }
+        far = max(far, outside * w);
     } else {
         scale = 1.0 - outside;
     }
@@ -214,13 +226,13 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
     // 輪郭のすぐ外の画素には、シェーダーパックのぼかしで手前の物の色が混ざっている。そこを読むと、混ざった色が
     // 放射状の縞や点線になって伸びるので、CLEAR 画素先まで手前の物がない所で止める
     float clear = CLEAR * pix / max(abs(m), 1e-6);
-    if (dist(p + s * scale) < back || dist(p + s * (scale + clear)) < back) {
+    if (along(d + s * scale) < back || along(d + s * (scale + clear)) < back) {
         clipped = true;
         float lo = 0.0;
         float hi = scale;
         for (int i = 0; i < 7; i++) {
             float mid = (lo + hi) * 0.5;
-            if (dist(p + s * mid) >= back && dist(p + s * (mid + clear)) >= back) {
+            if (along(d + s * mid) >= back && along(d + s * (mid + clear)) >= back) {
                 lo = mid;
             } else {
                 hi = mid;
@@ -228,17 +240,19 @@ vec2 lens(vec2 p, inout mat2 J, vec4 l, vec4 sph, bool clean, inout float ring, 
         }
         scale = lo;
     }
+    if (m * scale == 0.0) {
+        return p;                                            // 動かない画素は、行き来の丸めの誤差も入れない
+    }
     m *= scale;
     dm *= scale;
-    // この写像のヤコビアン（縦横の比をそろえた座標で）: 半径方向は 1 − m'、円周方向は 1 − m / r
+    // この写像のヤコビアン（平面で）: 半径方向は 1 − m'、円周方向は 1 − m / r
     float radial = 1.0 - dm;
     float tangential = 1.0 - m / r;
     mat2 nn = outerProduct(n, n);
     mat2 local = tangential * mat2(1.0) + (radial - tangential) * nn;
-    mat2 toIso = mat2(Aspect, 0.0, 0.0, 1.0);
-    mat2 fromIso = mat2(1.0 / Aspect, 0.0, 0.0, 1.0);
-    J = fromIso * local * toIso * J;
-    return p + s * scale;
+    vec2 bent = d + s * scale;
+    J = slope(ToScreen, bent) * local * plane;
+    return toScreen(bent);
 }
 
 // 降着円盤を、カメラから光の経路を逆にたどって描く。シュバルツシルト時空の光の軌道（u = 1/r、φ は軌道面内の角度）
@@ -411,22 +425,24 @@ vec4 sampleBehind(vec2 q, float front, out float depth) {
 
 // 曲がった先 p の景色。depth は武器の層だけが使う
 vec4 readScene(vec2 p, mat2 J, bool clipped, out float depth) {
-    if (clipped) return sampleBehind(p, Sphere.x - Sphere.y, depth);
+    if (clipped) return sampleBehind(p, (Sphere.x - Sphere.y) / max((ToLens * vec3(p, 1.0)).z, 1e-3), depth);
     depth = WeaponLayer > 0.5 ? texture(Sampler1, clamp(p, LO, HI)).r : 0.0;
     return p == texCoord ? textureLod(Sampler0, p, 0.0) : sampleScreen(p, J);
 }
 
 void main() {
     if (texCoord.x < Rect.x || texCoord.y < Rect.y || texCoord.x > Rect.z || texCoord.y > Rect.w) discard;
+    vec3 view = ToLens * vec3(texCoord, 1.0);
     if (Sphere.w < 0.0) {
-        vec2 delta = texCoord - Lens.xy;
-        float r = length(delta * vec2(Aspect, 1.0));
-        float u = (r - Lens.z) / (Sphere.z - Lens.z);
-        if (u <= 0.0 || u >= 1.0 || dist(texCoord) <= Sphere.x) discard;
+        if (view.z <= 1e-3) discard;
+        vec2 delta = view.xy / view.z;
+        float r = length(delta);
+        float u = (r - Lens.x) / (Sphere.z - Lens.x);
+        if (u <= 0.0 || u >= 1.0 || dist(texCoord) * view.z <= Sphere.x) discard;
         float bell = 4.0 * u * (1.0 - u);
-        float shift = 0.30 * (Sphere.z - Lens.z) * Lens.w * bell * bell;
+        float shift = 0.30 * (Sphere.z - Lens.x) * Lens.y * bell * bell;
         float depth;
-        vec4 color = sampleBehind(texCoord + delta * (shift / r), Sphere.x, depth);
+        vec4 color = sampleBehind(toScreen(delta * (1.0 + shift / r)), Sphere.x / view.z, depth);
         fragColor = WeaponLayer > 0.5 ? color : vec4(color.rgb, 1.0);
         gl_FragDepth = depth;
         return;
@@ -434,11 +450,12 @@ void main() {
     float ring = 0.0;
     float dark = 0.0;
     float far = 0.0;
-    vec3 farAt = vec3(0.5, 0.5, 0.0);
     vec2 size = vec2(textureSize(Sampler0, 0));
     mat2 J = mat2(1.0 / size.x, 0.0, 0.0, 1.0 / size.y);
     bool clipped;
-    vec2 p = lens(texCoord, J, Lens, Sphere, Disk.w > 0.0, ring, dark, far, farAt, clipped);
+    vec2 p = lens(texCoord, J, Lens.xy, Sphere, Disk.w > 0.0, ring, dark, far, clipped);
+    // 影と円盤の奥行き: ブラックホールの中心を通り、そこへの向きに垂直な面
+    float coverDepth = depthOf(Sphere.x / max(view.z, 0.2));
     float sampleDepth;
     vec4 source;
     if (WeaponLayer > 0.5) {
@@ -455,7 +472,7 @@ void main() {
         // Premultiplied weapon light is composited with terrain later. Move its depth with
         // its color, and let the main scene supply the disk, ring and background light once.
         fragColor = source * (1.0 - clamp(far, 0.0, 1.0)) * (1.0 - clamp(dark, 0.0, 1.0)) * (1.0 - disk.a);
-        gl_FragDepth = max(dark, disk.a) > 0.5 ? min(sampleDepth, depthOf(Sphere.x)) : sampleDepth;
+        gl_FragDepth = max(dark, disk.a) > 0.5 ? min(sampleDepth, coverDepth) : sampleDepth;
         return;
     }
     vec3 col = readScene(p, J, clipped, sampleDepth).rgb;
@@ -463,11 +480,11 @@ void main() {
         // 周りの景色の平均の色: 歪みの球のすぐ外の4か所を、1テクセルが画面の 1/8 ほどを覆う段のミップマップで読む
         // （球の中は黒い影や円盤で占められているので含めない）
         float top = log2(max(size.x, size.y)) - 3.0;
-        vec2 o = vec2(farAt.z * 1.15 / Aspect, farAt.z * 1.15);
-        vec3 around = 0.25 * (textureLod(Sampler0, clamp(farAt.xy + vec2(o.x, 0.0), LO, HI), top).rgb
-                            + textureLod(Sampler0, clamp(farAt.xy - vec2(o.x, 0.0), LO, HI), top).rgb
-                            + textureLod(Sampler0, clamp(farAt.xy + vec2(0.0, o.y), LO, HI), top).rgb
-                            + textureLod(Sampler0, clamp(farAt.xy - vec2(0.0, o.y), LO, HI), top).rgb);
+        float o = Sphere.z * 1.15;
+        vec3 around = 0.25 * (textureLod(Sampler0, clamp(toScreen(vec2(o, 0.0)), LO, HI), top).rgb
+                            + textureLod(Sampler0, clamp(toScreen(vec2(-o, 0.0)), LO, HI), top).rgb
+                            + textureLod(Sampler0, clamp(toScreen(vec2(0.0, o)), LO, HI), top).rgb
+                            + textureLod(Sampler0, clamp(toScreen(vec2(0.0, -o)), LO, HI), top).rgb);
         col = mix(col, around, clamp(far, 0.0, 1.0));
         col += (around * 0.8 + vec3(1.0, 0.9, 0.78) * 0.3) * min(ring, 1.0);
     }
@@ -479,5 +496,5 @@ void main() {
     // あとで描く、ブラックホールより奥のガラスなどが、影や円盤の上に出ないように。ほかの所は元の奥行きのまま
     float z = sceneDepth();
     float cover = max(clamp(dark, 0.0, 1.0), disk.a);
-    gl_FragDepth = cover > 0.5 ? min(z, depthOf(Sphere.x)) : z;
+    gl_FragDepth = cover > 0.5 ? min(z, coverDepth) : z;
 }
