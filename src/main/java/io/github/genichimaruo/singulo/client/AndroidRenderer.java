@@ -603,9 +603,9 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 // 持ち主の無線充電器から胸へ流れる光の線（ゆるく揺れる）と、足元の充電の目盛り
                 Entity link = android.chargerLink();
                 if (link != null) {
-                    Vec3 camera3 = renderCamera().position();
-                    Vec3 from = link.getPosition(partialTick).add(0, link.getBbHeight() * 0.45, 0).subtract(camera3);
-                    Vec3 to = android.getPosition(partialTick).add(0, android.getBbHeight() * 0.6, 0).subtract(camera3);
+                    // 形は足もとを原点に記録するので、カメラではなく足もとからの位置で描く
+                    Vec3 from = link.getPosition(partialTick).add(0, link.getBbHeight() * 0.45, 0).subtract(android.getPosition(partialTick));
+                    Vec3 to = new Vec3(0, android.getBbHeight() * 0.6, 0);
                     if (from.distanceToSqr(to) < 6 * 6) {
                         VertexConsumer fx = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
                         PoseStack.Pose id = new PoseStack().last();
@@ -2778,13 +2778,13 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 hangInGui(pose, m, age, buffers);
                 return;
             }
-            Vec3 camera = renderCamera().position();
+            // 形は足もとを原点に記録する。相手の位置も、カメラではなく足もとから測る
+            Vec3 base = android.getPosition(partialTick), origin = Vec3.ZERO;
             pose.pushPose();
             m.toWhip(pose);
             org.joml.Vector3f h = pose.last().pose().transformPosition(new org.joml.Vector3f());
             pose.popPose();
             Vec3 hand = new Vec3(h.x, h.y, h.z);
-            Vec3 origin = android.getPosition(partialTick).subtract(camera);
             float bodyYaw = Mth.rotLerp(partialTick, android.yBodyRotO, android.yBodyRot);
             Vec3 fwd = Vec3.directionFromRotation(0, bodyYaw);
             Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
@@ -2805,7 +2805,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                 case WhipAndroid.STATE_LASH, WhipAndroid.STATE_BIND -> {
                     Entity linked = whip.linked();
                     if (state == WhipAndroid.STATE_BIND && linked != null && t >= WhipAndroid.BIND_THROW) {
-                        end = linked.getPosition(partialTick).add(0, linked.getBbHeight() * 0.55, 0).subtract(camera);
+                        end = linked.getPosition(partialTick).add(0, linked.getBbHeight() * 0.55, 0).subtract(base);
                         ctrl = hand.lerp(end, 0.5).add(0, -0.15, 0);
                         tension = 1;
                         wave = 0.05F;
@@ -2814,7 +2814,7 @@ public class AndroidRenderer extends ExtractedMobRenderer<RuinAndroid, AndroidMo
                             Entity aim = whip.bindAim();
                             Vec3 tip = origin.add(fwd.scale(whip.bindReach())).add(up);
                             if (aim != null && whip.distanceTo(aim) <= whip.bindReach() + aim.getBbWidth() / 2) {
-                                tip = aim.getPosition(partialTick).subtract(camera).add(0, aim.getBbHeight() * .55, 0);
+                                tip = aim.getPosition(partialTick).subtract(base).add(0, aim.getBbHeight() * .55, 0);
                             }
                             double extension = Mth.smoothstep(Mth.clamp(t / WhipAndroid.BIND_THROW, 0, 1));
                             end = origin.add(fwd.scale(.6)).add(up).lerp(tip, extension);

@@ -76,7 +76,7 @@ bash ./gradlew build runGameTestServer             # about 3 minutes; required b
 - `Quaternionf.getEulerAnglesZYX` returns wrong angles for most rotations; use `ScytheRig.angles` to set a `ModelPart` from a quaternion.
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
 - Draw glow with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`): `FxBatch` shapes them on the GPU. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
-- Renderers record geometry around the block corner or entity position, not the camera: take the eye from `SnapshotBlockRenderer.eye(be)` (`FxVolume` gets it from `record`).
+- Renderers record geometry around the block corner or entity position, not the camera: measure other positions from there (`tools/test_recorded_effects.py`) and take the eye from `SnapshotBlockRenderer.eye(be)` (`FxVolume` gets it from `record`).
 - Create and upload textures before opening a `RenderPass`; uploading inside one crashes.
 - Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
 - Glow faces are emitted in both windings (`AndroidRenderer.glowBox`, `glowQuad`), so their pipeline must cull (`withCull(true)`): without it the two copies fight in depth, flicker and double the light.
