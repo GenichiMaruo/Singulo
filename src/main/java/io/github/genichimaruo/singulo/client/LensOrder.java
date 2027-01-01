@@ -7,6 +7,14 @@ public final class LensOrder {
     private LensOrder() {}
 
     /**
+     * 高さ lens のレンズが、高さ clouds の雲の層を背にするか（目 eye と層の同じ側にあるか）。層をはさんだ向こう側のレンズは、
+     * 雲の奥にあるので、雲をあとから重ねる。雲のないワールドでは clouds が NaN になる。
+     */
+    public static boolean cloudsBehind(double eye, double lens, double clouds) {
+        return !Double.isNaN(clouds) && eye < clouds == lens < clouds;
+    }
+
+    /**
      * lens を中心に半径 region まで及ぶ歪みが、目から見て像（中心 image・半径 radius）の奥にあり、画面で重なるか。
      * 重なるときは、歪みを掛けてから像を描く。先に描くと、奥の歪みが手前の像まで曲げてしまう。
      */

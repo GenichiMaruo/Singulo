@@ -38,7 +38,9 @@ public class ShieldTowerRenderer extends SnapshotBlockRenderer<ShieldTowerBlockE
         double time = be.getLevel().getGameTime() + (double) partialTick;
         boolean active = be.shownProtection() > 0;
         boolean core = be.shownProtection() >= 5;
-        VertexConsumer vc = GlowDepth.of(buffers, WHITE);
+        // 球は空を覆うので、奥の雲も膜を通して見えるようにする（雲をあとから塗ると、雲の所だけ膜が抜ける）
+        float progress = be.domeProgress(partialTick);
+        VertexConsumer vc = progress > 0 ? GlowDepth.sky(buffers) : GlowDepth.of(buffers, WHITE);
         // ここから先は塔の軸の根元を原点にする
         net.minecraft.core.BlockPos axis = be.axis();
         pose.pushPose();
@@ -48,7 +50,6 @@ public class ShieldTowerRenderer extends SnapshotBlockRenderer<ShieldTowerBlockE
         if (active) {
             renderEnergy(pose, vc, time, core, deploy, turns);
         }
-        float progress = be.domeProgress(partialTick);
         if (progress > 0) {
             renderDome(pose, vc, time, core, deploy, progress, be.shownRadius());
         }

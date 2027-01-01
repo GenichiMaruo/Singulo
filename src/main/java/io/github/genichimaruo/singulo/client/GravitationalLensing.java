@@ -174,6 +174,8 @@ public final class GravitationalLensing {
         if (!needsWorldDepth()) return false;
         // レンズと一緒に雲より先に描かれる光（展示の銀河など）に、奥の雲が上塗りしないように
         if (GlowDepth.lateGlowPending()) return true;
+        // 雲の層の同じ側にあるレンズは、雲を背にする。あとで塗ると、曲がらない雲が影や柱の像の上に重なる
+        if (behindClouds()) return true;
         for (var group : GlowDepth.jetGroups()) {
             for (var source : SOURCES) {
                 if (group.lensGroup.owns(source.group())) return true;
@@ -184,6 +186,15 @@ public final class GravitationalLensing {
 
     static boolean needsWorldDepth() {
         return hasSources() && shader != null && !shaderPackInUse() && enabled();
+    }
+
+    /** 雲を背にするレンズがあるか。 */
+    private static boolean behindClouds() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        double eye = mc.gameRenderer.getMainCamera().position().y, clouds = mc.gameRenderer.getMainCamera().attributeProbe().getValue(net.minecraft.world.attribute.EnvironmentAttributes.CLOUD_HEIGHT, 1);
+        for (Source s : SOURCES) if (LensOrder.cloudsBehind(eye, s.pos.y, clouds)) return true;
+        return false;
     }
 
     /** このフレームのレンズを足す。radius はアインシュタイン半径（ブロック）、strength は 0〜1。 */
