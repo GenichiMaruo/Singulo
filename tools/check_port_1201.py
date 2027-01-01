@@ -55,6 +55,16 @@ def raw_camera_axes(text):
                   if not re.search(r'FxDraw\.screen\([^;]*$', text[:m.start()]))
 
 
+def silent_bosses(source):
+    """A boss with an ambient sound needs its voice in BossSounds: nothing else plays it."""
+    sounds = json.loads((source / 'src/generated/resources/assets/singulo/sounds.json').read_text(encoding='utf-8'))
+    voices = (source / 'src/main/java/io/github/genichimaruo/singulo/client/BossSounds.java').read_text(encoding='utf-8')
+    bosses = [key.removesuffix('.ambient') for key, sound in sounds.items() if key.endswith('.ambient')
+              and any((s if isinstance(s, str) else s['name']).startswith('singulo:boss/') for s in sound['sounds'])]
+    assert bosses, 'No boss ambient sounds found'
+    return [boss for boss in bosses if f'new Voice("{boss}"' not in voices]
+
+
 # These turn it by themselves, or only draw round glows with it.
 CAMERA_AXES_HANDLED = {'JetForgeRenderer.java', 'NineTailsLight.java', 'SkyGalaxyRenderer.java'}
 
@@ -65,6 +75,8 @@ def validate_source(source=ROOT):
         for path in (root / 'assets').rglob('*.json'):
             if 'models' in path.parts:
                 check_model(path.relative_to(root).as_posix(), json.loads(path.read_text()))
+    silent = silent_bosses(source)
+    assert not silent, f'Boss ambient sounds without a Voice in BossSounds: {silent}'
     for path in (source / 'src/main/java').rglob('*.java'):
         text = path.read_text(encoding='utf-8')
         for unsupported in ('net.neoforged.', 'RegistryFriendlyByteBuf', 'net.minecraft.core.component.',

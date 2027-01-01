@@ -63,6 +63,7 @@ final class BossSounds {
         if (e instanceof ErgosphereLeviathan l) return new Voice("ergosphere_leviathan", true, 2.2F, 1.2F);
         if (e instanceof LastArchivist a) return new Voice("last_archivist", true, 1.8F, 1.2F);
         if (e instanceof FoundryOverseer f) return new Voice("foundry", false, 1.8F, 0F);
+        if (e instanceof NineTails n) return new Voice("nine_tails", true, 2.0F, 0.8F);
         return null;
     }
 
@@ -89,7 +90,10 @@ final class BossSounds {
                     keep(mc, e, v.prefix() + ".ambient", v.presenceVolume(), false, BossSounds::present);
                 }
             }
-            if (e instanceof GravityRemnant g && g.wellOpen()) {
+            if (e instanceof NineTails n) {
+                keep(mc, n, "nine_tails.rays_hum", 1.0F, true, x -> x instanceof NineTails boss && boss.isAlive() && !boss.isSilent()
+                        && boss.rayCount() > 0 && NineTailsBeams.firing(boss, 1));
+            } else if (e instanceof GravityRemnant g && g.wellOpen()) {
                 keep(mc, g, "gravity_remnant.well_loop", 1.6F, true, x -> x instanceof GravityRemnant r && r.wellOpen() && !r.isDeadOrDying());
                 // 特異点が引き込んでいる間の重いうなり
             } else if (e instanceof WardenSingularity s) {

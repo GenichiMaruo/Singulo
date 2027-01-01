@@ -47,6 +47,10 @@ class LegacyRenderingTests(unittest.TestCase):
                           ('pose.mulPose(dispatcher.cameraOrientation());\ndisc(pose);\npose.popPose();\nmc.font.drawInBatch("Z");', False)):
             self.assertEqual(raw_camera_axes(line), [1] if bad else [], line)
 
+    def test_every_boss_with_an_ambient_sound_has_a_voice(self):
+        from check_port_1201 import silent_bosses
+        self.assertEqual(silent_bosses(ROOT), [])
+
 
 if __name__ == '__main__':
     unittest.main()
