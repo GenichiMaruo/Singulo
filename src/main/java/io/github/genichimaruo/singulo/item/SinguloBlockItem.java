@@ -11,7 +11,7 @@ public class SinguloBlockItem extends BlockItem {
     private final int stage;
 
     public SinguloBlockItem(Block block, Properties properties, int stage) {
-        super(block, properties);
+        super(block, properties.useBlockDescriptionPrefix());  // 名前はブロックと同じ block.singulo.… を使う
         this.stage = stage;
     }
 

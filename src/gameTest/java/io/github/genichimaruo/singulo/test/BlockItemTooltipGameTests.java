@@ -26,6 +26,26 @@ import io.github.genichimaruo.singulo.test.harness.PrefixGameTestTemplate;
 @GameTestHolder("singulo")
 @PrefixGameTestTemplate(false)
 public final class BlockItemTooltipGameTests {
+    /** 26.1 のアイテムの名前は、ブロックのアイテムでも指定しないと item. で始まるキーになる。 */
+    @GameTest(template = "empty")
+    public static void everyItemHasATranslatedName(GameTestHelper h) throws java.io.IOException {
+        com.google.gson.JsonObject names;
+        try (var in = io.github.genichimaruo.singulo.Singulo.class.getResourceAsStream("/assets/singulo/lang/en_us.json")) {
+            names = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        var missing = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace()
+                        .equals(io.github.genichimaruo.singulo.Singulo.MODID))
+                // 見本は中身の名前を出す。中身のない見本は作られない
+                .filter(item -> !(item instanceof io.github.genichimaruo.singulo.android.work.FluidSampleItem
+                        || item instanceof io.github.genichimaruo.singulo.android.work.ChemicalSampleItem))
+                .map(item -> new ItemStack(item).getHoverName().getContents())
+                .filter(name -> !(name instanceof TranslatableContents t && names.has(t.getKey()))).toList();
+        h.assertTrue(missing.isEmpty(), missing.size() + " items without a name: " + missing.stream().limit(5).toList());
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void allPipeItemsShowTheirCapacity(GameTestHelper h) {
         var pipes = List.of(SinguloBlocks.FLUID_PIPE.get(), SinguloBlocks.VACUUM_JACKETED_PIPE.get(),

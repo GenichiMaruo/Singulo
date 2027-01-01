@@ -21,19 +21,21 @@
 | 作業指令台のアンドロイドの選択 | 注文の全工程の道具を1体で持つアンドロイドしか選べない。分担できる注文が始められず、選んだあとに条件が外れると選択も外せない | どれか1つの工程を担当できれば選べる。足りない工程があるときは、そう説明する |
 | 衝撃発電機 | 発電量の設定を上げると、ほかの MOD に見せる容量がたまった量を下回る | 実際の容量を見せる |
 | 跳ね返された設置型の爆弾 | 飛んでいる途中で、遅れて届く位置に引き戻されてがたつく | 飛んでいる間は、届いた位置を捨てる |
+| ブロックのアイテムの名前（333個） | `item.singulo.…` のまま出る | 26.1 のアイテムの名前は、指定しないと `item.` で始まる。`SinguloBlockItem` で `useBlockDescriptionPrefix` を指定する |
 | アンドロイドの光る武器と、体や装備の光 | 網目のようなしまがちらつき、明るすぎる | 光の面は表裏の両方の向きで積んであるのに、裏向きの間引きが切られていた。同じ平面を2回描いて、奥行きを競い合っていた。間引くように戻す |
 | 鞭型アンドロイドの光の鞭 | 鞭が体の前へまっすぐ垂れて床に刺さる。打つ・絡め取る・叩きつける動きでも、見る位置によって違う所へ伸びる | 26.1.2 では、形を足もとを原点に記録してからカメラの前へ置く。床や相手の位置からカメラの位置を引いていたので、その分ずれていた。足もとから測る |
 | 無線で充電しながらついてくるアンドロイドの、光の線 | 持ち主と胸の間ではなく、離れた所に出る | 同上 |
 
 ### 確認方法
 
-GameTest: `raidDronesKeepTheirRaidAfterReload`、`everyRuinOfTheCommandHasItsTemplate`、`archivistForgetsAConsoleOutsideItsRoom`、`impactPanelCapacityCoversItsCharge`、`flungBlackHoleIgnoresLatePositions`、`weaponGlowDrawsEachFaceOnce`。記録する形にカメラの位置が混ざる所は、`tools/test_recorded_effects.py` が見つける。画面と見た目は自動では確かめられないので、ゲームでは次を見る。
+GameTest: `raidDronesKeepTheirRaidAfterReload`、`everyRuinOfTheCommandHasItsTemplate`、`archivistForgetsAConsoleOutsideItsRoom`、`impactPanelCapacityCoversItsCharge`、`flungBlackHoleIgnoresLatePositions`、`everyItemHasATranslatedName`、`weaponGlowDrawsEachFaceOnce`。記録する形にカメラの位置が混ざる所は、`tools/test_recorded_effects.py` が見つける。画面と見た目は自動では確かめられないので、ゲームでは次を見る。
 
 1. 人工空パネル接続ケーブルと有線映像ケーブルにカバーの枠を付け、ブロックをはめる: はめたブロックの見た目になる。
 2. 作業指令台で、伐採と加工のように道具の違う工程のある注文を選ぶ: 片方の道具だけのアンドロイドも選べ、足りない工程があると開始ボタンの説明に出る。
 3. ボスのそばで設置型の爆弾を起動する: なめらかに飛ばされる。
 4. 光刃型・鞭型・光剣型などのアンドロイドのそばで、ゆっくり動く: 武器の光にしまが出ない。
 5. 鞭型のアンドロイドを、まわりを歩きながら見る: 鞭は床へ垂れて、先が体の後ろへ流れる。戦うときは、鞭が相手に届く。
+6. クリエイティブのタブを開く: ブロックの名前が読める。
 
 ## 重力レンズと雲
 
