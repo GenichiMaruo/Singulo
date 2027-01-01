@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 
 /**
  * 液体パイプの中を流れる液体。流れているパイプだけを描く（流れていなければ何もしない）。
@@ -115,9 +114,5 @@ public class FluidPipeRenderer implements BlockEntityRenderer<FluidPipeBlockEnti
                 case WEST -> FluidLook.box(pose, vc, look, rgb, alpha, light, 0x0F, b0, l, l, b1, t, h);
             }
         }
-    }
-
-    public AABB getRenderBoundingBox(FluidPipeBlockEntity be) {
-        return new AABB(be.getBlockPos());
     }
 }

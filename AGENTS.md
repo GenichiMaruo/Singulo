@@ -80,6 +80,7 @@ bash ./gradlew -Ploader=neoforge build runGameTestServer
 - `FxDraw.billboard` inside a rotated pose (a boss turned by `yBodyRot`) needs `FxDraw.cameraWithin(rotation, camera)`; the plain camera turns the glow edge-on.
 - Draw glow and android gear with `FxDraw` parts (`ring`, `billboard`, `beam`, `box`, `rod`, `sphere`): `FxBatch` shapes them on the GPU, and `EntityBatches` merges mod entities by render type. Hand-built quads cost render-thread time. Change the CPU fallback together with the shader ([gpu-effects](docs/development/gpu-effects.md)).
 - Android poses (`AndroidModel`): a raised right arm opens away from the head with negative `zRot`, the left with positive. `hips` and each leg are separate children of `root`, and `plantFeet` puts the lowest foot on the floor after blending.
+- 1.20.1 culls a block entity's renderer by `BlockEntity.getRenderBoundingBox()` (one block by default) and never asks the renderer: override it on the block entity whenever something is drawn outside the block.
 - One `VertexConsumer` at a time: another `getBuffer` call can close the previous one ("Not building!" crash).
 - A 1.20.1 `BufferBuilder` never gives its native memory back: keep builders static or reuse them (`CameraCapture.buffers`, `CameraTerrain.Memory`).
 - Moving block parts are standalone models (`ModelEvent.RegisterAdditional`) drawn by the block entity renderer; the item keeps the full model.

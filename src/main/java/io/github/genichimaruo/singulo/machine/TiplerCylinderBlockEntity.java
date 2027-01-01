@@ -355,4 +355,10 @@ public class TiplerCylinderBlockEntity extends CatalystDeviceBlockEntity {
             formed = tag.getBoolean("formed");
         }
     }
+
+    /** 円筒の全体。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(axis()).expandTowards(0, 8, 0).inflate(3);
+    }
 }

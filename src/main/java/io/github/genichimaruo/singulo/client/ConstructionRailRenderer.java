@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 
 /** 仮設床の外周。黄黒の帯の両面を実体色で描き、支柱と上下の光の線が空にも映るようにする。 */
 public final class ConstructionRailRenderer implements BlockEntityRenderer<Anchor> {
@@ -177,9 +176,5 @@ public final class ConstructionRailRenderer implements BlockEntityRenderer<Ancho
             FxDraw.vertex(vc, pose, 0.5F + dx * out - dz * x, 1 + y, 0.5F + dz * out + dx * x,
                     rgb, alpha, LIGHT, -dz * nx - dx * nz, ny, dx * nx - dz * nz);
         }
-    }
-
-    public AABB getRenderBoundingBox(Anchor be) {
-        return new AABB(be.getBlockPos()).expandTowards(0, TOP + 0.025, 0);
     }
 }

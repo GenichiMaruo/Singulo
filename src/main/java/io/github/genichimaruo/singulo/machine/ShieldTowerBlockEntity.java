@@ -469,4 +469,10 @@ public class ShieldTowerBlockEntity extends CatalystDeviceBlockEntity {
         net.minecraft.world.level.block.Block.popResource(level, worldPosition, permit.getStackInSlot(0));
         permit.setStackInSlot(0, ItemStack.EMPTY);
     }
+
+    /** 塔と、張ったシールドの球の全体。 */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(axis()).inflate(Math.max(12, shownRadius()));
+    }
 }

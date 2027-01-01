@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * 番人が倒されると、投影の光はちらつきながら消えていく。
  */
 public class EchoProjectorRenderer implements BlockEntityRenderer<EchoProjectorBlockEntity> {
-    static final double RANGE = 24;
+    static final double RANGE = EchoProjectorBlockEntity.RANGE;
     static final int LANCE = 0xFFE9A0;
 
     public EchoProjectorRenderer(BlockEntityRendererProvider.Context context) {}
@@ -89,9 +89,5 @@ public class EchoProjectorRenderer implements BlockEntityRenderer<EchoProjectorB
     @Override
     public boolean shouldRenderOffScreen(EchoProjectorBlockEntity be) {
         return true;
-    }
-
-    public AABB getRenderBoundingBox(EchoProjectorBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(RANGE);
     }
 }

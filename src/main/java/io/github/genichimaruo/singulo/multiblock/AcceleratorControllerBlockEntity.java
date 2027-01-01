@@ -145,4 +145,10 @@ public class AcceleratorControllerBlockEntity extends MachineBlockEntity {
             }
         }
     }
+
+    /** 走る光の輪は、コントローラから最大の一辺の先まで届く。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(Structures.RING_MAX_SIDE + 1, 1, Structures.RING_MAX_SIDE + 1);
+    }
 }

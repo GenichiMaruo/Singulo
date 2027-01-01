@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
@@ -108,10 +107,6 @@ public class KeraunosTowerRenderer implements BlockEntityRenderer<KeraunosTowerB
         for (int i = 0; i + 1 < path.length; i++) {
             FxDraw.beam(last, vc, path[i], path[i + 1], width, rgb, alpha);
         }
-    }
-
-    public AABB getRenderBoundingBox(KeraunosTowerBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(KeraunosTowerBlockEntity.RANGE + 1);
     }
 
     @Override

@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -172,11 +171,6 @@ public class WormholeMouthRenderer implements BlockEntityRenderer<WormholeMouthB
         float z = Mth.cos(theta) * Mth.sin(phi);
         vc.vertex(last.pose(), x * r, y * r, z * r).color(0, 0, 0, 255).uv(0, 0)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0).normal(last.normal(), x, y, z).endVertex();
-    }
-
-    public AABB getRenderBoundingBox(WormholeMouthBlockEntity be) {
-        // 口が画面の外に出ても、周りの重力レンズが画面にかかっている間は描く
-        return new AABB(be.getBlockPos()).inflate(8);
     }
 
     @Override

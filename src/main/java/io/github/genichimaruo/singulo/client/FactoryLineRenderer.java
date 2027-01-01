@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * これが伸びているラインの数だけ、コアは硬い。ファウンドリが倒されると、光はちらついて消える。
  */
 public class FactoryLineRenderer implements BlockEntityRenderer<FactoryLineBlockEntity> {
-    static final double RANGE = 24;
+    static final double RANGE = FactoryLineBlockEntity.RANGE;
 
     public FactoryLineRenderer(BlockEntityRendererProvider.Context context) {}
 

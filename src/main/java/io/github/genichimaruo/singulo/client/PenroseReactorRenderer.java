@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -602,9 +601,5 @@ public class PenroseReactorRenderer implements BlockEntityRenderer<PenroseReacto
     @Override
     public int getViewDistance() {
         return 128;
-    }
-
-    public AABB getRenderBoundingBox(PenroseReactorBlockEntity be) {
-        return new AABB(be.getBlockPos().above(Structures.CONTROLLER_BELOW_CENTER)).inflate(Structures.REACTOR_RADIUS + 8); // 重力レンズは構造の外まで届く
     }
 }

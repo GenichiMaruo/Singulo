@@ -47,6 +47,11 @@ class LegacyRenderingTests(unittest.TestCase):
                           ('pose.mulPose(dispatcher.cameraOrientation());\ndisc(pose);\npose.popPose();\nmc.font.drawInBatch("Z");', False)):
             self.assertEqual(raw_camera_axes(line), [1] if bad else [], line)
 
+    def test_render_bounds_live_on_the_block_entity(self):
+        from check_port_1201 import dead_render_bounds
+        self.assertEqual(dead_render_bounds("x\npublic AABB getRenderBoundingBox(JetForgeBlockEntity be) {"), [2])
+        self.assertEqual(dead_render_bounds("public AABB getRenderBoundingBox() {\nreturn be.getRenderBoundingBox();"), [])
+
     def test_every_boss_with_an_ambient_sound_has_a_voice(self):
         from check_port_1201 import silent_bosses
         self.assertEqual(silent_bosses(ROOT), [])

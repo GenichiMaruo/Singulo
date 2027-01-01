@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 
 /**
  * イベントホライズン・シールド発生塔の見た目: 放射冠の上に浮かんで回るリングと、守りが始まると上から降りてくる
@@ -196,9 +195,5 @@ public class ShieldTowerRenderer implements BlockEntityRenderer<ShieldTowerBlock
     @Override
     public int getViewDistance() {
         return 160;
-    }
-
-    public AABB getRenderBoundingBox(ShieldTowerBlockEntity be) {
-        return new AABB(be.axis()).inflate(Math.max(12, be.shownRadius()));
     }
 }

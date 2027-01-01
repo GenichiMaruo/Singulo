@@ -658,4 +658,9 @@ public class WormholeMouthBlockEntity extends BlockEntity implements AbstractMac
         }
     }
 
+    /** 口が画面の外に出ても、周りの重力レンズが画面にかかっている間は描く。 */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(8);
+    }
 }

@@ -55,6 +55,11 @@ def raw_camera_axes(text):
                   if not re.search(r'FxDraw\.screen\([^;]*$', text[:m.start()]))
 
 
+def dead_render_bounds(text):
+    """1.21 asks the renderer for its bounds; 1.20.1 only asks the block entity, and culls everything outside one block."""
+    return [text.count('\n', 0, m.start()) + 1 for m in re.finditer(r'\bAABB getRenderBoundingBox\(\s*[\w.]+ \w+\)', text)]
+
+
 def silent_bosses(source):
     """A boss with an ambient sound needs its voice in BossSounds: nothing else plays it."""
     sounds = json.loads((source / 'src/generated/resources/assets/singulo/sounds.json').read_text(encoding='utf-8'))
@@ -79,6 +84,8 @@ def validate_source(source=ROOT):
     assert not silent, f'Boss ambient sounds without a Voice in BossSounds: {silent}'
     for path in (source / 'src/main/java').rglob('*.java'):
         text = path.read_text(encoding='utf-8')
+        dead = dead_render_bounds(text)
+        assert not dead, f'1.20.1 never calls this, override BlockEntity.getRenderBoundingBox(): {path.relative_to(source)} lines {dead}'
         for unsupported in ('net.neoforged.', 'RegistryFriendlyByteBuf', 'net.minecraft.core.component.',
                             'SynchedEntityData.Builder', 'ResourceLocation.withDefaultNamespace'):
             assert unsupported not in text, f'1.21 API {unsupported}: {path.relative_to(source)}'

@@ -379,4 +379,10 @@ public class SealConsoleBlockEntity extends BlockEntity implements IntrusionAlar
         anomalyChangedAt = tag.getLong("anomaly_changed");
         alarm.load(tag);
     }
+
+    /** 異常点（コンソールの3.5ブロック上）の歪みが画面にかかる間は描く。 */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).expandTowards(0, 4, 0).inflate(6);
+    }
 }

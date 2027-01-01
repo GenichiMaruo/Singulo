@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 
 /**
  * 封印コンテナの動く部分: 蓋の4枚の板、中の台、継ぎ目の光、読み取りの光の輪、浮かぶ中身。
@@ -248,9 +247,5 @@ public class SealedContainerRenderer implements BlockEntityRenderer<SealedContai
     private static void vertex(VertexConsumer vc, PoseStack.Pose p, float x, float y, float z, int rgb, int alpha) {
         vc.vertex(p.pose(), x, y, z).color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha).uv(0.5F, 0.5F)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FxDraw.FULL_BRIGHT).normal(p.normal(), 0, 1, 0).endVertex();
-    }
-
-    public AABB getRenderBoundingBox(SealedContainerBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(0.5, 0.6, 0.5);
     }
 }

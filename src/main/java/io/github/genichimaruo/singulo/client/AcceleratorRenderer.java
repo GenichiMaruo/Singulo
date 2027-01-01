@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.AABB;
 
 /** A textured cyan pulse travels around the assembled track only while processing. */
 public class AcceleratorRenderer implements BlockEntityRenderer<AcceleratorControllerBlockEntity> {
@@ -93,16 +92,5 @@ public class AcceleratorRenderer implements BlockEntityRenderer<AcceleratorContr
     @Override
     public int getViewDistance() {
         return 128;
-    }
-
-    public AABB getRenderBoundingBox(AcceleratorControllerBlockEntity be) {
-        Cached cached = rings.get(be);
-        if (cached != null && cached.ring() != null) {
-            var ring = cached.ring();
-            var p = ring.minimum();
-            return new AABB(p.getX(), p.getY() - .01, p.getZ(),
-                    p.getX() + ring.side(), p.getY() + 1.01, p.getZ() + ring.side());
-        }
-        return new AABB(be.getBlockPos()).inflate(33, 1, 33);
     }
 }

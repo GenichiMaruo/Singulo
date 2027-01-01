@@ -363,4 +363,10 @@ public class WormholeGeneratorBlockEntity extends BlockEntity implements Abstrac
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
+
+    /** 構造の全体。 */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(core()).inflate(3);
+    }
 }
