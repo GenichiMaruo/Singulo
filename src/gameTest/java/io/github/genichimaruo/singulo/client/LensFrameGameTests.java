@@ -89,4 +89,15 @@ public final class LensFrameGameTests {
         }
         h.succeed();
     }
+
+    /** 雲の層の同じ側にあるレンズだけが、雲を先に描かせる。 */
+    @GameTest(template = "empty")
+    public static void lensesAskForCloudsBehindThem(GameTestHelper h) {
+        h.assertTrue(LensOrder.cloudsBehind(64, 70, 192), "a reactor on the ground has the clouds behind it");
+        h.assertTrue(LensOrder.cloudsBehind(250, 260, 192), "above the clouds");
+        h.assertFalse(LensOrder.cloudsBehind(250, 70, 192), "the clouds cover a reactor seen from above them");
+        h.assertFalse(LensOrder.cloudsBehind(64, 260, 192), "the clouds cover a lens above them");
+        h.assertFalse(LensOrder.cloudsBehind(64, 70, Double.NaN), "a dimension without clouds");
+        h.succeed();
+    }
 }
