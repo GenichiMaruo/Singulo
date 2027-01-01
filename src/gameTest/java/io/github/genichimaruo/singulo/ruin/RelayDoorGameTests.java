@@ -3,10 +3,12 @@ package io.github.genichimaruo.singulo.ruin;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
+import io.github.genichimaruo.singulo.test.harness.TestScope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -15,8 +17,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class RelayDoorGameTests {
     private static final BlockPos RELAY = new BlockPos(3, 1, 2);
 
+    /** 起動済みの中継器（検査が終わったら取り除く。残すと、近くで続けて走る前室の検査が、施設の中継器として数えてしまう）。 */
     private static RuinRelayBlockEntity active(GameTestHelper h, int distance) throws Exception {
         h.setBlock(RELAY, SinguloBlocks.RUIN_RELAY.get().defaultBlockState().setValue(RuinRelayBlock.ACTIVE, true));
+        TestScope.of(h).defer(() -> h.setBlock(RELAY, Blocks.AIR));
         RuinRelayBlockEntity relay = h.getBlockEntity(RELAY);
         relay.loadWithComponents(TagParser.parseTag("{stations:[[0,0,0]],door:[0,0," + distance + "],active:1b}"),
                 h.getLevel().registryAccess());
