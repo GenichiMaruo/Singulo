@@ -1,187 +1,169 @@
 # Singulo
 
-**From a thermocouple to a rotating black hole.**
+**From thermoelectric power to a universe of your own.**
 
-Singulo is a technology mod for Minecraft 1.21.1 (NeoForge, and Fabric in beta), 1.20.1 (Forge or NeoForge) and 26.1.2 (NeoForge).
-Build a factory, recover lost technology from guarded ruins and work your way up through cryogenics, quantum physics and time crystals.
-You ignite a black hole and draw power from its spin, and in the end you use that power to give birth to a universe.
+Start with a thermoelectric generator, explore guarded ruins for lost technology, and print androids to run your factory. Work your way up to a rotating black hole reactor, then build an engine that puts a galaxy in your world's night sky.
 
-The themes come from real physics: superconductivity, particle accelerators, the Casimir effect, Hawking radiation and the Penrose process.
-The mechanics and numbers are tuned for gameplay, not for simulation.
+**New: Singulo is now on Fabric.** The first beta for Fabric 1.21.1 has the content of Singulo 1.0.0.
 
----
+## Download
 
-## Features
+Pick the row for your Minecraft version and loader. Singulo works on its own. The two add-ons are optional and still in beta: **Singulo Arsenal** adds weapons and armor, and **Applied Singulo** connects Singulo to Applied Energistics 2 (AE2).
 
-### A five-stage tech tree
+| Minecraft and loader | Java | Singulo | Applied Singulo | Singulo Arsenal |
+| --- | --- | --- | --- | --- |
+| 1.21.1 NeoForge | 21 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772454" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773697" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773691" target="_blank" rel="nofollow">0.5.3</a> |
+| 1.21.1 Fabric | 21 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10795261" target="_blank" rel="nofollow">1.0.0-beta.1 (Beta)</a> | Not available | Not available |
+| 1.20.1 Forge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772474" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773722" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773719" target="_blank" rel="nofollow">0.5.3</a> |
+| 1.20.1 NeoForge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772486" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773738" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773729" target="_blank" rel="nofollow">0.5.3</a> |
+| 26.1.2 NeoForge | 25 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772504" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773786" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773742" target="_blank" rel="nofollow">0.5.3</a> |
 
-| Stage | What you do | What it unlocks |
-| --- | --- | --- |
-| **1. Startup** | Steel, ceramic, circuits and thermoelectric power | Kilns, compressors, electrolyzers and the Archive Terminal |
-| **2. Cryogenics** | Cooling towers, particle accelerators and muon catalysts | Superconductors, cryogenic turbines, SMES storage and chunk loading |
-| **3. Quantum** | Liquid helium and salvage from research buildings | Quantum components, laser cooling and exploration tools |
-| **4. Temporal** | Time crystals and salvage from culture facilities | Degenerate compactors, exotic matter and degenerate furnaces |
-| **5. Singularity** | Defeat the final guardian and awaken a singularity seed | The Penrose reactor, shields, time fields, gravity tools and wormholes |
+*   **Multiplayer:** install the same version on the server and on every client.
+*   **Fabric:** you also need [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
+*   **Applied Singulo:** you also need AE2 and its dependencies, such as GuideME.
+*   **Updating from an older version:** back up your world first, and update your add-ons together with Singulo. The RC3 add-ons won't load with 1.0.0.
 
-You start with only a temperature difference.
-A thermoelectric generator runs on a campfire, magma or lava next to water, snow or ice.
+### About the Fabric beta
 
-### Multiblock machines
+All five stages, every ruin and boss, the androids and the Genesis Engine are in. It is a beta because it has not been played for long on Fabric yet.
 
-Cooling towers, accelerator rings, presses, furnaces and the reactor are built from their own parts.
-Each has a matching look and plays its own animation while running.
+*   **Start a new world.** Worlds made with the NeoForge or Forge version cannot be moved to Fabric.
+*   You need Fabric Loader 0.16.14 or later and Fabric API 0.116.19 or later for 1.21.1.
+*   There is no Mekanism support, and the two add-ons are not available for Fabric.
+*   Iris with shader packs and large servers have not been tested yet.
 
-- A **Holo Projector** shows the shape and lists the missing parts.
-- **Shared I/O ports** can replace marked panels and push out products automatically.
-- Once a machine is built, any of its parts opens the controller screen.
+Found something odd? Please [report it](https://github.com/GenichiMaruo/Singulo/issues) and mention that you play on Fabric.
 
-### The Penrose reactor
+## What's new in 1.0.0
 
-Three gyroscopic rings hold a black hole in place.
+*   **Dress your androids.** Preview 15 outfits and 24 new accessories at the Android Tailoring Table. Try fox ears with a matching tail, then pick the colors at the RGB Dye Station.
+*   **Watch them take a break.** Androids can dance to a jukebox, play rock-paper-scissors and have snowball fights without damaging your base.
+*   **Keep track of your save.** Use `/singulo world` to see which versions have opened it. This release also fixes item loss in storage and machines, and black hole distortion with Iris shaders.
 
-1. Load a singularity seed and supply **50 GFE within ten seconds** to ignite it.
-2. Feed it mass pellets and manage its mass and spin.
-3. Spin it up to extract up to **2.1 GFE/t**.
-
-Collectors around the core gather jet condensate, Hawking condensate and exotic matter.
-A mass alarm sends a redstone signal when the core gets too heavy.
-
-**Don't overfeed it.**
-Throw enough extra matter into a full reactor and the frame is torn apart and swallowed.
-A rogue black hole is left behind and slowly evaporates over several hours.
-
-### Gravity and spacetime
-
-- **Gravitational lensing:** the scenery behind a black hole bends in real time.
-- **Graviton Manipulator:** a staff with a black hole at its tip. Lift creatures and blocks, then throw them.
-- **Black hole bombs:** a short-lived black hole that pulls in everything nearby and eats blocks and fluids.
-- **Gravity slingshot:** dive past a black hole with an elytra to gain speed.
-- **Event horizon shields:** protect your base. A permit restricts building, breaking and taking items to the players you register.
-- **Black Hole Charge:** a placed charge that swallows a whole area, storage and machines included. Read the warning before you arm it.
-- **T-Cylinders:** speed up time for the machines inside their field.
-- **Wormholes:** generate, stabilize and place paired mouths that carry power, items and fluids across distances and dimensions.
-
-### Exploration
-
-Ruins of a lost civilization hide records and damaged components that you cannot simply craft.
-Bring them home, decode and restore them to reach the next stage.
-
-| Ruin | What you find |
-| --- | --- |
-| Observation Post | Observation logs and control units for superconductor and muon technology |
-| Research Building | Quantum data and cold atom traps |
-| Culture Facility | Culture data and time crystal seeds |
-| Underground Android Laboratory | Tune the compass at the Research Building to find the main shaft. The Foundry Overseer guards precision actuators and android kits |
-| Final Lab | Anomaly samples and the dormant singularity seed |
-| Sunken Reactor Sector | Exotic matter, jet condensate and H-Condensate from a dead second reactor |
-| Android Hangar | Tune the compass in the Underground Android Laboratory's vault to find it. Nine Tails guards fusion circuits for android memory upgrades and, sometimes, a Portable Jammer |
-
-The **Horizon Warden** guards the Final Lab.
-It sweeps the ground with crescents, fires a chest laser, grabs you with gravity and slams you down.
-In its later phases it sends your projectiles back at you.
-Deepest of all, the **Ergosphere Leviathan** swims around the dead core of the Sunken Reactor Sector:
-a long serpent of reactor plates that dives through the chamber, drags you along its wake and breathes a vortex beam.
-When it coils around the core to reignite it, only the shadow of a containment pillar will save you.
-Below the laboratory, **Nine Tails**, a runaway android fused with nine mechanical tails, waits on the Android Hangar's launch deck.
-It strikes with its tail weapons, fires light cannons and pulls you in with gravity, and its arena barrier jams the androids you bring.
-After the endgame, the ruin guardians can be refought in an awakened form with more health, harder hits and faster moves:
-use an Awakening Record Core on the Final Lab's seal console, or an awakened core on the guardian core of the other ruins.
-Awakened guardians drop chapters of records... and someone is still waiting to be read.
-
-Bosses grow stronger with the number of challengers, and everyone's attacks land, so bigger parties win faster. Rewards are counted for the players present when the fight begins.
-Each boss is tuned so that the gear you would normally have at that point can just about win. For a tougher fight, turn on the server setting `bossHardMode`.
-
-Decoded records add the story of the lost civilization to your handbook.
-
-### Androids
-
-Ruin fabricators print androids that fight with an arm blade, a light whip or a saber, each with its own moves, warnings and openings.
-They run on charge: when it runs out they head back to their fabricator, unfold a solar panel or sit down to recharge.
-Defeat a fabricator's entire wave for a chance to recover its compact crystal memory, then use the memory to print your own android in an Android Assembly Station.
-There are eleven designs in all. Bosses, base defenses and well-hidden secrets hold the others: an axe fighter, a gunner with a railgun, a swordswoman, a lightning user, a medic and more. The rarest leads a joint finisher with three of your other androids.
-Choose how each one behaves, give it a name, self-repair kits and an enchantable armor plate, recharge it on the go with a wireless charger,
-and keep it out of (or let it through) places with android barrier and gate glass.
-
-Androids can patrol a route and take crafting, processing and mining orders from an **Android Work Console**.
-Record recipes and procedures, keep items in stock or trigger orders with redstone, and let them farm, tend animals and operate blocks.
-Upgrades add battery capacity, inventory space and fluid tanks; head, back/waist and hand decorations can be dyed.
-Write an android's behaviour on a **Program Card** in a Python-like language, raise a memory's health, attack, speed or weapon on the **Android Memory Upgrade Bench**,
-and equip Mk2 and Mk3 wireless chargers and armor plates or a weapon module to make them stronger in the field.
-
-### Building and mining crews
-
-- **Blueprints:** record something you built with a Construction Scanner, then have androids level the ground and rebuild it elsewhere, with drones flying in the materials.
-- **Open-pit mining:** choose an area and a depth, and androids dig a terraced pit and bring the ore home.
-
-### Base defense
-
-Load a Lure Catalyst into a **Lure Beacon** to call a strike force from the ruins to your base. It never comes uninvited.
-Drop pods land about 100 blocks out, and a stronger wave arrives every minute until you retreat or the beacon falls.
-Hold the line with your androids, particle beam turrets, jammer towers and gravity well traps, and earn materials for better android gear.
-Enemies can carry off blocks near the beacon, but you get them back, contents included, by defeating the thief.
-
-### Cameras and artificial skies
-
-- Connect surveillance and panoramic cameras to monitors, split screens and portable displays, by cable or wirelessly. You decide who can watch and who can operate them.
-- Cover ceilings and walls with **artificial sky panels** to bring daylight, a night sky or a live panoramic view underground.
-
-### The final goal: the Genesis Engine
-
-The old civilization tried to turn all mass into energy and perished. The Genesis Engine does the reverse.
-
-1. Build a **Genesis Core** ringed by eight frames and twelve pylons, and plant a **Primordial Seed** made from a chapter of the Vortex.
-2. Pour in **2.25 TFE** to kindle it, then hold **150 MFE/t** while a proto-universe stabilizes (1.5 TFE and 100 MFE/t before version 1.0.0). Stop the feed when the surge alarm sounds, or the universe collapses and you lose progress.
-3. Watch it be born: light falls into a point, a flash, and a galaxy unfurls and **rises into the overworld night sky** for every player. The materials you add decide its shape and color.
-
-Afterwards the engine performs **mass synthesis**: it turns power into items, from stone to nether stars. Rarer items cost orders of magnitude more power.
-
----
+**Coming from 0.30.1 or earlier?** Machines now run in proportion to the power they receive, every sound effect has been remade, and busy bases run at higher frame rates. Android decorations are now made at the tailoring table, so older Android Recipe Cards for them no longer work, but they do not consume your materials. Modpack makers should read the recipe ID changes in the [RC1 changelog](https://www.curseforge.com/minecraft/mc-mods/singulo/files/10565150).
 
 ## Getting started
 
-When you first join a world, you receive the **Singulo Handbook**.
-It lists the goals for each stage.
+Open the **Singulo Handbook** you receive when you first join a world. It explains what to build next, shows multiblock layouts, and keeps the records you discover.
 
-Hover over any item to see what it does.
-Hold **Shift** to see how it is made and what it is used for.
-With **JEI** installed, you can also browse every machine recipe and multiblock layout.
+1.  Make steel, ceramic, and basic circuits.
+2.  Place a **Thermoelectric Generator** between something hot and something cold. A campfire and a water source are enough.
+3.  Build a Kiln, Compressor, Electrolyzer, and Archive Terminal.
+4.  Craft an **Explorer's Compass** and look for your first ruin.
 
-- [English manual](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/en.md)
-- [Japanese manual (日本語の説明書)](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/ja.md)
-- [Recipe gallery with pictures](https://github.com/GenichiMaruo/Singulo/blob/main/docs/recipes/README.md)
+**JEI** is optional and recommended for looking up machine recipes.
 
-## Requirements and downloads
+## Five stages of technology
 
-Choose the file for your Minecraft version. The suffix **F** means Forge, **N** means NeoForge and **-Fabric** means Fabric.
+| Stage | Build and discover |
+| --- | --- |
+| <strong>Startup</strong> | Steel, ceramic, circuits, thermoelectric generators, and your first processing machines |
+| <strong>Cryogenics</strong> | Cooling towers, particle accelerators, superconductors, and energy storage |
+| <strong>Quantum</strong> | Liquid helium, recovered research equipment, laser cooling, and quantum components |
+| <strong>Temporal</strong> | Time crystals, degenerate compactors, exotic matter, and powerful generators |
+| <strong>Singularity</strong> | Black hole reactors, gravity tools, shields, time fields, wormholes, and the Genesis Engine |
 
-| Minecraft | Mod loader | Java | Files and source |
-| --- | --- | --- | --- |
-| **1.20.1** | **Forge 47.4.26** or later for 1.20.1 | **17** | [1.20.1F files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=1) · [1.20.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
-| **1.20.1** | **NeoForge 47.1.106** or later for 1.20.1 | **17** | [1.20.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.20.1&gameVersionTypeId=6) · [1.20.1 NeoForge source and manuals](https://github.com/GenichiMaruo/Singulo/tree/1.20.1) |
-| **1.21.1** | **NeoForge 21.1.256** or later for 1.21.1 | **21** | [1.21.1N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.21.1&gameVersionTypeId=6) · [1.21.1 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/main) |
-| **1.21.1** | **Fabric Loader 0.16.14** or later, with **Fabric API** (beta) | **21** | [1.21.1-Fabric files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=1.21.1&gameVersionTypeId=4) · [1.21.1 Fabric source](https://github.com/GenichiMaruo/Singulo/tree/1.21.1-fabric) |
-| **26.1.2** | **NeoForge 26.1.2.126** or later for 26.1.2 | **25** | [26.1.2N files](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all?version=26.1.2&gameVersionTypeId=6) · [26.1.2 source and manuals](https://github.com/GenichiMaruo/Singulo/tree/26.1.2) |
+Build multiblock machines from dedicated frames, panels, and working parts. The **Holo Projector** displays their shape and lists the missing parts.
 
-You can also filter the CurseForge Files tab by Minecraft version and mod loader.
-JEI is optional.
+## Explore the remains of a lost civilization
 
-The Fabric version is a beta with the content of Singulo 1.0.0. It needs its own world: worlds from the other loaders cannot be moved to it. It has no Mekanism support, and the add-ons Singulo Arsenal and Applied Singulo are not available for Fabric.
+Seven kinds of ruins hide records and damaged equipment that you cannot simply craft. Bring them home, restore them, and decode the records to reach the next stage and uncover the civilization's story.
 
-Multiplayer servers and clients both need the mod.
-Recipes and many values can be changed in the server config.
+| Ruin | Who is waiting |
+| --- | --- |
+| Observation Post | Ruin androids |
+| Research Building | <strong>Echo Sentinel</strong> |
+| Culture Facility | <strong>Gravity Remnant</strong> |
+| Underground Android Laboratory | <strong>Foundry Overseer</strong> |
+| Final Lab | <strong>Horizon Warden</strong> |
+| Android Hangar | <strong>Nine Tails</strong> |
+| Sunken Reactor Sector | <strong>Ergosphere Leviathan</strong> |
 
-The 1.21.1 version uses 16×16 textures by default.
+After the endgame, return for awakened rematches with stronger attacks and new rewards. The records they leave behind lead to a hidden encounter.
 
-## Languages
+Play alone or with friends. Bosses adapt to the number of challengers, everyone's attacks land, and rewards are counted from the party present when the fight begins.
 
-English, Japanese (日本語), Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Korean (한국어).
+## Print your own androids
 
-## Support
+Recover android design memories from the ruins, then print your own companions at an **Android Assembly Station**. There are eleven designs, from sword fighters to a medic, and some are well hidden. Name them, equip them, and have them guard your base, follow you, or patrol a route.
+
+The **Android Work Console** turns them into a working team:
+
+*   Record **crafting and machine recipes**, and androids make the intermediate parts too.
+*   Use **Procedure Cards** for mining, farming, forestry, fishing, animal care, and operating blocks.
+*   Create **keep-in-stock orders** or trigger work with redstone.
+*   Add upgrades for carrying more items, mining, or transporting liquids and gases.
+*   Write your own routines on a **Program Card** in a Python-like language.
+
+Outfits are for looks only and can be worn with armor plates and a backpack. Androids stay out of boss fights unless you fit them with a **Warden Breaker Module**.
+
+## Build and protect your base
+
+*   **Blueprints:** scan something you built, and androids rebuild it somewhere else.
+*   **Open-pit mining:** choose an area, and your android crew digs it out and brings the ore home.
+*   **Cameras:** link directional, panoramic, or motion-detecting cameras to monitors to check on other parts of your base.
+*   **Artificial sky:** bring daylight underground, and use soundproof panels around noisy machinery.
+*   **Base defense:** start a raid with a **Lure Beacon** and hold the line with androids and defense towers. A raid never starts on its own.
+
+## Connect your factory
+
+*   **Energy cables** and four tiers of **Fluid Pipes** carry power, liquids, and gases between machines.
+*   **Delivery drones** move packed item crates or fluid capsules between bases. Wormhole beacons open routes across dimensions.
+*   **Cover Frames** hide cables and pipes inside ordinary solid blocks without changing their connections.
+*   **Charging slots** in large energy storage recharge compatible powered tools and batteries.
+*   The **Food Printer** turns nutrient cartridges and power into five kinds of space food.
+
+## Operate black holes and use spacetime
+
+The **Penrose Reactor** holds a rotating black hole inside three gyroscopic rings. Ignite it, feed it mass, manage its spin, and collect valuable byproducts. Don't overfeed it: the reactor can collapse and leave a rogue black hole behind.
+
+*   **Gravity tools** lift and throw creatures and blocks.
+*   **Event horizon shields** protect your base and control access.
+*   **T-Cylinders** accelerate supported machines inside their time fields.
+*   **Wormholes** connect distant bases and dimensions for energy, item, and fluid transport.
+*   **Gravitational lensing** bends the scenery behind every black hole in real time.
+
+## Create a universe
+
+The **Genesis Engine** gives your factory a goal beyond generating more power.
+
+Build its core, frames, and pylons, kindle it with a Primordial Seed, and supply the energy a universe needs to take shape. Watch for surge alarms and control the feed as you stabilize it. When the universe is born, its galaxy becomes part of the Overworld's night sky for every player.
+
+The completed engine performs **mass synthesis**, turning energy into items. Common materials are affordable, while treasures such as elytra and Nether stars need far more energy. Generated items are plain, without the sample's enchantments or other added data.
+
+## Works with other mods
+
+| Mod | What it adds | Available on |
+| --- | --- | --- |
+| JEI | Machine recipes and multiblock layouts | All versions |
+| Jade or WTHIT | Machine details when you look at a block | All versions |
+| Mekanism | A linked <strong>public QIO Dashboard</strong> works as shared storage for the Android Work Console | 1.21.1 NeoForge and 1.20.1 |
+| Applied Energistics 2 | Integration through the Applied Singulo add-on | All versions except Fabric |
+
+## Languages and player guides
+
+English, Japanese, Simplified Chinese, Traditional Chinese, and Korean are supported.
+
+*   [English manual](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/en.md)
+*   [日本語の説明書](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/ja.md)
+*   [简体中文](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/zh-cn.md)
+*   [繁體中文](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/zh-tw.md)
+*   [한국어](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/player/ko-kr.md)
+*   [Recipe gallery](https://github.com/GenichiMaruo/Singulo/blob/1.21.1/docs/recipes/README.md)
+
+## Older versions
+
+Staying on an older version? Find it in the [full file list](https://www.curseforge.com/minecraft/mc-mods/singulo/files/all) and use the add-on versions below.
+
+| Singulo | Singulo Arsenal | Applied Singulo |
+| --- | --- | --- |
+| 1.0.0-rc3 | 0.5.2 | 0.3.2 |
+| 1.0.0-rc2 | 0.5.1 | 0.3.1 |
+| 1.0.0-rc1 | 0.5.0 | 0.3.0 |
+| 0.30.0 or 0.30.1 | 0.4.2 | 0.2.8 |
+
+## Feedback and support
+
+Share bugs and suggestions on the [GitHub issue tracker](https://github.com/GenichiMaruo/Singulo/issues). The [source code](https://github.com/GenichiMaruo/Singulo) is available on GitHub.
 
 If you enjoy Singulo, you can support its development on [Ko-fi](https://ko-fi.com/graycat9).
-In game, the **Support** button at the top right of the handbook opens the same page.
-
-## Feedback
-
-Please report bugs and suggestions on the [issue tracker](https://github.com/GenichiMaruo/Singulo/issues).
-The source code is on [GitHub](https://github.com/GenichiMaruo/Singulo).
