@@ -915,7 +915,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             if (idx < androids.size() && Panel.inside(mouseX, mouseY, x + 128, y + LIST_Y + i * LIST_H, 112, LIST_H)) {
                 CompoundTag a = androids.get(idx);
                 UUID id = a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0));
-                if (selectable(a) && !chosen.remove(id)) {
+                if (!chosen.remove(id) && selectable(a)) {
                     chosen.add(id);
                 }
                 return true;
@@ -1042,20 +1042,9 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
 
     /** Each worker may volunteer for any step it can complete on its own. */
     private boolean selectable(CompoundTag a) {
-        return !a.getBooleanOr("busy", false) && (plan == null || !plan.getBooleanOr("mining", false) || a.getBooleanOr("miner", false))
-                && (plan == null || !plan.getBooleanOr("felling", false) || a.getBooleanOr("feller", false))
-                && (plan == null || !plan.getBooleanOr("fishing", false) || a.getBooleanOr("fisher", false))
-                && (plan == null || !plan.getBooleanOr("farming", false) || a.getBooleanOr("farmer", false))
-                && (plan == null || !plan.getBooleanOr("fluids", false) || a.getBooleanOr("tank", false))
-                && (plan == null || !plan.getBooleanOr("chemicals", false) || a.getBooleanOr("chem_tank", false));
+        return !a.getBooleanOr("busy", false) && (plan == null || stockNeedsNoDelivery() || requiredSteps.stream().anyMatch(WorkCapacity.load(a)::covers));
     }
 
-    /** だれも選んでいない（選べる候補をみな送り、指令台が作業量に見合う人数だけを招集する）。 */
-    private boolean autoAndroids() {
-        return chosen.stream().noneMatch(id -> list("androids").stream().anyMatch(a -> a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)).equals(id) && selectable(a)));
-    }
-
-    /** 作業を始めるアンドロイド: 選んだうちの選べるもの。だれも選んでいなければ、選べるもの全部。 */
     private boolean stockNeedsNoDelivery() {
         // The console counts an existing liquid balance in stock when no physical port is selected.
         return plan != null && plan.getIntOr("steps", 0) == 0 && destination == 0 && picking != null
@@ -1588,21 +1577,13 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             if (idx < androids.size() && Panel.inside(mouseX, mouseY, x + 128, y + LIST_Y + i * LIST_H, 112, LIST_H)) {
                 CompoundTag a = androids.get(idx);
                 if (!a.getBooleanOr("busy", false) && !selectable(a)) {
-                    boolean axe = plan != null && plan.getBooleanOr("felling", false) && !a.getBooleanOr("feller", false);
-                    boolean rod = plan != null && plan.getBooleanOr("fishing", false) && !a.getBooleanOr("fisher", false);
-                    boolean hoe = plan != null && plan.getBooleanOr("farming", false) && !a.getBooleanOr("farmer", false);
-                    boolean tank = plan != null && plan.getBooleanOr("fluids", false) && !a.getBooleanOr("tank", false);
-                    boolean chem = plan != null && plan.getBooleanOr("chemicals", false) && !a.getBooleanOr("chem_tank", false);
-                    g.setTooltipForNextFrame(font, font.split(Component.translatable(chem ? "gui.singulo.work_console.needs_chem_tank"
-                            : tank ? "gui.singulo.work_console.needs_tank"
-                            : axe ? "gui.singulo.work_console.needs_feller" : rod ? "gui.singulo.work_console.needs_fisher"
-                            : hoe ? "gui.singulo.work_console.needs_farmer" : "gui.singulo.work_console.needs_miner"), 160), mouseX, mouseY);
+                    String hint = WorkCapacity.load(a).missingUpgradeHint(requiredSteps);
+                    g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.work_console." + hint), 160), mouseX, mouseY);
                     return;
                 }
             }
         }
-        if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && canStart() && chosen.stream().noneMatch(
-                id -> androids.stream().anyMatch(a -> a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)).equals(id) && selectable(a)))) {
+        if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && canStart() && chosen.isEmpty()) {
             g.setTooltipForNextFrame(font, font.split(Component.translatable("gui.singulo.work_console.auto_android", startAndroids().size()), 160),
                     mouseX, mouseY);
             return;
@@ -1629,8 +1610,11 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             }
         }
         if (Panel.inside(mouseX, mouseY, x + START_X, y + BUTTON_Y, START_W, BUTTON_H) && !canStart()) {
-            g.setTooltipForNextFrame(font, font.split(Component.translatable(startAndroids().isEmpty() ? "gui.singulo.work_console.choose_android"
-                    : "gui.singulo.work_console.cannot_start"), 160), mouseX, mouseY);
+            String key = "gui.singulo.work_console.cannot_start";
+            if (plan != null && plan.getBooleanOr("ok", false) && !crewCoversPlan()) {
+                key = startAndroids().isEmpty() ? "gui.singulo.work_console.choose_android" : "gui.singulo.work_console.uncovered_step";
+            }
+            g.setTooltipForNextFrame(font, font.split(Component.translatable(key), 160), mouseX, mouseY);
         }
     }
 
@@ -2198,7 +2182,7 @@ public class WorkConsoleScreen extends FramedScreen<WorkConsoleMenu> {
             CompoundTag a = androids.get(idx);
             int ry = y + LIST_Y + i * LIST_H;
             boolean can = selectable(a);
-            boolean on = can && chosen.contains(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)));
+            boolean on = chosen.contains(a.read("id", net.minecraft.core.UUIDUtil.CODEC).orElse(new UUID(0,0)));
             int accent = 0xFF000000 | a.getIntOr("accent", 0);
             Panel.inset(g, skin, x + 130, ry + 3, 10, 10, on ? accent : can ? 0xFFF4F6F8 : skin.dim());
         }
