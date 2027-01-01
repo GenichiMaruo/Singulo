@@ -3701,7 +3701,7 @@
                  .withStyle(ChatFormatting.GRAY));
          if (ServerConfig.SPEC.isLoaded()) {
              Component limits = switch (id.getPath()) {
-@@ -586,56 +653,46 @@
+@@ -586,56 +653,50 @@
          return configurable ? Component.translatable("tooltip.singulo.default_description", description) : description;
      }
  
@@ -3741,10 +3741,14 @@
 +    public static List<Component> wrapTooltip(net.minecraft.client.gui.Font font, ItemStack stack,
 +                                               List<Component> lines, int mouseX) {
 +        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-+        if (!Singulo.MODID.equals(id.getNamespace())) return lines;
++        return Singulo.MODID.equals(id.getNamespace()) ? wrapTooltip(font, lines, mouseX, 220) : lines;
++    }
++
++    /** NeoForge wraps every tooltip that fits on neither side of the pointer. */
++    public static List<Component> wrapTooltip(net.minecraft.client.gui.Font font, List<Component> lines, int mouseX, int limit) {
 +        int screen = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth();
 +        int widest = lines.stream().mapToInt(font::width).max().orElse(0);
-+        int width = 220;
++        int width = limit;
 +        // Match the space reserved by the tooltip positioner on either side of the pointer.
 +        if (mouseX + 16 + widest > screen && mouseX - 16 - widest < 4) {
 +            width = Math.clamp(mouseX > screen / 2 ? mouseX - 20 : screen - 16 - mouseX, 1, width);

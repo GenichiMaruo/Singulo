@@ -51,6 +51,7 @@
     "ClientHudMixin",
     "RaidBarMixin",
     "ItemDecorationMixin",
+    "TooltipWrapMixin",
     "CameraFrameMixin",
     "CameraModelsMixin",
     "TerrainParticlesMixin",

@@ -501,6 +501,7 @@ public final class Rc2ClientProbe implements ClientModInitializer {
                 menuIndex++;
                 if (type == SinguloMenus.MACHINE.get()) {
                     machine = (MachineScreen) panel;
+                    LOG.info("SINGULO_RC2_TOOLTIP_OK wrapped={}", Rc2TooltipCheck.verify(client));
                     require(HandbookScreen.lookup(new ItemStack(compressor)), "Compressor handbook lookup rejected");
                     next(Step.LOOKUP);
                 } else {
