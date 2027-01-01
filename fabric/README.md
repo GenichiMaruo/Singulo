@@ -5,17 +5,22 @@
 [旧実験版からの機械データ移行](LEGACY_MACHINES.md) を参照。
 
 **新規ワールドを利用してください。** 旧 Fabric 実験版と NeoForge 版は保存形式に差がある。
-これまでに作ったワールドは別のプロファイルに保管する。既存のバージョン番号
-`0.28.0-alpha.1` はリリースまで据え置くため、クライアント・サーバーには同じビルドの JAR を入れる。
+これまでに作ったワールドは別のプロファイルに保管する。ベータ版で始めたワールドは、以後の Fabric 版でも使えるように保つ。
+
+## 版番号
+
+`<内容が同じ NeoForge 版>-beta.<回数>`。1.0.0 の内容の最初のベータ版は `1.0.0-beta.1`、Fabric 側だけを直したら `1.0.0-beta.2`、
+1.0.1 を取り込んだら `1.0.1-beta.1` にする。正式版にするときは `-beta.N` を外す。
+`beta` と数字の間の点は必須。Fabric Loader が `beta.2` と `beta.10` を数として比べられる。
+公開の手順は [リリースの手引き](../docs/development/releasing.md#minecraft-1211-fabric-の公開手順) を参照。
 
 ## 導入
 
 - Minecraft Java Edition 1.21.1、Java 21、Fabric Loader 0.16.14 以上、Fabric API 0.116.19+1.21.1 以上（1.21.1 用）。
-- `build/libs/Singulo-0.28.0-alpha.1-1.21.1-Fabric.jar` と Fabric API を `mods` に置く。
-  Team Reborn Energy 4.1.0 と NightConfig 3.8.1 は同梱。
+- `build/libs/Singulo-<版>-1.21.1-Fabric.jar` と Fabric API を `mods` に置く。サーバーとクライアントには同じ版を入れる。
+  Team Reborn Energy 4.1.0 と Night Config 3.8.1 は同梱。ライセンスは JAR 内の `THIRD_PARTY_LICENSES.txt`。
 - 接続時に「Install the matching Singulo Fabric build for Minecraft 1.21.1.」と表示されたら、
-  旧 Fabric 実験版の JAR をサーバーと同じビルドに交換する。ファイル名は旧版と同じなので、
-  必要に応じて `sha256sum` または PowerShell の `Get-FileHash` で両者のハッシュ値を照合する。
+  Singulo の JAR をサーバーと同じ版に交換する。通信の内容を変えたときは `ConfigFiles.CHANNEL` の番号を上げる。
 - JEI（19.52 以降を推奨）、Jade、WTHIT、Sodium は任意。Jade と WTHIT はどちらか一方を使う。
   WTHIT 12.10.2 には Bad Packets 0.8.2 を追加する。
 - 設定は `config/singulo-client.toml` と `config/singulo-server.toml`。
@@ -116,7 +121,8 @@ bash ./gradlew runClientProbe -PprobeCamera -PwithSodium
   新規クラスは `src/rc2/java` に置く。`save` は移植元にあるファイルのみ扱う。
 - 移植元のテストは `stageParityJava`、`build/generated/rc2Parity/java`、`tools/rc2/gametests.py save` の同じ手順を使う。
   Fabric 固有のテストは `src/rc2Test`、`src/rc2Reopen`、`src/rc2ClientProbe` に分ける。
-- [従来の実験版](LEGACY.md) は `bash ./gradlew -PlegacyExperiment build` で別に再現できる。出力は `build/legacy/`。
+- [従来の実験版](LEGACY.md) はルートの 0.28.0 のソースを読むため、このブランチではビルドできない。
+  必要なときは `experiment/fabric-1.21.1` のコミット `bc5806632` で `bash ./gradlew -PlegacyExperiment build` を実行する。出力は `build/legacy/`。
   旧版と現在の版の両方を同じ `mods` に入れない。
 
 ```sh

@@ -23,6 +23,7 @@ import io.github.genichimaruo.singulo.wormhole.WormholeData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Properties;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -360,7 +361,9 @@ public final class PlatformGameTests implements FabricGameTest {
     /** When this fails, raise ConfigFiles.CHANNEL and then update the expected value. */
     @GameTest(template = EMPTY_STRUCTURE)
     public void syncedLayoutMatchesTheJoinChannel(GameTestHelper h) throws ReflectiveOperationException {
-        var items = SynchedEntityData.class.getDeclaredField("itemsById");
+        // Found by type: the field has another name in the production game.
+        var items = Arrays.stream(SynchedEntityData.class.getDeclaredFields())
+                .filter(field -> field.getType() == SynchedEntityData.DataItem[].class).findFirst().orElseThrow();
         items.setAccessible(true);
         var layout = new TreeSet<String>();
         for (var type : BuiltInRegistries.ENTITY_TYPE) {
