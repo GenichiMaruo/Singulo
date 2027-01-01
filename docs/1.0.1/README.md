@@ -52,13 +52,19 @@ $PY tools/review/check_plasma.py build/forge/plasma-review/screenshots
 | 預かり品を持つアンドロイド | 作業指令台で選べるのに、注文を受けない | 「使用中」と出す |
 | アンドロイド用のガラス | 空の光を1段弱め、角が暗くなる | ほかのガラスと同じ `AbstractGlassBlock` にする |
 | 改良したアンドロイドの光る模様 | 段階が上がっても色が変わらない | 段階ごとの模様を使う |
+| 改良したメモリの説明 | 改良の段数と、印刷に使うキットが出ない | 説明文に足す |
 | アンドロイドと九尾の目の高さ | 背の85%で、顔より少し低い | 1.21.1 と同じ高さにする（アンドロイド1.46、九尾は背の88%、素顔では90%） |
 
-`tools/check_port_1201.py` が、環境音があるのに `BossSounds` に声のないボスを見つける。
+`tools/check_port_1201.py` が、描画側に残った範囲と、環境音があるのに `BossSounds` に声のないボスを見つける。
 
 ### 確認方法
 
-GameTest: `NineTailsGameTests`（`…RunningPlayer…`・`knownMovement…`・`eyesSit…`）、`WeaponModuleGameTests`、`AndroidUpgradeGameTests`、`RaidRecoveryGameTests`、`AndroidEscrowOrderGameTests`。
+GameTest: `RenderBoundsGameTests`、`NineTailsGameTests`（`…RunningPlayer…`・`knownMovement…`・`eyesSit…`）、`WeaponModuleGameTests`、`AndroidUpgradeGameTests`、`RaidRecoveryGameTests`、`GlassFamilyGameTests`、`AndroidEscrowOrderGameTests`。見た目は自動では確かめられないので、ゲームでは次を見る。
+
+1. Pリアクター・シールド塔・加速器のそばで、コントローラだけが画面の外に出る向きを向く: 光や構造が消えない。
+2. アンドロイド用のガラスを並べ、上にふたをした所と見比べる: ふつうのガラスと同じ明るさ。
+3. 改良の段階の違うアンドロイドを、暗い所で並べる: 光る模様の色が段階ごとに違う。
+4. 改良したメモリにカーソルを合わせる: 段数・項目ごとの回数・キットが出る。
 
 ## 消去を断る相手
 
