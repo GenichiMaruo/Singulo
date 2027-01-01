@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * ワームホールの口: 枠だけの筐体の中心に浮かぶ小さな黒い球（喉）と、その周りを回る薄紫の光の輪。
  * 喉の大きさに比例して大きくなるが、いちばん大きくても輪まで筐体の内側（枠の2ドットの内側）に収まる。
- * 重力レンズを小さく掛けて、周りの景色をゆがめる。
+ * 重力レンズを小さく掛けて、筐体の中に見える景色をゆがめる。
  */
 public class WormholeMouthRenderer extends SnapshotBlockRenderer<WormholeMouthBlockEntity> {
     private static final Identifier WHITE = Singulo.id("textures/misc/white.png");
@@ -27,6 +27,9 @@ public class WormholeMouthRenderer extends SnapshotBlockRenderer<WormholeMouthBl
     private static final int LON = 16;
 
     public WormholeMouthRenderer(BlockEntityRendererProvider.Context context) {}
+
+    /** 歪みが及ぶ半径 ÷ 喉の半径。喉がいちばん大きくても、歪みが筐体の枠（中心から 0.5 ブロック）の外へ出ないようにする。 */
+    private static final float LENS_PER_THROAT = 0.48F / throatRadius(WormholeMouthBlockEntity.MAX_SIZE);
 
     public static float throatRadius(int size) {
         return 0.08F + 0.02F * size;
@@ -51,7 +54,7 @@ public class WormholeMouthRenderer extends SnapshotBlockRenderer<WormholeMouthBl
         FxDraw.ring(pose.last(), glow, r * 1.15F, r * 2.0F, 0xC8C8FF, 230, 230);
         pose.popPose();
         Vec3 c = Vec3.atBottomCenterOf(be.getBlockPos()).add(0, WormholeMouthBlockEntity.MOUTH_HEIGHT, 0);
-        GravitationalLensing.add(c, r * GravitationalLensing.EINSTEIN_PER_HORIZON, 0.6F);
+        GravitationalLensing.add(c, r * GravitationalLensing.EINSTEIN_PER_HORIZON, 0.6F, r * LENS_PER_THROAT);
     }
 
     private static void membraneVertex(VertexConsumer vc, PoseStack pose, float x, float y, int alpha) {
