@@ -2,7 +2,7 @@ package io.github.genichimaruo.singulo.reactor;
 
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
-import net.minecraft.core.SectionPos;
+import io.github.genichimaruo.singulo.world.EntityRegistration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -12,7 +12,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.entity.EntityInLevelCallback;
 
 /**
  * 事象の地平線に触れたものを必ず消す。どんなに体力・耐性・無敵があっても助からない。
@@ -20,7 +19,7 @@ import net.minecraft.world.level.entity.EntityInLevelCallback;
  *   <li>専用のダメージ（singulo:event_horizon）を上限なしで与える。無敵・防具・耐性・効果・エンチャント・盾・
  *       不死のトーテムをすべて無視する（ダメージタイプのタグ）</li>
  *   <li>それでも生きていれば（ほかの MOD がダメージや死を取り消したなど）、体力を 0 にして死なせる</li>
- *   <li>それでも残っていれば、世界から取り除く</li>
+ *   <li>それでも残っていれば、世界から取り除く。削除まで断る相手は、ワールドへの登録を直接外す</li>
  * </ol>
  * 生き物でないもの（落ちているアイテム・矢・トロッコなど）は飲み込まれて消える。
  * クリエイティブとスペクテイターのプレイヤーは対象にしない（呼び出し側で外す）。
@@ -30,9 +29,13 @@ public final class EventHorizon {
 
     /** 爆弾の引力に抵抗する敵への処理。固有の決着や打ち返しを持つ相手は従来どおり扱う。 */
     static boolean hostile(Entity entity) {
-        return entity instanceof Mob && entity instanceof Enemy && !(entity instanceof EnderDragon)
-                && !(entity instanceof net.minecraft.world.Container)
-                && !Singulo.MODID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace());
+        return entity instanceof Mob && entity instanceof Enemy && !hasOwnEnding(entity);
+    }
+
+    /** 固有の決着・打ち返し・中身を持つ相手。削除を断られたら、その意思に任せる。 */
+    private static boolean hasOwnEnding(Entity entity) {
+        return entity instanceof Player || entity instanceof EnderDragon || entity instanceof net.minecraft.world.Container
+                || Singulo.MODID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace());
     }
 
     static boolean resistsPull(Entity entity) {
@@ -49,6 +52,7 @@ public final class EventHorizon {
                 bomb.finish();
             } else {
                 entity.discard();
+                force(level, entity);
             }
             return;
         }
@@ -64,6 +68,7 @@ public final class EventHorizon {
         }
         if (!living.isDeadOrDying() && !living.isRemoved()) {
             living.discard();
+            force(level, living);
         }
     }
 
@@ -76,27 +81,12 @@ public final class EventHorizon {
         consume(level, body);
         if (body instanceof Player || body instanceof EnderDragon) return;
         if (!body.isRemoved()) body.setRemoved(Entity.RemovalReason.KILLED);
-        // 削除を拒んだ場合に限る。ID が再利用されていても別の実体を取り除かない。
-        if (hostile(body) && level.getEntity(body.getId()) == body && level.getEntity(body.getUUID()) == body) {
-            detach(level, body);
-        }
+        force(level, body);
     }
 
-    /** setRemoved またはその通知が取り消されたとき、バニラのセクション管理と同じ順で登録を解く。 */
-    private static void detach(ServerLevel level, Entity body) {
-        var manager = level.entityManager;
-        long key = SectionPos.asLong(body.blockPosition());
-        var section = manager.sectionStorage.getSection(key);
-        if (section == null || !section.remove(body)) return;
-
-        body.removalReason = Entity.RemovalReason.KILLED;
-        body.setLevelCallback(EntityInLevelCallback.NULL);
-        body.stopRiding();
-        body.getPassengers().forEach(Entity::stopRiding);
-        if (section.getStatus().isTicking() || body.isAlwaysTicking()) manager.stopTicking(body);
-        manager.stopTracking(body);
-        manager.callbacks.onDestroyed(body);
-        manager.knownUuids.remove(body.getUUID());
-        manager.removeSectionIfEmpty(key, section);
+    /** 削除を断って登録が残っている相手を、必ず取り除く。ID が再利用されていても別の実体を取り除かない。 */
+    private static void force(ServerLevel level, Entity body) {
+        if (hasOwnEnding(body) || level.getEntity(body.getId()) != body || level.getEntity(body.getUUID()) != body) return;
+        EntityRegistration.release(level.entityManager, body, Entity.RemovalReason.KILLED);
     }
 }
