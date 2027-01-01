@@ -1,0 +1,780 @@
+--- a/io/github/genichimaruo/singulo/compat/jei/MachineRecipeCategory.java
++++ b/io/github/genichimaruo/singulo/compat/jei/MachineRecipeCategory.java
+@@ -265,7 +265,7 @@
+         for (MachineRecipe.FluidInput f : r.fluidIngredients()) {
+             builder.addSlot(RecipeIngredientRole.INPUT, itemX + (fluidIndex % columns) * 18,
+                     itemY + (fluidIndex / columns) * 18).setBackground(slot, -1, -1)
+-                    .addFluidStack(f.fluid(), f.amount()).setFluidRenderer(Math.max(1000, f.amount()), false, 16, 16);
++                    .addFluidStack(f.fluid(), f.amount() * FluidStack.MB).setFluidRenderer(Math.max(1000, f.amount()) * FluidStack.MB, false, 16, 16);
+             fluidIndex++;
+         }
+         if (!r.result().isEmpty()) {
+@@ -289,7 +289,7 @@
+         int oy = arrowY;
+         for (FluidStack f : r.fluidResults()) {
+             builder.addSlot(RecipeIngredientRole.OUTPUT, fluidOutputX, oy).setBackground(slot, -1, -1)
+-                    .addFluidStack(f.getFluid(), f.getAmount()).setFluidRenderer(Math.max(1000, f.getAmount()), false, 16, 16);
++                    .addFluidStack(f.getFluid(), f.getAmount() * FluidStack.MB).setFluidRenderer(Math.max(1000, f.getAmount()) * FluidStack.MB, false, 16, 16);
+             oy += 18;
+         }
+     }
+--- a/io/github/genichimaruo/singulo/compat/jei/MachineTransferHandler.java
++++ b/io/github/genichimaruo/singulo/compat/jei/MachineTransferHandler.java
+@@ -19,11 +19,21 @@
+ import net.minecraft.world.inventory.MenuType;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+-final class MachineTransferHandler implements IRecipeTransferHandler<MachineMenu, MachineRecipe> {
++class MachineTransferHandler implements IRecipeTransferHandler<MachineMenu, MachineRecipe> {
+     private final MachineType type;
+     private final IRecipeTransferHandlerHelper helper;
+ 
+-    MachineTransferHandler(MachineType type, IRecipeTransferHandlerHelper helper) {
++    // Earlier JEI builds for Fabric 1.21.1 only expose the six-argument transfer method.
++    // Keep the newer context and its completion result out of the old handler's signatures.
++    private static final boolean HAS_CONTEXT =
++            IRecipeTransferHandler.class.getResource("IRecipeTransferContext.class") != null
++                    && IRecipeTransferHandler.class.getResource("RecipeTransferResult.class") != null;
++
++    static MachineTransferHandler create(MachineType type, IRecipeTransferHandlerHelper helper) {
++        return HAS_CONTEXT ? new WithCompletion(type, helper) : new MachineTransferHandler(type, helper);
++    }
++
++    private MachineTransferHandler(MachineType type, IRecipeTransferHandlerHelper helper) {
+         this.type = type;
+         this.helper = helper;
+     }
+@@ -37,19 +47,25 @@
+     @Override
+     public RecipeType<MachineRecipe> getRecipeType() { return SinguloJeiPlugin.TYPES.get(type); }
+ 
+-    @Override
+-    public IRecipeTransferError transferRecipe(IRecipeTransferContext<MachineRecipe, MachineMenu> context, boolean doTransfer) {
+-        var error = transferRecipe(context.getContainer(), context.getRecipe(), context.getRecipeSlots(),
+-                context.getPlayer(), context.isMaxTransfer(), doTransfer);
+-        if (doTransfer) context.completeRecipeTransfer(error == null ? RecipeTransferResult.SUCCESS : RecipeTransferResult.REJECTED);
+-        return error;
++    private static final class WithCompletion extends MachineTransferHandler {
++        private WithCompletion(MachineType type, IRecipeTransferHandlerHelper helper) {
++            super(type, helper);
++        }
++
++        @Override
++        public IRecipeTransferError transferRecipe(IRecipeTransferContext<MachineRecipe, MachineMenu> context, boolean doTransfer) {
++            var error = transferRecipe(context.getContainer(), context.getRecipe(), context.getRecipeSlots(),
++                    context.getPlayer(), context.isMaxTransfer(), doTransfer);
++            if (doTransfer) context.completeRecipeTransfer(error == null ? RecipeTransferResult.SUCCESS : RecipeTransferResult.REJECTED);
++            return error;
++        }
+     }
+ 
+     @Override
+     @SuppressWarnings("removal")
+     public IRecipeTransferError transferRecipe(MachineMenu menu, MachineRecipe recipe, IRecipeSlotsView slots,
+                                                Player player, boolean maxTransfer, boolean doTransfer) {
+-        if (player.isSpectator()) return helper.createInternalError();
++        if (player.isSpectator() || !player.isAlive()) return helper.createInternalError();
+         var id = SinguloJeiPlugin.RECIPE_IDS.get(recipe);
+         if (menu.type() != type || id == null || recipe.mass().isPresent()
+                 || (recipe.ingredients().isEmpty() && recipe.restore().isEmpty())) return helper.createInternalError();
+--- a/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
++++ b/io/github/genichimaruo/singulo/compat/jei/SinguloJeiPlugin.java
+@@ -112,7 +112,7 @@
+         registration.addUniversalRecipeTransferHandler(new WorkConsoleTransferHandler(registration.getTransferHelper()));
+         registration.addRecipeTransferHandler(new AttireTransferHandler(registration.getTransferHelper()), AttireRecipeCategory.TYPE);
+         for (MachineType type : MachineType.values()) {
+-            registration.addRecipeTransferHandler(new MachineTransferHandler(type, registration.getTransferHelper()), TYPES.get(type));
++            registration.addRecipeTransferHandler(MachineTransferHandler.create(type, registration.getTransferHelper()), TYPES.get(type));
+         }
+     }
+ 
+--- a/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
++++ b/io/github/genichimaruo/singulo/compat/jei/WorkConsoleTransferHandler.java
+@@ -1,12 +1,18 @@
+ package io.github.genichimaruo.singulo.compat.jei;
+ 
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload;
++import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
++import io.github.genichimaruo.singulo.android.work.FluidSamples;
++import io.github.genichimaruo.singulo.client.WorkConsoleScreen;
++import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
++import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ import io.github.genichimaruo.singulo.recipe.MachineRecipe;
+ import io.github.genichimaruo.singulo.registry.SinguloMenus;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Optional;
++import mezz.jei.api.fabric.ingredients.fluids.IJeiFluidIngredient;
+ import org.jetbrains.annotations.Nullable;
+ import mezz.jei.api.gui.ingredient.IRecipeSlotView;
+ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+@@ -19,7 +25,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.crafting.CraftingRecipe;
+ import net.minecraft.world.item.crafting.RecipeHolder;
+-import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+ /**
+  * JEI のレシピの「+」: 作業指令台の記録のページの見本の欄へ、レシピを置く（物は減らない）。
+@@ -43,49 +48,70 @@
+         return Optional.of(SinguloMenus.ANDROID_WORK_CONSOLE.get());
+     }
+ 
+-    /** 欄の物（流体なら、流体の見本）。 */
+-    private static Optional<ItemStack> sample(IRecipeSlotView view) {
+-        Optional<ItemStack> item = view.getDisplayedItemStack();
+-        if (item.isPresent()) {
+-            return item;
++    /** Reject the entire transfer if the console cannot represent a displayed amount exactly. */
++    static boolean addSample(List<ItemStack> samples, @Nullable Object ingredient) {
++        if (ingredient instanceof ItemStack stack) {
++            samples.add(stack);
++        } else if (ingredient instanceof IJeiFluidIngredient fluid) {
++            long amount = fluid.getAmount();
++            if (amount <= 0 || amount % FluidStack.MB != 0 || amount / FluidStack.MB > Integer.MAX_VALUE
++                    || fluid.getFluidVariant().isBlank()) return false;
++            samples.add(FluidSamples.of(new FluidStack(fluid.getFluidVariant(), (int) (amount / FluidStack.MB))));
+         }
+-        return view.getDisplayedIngredient(mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK)
+-                .map(io.github.genichimaruo.singulo.android.work.FluidSamples::of).filter(s -> !s.isEmpty());
++        return true;
++    }
++
++    private static boolean collect(List<IRecipeSlotView> views, List<ItemStack> samples) {
++        for (IRecipeSlotView view : views) {
++            if (!addSample(samples, view.getDisplayedIngredient().map(t -> t.getIngredient()).orElse(null))) return false;
++        }
++        return true;
++    }
++
++    private static void showRecordTab(WorkConsoleMenu menu) {
++        var screen = Minecraft.getInstance().screen;
++        // JEI restores the parent screen only after its transfer callback returns.
++        var runtime = JeiSearch.runtime;
++        if (!(screen instanceof WorkConsoleScreen) && runtime != null) {
++            screen = runtime.getRecipesGui().getParentScreen().orElse(null);
++        }
++        if (screen instanceof WorkConsoleScreen console && console.getMenu() == menu) {
++            console.showRecordTab();
++        }
+     }
+ 
+     @Nullable
+     @Override
+     public IRecipeTransferError transferRecipe(WorkConsoleMenu menu, Object recipe, IRecipeSlotsView slots, Player player,
+                                                boolean maxTransfer, boolean doTransfer) {
++        if (player.isSpectator() || !player.isAlive()) return helper.createInternalError();
+         boolean crafting = recipe instanceof RecipeHolder<?> h && h.value() instanceof CraftingRecipe;
+         if (!crafting) {
+             List<ItemStack> inputs = new ArrayList<>(), outputs = new ArrayList<>();
+             if (recipe instanceof MachineRecipe machine && machine.fitsAssemblyBoard()) {
+                 for (int i = 0; i < machine.ingredients().size(); i++) {
+                     inputs.add(slots.findSlotByName(MachineRecipeCategory.ingredientName(i))
+-                            .flatMap(WorkConsoleTransferHandler::sample).orElse(ItemStack.EMPTY));
++                            .flatMap(IRecipeSlotView::getDisplayedItemStack).orElse(ItemStack.EMPTY));
+                 }
+                 if (machine.restore().isPresent()) inputs.add(slots.findSlotByName("restore")
+-                        .flatMap(WorkConsoleTransferHandler::sample).orElse(ItemStack.EMPTY));
+-            } else {
+-                for (IRecipeSlotView view : slots.getSlotViews(RecipeIngredientRole.INPUT)) {
+-                    sample(view).ifPresent(inputs::add);
+-                }
++                        .flatMap(IRecipeSlotView::getDisplayedItemStack).orElse(ItemStack.EMPTY));
++            } else if (!collect(slots.getSlotViews(RecipeIngredientRole.INPUT), inputs)) {
++                return helper.createInternalError();
+             }
+-            for (IRecipeSlotView view : slots.getSlotViews(RecipeIngredientRole.OUTPUT)) {
+-                sample(view).ifPresent(outputs::add);
++            if (!collect(slots.getSlotViews(RecipeIngredientRole.OUTPUT), outputs)) {
++                return helper.createInternalError();
+             }
+             var machineId = recipe instanceof MachineRecipe machine ? SinguloJeiPlugin.RECIPE_IDS.get(machine) : null;
+-            if (outputs.isEmpty() || inputs.isEmpty() && machineId == null) {
++            boolean assembly = recipe instanceof MachineRecipe machine && machine.fitsAssemblyBoard();
++            if (outputs.isEmpty() || inputs.isEmpty() && machineId == null
++                    || !assembly && !WorkConsoleBlockEntity.canSetProcess(inputs, outputs)) {
+                 return helper.createInternalError();
+             }
+             if (doTransfer) {
+                 var action = WorkConsoleActionPayload.process(inputs, outputs, player.level().registryAccess());
+                 if (machineId != null) action.putString("machine_recipe", machineId.toString());
+                 PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId, action));
+-                if (Minecraft.getInstance().screen instanceof io.github.genichimaruo.singulo.client.WorkConsoleScreen screen) {
+-                    screen.showRecordTab();
+-                }
++                showRecordTab(menu);
+             }
+             return null;
+         }
+@@ -101,9 +127,7 @@
+         }
+         PacketDistributor.sendToServer(new WorkConsoleActionPayload(menu.containerId,
+                 WorkConsoleActionPayload.grid(grid.subList(0, 9), player.level().registryAccess())));
+-        if (Minecraft.getInstance().screen instanceof io.github.genichimaruo.singulo.client.WorkConsoleScreen screen) {
+-            screen.showRecordTab();
+-        }
++        showRecordTab(menu);
+         return null;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
++++ b/io/github/genichimaruo/singulo/compat/mekanism/MekanismChemicals.java
+@@ -2,154 +2,173 @@
+ 
+ import com.google.common.math.LongMath;
+ import io.github.genichimaruo.singulo.android.work.Chemicals;
++import io.github.genichimaruo.singulo.api.android.AndroidSharedStorage;
++import io.github.genichimaruo.singulo.api.android.FabricAndroidStorage;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Map;
+-import org.jetbrains.annotations.Nullable;
+-import mekanism.api.Action;
+-import mekanism.api.MekanismAPI;
+-import mekanism.api.chemical.Chemical;
+-import mekanism.api.chemical.ChemicalStack;
+-import mekanism.api.chemical.IChemicalHandler;
++import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
++import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
++import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.SimpleContainer;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.capabilities.BlockCapability;
+-import io.github.genichimaruo.singulo.platform.capabilities.ItemCapability;
++import org.jetbrains.annotations.Nullable;
+ 
+-/**
+- * Mekanism の化学物質の受け持ち（Mekanism が入っているときだけ、{@link Chemicals} が読み込む）。
+- * 化学物質の入れ口は、Mekanism と同じ名前（{@code mekanism:chemical_handler}）の能力で取る（同じ名前・型なら同じ能力になる）。
+- */
++/** Adapt a Fabric chemical provider to the existing mB-based workshop and program API. */
+ public final class MekanismChemicals implements Chemicals.Access {
+-    private static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath("mekanism", "chemical_handler");
+-    private static final BlockCapability<IChemicalHandler, Direction> BLOCK = BlockCapability.createSided(NAME, IChemicalHandler.class);
+-    private static final ItemCapability<IChemicalHandler, Void> ITEM = ItemCapability.createVoid(NAME, IChemicalHandler.class);
++    private static class Port implements Chemicals.Store {
++        private final Storage<ResourceLocation> storage;
++        @Nullable private final LoadedChunks.Target owner;
+ 
+-    public MekanismChemicals() {}
++        Port(Storage<ResourceLocation> storage, @Nullable LoadedChunks.Target owner) {
++            this.storage = storage;
++            this.owner = owner;
++        }
+ 
+-    @Nullable
+-    private static Chemical chemical(String id) {
+-        ResourceLocation rl = ResourceLocation.tryParse(id);
+-        if (rl == null) {
+-            return null;
++        private boolean connected() { return owner == null || owner.connected(); }
++
++        @Override
++        public long amount(String id) {
++            var key = ResourceLocation.tryParse(id);
++            if (key == null || FabricAndroidStorage.chemical(key) == null || !connected()) return 0;
++            long count = 0;
++            for (var view : storage.nonEmptyViews()) {
++                if (key.equals(view.getResource())) count = LongMath.saturatedAdd(count, view.getAmount());
++            }
++            return count;
+         }
+-        Chemical c = MekanismAPI.CHEMICAL_REGISTRY.get(rl);
+-        return c == null || MekanismAPI.EMPTY_CHEMICAL_KEY.location().equals(rl) ? null : c;
+-    }
+ 
+-    private static String id(Chemical c) {
+-        ResourceLocation rl = MekanismAPI.CHEMICAL_REGISTRY.getKey(c);
+-        return rl == null ? "" : rl.toString();
+-    }
++        @Override
++        public Map<String, Long> contents() {
++            if (!connected()) return Map.of();
++            var contents = new LinkedHashMap<String, Long>();
++            for (var view : storage.nonEmptyViews()) {
++                var key = view.getResource();
++                if (FabricAndroidStorage.chemical(key) != null) {
++                    contents.merge(key.toString(), view.getAmount(), LongMath::saturatedAdd);
++                }
++            }
++            return contents;
++        }
+ 
+-    private static Chemicals.Store wrap(IChemicalHandler h) {
+-        return new Chemicals.Store() {
+-            @Override
+-            public long amount(String id) {
+-                Chemical c = chemical(id);
+-                long n = 0;
+-                for (int t = 0; c != null && t < h.getChemicalTanks(); t++) {
+-                    ChemicalStack s = h.getChemicalInTank(t);
+-                    if (!s.isEmpty() && s.getChemical() == c) {
+-                        n = LongMath.saturatedAdd(n, s.getAmount());
+-                    }
++        @Override public long insert(String id, long count, boolean simulate) { return move(id, count, simulate, true); }
++        @Override public long extract(String id, long count, boolean simulate) { return move(id, count, simulate, false); }
++
++        boolean updateItem() { return true; }
++
++        private long move(String id, long count, boolean simulate, boolean insert) {
++            var key = ResourceLocation.tryParse(id);
++            if (key == null || count <= 0 || TransferScope.closing()
++                    || FabricAndroidStorage.chemical(key) == null || !connected()) return 0;
++            try (var tx = TransferScope.open()) {
++                long moved = insert ? storage.insert(key, count, tx) : storage.extract(key, count, tx);
++                if (moved <= 0 || moved > count || !connected()) return 0;
++                if (!simulate) {
++                    if (!TransferScope.with(tx, this::updateItem)) return 0;
++                    tx.commit();
+                 }
+-                return n;
++                return moved;
+             }
+-
+-            @Override
+-            public long insert(String id, long amount, boolean simulate) {
+-                Chemical c = chemical(id);
+-                if (c == null || amount <= 0) {
+-                    return 0;
+-                }
+-                ChemicalStack rest = h.insertChemical(new ChemicalStack(c, amount), simulate ? Action.SIMULATE : Action.EXECUTE);
+-                return amount - rest.getAmount();
+-            }
+-
+-            @Override
+-            public long extract(String id, long amount, boolean simulate) {
+-                Chemical c = chemical(id);
+-                if (c == null || amount <= 0) {
+-                    return 0;
+-                }
+-                return h.extractChemical(new ChemicalStack(c, amount), simulate ? Action.SIMULATE : Action.EXECUTE).getAmount();
+-            }
+-
+-            @Override
+-            public Map<String, Long> contents() {
+-                Map<String, Long> out = new LinkedHashMap<>();
+-                for (int t = 0; t < h.getChemicalTanks(); t++) {
+-                    ChemicalStack s = h.getChemicalInTank(t);
+-                    if (!s.isEmpty()) {
+-                        out.merge(id(s.getChemical()), s.getAmount(), LongMath::saturatedAdd);
+-                    }
+-                }
+-                return out;
+-            }
+-        };
++        }
+     }
+ 
+     @Override
+     @Nullable
+     public Chemicals.Store store(Level level, BlockPos pos, @Nullable Direction side) {
+-        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, BLOCK, pos, side);
+-        return h == null ? null : wrap(h);
++        var target = LoadedChunks.target(level, pos);
++        if (target == null) return null;
++        var port = FabricAndroidStorage.CHEMICAL_BLOCK.find(level, pos, target.state(), target.entity(), side);
++        if (port == null || !target.connected()) return null;
++        if (!(port instanceof AndroidSharedStorage shared)) return new Port(port, target);
++        class Shared extends Port implements AndroidSharedStorage {
++            Shared() { super(port, target); }
++            @Override public long sharedStorageKey() { return shared.sharedStorageKey(); }
++        }
++        return new Shared();
++    }
++
++    @Override
++    @Nullable
++    public Chemicals.Store itemStore(ItemStack stack) {
++        var item = itemContainer(stack, false);
++        return item == null ? null : item.store();
++    }
++
++    @Override
++    @Nullable
++    public Chemicals.Container itemContainer(ItemStack stack) {
++        return itemContainer(stack, true);
++    }
++
++    @Nullable
++    private static Chemicals.Container itemContainer(ItemStack stack, boolean exchange) {
++        if (stack.getCount() != 1) return null;
++        var slot = new SimpleContainer(stack.copy());
++        var context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(slot, null).getSlot(0));
++        var storage = context.find(FabricAndroidStorage.CHEMICAL_ITEM);
++        if (storage == null) return null;
++        var port = new Port(storage, null) {
++            @Override boolean updateItem() {
++                var updated = slot.getItem(0);
++                if (updated.getCount() != 1) return false;
++                // Only a caller taking ownership of the resulting container can change its ID.
++                if (exchange) return true;
++                if (!updated.is(stack.getItem())) return false;
++                ItemStack previous = stack.copy();
++                TransferScope.rollback(() -> replace(previous));
++                replace(updated);
++                return true;
++            }
++
++            private void replace(ItemStack source) {
++                for (var key : List.copyOf(stack.getComponents().keySet())) {
++                    if (!source.has(key)) stack.remove(key);
++                }
++                stack.applyComponents(source.getComponents());
++            }
++        };
++        return new Chemicals.Container(port, () -> slot.getItem(0));
+     }
+ 
+     @Override
+     @Nullable
+     public Map.Entry<String, Long> contained(ItemStack stack) {
+-        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, ITEM);
+-        if (h == null) {
+-            return null;
+-        }
+-        for (int t = 0; t < h.getChemicalTanks(); t++) {
+-            ChemicalStack s = h.getChemicalInTank(t);
+-            if (!s.isEmpty()) {
+-                return Map.entry(id(s.getChemical()), s.getAmount());
+-            }
+-        }
+-        return null;
++        var port = itemStore(stack.copyWithCount(1));
++        return port == null ? null : port.contents().entrySet().stream().findFirst().orElse(null);
+     }
+ 
+-    @Override
+     @Nullable
+-    public Chemicals.Store itemStore(ItemStack stack) {
+-        IChemicalHandler h = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(stack, ITEM);
+-        return h == null ? null : wrap(h);
++    private static FabricAndroidStorage.Chemical chemical(String id) {
++        var key = ResourceLocation.tryParse(id);
++        return key == null ? null : FabricAndroidStorage.chemical(key);
+     }
+ 
+-    @Override
+-    public boolean exists(String id) {
+-        return chemical(id) != null;
++    @Override public boolean exists(String id) { return chemical(id) != null; }
++
++    @Override public Component name(String id) {
++        var info = chemical(id);
++        return info == null ? Component.literal(id) : info.name();
+     }
+ 
+-    @Override
+-    public Component name(String id) {
+-        Chemical c = chemical(id);
+-        return c == null ? Component.literal(id) : c.getTextComponent();
++    @Override public int tint(String id) {
++        var info = chemical(id);
++        return info == null ? 0xB0B8C0 : info.tint();
+     }
+ 
+-    @Override
+-    public int tint(String id) {
+-        Chemical c = chemical(id);
+-        return c == null ? 0xB0B8C0 : c.getTint() & 0xFFFFFF;
++    @Override @Nullable public ResourceLocation icon(String id) {
++        var info = chemical(id);
++        return info == null ? null : info.icon();
+     }
+ 
+-    @Override
+-    @Nullable
+-    public ResourceLocation icon(String id) {
+-        Chemical c = chemical(id);
+-        return c == null ? null : c.getIcon();
+-    }
+-
+-    @Override
+-    public boolean gaseous(String id) {
+-        Chemical c = chemical(id);
+-        return c == null || c.isGaseous();
++    @Override public boolean gaseous(String id) {
++        var info = chemical(id);
++        return info == null || info.gaseous();
+     }
+ }
+--- a/io/github/genichimaruo/singulo/compat/mekanism/MekanismQio.java
++++ b/io/github/genichimaruo/singulo/compat/mekanism/MekanismQio.java
+@@ -1,55 +1,42 @@
+ package io.github.genichimaruo.singulo.compat.mekanism;
+ 
++import com.google.common.math.LongMath;
+ import io.github.genichimaruo.singulo.android.work.QioStores;
+-import java.util.ArrayList;
++import io.github.genichimaruo.singulo.api.android.FabricAndroidStorage;
++import io.github.genichimaruo.singulo.api.android.FabricAndroidStorage.Frequency;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import io.github.genichimaruo.singulo.platform.items.IItemHandler;
++import io.github.genichimaruo.singulo.world.LoadedChunks;
++import java.lang.ref.WeakReference;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+-import org.jetbrains.annotations.Nullable;
+-import mekanism.api.Action;
+-import mekanism.api.inventory.qio.IQIOComponent;
+-import mekanism.api.inventory.qio.IQIOFrequency;
++import java.util.WeakHashMap;
++import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.core.HolderLookup;
+-import net.minecraft.core.registries.BuiltInRegistries;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.nbt.ListTag;
+ import net.minecraft.nbt.StringTag;
+ import net.minecraft.nbt.Tag;
+-import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+-import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.items.IItemHandler;
++import org.jetbrains.annotations.Nullable;
+ 
+-/**
+- * QIO ダッシュボードの裏につないだ作業のブロックへ、その周波数の中身を入れ物として見せる（Mekanism の API だけを使う）。
+- * <ul>
+- *   <li>ダッシュボードの向き（facing）は画面の向き。裏はその反対で、作業のブロックからダッシュボードへの向きが facing と同じなら裏が接している。</li>
+- *   <li>周波数が決まっていない（リンクしていない）ダッシュボードは使わない。</li>
+- *   <li>同じ周波数のダッシュボードは、何枚つないでも同じ入れ物を返す（数えるのは1回）。</li>
+- *   <li>中身は、種類ごとに1枠（数は QIO の量。int の上限まで）と、入れるための空き枠1つ。枠の並びは同じ tick の間は変えない
+- *       （出し入れした分は数だけ直し、新しく入った種類は次の tick から並ぶ）。</li>
+- * </ul>
+- */
++/** Rear-face access to a public storage frequency. All dashboards sharing it count as one supplier. */
+ public final class MekanismQio implements QioStores.Access {
+-    private static final ResourceLocation DASHBOARD = ResourceLocation.fromNamespaceAndPath("mekanism", "qio_dashboard");
+-    /**
+-     * 周波数ごとの入れ物（同じ周波数のダッシュボードを何枚つないでも、同じ入れ物を返す。集める側は同じ入れ物を1回だけ数える）。
+-     * 周波数が消えたら忘れる。
+-     */
+-    private static final java.util.Map<IQIOFrequency, java.lang.ref.WeakReference<Handler>> HANDLERS = new java.util.WeakHashMap<>();
+-    /** Stable IDs for physical stock claims, including after a server restart or a dashboard unloading. */
++    private static final Map<Frequency, WeakReference<Handler>> HANDLERS = new WeakHashMap<>();
++
++    /** Keep RC2's persistent frequency numbers, including when a dashboard is unloaded or replaced. */
+     static final class FrequencyIds extends SavedData {
+         private static final Factory<FrequencyIds> FACTORY = new Factory<>(FrequencyIds::new, FrequencyIds::load, null);
+         private final Map<String, Integer> ids = new LinkedHashMap<>();
+ 
+-        int id(IQIOFrequency frequency) {
+-            String key = frequency.getSecurity().name() + ":" + frequency.getOwner() + ":" + frequency.getName();
++        int id(Frequency frequency) {
++            String key = frequency.security() + ":" + frequency.owner() + ":" + frequency.name();
+             return ids.computeIfAbsent(key, ignored -> {
+                 setDirty();
+                 return ids.size() + 1;
+@@ -80,62 +67,33 @@
+     @Nullable
+     @Override
+     public IItemHandler dashboard(Level level, BlockPos pos, Direction toDashboard) {
+-        BlockState state = level.getBlockState(pos);
+-        if (!DASHBOARD.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock())) || facing(state) != toDashboard) {
++        if (toDashboard == null || !LoadedChunks.at(level, pos)) return null;
++        var dashboard = FabricAndroidStorage.DASHBOARD.find(level, pos, toDashboard.getOpposite());
++        if (dashboard == null || dashboard.facing() != toDashboard || !dashboard.allowsPublicAutomation()) return null;
++        var frequency = dashboard.frequency();
++        if (frequency == null || frequency.name() == null || frequency.security() == null) {
+             return null;
+         }
+-        if (!(level.getBlockEntity(pos) instanceof IQIOComponent component)) {
+-            return null;
+-        }
+-        // No player identity is carried by the automation API. Respect effective block
+-        // security (including owner overrides), and fail closed if capability is absent.
+-        if (!publicAccess(level, pos)) {
+-            return null;
+-        }
+-        IQIOFrequency frequency = component.getQIOFrequency();
+-        if (frequency == null) {
+-            return null;
+-        }
+-        return handler(level, frequency);
+-    }
+-
+-    static boolean publicAccess(Level level, BlockPos pos) {
+-        var security = mekanism.api.security.IBlockSecurityUtils.INSTANCE.securityCapability(level, pos);
+-        return security != null && mekanism.api.security.ISecurityUtils.INSTANCE
+-                .getEffectiveSecurityMode(security, level.isClientSide) == mekanism.api.security.SecurityMode.PUBLIC;
+-    }
+-
+-    // Weak values are essential: a Handler itself holds its frequency and world.
+-    static IItemHandler handler(Level level, IQIOFrequency frequency) {
+         var reference = HANDLERS.get(frequency);
+         Handler handler = reference == null ? null : reference.get();
+-        if (handler == null || handler.frequency != frequency) {
++        if (handler == null || handler.frequency != frequency || handler.level.getServer() != level.getServer()) {
+             handler = new Handler(level, frequency);
+-            HANDLERS.put(frequency, new java.lang.ref.WeakReference<>(handler));
++            HANDLERS.put(frequency, new WeakReference<>(handler));
+         }
+         handler.level = level;
+         return handler;
+     }
+ 
+-    @Nullable
+-    private static Direction facing(BlockState state) {
+-        for (var property : state.getProperties()) {
+-            if (property instanceof DirectionProperty d && "facing".equals(d.getName())) {
+-                return state.getValue(d);
+-            }
+-        }
+-        return null;
+-    }
+-
+-    /** QIO の周波数を、種類ごとの枠の入れ物として見せる。 */
++    /** Each variant owns one slot for this tick. The last slot accepts previously unseen variants. */
+     private static final class Handler implements IItemHandler {
+         private final int id;
+         private Level level;
+-        private final IQIOFrequency frequency;
+-        private List<ItemStack> types;
++        private final Frequency frequency;
++        private List<ItemVariant> types;
++        private Map<ItemVariant, Long> counts;
+         private long builtAt = Long.MIN_VALUE;
+ 
+-        Handler(Level level, IQIOFrequency frequency) {
++        Handler(Level level, Frequency frequency) {
+             this.level = level;
+             this.frequency = frequency;
+             id = level instanceof ServerLevel server
+@@ -144,80 +102,68 @@
+                     : System.identityHashCode(frequency);
+         }
+ 
+-        private List<ItemStack> types() {
++        private List<ItemVariant> types() {
+             long now = level.getGameTime();
+             if (types == null || builtAt != now) {
+-                List<ItemStack> list = new ArrayList<>();
+-                frequency.forAllStored((stack, count) -> {
+-                    if (!stack.isEmpty() && count > 0) {
+-                        list.add(stack.copyWithCount((int) Math.min(Integer.MAX_VALUE, count)));
+-                    }
+-                });
+-                types = list;
++                var snapshot = new LinkedHashMap<ItemVariant, Long>();
++                for (var view : frequency.items().nonEmptyViews()) {
++                    snapshot.merge(view.getResource(), view.getAmount(), LongMath::saturatedAdd);
++                }
++                types = List.copyOf(snapshot.keySet());
++                counts = snapshot;
+                 builtAt = now;
+             }
+             return types;
+         }
+ 
+-        @Override
+-        public int getSlots() {
+-            return types().size() + 1;
++        @Override public int getSlots() { return types().size() + 1; }
++        @Override public int getSlotLimit(int slot) { return Integer.MAX_VALUE; }
++        @Override public boolean isItemValid(int slot, ItemStack stack) { return true; }
++
++        @Override public long getStoredAmount(int slot) {
++            return slot >= 0 && slot < types().size() ? counts.get(types.get(slot)) : 0;
+         }
+ 
+-        @Override
+-        public ItemStack getStackInSlot(int slot) {
+-            List<ItemStack> t = types();
+-            return slot >= 0 && slot < t.size() ? t.get(slot) : ItemStack.EMPTY;
++        @Override public ItemStack getStackInSlot(int slot) {
++            long amount = getStoredAmount(slot);
++            return amount > 0 ? types.get(slot).toStack((int) Math.min(Integer.MAX_VALUE, amount)) : ItemStack.EMPTY;
+         }
+ 
+         @Override
+         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+-            if (stack.isEmpty()) {
+-                return ItemStack.EMPTY;
+-            }
+-            // Capture before mutation, otherwise the first insertion of a tick is counted twice.
+-            List<ItemStack> t = types();
+-            long in = frequency.massInsert(stack, stack.getCount(), simulate ? Action.SIMULATE : Action.EXECUTE);
+-            if (in <= 0) {
+-                return stack;
+-            }
+-            if (!simulate) {
+-                for (int i = 0; i < t.size(); i++) {
+-                    if (ItemStack.isSameItemSameComponents(t.get(i), stack)) {
+-                        t.set(i, t.get(i).copyWithCount((int) Math.min(Integer.MAX_VALUE, t.get(i).getCount() + in)));
+-                        break;
+-                    }
+-                }
+-            }
+-            return in >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount((int) (stack.getCount() - in));
++            if (stack.isEmpty()) return ItemStack.EMPTY;
++            if (slot < 0 || slot >= getSlots()) return stack;
++            int moved = move(ItemVariant.of(stack), stack.getCount(), true, simulate);
++            return moved == 0 ? stack : stack.copyWithCount(stack.getCount() - moved);
+         }
+ 
+         @Override
+         public ItemStack extractItem(int slot, int amount, boolean simulate) {
+-            List<ItemStack> t = types();
+-            if (amount <= 0 || slot < 0 || slot >= t.size() || t.get(slot).isEmpty()) {
+-                return ItemStack.EMPTY;
+-            }
+-            ItemStack type = t.get(slot);
+-            long out = frequency.massExtract(type, Math.min(amount, type.getMaxStackSize()), simulate ? Action.SIMULATE : Action.EXECUTE);
+-            if (out <= 0) {
+-                return ItemStack.EMPTY;
+-            }
+-            if (!simulate) {
+-                int left = (int) Math.max(0, type.getCount() - out);
+-                t.set(slot, left > 0 ? type.copyWithCount(left) : ItemStack.EMPTY);
+-            }
+-            return type.copyWithCount((int) out);
++            var stack = getStackInSlot(slot);
++            if (stack.isEmpty() || amount <= 0) return ItemStack.EMPTY;
++            int moved = move(types.get(slot), Math.min(amount, stack.getMaxStackSize()), false, simulate);
++            return stack.copyWithCount(moved);
+         }
+ 
+-        @Override
+-        public int getSlotLimit(int slot) {
+-            return Integer.MAX_VALUE;
+-        }
+-
+-        @Override
+-        public boolean isItemValid(int slot, ItemStack stack) {
+-            return true;
++        private int move(ItemVariant type, int requested, boolean insert, boolean simulate) {
++            if (TransferScope.closing()) return 0;
++            var snapshot = counts;
++            var storage = frequency.items();
++            try (var tx = TransferScope.open()) {
++                long moved = insert ? storage.insert(type, requested, tx) : storage.extract(type, requested, tx);
++                if (moved <= 0 || moved > requested) return 0;
++                if (!simulate) {
++                    Long before = snapshot.get(type);
++                    if (before != null) {
++                        TransferScope.with(tx, () -> {
++                            TransferScope.rollback(() -> snapshot.put(type, before));
++                            return snapshot.put(type, insert ? LongMath.saturatedAdd(before, moved) : Math.max(0, before - moved));
++                        });
++                    }
++                    tx.commit();
++                }
++                return (int) moved;
++            }
+         }
+     }
+ }

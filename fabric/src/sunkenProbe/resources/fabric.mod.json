@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-fabric-sunken-probe",
+  "version": "1.0.0",
+  "name": "Singulo isolated Sunken Reactor worldgen probe",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "io.github.genichimaruo.singulo.ruin.SunkenWorldgenProbe"
+    ]
+  },
+  "depends": {
+    "singulo": "*",
+    "singulo-fabric-test": "*",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}

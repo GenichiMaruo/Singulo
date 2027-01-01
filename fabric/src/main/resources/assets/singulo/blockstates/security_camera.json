@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "singulo:block/security_camera"
+    },
+    "facing=east": {
+      "model": "singulo:block/security_camera",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "singulo:block/security_camera",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "singulo:block/security_camera",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "singulo:block/security_camera",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "singulo:block/security_camera",
+      "x": 90
+    }
+  }
+}

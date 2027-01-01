@@ -1,0 +1,161 @@
+--- a/io/github/genichimaruo/singulo/data/ConfigMigration.java
++++ b/io/github/genichimaruo/singulo/data/ConfigMigration.java
+@@ -2,7 +2,6 @@
+ 
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+-import io.github.genichimaruo.singulo.platform.fml.event.config.ModConfigEvent;
+ import io.github.genichimaruo.singulo.platform.common.ModConfigSpec;
+ 
+ /** 既存のサーバー設定を一度だけ移行する。前の既定値と異なる設定は維持する。 */
+@@ -16,8 +15,7 @@
+ 
+     public static long revision() { return revision; }
+ 
+-    public static void onConfig(ModConfigEvent event) {
+-        if (event.getConfig().getSpec() != ServerConfig.SPEC) return;
++    public static void onConfig() {
+         revision++;
+         if (!apply()) return;
+         try {
+--- a/io/github/genichimaruo/singulo/data/MassValues.java
++++ b/io/github/genichimaruo/singulo/data/MassValues.java
+@@ -23,7 +23,12 @@
+  * 質量値（data/&lt;ns&gt;/mass_values/*.json）。丸石1個を1とする。
+  * アイテム単位の指定がタグより優先し、タグ同士は後に読んだものが優先する。
+  */
+-public final class MassValues extends SimpleJsonResourceReloadListener {
++public final class MassValues extends SimpleJsonResourceReloadListener
++        implements net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener {
++    @Override public ResourceLocation getFabricId() {
++        return io.github.genichimaruo.singulo.Singulo.id("mass_values");
++    }
++
+     public static final MassValues INSTANCE = new MassValues();
+ 
+     private record TagEntry(TagKey<Item> tag, double mass) {}
+--- a/io/github/genichimaruo/singulo/data/RuntimeLifecycle.java
++++ b/io/github/genichimaruo/singulo/data/RuntimeLifecycle.java
+@@ -1,6 +1,6 @@
+ package io.github.genichimaruo.singulo.data;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
++import net.minecraft.world.level.chunk.LevelChunk;
+ import io.github.genichimaruo.singulo.item.GravitonManipulatorItem;
+ import io.github.genichimaruo.singulo.machine.*;
+ import io.github.genichimaruo.singulo.multiblock.FormationEffect;
+@@ -11,21 +11,12 @@
+ import io.github.genichimaruo.singulo.wormhole.*;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStoppedEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ 
+ /** Ephemeral runtime state must not keep closed worlds or disconnected players alive. */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class RuntimeLifecycle {
+     private RuntimeLifecycle() {}
+ 
+-    @SubscribeEvent
+-    public static void unload(LevelEvent.Unload event) {
+-        if (!(event.getLevel() instanceof Level level)) return;
++    public static void unload(Level level) {
+         io.github.genichimaruo.singulo.ruin.lab.RayleighSky.forgetLevel(level);
+         if (level.isClientSide) return;
+         io.github.genichimaruo.singulo.gravity.ZeroGravity.forgetLevel(level);
+@@ -43,25 +34,15 @@
+         io.github.genichimaruo.singulo.reactor.ChargeBlast.forgetLevel(level);
+     }
+ 
+-    @SubscribeEvent
+-    public static void chunkUnloaded(io.github.genichimaruo.singulo.platform.event.level.ChunkEvent.Unload event) {
+-        if (event.getLevel() instanceof Level level && !level.isClientSide) {
+-            io.github.genichimaruo.singulo.gravity.ZeroGravity.forgetChunk(level, event.getChunk().getPos());
+-        }
++    public static void chunkUnloaded(Level level, LevelChunk chunk) {
++        if (!level.isClientSide) io.github.genichimaruo.singulo.gravity.ZeroGravity.forgetChunk(level, chunk.getPos());
+     }
+ 
+-    @SubscribeEvent
+-    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) { forget(event); }
+-    @SubscribeEvent
+-    public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) { forget(event); }
+-    @SubscribeEvent
+-    public static void respawned(PlayerEvent.PlayerRespawnEvent event) { forget(event); }
+-    private static void forget(PlayerEvent event) {
+-        if (event.getEntity() instanceof ServerPlayer player) GravitonManipulatorItem.forgetPlayer(player);
++    public static void forget(ServerPlayer player) {
++        GravitonManipulatorItem.forgetPlayer(player);
+     }
+ 
+-    @SubscribeEvent
+-    public static void stopped(ServerStoppedEvent event) {
++    public static void stopped() {
+         io.github.genichimaruo.singulo.android.work.RecipeData.clearAlternatives();
+         GravitonManipulatorItem.clearRuntime();
+         MachineRecipeIndex.clear();
+@@ -74,16 +55,14 @@
+         io.github.genichimaruo.singulo.astro.ObservatoryBlockEntity.clearLoaded();
+     }
+ 
+-    @SubscribeEvent
+-    public static void tagsUpdated(io.github.genichimaruo.singulo.platform.event.TagsUpdatedEvent event) {
+-        if (event.shouldUpdateStaticData()) RecipeTweaks.invalidate();
++    public static void tagsUpdated() {
++        RecipeTweaks.invalidate();
+         // 材料はタグの中身をあとから解決して覚える。再読み込みのときは古い定義を捨てる
+         io.github.genichimaruo.singulo.android.work.RecipeData.clearAlternatives();
+     }
+ 
+-    @SubscribeEvent
+-    public static void tick(ServerTickEvent.Post event) {
+-        BossCombatLog.onServerTick(event);
++    public static void tick() {
++        BossCombatLog.onServerTick();
+         io.github.genichimaruo.singulo.reactor.MicroBlackHole.guard();
+         io.github.genichimaruo.singulo.reactor.ChargeBlast.tick();
+     }
+--- a/io/github/genichimaruo/singulo/data/SinguloReloadListeners.java
++++ b/io/github/genichimaruo/singulo/data/SinguloReloadListeners.java
+@@ -1,13 +1,16 @@
+ package io.github.genichimaruo.singulo.data;
+ 
+-import io.github.genichimaruo.singulo.platform.event.AddReloadListenerEvent;
++import io.github.genichimaruo.singulo.genesis.MassSynthesis;
++import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
++import net.minecraft.server.packs.PackType;
+ 
+ public final class SinguloReloadListeners {
+     private SinguloReloadListeners() {}
+ 
+-    public static void register(AddReloadListenerEvent event) {
+-        event.addListener(MassValues.INSTANCE);
+-        event.addListener(ThermalData.INSTANCE);
+-        event.addListener(io.github.genichimaruo.singulo.genesis.MassSynthesis.INSTANCE);
++    public static void register() {
++        var resources = ResourceManagerHelper.get(PackType.SERVER_DATA);
++        resources.registerReloadListener(MassValues.INSTANCE);
++        resources.registerReloadListener(ThermalData.INSTANCE);
++        resources.registerReloadListener(MassSynthesis.INSTANCE);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/data/ThermalData.java
++++ b/io/github/genichimaruo/singulo/data/ThermalData.java
+@@ -20,7 +20,12 @@
+  * 熱電発電機の高温源・低温源（data/&lt;ns&gt;/thermal/*.json）。
+  * 液体（水・溶岩）は水源ブロックだけを数える。
+  */
+-public final class ThermalData extends SimpleJsonResourceReloadListener {
++public final class ThermalData extends SimpleJsonResourceReloadListener
++        implements net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener {
++    @Override public ResourceLocation getFabricId() {
++        return io.github.genichimaruo.singulo.Singulo.id("thermal");
++    }
++
+     public static final ThermalData INSTANCE = new ThermalData();
+ 
+     public record Hot(int temperature, boolean requiresLit) {}

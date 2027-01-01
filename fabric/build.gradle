@@ -1,0 +1,705 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+// Never overwrite the RC2 artifact or mix compiled classes between the two profiles.
+layout.buildDirectory = layout.projectDirectory.dir('build/legacy')
+group = 'io.github.genichimaruo.singulo'
+version = project.mod_version
+
+base {
+    archivesName = 'Singulo'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    include(modImplementation("teamreborn:energy:${energy_version}"))
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version
+    }
+}
+
+remapJar {
+    archiveFileName = "Singulo-${project.version}-${minecraft_version}-Fabric.jar"
+}
+
+def portResourceRoot = layout.projectDirectory.dir('../src/generated/resources')
+def portResources = layout.buildDirectory.dir('generated/portResources')
+tasks.register('stagePortResources', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_resources.py')
+    inputs.file(layout.projectDirectory.file('tools/ruin_building_data.py'))
+    inputs.file(layout.projectDirectory.file('tools/station_module_lang.json'))
+    inputs.file(layout.projectDirectory.file('tools/soundproof_resources.json'))
+    inputs.file(layout.projectDirectory.file('tools/camera_resources.json'))
+    inputs.file(layout.projectDirectory.file('tools/food_resources.json'))
+    inputs.file(layout.projectDirectory.file('tools/handbook_lang.json'))
+    inputs.file(layout.projectDirectory.file('tools/handbook_chapters.json'))
+    inputs.file(layout.projectDirectory.file('../src/main/resources/assets/singulo/supporters.json'))
+    inputs.file(script)
+    inputs.dir(portResourceRoot)
+    inputs.file(layout.projectDirectory.file('../src/main/resources/assets/singulo/sounds/sealed/scan.ogg'))
+    outputs.dir(portResources)
+    doFirst { delete(portResources) }
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+            script.asFile, portResourceRoot.asFile, portResources.get().asFile
+}
+processResources {
+    from(tasks.named('stagePortResources'))
+}
+
+def upstreamJava = layout.projectDirectory.dir('../src/main/java')
+def sharedJava = layout.buildDirectory.dir('generated/sharedJava')
+tasks.register('stageSharedJava', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_shared_java.py')
+    inputs.file(script)
+    inputs.dir(upstreamJava)
+    outputs.dir(sharedJava)
+    doFirst { delete(sharedJava) }
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+            script.asFile, upstreamJava.asFile, sharedJava.get().asFile
+}
+
+def siteProbe = providers.gradleProperty('orbitalProbe').isPresent() ? 'orbital-probe' : 'observation-probe'
+def observationPhase = providers.gradleProperty('observationPhase').getOrElse('seed')
+if (!(observationPhase in ['seed', 'reopen'])) {
+    throw new GradleException('observationPhase must be seed or reopen')
+}
+// Isolated authored fixture: keep the exact NBT off the normal resource path.
+def researchTemplate = 'data/singulo/structure/ruins/research_building.nbt'
+tasks.register('stageResearchTestData', Sync) {
+    into layout.buildDirectory.dir('generated/researchTestData')
+    from(portResourceRoot) { include researchTemplate }
+    doFirst {
+        if (!portResourceRoot.file(researchTemplate).asFile.isFile()) {
+            throw new GradleException("Missing original Research Building fixture: $researchTemplate")
+        }
+    }
+}
+
+// The two original layout definitions drive independent detection and placement.
+def forgeTest = layout.buildDirectory.dir('generated/jetForgeTest')
+tasks.register('stageJetForgeTest', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_jet_forge.py')
+    def detector = upstreamJava.file('io/github/genichimaruo/singulo/forge/JetForgeLayout.java')
+    def template = layout.projectDirectory.file('../tools/jet_forge.py')
+    inputs.files(script, detector, template)
+    outputs.dir(forgeTest)
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+            script.asFile, detector.asFile, template.asFile, forgeTest.get().asFile
+}
+
+def cultureTest = layout.buildDirectory.dir('generated/cultureTest')
+tasks.register('stageCultureTest', Exec) {
+    def script = layout.projectDirectory.file('tools/stage_culture.py')
+    def ruins = upstreamJava.dir('io/github/genichimaruo/singulo/ruin')
+    inputs.files(script, ruins.file('GravityRemnant.java'), ruins.file('GravityDebris.java'),
+            portResourceRoot.file('data/singulo/loot_table/ruins/culture_facility.json'),
+            portResourceRoot.file('data/singulo/loot_table/entities/gravity_remnant.json'))
+    outputs.dir(cultureTest)
+    commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+            script.asFile, ruins.asFile, portResourceRoot.asFile, cultureTest.get().asFile
+}
+
+sourceSets {
+    main.java.srcDir(tasks.named('stageSharedJava'))
+    gametest {
+        java.srcDir(tasks.named('stageCultureTest'))
+        java.srcDir(forgeTest.map { it.dir('java') })
+        resources.srcDir(forgeTest.map { it.dir('resources') })
+        resources.srcDir(tasks.named('stageResearchTestData'))
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    observationProbe {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+    clientprobe {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+// Compile just the controller, port and shared menu into the disposable client mod.
+// Do not put the server GameTest mod or its data on the client classpath.
+tasks.named('compileClientprobeJava') {
+    dependsOn tasks.named('stageJetForgeTest')
+    source(forgeTest.map { it.dir('java') })
+    source(fileTree('src/gametest/java') {
+        include 'io/github/genichimaruo/singulo/fabric/Accelerator.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorMenu.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorPort.java'
+        include 'io/github/genichimaruo/singulo/fabric/AcceleratorRates.java'
+        include 'io/github/genichimaruo/singulo/fabric/DegenerateCompactor.java'
+        include 'io/github/genichimaruo/singulo/fabric/CompactorShell.java'
+        include 'io/github/genichimaruo/singulo/fabric/JetForge.java'
+        include 'io/github/genichimaruo/singulo/fabric/JetForgeMenu.java'
+    })
+}
+def launchAccelerator = providers.gradlePropertiesPrefixedBy('probe').get().isEmpty()
+if (launchAccelerator) {
+    def uiAssets = layout.buildDirectory.dir('generated/acceleratorProbe')
+    tasks.register('stageAcceleratorProbe', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_accelerator_probe.py')
+        inputs.file(script)
+        inputs.dir(portResourceRoot)
+        outputs.dir(uiAssets)
+        doFirst { delete(uiAssets) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'),
+                script.asFile, portResourceRoot.asFile, uiAssets.get().asFile
+    }
+    tasks.named('processClientprobeResources') {
+        from(tasks.named('stageAcceleratorProbe'))
+    }
+}
+// Keep the missing-definition regression in the default suite. The opt-in server
+// profile reads just the authored table and uses a different disposable world.
+def tierFourLoot = providers.gradleProperty('tierFourLoot').map { it.toBoolean() }.getOrElse(false)
+def sunkenAntechamber = providers.gradleProperty('sunkenAntechamber').map { it.toBoolean() }.getOrElse(false)
+tasks.named('compileGametestJava') { dependsOn tasks.named('stageJetForgeTest') }
+tasks.named('processGametestResources') {
+    dependsOn tasks.named('stageJetForgeTest')
+    // Only the server-side test mod receives the accelerator boards, collisions and zinc tag.
+    from(portResourceRoot) {
+        include 'data/singulo/loot_table/ruins/culture_facility.json'
+        include 'data/singulo/loot_table/entities/gravity_remnant.json'
+        include 'data/singulo/recipe/crafting/accelerator_*.json'
+        include 'data/singulo/recipe/crafting/monopole_upgrade.json'
+        include 'data/singulo/recipe/crafting/multiblock_port.json'
+        include 'data/singulo/loot_table/blocks/multiblock_port.json'
+        include 'assets/singulo/blockstates/multiblock_port.json'
+        include 'data/singulo/recipe/particle_accelerator/*.json'
+        include 'data/singulo/recipe/precision_assembler/nihonium_frame.json'
+        // The RC1 billet is unchanged. Its machine's RC1 board lives in gametest/resources.
+        include 'data/singulo/recipe/singularity_encapsulator/collapsar_billet.json'
+        include 'data/singulo/recipe/accretion_jet_forge/collapsar_ingot.json'
+        include 'data/singulo/recipe/accretion_jet_forge/nuclear_pasta.json'
+        include 'data/singulo/recipe/precision_assembler/collapsar_parallel_cassette.json'
+        include 'data/singulo/recipe/time_crystal_incubator/restore_degraded_time_crystal_seed.json'
+        include 'data/singulo/recipe/precision_assembler/time_crystal_module.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_nucleus_reconstructed.json'
+        include 'data/singulo/loot_table/blocks/singularity_encapsulator.json'
+        // The controller board in gametest/resources pins RC1's higher energy cost.
+        include 'data/singulo/recipe/degenerate_compactor/degenerate_precursor.json'
+        // The controller in gametest/resources pins RC1's 100,000 FE/t instead of the older generated board.
+        include 'data/singulo/recipe/precision_assembler/reactor_gyro_drive.json'
+        include 'data/singulo/recipe/precision_assembler/reactor_stabilizer.json'
+        include 'data/singulo/loot_table/blocks/reactor_shell.json'
+        include 'data/singulo/loot_table/blocks/reactor_gyro_drive.json'
+        include 'data/singulo/recipe/degenerate_compactor/reactor_shell.json'
+        include 'data/singulo/recipe/degenerate_compactor/degenerate_matter_shell.json'
+        include 'data/singulo/recipe/degenerate_compactor/degenerate_matter_shell_from_strange_matter.json'
+        include 'data/singulo/recipe/compressor/compressed_block_3.json'
+        include 'data/singulo/recipe/compressor/compressed_metal_block_2.json'
+        include 'data/singulo/loot_table/blocks/compressed_block_3.json'
+        include 'data/singulo/loot_table/blocks/collapsar_lining.json'
+        include 'data/singulo/loot_table/blocks/compressed_metal_block_2.json'
+        // The mixed variant uses Fabric's components ingredient in gametest/resources.
+        include 'data/singulo/recipe/compressor/compressed_block_2.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_frame.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_frame_pair.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_plate.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_ram.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_anvil.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_window.json'
+        include 'data/singulo/recipe/precision_assembler/degenerate_compactor_vent.json'
+        include 'data/singulo/loot_table/blocks/degenerate_compactor_*.json'
+        include 'data/singulo/loot_table/blocks/compressed_block_2.json'
+        include 'assets/singulo/models/item/nihonium_frame.json'
+        include 'assets/singulo/textures/item/nihonium_frame.png'
+        include 'data/singulo/loot_table/blocks/accelerator_*.json'
+        include 'data/singulo/loot_table/blocks/strange_matter.json'
+        include 'data/singulo/loot_table/blocks/strange_matter_collector.json'
+        include 'data/c/tags/item/ingots/zinc.json'
+    }
+    // RC1 attachment assets and board belong exclusively to the isolated reactor.
+    from(portResourceRoot) {
+        include 'data/singulo/recipe/precision_assembler/jet_collector.json'
+        include 'assets/singulo/models/item/jet_collector.json'
+        include 'assets/singulo/textures/item/jet_collector.png'
+    }
+    inputs.property('sunkenAntechamber', sunkenAntechamber)
+    if (sunkenAntechamber) {
+        // Keep every ModInitializer and mixin. Select just the disposable placement test.
+        def entry = 'io.github.genichimaruo.singulo.ruin.SunkenAntechamberGameTests'
+        filesMatching('fabric.mod.json') {
+            filter { String line ->
+                line.trim().startsWith('"fabric-gametest":') ? '    "fabric-gametest": ["' + entry + '"]' : line
+            }
+        }
+        doLast {
+            def metadata = new groovy.json.JsonSlurper().parse(new File(destinationDir, 'fabric.mod.json'))
+            if (metadata.entrypoints['fabric-gametest'] != [entry]) {
+                throw new GradleException('Expected only the Sunken antechamber test')
+            }
+        }
+    }
+    // Raw classpath fixture only. Never add this to the structure manager.
+    from(portResourceRoot.file('data/singulo/structure/ruins/sunken_reactor_antechamber.nbt')) { into 'fixtures' }
+    inputs.property('tierFourLoot', tierFourLoot)
+    if (tierFourLoot) {
+        def table = 'data/singulo/loot_table/sealed/tier_4.json'
+        from(portResourceRoot) { include table }
+        doFirst {
+            def bytes = portResourceRoot.file(table).asFile.bytes
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+            if (digest != '944a715c93f5eabfe224172b62e8e02e0ca374e99941131a05583469fc6d1cf2') {
+                throw new GradleException('Expected the original v0.30.1 tier-four table')
+            }
+        }
+    }
+}
+
+def persistencePhase = providers.gradleProperty('persistencePhase').getOrElse('standard')
+if (!(persistencePhase in ['standard', 'seed', 'reopen'])) {
+    throw new GradleException('persistencePhase must be standard, seed, or reopen')
+}
+
+if (sunkenAntechamber && (!tierFourLoot || persistencePhase == 'seed')) {
+    throw new GradleException('Sunken requires -PtierFourLoot=true and standard (fresh) or reopen (saved)')
+}
+def reopenSunken = sunkenAntechamber && persistencePhase == 'reopen'
+def sunkenEncounter = providers.gradleProperty('sunkenEncounter').map { it.toBoolean() }.getOrElse(false)
+if (sunkenEncounter && !reopenSunken) {
+    throw new GradleException('Sunken encounter requires the opt-in antechamber reopen profile')
+}
+def gameTestReport = layout.buildDirectory.file(
+        sunkenEncounter ? 'reports/gametest-sunken-encounter.xml' :
+        reopenSunken ? 'reports/gametest-sunken-antechamber-reopen.xml' :
+        sunkenAntechamber ? 'reports/gametest-sunken-antechamber.xml' :
+        persistencePhase == 'standard' ? 'reports/gametest.xml' : "reports/gametest-${persistencePhase}.xml")
+// A separate, opt-in dedicated server. Its resources never enter GameTest or main.
+def sunkenProbePhase = providers.gradleProperty('sunkenProbePhase').getOrNull()
+def alarmResume = sunkenProbePhase == 'alarm-resume'
+def registeredEncounter = sunkenProbePhase in ['encounter', 'alarm', 'alarm-save', 'alarm-resume']
+def sunkenRunDir = registeredEncounter ? 'run-sunken-registered-' + (alarmResume ? 'alarm-save' : sunkenProbePhase) : 'run-sunken-probe'
+if (sunkenProbePhase != null) {
+    if ((!registeredEncounter && !(sunkenProbePhase in ['seed', 'reopen'])) || !sunkenAntechamber || !tierFourLoot ||
+            persistencePhase != 'standard' || sunkenEncounter) {
+        throw new GradleException('Use -PsunkenProbePhase=seed, reopen, encounter, alarm, alarm-save or alarm-resume with -PsunkenAntechamber=true -PtierFourLoot=true')
+    }
+    sourceSets {
+        sunkenProbe {
+            compileClasspath += gametest.output + gametest.compileClasspath
+            runtimeClasspath += gametest.runtimeClasspath
+        }
+    }
+    def sunkenFiles = [
+        'worldgen/structure/sunken_reactor.json': '86661b7da1805c5fd7cfee4821b598ecd893a06678acef1524a919380316699a',
+        'worldgen/structure_set/sunken_reactor.json': '2428135b5a0fbd47ebaf18f3712fae8d6f1238d006b6b6d793884c20ba256e19',
+        'worldgen/template_pool/ruins/sunken_reactor.json': 'ba95facd708f08077af3af6ea2b8750a453987db3ce205ea6a0003796326b3f0',
+        'tags/worldgen/biome/has_structure/sunken_reactor.json': '38da68760b2f030db8423bee9e3eacff294d4ece8bc71bfd98dc939d5423ee85',
+        'structure/ruins/sunken_reactor_antechamber.nbt': '4a4e05d7d16491d446fdb4d6cf86dff2ba33a2028184e6b14e0a7babc95e0cd4'
+    ]
+    tasks.named('processSunkenProbeResources') {
+        from(portResourceRoot) { include sunkenFiles.keySet().collect { "data/singulo/$it".toString() } }
+        inputs.property('sunkenFiles', sunkenFiles)
+        doFirst {
+            sunkenFiles.each { path, expected ->
+                def bytes = portResourceRoot.file("data/singulo/$path").asFile.bytes
+                if (java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString() != expected) {
+                    throw new GradleException("Expected v0.30.1 $path")
+                }
+            }
+        }
+    }
+}
+
+// Dedicated opt-in server only. No GameTest overlay, structure data or extra tick handlers in main.
+def anomalyEmitter = providers.gradleProperty('anomalyEmitter').map { it.toBoolean() }.getOrElse(false)
+def anomalyReport = layout.buildDirectory.file('reports/anomaly-emitter.xml')
+if (anomalyEmitter) {
+    sourceSets {
+        anomalyProbe {
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
+    }
+    // Reuse just the existing stage tooltip item, without loading the other test mod.
+    tasks.named('compileAnomalyProbeJava') {
+        source(layout.projectDirectory.file('src/gametest/java/io/github/genichimaruo/singulo/item/SinguloBlockItem.java').asFile)
+    }
+    tasks.named('processAnomalyProbeResources') {
+        def tag = 'data/singulo/tags/entity_type/gravity_immune.json'
+        def canonical = portResourceRoot.file(tag).asFile
+        def fixture = layout.projectDirectory.dir('src/anomalyProbe/fixtures/vanilla-only')
+        inputs.file(canonical)
+        from(fixture) { include tag }
+        doFirst {
+            def json = new groovy.json.JsonSlurper()
+            def ids = json.parse(canonical)['values']
+            def available = json.parse(fixture.file(tag).asFile)['values']
+            if (available.size() != 6 || available != ids.findAll { it.startsWith('minecraft:') }
+                    || (ids - available) != ['singulo:horizon_warden', 'singulo:gravity_remnant']) {
+                throw new GradleException('Review the six-entity gravity immunity fixture against v0.30.1')
+            }
+        }
+    }
+}
+
+def itemSupplyEnabled = providers.gradleProperty('devItemSupply').map { it == 'true' }.getOrElse(false)
+if (itemSupplyEnabled) {
+    sourceSets {
+        itemSupply {
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
+    }
+    def supplyAssets = layout.buildDirectory.dir('generated/itemSupplyAssets')
+    tasks.register('stageItemSupply', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_item_supply.py')
+        def manifest = layout.projectDirectory.file('src/itemSupply/java/io/github/genichimaruo/singulo/dev/ItemSupply.java')
+        def supplement = layout.projectDirectory.dir('src/itemSupply/rc2')
+        inputs.dir(supplement)
+        inputs.files(script, manifest)
+        inputs.dir(portResourceRoot)
+        outputs.dir(supplyAssets)
+        doFirst { delete(supplyAssets) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                script.asFile, portResourceRoot.asFile, manifest.asFile, supplyAssets.get().asFile, supplement.asFile
+    }
+    tasks.named('processItemSupplyResources') {
+        from(tasks.named('stageItemSupply'))
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
+}
+
+loom {
+    mixin { useLegacyMixinAp = false }
+    mods {
+        singulo { sourceSet sourceSets.main }
+        if (itemSupplyEnabled) {
+            'singulo-item-supply' { sourceSet sourceSets.itemSupply }
+        }
+        'singulo-fabric-test' { sourceSet sourceSets.gametest }
+        if (sunkenProbePhase != null) {
+            'singulo-fabric-sunken-probe' { sourceSet sourceSets.sunkenProbe }
+        }
+        if (anomalyEmitter) {
+            'singulo-fabric-anomaly-probe' { sourceSet sourceSets.anomalyProbe }
+        }
+        'singulo-fabric-observation-probe' { sourceSet sourceSets.observationProbe }
+        'singulo-fabric-client-probe' { sourceSet sourceSets.clientprobe }
+    }
+    runs {
+        if (itemSupplyEnabled) {
+            itemSupplyClient {
+                inherit client
+                source sourceSets.itemSupply
+                runDir "build/run-item-supply-${UUID.randomUUID()}"
+                vmArg '-Dsingulo.dev.itemSupply=true'
+            }
+        }
+        if (anomalyEmitter) {
+            anomalyProbe {
+                inherit server
+                source sourceSets.anomalyProbe
+                runDir 'run-anomaly-emitter'
+                vmArg '-Xmx2G'
+                vmArg '-XX:ActiveProcessorCount=2'
+                vmArg '-Dfabric-api.gametest'
+                vmArg '-Dsingulo.fabric.anomalyEmitter=true'
+                vmArg "-Dfabric-api.gametest.report-file=${anomalyReport.get().asFile}"
+            }
+        }
+        if (sunkenProbePhase != null) {
+            sunkenProbe {
+                inherit server
+                source sourceSets.sunkenProbe
+                runDir sunkenRunDir
+                vmArg '-Xmx2G'
+                vmArg '-XX:ActiveProcessorCount=2'
+                vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
+                vmArg '-Dsingulo.fabric.tierFourLoot=true'
+                vmArg "-Dsingulo.fabric.sunkenProbePhase=${sunkenProbePhase}"
+            }
+        }
+        observationProbe {
+            inherit server
+            source sourceSets.observationProbe
+            runDir "run-${siteProbe}"
+            vmArg "-Dsingulo.fabric.siteProbe=${siteProbe}"
+            vmArg "-Dsingulo.fabric.observationPhase=${observationPhase}"
+        }
+        clientProbe {
+            inherit client
+            source sourceSets.clientprobe
+            if (providers.gradleProperty('probeHandbook').isPresent()) {
+                runDir 'run-client-handbook-probe'
+                vmArg '-Dsingulo.fabric.probeHandbook=true'
+            } else if (providers.gradleProperty('probeMonitorScene').isPresent()) {
+                runDir 'run-client-monitor-scene-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+                vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+                vmArg '-Dsingulo.fabric.probeContinuousMonitor=true'
+                vmArg '-Dsingulo.fabric.probeMonitorScene=true'
+            } else if (providers.gradleProperty('probeContinuousMonitor').isPresent()) {
+                runDir 'run-client-continuous-monitor-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+                vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+                vmArg '-Dsingulo.fabric.probeContinuousMonitor=true'
+            } else if (providers.gradleProperty('probeMonitorPixels').isPresent()) {
+                runDir 'run-client-monitor-pixel-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+                vmArg '-Dsingulo.fabric.probeMonitorPixels=true'
+            } else if (providers.gradleProperty('probeCameraObjects').isPresent()) {
+                runDir 'run-client-camera-scene-probe'
+                vmArg '-Dsingulo.fabric.probeDirectionalCapture=true'
+                vmArg '-Dsingulo.fabric.probeCameraObjects=true'
+            } else if (providers.gradleProperty('probeDirectionalCapture').isPresent()) {
+                runDir 'run-client-directional-capture-probe'
+                vmArg '-Dsingulo.fabric.probeDirectionalCapture=true'
+            } else if (providers.gradleProperty('probeCameraController').isPresent()) {
+                runDir 'run-client-camera-controller-probe'
+                vmArg '-Dsingulo.fabric.probeCameraController=true'
+            } else if (providers.gradleProperty('probeAndroidStation').isPresent()) {
+                runDir 'run-client-android-station-probe'
+                vmArg '-Dsingulo.fabric.probeAndroidStation=true'
+            } else if (providers.gradleProperty('probeFoodPrinter').isPresent()) {
+                runDir 'run-client-food-printer-probe'
+                vmArg '-Dsingulo.fabric.probeFoodPrinter=true'
+            } else if (providers.gradleProperty('probePump').isPresent()) {
+                runDir 'run-client-pump-probe'
+                vmArg '-Dsingulo.fabric.probePump=true'
+            } else if (providers.gradleProperty('probeRuin').isPresent()) {
+                runDir (providers.gradleProperty('naturalRuin').isPresent() ? 'run-client-natural-ruin-probe' : 'run-client-ruin-probe')
+                vmArg '-Dsingulo.fabric.probeRuin=true'
+                if (providers.gradleProperty('naturalRuin').isPresent()) vmArg '-Dsingulo.fabric.naturalRuin=true'
+            } else {
+                runDir 'run-client-probe'
+                if (launchAccelerator) vmArg '-Dsingulo.fabric.probeAccelerator=true'
+            }
+        }
+        gameTest {
+            inherit server
+            source sourceSets.gametest
+            def profile = persistencePhase == 'standard' ? 'gametest' : 'persistence'
+            if (sunkenAntechamber) {
+                runDir(sunkenEncounter ? 'run-sunken-encounter' : 'run-sunken-antechamber')
+                if (sunkenEncounter) vmArg '-Dsingulo.fabric.sunkenEncounter=true'
+                vmArg '-Dsingulo.fabric.sunkenAntechamber=true'
+            } else {
+                runDir(tierFourLoot ? "run-tier-four-${profile}" : "run-${profile}")
+            }
+            vmArg "-Dsingulo.fabric.tierFourLoot=${tierFourLoot}"
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dsingulo.fabric.persistencePhase=${persistencePhase}"
+            vmArg "-Dfabric-api.gametest.report-file=${gameTestReport.get().asFile}"
+        }
+    }
+}
+if (sunkenProbePhase != null) {
+    tasks.named('runSunkenProbe') {
+        timeout = java.time.Duration.ofMinutes(4)
+        doFirst {
+            def profile = layout.projectDirectory.dir(sunkenRunDir)
+            def config = new Properties()
+            profile.file('server.properties').asFile.withInputStream { config.load(it) }
+            def expected = ['level-name':'sunken-probe', 'level-seed':'284092', 'level-type':'minecraft:normal',
+                            'generate-structures':'true', 'server-ip':'127.0.0.1', 'server-port':'0',
+                            'view-distance':'3', 'simulation-distance':'3', 'online-mode':'true']
+            if (!expected.every { key, value -> config.getProperty(key) == value }) {
+                throw new GradleException("Expected disposable Sunken profile $expected")
+            }
+            def world = profile.dir('sunken-probe').asFile
+            if (world.canonicalFile != world.absoluteFile) throw new GradleException('Unexpected Sunken path')
+            if (alarmResume) {
+                if (!new File(world, 'sunken-alarm.txt').isFile()) {
+                    throw new GradleException('Resume only the stopped alarm-save world')
+                }
+            } else if (registeredEncounter) {
+                // Only mutate a fresh copy of a proven, stopped probe world. Never overwrite or reseed it.
+                def saved = layout.projectDirectory.dir('run-sunken-probe/sunken-probe').asFile
+                if (world.exists() || saved.canonicalFile != saved.absoluteFile ||
+                        !new File(saved, 'level.dat').isFile() || !new File(saved, 'sunken-start.txt').isFile()) {
+                    throw new GradleException('Need a verified Sunken save and an unused encounter destination')
+                }
+                project.copy {
+                    from saved
+                    into world
+                    exclude 'session.lock'
+                }
+            }
+            if (sunkenProbePhase == 'seed' ? world.exists() :
+                            !new File(world, 'level.dat').isFile() || !new File(world, 'sunken-start.txt').isFile()) {
+                throw new GradleException('Use a new Sunken probe world or reopen its verified save')
+            }
+        }
+    }
+}
+tasks.named('runObservationProbe') {
+    doFirst {
+        def profile = layout.projectDirectory.dir("run-${siteProbe}")
+        def serverConfig = new Properties()
+        profile.file('server.properties').asFile.withInputStream { serverConfig.load(it) }
+        if (serverConfig.getProperty('level-name') != siteProbe ||
+                serverConfig.getProperty('server-ip') != '127.0.0.1' ||
+                serverConfig.getProperty('generate-structures') != 'true' ||
+                serverConfig.getProperty('level-type') != 'minecraft:normal' ||
+                !serverConfig.getProperty('level-seed')) {
+            throw new GradleException('Use the loopback-only disposable normal world described in PARITY.md')
+        }
+        def world = profile.dir(siteProbe)
+        def marker = world.file("singulo-${siteProbe}.txt").asFile
+        if ((observationPhase == 'seed' && world.asFile.exists()) ||
+                (observationPhase == 'reopen' && !marker.isFile())) {
+            throw new GradleException('Observation probe must seed a new world or reopen its proven world')
+        }
+    }
+}
+
+// Minecraft's console lists failed case names without assertion text. Keep the
+// JavaExec failure, but expose bounded details from its isolated XML report.
+def logGameTestFailures = tasks.register('logGameTestFailures') {
+    doLast {
+        def report = gameTestReport.get().asFile
+        if (!report.isFile() || report.length() > 2_000_000L) return
+        try {
+            def suite = new groovy.xml.XmlSlurper(false, false, false).parse(report)
+            def clean = { Object value, int cap ->
+                value.toString().replaceAll(/[\p{Cntrl}\p{Cf}]/, ' ').take(cap)
+            }
+            suite.depthFirst().findAll { it.name() == 'testcase' && (it.failure.size() || it.error.size()) }
+                    .take(12).each { test ->
+                def detail = test.failure.size() ? test.failure[0] : test.error[0]
+                def message = detail.@message.text() ?: detail.text().readLines().find { !it.isBlank() } ?: 'No assertion detail'
+                logger.lifecycle("Fabric GameTest failure: ${clean(test.@name.text(), 180)}: ${clean(message, 1200)}")
+            }
+        } catch (Exception ignored) {
+            logger.lifecycle('Fabric GameTest diagnostics could not read the XML report.')
+        }
+    }
+}
+
+if (anomalyEmitter) {
+    tasks.named('runAnomalyProbe') {
+        doFirst {
+            def dir = layout.projectDirectory.dir('run-anomaly-emitter')
+            if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
+                throw new GradleException('Expected a fresh disposable anomaly emitter world')
+            }
+            anomalyReport.get().asFile.parentFile.mkdirs()
+        }
+    }
+}
+
+tasks.named('runGameTest') {
+    finalizedBy(logGameTestFailures)
+    doFirst {
+        if (sunkenAntechamber) {
+            def dir = layout.projectDirectory.dir('run-sunken-antechamber')
+            if (reopenSunken) {
+                if (!dir.file('world/level.dat').asFile.isFile() ||
+                        !dir.file('world/region/r.0.0.mca').asFile.isFile() ||
+                        !dir.file('server.properties').asFile.isFile()) {
+                    throw new GradleException('Sunken reopen requires the saved placement world')
+                }
+                def config = new Properties()
+                dir.file('server.properties').asFile.withInputStream { config.load(it) }
+                if (config.getProperty('level-name') != 'world') {
+                    throw new GradleException('Unexpected Sunken world path')
+                }
+                if (sunkenEncounter) {
+                    // Solve the puzzle once in a disposable copy. Preserve the unopened restart fixture.
+                    def target = layout.projectDirectory.dir('run-sunken-encounter')
+                    if (target.dir('world').asFile.exists() || target.file('server.properties').asFile.exists()) {
+                        throw new GradleException('Expected an unused run-sunken-encounter directory')
+                    }
+                    project.copy {
+                        from dir
+                        include 'world/**', 'server.properties'
+                        exclude 'world/session.lock'
+                        into target
+                    }
+                }
+            } else if (dir.dir('world').asFile.exists() || dir.file('server.properties').asFile.exists()) {
+                throw new GradleException('Sunken placement requires a fresh run-sunken-antechamber directory')
+            }
+        }
+        def report = gameTestReport.get().asFile
+        delete(report)
+        report.parentFile.mkdirs()
+    }
+}
+
+
+tasks.named('runClientProbe') {
+    doFirst {
+        // This is a disposable profile, not the options of a player's normal client.
+        def dir = layout.projectDirectory.dir(providers.gradleProperty('probeHandbook').isPresent()
+                ? 'run-client-handbook-probe' : providers.gradleProperty('probeMonitorScene').isPresent()
+                ? 'run-client-monitor-scene-probe' : providers.gradleProperty('probeContinuousMonitor').isPresent()
+                ? 'run-client-continuous-monitor-probe' : providers.gradleProperty('probeMonitorPixels').isPresent()
+                ? 'run-client-monitor-pixel-probe' : providers.gradleProperty('probeCameraObjects').isPresent()
+                ? 'run-client-camera-scene-probe' : providers.gradleProperty('probeDirectionalCapture').isPresent()
+                ? 'run-client-directional-capture-probe' : providers.gradleProperty('probeCameraController').isPresent()
+                ? 'run-client-camera-controller-probe' : providers.gradleProperty('probeAndroidStation').isPresent()
+                ? 'run-client-android-station-probe' : providers.gradleProperty('probeFoodPrinter').isPresent()
+                ? 'run-client-food-printer-probe' : providers.gradleProperty('probePump').isPresent()
+                ? 'run-client-pump-probe' : providers.gradleProperty('probeRuin').isPresent()
+                ? (providers.gradleProperty('naturalRuin').isPresent() ? 'run-client-natural-ruin-probe' : 'run-client-ruin-probe')
+                : 'run-client-probe').asFile
+        dir.mkdirs()
+        def options = new File(dir, 'options.txt')
+        if (!options.exists()) {
+            def extra = providers.gradleProperty('probeHandbook').isPresent()
+                    ? 'lang:ja_jp\nguiScale:2\noverrideWidth:1200\noverrideHeight:760\nsoundCategory_master:0.0\n'
+                    : launchAccelerator ? 'lang:ja_jp\nguiScale:2\noverrideWidth:854\noverrideHeight:480\nsoundCategory_master:0.0\n' : ''
+            options.setText('onboardAccessibility:false\nmaxFps:30\npauseOnLostFocus:false\n' + extra, 'UTF-8')
+        }
+    }
+}
+
+// RC2 extra boards require the private itemSupply candidate. Never wire them to main or GameTest.
+if (providers.gradleProperty('devMachineBoards').getOrElse('false') == 'true') {
+    if (providers.gradleProperty('devItemSupply').getOrElse('false') != 'true' || sourceSets.findByName('itemSupply') == null) {
+        throw new GradleException('devMachineBoards requires the itemSupply development source set')
+    }
+    sourceSets.itemSupply.java.srcDir('src/machineBoards/java')
+    def boards = layout.buildDirectory.dir('generated/machineBoards')
+    tasks.register('stageMachineBoards', Exec) {
+        def script = layout.projectDirectory.file('tools/stage_rc2_boards.py')
+        def manifest = layout.projectDirectory.file('src/itemSupply/java/io/github/genichimaruo/singulo/dev/ItemSupply.java')
+        inputs.files(script, manifest, layout.projectDirectory.file('tools/rc2_board_catalog.json'))
+        inputs.dir(portResourceRoot.dir('data/singulo/recipe/precision_assembler'))
+        outputs.dir(boards)
+        doFirst { delete(boards) }
+        commandLine providers.gradleProperty('portPython').getOrElse('python3'), '-B',
+                script.asFile, portResourceRoot.asFile, manifest.asFile, boards.get().asFile
+    }
+    tasks.named('processItemSupplyResources') {
+        inputs.property('devMachineBoards', true)
+        from(tasks.named('stageMachineBoards'))
+        filesMatching('fabric.mod.json') {
+            filter { String line ->
+                line.trim() == '"io.github.genichimaruo.singulo.dev.ItemSupply"' ?
+                        line + ', "io.github.genichimaruo.singulo.fabric.DevelopmentBoards"' : line
+            }
+        }
+        doLast {
+            def metadata = new groovy.json.JsonSlurper().parse(new File(destinationDir, 'fabric.mod.json'))
+            if (metadata.entrypoints.main != ['io.github.genichimaruo.singulo.dev.ItemSupply', 'io.github.genichimaruo.singulo.fabric.DevelopmentBoards']) {
+                throw new GradleException('Development supply must precede the board validator')
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-fabric-anomaly-probe",
+  "version": "1.0.0",
+  "name": "Singulo isolated anomaly emitter tests (vanilla immunity subset)",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "io.github.genichimaruo.singulo.ruin.AnomalyEmitterGameTests"
+    ],
+    "fabric-gametest": [
+      "io.github.genichimaruo.singulo.ruin.AnomalyEmitterGameTests"
+    ]
+  },
+  "depends": {
+    "singulo": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

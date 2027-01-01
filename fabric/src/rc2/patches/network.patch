@@ -1,0 +1,55 @@
+--- a/io/github/genichimaruo/singulo/network/GlassesHeightPayload.java
++++ b/io/github/genichimaruo/singulo/network/GlassesHeightPayload.java
+@@ -25,8 +25,9 @@
+ 
+     static void handle(GlassesHeightPayload payload, IPayloadContext context) {
+         context.enqueueWork(() -> {
+-            if (context.player().isSpectator() || !context.player().isAlive()) return;
+-            ItemStack stack = context.player().getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
++            var player = context.player();
++            if (player.isSpectator() || !player.isAlive()) return;
++            ItemStack stack = player.getItemInHand(payload.offHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+             if (stack.getItem() instanceof SurveyGlassesItem) {
+                 SurveyGlassesItem.setHeight(stack, payload.height());
+             }
+--- a/io/github/genichimaruo/singulo/network/SinguloNetwork.java
++++ b/io/github/genichimaruo/singulo/network/SinguloNetwork.java
+@@ -8,17 +8,15 @@
+ import io.github.genichimaruo.singulo.construction.BlueprintEdit;
+ import io.github.genichimaruo.singulo.construction.ConstructionRoster;
+ import io.github.genichimaruo.singulo.item.ShieldPermitEdit;
+-import io.github.genichimaruo.singulo.platform.network.event.RegisterPayloadHandlersEvent;
+-import io.github.genichimaruo.singulo.platform.network.registration.PayloadRegistrar;
++import io.github.genichimaruo.singulo.platform.network.Payloads;
+ 
+ /** 通信の登録。 */
+ public final class SinguloNetwork {
+     private SinguloNetwork() {}
+ 
+-    public static void register(RegisterPayloadHandlersEvent event) {
+-        PayloadRegistrar r = event.registrar("1");
++    public static void register(Payloads r) {
+         // The assembler menu indices and synchronized machine recipe format changed with the manual board.
+-        r.versioned("2").playToServer(MachineRecipeTransferPayload.TYPE, MachineRecipeTransferPayload.STREAM_CODEC, MachineRecipeTransferPayload::handle);
++        r.playToServer(MachineRecipeTransferPayload.TYPE, MachineRecipeTransferPayload.STREAM_CODEC, MachineRecipeTransferPayload::handle);
+         r.playToServer(ToggleAreaPayload.TYPE, ToggleAreaPayload.STREAM_CODEC, ToggleAreaPayload::handle);
+         r.playToServer(GlassesHeightPayload.TYPE, GlassesHeightPayload.STREAM_CODEC, GlassesHeightPayload::handle);
+         r.playToServer(GlassesModePayload.TYPE, GlassesModePayload.STREAM_CODEC, GlassesModePayload::handle);
+@@ -28,7 +26,7 @@
+         r.playToClient(RaidLogPayload.TYPE, RaidLogPayload.STREAM_CODEC, RaidLogPayload::handle);
+         r.playToClient(RaidNoticePayload.TYPE, RaidNoticePayload.STREAM_CODEC, RaidNoticePayload::handle);
+         r.playToClient(ProgramWatchPayload.TYPE, ProgramWatchPayload.STREAM_CODEC, ProgramWatchPayload::handle);
+-        r.versioned("2").playToClient(MonitorPayload.TYPE, MonitorPayload.STREAM_CODEC, MonitorPayload::handle);
++        r.playToClient(MonitorPayload.TYPE, MonitorPayload.STREAM_CODEC, MonitorPayload::handle);
+         r.playToServer(MonitorRequestPayload.TYPE, MonitorRequestPayload.STREAM_CODEC, MonitorRequestPayload::handle);
+         r.playToClient(EndingPayload.TYPE, EndingPayload.STREAM_CODEC, EndingPayload::handle);
+         r.playToClient(ScanPayload.TYPE, ScanPayload.STREAM_CODEC, ScanPayload::handle);
+@@ -39,7 +37,7 @@
+         r.playToServer(CameraSettingsPayload.TYPE, CameraSettingsPayload.STREAM_CODEC, CameraSettingsPayload::handle);
+         r.playToServer(CameraPreviewPayload.TYPE, CameraPreviewPayload.STREAM_CODEC, CameraPreviewPayload::handle);
+         r.playToServer(ShieldPermitEdit.TYPE, ShieldPermitEdit.STREAM_CODEC, ShieldPermitEdit::handle);
+-        r.versioned("2").playToServer(CameraAccess.TYPE, CameraAccess.STREAM_CODEC, CameraAccess::handle);
++        r.playToServer(CameraAccess.TYPE, CameraAccess.STREAM_CODEC, CameraAccess::handle);
+         r.playToClient(CameraPermitGrant.TYPE, CameraPermitGrant.STREAM_CODEC, CameraPermitGrant::handle);
+         r.playToServer(SplitMonitorPayload.TYPE, SplitMonitorPayload.STREAM_CODEC, SplitMonitorPayload::handle);
+         r.playToServer(io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.TYPE, io.github.genichimaruo.singulo.android.work.WorkConsoleActionPayload.STREAM_CODEC,

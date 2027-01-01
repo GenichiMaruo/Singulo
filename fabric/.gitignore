@@ -1,0 +1,11 @@
+/.gradle/
+/.loom-cache/
+/build/
+/run/
+/run-*/
+
+/run-client-probe/
+/run-client-pump-probe/
+/run-client-food-printer-probe/
+/run-client-android-station-probe/
+/run-client-ruin-probe/

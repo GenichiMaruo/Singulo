@@ -1,0 +1,35 @@
+--- a/io/github/genichimaruo/singulo/food/FoodPaste.java
++++ b/io/github/genichimaruo/singulo/food/FoodPaste.java
+@@ -64,10 +64,10 @@
+      * （容器の行き場がない）。
+      */
+     public static int kindOf(ItemStack stack) {
+-        if (stack.isEmpty() || stack.getItem() instanceof PrintedFoodItem || stack.hasCraftingRemainingItem()) {
++        if (stack.isEmpty() || stack.getItem() instanceof PrintedFoodItem || !stack.getRecipeRemainder().isEmpty()) {
+             return -1;
+         }
+-        FoodProperties food = stack.getFoodProperties(null);
++        FoodProperties food = stack.get(net.minecraft.core.component.DataComponents.FOOD);
+         if (food != null && food.usingConvertsTo().isPresent()) {
+             return -1;
+         }
+@@ -81,7 +81,7 @@
+ 
+     /** 食材1個のペーストの量。 */
+     public static int unitsOf(ItemStack stack) {
+-        FoodProperties food = stack.getFoodProperties(null);
++        FoodProperties food = stack.get(net.minecraft.core.component.DataComponents.FOOD);
+         if (food != null) {
+             return Math.max(1, food.nutrition());
+         }
+--- a/io/github/genichimaruo/singulo/food/PrintedFood.java
++++ b/io/github/genichimaruo/singulo/food/PrintedFood.java
+@@ -166,7 +166,7 @@
+         }
+         if (effect != null) {
+             Holder<MobEffect> e = effect;
+-            b.effect(() -> new MobEffectInstance(e, effectTicks, 0), 1.0F);
++            b.effect(new MobEffectInstance(e, effectTicks, 0), 1.0F);
+         }
+         return b.build();
+     }

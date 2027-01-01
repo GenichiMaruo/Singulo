@@ -1,0 +1,31 @@
+--- a/io/github/genichimaruo/singulo/forge/JetForgeRemnantGameTests.java
++++ b/io/github/genichimaruo/singulo/forge/JetForgeRemnantGameTests.java
+@@ -12,8 +12,6 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class JetForgeRemnantGameTests {
+     private static final BlockPos CONTROLLER = new BlockPos(6, 2, 3);
+@@ -75,16 +73,16 @@
+     public static void removingForgeDuringRecaptureLeavesOneRemnant(GameTestHelper h) throws ReflectiveOperationException {
+         var forge = build(h);
+         var at = h.absolutePos(CENTER);
+-        Consumer<BlockEvent.NeighborNotifyEvent> breakCore = event -> {
++        Consumer<io.github.genichimaruo.singulo.test.harness.ParityEvents.BlockAction> breakCore = event -> {
+             if (event.getLevel() == h.getLevel() && event.getPos().equals(at) && event.getState().isAir()) {
+                 h.setBlock(CONTROLLER, Blocks.AIR);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(breakCore);
++        io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.add(breakCore);
+         try {
+             absorb(forge, h.getLevel());
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(breakCore);
++            io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.remove(breakCore);
+         }
+         h.assertTrue(h.getBlockState(CONTROLLER).isAir(), "取り込み中の制御核を外せなかった");
+         h.assertTrue(forge.blackHole() == JetForgeBlockEntity.BH_NONE && h.getLevel().getBlockEntity(at) instanceof RogueBlackHoleBlockEntity hole

@@ -1,0 +1,387 @@
+--- a/io/github/genichimaruo/singulo/mixin/AndroidWeaponTerrainMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/AndroidWeaponTerrainMixin.java
+@@ -2,17 +2,84 @@
+ 
+ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
++import com.mojang.blaze3d.vertex.PoseStack;
+ import io.github.genichimaruo.singulo.client.AndroidWeaponLight;
+ import io.github.genichimaruo.singulo.client.GravitationalLensing;
++import io.github.genichimaruo.singulo.client.SinguloClient;
+ import io.github.genichimaruo.singulo.client.WeaponTerrainHook;
++import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
++import net.minecraft.client.Camera;
++import net.minecraft.client.DeltaTracker;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.GameRenderer;
+ import net.minecraft.client.renderer.LevelRenderer;
++import net.minecraft.client.renderer.LightTexture;
+ import net.minecraft.client.renderer.RenderType;
++import net.minecraft.client.renderer.culling.Frustum;
+ import org.joml.Matrix4f;
+ import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Shadow;
++import org.spongepowered.asm.mixin.Unique;
+ import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+-@Mixin(LevelRenderer.class)
++// Sodium's priority-1000 overwrite of renderSectionLayer has no clearRenderState call.
++// Mixin checks the priority before it checks require=0. Let the optional vanilla
++// injection inspect that method, find no clear, and use the wrapped draw below.
++@Mixin(value = LevelRenderer.class, priority = 1100)
+ abstract class AndroidWeaponTerrainMixin {
++    @Shadow private Frustum cullingFrustum;
++    @Shadow private Frustum capturedFrustum;
++    @Unique private boolean singulo$cutoutPending;
++    @Unique private boolean singulo$translucentPending;
++
++    @Inject(method = "renderLevel", at = @At("HEAD"))
++    private void singulo$beginLayers(CallbackInfo ci) {
++        singulo$cutoutPending = singulo$translucentPending = true;
++    }
++
++    // Dispatch before RenderType clears its target, matching the RC2 terrain events.
++    @Inject(method = "renderSectionLayer", require = 0, at = @At(value = "INVOKE", target =
++            "Lnet/minecraft/client/renderer/RenderType;clearRenderState()V"))
++    private void singulo$beforeClear(RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection,
++                                     CallbackInfo ci) {
++        singulo$terrainStage(type, view, projection);
++    }
++
++    @Unique
++    private void singulo$terrainStage(RenderType type, Matrix4f view, Matrix4f projection) {
++        RenderLevelStageEvent.Stage stage;
++        if (type == RenderType.cutout() && singulo$cutoutPending) {
++            singulo$cutoutPending = false;
++            stage = RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS;
++        } else if (type == RenderType.translucent() && singulo$translucentPending) {
++            singulo$translucentPending = false;
++            stage = RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
++        } else {
++            return;
++        }
++        var client = Minecraft.getInstance();
++        SinguloClient.renderStage(new RenderLevelStageEvent(stage, new PoseStack(), view, projection,
++                client.gameRenderer.getMainCamera(), capturedFrustum == null ? cullingFrustum : capturedFrustum,
++                client.getTimer()));
++    }
++
++    // A replacement terrain renderer may bypass both the layer cleanup and the wrapped draw.
++    @Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=entities"))
++    private void singulo$cutoutFallback(DeltaTracker ticks, boolean outlines,
++            Camera camera, GameRenderer game,
++            LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
++        singulo$terrainStage(RenderType.cutout(), view, projection);
++    }
++
++    @Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=string"))
++    private void singulo$translucentFallback(DeltaTracker ticks, boolean outlines,
++            Camera camera, GameRenderer game,
++            LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
++        singulo$terrainStage(RenderType.translucent(), view, projection);
++    }
++
+     /**
+      * Keep the normal terrain draw, including a replacement chunk renderer, inside the selected target.
+      * Optional: if another mod changes renderLevel so this matches nothing, the game still starts;
+@@ -31,6 +98,9 @@
+         try {
+             original.call(renderer, type, x, y, z, view, projection);
+             rendered = true;
++            // Sodium replaces renderSectionLayer. Complete the lens pass before the fail-safe
++            // in finally releases its translucent terrain capture.
++            singulo$terrainStage(type, view, projection);
+         } finally {
+             // Normally already composited before AFTER_TRANSLUCENT_BLOCKS listeners run.
+             if (capturing) AndroidWeaponLight.finishTerrain();
+--- a/io/github/genichimaruo/singulo/mixin/DistantHorizonsLightmapMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/DistantHorizonsLightmapMixin.java
+@@ -8,7 +8,7 @@
+ 
+ /** DH's standard LOD shaders sample a normalized 16x16 vanilla lightmap. */
+ @Pseudo
+-@Mixin(targets = "com.seibel.distanthorizons.common.wrappers.misc.LightMapWrapper_neoforge", remap = false)
++@Mixin(targets = "com.seibel.distanthorizons.common.wrappers.misc.LightMapWrapper", remap = false)
+ public abstract class DistantHorizonsLightmapMixin {
+     @WrapMethod(method = "uploadLightmap", require = 0)
+     private void singulo$naturalLightmap(NativeImage image, Operation<Void> original) {
+--- a/io/github/genichimaruo/singulo/mixin/FlywheelLightShaderMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/FlywheelLightShaderMixin.java
+@@ -19,8 +19,10 @@
+         FlywheelLighting.beginReload();
+     }
+ 
++    // The @Pseudo target is not remapped. SourceFile has one parse method, whose second
++    // parameter is named ResourceLocation in development and class_2960 in a Fabric jar.
+     @ModifyArg(method = "readResource", at = @At(value = "INVOKE",
+-            target = "Ldev/engine_room/flywheel/backend/glsl/SourceFile;parse(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Ldev/engine_room/flywheel/backend/glsl/LoadResult;"), index = 2, require = 0)
++            target = "Ldev/engine_room/flywheel/backend/glsl/SourceFile;parse"), index = 2, require = 0)
+     private String singulo$readLightmap(Function<?, ?> includes, ResourceLocation name, String source) {
+         return FlywheelLighting.adapt(name, source);
+     }
+--- a/io/github/genichimaruo/singulo/mixin/JetCloudOrderingMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/JetCloudOrderingMixin.java
+@@ -1,17 +1,26 @@
+ package io.github.genichimaruo.singulo.mixin;
+ 
+-import com.mojang.blaze3d.vertex.PoseStack;
+-import com.llamalad7.mixinextras.sugar.Local;
+ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
++import com.llamalad7.mixinextras.sugar.Local;
++import com.mojang.blaze3d.vertex.PoseStack;
+ import io.github.genichimaruo.singulo.client.JetCloudOrdering;
++import io.github.genichimaruo.singulo.client.ParticlePasses;
++import io.github.genichimaruo.singulo.client.SinguloClient;
++import io.github.genichimaruo.singulo.platform.client.BoundedBlockRenderer;
++import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
+ import net.minecraft.client.Camera;
+ import net.minecraft.client.DeltaTracker;
++import net.minecraft.client.renderer.GameRenderer;
+ import net.minecraft.client.renderer.LevelRenderer;
++import net.minecraft.client.renderer.LightTexture;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+ import net.minecraft.client.renderer.culling.Frustum;
+-import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
++import net.minecraft.world.level.block.entity.BlockEntity;
+ import org.joml.Matrix4f;
+ import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Shadow;
+ import org.spongepowered.asm.mixin.Unique;
+ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
+@@ -19,6 +28,8 @@
+ 
+ @Mixin(LevelRenderer.class)
+ abstract class JetCloudOrderingMixin {
++    @Shadow private Frustum cullingFrustum;
++    @Shadow private Frustum capturedFrustum;
+     @Unique private boolean singulo$preparedJetClouds;
+     @Unique private boolean singulo$normalCloudHookSeen;
+ 
+@@ -27,15 +38,65 @@
+         singulo$preparedJetClouds = false;
+     }
+ 
++    @Unique
++    private void singulo$stage(RenderLevelStageEvent.Stage stage, PoseStack pose, Matrix4f view,
++                               Matrix4f projection, Camera camera, DeltaTracker ticks) {
++        SinguloClient.renderStage(new RenderLevelStageEvent(stage, pose, view, projection, camera,
++                capturedFrustum == null ? cullingFrustum : capturedFrustum, ticks));
++    }
++
+     @WrapOperation(method = "renderLevel", require = 0, at = @At(value = "INVOKE", target =
+-            "Lnet/neoforged/neoforge/client/ClientHooks;dispatchRenderStage(Lnet/neoforged/neoforge/client/event/RenderLevelStageEvent$Stage;Lnet/minecraft/client/renderer/LevelRenderer;Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;ILnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;)V", remap = false))
+-    private void singulo$cloudsBeforeJet(RenderLevelStageEvent.Stage stage, LevelRenderer renderer, PoseStack pose,
+-                                        Matrix4f frustumMatrix, Matrix4f projection, int ticks, Camera camera, Frustum frustum, Operation<Void> original,
+-                                        @Local(argsOnly = true) DeltaTracker deltaTracker) {
+-        if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && singulo$normalCloudHookSeen) {
+-            singulo$preparedJetClouds = JetCloudOrdering.prepare(renderer, pose, frustumMatrix, projection, camera, deltaTracker.getGameTimeDeltaPartialTick(false));
++            "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"))
++    private void singulo$bounds(BlockEntityRenderDispatcher dispatcher, BlockEntity entity, float partial,
++                                 PoseStack pose, MultiBufferSource buffers, Operation<Void> original) {
++        if (dispatcher.getRenderer(entity) instanceof BoundedBlockRenderer<BlockEntity> bounded) {
++            var frustum = capturedFrustum == null ? cullingFrustum : capturedFrustum;
++            if (frustum != null && !frustum.isVisible(bounded.getRenderBoundingBox(entity))) return;
+         }
+-        original.call(stage, renderer, pose, frustumMatrix, projection, ticks, camera, frustum);
++        original.call(dispatcher, entity, partial, pose, buffers);
++    }
++
++    // Fabric has no callbacks at these boundaries. Use the vanilla profiler sections to
++    // keep the two translucency branches in sync, even when the terrain draw is wrapped.
++    @Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=fog"))
++    private void singulo$afterSky(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
++                                   LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
++        singulo$stage(RenderLevelStageEvent.Stage.AFTER_SKY, new PoseStack(), view, projection, camera, ticks);
++    }
++
++    @Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=destroyProgress"))
++    private void singulo$afterBlockEntities(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
++                                            LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci,
++                                            @Local PoseStack pose) {
++        if (singulo$normalCloudHookSeen) {
++            singulo$preparedJetClouds = JetCloudOrdering.prepare((LevelRenderer) (Object) this, pose, view,
++                    projection, camera, ticks.getGameTimeDeltaPartialTick(false));
++        }
++        singulo$stage(RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES, pose, view, projection, camera, ticks);
++    }
++
++    @Inject(method = "renderLevel", require = 0, at = @At(value = "CONSTANT", args = "stringValue=translucent", ordinal = 1))
++    private void singulo$opaqueParticles(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
++                                        LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
++        ParticlePasses.renderSolid(lighting, camera, ticks.getGameTimeDeltaPartialTick(false));
++    }
++
++    // Fabulous switches targets after these calls. Fabric's generic AFTER_TRANSLUCENT and LAST
++    // events are too late for the snapshots that separate weapons and jets from clouds.
++    @Inject(method = "renderLevel", at = @At(value = "INVOKE", shift = At.Shift.AFTER, target =
++            "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F)V"))
++    private void singulo$afterParticles(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
++                                       LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci,
++                                       @Local PoseStack pose) {
++        singulo$stage(RenderLevelStageEvent.Stage.AFTER_PARTICLES, pose, view, projection, camera, ticks);
++    }
++
++    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target =
++            "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
++    private void singulo$afterWeather(DeltaTracker ticks, boolean outline, Camera camera, GameRenderer renderer,
++                                     LightTexture lighting, Matrix4f view, Matrix4f projection, CallbackInfo ci,
++                                     @Local PoseStack pose) {
++        singulo$stage(RenderLevelStageEvent.Stage.AFTER_WEATHER, pose, view, projection, camera, ticks);
+     }
+ 
+     @WrapOperation(method = "renderLevel", require = 0, at = @At(value = "INVOKE", target =
+--- a/io/github/genichimaruo/singulo/mixin/RayleighQuadLightMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/RayleighQuadLightMixin.java
+@@ -1,27 +1,47 @@
+ package io.github.genichimaruo.singulo.mixin;
+ 
++import com.llamalad7.mixinextras.sugar.Local;
+ import io.github.genichimaruo.singulo.client.RayleighLighting;
++import net.minecraft.client.renderer.block.ModelBlockRenderer;
++import io.github.genichimaruo.singulo.platform.client.model.BlockVertex;
++import net.minecraft.client.renderer.LightTexture;
++import net.minecraft.client.renderer.block.model.BakedQuad;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.world.level.BlockAndTintGetter;
+-import io.github.genichimaruo.singulo.platform.client.model.lighting.QuadLighter;
+-import org.spongepowered.asm.mixin.*;
+-import org.spongepowered.asm.mixin.injection.*;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.ModifyArg;
+ 
+-/** Use the lighter's existing context, which reset() clears; retain no additional world reference. */
+-@Mixin(QuadLighter.class)
+-public abstract class RayleighQuadLightMixin {
+-    @Shadow private BlockAndTintGetter level;
+-    @Shadow private BlockPos pos;
+-    @Shadow @Final private int[] lightmap;
+-    @Shadow @Final private float[][] positions;
+-    @Shadow @Final private byte[][] normals;
+-    @Inject(method = "computeLightingForQuad([IZ)V", at = @At("RETURN"))
+-    private void singulo$localNoon(int[] vertices, boolean shade, CallbackInfo ci) {
++/** Add local sunlight after vanilla computes either flat or interpolated face lighting. */
++@Mixin(ModelBlockRenderer.class)
++abstract class RayleighQuadLightMixin {
++    @ModifyArg(method = "putQuadData", at = @At(value = "INVOKE", target =
++            "Lcom/mojang/blaze3d/vertex/VertexConsumer;putBulkData(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;[FFFFF[IIZ)V"),
++            index = 7)
++    private int[] singulo$localNoon(int[] lightmap, @Local(argsOnly = true) BlockAndTintGetter level,
++                                    @Local(argsOnly = true) BlockPos pos, @Local(argsOnly = true) BakedQuad quad) {
++        if (BlockVertex.emissive(quad)) {
++            java.util.Arrays.fill(lightmap, LightTexture.FULL_BRIGHT);
++            return lightmap;
++        }
++        var field = RayleighLighting.near(level, pos);
++        if (field == null) return lightmap;
++        int[] vertices = quad.getVertices();
+         double x = 0, y = 0, z = 0;
+-        for (int i = 0; i < 4; i++) { x += positions[i][0]; y += positions[i][1]; z += positions[i][2]; }
+-        BlockPos sample = BlockPos.containing(pos.getX() + x / 4 + normals[0][0] / 127000.0,
+-                pos.getY() + y / 4 + normals[0][1] / 127000.0, pos.getZ() + z / 4 + normals[0][2] / 127000.0);
+-        for (int i = 0; i < 4; i++) lightmap[i] = RayleighLighting.tag(level, sample, lightmap[i]);
++        for (int i = 0; i < vertices.length; i += vertices.length / 4) {
++            x += Float.intBitsToFloat(vertices[i]);
++            y += Float.intBitsToFloat(vertices[i + 1]);
++            z += Float.intBitsToFloat(vertices[i + 2]);
++        }
++        int sunlight = RayleighLighting.faceLight(field, pos, x, y, z, quad.getDirection());
++        for (int i = 0; i < 4; i++) lightmap[i] = (lightmap[i] & ~RayleighLighting.NOON) | sunlight;
++        return lightmap;
++    }
++
++    @ModifyArg(method = "renderQuadList", at = @At(value = "INVOKE", target =
++            "Lcom/mojang/blaze3d/vertex/VertexConsumer;putBulkData(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;FFFFII)V"),
++            index = 6)
++    private static int singulo$blockEmission(int light, @Local BakedQuad quad) {
++        return BlockVertex.emissive(quad) ? LightTexture.FULL_BRIGHT : light;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/mixin/RayleighSmoothLightMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/RayleighSmoothLightMixin.java
+@@ -1,17 +1,33 @@
+ package io.github.genichimaruo.singulo.mixin;
+ 
+-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
++import io.github.genichimaruo.singulo.client.RayleighLighting;
++import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.MutableQuadViewImpl;
++import net.fabricmc.fabric.impl.client.indigo.renderer.render.AbstractBlockRenderContext;
++import net.fabricmc.fabric.impl.client.indigo.renderer.render.BlockRenderInfo;
++import org.spongepowered.asm.mixin.Final;
++import org.spongepowered.asm.mixin.Mixin;
++import org.spongepowered.asm.mixin.Shadow;
++import org.spongepowered.asm.mixin.injection.At;
++import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ 
+-import io.github.genichimaruo.singulo.client.RayleighLighting;
+-import net.minecraft.client.renderer.LightTexture;
+-import io.github.genichimaruo.singulo.platform.client.model.lighting.SmoothQuadLighter;
+-import org.spongepowered.asm.mixin.*;
+-import org.spongepowered.asm.mixin.injection.*;
++/** Indigo shades Fabric model quads independently of vanilla's ModelBlockRenderer. */
++@Mixin(value = AbstractBlockRenderContext.class, remap = false)
++abstract class RayleighSmoothLightMixin {
++    @Shadow @Final protected BlockRenderInfo blockInfo;
+ 
+-/** NeoForge's alternative smooth lighter normalizes sky values to [0,1]; tag only its final result. */
+-@Mixin(SmoothQuadLighter.class)
+-public abstract class RayleighSmoothLightMixin {
+-    @WrapOperation(method = "computeLightingAt", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LightTexture;sky(I)I"))
+-    private int singulo$unpack(int packed, Operation<Integer> original) { return original.call(packed & ~RayleighLighting.NOON); }
++    @Inject(method = "shadeQuad", at = @At("RETURN"))
++    private void singulo$localNoon(MutableQuadViewImpl quad, boolean ao, boolean emissive, boolean vanillaShade, CallbackInfo ci) {
++        if (emissive) return;
++        var field = RayleighLighting.near(blockInfo.blockView, blockInfo.blockPos);
++        if (field == null) return;
++        double x = 0, y = 0, z = 0;
++        for (int i = 0; i < 4; i++) {
++            x += quad.x(i);
++            y += quad.y(i);
++            z += quad.z(i);
++        }
++        int sunlight = RayleighLighting.faceLight(field, blockInfo.blockPos, x, y, z, quad.lightFace());
++        for (int i = 0; i < 4; i++) quad.lightmap(i, (quad.lightmap(i) & ~RayleighLighting.NOON) | sunlight);
++    }
+ }
+--- a/io/github/genichimaruo/singulo/mixin/SinguloMixinPlugin.java
++++ b/io/github/genichimaruo/singulo/mixin/SinguloMixinPlugin.java
+@@ -11,9 +11,20 @@
+ /** Keep the optional, version-specific renderer hooks out of Mixin preprocessing when their ABI is absent. */
+ public final class SinguloMixinPlugin implements IMixinConfigPlugin {
+     private static final String CHUNK = "net.caffeinemc.mods.sodium.client.render.chunk.";
++    private static final List<String> OPTIONAL_RENDERERS = List.of("net.caffeinemc.mods.sodium.",
++            "net.createmod.ponder.", "guideme.", "com.lumina.lmb.", "dev.engine_room.flywheel.",
++            "com.seibel.distanthorizons.");
+ 
+     @Override
+     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
++        // A mod can be absent or ship a different backend. Avoid resolving an absent @Pseudo
++        // target and logging a ClassNotFoundException for every optional renderer on startup.
++        // Loom can remap string targets to JVM internal names in the distribution JAR.
++        String target = targetClassName.replace('/', '.');
++        if (OPTIONAL_RENDERERS.stream().anyMatch(target::startsWith)
++                && getClass().getClassLoader().getResource(target.replace('.', '/') + ".class") == null) {
++            return false;
++        }
+         if (!mixinClassName.equals("io.github.genichimaruo.singulo.mixin.SodiumRayleighRebuildMixin")) {
+             return true;
+         }
+--- a/io/github/genichimaruo/singulo/mixin/SodiumRayleighVertexMixin.java
++++ b/io/github/genichimaruo/singulo/mixin/SodiumRayleighVertexMixin.java
+@@ -14,6 +14,8 @@
+         ChunkVertexEncoder original = ci.getReturnValue();
+         ci.setReturnValue((ptr, material, vertices, section) -> {
+             long end = original.write(ptr, material, vertices, section);
++            // Alternative encoders can change the stride. Only touch the 4 × 20-byte compact format.
++            if (end - ptr != 4 * 20L || vertices.length < 4) return end;
+             // Preserve all eight interpolated bits: four spare position bits and four
+             // unused material bits. Stride, positions, normal light and material flags stay intact.
+             for (int i = 0; i < 4; i++) {

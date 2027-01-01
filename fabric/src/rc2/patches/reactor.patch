@@ -1,0 +1,266 @@
+--- a/io/github/genichimaruo/singulo/reactor/BlackHoleChargeBlock.java
++++ b/io/github/genichimaruo/singulo/reactor/BlackHoleChargeBlock.java
+@@ -35,7 +35,6 @@
+ import net.minecraft.world.level.block.state.properties.BooleanProperty;
+ import net.minecraft.world.level.block.state.properties.DirectionProperty;
+ import net.minecraft.world.level.block.state.properties.EnumProperty;
+-import net.minecraft.world.level.material.FluidState;
+ import net.minecraft.world.level.storage.loot.LootParams;
+ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+ import net.minecraft.world.phys.BlockHitResult;
+@@ -149,16 +148,12 @@
+     }
+ 
+     /** 持ち主専用の爆弾をほかの人が壊したときは、アイテムを渡さない。ブロックが消えるときに {@link #onRemove} で開く。 */
+-    @Override
+-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+-        boolean trapped = false;
+-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be) {
+-            if (be.mayUse(player)) {
+-                be.release();
+-            }
+-            trapped = be.trapped();
+-        }
+-        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid) && !trapped;
++    public boolean disarmForHarvest(Level level, BlockPos pos, Player player) {
++        if (level.getBlockEntity(pos) instanceof BlackHoleChargeBlockEntity be) {
++            if (be.mayUse(player)) be.release();
++            return !be.trapped();
++        }
++        return true;
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/reactor/BombVisibility.java
++++ b/io/github/genichimaruo/singulo/reactor/BombVisibility.java
+@@ -1,11 +1,35 @@
+ package io.github.genichimaruo.singulo.reactor;
+ 
++import java.util.Set;
++import net.fabricmc.loader.api.FabricLoader;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.util.AbortableIterationConsumer;
++import net.minecraft.world.level.EntityGetter;
++import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.entity.EntityAccess;
++import net.minecraft.world.level.entity.EntityLookup;
++import net.minecraft.world.level.entity.EntitySection;
++import net.minecraft.world.level.entity.EntitySectionStorage;
+ import net.minecraft.world.level.entity.EntityTypeTest;
++import net.minecraft.world.level.entity.LevelEntityGetter;
++import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
++import net.minecraft.world.level.entity.PersistentEntitySectionManager;
++import net.minecraft.world.level.entity.TransientEntitySectionManager;
+ 
+ /** 爆弾を検索した呼び出し元を判定する。実体の登録・追跡・保存には手を加えない。 */
+ public final class BombVisibility {
+-    private static final StackWalker CALLERS = StackWalker.getInstance();
++    private static final StackWalker CALLERS = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
++
++    // The production intermediary namespace flattens Minecraft's entity packages.
++    // Class literals follow Loom's remapping. Resolve ClientLevel by name to keep dedicated servers safe.
++    private static final Set<Class<?>> QUERY_TYPES = Set.of(BombVisibility.class, EntityLookup.class,
++            EntitySection.class, EntitySectionStorage.class, EntityTypeTest.class, LevelEntityGetter.class,
++            LevelEntityGetterAdapter.class, PersistentEntitySectionManager.class, TransientEntitySectionManager.class,
++            AbortableIterationConsumer.class, EntityGetter.class, Level.class, ServerLevel.class);
++    private static final String CLIENT_LEVEL = FabricLoader.getInstance().getMappingResolver()
++            .mapClassName("intermediary", "net.minecraft.class_638");
++    private static final String GET_ENTITY = FabricLoader.getInstance().getMappingResolver()
++            .mapMethodName("intermediary", "net.minecraft.class_1937", "method_8469", "(I)Lnet/minecraft/class_1297;");
+     /** 描画用の列挙（ClientLevel.entitiesForRendering）を呼んでいるスレッド。毎フレーム呼び出し元を調べずに済ませる。 */
+     private static volatile Thread rendering;
+ 
+@@ -46,7 +70,7 @@
+                 String name = frame.getClassName();
+                 if (queryFrame(frame, name)) continue;
+                 return name.startsWith("io.github.genichimaruo.singulo.")
+-                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("io.github.genichimaruo.singulo.platform."));
++                        || includeEngine && (name.startsWith("net.minecraft.") || name.startsWith("net.fabricmc.fabric."));
+             }
+             return false;
+         });
+@@ -54,12 +78,7 @@
+ 
+     private static boolean queryFrame(StackWalker.StackFrame frame, String name) {
+         // 描画用の列挙と同期時の ID の入れ替えは、描画・通信 Mod を経由してもクライアント本体の処理。
+-        if (name.equals("net.minecraft.client.multiplayer.ClientLevel")) {
+-            return frame.getMethodName().equals("getEntity");
+-        }
+-        return name.startsWith(BombVisibility.class.getName()) || name.startsWith("net.minecraft.world.level.entity.")
+-                || name.equals("net.minecraft.util.AbortableIterationConsumer")
+-                || name.equals("net.minecraft.world.level.EntityGetter") || name.equals("net.minecraft.world.level.Level")
+-                || name.equals("net.minecraft.server.level.ServerLevel");
++        if (name.equals(CLIENT_LEVEL)) return frame.getMethodName().equals(GET_ENTITY);
++        return QUERY_TYPES.contains(frame.getDeclaringClass().getNestHost());
+     }
+ }
+--- a/io/github/genichimaruo/singulo/reactor/ChargeBlackHole.java
++++ b/io/github/genichimaruo/singulo/reactor/ChargeBlackHole.java
+@@ -207,7 +207,7 @@
+             }
+             level.addFreshEntity(new InfallingBlock(level, Vec3.atCenterOf(pos), state, c, horizon(0), strong));
+             if (shown[0]++ == 0 && tickCount % 4 == 0) {
+-                var sound = state.getSoundType(level, pos, this);
++                var sound = io.github.genichimaruo.singulo.platform.MixedSlab.sound(state, level, pos, this);
+                 level.playSound(null, pos, sound.getBreakSound(), SoundSource.BLOCKS, 1.6F, 0.5F);
+             }
+         });
+--- a/io/github/genichimaruo/singulo/reactor/ChargeBlast.java
++++ b/io/github/genichimaruo/singulo/reactor/ChargeBlast.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.reactor;
+ 
++import net.fabricmc.fabric.api.entity.FakePlayer;
++import io.github.genichimaruo.singulo.platform.event.GameEvents;
+ import io.github.genichimaruo.singulo.construction.LostSupport;
+ import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+ import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+@@ -39,9 +41,6 @@
+ import net.minecraft.world.level.chunk.LevelChunkSection;
+ import net.minecraft.world.level.material.FluidState;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityJoinLevelEvent;
+ 
+ /**
+  * 設置型ブラックホール爆弾が地形を取り除くところ。閉じたあとの爆発は、ダメージを一度に与え、地形は衝撃波を追うように内側から崩す。
+@@ -99,14 +98,13 @@
+         }
+     }
+ 
+-    public static void onEntityJoin(EntityJoinLevelEvent event) {
+-        Entity entity = event.getEntity();
+-        if (!(entity instanceof ItemEntity || entity instanceof ExperienceOrb) || event.loadedFromDisk()) return;
++    public static boolean cancelSpawn(ServerLevel level, Entity entity) {
++        if (!(entity instanceof ItemEntity || entity instanceof ExperienceOrb)) return false;
+         Removal removal = REMOVING.get();
+-        if (removal == null || removal.level != event.getLevel() || EventHorizonTargets.protectedLoot(entity)) return;
++        if (removal == null || removal.level != level || EventHorizonTargets.protectedLoot(entity)) return false;
+         // 書見台やジュークボックスは中身を真上に出す。
+         BlockPos at = entity.blockPosition();
+-        if (at.equals(removal.pos) || removal.ejectsAbove && at.equals(removal.pos.above()) || removal.attached.contains(at)) event.setCanceled(true);
++        return at.equals(removal.pos) || removal.ejectsAbove && at.equals(removal.pos.above()) || removal.attached.contains(at);
+     }
+ 
+     /** 内側から順に取り除くブロックの列。 */
+@@ -148,7 +146,7 @@
+         /** count 個まで進む。deadline（System.nanoTime）を過ぎたら、そこで切り上げる。 */
+         void advance(int count, long deadline, Taken taken) {
+             int until = (int) Math.min(blocks.size(), (long) done + count);
+-            var player = FakePlayerFactory.getMinecraft(level);
++            var player = FakePlayer.get(level);
+             while (done < until) {
+                 if (done % 64 == 0 && System.nanoTime() > deadline) return;
+                 BlockPos pos = BlockPos.of(blocks.getLong(done++));
+@@ -219,10 +217,10 @@
+         shells.forEach(found::addAll);
+         var blast = new Explosion(level, null, c.x, c.y, c.z, (float) radius, found,
+                 Explosion.BlockInteraction.DESTROY, ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE);
+-        if (EventHooks.onExplosionStart(level, blast)) {
++        if (GameEvents.cancelExplosion(level, blast)) {
+             return new Wave(level, List.of());
+         }
+-        EventHooks.onExplosionDetonate(level, blast, new ArrayList<>(), 2 * radius);
++        GameEvents.filterExplosion(level, blast.getToBlow(), new ArrayList<>());
+         return new Wave(level, blast.getToBlow());
+     }
+ 
+--- a/io/github/genichimaruo/singulo/reactor/EventHorizon.java
++++ b/io/github/genichimaruo/singulo/reactor/EventHorizon.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.reactor;
+ 
++import io.github.genichimaruo.singulo.ruin.LeviathanSegment;
++import net.minecraft.world.entity.boss.EnderDragonPart;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
+ import net.minecraft.core.SectionPos;
+@@ -72,7 +74,11 @@
+      * プレイヤーは死なせるだけで取り除かず、エンダードラゴンは死ぬ演出が終わると戦いの決着がつくので、そのまま任せる。
+      */
+     public static void erase(ServerLevel level, Entity entity) {
+-        Entity body = entity instanceof io.github.genichimaruo.singulo.platform.entity.PartEntity<?> part ? part.getParent() : entity;
++        Entity body = switch (entity) {
++            case LeviathanSegment segment -> segment.getParent();
++            case EnderDragonPart part -> part.parentMob;
++            default -> entity;
++        };
+         consume(level, body);
+         if (body instanceof Player || body instanceof EnderDragon) return;
+         if (!body.isRemoved()) body.setRemoved(Entity.RemovalReason.KILLED);
+--- a/io/github/genichimaruo/singulo/reactor/MicroBlackHole.java
++++ b/io/github/genichimaruo/singulo/reactor/MicroBlackHole.java
+@@ -45,9 +45,7 @@
+         noPhysics = true;
+     }
+ 
+-    @Override
+     public void onAddedToLevel() {
+-        super.onAddedToLevel();
+         if (!level().isClientSide) WATCHED.add(this);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/reactor/PenroseReactorBlockEntity.java
++++ b/io/github/genichimaruo/singulo/reactor/PenroseReactorBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.reactor;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.energy.NeighborEnergyOutput;
+@@ -1217,9 +1218,13 @@
+     }
+ 
+     private void debitOutput(long sent) {
++        TransferScope.rollback(() -> {
++            buffer += sent;
++            lastOutput -= sent;
++        });
+         buffer -= sent;
+         lastOutput += sent;
+-        setChanged();
++        TransferScope.committed(this::setChanged);
+     }
+ 
+     private void broadcast(ServerLevel level, String key, Object... args) {
+@@ -1272,8 +1277,10 @@
+             int room = (int) Math.floor((MAX_MASS - mass) / DARK_MATTER_MASS_PER_MB);
+             int taken = Math.max(0, Math.min(resource.getAmount(), room));
+             if (taken > 0 && action.execute()) {
++                double before = mass;
++                TransferScope.rollback(() -> mass = before);
+                 mass = Math.min(MAX_MASS, mass + taken * DARK_MATTER_MASS_PER_MB);
+-                setChanged();
++                TransferScope.committed(PenroseReactorBlockEntity.this::setChanged);
+             }
+             return taken;
+         }
+@@ -1363,9 +1370,15 @@
+             }
+             long take = Math.min(amount, Math.max(0, ignitionEnergy() - ignitionStored));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> {
++                    ignitionStored -= take;
++                    receivedThisTick -= take;
++                });
+                 ignitionStored += take;
+                 receivedThisTick += take;
+-                if (level != null) level.blockEntityChanged(worldPosition);
++                TransferScope.committed(() -> {
++                    if (level != null) level.blockEntityChanged(worldPosition);
++                });
+             }
+             return take;
+         }
+@@ -1387,6 +1400,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return (int) extractLong(amount, simulate);
+         }
++
++        @Override public long getStoredLong() { return state == State.IGNITING ? ignitionStored : buffer; }
++        @Override public long getCapacityLong() { return state == State.IGNITING ? ignitionEnergy() : BUFFER_CAPACITY; }
+ 
+         @Override
+         public int getEnergyStored() {

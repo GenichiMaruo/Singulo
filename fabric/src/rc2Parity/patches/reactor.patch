@@ -1,0 +1,38 @@
+--- a/io/github/genichimaruo/singulo/reactor/DevourGameTests.java
++++ b/io/github/genichimaruo/singulo/reactor/DevourGameTests.java
+@@ -17,8 +17,6 @@
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class DevourGameTests {
+     private static final BlockPos CORE = new BlockPos(7, 7, 7);
+@@ -78,7 +76,7 @@
+                 : Blocks.STONE.defaultBlockState());
+         if (!target.equals(CORE)) h.setBlock(target, Blocks.STONE);
+         boolean[] changed = {false};
+-        Consumer<BlockEvent.NeighborNotifyEvent> update = event -> {
++        Consumer<io.github.genichimaruo.singulo.test.harness.ParityEvents.BlockAction> update = event -> {
+             if (changed[0] || event.getLevel() != level || !event.getPos().equals(at)) return;
+             var state = event.getState();
+             if (drain ? !state.is(Blocks.OAK_STAIRS) || state.getValue(BlockStateProperties.WATERLOGGED) : !state.isAir()) return;
+@@ -87,7 +85,7 @@
+             ChestBlockEntity chest = h.getBlockEntity(target);
+             chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
+         };
+-        NeoForge.EVENT_BUS.addListener(update);
++        io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.add(update);
+         try {
+             if (small) {
+                 var hole = new MicroBlackHole(SinguloEntities.MICRO_BLACK_HOLE.get(), level);
+@@ -100,7 +98,7 @@
+                 eat.invoke(controller, level, at.getCenter(), 1.0);
+             }
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(update);
++            io.github.genichimaruo.singulo.test.harness.ParityEvents.NEIGHBOR.remove(update);
+         }
+         h.assertTrue(changed[0], "隣接更新でチェストを差し込めなかった");
+         h.assertTrue(h.getBlockState(target).is(Blocks.CHEST) && level.getBlockEntity(h.absolutePos(target)) instanceof ChestBlockEntity chest

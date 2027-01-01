@@ -1,0 +1,695 @@
+--- a/io/github/genichimaruo/singulo/construction/ConstructionApprovalGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionApprovalGameTests.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+ 
+@@ -20,8 +23,6 @@
+ import net.minecraft.world.level.block.DispenserBlock;
+ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+ import net.minecraft.world.level.block.entity.DropperBlockEntity;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class ConstructionApprovalGameTests {
+     /** 拒否された松明では発射を予約させず、許可後は通常の設置と同じく1回だけ動かす。 */
+@@ -49,21 +50,21 @@
+         var barrel = (BarrelBlockEntity) level.getBlockEntity(pos.south().east());
+         dropper.setItem(0, new ItemStack(Blocks.STONE, 8));
+         var gate = new Object() { int denied; boolean open; };
+-        Consumer<BlockEvent.EntityPlaceEvent> deny = event -> {
++        Consumer<ParityEvents.BlockAction> deny = event -> {
+             if (!gate.open && event.getLevel() == level && event.getPos().equals(pos)) {
+                 gate.denied++;
+                 event.setCanceled(true);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         h.assertTrue(be.start(), "Cannot start torch placement");
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(gate.denied >= 2, "No repeated placement attempt"))
+                 .thenIdle(6).thenExecute(() -> {
+                     h.assertTrue(level.isEmptyBlock(pos) && dropper.getItem(0).getCount() == 8 && barrel.isEmpty(),
+                             "A denied placement emitted a redstone pulse");
+-                    h.assertTrue(be.energy().getEnergyStored() == 10_000 && !level.captureBlockSnapshots
+-                            && !level.restoringBlockSnapshots && level.capturedBlockSnapshots.isEmpty(),
++                    h.assertTrue(be.energy().getEnergyStored() == 10_000 && !Automation.checking()
++                            && !BlockSnapshot.restoring(level),
+                             "A denied placement consumed power or left snapshot capture active");
+                     gate.open = true;
+                 }).thenWaitUntil(() -> h.assertTrue(!be.active() && level.getBlockState(pos).is(Blocks.REDSTONE_TORCH),
+--- a/io/github/genichimaruo/singulo/construction/ConstructionAutonomyGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionAutonomyGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.HOME;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+@@ -25,8 +26,6 @@
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** 現場の一部が止まったときも、実際に歩く護衛がほかの列を進め、残った予約を引き継ぐ。 */
+ public final class ConstructionAutonomyGameTests {
+@@ -113,13 +112,13 @@
+             BlockPos denied;
+             boolean released;
+         };
+-        Consumer<BlockEvent.EntityPlaceEvent> deny = event -> {
++        Consumer<ParityEvents.BlockAction> deny = event -> {
+             if (gate.released || event.getLevel() != h.getLevel() || !site.gaps.contains(event.getPos())) return;
+             if (gate.denied == null) gate.denied = event.getPos().immutable();
+             if (gate.denied.equals(event.getPos())) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(gate.denied != null && site.placed(h) == site.gaps.size() - 1,
+                 "Other columns stalled at " + gate.denied + ", placed " + site.placed(h) + ", " + site.be.status()))
+                 .thenExecute(() -> {
+--- a/io/github/genichimaruo/singulo/construction/ConstructionDesignGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionDesignGameTests.java
+@@ -14,7 +14,6 @@
+ import net.minecraft.core.GlobalPos;
+ import net.minecraft.gametest.framework.GameTest;
+ import net.minecraft.gametest.framework.GameTestHelper;
+-import net.minecraft.network.ConnectionProtocol;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.entity.player.Inventory;
+@@ -26,8 +25,6 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.network.payload.AdvancedOpenScreenPayload;
+-import io.github.genichimaruo.singulo.platform.network.registration.ChannelAttributes;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.CARD_SLOT;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.CONTROLLER;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.SET_SIZE;
+@@ -165,8 +162,6 @@
+         var level = h.getLevel();
+         var pos = be.getBlockPos();
+         var hit = new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false);
+-        ChannelAttributes.getOrCreateCommonChannels(owner.connection.getConnection(), ConnectionProtocol.PLAY)
+-                .add(AdvancedOpenScreenPayload.TYPE.id());
+         var kind = Kind.COOLING_TOWER;
+         var template = new ItemStack(Blueprints.controllerBlock(kind));
+         owner.setItemInHand(InteractionHand.MAIN_HAND, template.copy());
+@@ -323,11 +318,14 @@
+             owner.getInventory().clearContent();
+             var card = blank();
+             owner.setItemInHand(hand, card);
+-            card.getItem().onItemUseFirst(card, new UseOnContext(owner, hand, hit));
++            // Check the same early blueprint action as RC2. A later vanilla block
++            // interaction can legitimately open the controller's own machine menu.
++            var blueprint = (ConstructionBlueprintItem) card.getItem();
++            blueprint.onItemUseFirst(card, new UseOnContext(owner, hand, hit));
+             h.assertTrue(owner.containerMenu == owner.inventoryMenu && ItemStack.matches(card, blank()),
+                     "Using a blueprint on a placed controller bypassed the table");
+             owner.setShiftKeyDown(true);
+-            card.getItem().onItemUseFirst(card, new UseOnContext(owner, hand, hit));
++            blueprint.onItemUseFirst(card, new UseOnContext(owner, hand, hit));
+             owner.setShiftKeyDown(false);
+             h.assertTrue(ConstructionBlueprintItem.isBlank(card) && GlobalPos.of(h.getLevel().dimension(), pos)
+                             .equals(card.get(SinguloComponents.CONSTRUCTION_CORNER.get())),
+--- a/io/github/genichimaruo/singulo/construction/ConstructionGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.multiblock.Blueprints;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import io.github.genichimaruo.singulo.registry.SinguloComponents;
+@@ -18,8 +19,6 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class ConstructionGameTests {
+     private static final BlockPos BASE = new BlockPos(7, 1, 2);
+@@ -117,11 +116,11 @@
+         h.setBlock(BASE.north().below(), Blocks.STONE);
+         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BASE.north())));
+         var gate = new Object() { boolean open; };
+-        Consumer<BlockEvent.EntityPlaceEvent> deny = event -> {
++        Consumer<ParityEvents.BlockAction> deny = event -> {
+             if (!gate.open && event.getLevel() == level && last.equals(event.getPos())) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(deny));
++        ParityEvents.USE.add(deny);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(deny));
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.status() == ConstructionStationBlockEntity.Status.PROTECTED,
+                 "Did not honor the denied foundation cell " + last + " at " + be.status()))
+                 .thenExecute(() -> {
+--- a/io/github/genichimaruo/singulo/construction/ConstructionPartRemovalGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionPartRemovalGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.construction.ConstructionRemoval.Result;
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+ import io.github.genichimaruo.singulo.machine.MachineType;
+@@ -24,8 +25,6 @@
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ 
+ public final class ConstructionPartRemovalGameTests {
+@@ -233,15 +232,15 @@
+         }
+         h.setBlock(CONTROL, Blueprints.controllerBlock(Blueprints.Kind.COOLING_TOWER));
+         CoolingTowerControllerBlockEntity tower = h.getBlockEntity(CONTROL);
+-        Consumer<BlockEvent.BreakEvent> fill = event -> {
++        Consumer<ParityEvents.BlockAction> fill = event -> {
+             if (event.getLevel() == level && event.getPos().equals(target)) tower.items().setStackInSlot(0, new ItemStack(Blocks.STONE));
+         };
+-        NeoForge.EVENT_BUS.addListener(fill);
++        ParityEvents.BREAK.add(fill);
+         try {
+             h.assertTrue(site.remove(h, target, tower.getBlockState()) == Result.BLOCKED && level.getBlockEntity(target) == tower
+                             && tower.items().getStackInSlot(0).is(Blocks.STONE.asItem()), "Missed inventory change during break event");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(fill);
++            ParityEvents.BREAK.remove(fill);
+             tower.items().setStackInSlot(0, ItemStack.EMPTY);
+         }
+         site.checkOutput(h, Map.of());
+--- a/io/github/genichimaruo/singulo/construction/ConstructionRemovalGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionRemovalGameTests.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
++import net.fabricmc.fabric.api.entity.FakePlayer;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.construction.ConstructionRemoval.Result;
+ import io.github.genichimaruo.singulo.multiblock.Blueprints;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+@@ -22,10 +25,6 @@
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.block.state.properties.SlabType;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayer;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+ public final class ConstructionRemovalGameTests {
+@@ -117,29 +116,29 @@
+         for (int i = 1; i < s.inventory.getSlots(); i++) s.inventory.setStackInSlot(i, new ItemStack(Blocks.STONE, 64));
+         for (int i = 1; i < chest.getContainerSize(); i++) chest.setItem(i, new ItemStack(Blocks.STONE, 64));
+         h.setBlock(AT, Blocks.GLASS);
+-        Consumer<BlockEvent.BreakEvent> fill = event -> {
++        Consumer<ParityEvents.BlockAction> fill = event -> {
+             if (event.getLevel() != s.level || !event.getPos().equals(s.pos)) return;
+             h.assertTrue(event.getPlayer().blockPosition().equals(s.pos) && chest.getItem(0).isEmpty(),
+                     "Simulated deposit moved the breaker or committed an item");
+             chest.setItem(0, new ItemStack(Blocks.STONE, 64));
+         };
+-        NeoForge.EVENT_BUS.addListener(fill);
++        ParityEvents.BREAK.add(fill);
+         try {
+             h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS)
+                     && chest.getItem(0).getCount() == 64, "Used stale adjacent capacity");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(fill);
++            ParityEvents.BREAK.remove(fill);
+         }
+         chest.setItem(0, ItemStack.EMPTY);
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = event -> {
++        Consumer<ParityEvents.BlockAction> deny = event -> {
+             if (event.getPos().equals(chest.getBlockPos()) && event.getEntity().getUUID().equals(s.owner)) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
++        ParityEvents.USE.add(deny);
+         try {
+             h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS)
+                     && chest.getItem(0).isEmpty(), "Wrote into a protected chest");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(deny);
++            ParityEvents.USE.remove(deny);
+         }
+         h.assertTrue(s.remove() == Result.REMOVED && s.level.isEmptyBlock(s.pos)
+                 && chest.countItem(Blocks.GLASS.asItem()) == 1, "Failed to recover once space became available");
+@@ -154,17 +153,17 @@
+         for (int i = 1; i < 19; i++) s.inventory.setStackInSlot(i, new ItemStack(Blocks.STONE, 64));
+         h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS), "Broke without room");
+         s.inventory.setStackInSlot(18, new ItemStack(Blocks.GLASS, 63));
+-        Consumer<BlockEvent.BreakEvent> fill = event -> {
++        Consumer<ParityEvents.BlockAction> fill = event -> {
+             if (event.getLevel() == s.level && event.getPos().equals(s.pos)) {
+                 s.inventory.insertItem(18, new ItemStack(Blocks.GLASS), false);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(fill);
++        ParityEvents.BREAK.add(fill);
+         try {
+             h.assertTrue(s.remove() == Result.FULL && s.level.getBlockState(s.pos).is(Blocks.GLASS)
+                     && s.inventory.getStackInSlot(18).getCount() == 64, "Used stale output reservation");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(fill);
++            ParityEvents.BREAK.remove(fill);
+         }
+         s.inventory.extractItem(1, 64, false);
+         s.inventory.extractItem(18, 1, false);
+@@ -181,7 +180,7 @@
+         h.setBlock(AT, Blocks.STONE);
+         int[] calls = {0};
+         boolean[] valid = {true};
+-        Consumer<BlockEvent.BreakEvent> listener = event -> {
++        Consumer<ParityEvents.BlockAction> listener = event -> {
+             if (event.getLevel() != s.level || !event.getPos().equals(s.pos)) return;
+             h.assertTrue(event.getPlayer() instanceof FakePlayer && event.getPlayer().getUUID().equals(s.owner),
+                     "Event used wrong owner");
+@@ -191,7 +190,7 @@
+                 case 3 -> valid[0] = false;
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.BREAK.add(listener);
+         try {
+             h.assertTrue(s.remove() == Result.PROTECTED && s.level.getBlockState(s.pos).is(Blocks.STONE), "Ignored cancellation");
+             h.assertTrue(s.remove() == Result.BLOCKED && s.level.getBlockState(s.pos).is(Blocks.GOLD_BLOCK), "Removed replacement");
+@@ -199,7 +198,7 @@
+             h.assertTrue(result == Result.BLOCKED && calls[0] == 3 && s.level.getBlockState(s.pos).is(Blocks.GOLD_BLOCK),
+                     "Continued after station lost its order");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.BREAK.remove(listener);
+         }
+         s.noOutput(h);
+         h.succeed();
+@@ -210,23 +209,25 @@
+         var s = site(h);
+         h.setBlock(AT, Blocks.STONE);
+         int[] calls = {0};
+-        Consumer<BlockEvent.BreakEvent> change = event -> {
++        BlockSnapshot.Rollback[] rollback = {null};
++        Consumer<ParityEvents.BlockAction> change = event -> {
+             if (event.getLevel() != s.level || !event.getPos().equals(s.pos)) return;
+-            if (++calls[0] == 1) s.level.restoringBlockSnapshots = true;
++            if (++calls[0] == 1) rollback[0] = BlockSnapshot.beginRollback(s.level);
+             else h.setBlock(AT.east(), Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
+         };
+-        boolean restoring = s.level.restoringBlockSnapshots;
+-        NeoForge.EVENT_BUS.addListener(change);
++        ParityEvents.BREAK.add(change);
+         try {
+             var first = s.remove();
+-            s.level.restoringBlockSnapshots = restoring;
++            h.assertTrue(rollback[0] != null, "No rollback started during the permission check");
++            rollback[0].close();
++            rollback[0] = null;
+             h.assertTrue(first == Result.BLOCKED && s.level.getBlockState(s.pos).is(Blocks.STONE),
+                     "Recovered an item during snapshot restoration");
+             h.assertTrue(s.remove() == Result.BLOCKED && calls[0] == 2 && s.level.getBlockState(s.pos).is(Blocks.STONE)
+                     && s.level.getBlockState(s.pos.east()).is(Blocks.WALL_TORCH), "Ignored newly attached torch");
+         } finally {
+-            s.level.restoringBlockSnapshots = restoring;
+-            NeoForge.EVENT_BUS.unregister(change);
++            if (rollback[0] != null) rollback[0].close();
++            ParityEvents.BREAK.remove(change);
+         }
+         s.noOutput(h);
+         h.succeed();
+--- a/io/github/genichimaruo/singulo/construction/ConstructionReturnGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionReturnGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+ 
+@@ -24,9 +25,6 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** 1段目の部品9個を実際に払い出す。同じ品の私物は発注前から護衛に持たせておく。 */
+ public final class ConstructionReturnGameTests {
+@@ -159,7 +157,7 @@
+     public static void cancelDuringPickupStopsTheRestOfTheOrder(GameTestHelper h) {
+         var s = site(h);
+         boolean[] interrupted = {false};
+-        Consumer<PlayerInteractEvent.RightClickBlock> stop = event -> {
++        Consumer<ParityEvents.BlockAction> stop = event -> {
+             if (interrupted[0] || !event.getPos().equals(s.barrel.getBlockPos()) || event.getLevel() != h.getLevel()) return;
+             var step = s.station.instruction(s.worker);
+             if (step != null && step.action() == Action.PICKUP) {
+@@ -167,8 +165,8 @@
+                 s.station.cancel();
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(stop);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(stop));
++        ParityEvents.USE.add(stop);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(stop));
+         h.succeedWhen(() -> {
+             h.assertTrue(interrupted[0] && !s.station.active(), "Did not interrupt a pickup");
+             s.checkOrigins(h);
+@@ -179,14 +177,14 @@
+     public static void cancelDuringRejectedPlacementReturnsTheReservedPart(GameTestHelper h) {
+         var s = site(h);
+         boolean[] interrupted = {false};
+-        Consumer<BlockEvent.EntityPlaceEvent> stop = event -> {
++        Consumer<ParityEvents.BlockAction> stop = event -> {
+             if (event.getLevel() != h.getLevel() || !s.plan.parts(0).contains(event.getPos())) return;
+             interrupted[0] = true;
+             s.station.cancel();
+             event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(stop);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(stop));
++        ParityEvents.USE.add(stop);
++        TestScope.of(h).defer(() -> ParityEvents.USE.remove(stop));
+         h.succeedWhen(() -> {
+             h.assertTrue(interrupted[0] && !s.station.active() && s.placed(h, s.frame) + s.placed(h, s.core) == 0,
+                     "Rejected placement was committed");
+@@ -199,16 +197,16 @@
+         var s = site(h);
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(s.barrel.isEmpty() && s.local(s.frame) == 0,
+                 "Did not collect the parts")).thenExecute(() -> {
+-            Consumer<PlayerInteractEvent.RightClickBlock> swap = event -> {
++            Consumer<ParityEvents.BlockAction> swap = event -> {
+                 if (event.getLevel() != h.getLevel() || !event.getPos().equals(s.barrel.getBlockPos())) return;
+                 h.setBlock(STORE, Blocks.STONE);
+                 s.station.cancel();
+             };
+-            NeoForge.EVENT_BUS.addListener(swap);
++            ParityEvents.USE.add(swap);
+             try {
+                 h.assertTrue(s.station.pause(), "Did not start recall");
+             } finally {
+-                NeoForge.EVENT_BUS.unregister(swap);
++                ParityEvents.USE.remove(swap);
+             }
+             h.assertTrue(s.barrel.isRemoved() && s.barrel.isEmpty() && s.local(s.frame) == 8 && s.local(s.core) == 1,
+                     "Returned cargo to a disconnected handler");
+--- a/io/github/genichimaruo/singulo/construction/ConstructionScannerMenuGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionScannerMenuGameTests.java
+@@ -14,19 +14,15 @@
+ import net.minecraft.core.GlobalPos;
+ import net.minecraft.gametest.framework.GameTest;
+ import net.minecraft.gametest.framework.GameTestHelper;
+-import net.minecraft.network.ConnectionProtocol;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.entity.player.Inventory;
+ import net.minecraft.world.item.ItemStack;
+-import net.minecraft.world.item.context.UseOnContext;
+ import net.minecraft.world.level.GameType;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.network.payload.AdvancedOpenScreenPayload;
+-import io.github.genichimaruo.singulo.platform.network.registration.ChannelAttributes;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerBlockEntity.validPosition;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.CARD_SLOT;
+ import static io.github.genichimaruo.singulo.construction.ConstructionScannerMenu.START;
+@@ -281,9 +277,6 @@
+     public static void scannerRequiresAnInstalledCardEvenWhenHoldingASelection(GameTestHelper h) {
+         var be = setup(h);
+         var player = player(h, "scan_open", SCANNER.north());
+-        // ログイン交渉を省くテスト用接続にも、位置付きの画面を受け取るチャネルを宣言する。
+-        ChannelAttributes.getOrCreateCommonChannels(player.connection.getConnection(), ConnectionProtocol.PLAY)
+-                .add(AdvancedOpenScreenPayload.TYPE.id());
+         var pos = be.getBlockPos();
+         var hit = new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false);
+         be.getBlockState().useWithoutItem(h.getLevel(), player, hit);
+@@ -292,14 +285,13 @@
+         player.closeContainer();
+         select(h, player, BAG);
+         var held = select(h, player, player.getInventory().selected);
+-        var click = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+         player.setShiftKeyDown(true);
+-        held.getItem().onItemUseFirst(held, click);
++        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+         h.assertTrue(player.containerMenu instanceof ConstructionScannerMenu menu && menu.card().isEmpty()
+                 && !menu.canStart() && !be.busy(), "Sneak-use moved or scanned a held blueprint");
+         player.closeContainer();
+         player.setShiftKeyDown(false);
+-        held.getItem().onItemUseFirst(held, click);
++        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+         h.assertTrue(!be.busy() && player.containerMenu instanceof ConstructionScannerMenu
+                 && player.getMainHandItem() == held, "Direct use started a scan");
+         var active = (ConstructionScannerMenu) player.containerMenu;
+--- a/io/github/genichimaruo/singulo/construction/ConstructionStorageGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionStorageGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.android.work.WorkConsoleBlockEntity;
+ import io.github.genichimaruo.singulo.machine.MachineBlockEntity;
+@@ -26,8 +27,6 @@
+ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+ 
+ public final class ConstructionStorageGameTests {
+     private static final BlockPos AT = new BlockPos(2, 1, 2);
+@@ -116,16 +115,16 @@
+         machine.setSide(0, SideConfig.Face.BOTTOM, SideConfig.INPUT, false);
+         var load = storage.take(Blocks.STONE, 2);
+         h.assertTrue(load != null && load.stack().getCount() == 2, "Failed to take two blocks");
+-        Consumer<PlayerInteractEvent.RightClickBlock> deny = e -> {
++        Consumer<ParityEvents.BlockAction> deny = e -> {
+             if (e.getPos().equals(chest.getBlockPos()) && owner.equals(e.getEntity().getUUID())) e.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
++        ParityEvents.USE.add(deny);
+         try {
+             h.assertTrue(storage.counts().isEmpty() && storage.take(Blocks.STONE, 1) == null
+                     && storage.giveBack(load).getCount() == 2 && chest.countItem(Items.STONE) == 3,
+                     "Used a revoked permission or the wrong actor");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(deny);
++            ParityEvents.USE.remove(deny);
+         }
+         var registries = h.getLevel().registryAccess();
+         var tag = chest.saveWithoutMetadata(registries);
+--- a/io/github/genichimaruo/singulo/construction/ConstructionTowerProtectionGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionTowerProtectionGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+ 
+@@ -22,8 +23,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class ConstructionTowerProtectionGameTests {
+     private static final int ENERGY = 30_000;
+@@ -99,13 +98,13 @@
+         var tower = site.tower;
+         var inside = tower.getBlockPos().south().above();
+         var gate = new Object() { BlockPos part; };
+-        Consumer<BlockEvent.BreakEvent> fill = event -> {
++        Consumer<ParityEvents.BlockAction> fill = event -> {
+             if (event.getLevel() != level || gate.part != null || !be.clearingTargets().contains(event.getPos())) return;
+             gate.part = event.getPos().immutable();
+             tower.items().setStackInSlot(0, new ItemStack(Blocks.GLASS));
+         };
+-        NeoForge.EVENT_BUS.addListener(fill);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(fill));
++        ParityEvents.BREAK.add(fill);
++        TestScope.of(h).defer(() -> ParityEvents.BREAK.remove(fill));
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(tower.structureSize() == 7, "Tower did not form"))
+                 .thenExecute(() -> {
+                     guard(h, site.owner);
+--- a/io/github/genichimaruo/singulo/construction/OpenPitGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/OpenPitGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+ 
+ import io.github.genichimaruo.singulo.android.AndroidStationBlockEntity;
+@@ -28,7 +29,6 @@
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+-import net.minecraft.world.level.ForcedChunksSavedData;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.DoorBlock;
+@@ -42,8 +42,6 @@
+ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+ import net.minecraft.world.level.block.state.properties.RailShape;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** アンドロイドが実際に足場を歩き、または飛んで掘る。天井のバリアを地形と数えないよう、空を開けておく。地面は y=0〜5 の石、採掘場は x=4〜11・z=4〜11。 */
+ public final class OpenPitGameTests {
+@@ -215,11 +213,11 @@
+         h.setBlock(rim.south(2), Blocks.SEAGRASS);
+         h.setBlock(rim.south(3), Blocks.OAK_STAIRS.defaultBlockState().setValue(wet, true));
+         var guarded = List.of(h.absolutePos(source), h.absolutePos(rim));
+-        Consumer<BlockEvent.BreakEvent> protect = event -> {
++        Consumer<ParityEvents.BlockAction> protect = event -> {
+             if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(protect);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
++        ParityEvents.BREAK.add(protect);
++        TestScope.of(h).defer(() -> ParityEvents.BREAK.remove(protect));
+         h.assertTrue(be.start(), "Could not start");
+         h.succeedWhen(() -> {
+             h.assertTrue(be.status() == Status.WAITING, "Waiting for drainage");
+@@ -279,11 +277,11 @@
+         h.setBlock(ramp.above(), Blocks.AIR);
+         h.assertTrue(h.getBlockState(ramp.east()).getValue(RailBlock.SHAPE) == RailShape.ASCENDING_WEST, "Expected a rail sloping up into the pit");
+         var guarded = List.of(h.absolutePos(support.east()), h.absolutePos(ramp.east()));
+-        Consumer<BlockEvent.BreakEvent> protect = event -> {
++        Consumer<ParityEvents.BlockAction> protect = event -> {
+             if (event.getLevel() == h.getLevel() && guarded.contains(event.getPos())) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(protect);
+-        TestScope.of(h).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
++        ParityEvents.BREAK.add(protect);
++        TestScope.of(h).defer(() -> ParityEvents.BREAK.remove(protect));
+         h.assertTrue(be.start(), "Could not start");
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(site.finished(), site.state())).thenExecute(() -> {
+             noScaffolds(h, site);
+@@ -454,8 +452,7 @@
+         h.startSequence().thenWaitUntil(() -> h.assertTrue(be.lift() == 1 && be.mined() > 260
+                         && site.crew.stream().anyMatch(a -> a.getY() < be.plan().gate.getY() - 2), site.state()))
+                 .thenExecute(() -> {
+-                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+-                    h.assertTrue(be.holding() && forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
++                    h.assertTrue(be.holding() && OpenPitStationBlockEntity.TICKETS.ticking(level, be.getBlockPos()).equals(chunks),
+                             "Work chunks are not force-loaded");
+                     h.assertTrue(be.cancel() && be.holding() && !be.running(), "Released chunks while guards were still in the pit");
+                     h.assertTrue(be.configure(new Settings(12, 8, 5, 0, 0)), "Could not change the shape after canceling");
+@@ -463,8 +460,7 @@
+                 .thenWaitUntil(() -> h.assertTrue(site.released(), site.state()))
+                 .thenExecute(() -> {
+                     noScaffolds(h, site);
+-                    var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+-                    h.assertTrue(forced == null || forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
++                    h.assertTrue(OpenPitStationBlockEntity.TICKETS.ticking(level, be.getBlockPos()).isEmpty(),
+                             "Chunks stayed loaded after the guards left");
+                     h.assertTrue(be.configure(new Settings(8, 8, 5, 0, 0)) && be.start(), "Could not restart");
+                 })
+@@ -533,14 +529,13 @@
+             h.assertFalse(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks), "Reinstated tickets with chunk loading disabled");
+             option.set(true);
+             be.tick(level);
+-            var forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
+-            h.assertTrue(forced != null && forced.getBlockForcedChunks().getTickingChunks().values().stream().anyMatch(chunks::equals),
++            h.assertTrue(OpenPitStationBlockEntity.TICKETS.ticking(level, be.getBlockPos()).equals(chunks),
+                     "Missing tickets before reload");
+             var registry = level.registryAccess();
+             be.loadWithComponents(be.saveWithoutMetadata(registry), registry);
+             h.assertTrue(OpenPitStationBlockEntity.restoreTickets(level, pos, chunks) && be.cancel(), "Could not cancel on reload");
+             be.tick(level);
+-            h.assertTrue(forced.getBlockForcedChunks().getTickingChunks().values().stream().noneMatch(chunks::equals),
++            h.assertTrue(OpenPitStationBlockEntity.TICKETS.ticking(level, be.getBlockPos()).isEmpty(),
+                     "Kept tickets after cancellation before the first tick");
+         } finally {
+             option.set(before);
+--- a/io/github/genichimaruo/singulo/construction/RecordedPlacementGameTests.java
++++ b/io/github/genichimaruo/singulo/construction/RecordedPlacementGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.STATION;
+ import static io.github.genichimaruo.singulo.construction.ConstructionWorkerGameTests.guard;
+ 
+@@ -43,8 +44,6 @@
+ import net.minecraft.world.level.block.state.properties.SlabType;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ public final class RecordedPlacementGameTests {
+     @GameTest(template = "singulo:" + "huge", batch = "construction_recording")
+@@ -109,12 +108,13 @@
+                 && level.getBlockState(p.east()).is(Blocks.CHEST), "Overwrote the blocked bed head");
+         h.setBlock(STATION.east(), Blocks.AIR);
+         var denied = new java.util.HashSet<BlockPos>();
+-        Consumer<BlockEvent.EntityMultiPlaceEvent> deny = event -> {
+-            if (event.getLevel() != level || !p.equals(event.getPos())) return;
+-            for (var snapshot : event.getReplacedBlockSnapshots()) denied.add(snapshot.getPos());
+-            event.setCanceled(true);
++        Consumer<ParityEvents.BlockAction> deny = event -> {
++            // Fabric checks the two target cells separately. Allow the first, reject the second.
++            if (event.getLevel() != level || event.getPlayer() != actor) return;
++            denied.add(event.getPos());
++            if (!event.getPos().equals(p)) event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(deny);
++        ParityEvents.USE.add(deny);
+         try {
+             for (var pair : List.of(door, bed)) {
+                 denied.clear();
+@@ -123,7 +123,7 @@
+                         && level.getBlockEntity(p.east()) == null, "Incomplete event or rollback for " + pair);
+             }
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(deny);
++            ParityEvents.USE.remove(deny);
+         }
+         h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, h.getBounds()).isEmpty(), "Canceled pair dropped an item");
+         h.succeed();
+@@ -372,17 +372,17 @@
+         h.assertFalse(pool.fill(level, plan, pos, actor), "Relied on temporary support under the far cell");
+         level.setBlockAndUpdate(pos.east().below(), Blocks.STONE.defaultBlockState());
+         var denied = new java.util.HashSet<BlockPos>();
+-        Consumer<BlockEvent.EntityPlaceEvent> reject = event -> {
++        Consumer<ParityEvents.BlockAction> reject = event -> {
+             if (event.getLevel() != level || !pos.equals(event.getPos())) return;
+             denied.add(event.getPos());
+             event.setCanceled(true);
+         };
+-        NeoForge.EVENT_BUS.addListener(reject);
++        ParityEvents.USE.add(reject);
+         try {
+             h.assertTrue(!pool.fill(level, plan, pos, actor) && denied.contains(pos)
+                     && level.getBlockState(pos) == dry && level.isEmptyBlock(pos.east()), "Canceled water leaked");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(reject);
++            ParityEvents.USE.remove(reject);
+         }
+         h.assertTrue(pool.fill(level, plan, pos, actor) && plan.matches(level, pos)
+                 && !pool.fill(level, plan, pos, actor), "Applied the same water bucket more than once");

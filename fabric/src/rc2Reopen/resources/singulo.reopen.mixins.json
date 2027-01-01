@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.genichimaruo.singulo.reopen.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ReopenServerMixin"],
+  "injectors": {"defaultRequire": 1}
+}

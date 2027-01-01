@@ -1,0 +1,26 @@
+{
+  "type": "singulo:machine",
+  "station": "compressor",
+  "stage": 4,
+  "time": 20,
+  "energy": 40,
+  "priority": 1,
+  "ingredients": [
+    {
+      "ingredient": {
+        "fabric:type": "fabric:components",
+        "base": {
+          "item": "singulo:compressed_block_1"
+        },
+        "components": {
+          "singulo:mixed_source": true
+        }
+      },
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "singulo:compressed_block_2",
+    "count": 1
+  }
+}

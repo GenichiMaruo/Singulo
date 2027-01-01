@@ -1,0 +1,270 @@
+--- a/io/github/genichimaruo/singulo/drone/CargoDrone.java
++++ b/io/github/genichimaruo/singulo/drone/CargoDrone.java
+@@ -716,9 +716,7 @@
+      * 読み込み範囲の外へ出た・倒された・ほかの仕組みに消されたとき: 便は見えない飛行で続ける（荷物は記録の側にある）。
+      * 自分で消えるのは、便が別の実体のものか、便がもうないときだけなので、ここで便を引き継いでも二重にならない。
+      */
+-    @Override
+     public void onRemovedFromLevel() {
+-        super.onRemovedFromLevel();
+         if (!(level() instanceof ServerLevel server)) {
+             return;
+         }
+--- a/io/github/genichimaruo/singulo/drone/DroneCrateItem.java
++++ b/io/github/genichimaruo/singulo/drone/DroneCrateItem.java
+@@ -139,7 +139,6 @@
+      * 空の箱はシュルカーボックスやバンドルに入れられるが、梱包済みの箱は入れられない（入れた入れ物をまた梱包できると、
+      * 入れ子が際限なく深くなり、アイテムのデータが保存・送信できないほど大きくなる）。
+      */
+-    @Override
+     public boolean canFitInsideContainerItems(ItemStack stack) {
+         return !packed(stack);
+     }
+--- a/io/github/genichimaruo/singulo/drone/DronePortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/DronePortBlockEntity.java
+@@ -1216,7 +1216,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
+@@ -1255,6 +1255,7 @@
+ 
+     /** 画面の行き先: この次元の同じ種類のポート（近い順）と、ワームホールの先のポート（近い順）。 */
+     private List<Target> menuTargets() {
++        if (owner == null) return List.of();
+         List<Target> out = new ArrayList<>();
+         if (!(level instanceof ServerLevel server)) {
+             return out;
+--- a/io/github/genichimaruo/singulo/drone/DronePortMenu.java
++++ b/io/github/genichimaruo/singulo/drone/DronePortMenu.java
+@@ -64,10 +64,8 @@
+     private final boolean fluid;
+     /** 見ているページ（クライアント）。荷物のページ以外では、ポートのスロットを出さない。 */
+     private int page = PAGE_CARGO;
+-    /** 選んでいる行き先の一覧での番号（-1 はなし）。サーバーではポートから、クライアントでは同期された値。 */
+-    private final DataSlot selected;
+-    /** 自動発送の行き先の一覧での番号（-1 は未登録か、一覧にない）。 */
+-    private final DataSlot autoTarget;
++    /** 選択中の行き先と自動発送先の一覧番号。未選択・一覧外はいずれも -1。 */
++    private final SyncedInts destinations;
+     /** 輸送中の便（行ごとに 段階と向きと箱の段階・相手の一覧での番号・進みの千分率）。 */
+     private final SyncedInts ships;
+     private long shipsAt = -1;
+@@ -81,6 +79,11 @@
+ 
+     public DronePortMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data, List<BlockPos> targets,
+                          List<String> names, List<String> dims, List<Integer> distances, boolean fluid) {
++        this(id, inventory, pos, items, data, targets, names, dims, distances, fluid, inventory.player.level().isClientSide);
++    }
++
++    private DronePortMenu(int id, Inventory inventory, BlockPos pos, IItemHandler items, SyncedInts data, List<BlockPos> targets,
++                          List<String> names, List<String> dims, List<Integer> distances, boolean fluid, boolean client) {
+         super(SinguloMenus.DRONE_PORT.get(), id, inventory, pos);
+         this.fluid = fluid;
+         this.dims = dims;
+@@ -108,44 +111,24 @@
+             addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
+         }
+         addDataSlots(data);
+-        DataSlot server = new DataSlot() {
+-            private int value = -1;
+-
+-            @Override
+-            public int get() {
+-                if (inventory.player.level().isClientSide) {
+-                    return value;
+-                }
+-                return inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port
+-                        ? indexOf(port.destination(), port.destinationDim()) : -1;
+-            }
+-
+-            @Override
+-            public void set(int v) {
+-                value = v;
+-            }
+-        };
+-        selected = addDataSlot(server);
+-        autoTarget = addDataSlot(new DataSlot() {
+-            private int value = -1;
+-
+-            @Override
+-            public int get() {
+-                if (inventory.player.level().isClientSide) {
+-                    return value;
+-                }
+-                return inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port
+-                        ? indexOf(port.autoTo(), port.autoDim()) : -1;
+-            }
+-
+-            @Override
+-            public void set(int v) {
+-                value = v;
+-            }
++        destinations = client ? SyncedInts.client(2) : SyncedInts.server(2, i -> {
++            if (!(inventory.player.level().getBlockEntity(pos) instanceof DronePortBlockEntity port)) return -1;
++            return i == 0 ? indexOf(port.destination(), port.destinationDim()) : indexOf(port.autoTo(), port.autoDim());
+         });
+-        ships = inventory.player.level().isClientSide ? SyncedInts.client(SHIP_ROWS * SHIP_INTS)
++        if (client) {
++            for (int i = 0; i < destinations.getCount(); i++) destinations.set(i, -1);
++        }
++        // Preserve the original two selection slots and all following shipment slots.
++        // Only large lists need extra high words after the existing layout.
++        addDataSlot(DataSlot.forContainer(destinations, 0));
++        addDataSlot(DataSlot.forContainer(destinations, 2));
++        ships = client ? SyncedInts.client(SHIP_ROWS * SHIP_INTS)
+                 : SyncedInts.server(SHIP_ROWS * SHIP_INTS, i -> shipSnapshot(inventory.player.level())[i]);
+         addDataSlots(ships);
++        if (wideTargets()) {
++            addDataSlot(DataSlot.forContainer(destinations, 1));
++            addDataSlot(DataSlot.forContainer(destinations, 3));
++        }
+     }
+ 
+     /** サーバー: 輸送中の便の行（tick ごとに1回だけ作る）。 */
+@@ -208,7 +191,7 @@
+             distances.add(buf.readVarInt());
+         }
+         return new DronePortMenu(id, inventory, pos, new ItemStackHandler(DronePortBlockEntity.SLOTS),
+-                SyncedInts.client(DronePortBlockEntity.COUNT), targets, names, dims, distances, fluid);
++                SyncedInts.client(DronePortBlockEntity.COUNT), targets, names, dims, distances, fluid, true);
+     }
+ 
+     /** ポートのスロット（荷物のページでだけ出す。着荷箱と受け取りへは入れられない）。 */
+@@ -293,12 +276,23 @@
+         return -1;
+     }
+ 
++    private boolean wideTargets() {
++        return targets.size() > Short.MAX_VALUE + 1;
++    }
++
++    private int destinationIndex(int i) {
++        int value = destinations.getInt(i);
++        if (!wideTargets()) return (short) value;
++        // The two words may arrive in consecutive packets during a selection change.
++        return value >= 0 && value < targets.size() ? value : -1;
++    }
++
+     public int selected() {
+-        return selected.get();
++        return destinationIndex(0);
+     }
+ 
+     public int autoTarget() {
+-        return autoTarget.get();
++        return destinationIndex(1);
+     }
+ 
+     /** 名前を付け直す（サーバー。RenameAndroidPayload から）。 */
+--- a/io/github/genichimaruo/singulo/drone/DroneStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/DroneStationBlockEntity.java
+@@ -489,7 +489,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        if (owner == null) {
++        if (owner == null && !player.isSpectator()) {
+             setOwner(player.getUUID());
+         }
+         if (!mayOperate(player)) {
+--- a/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
++++ b/io/github/genichimaruo/singulo/drone/FluidCapsuleItem.java
+@@ -2,6 +2,7 @@
+ 
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.data.PackBalance;
++import io.github.genichimaruo.singulo.machine.ShieldPermits;
+ 
+ import io.github.genichimaruo.singulo.registry.SinguloComponents;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+@@ -23,6 +24,8 @@
+ import net.minecraft.world.item.context.UseOnContext;
+ import net.minecraft.world.level.Level;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
++import io.github.genichimaruo.singulo.platform.capabilities.FluidBridge;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.SimpleFluidContent;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+@@ -80,7 +83,6 @@
+     }
+ 
+     /** タンクの画面を開くブロック操作より先に注ぐ（スニークを要求しない）。 */
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+         return stack == context.getItemInHand() ? useOn(context) : InteractionResult.FAIL;
+     }
+@@ -91,7 +93,7 @@
+         ItemStack stack = context.getItemInHand();
+         SimpleFluidContent content = stack.get(SinguloComponents.CAPSULE_FLUID.get());
+         if (content == null || content.isEmpty()) return InteractionResult.PASS;
+-        if (!held(context, stack)) return InteractionResult.FAIL;
++        if (!held(context, stack) || TransferScope.closing()) return InteractionResult.FAIL;
+         var active = POURING.get();
+         if (!active.add(stack)) return InteractionResult.FAIL;
+         try {
+@@ -100,21 +102,37 @@
+             var state = LoadedChunks.state(level, pos);
+             if (state == null) return InteractionResult.PASS;
+             var block = state.hasBlockEntity() ? LoadedChunks.blockEntity(level, pos) : null;
+-            IFluidHandler target = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, state, block, context.getClickedFace());
++            IFluidHandler target = Capabilities.get(level, Capabilities.FluidHandler.BLOCK, pos, state, block, context.getClickedFace());
++            if (target != null && context.getPlayer() != null && ShieldPermits.deny(level, pos, context.getPlayer())) {
++                return InteractionResult.FAIL;
++            }
+             if (target == null || target.fill(content.copy(), IFluidHandler.FluidAction.SIMULATE) <= 0) {
+                 return InteractionResult.PASS;
+             }
+             if (level.isClientSide) return InteractionResult.SUCCESS;
+-            if (!held(context, stack) || !content.equals(stack.get(SinguloComponents.CAPSULE_FLUID.get()))
++            var live = FluidBridge.forTransfer(target, context.getClickedFace());
++            if (live == null || !held(context, stack) || !content.equals(stack.get(SinguloComponents.CAPSULE_FLUID.get()))
+                     || state != LoadedChunks.state(level, pos) || state.hasBlockEntity() && block != LoadedChunks.blockEntity(level, pos)) {
+                 return InteractionResult.FAIL;
+             }
+-            FluidStack inside = content.copy();
+-            int filled = target.fill(inside, IFluidHandler.FluidAction.EXECUTE);
+-            if (filled > 0) {
+-                // UseOnContext は操作開始時の実物を保持する。手が交代していても、注いだ元の1個からだけ引く。
+-                setFluid(stack, inside.copyWithAmount(content.getAmount() - filled));
+-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F);
++            // タンクの確定通知から手持ち品を参照できる。元の1個から引くまで通知を待ち、
++            // 呼び出し元が取引を取り消したときは空のカプセルのスタック上限も元に戻す。
++            try (var tx = TransferScope.open()) {
++                boolean poured = TransferScope.with(tx, () -> {
++                    int filled = live.fill(content.copy(), IFluidHandler.FluidAction.EXECUTE);
++                    if (filled <= 0 || filled > content.getAmount()) return false;
++                    var limit = stack.get(DataComponents.MAX_STACK_SIZE);
++                    TransferScope.rollback(() -> {
++                        stack.set(SinguloComponents.CAPSULE_FLUID.get(), content);
++                        stack.set(DataComponents.MAX_STACK_SIZE, limit);
++                    });
++                    setFluid(stack, new FluidStack(content.fluid(), content.getAmount() - filled));
++                    return true;
++                });
++                if (poured) {
++                    TransferScope.committed(tx, () -> level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.8F, 0.9F));
++                    tx.commit();
++                }
+             }
+             return InteractionResult.CONSUME;
+         } finally {
+--- a/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
++++ b/io/github/genichimaruo/singulo/drone/FluidDronePortBlockEntity.java
+@@ -202,6 +202,11 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            return tank == 1 ? drain(resource, action) : FluidStack.EMPTY;
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
+             return out ? receive.drain(resource, action) : FluidStack.EMPTY;
+         }

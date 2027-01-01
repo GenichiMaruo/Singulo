@@ -1,0 +1,556 @@
+--- a/io/github/genichimaruo/singulo/machine/AbstractMachineBlock.java
++++ b/io/github/genichimaruo/singulo/machine/AbstractMachineBlock.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.machine;
+ 
++import io.github.genichimaruo.singulo.item.SettingsCardItem;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+@@ -133,6 +134,11 @@
+     @Override
+     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                               InteractionHand hand, BlockHitResult hit) {
++        // 保護やアドベンチャーの判定を通る通常の ItemStack.useOn に任せ、装置の画面だけを開かない。
++        if (hand == InteractionHand.MAIN_HAND && stack.getItem() instanceof SettingsCardItem
++                && SettingsCardItem.supports(level.getBlockEntity(pos))) {
++            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
++        }
+         // 液体の容器（バケツ・冷媒カートリッジ）: タンクを持つブロックなら、直接出し入れする（加工装置は MachineBlock が受け持つ）
+         if (!(this instanceof MachineBlock) && io.github.genichimaruo.singulo.platform.fluids.FluidUtil.getFluidHandler(stack).isPresent()
+                 && io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, io.github.genichimaruo.singulo.platform.capabilities.Capabilities.FluidHandler.BLOCK, pos, hit.getDirection()) != null
+--- a/io/github/genichimaruo/singulo/machine/CatalystMagazine.java
++++ b/io/github/genichimaruo/singulo/machine/CatalystMagazine.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.machine;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.item.CatalystHelper;
+ import io.github.genichimaruo.singulo.item.CreativeCatalystItem;
+ import io.github.genichimaruo.singulo.item.UsesData;
+@@ -195,13 +196,21 @@
+                 return false;
+             }
+             if (!simulate) {
++                ItemStack previous = loaded;
++                TransferScope.rollback(() -> loaded = previous);
+                 supply.setStackInSlot(slot, reserve.copyWithCount(reserve.getCount() + 1));
+                 loaded = UsesHelper.consume(s.copy(), moved);
+-                changed.run();
++                TransferScope.committed(changed);
+             }
+             return true;
+         }
+         if (!simulate) {
++            var previous = loaded;
++            int returned = returns.size();
++            TransferScope.rollback(() -> {
++                loaded = previous;
++                returns.subList(returned, returns.size()).clear();
++            });
+             ItemStack target = loaded.copy();
+             target.set(SinguloComponents.USES.get(), new UsesData(into.used() - moved, into.max(), into.repairs()));
+             loaded = target;
+@@ -209,7 +218,7 @@
+             if (!shell.isEmpty()) {
+                 returns.add(shell);                           // 空の殻（失活触媒）
+             }
+-            changed.run();
++            TransferScope.committed(changed);
+         }
+         return true;
+     }
+--- a/io/github/genichimaruo/singulo/machine/CoolantCartridges.java
++++ b/io/github/genichimaruo/singulo/machine/CoolantCartridges.java
+@@ -101,13 +101,16 @@
+         @Override
+         public boolean isFluidValid(int tank, FluidStack stack) {
+             FluidStack in = contents(container);
+-            return in != null ? stack.getFluid().isSame(in.getFluid()) : fillable(stack.getFluid()) != null;
++            // A fixed-dose cartridge has no field for a variant's extra components.
++            return tank == 0 && stack.getComponentsPatch().isEmpty()
++                    && (in != null ? stack.getFluid().isSame(in.getFluid()) : fillable(stack.getFluid()) != null);
+         }
+ 
+         @Override
+         public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
+             FluidStack full = fillable(resource.getFluid());
+-            if (!isEmptyCartridge(container) || container.getCount() != 1 || full == null || resource.getAmount() < full.getAmount()) {
++            if (!isEmptyCartridge(container) || container.getCount() != 1 || full == null
++                    || !resource.getComponentsPatch().isEmpty() || resource.getAmount() < full.getAmount()) {
+                 return 0;
+             }
+             if (action.execute()) {
+--- a/io/github/genichimaruo/singulo/machine/CreativeEnergyBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/CreativeEnergyBlockEntity.java
+@@ -35,6 +35,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return (int) extractLong(amount, simulate);
+         }
++
++        @Override public long getStoredLong() { return Long.MAX_VALUE; }
++        @Override public long getCapacityLong() { return Long.MAX_VALUE; }
+ 
+         @Override
+         public int getEnergyStored() {
+--- a/io/github/genichimaruo/singulo/machine/CryogenicTurbineBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/CryogenicTurbineBlockEntity.java
+@@ -7,6 +7,7 @@
+ import io.github.genichimaruo.singulo.data.ThermalData;
+ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import io.github.genichimaruo.singulo.registry.SinguloFluids;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+@@ -27,7 +28,6 @@
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ import net.minecraft.world.item.ItemStack;
+-import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+@@ -117,17 +117,21 @@
+         be.tick(level, pos, state);
+     }
+ 
+-    /** 入口の冷媒カートリッジを1個、タンクに空ける。中身の全量と空のカートリッジの両方が入るときだけ使い、入らなければ入口で待つ。 */
++    /** 注入・空容器の返却・入口の消費を、手で注ぐときと同じ成分のまま1個ずつ行う。 */
+     private void emptyCartridge() {
+         ItemStack in = items.getStackInSlot(0);
+-        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT) return;
+-        var cartridge = new CoolantCartridges.Handler(in.copyWithCount(1));
+-        FluidStack dose = cartridge.drain(CoolantCartridges.AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+-        ItemStack empty = cartridge.getContainer();
+-        if (tank.fill(dose, IFluidHandler.FluidAction.SIMULATE) != CoolantCartridges.AMOUNT || !items.insertItem(1, empty, true).isEmpty()) return;
+-        tank.fill(dose, IFluidHandler.FluidAction.EXECUTE);
+-        items.extractItem(0, 1, false);
+-        items.insertItem(1, empty, false);
++        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT || TransferScope.closing()) return;
++        var one = in.copyWithCount(1);
++        var cartridge = new CoolantCartridges.Handler(one);
++        var dose = cartridge.drain(CoolantCartridges.AMOUNT, IFluidHandler.FluidAction.EXECUTE);
++        var empty = cartridge.getContainer();
++        if (dose.getAmount() != CoolantCartridges.AMOUNT || !items.insertItem(1, empty, true).isEmpty()
++                || tank.fill(dose, IFluidHandler.FluidAction.SIMULATE) != dose.getAmount()) return;
++        try (var tx = TransferScope.open()) {
++            if (TransferScope.with(tx, () -> tank.fill(dose, IFluidHandler.FluidAction.EXECUTE) == dose.getAmount()
++                    && items.insertItem(1, empty, false).isEmpty()
++                    && ItemStack.matches(items.extractItem(0, 1, false), one))) tx.commit();
++        }
+     }
+ 
+     private void tick(Level level, BlockPos pos, BlockState state) {
+@@ -197,7 +201,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        noticeIfLegacy(player);
++        if (!player.isSpectator()) noticeIfLegacy(player);
+         io.github.genichimaruo.singulo.platform.Menus.open(player, this, buf -> {
+             buf.writeBlockPos(worldPosition);
+             buf.writeVarInt(GeneratorSlotsMenu.KIND_TURBINE);
+--- a/io/github/genichimaruo/singulo/machine/HydrogenFuelCellBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/HydrogenFuelCellBlockEntity.java
+@@ -181,6 +181,7 @@
+         tag.put("hydrogen", hydrogen.writeToNBT(registries, new CompoundTag()));
+         tag.put("oxygen", oxygen.writeToNBT(registries, new CompoundTag()));
+         tag.putDouble("carry", carry);
++        tag.putBoolean("standby", standby);
+     }
+ 
+     @Override
+@@ -190,5 +191,6 @@
+         hydrogen.readFromNBT(registries, tag.getCompound("hydrogen"));
+         oxygen.readFromNBT(registries, tag.getCompound("oxygen"));
+         carry = tag.getDouble("carry");
++        standby = tag.getBoolean("standby");
+     }
+ }
+--- a/io/github/genichimaruo/singulo/machine/InertialStabilizerBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/InertialStabilizerBlockEntity.java
+@@ -11,7 +11,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.event.level.ExplosionEvent;
+ 
+ /**
+  * 慣性スタビライザー（ティア3）。半径16ブロック内の爆発でブロックが壊れないようにする（防爆のみ。
+@@ -87,12 +86,12 @@
+     }
+ 
+     /** 爆発で壊れるブロックの一覧から、守られている範囲のものを外す。 */
+-    public static void onExplosion(ExplosionEvent.Detonate event) {
+-        Set<InertialStabilizerBlockEntity> set = ACTIVE.get(event.getLevel());
++    public static void onExplosion(Level level, java.util.List<BlockPos> blocks) {
++        Set<InertialStabilizerBlockEntity> set = ACTIVE.get(level);
+         if (set == null || set.isEmpty()) {
+             return;
+         }
+-        event.getAffectedBlocks().removeIf(pos -> {
++        blocks.removeIf(pos -> {
+             for (InertialStabilizerBlockEntity s : set) {
+                 if (s.protects(pos)) {
+                     return true;
+--- a/io/github/genichimaruo/singulo/machine/MachineBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/MachineBlockEntity.java
+@@ -363,6 +363,10 @@
+     /** 面の設定を変える（GUIから）。channel は {@link #sideChannels()} の番号。 */
+     public void setSide(int channel, SideConfig.Face face, int mode, boolean eject) {
+         sides(channel).set(face, mode, eject);
++        sidesChanged();
++    }
++
++    private void sidesChanged() {
+         setChanged();
+         if (level != null) {
+             io.github.genichimaruo.singulo.platform.capabilities.Capabilities.invalidate(level, worldPosition);
+@@ -395,10 +399,7 @@
+                 tankSides[i].setPacked(tanks[i]);
+             }
+         }
+-        setChanged();
+-        if (level != null) {
+-            io.github.genichimaruo.singulo.platform.capabilities.Capabilities.invalidate(level, worldPosition);
+-        }
++        sidesChanged();
+     }
+ 
+     /** マルチブロックのコントローラは面の設定を持たない（入出力は搬入出ポートで行い、どの面からでも出し入れできる）。 */
+@@ -1553,7 +1554,7 @@
+ 
+     @Override
+     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+-        recoverLegacyAssemblyInputs(player);
++        if (!player.isSpectator()) recoverLegacyAssemblyInputs(player);
+         return new MachineMenu(containerId, inventory, this);
+     }
+ 
+@@ -2008,6 +2009,12 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            return tank >= 0 && tank < tanks.length && (outTanks & (1 << tank)) != 0
++                    ? automationFluids.drainFrom(tank, resource, action) : FluidStack.EMPTY;
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
+             for (int i = type.fluidInputs(); i < tanks.length; i++) {
+                 if ((outTanks & (1 << i)) != 0 && FluidStack.isSameFluidSameComponents(tanks[i].getFluid(), resource)) {
+@@ -2109,6 +2116,12 @@
+         }
+ 
+         @Override
++        public FluidStack drainFrom(int tank, FluidStack resource, FluidAction action) {
++            return tank >= type.fluidInputs() && tank < tanks.length
++                    ? tanks[tank].drain(resource, action) : FluidStack.EMPTY;
++        }
++
++        @Override
+         public FluidStack drain(FluidStack resource, FluidAction action) {
+             for (int i = type.fluidInputs(); i < tanks.length; i++) {
+                 if (FluidStack.isSameFluidSameComponents(tanks[i].getFluid(), resource)) {
+--- a/io/github/genichimaruo/singulo/machine/MachineDiagnosis.java
++++ b/io/github/genichimaruo/singulo/machine/MachineDiagnosis.java
+@@ -174,7 +174,7 @@
+         required.forEach((fluid, amount) -> {
+             long missing = reservation.reserve(fluid, amount);
+             if (missing > 0) lines.add(Component.translatable("gui.singulo.reason.need_fluid",
+-                    fluid.getFluidType().getDescription(), missing, amount));
++                    io.github.genichimaruo.singulo.platform.fluids.FluidType.of(fluid).getDescription(), missing, amount));
+         });
+     }
+ }
+--- a/io/github/genichimaruo/singulo/machine/MachineReport.java
++++ b/io/github/genichimaruo/singulo/machine/MachineReport.java
+@@ -112,8 +112,8 @@
+             report = source.report();
+         } else {
+             var storage = io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(level, io.github.genichimaruo.singulo.platform.capabilities.Capabilities.EnergyStorage.BLOCK, at, null);
+-            if (storage != null && storage.getMaxEnergyStored() > 0) {
+-                report = simple(State.IDLE, Component.empty(), storage.getEnergyStored(), storage.getMaxEnergyStored());
++            if (storage != null && storage.getCapacityLong() > 0) {
++                report = simple(State.IDLE, Component.empty(), storage.getStoredLong(), storage.getCapacityLong());
+             }
+         }
+         var kind = io.github.genichimaruo.singulo.multiblock.Blueprints.kindOf(state.getBlock());
+--- a/io/github/genichimaruo/singulo/machine/NeutrinoObservatoryBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/NeutrinoObservatoryBlockEntity.java
+@@ -21,7 +21,7 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.chunk.LevelChunkSection;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+ /**
+@@ -91,7 +91,7 @@
+             if (display) {
+                 ScanPayload payload = new ScanPayload(List.copyOf(ores), List.copyOf(ruins));
+                 for (ServerPlayer player : level.players()) {
+-                    if (player.blockPosition().distSqr(center) <= SHOW_RANGE * SHOW_RANGE && player.connection.hasChannel(ScanPayload.TYPE)) {
++                    if (player.blockPosition().distSqr(center) <= SHOW_RANGE * SHOW_RANGE && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, ScanPayload.TYPE)) {
+                         PacketDistributor.sendToPlayer(player, payload);
+                     }
+                 }
+@@ -138,7 +138,7 @@
+                 for (; z <= end; z++) {
+                     BlockState state = useChunkState ? chunk.getBlockState(cursor.set(x, y, z))
+                             : section.getBlockState(x & 15, y & 15, z & 15);
+-                    if (state.is(Tags.Blocks.ORES)) {
++                    if (state.is(ConventionalBlockTags.ORES)) {
+                         if (NeutrinoScannerItem.oreTier(state) > tier) continue;
+                         ores.add(new BlockPos(x, y, z));
+                     } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+--- a/io/github/genichimaruo/singulo/machine/ProbeStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/ProbeStationBlockEntity.java
+@@ -237,7 +237,7 @@
+ 
+     @Override
+     public void openMenu(ServerPlayer player) {
+-        registerFrom(player);
++        if (!player.isSpectator()) registerFrom(player);
+         super.openMenu(player);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/machine/ShieldPermits.java
++++ b/io/github/genichimaruo/singulo/machine/ShieldPermits.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.machine;
+ 
++import net.minecraft.world.item.ItemStack;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.world.entity.Entity;
+@@ -9,11 +10,6 @@
+ import net.minecraft.world.entity.vehicle.ContainerEntity;
+ import net.minecraft.world.item.BucketItem;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.bus.api.EventPriority;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.AttackEntityEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /**
+  * シールド許可証による守り: 許可証の入ったシールドが動いている間、その半径の中で、登録されていない人は
+@@ -23,16 +19,7 @@
+ public final class ShieldPermits {
+     private ShieldPermits() {}
+ 
+-    public static void register() {
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onBreak);
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onPlace);
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onRightClickBlock);
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onEntityInteract);
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onEntityInteractSpecific);
+-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ShieldPermits::onAttackEntity);
+-    }
+-
+-    private static boolean deny(Level level, BlockPos pos, Player player) {
++    public static boolean deny(Level level, BlockPos pos, Player player) {
+         if (ShieldTowerBlockEntity.locked(level, pos, player)) {
+             if (!level.isClientSide) {
+                 player.displayClientMessage(Component.translatable("gui.singulo.shield.locked"), true);
+@@ -42,59 +29,15 @@
+         return false;
+     }
+ 
+-    private static void onBreak(BlockEvent.BreakEvent event) {
+-        if (!(event.getLevel() instanceof Level level)) {
+-            return;
+-        }
+-        BlockPos pos = event.getPos();
+-        if (ShieldTowerBlockEntity.isActiveCrown(level, pos)) {
+-            ShieldTowerBlockEntity.onCrownBroken(level, pos);       // 放射冠はだれでも壊せる。壊すとシールドが止まる
+-            return;
+-        }
+-        if (deny(level, pos, event.getPlayer())) {
+-            event.setCanceled(true);
+-        }
++    public static boolean denyUse(Level level, BlockPos pos, Player player, ItemStack stack) {
++        boolean container = level.getBlockEntity(pos) != null;
++        boolean bucket = stack.getItem() instanceof BucketItem;
++        boolean part = io.github.genichimaruo.singulo.multiblock.Blueprints.isPartBlock(level.getBlockState(pos).getBlock());
++        return (container || bucket || part) && deny(level, pos, player);
+     }
+ 
+-    private static void onPlace(BlockEvent.EntityPlaceEvent event) {
+-        if (event.getEntity() instanceof Player player && event.getLevel() instanceof Level level
+-                && deny(level, event.getPos(), player)) {
+-            event.setCanceled(true);
+-        }
+-    }
+-
+-    /** 入れ物を開く・バケツで汲む・流す、を止める（ブロックを置くのは onPlace で止める）。 */
+-    private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+-        Level level = event.getLevel();
+-        BlockPos pos = event.getPos();
+-        boolean container = level.getBlockEntity(pos) != null;
+-        boolean bucket = event.getItemStack().getItem() instanceof BucketItem;
+-        boolean part = io.github.genichimaruo.singulo.multiblock.Blueprints.isPartBlock(level.getBlockState(pos).getBlock());
+-        if ((container || bucket || part) && deny(level, pos, event.getEntity())) {
+-            event.setCanceled(true);
+-        }
+-    }
+-
+-    private static boolean guarded(Entity target) {
+-        return target instanceof HangingEntity || target instanceof ArmorStand || target instanceof ContainerEntity;
+-    }
+-
+-    private static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+-        if (guarded(event.getTarget()) && deny(event.getLevel(), event.getTarget().blockPosition(), event.getEntity())) {
+-            event.setCanceled(true);
+-        }
+-    }
+-
+-    private static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+-        if (guarded(event.getTarget()) && deny(event.getLevel(), event.getTarget().blockPosition(), event.getEntity())) {
+-            event.setCanceled(true);
+-        }
+-    }
+-
+-    private static void onAttackEntity(AttackEntityEvent event) {
+-        Player player = event.getEntity();
+-        if (guarded(event.getTarget()) && deny(player.level(), event.getTarget().blockPosition(), player)) {
+-            event.setCanceled(true);
+-        }
++    public static boolean denyEntity(Player player, Entity target) {
++        return (target instanceof HangingEntity || target instanceof ArmorStand || target instanceof ContainerEntity)
++                && deny(player.level(), target.blockPosition(), player);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/machine/ShieldTowerBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/ShieldTowerBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.machine;
+ 
++import net.minecraft.world.entity.Entity;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import java.util.List;
+ 
+@@ -7,7 +8,6 @@
+ 
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.item.CatalystHelper;
+-import io.github.genichimaruo.singulo.multiblock.Structures;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import java.util.Collections;
+ import java.util.Map;
+@@ -24,10 +24,7 @@
+ import net.minecraft.world.level.levelgen.structure.BoundingBox;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityMobGriefingEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.MobSpawnEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.ExplosionEvent;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+ 
+ /**
+  * イベントホライズン・シールド発生塔（ティア5、3×3×9 のマルチブロック。コアは底の中央）。
+@@ -158,7 +155,7 @@
+         int r = radius();
+         Vec3 c = Vec3.atCenterOf(axis());
+         for (Mob mob : world.getEntitiesOfClass(Mob.class, new AABB(axis()).inflate(r),
+-                m -> m instanceof Enemy && !m.getType().is(Tags.EntityTypes.BOSSES) && m.position().distanceToSqr(c) <= (double) r * r
++                m -> m instanceof Enemy && !m.getType().is(ConventionalEntityTypeTags.BOSSES) && m.position().distanceToSqr(c) <= (double) r * r
+                         && !(m instanceof io.github.genichimaruo.singulo.raid.Raider raider && raider.raider()))) {   // 防衛戦の部隊は押し返さない
+             Vec3 out = mob.position().subtract(c).multiply(1, 0, 1);
+             out = out.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : out.normalize();
+@@ -302,6 +299,11 @@
+         return !io.github.genichimaruo.singulo.item.ShieldPermitItem.allows(card, player);
+     }
+ 
++    public static boolean hasActiveShield(Level world) {
++        Set<ShieldTowerBlockEntity> set = ACTIVE.get(world);
++        return set != null && !set.isEmpty();
++    }
++
+     /** pos での操作を、どれかの動いているシールドが許可証で止めるか。 */
+     public static boolean locked(Level world, BlockPos pos, Player player) {
+         Set<ShieldTowerBlockEntity> set = ACTIVE.get(world);
+@@ -426,35 +428,25 @@
+     // ------------------------------------------------------------------ イベント
+ 
+     /** 範囲内で起きた爆発は始まる前に打ち消す。 */
+-    public static void onExplosionStart(ExplosionEvent.Start event) {
+-        if (shielded(event.getLevel(), event.getExplosion().center(), 4)) {
+-            event.setCanceled(true);
+-        }
++    public static boolean cancelExplosion(Level level, Vec3 center) {
++        return shielded(level, center, 4);
+     }
+ 
+     /** 外からの爆発でも、範囲内のブロックとエンティティは巻き込まない。 */
+-    public static void onExplosionDetonate(ExplosionEvent.Detonate event) {
+-        Level world = event.getLevel();
+-        if (!ACTIVE.containsKey(world) || ACTIVE.get(world).isEmpty()) {
+-            return;
+-        }
+-        event.getAffectedBlocks().removeIf(pos -> shielded(world, Vec3.atCenterOf(pos), 4));
+-        event.getAffectedEntities().removeIf(e -> shielded(world, e.position(), 4));
++    public static void onExplosionDetonate(Level world, java.util.List<BlockPos> blocks, java.util.List<Entity> entities) {
++        if (!ACTIVE.containsKey(world) || ACTIVE.get(world).isEmpty()) return;
++        blocks.removeIf(pos -> shielded(world, Vec3.atCenterOf(pos), 4));
++        entities.removeIf(e -> shielded(world, e.position(), 4));
+     }
+ 
+     /** 範囲内のモブはブロックを荒らせない。 */
+-    public static void onMobGriefing(EntityMobGriefingEvent event) {
+-        if (event.getEntity() != null && shielded(event.getEntity().level(), event.getEntity().position(), 4)) {
+-            event.setCanGrief(false);
+-        }
++    public static boolean denyGriefing(Entity entity) {
++        return shielded(entity.level(), entity.position(), 4);
+     }
+ 
+     /** シンギュラリティ・コアのシールドの中には敵対モブが湧かない（スポナー・スポーンエッグは除く）。 */
+-    public static void onSpawnCheck(MobSpawnEvent.PositionCheck event) {
+-        if (event.getEntity() instanceof Enemy && event.getSpawner() == null
+-                && shielded(event.getEntity().level(), new Vec3(event.getX(), event.getY(), event.getZ()), 5)) {
+-            event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+-        }
++    public static boolean denyNaturalSpawn(Entity entity) {
++        return entity instanceof Enemy && shielded(entity.level(), entity.position(), 5);
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/machine/SmesCellBlockEntity.java
++++ b/io/github/genichimaruo/singulo/machine/SmesCellBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.machine;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.energy.AdjacentEnergy;
+ import io.github.genichimaruo.singulo.energy.SinguloEnergyStorage;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+@@ -104,7 +105,10 @@
+                 if (isRemoved()) return 0;
+                 updateTransferTick();
+                 int got = super.receiveEnergy(Math.min(amount, rate - inThisTick), simulate);
+-                if (!simulate) inThisTick += got;
++                if (!simulate && got > 0) {
++                    TransferScope.rollback(() -> inThisTick -= got);
++                    inThisTick += got;
++                }
+                 return got;
+             }
+ 
+@@ -113,7 +117,10 @@
+                 if (isRemoved() || exporting) return 0;
+                 updateTransferTick();
+                 int sent = super.extractEnergy(Math.clamp(amount, 0, rate - outThisTick), simulate);
+-                if (!simulate) outThisTick += sent;
++                if (!simulate && sent > 0) {
++                    TransferScope.rollback(() -> outThisTick -= sent);
++                    outThisTick += sent;
++                }
+                 return sent;
+             }
+         };

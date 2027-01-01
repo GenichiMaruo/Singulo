@@ -1,0 +1,221 @@
+--- a/io/github/genichimaruo/singulo/Singulo.java
++++ b/io/github/genichimaruo/singulo/Singulo.java
+@@ -1,154 +1,80 @@
+ package io.github.genichimaruo.singulo;
+ 
+ import com.mojang.logging.LogUtils;
++import io.github.genichimaruo.singulo.command.SinguloCommands;
+ import io.github.genichimaruo.singulo.data.SinguloReloadListeners;
+-import io.github.genichimaruo.singulo.generated.ClientConfig;
+-import io.github.genichimaruo.singulo.generated.ServerConfig;
+-import io.github.genichimaruo.singulo.item.MetricDriveItem;
+-import io.github.genichimaruo.singulo.machine.InertialStabilizerBlockEntity;
+-import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+-import io.github.genichimaruo.singulo.machine.WorldlineAnchorBlockEntity;
+-import io.github.genichimaruo.singulo.recipe.ModpackRecipePacks;
+-import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+-import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+-import io.github.genichimaruo.singulo.registry.SinguloCapabilities;
+-import io.github.genichimaruo.singulo.registry.SinguloComponents;
+-import io.github.genichimaruo.singulo.registry.SinguloCreativeTab;
+-import io.github.genichimaruo.singulo.registry.SinguloEntities;
+-import io.github.genichimaruo.singulo.registry.SinguloFluids;
+-import io.github.genichimaruo.singulo.registry.SinguloItems;
+-import io.github.genichimaruo.singulo.registry.SinguloMenus;
+-import io.github.genichimaruo.singulo.registry.SinguloRecipes;
++import io.github.genichimaruo.singulo.item.AfterglowWingsItem;
++import io.github.genichimaruo.singulo.item.DimensionalPocketItem;
++import io.github.genichimaruo.singulo.item.GravityBootsItem;
++import io.github.genichimaruo.singulo.network.SinguloNetwork;
++import io.github.genichimaruo.singulo.platform.RecipeConditions;
++import io.github.genichimaruo.singulo.platform.RecipeIngredients;
++import io.github.genichimaruo.singulo.platform.ConfigFiles;
++import io.github.genichimaruo.singulo.platform.EntityData;
++import io.github.genichimaruo.singulo.platform.SinguloBlockEntity;
++import io.github.genichimaruo.singulo.platform.SpawnEggs;
++import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.platform.common.world.chunk.TicketController;
++import io.github.genichimaruo.singulo.platform.event.GameEvents;
++import io.github.genichimaruo.singulo.platform.network.Payloads;
++import io.github.genichimaruo.singulo.registry.*;
++import io.github.genichimaruo.singulo.ruin.AncientRecords;
++import io.github.genichimaruo.singulo.ruin.PrototypeMemories;
+ import io.github.genichimaruo.singulo.ruin.RuinDiscovery;
+-import io.github.genichimaruo.singulo.ruin.RuinSelfCheck;
++import java.util.List;
++import net.fabricmc.api.ModInitializer;
++import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+ import net.minecraft.resources.ResourceLocation;
+-import io.github.genichimaruo.singulo.platform.bus.api.IEventBus;
+-import io.github.genichimaruo.singulo.platform.fml.ModContainer;
+-import io.github.genichimaruo.singulo.platform.fml.common.Mod;
+-import io.github.genichimaruo.singulo.platform.fml.config.ModConfig;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.common.world.chunk.RegisterTicketControllersEvent;
+ import org.slf4j.Logger;
+ 
+-@Mod(Singulo.MODID)
+-public final class Singulo {
++public final class Singulo implements ModInitializer {
+     public static final String MODID = "singulo";
+     public static final Logger LOGGER = LogUtils.getLogger();
+ 
+-    public Singulo(IEventBus modBus, ModContainer container) {
+-        SinguloComponents.REGISTER.register(modBus);
+-        io.github.genichimaruo.singulo.registry.SinguloTriggers.REGISTER.register(modBus);
+-        SinguloFluids.FLUID_TYPES.register(modBus);
+-        SinguloFluids.FLUIDS.register(modBus);
+-        io.github.genichimaruo.singulo.registry.LegacyIds.apply();   // 0.20.0 で改名した ID の引き継ぎ
+-        SinguloBlocks.BLOCKS.register(modBus);
+-        io.github.genichimaruo.singulo.registry.SinguloWorldgen.STRUCTURE_TYPES.register(modBus);
+-        io.github.genichimaruo.singulo.registry.SinguloWorldgen.PIECES.register(modBus);
+-        SinguloItems.ITEMS.register(modBus);
+-        SinguloBlockEntities.REGISTER.register(modBus);
+-        SinguloEntities.REGISTER.register(modBus);
+-        io.github.genichimaruo.singulo.registry.SinguloSounds.REGISTER.register(modBus);
+-        RuinDiscovery.REGISTER.register(modBus);
+-        io.github.genichimaruo.singulo.item.DimensionalPocketItem.REGISTER.register(modBus);
+-        io.github.genichimaruo.singulo.item.AfterglowWingsItem.init();      // 翼の鎧の素材を、登録より先に用意する
+-        io.github.genichimaruo.singulo.item.GravityBootsItem.MATERIALS.register(modBus);
+-        SinguloMenus.REGISTER.register(modBus);
+-        SinguloRecipes.TYPES.register(modBus);
+-        SinguloRecipes.SERIALIZERS.register(modBus);
+-        SinguloCreativeTab.REGISTER.register(modBus);
++    @Override
++    public void onInitialize() {
++        SinguloComponents.REGISTER.bind();
++        SinguloTriggers.REGISTER.bind();
++        SinguloFluids.FLUIDS.bind();
++        SinguloBlocks.BLOCKS.bind();
++        SinguloWorldgen.STRUCTURE_TYPES.bind();
++        SinguloWorldgen.PIECES.bind();
++        // Spawn eggs, armor and sound references need these registries before item construction.
++        SinguloEntities.REGISTER.bind();
++        SinguloSounds.REGISTER.bind();
++        AfterglowWingsItem.init();
++        GravityBootsItem.MATERIALS.bind();
++        SinguloItems.ITEMS.bind();
++        SpawnEggs.registerDispensers();
++        SinguloBlockEntities.REGISTER.bind();
++        SinguloMenus.REGISTER.bind();
++        RecipeConditions.register();
++        RecipeIngredients.register();
++        SinguloRecipes.TYPES.bind();
++        SinguloRecipes.SERIALIZERS.bind();
++        SinguloCreativeTab.REGISTER.bind();
++        LegacyIds.apply();
++        SinguloEntities.registerAttributes();
+ 
+-        modBus.addListener(SinguloCapabilities::register);
+-        modBus.addListener(ModpackRecipePacks::register);
+-        modBus.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onMismatch);
+-        modBus.addListener(io.github.genichimaruo.singulo.network.SinguloNetwork::register);
+-        java.util.Objects.requireNonNull(io.github.genichimaruo.singulo.ruin.PrototypeMemories.RECEIVED);  // 記録の登録先へ加える
+-        io.github.genichimaruo.singulo.ruin.AncientRecords.REGISTER.register(modBus);
+-        modBus.addListener(SinguloEntities::registerAttributes);
+-        modBus.addListener((RegisterTicketControllersEvent e) -> {
+-            e.register(WorldlineAnchorBlockEntity.TICKETS);
+-            e.register(io.github.genichimaruo.singulo.construction.OpenPitStationBlockEntity.TICKETS);
++        // Force all persisted attachments to register before a world starts loading.
++        List.of(EntityData.PERSISTENT, RuinDiscovery.DISCOVERED, AncientRecords.DECODED,
++                PrototypeMemories.RECEIVED, DimensionalPocketItem.CONTENTS);
++        var payloads = new Payloads();
++        SinguloNetwork.register(payloads);
++        ConfigFiles.register(payloads);
++        SinguloCapabilities.register(new RegisterCapabilitiesEvent());
++        ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((block, world) -> {
++            if (block instanceof SinguloBlockEntity entity) entity.onLoad();
+         });
+-        NeoForge.EVENT_BUS.addListener(SinguloReloadListeners::register);
+-        NeoForge.EVENT_BUS.addListener(Singulo::speedUpGameTests);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onTeleport);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onBreak);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock::onBreak);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.ArenaShield::onExplosion);
+-        NeoForge.EVENT_BUS.addListener(InertialStabilizerBlockEntity::onExplosion);
+-        io.github.genichimaruo.singulo.android.PendingAndroidLosses.register();
+-        io.github.genichimaruo.singulo.ruin.PendingRuinFights.register();
+-        io.github.genichimaruo.singulo.ruin.PendingBrakeStops.register();
+-        io.github.genichimaruo.singulo.raid.PendingRaidReturns.register();
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.RuinAndroid::onChangeTarget);
+-        NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionStart);
+-        NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onExplosionDetonate);
+-        NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onMobGriefing);
+-        NeoForge.EVENT_BUS.addListener(ShieldTowerBlockEntity::onSpawnCheck);
+-        io.github.genichimaruo.singulo.machine.ShieldPermits.register();
+-        NeoForge.EVENT_BUS.addListener(MetricDriveItem::onPlayerTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.GravityBootsItem::onFall);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.AfterglowWingsItem::onFall);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.GravitonManipulatorItem::onPlayerTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.MultiblockInteraction::onRightClickBlock);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.SealedContainerBlock::onRightClickBlock);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.AndroidStationBlock::onRightClickBlock);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.gravity.GravityEffects::onEntityTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.wormhole.WormholeTransit::onEntityTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.gravity.ZeroGravity::onFall);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.nature.Fulgurite::onEntityJoin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.reactor.ChargeBlast::onEntityJoin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.item.HandbookItem::onLogin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.AncientRecords::onLogin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onLogin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.recipe.SecretRecipes::onAdvancement);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.genesis.GenesisGalaxies::onLogin);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.command.SinguloCommands::register);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.world.WorldRecord::onLevelLoad);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.multiblock.FormationEffect::onServerTick);
+-        io.github.genichimaruo.singulo.cable.ConduitChunkBoundary.register();
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.lab.LabPower::tick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onServerTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.cable.EnergyNetwork::onLevelUnload);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.pipe.FluidPipeNetwork::onServerTick);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.pipe.FluidPipeNetwork::onLevelUnload);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.HorizonWarden::onIncomingDamage);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.RuinBoss::onIncomingDamage);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.AndroidWeaponModules::onIncoming);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.android.AndroidWeaponModules::onDamaged);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onIncoming);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.raid.RaidEvents::onDamaged);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.platform.bus.api.EventPriority.LOWEST, io.github.genichimaruo.singulo.ruin.BossScaling::onDamage);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.BossCombatLog::onDamage);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.ruin.BossCombatLog::onDeath);
+-        if (RuinSelfCheck.enabled()) {
+-            NeoForge.EVENT_BUS.addListener(RuinSelfCheck::onServerStarted);
+-        }
+-
+-        // 0.3.0 の設定ファイルに残った旧既定値を、新しい既定値へ一度だけ移す
+-        modBus.addListener((io.github.genichimaruo.singulo.platform.fml.event.config.ModConfigEvent.Loading e) -> io.github.genichimaruo.singulo.data.ConfigMigration.onConfig(e));
+-        modBus.addListener((io.github.genichimaruo.singulo.platform.fml.event.config.ModConfigEvent.Reloading e) -> io.github.genichimaruo.singulo.data.ConfigMigration.onConfig(e));
+-        container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+-        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+-    }
+-
+-    /**
+-     * 自動テストのサーバーだけ、時計を速める（システムプロパティ singulo.gameTestTickRate。tick で数えるテストの結果は変わらない）。
+-     * 普通の遊びのサーバーには何もしない。
+-     */
+-    private static void speedUpGameTests(io.github.genichimaruo.singulo.platform.event.server.ServerStartedEvent event) {
+-        String rate = System.getProperty("singulo.gameTestTickRate");
+-        if (rate == null || !(event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer)) {
+-            return;
+-        }
+-        try {
+-            float tps = Float.parseFloat(rate);
+-            if (tps > 20) {
+-                event.getServer().tickRateManager().setTickRate(tps);
+-                LOGGER.info("GameTest server tick rate: {}", tps);
+-            }
+-        } catch (NumberFormatException e) {
+-            LOGGER.warn("Bad singulo.gameTestTickRate: {}", rate);
+-        }
++        TicketController.register();
++        GameEvents.register();
++        SinguloReloadListeners.register();
++        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> SinguloCommands.register(dispatcher));
++        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
++            if (entity instanceof io.github.genichimaruo.singulo.reactor.MicroBlackHole hole) hole.onAddedToLevel();
++        });
+     }
+ 
+     public static ResourceLocation id(String path) {

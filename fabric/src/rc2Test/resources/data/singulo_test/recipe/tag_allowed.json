@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:tag_empty", "tag": "singulo_test:empty"},
+    {"type": "neoforge:tag_empty", "tag": "singulo_test:absent"},
+    {"type": "neoforge:not", "value": {"type": "neoforge:tag_empty", "tag": "singulo_test:populated"}}
+  ],
+  "neoforge:value": {
+    "type": "singulo:machine",
+    "station": "condition_test",
+    "time": 1,
+    "ingredients": [{
+      "ingredient": {
+        "type": "neoforge:components",
+        "items": {
+          "type": "neoforge:and",
+          "values": [
+            {"type": "neoforge:or", "values": ["#singulo_test:populated", "minecraft:gravel", ["minecraft:gravel", "minecraft:clay"]]},
+            {"type": "neoforge:not", "value": "minecraft:clay"},
+            {"type": "neoforge:any"}
+          ]
+        },
+        "components": {"minecraft:repair_cost": 7},
+        "strict": true
+      }
+    }],
+    "result": {"id": "minecraft:stone"}
+  }
+}

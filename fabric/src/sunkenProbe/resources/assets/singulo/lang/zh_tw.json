@@ -1,0 +1,6 @@
+{
+  "entity.singulo.ergosphere_leviathan.intruder": "排除模式的能層巨蛇",
+  "gui.singulo.intrusion.alarm": "偵測到入侵。隔離門已開放：請立即撤離。排除模式的守衛不會掉落任何報酬",
+  "gui.singulo.intrusion.cleared": "已確認撤離。隔離門關閉，警報解除",
+  "gui.singulo.intrusion.warning": "警報：請撤離頭目房間"
+}

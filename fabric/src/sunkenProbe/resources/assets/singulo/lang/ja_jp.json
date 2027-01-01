@@ -1,0 +1,6 @@
+{
+  "entity.singulo.ergosphere_leviathan.intruder": "排除モードのエルゴ球の大蛇",
+  "gui.singulo.intrusion.alarm": "侵入を検知した。隔壁を開放する。ただちに退避せよ。排除モードの番人は何も持っていない",
+  "gui.singulo.intrusion.cleared": "退避を確認した。隔壁を閉鎖し、警報を解除する",
+  "gui.singulo.intrusion.warning": "警報: ボス部屋から退避せよ"
+}

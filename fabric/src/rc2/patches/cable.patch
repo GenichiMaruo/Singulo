@@ -1,0 +1,731 @@
+--- a/io/github/genichimaruo/singulo/cable/CableBlockEntity.java
++++ b/io/github/genichimaruo/singulo/cable/CableBlockEntity.java
+@@ -2,6 +2,7 @@
+ 
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.energy.LongEnergyStorage;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.registry.SinguloBlockEntities;
+ import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+@@ -107,6 +108,8 @@
+     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.loadAdditional(tag, registries);
+         pendingPower = Math.max(0, tag.getLong("pending_power"));
++        // A structure can apply its block entity data after onLoad has already run.
++        if (level != null && !level.isClientSide && !isRemoved()) scheduleRetry();
+         long generation = tag.getLong("FlowGeneration");
+         if (tag.getLong("Flow") == 0 || generation != predictedGeneration) predictedCut = null;
+         shownGeneration = generation;
+@@ -132,9 +135,21 @@
+ 
+     void retainPower(long amount) {
+         if (amount <= 0) return;
++        // A nearby supplier may have paid more than a receiver actually took.
++        // On abort the supplier gets that energy back, so it must not be retried here.
++        long previous = pendingPower;
++        TransferScope.rollback(() -> pendingPower = previous);
+         pendingPower = amount;
+-        setChanged();
+-        RETRY.add(this);
++        TransferScope.committed(() -> {
++            if (isRemoved()) return;
++            setChanged();
++            scheduleRetry();
++        });
++    }
++
++    private void scheduleRetry() {
++        if (pendingPower > 0) RETRY.add(this);
++        else RETRY.remove(this);
+     }
+ 
+     static void retryPower(net.minecraft.server.MinecraftServer server) {
+@@ -216,7 +231,7 @@
+     public void onLoad() {
+         super.onLoad();
+         if (level != null && !level.isClientSide) {
+-            if (pendingPower > 0) RETRY.add(this);
++            scheduleRetry();
+             invalidateNetwork();
+             for (Direction direction : Direction.values()) {
+                 BlockPos next = worldPosition.relative(direction);
+@@ -284,6 +299,11 @@
+         }
+ 
+         @Override
++        public long getCapacityLong() {
++            return getBlockState().getBlock() instanceof CableBlock cable ? cable.capacity() : 0;
++        }
++
++        @Override
+         public int getEnergyStored() {
+             return 0;
+         }
+--- a/io/github/genichimaruo/singulo/cable/ConduitChunkBoundary.java
++++ b/io/github/genichimaruo/singulo/cable/ConduitChunkBoundary.java
+@@ -1,11 +1,14 @@
+ package io.github.genichimaruo.singulo.cable;
+ 
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+ import io.github.genichimaruo.singulo.pipe.FluidPipeBlockEntity;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import java.util.Map;
+ import java.util.WeakHashMap;
+ import net.minecraft.core.Direction;
++import net.minecraft.server.level.ChunkHolder;
+ import net.minecraft.server.level.ChunkLevel;
+ import net.minecraft.server.level.FullChunkStatus;
+ import net.minecraft.server.level.ServerLevel;
+@@ -14,10 +17,6 @@
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.chunk.status.ChunkStatus;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkTicketLevelUpdatedEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent;
+ 
+ /** チャンクをまたぐ接続は、隣接ブロックの更新がなくても変わる。 */
+ public final class ConduitChunkBoundary {
+@@ -27,20 +26,20 @@
+     private ConduitChunkBoundary() {}
+ 
+     public static void register() {
+-        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> changed(event));
+-        NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload event) -> changed(event));
+-        NeoForge.EVENT_BUS.addListener(ConduitChunkBoundary::ticketChanged);
+-        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> flush(event.getLevel()));
++        ServerChunkEvents.CHUNK_LOAD.register(ConduitChunkBoundary::changed);
++        ServerChunkEvents.CHUNK_UNLOAD.register(ConduitChunkBoundary::changed);
++        ServerTickEvents.END_WORLD_TICK.register(ConduitChunkBoundary::flush);
+     }
+ 
+-    private static void ticketChanged(ChunkTicketLevelUpdatedEvent event) {
+-        if ((event.getOldTicketLevel() <= FULL) == (event.getNewTicketLevel() <= FULL)) return;
+-        // 通常の読込・解放は ChunkEvent が処理する。すでにメモリにあるチャンクだけを予約する。
+-        var holder = event.getChunkHolder();
+-        if (holder == null || !(holder.getChunkIfPresentUnchecked(ChunkStatus.FULL) instanceof LevelChunk)) return;
+-        var pending = CHANGES.computeIfAbsent(event.getLevel(), ignored -> new LongOpenHashSet());
+-        // 31 → 46 → 32 のように読み取り範囲を一瞬外れて戻る場合は、転送前なら相殺する。
+-        long key = event.getChunkPos();
++    public static void ticketChanged(ChunkHolder holder, int next) {
++        if ((holder.getTicketLevel() <= FULL) == (next <= FULL)) return;
++        // Never ask the world for a chunk during a ticket change. Ordinary loads/unloads
++        // have their own Fabric callbacks. Only queue transitions of resident chunks.
++        if (!(holder.getChunkIfPresentUnchecked(ChunkStatus.FULL) instanceof LevelChunk chunk)
++                || !(chunk.getLevel() instanceof ServerLevel level)) return;
++        var pending = CHANGES.computeIfAbsent(level, ignored -> new LongOpenHashSet());
++        // A request withdrawn and restored before transfer must not refill the per-tick budget.
++        long key = chunk.getPos().toLong();
+         if (!pending.add(key)) pending.remove(key);
+     }
+ 
+@@ -65,9 +64,8 @@
+         }
+     }
+ 
+-    public static void changed(ChunkEvent event) {
+-        if (!(event.getLevel() instanceof ServerLevel level)) return;
+-        ChunkPos center = event.getChunk().getPos();
++    public static void changed(ServerLevel level, LevelChunk chunk) {
++        ChunkPos center = chunk.getPos();
+         var pending = CHANGES.get(level);
+         if (pending != null) pending.remove(center.toLong());
+         neighbors(level, center.x, center.z);
+--- a/io/github/genichimaruo/singulo/cable/ConduitCover.java
++++ b/io/github/genichimaruo/singulo/cable/ConduitCover.java
+@@ -4,6 +4,9 @@
+ import io.github.genichimaruo.singulo.registry.SinguloItems;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Map;
++import java.util.WeakHashMap;
++import java.util.concurrent.ConcurrentHashMap;
+ import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.HolderLookup;
+@@ -31,7 +34,6 @@
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.shapes.Shapes;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+-import io.github.genichimaruo.singulo.platform.client.model.data.ModelProperty;
+ 
+ /**
+  * ケーブル・パイプのカバー。カバーの枠をケーブルに取り付け、枠に本物のブロックをはめ込むと、その場所がそのブロックの見た目になる
+@@ -67,7 +69,6 @@
+ 
+     public static final EnumProperty<State> PROPERTY = EnumProperty.create("cover", State.class);
+     /** 描画に渡す、はめ込んだブロック（向きを含む状態）。 */
+-    public static final ModelProperty<BlockState> MODEL_STATE = new ModelProperty<>();
+     private static final String TAG = "cover";
+ 
+     /** はめ込んだブロックを覚えるブロックエンティティ（電線・パイプ）。 */
+@@ -99,28 +100,36 @@
+         return state.hasProperty(PROPERTY) ? state.getValue(PROPERTY) : State.NONE;
+     }
+ 
+-    /**
+-     * はめ込んだブロックの明るさを、チャンクの補助の明るさ（NeoForge の {@code AuxiliaryLightManager}）に書く（0.23.0）。
+-     * ブロックエンティティは光の計算の別スレッドから読めないので、明るさはここに置く（チャンクと一緒に保存され、クライアントにも送られる）。
+-     * 値が変わると光を計算し直す。外したとき（inlay が null）は消す。
+-     */
++    // Light is queried on the lighting thread. Never read a block entity from there.
++    // Key by the level's block engine so two dimensions may share the same coordinates.
++    private static final Map<Object, Map<Long, Integer>> LIGHTS =
++            java.util.Collections.synchronizedMap(new WeakHashMap<>());
++
+     public static void updateLight(@Nullable Level level, BlockPos pos, @Nullable BlockState inlay) {
+-        if (level == null) {
+-            return;
+-        }
+-        var lights = level.getAuxLightManager(pos);
+-        if (lights != null) {
+-            lights.setLightAt(pos, inlay == null ? 0 : inlay.getLightEmission());
+-        }
+-    }
+-
+-    /** ブロック・ガラス入りのカバーの明るさ（はめ込んだブロックの明るさ。光るブロックなら光る）。入っていなければ 0。 */
+-    public static int lightEmission(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+-        if (!inlaid(state)) {
+-            return 0;
+-        }
+-        var lights = level.getAuxLightManager(pos);
+-        return lights == null ? 0 : lights.getLightAt(pos);
++        if (level == null) return;
++        var lighting = level.getLightEngine();
++        var engine = lighting.getLayerListener(net.minecraft.world.level.LightLayer.BLOCK);
++        int emission = inlay == null ? 0 : inlay.getLightEmission();
++        if (emission > 0) {
++            LIGHTS.computeIfAbsent(engine, unused -> new ConcurrentHashMap<>()).put(pos.asLong(), emission);
++            lighting.checkBlock(pos);
++        } else {
++            var lights = LIGHTS.get(engine);
++            if (lights != null && lights.remove(pos.asLong()) != null) lighting.checkBlock(pos);
++        }
++    }
++
++    public static int emittedLight(Object engine, long pos) {
++        var lights = LIGHTS.get(engine);
++        return lights == null ? 0 : lights.getOrDefault(pos, 0);
++    }
++
++    public static int lightEmission(BlockState state, BlockGetter level, BlockPos pos) {
++        if (!inlaid(state)) return 0;
++        if (level instanceof Level world)
++            return emittedLight(world.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.BLOCK), pos.asLong());
++        var material = materialAt(state, level, pos);
++        return material == null ? 0 : material.getLightEmission();
+     }
+ 
+     /** ブロックかガラスが入っているか（入っていれば、壊す速さ・音・爆発への強さは、はめ込んだブロックのもの）。 */
+@@ -174,7 +183,7 @@
+      * 板ガラス・ガラスの階段やハーフブロックは、すき間があるので使えない。
+      */
+     public static boolean glass(@Nullable BlockState s) {
+-        if (!plain(s) || !(s.getBlock() instanceof net.minecraft.world.level.block.TransparentBlock || s.is(io.github.genichimaruo.singulo.platform.common.Tags.Blocks.GLASS_BLOCKS))) {
++        if (!plain(s) || !(s.getBlock() instanceof net.minecraft.world.level.block.TransparentBlock || s.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags.GLASS_BLOCKS))) {
+             return false;
+         }
+         return s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+@@ -274,6 +283,7 @@
+     public static void settle(BlockState state, Level level, BlockPos pos) {
+         if (of(state) == State.FRAME && level.getBlockEntity(pos) instanceof Holder holder && holder.coverState() != null) {
+             level.setBlock(pos, state.setValue(PROPERTY, stateFor(holder.coverState())), Block.UPDATE_ALL);
++            updateLight(level, pos, holder.coverState());
+         }
+     }
+ 
+@@ -286,7 +296,7 @@
+             return false;
+         }
+         BlockState inlay = holder.coverState();
+-        return inlay != null && inlay.requiresCorrectToolForDrops() && (player == null || !player.hasCorrectToolForDrops(inlay, level, pos));
++        return inlay != null && inlay.requiresCorrectToolForDrops() && (player == null || !player.hasCorrectToolForDrops(inlay));
+     }
+ 
+     /** 外せないことを行動バーで知らせる（サーバーだけ）。 */
+@@ -325,6 +335,11 @@
+                 && io.github.genichimaruo.singulo.item.RelocationWrenchItem.mode(held) == io.github.genichimaruo.singulo.item.RelocationWrenchItem.MODE_CABLE;
+     }
+ 
++    /** Decide whether vanilla should keep the conduit before applying mining damage to the tool. */
++    public static boolean keepConduit(BlockState state, Level level, BlockPos pos, Player player) {
++        return of(state) != State.NONE && (!removesWholeConduit(player) || locked(level, pos, player));
++    }
++
+     /**
+      * 壊す速さ: ブロック入りなら、はめ込んだブロックを掘る速さ（石ならツルハシで速い）。枠だけ・カバーなし・撤去モードのレンチは base のまま。
+      */
+@@ -337,7 +352,7 @@
+     public static float explosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                             net.minecraft.world.level.Explosion explosion, float base) {
+         BlockState inlay = materialAt(state, level, pos);
+-        return inlay == null ? base : inlay.getExplosionResistance(level, pos, explosion);
++        return inlay == null ? base : inlay.getBlock().getExplosionResistance();
+     }
+ 
+     /**
+@@ -348,7 +363,13 @@
+     public static boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                            net.minecraft.world.entity.Entity entity, boolean base) {
+         BlockState inlay = materialAt(state, level, pos);
+-        return base && (inlay == null || inlay.canEntityDestroy(level, pos, entity));
++        if (!base || inlay == null) return base;
++        if (entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
++            return !inlay.is(net.minecraft.tags.BlockTags.DRAGON_IMMUNE);
++        if (entity instanceof net.minecraft.world.entity.boss.wither.WitherBoss
++                || entity instanceof net.minecraft.world.entity.projectile.WitherSkull)
++            return !inlay.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE);
++        return true;
+     }
+ 
+     /**
+--- a/io/github/genichimaruo/singulo/cable/CoverFrameBlock.java
++++ b/io/github/genichimaruo/singulo/cable/CoverFrameBlock.java
+@@ -79,7 +79,7 @@
+             // 先に枠を置いた場合も、通常の設置と同じように人工空の景色をつなぐ。
+             conduit.getBlock().setPlacedBy(level, pos, conduit, player, stack);
+             level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, conduit));
+-            var sound = conduit.getSoundType(level, pos, player);
++            var sound = conduit.getSoundType();
+             level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
+             stack.consume(1, player);
+         }
+--- a/io/github/genichimaruo/singulo/cable/CoveredConduitBlock.java
++++ b/io/github/genichimaruo/singulo/cable/CoveredConduitBlock.java
+@@ -2,24 +2,18 @@
+ 
+ import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+ 
+-import org.jetbrains.annotations.Nullable;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.util.RandomSource;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.ItemInteractionResult;
+-import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.BlockGetter;
+-import net.minecraft.world.level.Explosion;
+ import net.minecraft.world.level.Level;
+-import net.minecraft.world.level.LevelReader;
+ import net.minecraft.world.level.block.BaseEntityBlock;
+ import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+-import net.minecraft.world.level.block.SoundType;
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.material.FluidState;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import net.minecraft.world.phys.shapes.VoxelShape;
+@@ -43,19 +37,6 @@
+         ConduitCover.settle(state, level, pos);
+     }
+ 
+-    /** ブロック入りのカバーは、はめ込んだブロックと同じ爆発への強さ（{@link ConduitCover#explosionResistance}）。 */
+-    @Override
+-    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+-        return ConduitCover.explosionResistance(state, level, pos, explosion, super.getExplosionResistance(state, level, pos, explosion));
+-    }
+-
+-    /** カバーがあれば、壊してもケーブルは残し、カバーを1つずつ外す（{@link ConduitCover#breakCover}）。 */
+-    @Override
+-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+-                                       boolean willHarvest, FluidState fluid) {
+-        return !ConduitCover.breakCover(state, level, pos, player) && super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+-    }
+-
+     @Override
+     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+         return ConduitCover.destroyProgress(state, player, level, pos, super.getDestroyProgress(state, player, level, pos));
+@@ -71,31 +52,6 @@
+         return ConduitCover.occlusion(state);
+     }
+ 
+-    /** ブロック・ガラス入りのカバーは、はめ込んだブロックと同じに、ウィザーやエンダードラゴンに壊されない（コラプサー強化ブロックなど）。 */
+-    @Override
+-    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+-        return ConduitCover.canEntityDestroy(state, level, pos, entity, super.canEntityDestroy(state, level, pos, entity));
+-    }
+-
+-    /** 光るブロックをはめ込んだカバーは、そのブロックと同じに光る（明るさは場所ごとに違うので、状態だけでは決まらない）。 */
+-    @Override
+-    public boolean hasDynamicLightEmission(BlockState state) {
+-        return ConduitCover.inlaid(state);
+-    }
+-
+-    @Override
+-    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+-        return ConduitCover.inlaid(state) ? ConduitCover.lightEmission(state, level, pos) : super.getLightEmission(state, level, pos);
+-    }
+-
+-    @Override
+-    public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos,
+-            @Nullable Entity entity) {
+-        BlockState inlay = ConduitCover.materialAt(state, level, pos);
+-        return inlay == null ? super.getSoundType(state, level, pos, entity) : inlay.getSoundType(level, pos, entity);
+-    }
+-
+-    /** 枠だけ・カバーなしは光を通し、隣に陰を落とさない（ガラスのように）。ブロック入りはふつうのブロックと同じ。 */
+     @Override
+     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+         return !state.getValue(WATERLOGGED) && (ConduitCover.passesLight(state) || super.propagatesSkylightDown(state, level, pos));
+--- a/io/github/genichimaruo/singulo/cable/CoveredConduitBlockEntity.java
++++ b/io/github/genichimaruo/singulo/cable/CoveredConduitBlockEntity.java
+@@ -5,13 +5,11 @@
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.HolderLookup;
+ import net.minecraft.nbt.CompoundTag;
+-import net.minecraft.network.Connection;
+ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.client.model.data.ModelData;
+ 
+ /** カバーの保存・同期・発光。信号線はカバーだけを持ち、電線とパイプは流量の同期を追加する。 */
+ public class CoveredConduitBlockEntity extends io.github.genichimaruo.singulo.platform.SinguloBlockEntity implements ConduitCover.Holder {
+@@ -31,6 +29,12 @@
+         return coverState;
+     }
+ 
++    /** Fabric snapshots immutable model data before dispatching chunk work. */
++    @Override
++    public @Nullable Object getRenderData() {
++        return ConduitCover.material(coverState);
++    }
++
+     @Override
+     public void setCoverState(@Nullable BlockState state) {
+         coverState = state;
+@@ -47,6 +51,8 @@
+     @Override
+     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+         CompoundTag tag = new CompoundTag();
++        // Vanilla skips empty update tags. An absent cover must still clear old client state.
++        if (coverState == null) tag.putBoolean("uncovered", true);
+         ConduitCover.save(tag, coverState);
+         return tag;
+     }
+@@ -57,21 +63,21 @@
+     }
+ 
+     @Override
+-    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+-        // 信号線では空のタグが「中身を外した」通知になる。既定処理は空のタグを無視する。
+-        handleUpdateTag(packet.getTag(), registries);
+-    }
+-
+-    @Override
+     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+         super.loadAdditional(tag, registries);
+         BlockState before = coverState;
+         coverState = ConduitCover.load(tag, registries);
+-        if (before != coverState && level != null && level.isClientSide) {
++        // Loading a structure can restore the inlay on an already attached server BE.
++        if (before != coverState && level != null && !isRemoved()) {
+             ConduitCover.updateLight(level, worldPosition, coverState);
+-            requestModelDataUpdate();
+-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
++            if (level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+         }
++    }
++
++    @Override
++    public void setRemoved() {
++        if (coverState != null) ConduitCover.updateLight(level, worldPosition, null);
++        super.setRemoved();
+     }
+ 
+     @Override
+@@ -79,9 +85,4 @@
+         super.onLoad();
+         if (coverState != null) ConduitCover.updateLight(level, worldPosition, coverState);
+     }
+-
+-    @Override
+-    public ModelData getModelData() {
+-        return coverState == null ? ModelData.EMPTY : ModelData.builder().with(ConduitCover.MODEL_STATE, coverState).build();
+-    }
+ }
+--- a/io/github/genichimaruo/singulo/cable/EnergyNetwork.java
++++ b/io/github/genichimaruo/singulo/cable/EnergyNetwork.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.cable;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import net.minecraft.server.MinecraftServer;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import io.github.genichimaruo.singulo.pipe.FluidPumpBlockEntity;
+ import io.github.genichimaruo.singulo.data.PackBalance;
+@@ -16,10 +18,9 @@
+ import net.minecraft.core.Direction;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.Level;
+-import io.github.genichimaruo.singulo.platform.capabilities.ICapabilityInvalidationListener;
++import io.github.genichimaruo.singulo.platform.capabilities.BlockCapabilityCache;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ 
+ /**
+  * A network owns the topology, transfer budgets and display samples. Degree-two cable runs are
+@@ -49,7 +50,24 @@
+     /** A shared capacity constraint, either a junction cable or the interior of a cable run. */
+     private static final class Budget {
+         final long capacity;
++        private Budget[] split;
+         Budget(long capacity) { this.capacity = capacity; }
++
++        // A snapshot can refer to a run that gained one or more new inlets before abort.
++        // Each resulting piece carried the same original charge. Never resurrect a retired key.
++        void restore(Reference2LongOpenHashMap<Budget> used, long amount) {
++            if (split == null) {
++                used.put(this, amount);
++                return;
++            }
++            var pending = new ArrayDeque<Budget>();
++            Collections.addAll(pending, split);
++            while (!pending.isEmpty()) {
++                Budget part = pending.removeFirst();
++                if (part.split == null) used.put(part, amount);
++                else Collections.addAll(pending, part.split);
++            }
++        }
+     }
+     private static final class Node {
+         final BlockPos pos;
+@@ -88,39 +106,11 @@
+             return a.asLong() < b.asLong() ? new Link(a,b) : new Link(b,a);
+         }
+     }
+-    /** 端点ごとに一つ。照会中の交換通知も記録し、次の要求で新しい相手を引き直す。 */
+-    private static final class DeviceCache implements ICapabilityInvalidationListener {
+-        private int revision;
+-        private boolean resolved;
+-        @Nullable private IEnergyStorage value;
+-
+-        @Override
+-        public boolean onInvalidate() {
+-            revision++;
+-            resolved = false;
+-            value = null;
+-            return true;
+-        }
+-
+-        @Nullable
+-        IEnergyStorage get(Level level, BlockPos pos, Direction side) {
+-            if (resolved) return LoadedChunks.at(level, pos) ? value : null;
+-            var block = LoadedChunks.target(level, pos);
+-            if (block == null) return null;
+-            int before = revision;
+-            var found = block.capability(Capabilities.EnergyStorage.BLOCK, side);
+-            if (before != revision || !block.connected()) return null;
+-            value = found;
+-            resolved = true;
+-            return value;
+-        }
+-    }
+-
+-    private record Endpoint(BlockPos pos, Direction side, Node node, @Nullable DeviceCache cache) {
++    private record Endpoint(BlockPos pos, Direction side, Node node,
++                            @Nullable BlockCapabilityCache<IEnergyStorage, Direction> cache) {
+         static Endpoint device(Level level, BlockPos pos, Direction side, Node node) {
+             if (!(level instanceof ServerLevel server)) return new Endpoint(pos, side, node, null);
+-            var cache = new DeviceCache();
+-            io.github.genichimaruo.singulo.platform.capabilities.Capabilities.registerListener(server, pos, cache);
++            var cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, server, pos, side);
+             return new Endpoint(pos, side, node, cache);
+         }
+     }
+@@ -149,6 +139,24 @@
+ 
+         State(@Nullable State settled) {
+             this.settled = settled;
++        }
++
++        void beforeTransfer(EnergyNetwork network) {
++            if (!TransferScope.active()) return;
++            var oldUsage = used.clone();
++            var oldSourceLimits = sourceLimits.clone();
++            var oldPayments = paid.clone();
++            var oldReceiverLimits = receiverLimits.clone();
++            var oldReceived = received.clone();
++            TransferScope.rollback(() -> {
++                clear();
++                for (var entry : oldUsage.reference2LongEntrySet()) entry.getKey().restore(used, entry.getLongValue());
++                sourceLimits.putAll(oldSourceLimits);
++                paid.putAll(oldPayments);
++                receiverLimits.putAll(oldReceiverLimits);
++                received.putAll(oldReceived);
++                network.restoreDetachedUsage();
++            });
+         }
+ 
+         void clear() {
+@@ -175,6 +183,7 @@
+     private final long configRevision = ConfigMigration.revision();
+     private boolean valid = true;
+     private boolean routing;
++    private long routeId;
+     private long tick = -1, windowStart = -1, nextVisual;
+     private final State state = new State(null);
+     @Nullable private State simulation;
+@@ -287,14 +296,27 @@
+     boolean isValid() { return valid && configRevision == ConfigMigration.revision(); }
+     boolean routing() { return routing; }
+ 
++    private void rememberUsage() {
++        for (var node : nodes.values()) cables.get(node.pos).rememberUsage(tick, state.used.getLong(node.budget));
++        for (var segment : segments) {
++            MeteredConduitBlockEntity.rememberRun(tick, cables, segment.cables, state.used.getLong(segment.budget));
++        }
++    }
++
++    private void restoreDetachedUsage() {
++        if (valid || tick != level.getGameTime()) return;
++        // Rebuilt components may still be using a tentative charge transferred by detach().
++        // Preserve their unrelated cables, then restore the original counters even when zero.
++        for (var cable : cables.values()) {
++            var successor = cable.network;
++            if (successor != null && successor != this) successor.invalidateKeepingLight();
++        }
++        rememberUsage();
++    }
++
+     private void detach() {
+         if (routing) return;
+-        if (tick == level.getGameTime() && !state.used.isEmpty()) {
+-            for (var node : nodes.values()) cables.get(node.pos).rememberUsage(tick, state.used.getLong(node.budget));
+-            for (var segment : segments) {
+-                MeteredConduitBlockEntity.rememberRun(tick, cables, segment.cables, state.used.getLong(segment.budget));
+-            }
+-        }
++        if (tick == level.getGameTime() && !state.used.isEmpty()) rememberUsage();
+         for (CableBlockEntity cable : cables.values()) if (cable.network == this) cable.network = null;
+     }
+ 
+@@ -375,6 +397,7 @@
+         old.a.edges.remove(old); old.b.edges.remove(old);
+         old.a.edges.add(first); entry.edges.add(first); entry.edges.add(second); old.b.edges.add(second);
+         nodes.put(pos,entry); segments.remove(old); segments.add(first); segments.add(second);
++        old.budget.split = new Budget[]{first.budget, entry.budget, second.budget};
+         long used = state.used.removeLong(old.budget);
+         if (used > 0) {
+             state.used.put(first.budget,used); state.used.put(entry.budget,used); state.used.put(second.budget,used);
+@@ -391,8 +414,20 @@
+         if (now != tick) { state.clear(); tick = now; }
+     }
+     private IEnergyStorage capability(Endpoint e) {
+-        return e.cache != null ? e.cache.get(level, e.pos, e.side)
++        return e.cache != null ? e.cache.getCapability(routeId)
+                 : LoadedChunks.capability(level, e.pos, Capabilities.EnergyStorage.BLOCK, e.side);
++    }
++
++    private IEnergyStorage forTransfer(Endpoint endpoint, IEnergyStorage quoted) {
++        if (!valid || capability(endpoint) != quoted) return null;
++        return endpoint.cache == null || endpoint.cache.reusable() ? quoted : endpoint.cache.forTransfer(quoted);
++    }
++
++    private long deliver(Endpoint target, IEnergyStorage quoted, long amount) {
++        if (amount <= 0) return 0;
++        var receiver = forTransfer(target, quoted);
++        if (receiver == null || !receiver.canReceive() || !valid) return 0;
++        return LongEnergyStorage.receive(receiver, amount, false);
+     }
+     private static long extract(IEnergyStorage source, long amount, boolean simulate) {
+         return source instanceof LongEnergyStorage big ? big.extractLong(amount,simulate)
+@@ -453,6 +488,7 @@
+         if (node == null) return 0;
+         // 受け手が同じ導線網に折り返すと、まだ差し引いていない容量を再び使えてしまう。見積もりの循環もここで止める。
+         routing = true;
++        routeId++;
+         try {
+             return route(node, source, amount, simulate);
+         } finally {
+@@ -465,6 +501,7 @@
+         BlockPos entry = node.pos;
+         roll();
+         State s = state;
++        if (!simulate) state.beforeTransfer(this);
+         if (simulate) {
+             if (simulation == null) simulation = new State(state);
+             else simulation.clear();
+@@ -591,14 +628,15 @@
+         var inlet = cables.get(source.node.pos);
+         if (!offered && inlet.pullPending()) return 0;
+         if (!simulate && offered) {
+-            received = LongEnergyStorage.receive(receiver, received, false);
++            received = deliver(target, receiver, received);
+             paid = Math.min(paid, chargeFor(received, path.efficiency));
+         } else if (!simulate) {
+             inlet.pulling = true;
+             try {
+-                long extracted = extract(supplier, paid, false);
+-                received = valid && capability(target) == receiver
+-                        ? LongEnergyStorage.receive(receiver, Math.min(received, delivered(extracted, path.efficiency)), false) : 0;
++                var liveSource = forTransfer(source, supplier);
++                if (liveSource == null || !liveSource.canExtract() || !valid) return 0;
++                long extracted = extract(liveSource, paid, false);
++                received = deliver(target, receiver, Math.min(received, delivered(extracted, path.efficiency)));
+                 paid = Math.min(extracted, chargeFor(received, path.efficiency));
+                 inlet.retainPower(extracted - paid);
+             } finally {
+@@ -611,12 +649,13 @@
+     private long recordTransfer(State s, Endpoint source, Endpoint target, Path path, long paid, long received, boolean simulate) {
+         if (paid <= 0) return 0;
+         account(s,path,source,target,paid,received);
+-        if (!simulate && valid) {
++        if (!simulate && valid) TransferScope.committed(() -> {
++            if (!valid) return;
+             Sample sample = samples.computeIfAbsent(new SampleKey(path,source.pos,target),k -> new Sample());
+             sample.amount += paid;
+             if (windowStart < 0) windowStart = level.getGameTime();
+             ACTIVE.add(this);
+-        }
++        });
+         return paid;
+     }
+ 
+@@ -658,12 +697,12 @@
+         });
+     }
+ 
+-    public static void onServerTick(ServerTickEvent.Post event) {
+-        CableBlockEntity.retryPower(event.getServer());
++    public static void onServerTick(MinecraftServer server) {
++        CableBlockEntity.retryPower(server);
+         for (var levels = HANDOVER.entrySet().iterator(); levels.hasNext();) {
+             var e = levels.next();
+             Level level = e.getKey();
+-            if (level.getServer() != event.getServer()) continue;
++            if (level.getServer() != server) continue;
+             long now = level.getGameTime();
+             e.getValue().entrySet().removeIf(h -> {
+                 if (h.getValue().until() > now) return false;
+@@ -676,7 +715,7 @@
+         for (Iterator<EnergyNetwork> it = ACTIVE.iterator(); it.hasNext();) {
+             EnergyNetwork n = it.next();
+             if (!n.valid) { n.clearVisuals(); it.remove(); continue; }
+-            if (n.level.getServer() != event.getServer()) continue;
++            if (n.level.getServer() != server) continue;
+             if (n.level.getGameTime() >= n.nextVisual) {
+                 n.publish();
+                 n.nextVisual = n.level.getGameTime()+CableBlockEntity.WINDOW;
+@@ -684,9 +723,9 @@
+             }
+         }
+     }
+-    public static void onLevelUnload(io.github.genichimaruo.singulo.platform.event.level.LevelEvent.Unload event) {
+-        ACTIVE.removeIf(n -> n.level == event.getLevel());
+-        if (event.getLevel() instanceof Level level) HANDOVER.remove(level);
++    public static void onLevelUnload(Level level) {
++        ACTIVE.removeIf(n -> n.level == level);
++        HANDOVER.remove(level);
+     }
+     private void clearVisuals() {
+         for (BlockPos pos : lit) {

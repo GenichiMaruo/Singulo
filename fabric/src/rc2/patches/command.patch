@@ -1,0 +1,30 @@
+--- a/io/github/genichimaruo/singulo/command/SinguloCommands.java
++++ b/io/github/genichimaruo/singulo/command/SinguloCommands.java
+@@ -26,7 +26,6 @@
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.event.RegisterCommandsEvent;
+ 
+ /**
+  * /singulo build &lt;マルチブロック&gt; [大きさ] — クリエイティブ用。見ている向きの数ブロック先に、マルチブロックを一発で組み立てる。
+@@ -39,17 +38,13 @@
+     private static final Gson PRETTY_JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+     private SinguloCommands() {}
+ 
+-    public static void register(RegisterCommandsEvent event) {
+-        register(event.getDispatcher());
+-    }
+-
+-    static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
++    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+         dispatcher.register(Commands.literal("singulo")
+                 .then(Commands.literal("world").executes(SinguloCommands::showWorld))
+                 .then(Commands.literal("recipe").requires(s -> s.hasPermission(2))
+                         .then(Commands.literal("show")
+                                 .then(Commands.argument("id", ResourceLocationArgument.id())
+-                                        .suggests((c, b) -> SharedSuggestionProvider.suggestResource(c.getSource().getRecipeManager().getRecipeIds(), b))
++                                        .suggests((c, b) -> SharedSuggestionProvider.suggestResource(c.getSource().getServer().getRecipeManager().getRecipeIds(), b))
+                                         .executes(SinguloCommands::showRecipe))))
+                 .then(Commands.literal("build").requires(s -> s.hasPermission(2))
+                         .then(Commands.argument("multiblock", StringArgumentType.word())

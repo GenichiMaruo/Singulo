@@ -1,0 +1,11 @@
+--- a/io/github/genichimaruo/singulo/tailor/TailoringTableMenu.java
++++ b/io/github/genichimaruo/singulo/tailor/TailoringTableMenu.java
+@@ -118,7 +118,7 @@
+         for (int i = 0; i < TailoringTableBlockEntity.SLOTS; i++) {
+             ItemStack used = items.getItem(i);
+             if (used.isEmpty()) continue;
+-            ItemStack left = used.getCraftingRemainingItem();
++            ItemStack left = used.getRecipeRemainder();
+             items.removeItem(i, 1);
+             if (left.isEmpty()) continue;
+             if (items.getItem(i).isEmpty()) items.setItem(i, left);

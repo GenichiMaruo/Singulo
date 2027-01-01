@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "singulo:block/camera_repeater"
+    },
+    "facing=east": {
+      "model": "singulo:block/camera_repeater",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "singulo:block/camera_repeater",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "singulo:block/camera_repeater",
+      "y": 270
+    }
+  }
+}

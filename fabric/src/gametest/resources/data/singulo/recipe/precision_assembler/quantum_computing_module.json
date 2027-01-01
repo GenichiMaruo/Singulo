@@ -1,0 +1,38 @@
+{
+  "type": "singulo:machine",
+  "station": "precision_assembler",
+  "stage": 3,
+  "time": 200,
+  "energy": 100,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "singulo:entangled_element"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "item": "singulo:basic_circuit"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "singulo:coolant_cartridge"
+      },
+      "count": 1
+    }
+  ],
+  "shape": [
+    "     ",
+    " ACA ",
+    "  B  ",
+    " A A ",
+    "     "
+  ],
+  "result": {
+    "id": "singulo:quantum_computing_module",
+    "count": 1
+  }
+}

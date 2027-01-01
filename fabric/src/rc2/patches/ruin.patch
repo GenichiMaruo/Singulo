@@ -1,0 +1,767 @@
+--- a/io/github/genichimaruo/singulo/ruin/AncientRecords.java
++++ b/io/github/genichimaruo/singulo/ruin/AncientRecords.java
+@@ -7,31 +7,24 @@
+ import io.github.genichimaruo.singulo.registry.SinguloTriggers;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.util.function.Supplier;
+ import org.jetbrains.annotations.Nullable;
+ import net.minecraft.server.level.ServerPlayer;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentType;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+-import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+-import io.github.genichimaruo.singulo.platform.registries.NeoForgeRegistries;
+ 
+ /**
+  * 旧文明の記録。プレイヤーごとに解読した記録の ID を持ち、解読した記録を読むたびに順番に1つずつ増える。
+  * ハンドブックの「旧文明の記録」の章に出すため、クライアントへ送る。
+  */
+ public final class AncientRecords {
+-    public static final DeferredRegister<AttachmentType<?>> REGISTER =
+-            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singulo.MODID);
+-
+-    public static final Supplier<AttachmentType<List<String>>> DECODED = REGISTER.register("records",
+-            () -> AttachmentType.<List<String>>builder(() -> List.of())
+-                    .serialize(Codec.STRING.listOf()).copyOnDeath().build());
++    public static final AttachmentType<List<String>> DECODED = AttachmentRegistry.create(Singulo.id("records"),
++            builder -> builder.initializer(() -> List.of()).persistent(Codec.STRING.listOf()).copyOnDeath());
+ 
+     private AncientRecords() {}
+ 
+     public static List<String> decoded(ServerPlayer player) {
+-        return player.getData(DECODED);
++        return player.getAttachedOrCreate(DECODED);
+     }
+ 
+     /** 次の記録を読めるようにする。全部読んでいれば null。 */
+@@ -42,7 +35,7 @@
+             if (!have.contains(id)) {
+                 List<String> copy = new ArrayList<>(have);
+                 copy.add(id);
+-                player.setData(DECODED, copy);
++                player.setAttached(DECODED, copy);
+                 sync(player);
+                 if (copy.containsAll(GeneratedContent.RECORDS)) {
+                     SinguloTriggers.milestone(player, "records_all");
+@@ -61,7 +54,7 @@
+             if (!have.contains(id)) {
+                 List<String> copy = new ArrayList<>(have);
+                 copy.add(id);
+-                player.setData(DECODED, copy);
++                player.setAttached(DECODED, copy);
+                 sync(player);
+                 return id;
+             }
+@@ -77,20 +70,18 @@
+         }
+         List<String> copy = new ArrayList<>(have);
+         copy.add(id);
+-        player.setData(DECODED, copy);
++        player.setAttached(DECODED, copy);
+         sync(player);
+         return true;
+     }
+ 
+     public static void sync(ServerPlayer player) {
+-        if (player.connection != null && player.connection.hasChannel(RecordsPayload.TYPE)) {
++        if (player.connection != null && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, RecordsPayload.TYPE)) {
+             PacketDistributor.sendToPlayer(player, new RecordsPayload(decoded(player)));
+         }
+     }
+ 
+-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+-        if (event.getEntity() instanceof ServerPlayer player) {
+-            sync(player);
+-        }
++    public static void onLogin(ServerPlayer player) {
++        sync(player);
+     }
+ }
+--- a/io/github/genichimaruo/singulo/ruin/AndroidJam.java
++++ b/io/github/genichimaruo/singulo/ruin/AndroidJam.java
+@@ -22,7 +22,7 @@
+  * 携帯ジャマーの妨害（{@link #jamFor}）は別で、遺構の敵を決まった時間だけ止める。こちらは止まっている間も傷つき、狙われる。
+  */
+ public final class AndroidJam {
+-    private static final String ORIGIN_STAGE = "singulo_jammer_origin_stage";
++    public static final String ORIGIN_STAGE = "singulo_jammer_origin_stage";
+ 
+     private AndroidJam() {}
+ 
+--- a/io/github/genichimaruo/singulo/ruin/ArenaHologramBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/ArenaHologramBlock.java
+@@ -9,9 +9,7 @@
+ import net.minecraft.world.level.LevelReader;
+ import net.minecraft.world.level.block.HalfTransparentBlock;
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.item.ItemStack;
+-import net.minecraft.world.entity.player.Player;
+ import org.joml.Vector3f;
+ 
+ /**
+@@ -44,7 +42,7 @@
+ 
+     /** 中ボタンで選んでも何も手に入らない。 */
+     @Override
+-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
++    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+         return ItemStack.EMPTY;
+     }
+ 
+--- a/io/github/genichimaruo/singulo/ruin/ArenaShield.java
++++ b/io/github/genichimaruo/singulo/ruin/ArenaShield.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.ruin;
+ 
++import net.minecraft.core.BlockPos;
+ import java.util.Map;
+ import java.util.UUID;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -8,7 +9,6 @@
+ import net.minecraft.world.entity.player.Player;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityTeleportEvent;
+ 
+ /**
+  * ボス部屋を包む力場（球か円筒）。張られている間は、中のプレイヤーは外へ出られず、外のプレイヤーは中へ入れない。
+@@ -126,33 +126,21 @@
+     }
+ 
+     /** 守っているブロックは、プレイヤーには壊せない（創造モードは除く）。 */
+-    public static void onBreak(io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent event) {
+-        if (!ACTIVE.isEmpty() && event.getLevel() instanceof Level level && protectedFloor(level, event.getPos())
+-                && (event.getPlayer() == null || !event.getPlayer().isCreative())) {
+-            event.setCanceled(true);
+-        }
++    public static boolean denyBreak(Level level, BlockPos pos, Player player) {
++        return !ACTIVE.isEmpty() && protectedFloor(level, pos) && (player == null || !player.isCreative());
+     }
+ 
+     /** 守っているブロックは、爆発でも壊れない。 */
+-    public static void onExplosion(io.github.genichimaruo.singulo.platform.event.level.ExplosionEvent.Detonate event) {
++    public static void onExplosion(Level level, java.util.List<BlockPos> blocks) {
+         if (!ACTIVE.isEmpty()) {
+-            event.getAffectedBlocks().removeIf(pos -> protectedFloor(event.getLevel(), pos));
++            blocks.removeIf(pos -> protectedFloor(level, pos));
+         }
+     }
+ 
+     /** エンダーパール・コーラスフルーツなどで力場を飛び越えるのを止める（コマンドでの移動は止めない）。 */
+-    public static void onTeleport(EntityTeleportEvent event) {
+-        if (event instanceof EntityTeleportEvent.TeleportCommand || event instanceof EntityTeleportEvent.SpreadPlayersCommand) {
+-            return;
+-        }
+-        Entity e = event.getEntity();
+-        if (exempt(e) || ACTIVE.isEmpty()) {
+-            return;
+-        }
+-        Vec3 from = e.position().add(0, e.getBbHeight() / 2, 0);
+-        Vec3 to = event.getTarget().add(0, e.getBbHeight() / 2, 0);
+-        if (crosses(e.level(), from, to)) {
+-            event.setCanceled(true);
+-        }
++    public static boolean denyTeleport(Entity entity, Vec3 destination) {
++        if (exempt(entity) || ACTIVE.isEmpty()) return false;
++        double offset = entity.getBbHeight() / 2;
++        return crosses(entity.level(), entity.position().add(0, offset, 0), destination.add(0, offset, 0));
+     }
+ }
+--- a/io/github/genichimaruo/singulo/ruin/BossCombatLog.java
++++ b/io/github/genichimaruo/singulo/ruin/BossCombatLog.java
+@@ -15,9 +15,6 @@
+ import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.entity.ai.attributes.Attributes;
+ import net.minecraft.world.entity.player.Player;
+-import io.github.genichimaruo.singulo.platform.fml.loading.FMLPaths;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingDamageEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.living.LivingDeathEvent;
+ 
+ /**
+  * ボス戦の記録（調整用。設定 bossCombatLog）。挑戦者がボスから受けたダメージ（どの技か、防具でどれだけ減ったか）と、
+@@ -33,13 +30,18 @@
+ 
+     private static final java.util.Map<java.util.UUID, Slam> SLAMS = new java.util.concurrent.ConcurrentHashMap<>();
+ 
++    /** actuallyHurt が吸収後に適用した量。体力の差では致死量を超える攻撃を測れない。 */
++    public interface DamageSample {
++        void singulo$recordDealtDamage(float amount);
++    }
++
+     private BossCombatLog() {}
+ 
+     public static void forgetLevel(net.minecraft.world.level.Level level) {
+         SLAMS.values().removeIf(s -> s.boss().level() == level);
+     }
+ 
+-    public static void onServerTick(io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent.Post event) {
++    public static void onServerTick() {
+         SLAMS.values().removeIf(s -> s.boss().isRemoved()
+                 || s.boss().level().getGameTime() > s.until());
+     }
+@@ -73,12 +75,10 @@
+         return e instanceof RuinBoss || e instanceof HorizonWarden ? (Mob) e : null;
+     }
+ 
+-    public static void onDamage(LivingDamageEvent.Post event) {
+-        if (event.getEntity().level().isClientSide() || !enabled()) {
++    public static void onDamage(LivingEntity victim, DamageSource source, float raw, float dealt, float blocked) {
++        if (!enabled()) {
+             return;
+         }
+-        LivingEntity victim = event.getEntity();
+-        DamageSource source = event.getSource();
+         Mob attacker = boss(source.getEntity());
+         Slam slam = attacker == null ? slamFor(victim, source) : null;
+         if (victim instanceof Player player && slam != null) {
+@@ -86,30 +86,29 @@
+                 // 倒れなかった: この叩きつけの記録はここまで（倒れたときは、死亡の記録で使ってから消す）
+                 SLAMS.remove(player.getUUID());
+             }
+-            write("hit_player", slam.boss(), slam.attack(), event.getOriginalDamage(), event.getNewDamage(), event.getBlockedDamage(), player);
++            write("hit_player", slam.boss(), slam.attack(), raw, dealt, blocked, player);
+         } else if (victim instanceof Player player && attacker != null) {
+-            write("hit_player", attacker, attackName(attacker, source), event.getOriginalDamage(), event.getNewDamage(),
+-                    event.getBlockedDamage(), player);
++            write("hit_player", attacker, attackName(attacker, source), raw, dealt,
++                    blocked, player);
+         } else if (boss(victim) != null && source.getEntity() instanceof Player player) {
+-            write("hit_boss", (Mob) victim, source.getMsgId(), event.getOriginalDamage(), event.getNewDamage(), event.getBlockedDamage(), player);
++            write("hit_boss", (Mob) victim, source.getMsgId(), raw, dealt, blocked, player);
+         }
+     }
+ 
+-    public static void onDeath(LivingDeathEvent event) {
+-        if (event.getEntity().level().isClientSide() || !enabled()) {
++    public static void onDeath(LivingEntity dead, DamageSource source) {
++        if (!enabled()) {
+             return;
+         }
+-        LivingEntity dead = event.getEntity();
+-        Mob attacker = boss(event.getSource().getEntity());
+-        Slam slam = attacker == null ? slamFor(dead, event.getSource()) : null;
++        Mob attacker = boss(source.getEntity());
++        Slam slam = attacker == null ? slamFor(dead, source) : null;
+         if (dead instanceof Player player && slam != null) {
+             SLAMS.remove(player.getUUID());
+             write("player_died", slam.boss(), slam.attack(), 0, 0, 0, player);
+         } else if (dead instanceof Player player && attacker != null) {
+-            write("player_died", attacker, attackName(attacker, event.getSource()), 0, 0, 0, player);
++            write("player_died", attacker, attackName(attacker, source), 0, 0, 0, player);
+         } else if (boss(dead) != null) {
+-            Player killer = event.getSource().getEntity() instanceof Player p ? p : null;
+-            write("boss_died", (Mob) dead, event.getSource().getMsgId(), 0, 0, 0, killer);
++            Player killer = source.getEntity() instanceof Player p ? p : null;
++            write("boss_died", (Mob) dead, source.getMsgId(), 0, 0, 0, killer);
+         }
+     }
+ 
+@@ -151,7 +150,7 @@
+                 String.valueOf(participants));
+         Singulo.LOGGER.info("[SinguloCombat] {}", line.replace('\t', ' '));
+         try {
+-            Path path = FMLPaths.GAMEDIR.get().resolve("logs").resolve(FILE);
++            Path path = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("logs").resolve(FILE);
+             Files.createDirectories(path.getParent());
+             boolean fresh = !Files.exists(path);
+             Files.writeString(path, (fresh ? HEADER + System.lineSeparator() : "") + line + System.lineSeparator(), StandardCharsets.UTF_8,
+--- a/io/github/genichimaruo/singulo/ruin/BossLoot.java
++++ b/io/github/genichimaruo/singulo/ruin/BossLoot.java
+@@ -16,7 +16,7 @@
+ public final class BossLoot {
+     private BossLoot() {}
+ 
+-    /** 落とし物を1つ、安全な場所に出す（死んだときの取りまとめ中なら、そこへ加える）。 */
++    /** 落とし物を1つ、安全な場所に出す。 */
+     static ItemEntity drop(LivingEntity boss, Vec3 at, ItemStack stack) {
+         if (stack.isEmpty() || boss.level().isClientSide) {
+             return null;
+@@ -25,11 +25,7 @@
+         item.setDefaultPickUpDelay();
+         item.setUnlimitedLifetime();
+         item.getAttachedOrCreate(io.github.genichimaruo.singulo.platform.EntityData.PERSISTENT).putBoolean(io.github.genichimaruo.singulo.reactor.EventHorizonTargets.PROTECTED, true);
+-        if (boss.captureDrops() != null) {
+-            boss.captureDrops().add(item);
+-        } else {
+-            boss.level().addFreshEntity(item);
+-        }
++        if (!boss.level().addFreshEntity(item)) return null;
+         return item;
+     }
+ 
+--- a/io/github/genichimaruo/singulo/ruin/BossScaling.java
++++ b/io/github/genichimaruo/singulo/ruin/BossScaling.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.ruin;
+ 
++import net.minecraft.world.entity.LivingEntity;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.server.level.ServerLevel;
+@@ -31,19 +32,18 @@
+     }
+ 
+     /** Preserve post-mitigation damage smaller than the precision of the vanilla health bar. */
+-    public static void onDamage(io.github.genichimaruo.singulo.platform.event.entity.living.LivingDamageEvent.Pre event) {
+-        var entity = event.getEntity();
+-        if (!(entity instanceof RuinBoss || entity instanceof HorizonWarden) || entity.getAbsorptionAmount() > 0) return;
+-        float incoming = event.getNewDamage(), health = entity.getHealth();
+-        if (!(incoming > 0 && health > 0)) return;
++    public static float onDamage(LivingEntity entity, float incoming) {
++        if (!(entity instanceof RuinBoss || entity instanceof HorizonWarden) || entity.getAbsorptionAmount() > 0) return incoming;
++        float health = entity.getHealth();
++        if (!(incoming > 0 && health > 0)) return incoming;
+         var data = entity.getAttachedOrCreate(io.github.genichimaruo.singulo.platform.EntityData.PERSISTENT);
+         String key = "singulo_health_remainder";
+-        if (incoming >= Math.ulp(health) && !data.contains(key)) return;
++        if (incoming >= Math.ulp(health) && !data.contains(key)) return incoming;
+         double total = incoming + data.getDouble(key);
+         float applied = health - (health - (float) Math.max(0.0, total));
+-        event.setNewDamage(applied);
+         if (applied >= health || total == applied) data.remove(key);
+         else data.putDouble(key, total - applied);
++        return applied;
+     }
+ 
+     public static double healthPerPlayer() {
+--- a/io/github/genichimaruo/singulo/ruin/ErgosphereLeviathan.java
++++ b/io/github/genichimaruo/singulo/ruin/ErgosphereLeviathan.java
+@@ -41,7 +41,6 @@
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.entity.PartEntity;
+ import org.joml.Vector3f;
+ 
+ /**
+@@ -252,16 +251,6 @@
+         }
+     }
+ 
+-    @Override
+-    public boolean isMultipartEntity() {
+-        return true;
+-    }
+-
+-    @Override
+-    public PartEntity<?>[] getParts() {
+-        return parts;
+-    }
+-
+     public LeviathanSegment[] segments() {
+         return parts;
+     }
+--- a/io/github/genichimaruo/singulo/ruin/GuardianCoreBlockEntity.java
++++ b/io/github/genichimaruo/singulo/ruin/GuardianCoreBlockEntity.java
+@@ -290,7 +290,7 @@
+     }
+ 
+     private static boolean glassLike(BlockState s) {
+-        return s.is(io.github.genichimaruo.singulo.platform.common.Tags.Blocks.GLASS_BLOCKS) || s.is(SinguloBlocks.INTACT_RUIN_GLASS.get())
++        return s.is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags.GLASS_BLOCKS) || s.is(SinguloBlocks.INTACT_RUIN_GLASS.get())
+                 || s.is(SinguloBlocks.RUIN_GLASS.get());
+     }
+ 
+--- a/io/github/genichimaruo/singulo/ruin/HorizonWarden.java
++++ b/io/github/genichimaruo/singulo/ruin/HorizonWarden.java
+@@ -263,10 +263,11 @@
+      * 覚醒した個体が与えるダメージを増やす（近接・光弾・ビーム・特異点など、出どころがこの個体のものすべて）。
+      * NeoForge のイベントで受け手の側から掛ける。
+      */
+-    public static void onIncomingDamage(io.github.genichimaruo.singulo.platform.event.entity.living.LivingIncomingDamageEvent event) {
+-        if (event.getSource().getEntity() instanceof HorizonWarden w && !(event.getEntity() instanceof HorizonWarden)) {
+-            event.setAmount(BossScaling.attack(event.getAmount(), w.awakened() ? awakenedDamageMultiplier() : 1));
+-        }
++    public static float onIncomingDamage(LivingEntity victim, DamageSource source, float damage) {
++        if (source.getEntity() instanceof HorizonWarden w && !(victim instanceof HorizonWarden)) {
++            return BossScaling.attack(damage, w.awakened() ? awakenedDamageMultiplier() : 1);
++        }
++        return damage;
+     }
+ 
+     /** 戦いの記録（BossCombatLog）に書く、いま当てている技の名前（技を当てる間だけ）。 */
+@@ -413,7 +414,7 @@
+         if (level() instanceof ServerLevel server && !wasExperienceConsumed() && (isAlwaysExperienceDropper()
+                 || lastHurtByPlayerTime > 0 && shouldDropExperience()
+                 && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))) {
+-            int reward = io.github.genichimaruo.singulo.platform.event.EventHooks.getExperienceDrop(this, lastHurtByPlayer, getExperienceReward(server, killer));
++            int reward = getExperienceReward(server, killer);
+             BossLoot.experience(server, lootPos(), reward, rewardPlayers(server));
+         }
+     }
+--- a/io/github/genichimaruo/singulo/ruin/IntrusionAlarm.java
++++ b/io/github/genichimaruo/singulo/ruin/IntrusionAlarm.java
+@@ -147,7 +147,7 @@
+         for (var entry : hull) {
+             BlockPos at = core.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.transform(
+                     entry.getKey(), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO));
+-            BlockState state = entry.getValue().rotate(level, at, rotation);
++            BlockState state = entry.getValue().rotate(rotation);
+             if (!level.getBlockState(at).equals(state)) {
+                 level.setBlock(at, state, Block.UPDATE_ALL);
+                 restored++;
+--- a/io/github/genichimaruo/singulo/ruin/LeviathanSegment.java
++++ b/io/github/genichimaruo/singulo/ruin/LeviathanSegment.java
+@@ -8,25 +8,30 @@
+ import net.minecraft.world.entity.EntityDimensions;
+ import net.minecraft.world.entity.Pose;
+ import net.minecraft.world.item.ItemStack;
+-import io.github.genichimaruo.singulo.platform.entity.PartEntity;
+ 
+ /**
+  * エルゴ球の大蛇の体の一節（エンダードラゴンの部位と同じ作り）。当たり判定だけを持ち、受けたダメージは本体へ渡す。
+  * 位置は本体が毎 tick、頭の通った跡に沿って並べ直す。保存しない。
+  */
+-public class LeviathanSegment extends PartEntity<ErgosphereLeviathan> {
++public class LeviathanSegment extends Entity {
+     /** 頭から数えた番号（0 が首のすぐ後ろ）。 */
+     public final int index;
+     /** 本体へ渡すダメージの倍率（胴は硬く、尾の光る芯は弱い）。 */
+     public final float damageFactor;
+     private final EntityDimensions size;
++    private final ErgosphereLeviathan parent;
+ 
+     public LeviathanSegment(ErgosphereLeviathan parent, int index, float width, float damageFactor) {
+-        super(parent);
++        super(parent.getType(), parent.level());
++        this.parent = parent;
+         this.index = index;
+         this.damageFactor = damageFactor;
+         this.size = EntityDimensions.scalable(width, width);
+         refreshDimensions();
++    }
++
++    public ErgosphereLeviathan getParent() {
++        return parent;
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/ruin/NineTails.java
++++ b/io/github/genichimaruo/singulo/ruin/NineTails.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.ruin;
+ 
++import io.github.genichimaruo.singulo.platform.event.GameEvents;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
+ import io.github.genichimaruo.singulo.registry.SinguloTags;
+@@ -47,7 +48,6 @@
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.HitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ import org.joml.Vector3f;
+ 
+ /**
+@@ -1068,8 +1068,8 @@
+ 
+     /** 水の中でも息が続く（機械の体。沈められても窒息しない）。 */
+     @Override
+-    public boolean canDrownInFluidType(io.github.genichimaruo.singulo.platform.fluids.FluidType type) {
+-        return false;
++    protected int decreaseAirSupply(int air) {
++        return air;
+     }
+ 
+     /** 盾で近接攻撃を受け止めた: 相手を押し返し、小さなダメージを返す。 */
+@@ -1518,7 +1518,7 @@
+             setAim(partyAim.scale(1.0 / assigned));
+         }
+         float yaw = getYRot();
+-        boolean scorchTerrain = t >= RAY_FIRE && EventHooks.canEntityGrief(level, this);
++        boolean scorchTerrain = t >= RAY_FIRE && GameEvents.canGrief(this);
+         int faces = 0;
+         for (int i = 0; i < MAX_RAYS; i++) {
+             if (!isRayActive(i)) continue;
+--- a/io/github/genichimaruo/singulo/ruin/NineTailsJetImpact.java
++++ b/io/github/genichimaruo/singulo/ruin/NineTailsJetImpact.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.ruin;
+ 
++import net.minecraft.world.level.block.FireBlock;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+@@ -57,7 +58,7 @@
+     }
+ 
+     private static boolean igniteWood(ServerLevel level, BlockPos pos, Direction face, BlockState state) {
+-        if (!state.isFlammable(level, pos, face) || !(state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS)
++        if (((FireBlock) Blocks.FIRE).getBurnOdds(state) == 0 || !(state.is(BlockTags.LOGS) || state.is(BlockTags.PLANKS)
+                 || state.is(BlockTags.WOODEN_STAIRS) || state.is(BlockTags.WOODEN_SLABS)
+                 || state.is(BlockTags.WOODEN_FENCES) || state.is(BlockTags.FENCE_GATES))) return false;
+         BlockPos air = pos.relative(face);
+--- a/io/github/genichimaruo/singulo/ruin/PrototypeMemories.java
++++ b/io/github/genichimaruo/singulo/ruin/PrototypeMemories.java
+@@ -5,27 +5,26 @@
+ import io.github.genichimaruo.singulo.android.AndroidKind;
+ import java.util.ArrayList;
+ import java.util.List;
+-import java.util.function.Supplier;
+ import net.minecraft.core.registries.BuiltInRegistries;
+ import net.minecraft.server.level.ServerPlayer;
+ import net.minecraft.util.RandomSource;
+ import net.minecraft.world.item.ItemStack;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentType;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+ 
+ /**
+  * 研究所の試作機（斧型・ビット型）の設計メモリを、プレイヤーごとに何を受け取ったか覚えておく（死んでも消えない）。
+  * 統括AIを倒すたび、まだ受け取っていない型を先に渡す。全部そろったら、どれかをランダムに渡す。
+  */
+ public final class PrototypeMemories {
+-    public static final Supplier<AttachmentType<List<String>>> RECEIVED = AncientRecords.REGISTER.register("prototype_memories",
+-            () -> AttachmentType.<List<String>>builder(() -> List.of())
+-                    .serialize(Codec.STRING.listOf()).copyOnDeath().build());
++    public static final AttachmentType<List<String>> RECEIVED = AttachmentRegistry.create(Singulo.id("prototype_memories"),
++            builder -> builder.initializer(() -> List.of()).persistent(Codec.STRING.listOf()).copyOnDeath());
+ 
+     private PrototypeMemories() {}
+ 
+     /** 次に渡す型（まだ受け取っていないものを先に）を選び、受け取ったと記録する。 */
+     public static AndroidKind next(ServerPlayer player, RandomSource random) {
+-        List<String> have = player.getData(RECEIVED);
++        List<String> have = player.getAttachedOrCreate(RECEIVED);
+         List<AndroidKind> missing = new ArrayList<>();
+         AndroidKind[] all = AndroidKind.prototypes();
+         for (AndroidKind k : all) {
+@@ -37,7 +36,7 @@
+         if (!have.contains(kind.id)) {
+             List<String> copy = new ArrayList<>(have);
+             copy.add(kind.id);
+-            player.setData(RECEIVED, copy);
++            player.setAttached(RECEIVED, copy);
+         }
+         return kind;
+     }
+--- a/io/github/genichimaruo/singulo/ruin/RuinBoss.java
++++ b/io/github/genichimaruo/singulo/ruin/RuinBoss.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.ruin;
+ 
++import net.minecraft.world.entity.LivingEntity;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import org.jetbrains.annotations.Nullable;
+@@ -241,7 +242,7 @@
+         if (level() instanceof ServerLevel server && !wasExperienceConsumed() && (isAlwaysExperienceDropper()
+                 || lastHurtByPlayerTime > 0 && shouldDropExperience()
+                 && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))) {
+-            int reward = io.github.genichimaruo.singulo.platform.event.EventHooks.getExperienceDrop(this, lastHurtByPlayer, getExperienceReward(server, killer));
++            int reward = getExperienceReward(server, killer);
+             BossLoot.experience(server, lootPos(), reward, rewardPlayers(server));
+         }
+     }
+@@ -341,10 +342,11 @@
+      * 覚醒した番人が与えるダメージを増やす（近接・飛び道具・技など、出どころがこの個体のものすべて）。
+      * NeoForge のイベントで受け手の側から掛ける。
+      */
+-    public static void onIncomingDamage(io.github.genichimaruo.singulo.platform.event.entity.living.LivingIncomingDamageEvent event) {
+-        if (event.getSource().getEntity() instanceof RuinBoss b && !RuinGuards.isGuard(event.getEntity())) {
+-            event.setAmount(BossScaling.attack(event.getAmount(), b.awakened() ? awakenedDamageMultiplier() : 1));
+-        }
++    public static float onIncomingDamage(LivingEntity victim, DamageSource source, float damage) {
++        if (source.getEntity() instanceof RuinBoss b && !RuinGuards.isGuard(victim)) {
++            return BossScaling.attack(damage, b.awakened() ? awakenedDamageMultiplier() : 1);
++        }
++        return damage;
+     }
+ 
+     /** 出現の演出の残り tick。 */
+--- a/io/github/genichimaruo/singulo/ruin/RuinDiscovery.java
++++ b/io/github/genichimaruo/singulo/ruin/RuinDiscovery.java
+@@ -7,12 +7,10 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+-import java.util.function.Supplier;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.world.entity.player.Player;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentType;
+-import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
+-import io.github.genichimaruo.singulo.platform.registries.NeoForgeRegistries;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+ 
+ /**
+  * 遺構の発見。保管庫を自分の手で開くと、その遺構を発見したことになる（プレイヤーごと、死んでも消えない）。
+@@ -26,12 +24,8 @@
+         ).apply(i, Discovered::new));
+     }
+ 
+-    public static final DeferredRegister<AttachmentType<?>> REGISTER =
+-            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singulo.MODID);
+-
+-    public static final Supplier<AttachmentType<List<Discovered>>> DISCOVERED = REGISTER.register("discovered_ruins",
+-            () -> AttachmentType.<List<Discovered>>builder(() -> new ArrayList<>())
+-                    .serialize(Discovered.CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath().build());
++    public static final AttachmentType<List<Discovered>> DISCOVERED = AttachmentRegistry.create(Singulo.id("discovered_ruins"),
++            builder -> builder.initializer(() -> new ArrayList<>()).persistent(Discovered.CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath());
+ 
+     /**
+      * 遺構のティア（その回収物が使われる触媒の段階）。段階Nの探査機は「N − probeAutomationOffset」以下の遺構に飛べる
+@@ -53,17 +47,17 @@
+         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+             io.github.genichimaruo.singulo.registry.SinguloTriggers.milestone(sp, "discover/" + ruin);
+         }
+-        List<Discovered> list = player.getData(DISCOVERED);
++        List<Discovered> list = player.getAttachedOrCreate(DISCOVERED);
+         Discovered d = new Discovered(ruin, pos.immutable());
+         if (!list.contains(d)) {
+             List<Discovered> copy = new ArrayList<>(list);
+             copy.add(d);
+-            player.setData(DISCOVERED, copy);
++            player.setAttached(DISCOVERED, copy);
+         }
+     }
+ 
+     public static List<Discovered> discovered(Player player) {
+-        return player.getData(DISCOVERED);
++        return player.getAttachedOrCreate(DISCOVERED);
+     }
+ 
+     /** 段階 stationTier の探査機がこの遺構に飛べるか。 */
+--- a/io/github/genichimaruo/singulo/ruin/RuinRelayBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/RuinRelayBlock.java
+@@ -44,11 +44,6 @@
+     @Override
+     protected MapCodec<? extends BaseEntityBlock> codec() {
+         return CODEC;
+-    }
+-
+-    @Override
+-    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+-        return false;
+     }
+ 
+     @Override
+--- a/io/github/genichimaruo/singulo/ruin/RuinSelfCheck.java
++++ b/io/github/genichimaruo/singulo/ruin/RuinSelfCheck.java
+@@ -12,7 +12,6 @@
+ import net.minecraft.world.level.block.entity.BlockEntity;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.levelgen.structure.Structure;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStartedEvent;
+ 
+ /**
+  * 開発用の自己点検。-Dsingulo.ruinSelfCheck=true（./gradlew runServer -PruinSelfCheck=true）で起動すると、
+@@ -29,8 +28,7 @@
+         return Boolean.getBoolean("singulo.ruinSelfCheck");
+     }
+ 
+-    public static void onServerStarted(ServerStartedEvent event) {
+-        MinecraftServer server = event.getServer();
++    public static void onServerStarted(MinecraftServer server) {
+         ServerLevel level = server.overworld();
+         int ok = 0;
+         for (String ruin : RUINS) {
+--- a/io/github/genichimaruo/singulo/ruin/SealedContainerBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/SealedContainerBlock.java
+@@ -107,24 +107,18 @@
+      * スニーク中に物を持って右クリックすると、標準ではブロックの useItemOn が呼ばれない（手の物の使用だけになる）。
+      * 開いているコンテナに鍵を持ってスニークして使ったときだけ、ブロックへの操作を通す（封印できるように）。
+      */
+-    public static void onRightClickBlock(io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+-        Player player = event.getEntity();
+-        if (!player.isSecondaryUseActive()
+-                || !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof SealedContainerBlock block)
+-                || !(event.getLevel().getBlockEntity(event.getPos()) instanceof SealedContainerBlockEntity box)
+-                || box.phase() != SealedContainerBlockEntity.Phase.OPEN) {
+-            return;
+-        }
+-        if (SealedContainerBlockEntity.isKey(event.getItemStack(), block.tier())) {
+-            event.setUseBlock(io.github.genichimaruo.singulo.platform.common.util.TriState.TRUE);
+-        }
++    public static boolean canReseal(BlockState state, Level level, BlockPos pos, ItemStack held) {
++        return state.getBlock() instanceof SealedContainerBlock block
++                && SealedContainerBlockEntity.isKey(held, block.tier())
++                && level.getBlockEntity(pos) instanceof SealedContainerBlockEntity box
++                && box.phase() == SealedContainerBlockEntity.Phase.OPEN;
+     }
+ 
+     /** 封印中はとても硬い。 */
+     @Override
+     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+         if (level.getBlockEntity(pos) instanceof SealedContainerBlockEntity box && box.phase() != SealedContainerBlockEntity.Phase.OPEN) {
+-            float speed = player.getDigSpeed(state, pos);
++            float speed = player.getDestroySpeed(state);
+             return speed / SEALED_HARDNESS / (player.hasCorrectToolForDrops(state) ? 30 : 100);
+         }
+         return super.getDestroyProgress(state, player, level, pos);
+--- a/io/github/genichimaruo/singulo/ruin/SecurityDrone.java
++++ b/io/github/genichimaruo/singulo/ruin/SecurityDrone.java
+@@ -279,12 +279,6 @@
+     @Nullable
+     public LivingEntity getControllingPassenger() {
+         return null;
+-    }
+-
+-    /** 乗っている者は、座らずにぶら下がる。 */
+-    @Override
+-    public boolean shouldRiderSit() {
+-        return false;
+     }
+ 
+     /** ぶら下げる位置: 機体の真下（頭が機体の底に付く）。 */
+--- a/io/github/genichimaruo/singulo/ruin/lab/AndroidCapsuleBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/lab/AndroidCapsuleBlock.java
+@@ -83,7 +83,7 @@
+         if (!level.isClientSide && state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+             BlockPos below = pos.below();
+             if (level.getBlockState(below).is(this)) {
+-                level.destroyBlock(below, !player.isCreative() && player.hasCorrectToolForDrops(level.getBlockState(below), level, below), player);
++                level.destroyBlock(below, !player.isCreative() && player.hasCorrectToolForDrops(level.getBlockState(below)), player);
+             }
+         }
+         return super.playerWillDestroy(level, pos, state, player);
+--- a/io/github/genichimaruo/singulo/ruin/lab/BulkheadBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/lab/BulkheadBlock.java
+@@ -18,11 +18,6 @@
+ public class BulkheadBlock extends Block {
+     public static final BooleanProperty OPEN = BooleanProperty.create("open");
+     public static final BooleanProperty WIRED = BooleanProperty.create("wired");
+-
+-    @Override
+-    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+-        return false;
+-    }
+ 
+     public BulkheadBlock(Properties properties) {
+         super(properties);
+--- a/io/github/genichimaruo/singulo/ruin/lab/LabPower.java
++++ b/io/github/genichimaruo/singulo/ruin/lab/LabPower.java
+@@ -88,8 +88,7 @@
+         return changed;
+     }
+ 
+-    public static void tick(io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent.Post event) {
+-        if (!(event.getLevel() instanceof ServerLevel level)) return;
++    public static void tick(ServerLevel level) {
+         var data = get(level);
+         int limit = Math.min(2, data.pending.size());
+         for (int i = 0; i < limit; i++) {
+--- a/io/github/genichimaruo/singulo/ruin/lab/PressureHullBlock.java
++++ b/io/github/genichimaruo/singulo/ruin/lab/PressureHullBlock.java
+@@ -24,15 +24,8 @@
+      * 封じられている間は、プレイヤーが「壊した」ことにして持ち去る道具（Mekanism の段ボール箱など、BreakEvent で
+      * 確かめるもの）も使えない（創造モードは除く）。
+      */
+-    public static void onBreak(io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent event) {
+-        if (isSealed(event.getState()) && (event.getPlayer() == null || !event.getPlayer().isCreative())) {
+-            event.setCanceled(true);
+-        }
+-    }
+-
+-    @Override
+-    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+-        return !isSealed(state) && super.canEntityDestroy(state, level, pos, entity);
++    public static boolean denyBreak(BlockState state, Player player) {
++        return isSealed(state) && (player == null || !player.isCreative());
+     }
+ 
+     public PressureHullBlock(Properties properties) {

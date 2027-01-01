@@ -1,0 +1,13 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'singulo-fabric'
+
+// Preserve the original test fixtures separately. Each profile owns the singulo ID.
+if (!providers.gradleProperty('legacyExperiment').isPresent()) {
+    rootProject.buildFileName = 'rc2.gradle'
+}

@@ -1,0 +1,168 @@
+--- a/io/github/genichimaruo/singulo/recipe/MachineRecipe.java
++++ b/io/github/genichimaruo/singulo/recipe/MachineRecipe.java
+@@ -415,6 +415,10 @@
+         return restore.isEmpty() && mass.isEmpty() && (result.getCount() != 1 || upgradeFor(result.getItem()) == null);
+     }
+ 
++    private static <T> void copyComponent(ItemStack source, ItemStack target, net.minecraft.core.component.DataComponentType<T> type) {
++        target.set(type, source.get(type));
++    }
++
+     public ItemStack assemble(List<ItemStack> inputs, @Nullable Plan plan) {
+         ItemStack out = result.copy();
+         Upgrade upgrade = plan == null || out.getCount() != 1 ? null : upgradeFor(out.getItem());
+@@ -424,7 +428,7 @@
+                 if (plan.consume()[i] == 1 && input.is(upgrade.from().get())) {
+                     // 前の世代の中身を引き継ぐ（印刷機の欄と電力、充電器の電力、装甲板のエンチャント・名前・修理の費用、廃棄フィルターの設定）
+                     for (var component : upgrade.components().get()) {
+-                        out.copyFrom(input, component);
++                        copyComponent(input, out, component);
+                     }
+                     // 印刷機の武装モジュールの枠は組の数で番号が変わるので、写したあとで移す
+                     io.github.genichimaruo.singulo.android.PortableAndroidPrinterItem.moveWeaponsAfterUpgrade(out,
+--- a/io/github/genichimaruo/singulo/recipe/ModpackRecipePacks.java
++++ b/io/github/genichimaruo/singulo/recipe/ModpackRecipePacks.java
+@@ -14,8 +14,7 @@
+ import net.minecraft.server.packs.repository.Pack;
+ import net.minecraft.server.packs.repository.PackSource;
+ import net.minecraft.world.level.storage.LevelStorageSource;
+-import io.github.genichimaruo.singulo.platform.fml.loading.FMLPaths;
+-import io.github.genichimaruo.singulo.platform.event.AddPackFindersEvent;
++import net.fabricmc.loader.api.FabricLoader;
+ 
+ /** Data packs distributed with an instance, selected and ordered per world by Minecraft. */
+ public final class ModpackRecipePacks {
+@@ -23,16 +22,13 @@
+ 
+     private ModpackRecipePacks() {}
+ 
+-    public static void register(AddPackFindersEvent event) {
+-        if (event.getPackType() == PackType.SERVER_DATA && !event.isTrusted()) {
+-            Path folder = FMLPaths.CONFIGDIR.get().resolve("singulo/datapacks");
+-            event.addRepositorySource(packs -> discover(folder, packs));
+-        }
++    public static void register(Consumer<Pack> packs) {
++        discover(FabricLoader.getInstance().getConfigDir().resolve("singulo/datapacks"), packs);
+     }
+ 
+     static void discover(Path folder, Consumer<Pack> packs) {
+         if (!Files.isDirectory(folder)) return;
+-        var validator = LevelStorageSource.parseValidator(FMLPaths.GAMEDIR.get().resolve("allowed_symlinks.txt"));
++        var validator = LevelStorageSource.parseValidator(FabricLoader.getInstance().getGameDir().resolve("allowed_symlinks.txt"));
+         try {
+             FolderRepositorySource.discoverPacks(folder, validator, (path, supplier) -> {
+                 String name = path.getFileName().toString();
+--- a/io/github/genichimaruo/singulo/recipe/RecipePatches.java
++++ b/io/github/genichimaruo/singulo/recipe/RecipePatches.java
+@@ -5,6 +5,7 @@
+ import com.google.gson.JsonObject;
+ import com.google.gson.JsonParseException;
+ import io.github.genichimaruo.singulo.Singulo;
++import io.github.genichimaruo.singulo.platform.RecipeConditions;
+ import java.io.IOException;
+ import java.util.ArrayList;
+ import java.util.LinkedHashMap;
+@@ -31,11 +32,19 @@
+     public static Map<ResourceLocation, JsonElement> expand(Map<ResourceLocation, JsonElement> recipes, ResourceManager resources) {
+         var expanded = recipes;
+         for (var entry : recipes.entrySet()) {
+-            if (!isPatch(entry.getValue())) continue;
++            var id = entry.getKey();
++            var json = entry.getValue();
++            boolean patch = isPatch(json);
++            if (RecipeConditions.isMetadata(id, json) || patch && id.getPath().startsWith("_")) {
++                if (expanded == recipes) expanded = new LinkedHashMap<>(recipes);
++                expanded.remove(id);
++                continue;
++            }
++            if (!patch && (!json.isJsonObject() || !RecipeConditions.needsConversion(id, json.getAsJsonObject()))) continue;
+             if (expanded == recipes) expanded = new LinkedHashMap<>(recipes);
+-            var id = entry.getKey();
+             try {
+-                expanded.put(id, resolve(resources.getResourceStack(FILES.idToFile(id)), entry.getValue()));
++                var resolved = patch ? resolve(resources.getResourceStack(FILES.idToFile(id)), json) : json.getAsJsonObject();
++                expanded.put(id, RecipeConditions.translate(resolved));
+             } catch (IOException | IllegalArgumentException | JsonParseException ex) {
+                 Singulo.LOGGER.error("Cannot load recipe {}: {}", id, ex.getMessage());
+                 expanded.remove(id);
+--- a/io/github/genichimaruo/singulo/recipe/RecipeTweaks.java
++++ b/io/github/genichimaruo/singulo/recipe/RecipeTweaks.java
+@@ -113,6 +113,17 @@
+             return;
+         }
+         stampCheckedAt = now;
++        String s = registrationKey() + '|' + ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get()
++                + '|' + ServerConfig.OVERCLOCK_POWER_MULTIPLIER.get();
++        if (!s.equals(stamp)) {
++            stamp = s;
++            CACHE.clear();
++            revision++;
++        }
++    }
++
++    /** Settings baked into recipes and JEI's capacity upgrade slots. Do not use the one-second cache on reload. */
++    public static String registrationKey() {
+         String s = ServerConfig.PRESET.get() + '|' + ServerConfig.STARS_PER_EXOTIC_BATCH.get() + '|' + ServerConfig.EXOTIC_BATCH_SIZE.get()
+                 + '|' + ServerConfig.STARS_PER_SINGULARITY_CORE.get() + '|' + ServerConfig.ALLOW_ARTIFICIAL_STAR_CORE.get()
+                 + '|' + ServerConfig.ARTIFICIAL_STAR_CORE_JET_CONDENSATE.get() + '|' + ServerConfig.SPENT_RECYCLE_RATIO.get()
+@@ -121,17 +132,12 @@
+                 + '|' + ServerConfig.REACTOR_PLATES_PER_SHELL.get() + '|' + ServerConfig.SCULK_PER_SHARD.get()
+                 + '|' + ServerConfig.LIFETIME_MULTIPLIER.get() + '|' + ServerConfig.MUON_LIFETIME_MINUTES.get()
+                 + '|' + ServerConfig.BOSE_LIFETIME_MINUTES.get() + '|' + ServerConfig.TIME_CRYSTAL_LIFETIME_MINUTES.get()
+-                + '|' + ServerConfig.SINGULARITY_LIFETIME_MINUTES.get() + '|' + ServerConfig.MACHINE_ENERGY_MULTIPLIER.get()
+-                + '|' + ServerConfig.MACHINE_BUFFER_MULTIPLIER.get() + '|' + ServerConfig.OVERCLOCK_SPEED_MULTIPLIER.get()
+-                + '|' + ServerConfig.OVERCLOCK_POWER_MULTIPLIER.get() + '|' + MachineType.tankCapacity();
++                + '|' + ServerConfig.SINGULARITY_LIFETIME_MINUTES.get() + '|' + MachineType.tankCapacity()
++                + '|' + ServerConfig.MACHINE_ENERGY_MULTIPLIER.get() + '|' + ServerConfig.MACHINE_BUFFER_MULTIPLIER.get();
+         for (int i = 0; i < TIME.size(); i++) {
+             s += "|" + TIME.get(i).get() + "|" + ENERGY.get(i).get();
+         }
+-        if (!s.equals(stamp)) {
+-            stamp = s;
+-            CACHE.clear();
+-            revision++;
+-        }
++        return s;
+     }
+ 
+     private static MachineRecipe scaleStage(MachineRecipe r) {
+--- a/io/github/genichimaruo/singulo/recipe/SecretRecipes.java
++++ b/io/github/genichimaruo/singulo/recipe/SecretRecipes.java
+@@ -6,8 +6,6 @@
+ import java.util.List;
+ import net.minecraft.advancements.AdvancementHolder;
+ import net.minecraft.server.level.ServerPlayer;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.AdvancementEvent;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+ import io.github.genichimaruo.singulo.platform.network.PacketDistributor;
+ 
+ /**
+@@ -35,22 +33,19 @@
+     }
+ 
+     private static void sync(ServerPlayer player) {
+-        if (player.connection != null && player.connection.hasChannel(SecretRecipesPayload.TYPE)) {
++        if (player.connection != null && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, SecretRecipesPayload.TYPE)) {
+             PacketDistributor.sendToPlayer(player, new SecretRecipesPayload(revealed(player)));
+         }
+     }
+ 
+-    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+-        if (event.getEntity() instanceof ServerPlayer player) {
+-            sync(player);
+-        }
++    public static void onLogin(ServerPlayer player) {
++        sync(player);
+     }
+ 
+     /** 達成のイベント（AdvancementEarnEvent）は表示のある進捗でしか出ないので、条件の進みを受けて送る。 */
+-    public static void onAdvancement(AdvancementEvent.AdvancementProgressEvent event) {
+-        var id = event.getAdvancement().id();
+-        if (id.getNamespace().equals(Singulo.MODID) && id.getPath().startsWith(FOLDER)
+-                && event.getEntity() instanceof ServerPlayer player) {
++    public static void onAdvancement(ServerPlayer player, AdvancementHolder advancement) {
++        var id = advancement.id();
++        if (id.getNamespace().equals(Singulo.MODID) && id.getPath().startsWith(FOLDER)) {
+             sync(player);
+         }
+     }

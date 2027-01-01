@@ -1,0 +1,129 @@
+--- a/io/github/genichimaruo/singulo/world/PendingChunkDeliveries.java
++++ b/io/github/genichimaruo/singulo/world/PendingChunkDeliveries.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.world;
+ 
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
++import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+ import java.util.LinkedHashSet;
+@@ -8,15 +10,11 @@
+ import net.minecraft.core.HolderLookup;
+ import net.minecraft.nbt.CompoundTag;
+ import net.minecraft.nbt.ListTag;
+-import net.minecraft.server.level.ChunkLevel;
+ import net.minecraft.server.level.FullChunkStatus;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.level.saveddata.SavedData;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.ChunkTicketLevelUpdatedEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent;
+ 
+ /** 未読込の設備に届ける記録。保存は次元ごと、再確認は読み込み要求のあるチャンクだけ。 */
+ public abstract class PendingChunkDeliveries<T extends PendingChunkDeliveries.Delivery> extends SavedData {
+@@ -37,17 +35,31 @@
+ 
+     /** メモリに残ったチャンクは範囲に戻っても Load が発生しない。要求が届いたときに座標だけ控え、次の tick で調べる。 */
+     protected static void register(String key, Factory<? extends PendingChunkDeliveries<?>> factory) {
+-        int full = ChunkLevel.byStatus(FullChunkStatus.FULL);
+-        NeoForge.EVENT_BUS.addListener((ChunkTicketLevelUpdatedEvent event) -> {
+-            if (event.getOldTicketLevel() <= full || event.getNewTicketLevel() > full) return;
+-            var data = event.getLevel().getDataStorage().get(factory, key);
+-            if (data != null && data.waiting.containsKey(event.getChunkPos())) data.check.add(event.getChunkPos());
++        ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> queue(level, chunk, key, factory));
++        ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE.register((level, chunk, before, after) -> {
++            if (!before.isOrAfter(FullChunkStatus.FULL) && after.isOrAfter(FullChunkStatus.FULL)) {
++                queue(level, chunk, key, factory);
++            }
+         });
+-        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Pre event) -> {
+-            if (!(event.getLevel() instanceof ServerLevel level)) return;
++        ServerTickEvents.START_WORLD_TICK.register(level -> {
+             var data = level.getDataStorage().get(factory, key);
+             if (data != null) data.deliverReady(level);
+         });
++    }
++
++    private static void queue(ServerLevel level, LevelChunk chunk, String key, Factory<? extends PendingChunkDeliveries<?>> factory) {
++        long pos = chunk.getPos().toLong();
++        var data = level.getDataStorage().get(factory, key);
++        if (data != null && data.waiting.containsKey(pos)) data.check.add(pos);
++    }
++
++    /** Consolidate a previous SavedData key without forcing the affected chunks to load. */
++    protected final void moveTo(PendingChunkDeliveries<T> destination) {
++        if (destination == this || waiting.isEmpty()) return;
++        for (var notices : waiting.values()) notices.forEach(destination::keep);
++        waiting.clear();
++        check.clear();
++        setDirty();
+     }
+ 
+     public final void deliverReady(ServerLevel level) {
+--- a/io/github/genichimaruo/singulo/world/WorldRecord.java
++++ b/io/github/genichimaruo/singulo/world/WorldRecord.java
+@@ -15,10 +15,9 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.saveddata.SavedData;
+ import net.minecraft.world.level.storage.LevelResource;
+-import io.github.genichimaruo.singulo.platform.fml.ModList;
+-import io.github.genichimaruo.singulo.platform.event.ModMismatchEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+-import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
++import net.fabricmc.loader.api.FabricLoader;
++import net.fabricmc.loader.api.Version;
++import net.fabricmc.loader.api.VersionParsingException;
+ 
+ /**
+  * このワールドを、どの版の Singulo で開いてきたかの記録（data/singulo_world.dat）。後の版が「1.0.0 で開かれたワールドか」を確かめたり、
+@@ -78,7 +77,16 @@
+ 
+     /** 最後に、version より新しい版で開かれたか。 */
+     public boolean madeByNewer(String version) {
+-        return format > FORMAT || !last.isEmpty() && new DefaultArtifactVersion(last).compareTo(new DefaultArtifactVersion(version)) > 0;
++        return format > FORMAT || !last.isEmpty() && newer(last, version);
++    }
++
++    /** Fabric Loader の版の比べ方。rc2 と rc10 を数として比べられるよう、文字と数字のあいだを区切る。 */
++    private static boolean newer(String a, String b) {
++        try {
++            return Version.parse(a.replaceAll("(?<=[a-z])(?=\\d)", ".")).compareTo(Version.parse(b.replaceAll("(?<=[a-z])(?=\\d)", "."))) > 0;
++        } catch (VersionParsingException e) {
++            return false;
++        }
+     }
+ 
+     // ------------------------------------------------------------------ 開くとき
+@@ -89,12 +97,7 @@
+     @Nullable
+     private static volatile Previous previous;
+ 
+-    /** level.dat の版が今と違うワールドを開こうとしている（まだサーバーはない）。 */
+-    public static void onMismatch(ModMismatchEvent event) {
+-        var version = event.getPreviousVersion(Singulo.MODID);
+-        remember(event.getLevelDirectory().path(), version == null ? "" : version.toString());
+-    }
+-
++    /** Fabric は level.dat に MOD の版を残さないので、ゲーム中に呼ぶ所はまだない（NeoForge 版は、版が違うときの知らせから呼ぶ）。 */
+     public static void remember(Path world, String version) {
+         previous = new Previous(world.toAbsolutePath().normalize(), version);
+     }
+@@ -107,12 +110,12 @@
+     }
+ 
+     /** 地上を読み込んだ直後（チャンクやブロックを読み込む前）に書き足す。途中で落ちても残るように、すぐ保存する。 */
+-    public static void onLevelLoad(LevelEvent.Load event) {
+-        if (!(event.getLevel() instanceof ServerLevel level) || level.getServer().overworld() != level) {
++    public static void onLevelLoad(MinecraftServer server, ServerLevel level) {
++        if (server.overworld() != level) {
+             return;
+         }
+         WorldRecord record = get(level.getServer());
+-        record.open(ModList.get().getModContainerById(Singulo.MODID).orElseThrow().getModInfo().getVersion().toString(),
++        record.open(FabricLoader.getInstance().getModContainer(Singulo.MODID).orElseThrow().getMetadata().getVersion().getFriendlyString(),
+                 recall(level.getServer().getWorldPath(LevelResource.ROOT)));
+         if (record.isDirty()) {
+             level.getDataStorage().save();

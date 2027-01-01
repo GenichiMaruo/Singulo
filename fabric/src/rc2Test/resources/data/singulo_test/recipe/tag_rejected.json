@@ -1,0 +1,10 @@
+{
+  "type": "singulo:machine",
+  "station": "condition_test",
+  "time": 1,
+  "neoforge:conditions": [
+    {"type": "neoforge:tag_empty", "tag": "singulo_test:populated"}
+  ],
+  "ingredients": [{"ingredient": {"item": "minecraft:stone"}}],
+  "result": {"id": "minecraft:stone"}
+}

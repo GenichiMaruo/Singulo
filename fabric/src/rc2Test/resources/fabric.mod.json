@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "singulo-rc2-tests",
+  "version": "1.0.0",
+  "name": "Singulo RC2 Fabric tests",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.genichimaruo.singulo.TransferGameTests",
+      "io.github.genichimaruo.singulo.PlatformGameTests",
+      "io.github.genichimaruo.singulo.RecipeIngredientGameTests",
+      "io.github.genichimaruo.singulo.WorldGameTests",
+      "io.github.genichimaruo.singulo.network.InteractionPayloadGameTests",
+      "io.github.genichimaruo.singulo.reactor.InteractionProtectionGameTests",
+      "io.github.genichimaruo.singulo.WorkshopStorageGameTests",
+      "io.github.genichimaruo.singulo.android.AndroidProgramStorageGameTests",
+      "io.github.genichimaruo.singulo.android.LegacyAndroidGameTests",
+      "io.github.genichimaruo.singulo.camera.CameraLegacyGameTests",
+      "io.github.genichimaruo.singulo.construction.ConstructionPlacementGameTests"
+    ]
+  },
+  "depends": {
+    "fabric-gametest-api-v1": "*",
+    "singulo": "*"
+  }
+}

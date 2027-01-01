@@ -1,0 +1,151 @@
+--- a/io/github/genichimaruo/singulo/forge/JetForgeBlockEntity.java
++++ b/io/github/genichimaruo/singulo/forge/JetForgeBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.forge;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.storage.FixedInventory;
+ import io.github.genichimaruo.singulo.storage.ItemOutlet;
+ import io.github.genichimaruo.singulo.data.PackBalance;
+@@ -154,6 +155,7 @@
+             setChanged();
+         }
+     };
++    private boolean drainingContainer;
+     private final Energy energy = new Energy();
+     /** 受けた電力の蓄え（FE）。 */
+     private long buffer;
+@@ -552,10 +554,10 @@
+     private void drainContainers() {
+         for (int i = SLOT_IN; i < SLOT_OUT; i++) {
+             ItemStack in = items.getStackInSlot(i);
+-            if (in.isEmpty() || isIngredient(in) || !holdsCoolant(in)) {
+-                continue;
+-            }
+-            var handler = io.github.genichimaruo.singulo.platform.fluids.FluidUtil.getFluidHandler(in.copyWithCount(1)).orElse(null);
++            if (in.isEmpty() || isIngredient(in)) continue;
++            var original = in.copy();
++            if (!holdsCoolant(original)) continue;
++            var handler = io.github.genichimaruo.singulo.platform.fluids.FluidUtil.getFluidHandler(original.copyWithCount(1)).orElse(null);
+             if (handler == null) {
+                 continue;
+             }
+@@ -563,32 +565,33 @@
+             if (inside.isEmpty() || tank.fill(inside, IFluidHandler.FluidAction.SIMULATE) < inside.getAmount()) {
+                 continue;
+             }
+-            FluidStack taken = handler.drain(inside.getAmount(), IFluidHandler.FluidAction.EXECUTE);
+-            ItemStack emptied = handler.getContainer();
+-            if (taken.getAmount() != inside.getAmount()
+-                    || !emptied.isEmpty() && !fitsEmpty(emptied)) {
+-                continue;                                    // 空の容器の置き場がない（試しただけなので、何も変わっていない）
+-            }
+-            tank.fill(taken, IFluidHandler.FluidAction.EXECUTE);
+-            items.extractItem(i, 1, false);
+-            if (!emptied.isEmpty()) {
+-                ItemStack held = items.getStackInSlot(SLOT_EMPTY);
+-                if (held.isEmpty()) {
+-                    items.setStackInSlot(SLOT_EMPTY, emptied.copy());
+-                } else {
+-                    held.grow(emptied.getCount());
+-                    items.setStackInSlot(SLOT_EMPTY, held);
+-                }
+-            }
+-            return;                                          // 1回に1個
++            // 外部容器の確定通知には、冷媒・入力・空容器がすべて移った状態だけを見せる。
++            try (var tx = TransferScope.open()) {
++                FluidStack taken = handler.drain(inside, IFluidHandler.FluidAction.EXECUTE);
++                ItemStack emptied = handler.getContainer();
++                if (isRemoved() || !FluidStack.matches(inside, taken) || !ItemStack.matches(original, items.getStackInSlot(i))
++                        || !emptied.isEmpty() && !fitsEmpty(emptied)) continue;
++                int slot = i;
++                if (!TransferScope.with(tx, () -> {
++                    if (tank.fill(taken, IFluidHandler.FluidAction.EXECUTE) != taken.getAmount()
++                            || items.extractItem(slot, 1, false).isEmpty()) return false;
++                    if (!emptied.isEmpty()) {
++                        int count = items.getStackInSlot(SLOT_EMPTY).getCount() + emptied.getCount();
++                        items.setStackInSlot(SLOT_EMPTY, emptied.copyWithCount(count));
++                    }
++                    return true;
++                })) continue;
++                tx.commit();
++                return;                                      // 1回に1個
++            }
+         }
+     }
+ 
+     /** 空の容器の枠に stack が入るか。 */
+     private boolean fitsEmpty(ItemStack stack) {
+         ItemStack held = items.getStackInSlot(SLOT_EMPTY);
+-        return held.isEmpty() || ItemStack.isSameItemSameComponents(held, stack)
+-                && held.getCount() + stack.getCount() <= Math.min(held.getMaxStackSize(), items.getSlotLimit(SLOT_EMPTY));
++        return (held.isEmpty() || ItemStack.isSameItemSameComponents(held, stack))
++                && stack.getCount() <= Math.min(stack.getMaxStackSize(), items.getSlotLimit(SLOT_EMPTY)) - held.getCount();
+     }
+ 
+     /** どれかの鍛造のレシピの冷媒か。 */
+@@ -621,10 +624,17 @@
+     }
+ 
+     private void tick(ServerLevel level) {
++        if (drainingContainer) return;
+         updateShape(level);
+         if (isRemoved()) return;
+-        if ((level.getGameTime() + worldPosition.asLong()) % DRAIN_INTERVAL == 0) {
+-            drainContainers();
++        if ((level.getGameTime() + worldPosition.asLong()) % DRAIN_INTERVAL == 0 && !TransferScope.closing()) {
++            drainingContainer = true;
++            try {
++                drainContainers();
++            } finally {
++                drainingContainer = false;
++            }
++            if (isRemoved()) return;
+         }
+         intake = intake * 0.9 + receivedSinceTick * 0.1;
+         // ブラックホールの点火中のみ、受電した分が直接点火に使われる。
+@@ -1336,9 +1346,13 @@
+ 
+     /** 進行中の加工の数は開始時に決まっているので、付け外ししても変わらない。 */
+     private void setCassette(boolean installed) {
++        boolean before = parallelUpgrade;
++        TransferScope.rollback(() -> parallelUpgrade = before);
+         parallelUpgrade = installed;
+-        setChanged();
+-        markSync();
++        TransferScope.committed(() -> {
++            setChanged();
++            markSync();
++        });
+     }
+ 
+     /** 点火中はコアを外せない（画面のスロットの判定）。 */
+@@ -1483,11 +1497,17 @@
+                     igniting ? (ignitionCharged ? 0 : ignitionEnergy() - ignitionStored) : capacity() - buffer);
+             long accepted = Math.max(0, Math.min(amount, room));
+             if (!simulate && accepted > 0) {
++                TransferScope.rollback(() -> {
++                    if (igniting) ignitionStored -= accepted;
++                    else buffer -= accepted;
++                    receivedThisTick -= accepted;
++                    receivedSinceTick -= accepted;
++                });
+                 if (igniting) ignitionStored += accepted;
+                 else buffer += accepted;
+                 receivedThisTick += accepted;
+                 receivedSinceTick += accepted;
+-                setChanged();
++                TransferScope.committed(JetForgeBlockEntity.this::setChanged);
+             }
+             return accepted;
+         }
+@@ -1501,6 +1521,9 @@
+         public int extractEnergy(int amount, boolean simulate) {
+             return 0;
+         }
++
++        @Override public long getStoredLong() { return bh == BH_IGNITING ? ignitionStored : buffer; }
++        @Override public long getCapacityLong() { return bh == BH_IGNITING ? ignitionEnergy() : capacity(); }
+ 
+         @Override
+         public int getEnergyStored() {

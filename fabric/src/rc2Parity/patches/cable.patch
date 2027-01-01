@@ -1,0 +1,28 @@
+--- a/io/github/genichimaruo/singulo/cable/CableSafetyGameTests.java
++++ b/io/github/genichimaruo/singulo/cable/CableSafetyGameTests.java
+@@ -10,14 +10,11 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.energy.EnergyStorage;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class CableSafetyGameTests {
+     private static final BlockPos AT = new BlockPos(2, 2, 3);
+     private static final class Sink extends ChestBlockEntity {
+@@ -46,8 +43,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerSink(RegisterCapabilitiesEvent event) {
++    public static void registerSink(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST,
+                 (chest, side) -> {
+                     if (!(chest instanceof Sink sink)) return null;

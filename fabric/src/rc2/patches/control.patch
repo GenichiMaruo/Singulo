@@ -1,0 +1,54 @@
+--- a/io/github/genichimaruo/singulo/control/FactoryControllerBlock.java
++++ b/io/github/genichimaruo/singulo/control/FactoryControllerBlock.java
+@@ -147,7 +147,7 @@
+         if (!level.isClientSide && !lower(state)) {
+             BlockPos below = pos.below();
+             BlockState base = level.getBlockState(below);
+-            if (base.is(this) && lower(base) && (player.isCreative() || !player.hasCorrectToolForDrops(base, level, below))) {
++            if (base.is(this) && lower(base) && (player.isCreative() || !player.hasCorrectToolForDrops(base))) {
+                 level.setBlock(below, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+                 level.levelEvent(player, 2001, below, Block.getId(base));
+             }
+--- a/io/github/genichimaruo/singulo/control/FactoryControllerBlockEntity.java
++++ b/io/github/genichimaruo/singulo/control/FactoryControllerBlockEntity.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.control;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import com.google.common.collect.MinMaxPriorityQueue;
+ import io.github.genichimaruo.singulo.android.AndroidProgram;
+ import io.github.genichimaruo.singulo.android.ProgramServerBudget;
+@@ -162,8 +165,9 @@
+             if (isRemoved()) return 0;
+             int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> stored -= take);
+                 stored += take;
+-                setChanged();
++                TransferScope.committed(FactoryControllerBlockEntity.this::setChanged);
+             }
+             return take;
+         }
+@@ -731,7 +735,7 @@
+     /** 持ち主の代わりのプレイヤー（ターミナルの場所に立つ）。 */
+     private Player actor(ServerLevel level) {
+         UUID id = owner == null ? UUID.nameUUIDFromBytes("singulo:factory_controller".getBytes(java.nio.charset.StandardCharsets.UTF_8)) : owner;
+-        var as = io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(id, "[Singulo Controller]"));
++        var as = FakePlayer.get(level, new com.mojang.authlib.GameProfile(id, "[Singulo Controller]"));
+         as.moveTo(worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, 0, 0);
+         return as;
+     }
+@@ -742,10 +746,7 @@
+         Player as = actor(level);
+         if (!level.mayInteract(as, p) || ShieldTowerBlockEntity.locked(level, p, as)) return false;
+         var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
+-        var event = new io.github.genichimaruo.singulo.platform.event.entity.player.PlayerInteractEvent.RightClickBlock(
+-                as, net.minecraft.world.InteractionHand.MAIN_HAND, p, hit);
+-        return !io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.post(event).isCanceled()
+-                && event.getUseBlock() != io.github.genichimaruo.singulo.platform.common.util.TriState.FALSE;
++        return Automation.mayUse(as, hit);
+     }
+ 
+     private boolean mayAccessStorage(ServerLevel level, BlockPos p) {

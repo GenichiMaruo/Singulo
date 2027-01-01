@@ -1,0 +1,1691 @@
+--- a/io/github/genichimaruo/singulo/test/AndroidGlassPathGameTests.java
++++ b/io/github/genichimaruo/singulo/test/AndroidGlassPathGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.test;
+ 
++import io.github.genichimaruo.singulo.test.harness.TestAccess;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+ import net.minecraft.core.BlockPos;
+@@ -54,8 +55,8 @@
+         BlockPos goal = new BlockPos(5, 1, 1);
+         through(h, SinguloEntities.BLADE_ANDROID.get(), SinguloBlocks.ANDROID_GATE_GLASS.get().defaultBlockState());
+         Mob android = h.spawn(SinguloEntities.BLADE_ANDROID.get(), Vec3.atBottomCenterOf(START));
+-        android.goalSelector.removeAllGoals(g -> true);
+-        android.targetSelector.removeAllGoals(g -> true);
++        TestAccess.goals(android).removeAllGoals(g -> true);
++        TestAccess.targets(android).removeAllGoals(g -> true);
+         double floor = h.absoluteVec(Vec3.atBottomCenterOf(START)).y;
+         double[] highest = {floor};
+         h.onEachTick(() -> {
+--- a/io/github/genichimaruo/singulo/test/AntechamberGameTests.java
++++ b/io/github/genichimaruo/singulo/test/AntechamberGameTests.java
+@@ -443,7 +443,7 @@
+         helper.assertTrue(helper.getBlockState(at).getDestroyProgress(player, helper.getLevel(), abs) == 0, "封じられた耐圧ガラスが掘れる");
+         helper.assertTrue(PressureHullBlock.isSealed(helper.getBlockState(at)), "耐圧ガラスが封じられた耐圧殻として扱われない");
+         var zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 4));
+-        helper.assertTrue(!helper.getBlockState(at).canEntityDestroy(helper.getLevel(), abs, zombie), "敵が封じられた耐圧ガラスを壊せる");
++        helper.assertTrue(io.github.genichimaruo.singulo.platform.event.GameEvents.protectedStructure(helper.getBlockState(at)), "敵が封じられた耐圧ガラスを壊せる");
+         helper.assertTrue(SinguloBlocks.PRESSURE_GLASS.get().getExplosionResistance() >= 3_600_000F, "耐圧ガラスが爆発で壊れる");
+         helper.setBlock(at, sealed.setValue(PressureHullBlock.SEALED, false));
+         helper.assertTrue(helper.getBlockState(at).getDestroyProgress(player, helper.getLevel(), abs) > 0, "封じが解けた耐圧ガラスが掘れない");
+--- a/io/github/genichimaruo/singulo/test/ArtificialSkyPanelGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ArtificialSkyPanelGameTests.java
+@@ -211,9 +211,9 @@
+         helper.setBlock(panel, dawn.setValue(ArtificialSkyPanelBlock.SKY, Sky.NIGHT));
+         helper.assertValueEqual(RayleighSky.light(level, sample), 6, "夜空の明るさ");
+         var be = level.getBlockEntity(source);
+-        be.onChunkUnloaded();
++        ((io.github.genichimaruo.singulo.platform.SinguloBlockEntity) be).onChunkUnloaded();
+         helper.assertValueEqual(RayleighSky.light(level, sample), 0, "アンロード後の明るさ");
+-        be.onLoad();
++        ((io.github.genichimaruo.singulo.platform.SinguloBlockEntity) be).onLoad();
+         helper.assertValueEqual(RayleighSky.light(level, sample), 6, "再読み込み後の明るさ");
+         helper.setBlock(panel.below(), Blocks.STONE);
+         helper.assertValueEqual(RayleighSky.light(level, sample), 0, "不透明なブロックを通り抜けた");
+@@ -234,9 +234,9 @@
+         helper.setBlock(panel, sunset.setValue(ArtificialSkyPanelBlock.LIT, true));
+         var be = level.getBlockEntity(source);
+         var saved = be.saveWithoutMetadata(registry);
+-        be.onChunkUnloaded();
++        ((io.github.genichimaruo.singulo.platform.SinguloBlockEntity) be).onChunkUnloaded();
+         be.loadWithComponents(saved, registry);
+-        be.onLoad();
++        ((io.github.genichimaruo.singulo.platform.SinguloBlockEntity) be).onLoad();
+         helper.assertValueEqual(helper.getBlockState(panel), sunset, "切断したパネルが保存時の電力で点灯した");
+         helper.assertValueEqual(RayleighSky.light(level, source.below()), 0, "切断後も日照が残った");
+         helper.setBlock(panel.east(), SinguloBlocks.GRAVITY_PANEL_RECEIVER.get());
+--- a/io/github/genichimaruo/singulo/test/AssemblerPowerGameTests.java
++++ b/io/github/genichimaruo/singulo/test/AssemblerPowerGameTests.java
+@@ -23,20 +23,17 @@
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber(modid="singulo")
+ public final class AssemblerPowerGameTests {
+     private static final net.minecraft.resources.ResourceLocation ADDON_CATALYST =
+             net.minecraft.resources.ResourceLocation.parse("addon_fixture:muon_catalyst");
+     private static final net.minecraft.resources.ResourceLocation ADDON_SPENT =
+             net.minecraft.resources.ResourceLocation.parse("addon_fixture:tarnished_crystal");
+ 
+-    @io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent
+-    public static void registerAddonItems(io.github.genichimaruo.singulo.platform.registries.RegisterEvent event) {
+-        event.register(net.minecraft.core.registries.Registries.ITEM, helper -> {
+-            var shell = new CatalystItem.Spent(new net.minecraft.world.item.Item.Properties());
+-            helper.register(ADDON_SPENT, shell);
+-            helper.register(ADDON_CATALYST, new CatalystItem(new net.minecraft.world.item.Item.Properties(), 4, 12000, () -> shell));
+-        });
++    public static void registerAddonItems() {
++        var shell = new CatalystItem.Spent(new net.minecraft.world.item.Item.Properties());
++        net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ADDON_SPENT, shell);
++        net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ADDON_CATALYST,
++                new CatalystItem(new net.minecraft.world.item.Item.Properties(), 4, 12000, () -> shell));
+     }
+ 
+     @GameTest(template = "singulo:" + "empty", batch = "assembler_power")
+--- a/io/github/genichimaruo/singulo/test/AssemblyMenuGameTests.java
++++ b/io/github/genichimaruo/singulo/test/AssemblyMenuGameTests.java
+@@ -23,7 +23,7 @@
+ import net.minecraft.world.item.crafting.CraftingInput;
+ import net.minecraft.world.item.crafting.RecipeType;
+ import net.minecraft.world.phys.AABB;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayer;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ 
+ public final class AssemblyMenuGameTests {
+     private static ItemStack craftStockUpgrade(GameTestHelper h) {
+@@ -40,7 +40,7 @@
+         var pos = new BlockPos(1, 1, 1);
+         h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+         MachineBlockEntity machine = h.getBlockEntity(pos);
+-        var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "StockTester"));
++        var player = FakePlayer.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "StockTester"));
+         var menu = new MachineMenu(1, player.getInventory(), machine);
+         int upgradeSlot = menu.type().assemblyUpgradeSlot(), inventory = menu.playerSlotStart(), first = menu.assemblySlot(0);
+         var upgrade = BuiltInRegistries.ITEM.get(Singulo.id("assembly_stock_upgrade"));
+@@ -130,7 +130,7 @@
+         BlockPos pos = new BlockPos(1, 1, 1);
+         h.setBlock(pos, SinguloBlocks.MACHINES.get(MachineType.PRECISION_ASSEMBLER).get());
+         MachineBlockEntity machine = h.getBlockEntity(pos);
+-        var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "AssemblyTester"));
++        var player = FakePlayer.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "AssemblyTester"));
+         var menu = new MachineMenu(1, player.getInventory(), machine);
+         int inventory = menu.playerSlotStart();
+         menu.getSlot(inventory).set(new ItemStack(Items.IRON_INGOT, 64));
+--- a/io/github/genichimaruo/singulo/test/AstroGameTests.java
++++ b/io/github/genichimaruo/singulo/test/AstroGameTests.java
+@@ -69,7 +69,7 @@
+     public static void galaxyBirthSkipsConnectionsWithoutGalaxyChannel(GameTestHelper h) throws ReflectiveOperationException {
+         withGalaxies(h, List.of(11L), List.of(GalaxyTraits.RING));
+         ServerPlayer player = TestScope.loggedInPlayer(h, "astro_offline");
+-        h.assertFalse(player.connection.hasChannel(io.github.genichimaruo.singulo.network.GalaxyPayload.TYPE),
++        h.assertFalse(net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, io.github.genichimaruo.singulo.network.GalaxyPayload.TYPE),
+                 "The test player unexpectedly negotiated galaxy packets");
+         var server = h.getLevel().getServer();
+         int special = GalaxyTraits.SPIRAL | (1 << 9);
+--- a/io/github/genichimaruo/singulo/test/BalanceRevisionGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BalanceRevisionGameTests.java
+@@ -336,7 +336,7 @@
+         player.setShiftKeyDown(true);
+         var pos = h.absolutePos(from);
+         var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+-        wrench.getItem().onItemUseFirst(wrench, new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
++        ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+         var packed = player.getInventory().items.stream().filter(s -> s.is(SinguloBlocks.SMES_CELL.get().asItem()))
+                 .findFirst().orElseThrow();
+         var input = smesUpgradeInput(packed);
+--- a/io/github/genichimaruo/singulo/test/BlackHoleChargeGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BlackHoleChargeGameTests.java
+@@ -51,8 +51,6 @@
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.level.ExplosionEvent;
+ 
+ /** 設置型ブラックホール爆弾: 威力、秒読み、中身の持ち運び、消去、ボスの打ち返し。 */
+ public final class BlackHoleChargeGameTests {
+@@ -252,7 +250,7 @@
+         var be = guarded(helper, at, 10, owner);
+         be.arm();
+         BlockState state = be.getBlockState();
+-        helper.assertTrue(state.onDestroyedByPlayer(level, pos, owner, true, Fluids.EMPTY.defaultFluidState()), "持ち主が壊せない");
++        helper.assertTrue(io.github.genichimaruo.singulo.test.harness.TestBlocks.breakCharge(level, pos, owner), "持ち主が壊せない");
+         var drops = Block.getDrops(state, level, pos, be, owner, ItemStack.EMPTY);
+         helper.assertTrue(drops.size() == 1 && drops.getFirst().get(DataComponents.BLOCK_ENTITY_DATA).copyTag().getBoolean("guarded"), "設定がアイテムに残らない");
+ 
+@@ -272,7 +270,7 @@
+         BlockPos broken = helper.absolutePos(AT), taken = broken.east(3);
+         var be = guarded(helper, AT, 0, owner);
+         guarded(helper, AT.east(3), 0, owner);
+-        helper.assertFalse(be.getBlockState().onDestroyedByPlayer(level, broken, other, true, Fluids.EMPTY.defaultFluidState()), "ほかの人が壊すとアイテムになる");
++        helper.assertFalse(io.github.genichimaruo.singulo.test.harness.TestBlocks.breakCharge(level, broken, other), "ほかの人が壊すとアイテムになる");
+         level.destroyBlock(taken, true);
+         for (BlockPos pos : List.of(broken, taken)) {
+             helper.assertTrue(level.getBlockState(pos).isAir(), "ブロックが残った");
+@@ -395,11 +393,11 @@
+         helper.setBlock(sand.below(), Blocks.BEDROCK);
+         helper.setBlock(sand, Blocks.SAND);
+         helper.setBlock(sand.above(), Blocks.CACTUS);
+-        Consumer<ExplosionEvent.Detonate> protect = event -> {
+-            if (event.getLevel() == helper.getLevel()) event.getAffectedBlocks().remove(protectedCamera);
++        java.util.function.BiConsumer<net.minecraft.world.level.Level, List<BlockPos>> protect = (world, blocks) -> {
++            if (world == helper.getLevel()) blocks.remove(protectedCamera);
+         };
+-        NeoForge.EVENT_BUS.addListener(protect);
+-        TestScope.of(helper).defer(() -> NeoForge.EVENT_BUS.unregister(protect));
++        io.github.genichimaruo.singulo.test.harness.ParityBootstrap.EXPLOSION.add(protect);
++        TestScope.of(helper).defer(() -> io.github.genichimaruo.singulo.test.harness.ParityBootstrap.EXPLOSION.remove(protect));
+ 
+         var upper = AT.east().below(4);
+         var terminal = SinguloBlocks.FACTORY_CONTROLLER.get().defaultBlockState();
+--- a/io/github/genichimaruo/singulo/test/BombCompatGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BombCompatGameTests.java
+@@ -129,7 +129,7 @@
+                     direct.getBoundingBox().inflate(1)).size() == 1, "狙えない敵に直撃しなかった");
+             for (var mob : List.of(direct, fixed)) {
+                 helper.assertTrue(mob.isRemoved() && level.getEntity(mob.getUUID()) == null
+-                        && level.getEntity(mob.getId()) == null && !mob.isAddedToLevel(), "消去できない " + mob);
++                        && level.getEntity(mob.getId()) == null && !com.google.common.collect.Iterables.contains(level.getAllEntities(), mob), "消去できない " + mob);
+             }
+             helper.assertFalse(outside.isRemoved(), "範囲外の相手まで消した");
+             var replacement = new FixedMob(helper, 5, 5, 6, true);
+--- a/io/github/genichimaruo/singulo/test/BossGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BossGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.test;
+ 
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.item.GravityGauntletItem;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+@@ -36,7 +37,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.phys.AABB;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
+ 
+ /** ホライズン・ウォーデンと封印コンソール・封鎖された保管庫の確認。 */
+ public final class BossGameTests {
+@@ -328,7 +328,7 @@
+                 "潮汐ダメージが防具を無視しない");
+         HorizonWarden warden = arena(helper).activate(helper.getLevel(), null);
+         warden.skipEmerging();
+-        helper.assertTrue(warden.getType().is(Tags.EntityTypes.BOSSES), "ボス扱いになっていない");
++        helper.assertTrue(warden.getType().is(ConventionalEntityTypeTags.BOSSES), "ボス扱いになっていない");
+         helper.assertTrue(!GravityGauntletItem.canAffect(warden), "ガントレットで操れてしまう");
+         helper.succeed();
+     }
+@@ -450,7 +450,7 @@
+         var wings = SinguloItems.AFTERGLOW_WINGS.get();
+         ItemStack stack = new ItemStack(wings);
+         helper.assertTrue(wings.getEquipmentSlot() == EquipmentSlot.CHEST, "翼を胴に着けられない");
+-        helper.assertTrue(wings.canElytraFly(stack, a) && !stack.isDamageableItem(), "翼で滑空できないか、壊れてしまう");
++        helper.assertTrue(wings.useCustomElytra(a, stack, false) && !stack.isDamageableItem(), "翼で滑空できないか、壊れてしまう");
+         AABB console = new AABB(helper.absolutePos(CONSOLE));
+         helper.runAtTickTime(LastArchivist.DEATH_TICKS / 2, () -> helper.assertFalse(a.isRemoved(), "演出の途中で消えた"));
+         helper.runAtTickTime(LastArchivist.DEATH_TICKS + 10, () -> {
+--- a/io/github/genichimaruo/singulo/test/BossRewardGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BossRewardGameTests.java
+@@ -1,6 +1,5 @@
+ package io.github.genichimaruo.singulo.test;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.generated.ServerConfig;
+ import io.github.genichimaruo.singulo.reactor.EventHorizonTargets;
+ import io.github.genichimaruo.singulo.registry.SinguloEntities;
+@@ -24,7 +23,6 @@
+ import net.minecraft.world.level.GameType;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.fml.loading.FMLPaths;
+ 
+ /** ボスの報酬（落とし物・経験値）、光弾の保存、重力の裂け目の当たり、叩きつけの死亡記録（PR #12 のレビューの回帰テスト）。 */
+ public final class BossRewardGameTests {
+@@ -346,7 +344,7 @@
+         helper.runAtTickTime(2, () -> {
+             boolean old = ServerConfig.BOSS_COMBAT_LOG.get();
+             ServerConfig.BOSS_COMBAT_LOG.set(true);
+-            Path log = FMLPaths.GAMEDIR.get().resolve("logs").resolve("singulo-combat.log");
++            Path log = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("logs").resolve("singulo-combat.log");
+             try {
+                 long hitsBefore = count(log, "hit_player", "test_slam");
+                 long deathsBefore = count(log, "player_died", "test_slam");
+--- a/io/github/genichimaruo/singulo/test/BossRoomGameTests.java
++++ b/io/github/genichimaruo/singulo/test/BossRoomGameTests.java
+@@ -533,7 +533,7 @@
+         helper.assertTrue(boss instanceof ErgosphereLeviathan, "沈んだ炉心区画でエルゴ球の大蛇が現れない: " + boss);
+         ErgosphereLeviathan l = (ErgosphereLeviathan) boss;
+         helper.assertTrue(l.emergeTicks() == ErgosphereLeviathan.EMERGE_TICKS, "出現の演出が始まらない");
+-        helper.assertTrue(l.getParts().length == ErgosphereLeviathan.SEGMENTS, "体の節の数がおかしい: " + l.getParts().length);
++        helper.assertTrue(l.segments().length == ErgosphereLeviathan.SEGMENTS, "体の節の数がおかしい: " + l.segments().length);
+         helper.assertFalse(l.segments()[3].hurt(helper.getLevel().damageSources().generic(), 50), "出現の途中で体が傷ついた");
+         double health = ErgosphereLeviathan.HEALTH * ErgosphereLeviathan.healthFactor();
+         helper.assertTrue(Math.abs(l.effectiveMaxHealth() - health) < 1.0, "体力が" + health + "相当でない: " + l.effectiveMaxHealth());
+--- a/io/github/genichimaruo/singulo/test/CameraAccessGameTests.java
++++ b/io/github/genichimaruo/singulo/test/CameraAccessGameTests.java
+@@ -227,7 +227,7 @@
+         owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+         owner.setItemInHand(InteractionHand.OFF_HAND, other);
+         owner.setShiftKeyDown(true);
+-        h.assertTrue(other.doesSneakBypassUse(h.getLevel(), camera.getBlockPos(), owner),
++        h.assertTrue(((io.github.genichimaruo.singulo.item.ShieldPermitItem) other.getItem()).doesSneakBypassUse(other, h.getLevel(), camera.getBlockPos(), owner),
+                 "オフハンドの許可証でスニーク時にカメラ設定を開けない");
+         owner.setShiftKeyDown(false);
+         owner.getInventory().setItem(PERMIT_SLOT, permit);
+--- a/io/github/genichimaruo/singulo/test/CameraGameTests.java
++++ b/io/github/genichimaruo/singulo/test/CameraGameTests.java
+@@ -102,7 +102,7 @@
+ 
+     private static void sync(GameTestHelper h, BlockEntity source, BlockEntity client) {
+         var registries = h.getLevel().registryAccess();
+-        client.handleUpdateTag(source.getUpdateTag(registries), registries);
++        client.loadWithComponents(source.getUpdateTag(registries), registries);
+     }
+ 
+     private static CameraBlockEntity mounted(GameTestHelper h, BlockPos pos, boolean panoramic) {
+--- a/io/github/genichimaruo/singulo/test/CollapsarGameTests.java
++++ b/io/github/genichimaruo/singulo/test/CollapsarGameTests.java
+@@ -189,8 +189,8 @@
+         Long count = item.get(SinguloComponents.VAULT_COUNT.get());
+         h.assertTrue(count != null && count == 64 * 100, "Vault item lost its count: " + count);
+         h.assertFalse(vault.accepts(item), "A filled vault could go inside a vault");
+-        h.assertFalse(item.canFitInsideContainerItems(), "A filled vault could go inside a container item");
+-        h.assertTrue(new ItemStack(SinguloBlocks.HORIZON_VAULT.get()).canFitInsideContainerItems(), "An empty vault should fit inside container items");
++        h.assertFalse(io.github.genichimaruo.singulo.platform.ContainerItems.canFit(item), "A filled vault could go inside a container item");
++        h.assertTrue(io.github.genichimaruo.singulo.platform.ContainerItems.canFit(new ItemStack(SinguloBlocks.HORIZON_VAULT.get())), "An empty vault should fit inside container items");
+         drops.forEach(ItemEntity::discard);
+         h.setBlock(at, SinguloBlocks.HORIZON_VAULT.get());
+         HorizonVaultBlockEntity placed = h.getBlockEntity(at);
+@@ -486,7 +486,7 @@
+                     BlockPos at = h.absolutePos(c);
+                     var context = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                             new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.NORTH, at, false));
+-                    var result = projector.getItem().onItemUseFirst(projector, context);
++                    var result = ((io.github.genichimaruo.singulo.item.HoloProjectorItem) projector.getItem()).onItemUseFirst(projector, context);
+                     h.assertTrue(result.consumesAction(), "Projector did not take the click first: " + result);
+                     h.assertTrue(player.containerMenu == player.inventoryMenu, "A machine screen opened");
+                     // 装置でないブロックは、ふつうの右クリックに任せる
+@@ -494,7 +494,7 @@
+                     h.getLevel().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+                     var other = new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                             new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(stone), Direction.UP, stone, false));
+-                    h.assertTrue(projector.getItem().onItemUseFirst(projector, other) == net.minecraft.world.InteractionResult.PASS,
++                    h.assertTrue(((io.github.genichimaruo.singulo.item.HoloProjectorItem) projector.getItem()).onItemUseFirst(projector, other) == net.minecraft.world.InteractionResult.PASS,
+                             "Projector swallowed a click on a plain block");
+                     player.discard();
+                 })
+--- a/io/github/genichimaruo/singulo/test/ConduitCoverGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ConduitCoverGameTests.java
+@@ -139,7 +139,7 @@
+                     "カバー越しに空を切り替えられない");
+             for (var expected : List.of(ConduitCover.State.FRAME, ConduitCover.State.NONE)) {
+                 var state = h.getBlockState(AT);
+-                h.assertFalse(state.onDestroyedByPlayer(level, pos, player, true, state.getFluidState()), "ケーブルまで外れた");
++                h.assertFalse(!ConduitCover.breakCover(state, level, pos, player), "ケーブルまで外れた");
+                 h.assertTrue(h.getBlockState(AT).is(cable) && cover(h) == expected, "カバーを順番に外せない");
+             }
+             var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos));
+@@ -168,10 +168,10 @@
+ 
+         var blast = new net.minecraft.world.level.Explosion(level, null, pos.getX(), pos.getY(), pos.getZ(), 1, false,
+                 net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+-        h.assertTrue(covered.getExplosionResistance(level, pos, blast) == bare.getExplosionResistance(level, pos, blast)
++        h.assertTrue(io.github.genichimaruo.singulo.test.harness.TestBlocks.resistance(covered, level, pos, blast) == io.github.genichimaruo.singulo.test.harness.TestBlocks.resistance(bare, level, pos, blast)
+                         && covered.getDestroyProgress(player, level, pos) == bare.getDestroyProgress(player, level, pos)
+-                        && covered.canEntityDestroy(level, pos, player) == bare.canEntityDestroy(level, pos, player)
+-                        && covered.getSoundType(level, pos, player) == bare.getSoundType(level, pos, player),
++                        && io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(covered, level, pos, player) == io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(bare, level, pos, player)
++                        && io.github.genichimaruo.singulo.platform.MixedSlab.sound(covered, level, pos, player) == io.github.genichimaruo.singulo.platform.MixedSlab.sound(bare, level, pos, player),
+                 "A nested conduit did not use the host cable's properties");
+         h.assertTrue(ConduitCover.takeOne(level, pos).is(pipe.getBlock().asItem()) && cover(h) == ConduitCover.State.FRAME,
+                 "The saved inlay could not be recovered");
+@@ -225,7 +225,7 @@
+                 net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+         h.setBlock(AT, SinguloBlocks.COPPER_WIRE.get());
+         use(h, player, new ItemStack(SinguloItems.COVER_FRAME.get()), Direction.UP);
+-        h.assertTrue(h.getBlockState(AT).canEntityDestroy(level, pos, wither), "Empty frame resisted the Wither");
++        h.assertTrue(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(h.getBlockState(AT), level, pos, wither), "Empty frame resisted the Wither");
+         for (var inlay : new net.minecraft.world.level.block.Block[] {SinguloBlocks.COLLAPSAR_REINFORCED_PANEL.get(),
+                 SinguloBlocks.COLLAPSAR_REINFORCED_GLASS.get(), Blocks.STONE}) {
+             use(h, player, new ItemStack(inlay), Direction.UP);
+@@ -233,10 +233,10 @@
+             h.assertTrue(ConduitCover.inlaid(state), inlay + " was not set in");
+             boolean proof = inlay != Blocks.STONE;
+             for (var entity : new net.minecraft.world.entity.Entity[] {wither, skull, dragon}) {
+-                h.assertTrue(state.canEntityDestroy(level, pos, entity) != proof,
++                h.assertTrue(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(state, level, pos, entity) != proof,
+                         "Cover with " + inlay + (proof ? " was breakable by " : " resisted ") + entity.getType());
+             }
+-            float resistance = state.getExplosionResistance(level, pos, blast);
++            float resistance = io.github.genichimaruo.singulo.test.harness.TestBlocks.resistance(state, level, pos, blast);
+             float lowered = skull.getBlockExplosionResistance(blast, level, pos, state, state.getFluidState(), resistance);
+             h.assertTrue((lowered == resistance) == proof, "Blue skull lowered the resistance of " + inlay + " to " + lowered);
+             ConduitCover.takeOne(level, pos);
+@@ -346,8 +346,8 @@
+         // 爆発への強さは、はめ込んだ丸太と同じ（ケーブルだけより強い）
+         var blast = new net.minecraft.world.level.Explosion(level, null, pos.getX(), pos.getY(), pos.getZ(), 4, false,
+                 net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
+-        float coveredResistance = covered.getExplosionResistance(level, pos, blast);
+-        float logResistance = Blocks.OAK_LOG.defaultBlockState().getExplosionResistance(level, pos, blast);
++        float coveredResistance = io.github.genichimaruo.singulo.test.harness.TestBlocks.resistance(covered, level, pos, blast);
++        float logResistance = io.github.genichimaruo.singulo.test.harness.TestBlocks.resistance(Blocks.OAK_LOG.defaultBlockState(), level, pos, blast);
+         h.assertTrue(coveredResistance == logResistance && logResistance > bare.getBlock().getExplosionResistance(),
+                 "Covered cable resisted explosions like " + coveredResistance + " instead of the log's " + logResistance);
+         h.assertTrue(covered.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH)
+@@ -435,9 +435,9 @@
+         h.assertTrue(cover(h) == ConduitCover.State.BLOCK, "Pipe cover was not set");
+         // プレイヤーが壊すと、パイプは残して木材 → 枠の順に外れて落ちる
+         var fluid = level.getFluidState(pos);
+-        h.assertFalse(h.getBlockState(AT).onDestroyedByPlayer(level, pos, player, true, fluid), "Breaking removed the pipe with its cover");
++        h.assertFalse(!ConduitCover.breakCover(h.getBlockState(AT), level, pos, player), "Breaking removed the pipe with its cover");
+         h.assertTrue(cover(h) == ConduitCover.State.FRAME, "First break did not take off the planks");
+-        h.assertFalse(h.getBlockState(AT).onDestroyedByPlayer(level, pos, player, true, fluid), "Breaking removed the framed pipe");
++        h.assertFalse(!ConduitCover.breakCover(h.getBlockState(AT), level, pos, player), "Breaking removed the framed pipe");
+         h.assertTrue(cover(h) == ConduitCover.State.NONE && h.getBlockState(AT).is(SinguloBlocks.FLUID_PIPE.get()),
+                 "Second break did not take off the frame and keep the pipe");
+         var broken = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
+--- a/io/github/genichimaruo/singulo/test/CosmicChamberGameTests.java
++++ b/io/github/genichimaruo/singulo/test/CosmicChamberGameTests.java
+@@ -129,7 +129,7 @@
+         var viewer=io.github.genichimaruo.singulo.test.harness.TestScope.player(h);viewer.containerMenu=be.createMenu(1,viewer.getInventory(),viewer);
+         var wrench=new ItemStack(io.github.genichimaruo.singulo.registry.SinguloItems.RELOCATION_WRENCH.get());player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,wrench);player.setShiftKeyDown(true);
+         var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()),Direction.UP,be.getBlockPos(),false);
+-        wrench.getItem().onItemUseFirst(wrench,new net.minecraft.world.item.context.UseOnContext(player,net.minecraft.world.InteractionHand.MAIN_HAND,hit));
++        ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,new net.minecraft.world.item.context.UseOnContext(player,net.minecraft.world.InteractionHand.MAIN_HAND,hit));
+         h.assertTrue(h.getBlockState(C).isAir()&&viewer.containerMenu==viewer.inventoryMenu,"Packing left controller or stale menu");
+         ItemStack packed=ItemStack.EMPTY;for(int i=0;i<player.getInventory().getContainerSize();i++){var s=player.getInventory().getItem(i);if(s.is(be.getBlockState().getBlock().asItem()))packed=s;}
+         h.assertTrue(!packed.isEmpty(),"Packed controller missing");player.setShiftKeyDown(false);player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,packed);
+--- a/io/github/genichimaruo/singulo/test/DroneGameTests.java
++++ b/io/github/genichimaruo/singulo/test/DroneGameTests.java
+@@ -299,8 +299,8 @@
+     public static void packedCratesStayOutOfContainerItems(GameTestHelper h) {
+         ItemStack empty = new ItemStack(SinguloItems.PACKING_CRATE.get());
+         ItemStack packed = DroneCrateItem.pack(empty.copy(), List.of(new ItemStack(Items.IRON_INGOT, 3)));
+-        h.assertTrue(empty.canFitInsideContainerItems(), "Empty crates should still fit in shulker boxes");
+-        h.assertFalse(packed.canFitInsideContainerItems(), "A packed crate fits inside container items");
++        h.assertTrue(io.github.genichimaruo.singulo.platform.ContainerItems.canFit(empty), "Empty crates should still fit in shulker boxes");
++        h.assertFalse(io.github.genichimaruo.singulo.platform.ContainerItems.canFit(packed), "A packed crate fits inside container items");
+         var shulker = new net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity(h.absolutePos(BlockPos.ZERO),
+                 net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState());
+         h.assertFalse(shulker.canPlaceItemThroughFace(0, packed, null), "A hopper can put a packed crate into a shulker box");
+--- a/io/github/genichimaruo/singulo/test/EnergyDeliveryGameTests.java
++++ b/io/github/genichimaruo/singulo/test/EnergyDeliveryGameTests.java
+@@ -12,33 +12,37 @@
+ import io.github.genichimaruo.singulo.multiblock.MultiblockPortBlockEntity;
+ import io.github.genichimaruo.singulo.registry.SinguloBlocks;
+ import io.github.genichimaruo.singulo.test.harness.TestScope;
+-import java.util.IdentityHashMap;
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
++import java.util.HashMap;
+ import java.util.Map;
+ import java.util.function.LongSupplier;
++import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
++import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
++import net.minecraft.core.component.DataComponents;
+ import net.minecraft.gametest.framework.GameTest;
+ import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.network.chat.Component;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.energy.EnergyStorage;
+ import io.github.genichimaruo.singulo.platform.energy.IEnergyStorage;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+ /** 他の装置が受電処理の途中で同じ送り手から引き出しても、電力を二重に使わない。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class EnergyDeliveryGameTests {
+     private static final BlockPos AT = new BlockPos(2, 1, 2);
+-    private static final Map<ItemStack, Load> batteries = new IdentityHashMap<>();
+-
+-    private static final class Load extends EnergyStorage {
++    // Fabric looks up the battery using a detached copy of the installed stack.
++    // Give each parallel test its own component and count actual Team Reborn lookups.
++    private static final Map<ItemVariant, Load> batteries = new HashMap<>();
++
++    private static final class Load extends EnergyStorage implements team.reborn.energy.api.EnergyStorage {
+         private final IEnergyStorage source;
+         int nested, queries;
+         Runnable action, onQuery, disconnect;
+@@ -51,6 +55,17 @@
+         Load(IEnergyStorage source) {
+             super(40);
+             this.source = source;
++        }
++
++        @Override public long getAmount() { return getEnergyStored(); }
++        @Override public long getCapacity() { return getMaxEnergyStored(); }
++        @Override public boolean supportsInsertion() { return canReceive(); }
++        @Override public boolean supportsExtraction() { return canExtract(); }
++        @Override public long insert(long max, TransactionContext transaction) {
++            return TransferScope.with(transaction, () -> receiveEnergy(Math.clamp(max, 0, Integer.MAX_VALUE), false));
++        }
++        @Override public long extract(long max, TransactionContext transaction) {
++            return TransferScope.with(transaction, () -> extractEnergy(Math.clamp(max, 0, Integer.MAX_VALUE), false));
+         }
+ 
+         @Override
+@@ -85,8 +100,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerLoads(RegisterCapabilitiesEvent event) {
++    public static void registerLoads(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST,
+                 (chest, face) -> {
+                     if (!(chest instanceof LoadChest test)) return null;
+@@ -94,8 +108,8 @@
+                     if (test.load.onQuery != null) test.load.onQuery.run();
+                     return test.load;
+                 });
+-        event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ctx) -> {
+-            Load load = batteries.get(stack);
++        team.reborn.energy.api.EnergyStorage.ITEM.registerForItems((stack, ctx) -> {
++            Load load = batteries.get(ItemVariant.of(stack));
+             if (load != null) load.queries++;
+             return load;
+         }, Items.PRISMARINE_CRYSTALS);
+@@ -115,9 +129,11 @@
+ 
+     private static Load battery(GameTestHelper h, IEnergyStorage source, ItemStackHandler slots) {
+         var stack = new ItemStack(Items.PRISMARINE_CRYSTALS);
++        stack.set(DataComponents.CUSTOM_NAME, Component.literal(h.absolutePos(AT).toShortString()));
++        var key = ItemVariant.of(stack);
+         var load = new Load(source);
+-        batteries.put(stack, load);
+-        TestScope.of(h).defer(() -> batteries.remove(stack));
++        batteries.put(key, load);
++        TestScope.of(h).defer(() -> batteries.remove(key));
+         slots.setStackInSlot(0, stack);
+         return load;
+     }
+--- a/io/github/genichimaruo/singulo/test/ExtremeBalanceGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ExtremeBalanceGameTests.java
+@@ -318,7 +318,7 @@
+             var diagnosis = MachineDiagnosis.idle(level, MachineType.KILN, List.of(item("zinc_dust", 1)),
+                     List.of(water), -1, holder);
+             var missing = net.minecraft.network.chat.Component.translatable("gui.singulo.reason.need_fluid",
+-                    Fluids.WATER.getFluidType().getDescription(), 50L, 200L);
++                    io.github.genichimaruo.singulo.platform.fluids.FluidType.of(Fluids.WATER).getDescription(), 50L, 200L);
+             h.assertTrue(diagnosis.kind() == MachineDiagnosis.Kind.MISSING && diagnosis.lines().contains(missing),
+                     "Two water rows should report 50 mB missing from 200 mB: " + diagnosis.lines());
+             MachineBlockEntity.serverTick(level, machine.getBlockPos(), machine.getBlockState(), machine);
+--- a/io/github/genichimaruo/singulo/test/FluidExportGameTests.java
++++ b/io/github/genichimaruo/singulo/test/FluidExportGameTests.java
+@@ -27,17 +27,14 @@
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.level.material.Fluids;
+ import net.minecraft.world.phys.BlockHitResult;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ 
+ /** 排出先が受け入れ処理の途中で、別の面から同じ液体を引き出す場合。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class FluidExportGameTests {
+     private static final BlockPos AT = new BlockPos(2, 2, 3);
+ 
+@@ -63,8 +60,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerFluidSink(RegisterCapabilitiesEvent event) {
++    public static void registerFluidSink(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BlockEntityType.CHEST,
+                 (chest, face) -> {
+                     if (!(chest instanceof Sink sink)) return null;
+@@ -120,7 +116,7 @@
+             h.setBlock(AT, Blocks.CHEST);
+             h.getLevel().setBlockEntity(new Sink(pos, tank));
+             io.github.genichimaruo.singulo.platform.capabilities.Capabilities.invalidate(h.getLevel(), pos);
+-            capsule.getItem().onItemUseFirst(capsule, context);
++            ((io.github.genichimaruo.singulo.drone.FluidCapsuleItem) capsule.getItem()).onItemUseFirst(capsule, context);
+             if (during == null) callback.accept(player, context);
+             h.assertTrue(during == null || tank.called, "注入先の処理が呼ばれていない");
+             int left = FluidCapsuleItem.fluid(capsule).getAmount();
+--- a/io/github/genichimaruo/singulo/test/FluidLogisticsGameTests.java
++++ b/io/github/genichimaruo/singulo/test/FluidLogisticsGameTests.java
+@@ -160,7 +160,7 @@
+         ItemStack empty = new ItemStack(SinguloItems.FLUID_CAPSULE.get());
+         h.assertTrue(DroneCrateItem.isFluid(empty) && DroneCrateItem.tier(empty) == 1 && !DroneCrateItem.packed(empty), "Empty capsule misread");
+         ItemStack full = FluidCapsuleItem.pack(empty, new FluidStack(Fluids.LAVA, 100_000));
+-        h.assertTrue(DroneCrateItem.packed(full) && full.getMaxStackSize() == 1 && !full.canFitInsideContainerItems()
++        h.assertTrue(DroneCrateItem.packed(full) && full.getMaxStackSize() == 1 && !io.github.genichimaruo.singulo.platform.ContainerItems.canFit(full)
+                 && !DroneCrateItem.mayCarry(full), "A filled capsule must not stack or nest");
+         h.assertTrue(FluidCapsuleItem.fluid(full).getAmount() == FluidCapsuleItem.CAPACITY, "Capsule overfilled");
+         FluidCapsuleItem.setFluid(full, FluidStack.EMPTY);
+@@ -188,7 +188,7 @@
+             h.assertTrue(port.sendTank().getFluidAmount() == 64_000
+                     && FluidCapsuleItem.fluid(player.getMainHandItem()).getAmount() == 500, "Normal right-click did not pour only the available space");
+             h.assertTrue(player.containerMenu == player.inventoryMenu, "Pouring opened the port menu");
+-            h.assertTrue(player.getMainHandItem().getItem().onItemUseFirst(player.getMainHandItem(),
++            h.assertTrue(((io.github.genichimaruo.singulo.drone.FluidCapsuleItem) player.getMainHandItem().getItem()).onItemUseFirst(player.getMainHandItem(),
+                     new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit))
+                     == net.minecraft.world.InteractionResult.PASS, "A full tank consumed the normal block interaction");
+             port.sendTank().drain(500, IFluidHandler.FluidAction.EXECUTE);
+@@ -386,7 +386,7 @@
+             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, wrench);
+             player.setShiftKeyDown(true);
+             BlockPos start = h.absolutePos(new BlockPos(1, 1, 2));
+-            wrench.getItem().onItemUseFirst(wrench, new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(start), net.minecraft.core.Direction.UP, start, false)));
+             for (int x = 1; x <= 4; x++) {
+                 h.assertTrue(h.getBlockState(new BlockPos(x, 1, 2)).isAir(), "Pipe at " + x + " was not taken back");
+--- a/io/github/genichimaruo/singulo/test/HarnessGameTests.java
++++ b/io/github/genichimaruo/singulo/test/HarnessGameTests.java
+@@ -10,7 +10,7 @@
+     public static void scopeCleansOnSuccessAndOnlyOnce(GameTestHelper h) {
+         var scope = new TestScope(); var calls = new ArrayList<Integer>();
+         scope.defer(() -> calls.add(1)); scope.defer(() -> calls.add(2));
+-        scope.testPassed(h.testInfo, null); scope.close();
++        scope.testPassed(io.github.genichimaruo.singulo.test.harness.TestAccess.info(h), null); scope.close();
+         h.assertTrue(calls.equals(List.of(2, 1)), "Cleanup was not reverse-order/idempotent");
+         h.succeed();
+     }
+@@ -20,7 +20,7 @@
+         var scope = new TestScope(); var calls = new ArrayList<Integer>();
+         scope.defer(() -> calls.add(1)); scope.defer(() -> { throw new IllegalStateException("fixture"); });
+         try {
+-            scope.testFailed(h.testInfo, null);
++            scope.testFailed(io.github.genichimaruo.singulo.test.harness.TestAccess.info(h), null);
+             h.fail("Cleanup error was swallowed");
+         } catch (IllegalStateException expected) {
+             h.assertTrue(calls.equals(List.of(1)), "One failing cleanup skipped the others");
+@@ -30,7 +30,7 @@
+ 
+     @GameTest(template = "singulo:" + "empty")
+     public static void failedFixtureReleasesItsLoggedInPlayer(GameTestHelper h) {
+-        var info = h.testInfo.copyReset();
++        var info = io.github.genichimaruo.singulo.test.harness.TestAccess.info(h).copyReset();
+         var fixture = new GameTestHelper(info);
+         var player = TestScope.player(fixture);
+         try {
+--- a/io/github/genichimaruo/singulo/test/HazardGameTests.java
++++ b/io/github/genichimaruo/singulo/test/HazardGameTests.java
+@@ -23,7 +23,7 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ 
+ /** ストレンジレット・磁気瓶・ニュートリノ・スキャナー・水素漏れの確認。 */
+@@ -82,7 +82,7 @@
+             if (ores.size() + ruins.size() == NeutrinoScannerItem.MAX_MARKS) break;
+             if (center.distSqr(pos) > r * r || !level.isLoaded(pos)) continue;
+             var state = level.getBlockState(pos);
+-            if (state.is(Tags.Blocks.ORES)) {
++            if (state.is(ConventionalBlockTags.ORES)) {
+                 if (NeutrinoScannerItem.oreTier(state) > 1) hidden++;
+                 else ores.add(pos.immutable());
+             } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+--- a/io/github/genichimaruo/singulo/test/IdleEjectionGameTests.java
++++ b/io/github/genichimaruo/singulo/test/IdleEjectionGameTests.java
+@@ -14,13 +14,10 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.SignBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class IdleEjectionGameTests {
+     private static final BlockPos AT = new BlockPos(2, 2, 3);
+     private static final class Counter extends SignBlockEntity {
+@@ -30,8 +27,7 @@
+         Counter(BlockPos pos) { super(pos, Blocks.OAK_SIGN.defaultBlockState()); }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerCounter(RegisterCapabilitiesEvent event) {
++    public static void registerCounter(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.SIGN, (sign, face) -> {
+             if (!(sign instanceof Counter counter)) return null;
+             counter.queries++;
+--- a/io/github/genichimaruo/singulo/test/ItemExportGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ItemExportGameTests.java
+@@ -18,14 +18,11 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.SignBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class ItemExportGameTests {
+     private static final BlockPos AT = new BlockPos(2, 2, 3);
+ 
+@@ -67,8 +64,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerItemSink(RegisterCapabilitiesEvent event) {
++    public static void registerItemSink(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.SIGN,
+                 (sign, face) -> {
+                     if (!(sign instanceof Receiver receiver)) return null;
+--- a/io/github/genichimaruo/singulo/test/JetForgeGameTests.java
++++ b/io/github/genichimaruo/singulo/test/JetForgeGameTests.java
+@@ -28,8 +28,7 @@
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+ import net.minecraft.world.phys.AABB;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.PlayLevelSoundEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+@@ -263,18 +262,18 @@
+      */
+     private static Set<String> listen(GameTestHelper helper, JetForgeBlockEntity be, Set<String> wrong) {
+         Set<String> heard = new TreeSet<>();
+-        Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
++        Consumer<ParityEvents.Sound> listener = event -> {
+             if (event.getLevel() != be.getLevel() || event.getSound() == null
+                     || event.getPosition().distanceToSqr(be.getBlockPos().getCenter()) > 20 * 20) return;
+             var sound = event.getSound().value();
+             String name = sound.getLocation().getPath();
+             if (!name.startsWith("jet_forge.") && !name.equals("black_hole.open") && !name.equals("penrose_reactor_ignition")) return;
+             heard.add(name);
+-            float volume = event.getOriginalVolume();
++            float volume = event.getVolume();
+             if (volume > 1 || sound.getRange(volume) > FARTHEST_SOUND) wrong.add(name + " 音量 " + volume + " 距離 " + sound.getRange(volume));
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
+-        TestScope.of(helper).defer(() -> NeoForge.EVENT_BUS.unregister(listener));
++        ParityEvents.SOUND.add(listener);
++        TestScope.of(helper).defer(() -> ParityEvents.SOUND.remove(listener));
+         return heard;
+     }
+ 
+@@ -602,7 +601,7 @@
+     @GameTest(template = "singulo:" + EMPTY)
+     public static void heliumCartridgeIsAFluidContainer(GameTestHelper helper) {
+         var helium = SinguloFluids.get("liquid_helium");
+-        var handler = new ItemStack(item("empty_coolant_cartridge")).getCapability(Capabilities.FluidHandler.ITEM);
++        var handler = Capabilities.get(new ItemStack(item("empty_coolant_cartridge")), Capabilities.FluidHandler.ITEM);
+         helper.assertTrue(handler != null, "空のカートリッジに液体の口がない");
+         helper.assertTrue(handler.fill(new FluidStack(helium, 200), IFluidHandler.FluidAction.EXECUTE) == 0, "200 mBで詰まった");
+         helper.assertTrue(handler.fill(new FluidStack(helium, handler.getTankCapacity(0)), IFluidHandler.FluidAction.EXECUTE) == 250,
+--- a/io/github/genichimaruo/singulo/test/LabGameTests.java
++++ b/io/github/genichimaruo/singulo/test/LabGameTests.java
+@@ -279,7 +279,7 @@
+         var chunk = level.getChunkAt(abs);
+         PendingChunks.outside(h, abs, () -> {
+             int n = LabPower.restore(level, new BoundingBox(abs));
+-            LabPower.tick(new io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent.Post(() -> true, level));
++            LabPower.tick(level);
+             h.assertTrue(n == 0 && !chunk.getBlockState(abs).getValue(LabPoweredBlock.POWERED),
+                     "読み取り範囲外の施設灯に電力を戻した");
+         });
+@@ -296,7 +296,7 @@
+         var chunk = level.getChunkAt(abs);
+         PendingChunks.outside(h, abs, () -> {
+             int n = LabPower.unseal(level, new BoundingBox(abs));
+-            LabPower.tick(new io.github.genichimaruo.singulo.platform.event.tick.LevelTickEvent.Post(() -> true, level));
++            LabPower.tick(level);
+             h.assertTrue(n == 0 && PressureHullBlock.isSealed(chunk.getBlockState(abs)),
+                     "読み取り範囲外の耐圧殻の封じを解いた");
+         });
+--- a/io/github/genichimaruo/singulo/test/MachineReportGameTests.java
++++ b/io/github/genichimaruo/singulo/test/MachineReportGameTests.java
+@@ -18,14 +18,12 @@
+  * 装置の様子の報告（0.21.0。Jade・WTHIT・工場モニターが使う）: 画面と同じ状態と理由を出し、組み上がっていないマルチブロックには
+  * 足りない部品を付け、NBT で送っても変わらない。
+  */
+-@io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber(modid="singulo")
+ public final class MachineReportGameTests {
+     private static final class AddonMachine extends net.minecraft.world.level.block.entity.ChestBlockEntity {
+         AddonMachine(BlockPos pos) { super(pos, Blocks.CHEST.defaultBlockState()); }
+     }
+ 
+-    @io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent
+-    public static void registerMachineReport(io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent event) {
++    public static void registerMachineReport(io.github.genichimaruo.singulo.test.harness.ParityCapabilities event) {
+         event.registerBlockEntity(MachineReports.CAPABILITY, net.minecraft.world.level.block.entity.BlockEntityType.CHEST,
+                 (chest, ignored) -> chest instanceof AddonMachine ? new MachineReport.Source() {
+                     public MachineReport report() {
+--- a/io/github/genichimaruo/singulo/test/MachineResultGameTests.java
++++ b/io/github/genichimaruo/singulo/test/MachineResultGameTests.java
+@@ -202,8 +202,7 @@
+         h.assertTrue(mk3.is(stack("android_armor_plate_3", 1).getItem()), "Mk3 の装甲板ができない: " + mk3);
+         h.assertTrue(mk3.getEnchantments().equals(mk1.getEnchantments()) && mk3.getHoverName().equals(mk1.getHoverName()),
+                 "Mk3 がエンチャントか名前を引き継がない");
+-        h.assertTrue(mk3.isPrimaryItemFor(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION))
+-                || mk3.supportsEnchantment(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION)),
++        h.assertTrue(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION).value().canEnchant(mk3),
+                 "Mk3 に防具のエンチャントを付けられない");
+         h.succeed();
+     }
+--- a/io/github/genichimaruo/singulo/test/ManipulatorGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ManipulatorGameTests.java
+@@ -72,7 +72,7 @@
+             var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(2, 1, 5));
+             double[] startZ = new double[1];
+             helper.onEachTick(() -> GravitonManipulatorItem.onPlayerTick(
+-                    new io.github.genichimaruo.singulo.platform.event.tick.PlayerTickEvent.Post(player)));
++                    player));
+             // 左クリックで持ち上げ、押したまま右クリックでためる（実際の操作と同じ）
+             helper.runAtTickTime(2, () -> GravitonManipulatorItem.setInput(player, false, true));
+             helper.runAtTickTime(6, () -> GravitonManipulatorItem.setInput(player, true, true));
+@@ -116,7 +116,7 @@
+             var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(7, 1, 5));
+             double[] startZ = new double[1];
+             helper.onEachTick(() -> GravitonManipulatorItem.onPlayerTick(
+-                    new io.github.genichimaruo.singulo.platform.event.tick.PlayerTickEvent.Post(player)));
++                    player));
+             helper.runAtTickTime(2, () -> GravitonManipulatorItem.setInput(player, false, true));
+             helper.runAtTickTime(6, () -> GravitonManipulatorItem.setInput(player, true, true));
+             helper.runAtTickTime(40, () -> {
+--- a/io/github/genichimaruo/singulo/test/MixedGlassSlabGameTests.java
++++ b/io/github/genichimaruo/singulo/test/MixedGlassSlabGameTests.java
+@@ -72,7 +72,7 @@
+                         && Block.isShapeFullBlock(result.getCollisionShape(h.getLevel(), pos)), "Incorrect stacked state");
+                 for (boolean top : new boolean[]{false, true}) {
+                     var target = hit(pos, Direction.NORTH, top ? 0.75 : 0.25);
+-                    h.assertTrue(result.getCloneItemStack(target, h.getLevel(), pos, player).is(MixedGlassSlab.half(result, top).getBlock().asItem()),
++                    h.assertTrue(((MixedGlassSlab) result.getBlock()).getCloneItemStack(result, target, h.getLevel(), pos, player).is(MixedGlassSlab.half(result, top).getBlock().asItem()),
+                             "Pick block returned the wrong material");
+                 }
+                 var drops = Block.getDrops(result, h.getLevel(), pos, null);
+@@ -94,7 +94,7 @@
+             player.setPos(pos.getX() + 0.5, pos.getY() + (top ? 0.75 : 0.25) - player.getEyeHeight(), pos.getZ() - 0.75);
+             var surface = MixedGlassSlab.half(state, top);
+             h.assertTrue(state.getDestroyProgress(player, h.getLevel(), pos) == surface.getDestroyProgress(player, h.getLevel(), pos)
+-                            && state.getSoundType(h.getLevel(), pos, player) == surface.getSoundType(h.getLevel(), pos, player),
++                            && io.github.genichimaruo.singulo.platform.MixedSlab.sound(state, h.getLevel(), pos, player) == io.github.genichimaruo.singulo.platform.MixedSlab.sound(surface, h.getLevel(), pos, player),
+                     "Mining hardness and sound must follow the targeted half");
+         }
+         var lower = MixedGlassSlab.half(mixed(true), false);
+--- a/io/github/genichimaruo/singulo/test/MixedPanelGlassSlabGameTests.java
++++ b/io/github/genichimaruo/singulo/test/MixedPanelGlassSlabGameTests.java
+@@ -98,12 +98,12 @@
+         // コラプサーを含むと、ウィザーとエンダードラゴンに壊されない
+         var wither = EntityType.WITHER.create(level);
+         var dragon = EntityType.ENDER_DRAGON.create(level);
+-        h.assertTrue(state.canEntityDestroy(level, pos, wither), "コラプサーのない重ねブロックがウィザーに耐えた");
++        h.assertTrue(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(state, level, pos, wither), "コラプサーのない重ねブロックがウィザーに耐えた");
+         for (BlockState proof : new BlockState[] {MixedPanelGlassSlab.of(MixedGlassSlab.Glass.COLLAPSAR, MixedPanelSlab.Panel.WHITE, false),
+                 MixedPanelGlassSlab.of(MixedGlassSlab.Glass.BLACK, MixedPanelSlab.Panel.COLLAPSAR, true)}) {
+             h.setBlock(AT, proof);
+             var placed = h.getBlockState(AT);
+-            h.assertFalse(placed.canEntityDestroy(level, pos, wither) || placed.canEntityDestroy(level, pos, dragon),
++            h.assertFalse(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(placed, level, pos, wither) || io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(placed, level, pos, dragon),
+                     "コラプサーを含む重ねブロックがウィザーかドラゴンに壊される: " + placed);
+         }
+         h.succeed();
+--- a/io/github/genichimaruo/singulo/test/MixedPanelSlabGameTests.java
++++ b/io/github/genichimaruo/singulo/test/MixedPanelSlabGameTests.java
+@@ -60,7 +60,7 @@
+                         "重ねたブロックの状態か形がおかしい");
+                 for (boolean top : new boolean[]{false, true}) {
+                     var target = hit(pos, Direction.NORTH, top ? 0.75 : 0.25);
+-                    h.assertTrue(result.getCloneItemStack(target, h.getLevel(), pos, player)
++                    h.assertTrue(((MixedPanelSlab) result.getBlock()).getCloneItemStack(result, target, h.getLevel(), pos, player)
+                             .is(MixedPanelSlab.half(result, top).getBlock().asItem()), "ブロックの選択で、狙った方のハーフブロックを取らない");
+                 }
+                 var drops = Block.getDrops(result, h.getLevel(), pos, null);
+@@ -113,10 +113,10 @@
+             h.assertTrue(drops.size() == 2 && drops.stream().anyMatch(s -> s.is(collapsarSlab.asItem()))
+                     && drops.stream().anyMatch(s -> s.is(otherSlab.asItem())), "重ねたコラプサーのハーフブロックが両方落ちない");
+             var wither = net.minecraft.world.entity.EntityType.WITHER.create(h.getLevel());
+-            h.assertFalse(result.canEntityDestroy(h.getLevel(), pos, wither), "コラプサーを含む重ねハーフブロックをウィザーが壊せる");
++            h.assertFalse(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(result, h.getLevel(), pos, wither), "コラプサーを含む重ねハーフブロックをウィザーが壊せる");
+         }
+-        h.assertTrue(MixedPanelSlab.of(MixedPanelSlab.Panel.WHITE, MixedPanelSlab.Panel.BLACK)
+-                .canEntityDestroy(h.getLevel(), pos, net.minecraft.world.entity.EntityType.WITHER.create(h.getLevel())),
++        h.assertTrue(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(MixedPanelSlab.of(MixedPanelSlab.Panel.WHITE, MixedPanelSlab.Panel.BLACK),
++                h.getLevel(), pos, net.minecraft.world.entity.EntityType.WITHER.create(h.getLevel())),
+                 "コラプサーを含まない重ねハーフブロックまでウィザーに強くなった");
+         for (String id : new String[]{"collapsar_reinforced_panel_stairs", "collapsar_reinforced_panel_slab", "collapsar_reinforced_panel_wall"}) {
+             var state = SinguloBlocks.VARIANTS.get(id).get().defaultBlockState();
+@@ -173,12 +173,12 @@
+                 var drops = Block.getDrops(result, h.getLevel(), pos, null);
+                 h.assertTrue(drops.size() == 2 && drops.stream().anyMatch(s -> s.is(collapsarSlab.asItem()))
+                         && drops.stream().anyMatch(s -> s.is(otherSlab.asItem())), "壊すと両方のハーフブロックが1つずつ落ちない");
+-                h.assertFalse(result.canEntityDestroy(h.getLevel(), pos, net.minecraft.world.entity.EntityType.WITHER.create(h.getLevel())),
++                h.assertFalse(io.github.genichimaruo.singulo.platform.MixedSlab.destroyable(result, h.getLevel(), pos, net.minecraft.world.entity.EntityType.WITHER.create(h.getLevel())),
+                         "コラプサーガラスを含む重ねハーフブロックをウィザーが壊せる");
+                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+-                h.assertFalse(result.canHarvestBlock(h.getLevel(), pos, player), "鉄のツルハシでコラプサーのハーフブロックまで落とせる");
++                h.assertFalse(((io.github.genichimaruo.singulo.platform.MixedSlab) result.getBlock()).canHarvestBlock(result, h.getLevel(), pos, player), "鉄のツルハシでコラプサーのハーフブロックまで落とせる");
+                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+-                h.assertTrue(result.canHarvestBlock(h.getLevel(), pos, player), "ダイヤのツルハシで落とせない");
++                h.assertTrue(((io.github.genichimaruo.singulo.platform.MixedSlab) result.getBlock()).canHarvestBlock(result, h.getLevel(), pos, player), "ダイヤのツルハシで落とせない");
+             }
+         }
+         // 白と黒は、元からの白黒の重ねハーフブロック
+--- a/io/github/genichimaruo/singulo/test/PortIdleGameTests.java
++++ b/io/github/genichimaruo/singulo/test/PortIdleGameTests.java
+@@ -17,16 +17,13 @@
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.SignBlockEntity;
+ import net.minecraft.world.level.material.Fluids;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.energy.EnergyStorage;
+ import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.templates.FluidTank;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class PortIdleGameTests {
+     private static final BlockPos HOME = new BlockPos(15, 1, 16);
+ 
+@@ -39,8 +36,7 @@
+         Sink(BlockPos pos) { super(pos, Blocks.OAK_SIGN.defaultBlockState()); }
+     }
+ 
+-    @SubscribeEvent
+-    public static void register(RegisterCapabilitiesEvent event) {
++    public static void register(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BlockEntityType.SIGN, (sign, face) -> {
+             if (!(sign instanceof Sink sink)) return null;
+             sink.queries++;
+--- a/io/github/genichimaruo/singulo/test/PrecisionAssemblyGameTests.java
++++ b/io/github/genichimaruo/singulo/test/PrecisionAssemblyGameTests.java
+@@ -23,7 +23,6 @@
+ import net.minecraft.network.RegistryFriendlyByteBuf;
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+-import io.github.genichimaruo.singulo.platform.fml.ModList;
+ 
+ public final class PrecisionAssemblyGameTests {
+     private static final MachineType TYPE = MachineType.PRECISION_ASSEMBLER;
+@@ -110,7 +109,7 @@
+     public static void everyInstalledAssemblyDiagramMatchesExactlyOneProduct(GameTestHelper h) {
+         var all = MachineRecipeIndex.station(h.getLevel(), TYPE).stream()
+                 .filter(r -> r.id().getNamespace().equals(Singulo.MODID)).toList();
+-        h.assertTrue(all.size() == (ModList.get().isLoaded("mekanism") ? 205 : 203), "Unexpected number of bundled diagrams");
++        h.assertTrue(all.size() == (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("mekanism") ? 205 : 203), "Unexpected number of bundled diagrams");
+         for (var holder : all) {
+             var recipe = holder.value();
+             h.assertTrue(recipe.hasAssemblyShape(), "Missing diagram: " + holder.id());
+--- a/io/github/genichimaruo/singulo/test/PrototypeGameTests.java
++++ b/io/github/genichimaruo/singulo/test/PrototypeGameTests.java
+@@ -56,7 +56,7 @@
+         helper.assertTrue(got.size() == 2, "2回で両方の型がそろわない: " + got);
+         AndroidKind third = PrototypeMemories.next(player, player.getRandom());
+         helper.assertTrue(third == AndroidKind.AXE || third == AndroidKind.BIT, "3回目に試作機の型が出ない: " + third);
+-        helper.assertTrue(player.getData(PrototypeMemories.RECEIVED).size() == 2, "受け取った型の記録が2つでない");
++        helper.assertTrue(player.getAttachedOrCreate(PrototypeMemories.RECEIVED).size() == 2, "受け取った型の記録が2つでない");
+         helper.assertTrue(PrototypeMemories.stack(AndroidKind.AXE).getItem() != net.minecraft.world.item.Items.AIR, "斧型の設計メモリのアイテムがない");
+         player.discard();
+         helper.succeed();
+--- a/io/github/genichimaruo/singulo/test/RaidGameTests.java
++++ b/io/github/genichimaruo/singulo/test/RaidGameTests.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.test;
+ 
++import io.github.genichimaruo.singulo.test.harness.ParityEvents;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.raid.DropPod;
+@@ -33,9 +34,6 @@
+ import net.minecraft.world.level.GameType;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityJoinLevelEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ 
+ /** 拠点防衛戦（0.25.0）: 波の決まり、誘引触媒での起動、部隊の攻撃、時間で来る波と報酬の枠。 */
+ public final class RaidGameTests {
+@@ -326,7 +324,7 @@
+         be.loadWithComponents(saved, level.registryAccess());
+         var oldSession = be.session();
+         var arrivals = new ArrayList<Entity>();
+-        Consumer<EntityJoinLevelEvent> restart = event -> {
++        Consumer<ParityEvents.Spawn> restart = event -> {
+             var entity = event.getEntity();
+             if (event.getLevel() != level || entity.getX() != at.x || entity.getZ() != at.z) return;
+             if (!(entity instanceof DropPod) && !(entity instanceof Raider)) return;
+@@ -336,13 +334,13 @@
+                 be.start(level, 2);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(restart);
++        ParityEvents.SPAWN.add(restart);
+         try {
+             LureBeaconBlockEntity.serverTick(level, be.getBlockPos(), be.getBlockState(), be);
+             helper.assertTrue(be.active() && be.session() != oldSession && arrivals.size() == 1 && arrivals.getFirst().isRemoved(),
+                     "撤収した防衛戦の降下が、新しい防衛戦に残った");
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(restart);
++            ParityEvents.SPAWN.remove(restart);
+             be.finish(level, true);
+         }
+         helper.succeed();
+@@ -431,14 +429,14 @@
+         be.loadWithComponents(saved, registries);
+         var tag = be.getUpdateTag(registries);
+         var client = new LureBeaconBlockEntity(be.getBlockPos(), be.getBlockState());
+-        client.handleUpdateTag(tag, registries);
++        client.loadWithComponents(tag, registries);
+         var warnings = client.warnings();
+         helper.assertTrue(warnings.size() == 2 && warnings.get(0).commander() && !warnings.get(1).commander()
+                         && warnings.get(1).land() == level.getGameTime() + 1_001
+                         && warnings.get(1).at().x == be.getBlockPos().getX() + 1.5,
+                 "落ちる場所の予告が手元へ届かない: " + warnings);
+         be.finish(level, true);
+-        client.handleUpdateTag(be.getUpdateTag(registries), registries);
++        client.loadWithComponents(be.getUpdateTag(registries), registries);
+         helper.assertTrue(client.warnings().isEmpty(), "防衛戦が終わっても予告が残る");
+         helper.succeed();
+     }
+@@ -993,17 +991,17 @@
+                     && be.holograms().contains(helper.absolutePos(new BlockPos(3, 5, 3))), "谷に橋を架けていない: " + be.holograms());
+             var bridge = java.util.Set.copyOf(be.holograms());
+             var removed = new java.util.HashSet<BlockPos>();
+-            Consumer<BlockEvent.NeighborNotifyEvent> notice = event -> {
++            Consumer<ParityEvents.BlockAction> notice = event -> {
+                 if (event.getLevel() == level && event.getState().isAir() && bridge.contains(event.getPos())) {
+                     removed.add(event.getPos());
+                     be.mark(event.getPos(), SinguloBlocks.RAID_HOLOGRAM.get().defaultBlockState());
+                 }
+             };
+-            NeoForge.EVENT_BUS.addListener(notice);
++            ParityEvents.NEIGHBOR.add(notice);
+             try {
+                 be.finish(level, true);
+             } finally {
+-                NeoForge.EVENT_BUS.unregister(notice);
++                ParityEvents.NEIGHBOR.remove(notice);
+             }
+             helper.assertTrue(removed.equals(bridge) && be.holograms().isEmpty(), "撤収時のブロック更新で足場が残った");
+         });
+--- a/io/github/genichimaruo/singulo/test/ReactorGameTests.java
++++ b/io/github/genichimaruo/singulo/test/ReactorGameTests.java
+@@ -306,8 +306,8 @@
+         // 日の光で燃えないハスク（テストの時刻によって死なないように）
+         net.minecraft.world.entity.monster.Husk zombie = helper.spawn(EntityType.HUSK, new BlockPos(0, 1, 0));
+         // 自分で歩くと炉心の真下まで来ることがある。引力だけで動かす
+-        zombie.goalSelector.removeAllGoals(goal -> true);
+-        zombie.targetSelector.removeAllGoals(goal -> true);
++        io.github.genichimaruo.singulo.test.harness.TestAccess.goals(zombie).removeAllGoals(goal -> true);
++        io.github.genichimaruo.singulo.test.harness.TestAccess.targets(zombie).removeAllGoals(goal -> true);
+         Vec3 c = Vec3.atCenterOf(helper.absolutePos(CENTER));
+         helper.runAtTickTime(80, () -> {
+             helper.assertTrue(zombie.isAlive(), "リングの外で死んだ");
+--- a/io/github/genichimaruo/singulo/test/RecipeIndexGameTests.java
++++ b/io/github/genichimaruo/singulo/test/RecipeIndexGameTests.java
+@@ -9,7 +9,6 @@
+ import java.util.*;
+ import net.minecraft.gametest.framework.*;
+ import net.minecraft.world.item.crafting.RecipeHolder;
+-import io.github.genichimaruo.singulo.platform.event.TagsUpdatedEvent;
+ 
+ public final class RecipeIndexGameTests {
+     private static final List<String> DEDICATED = List.of("tidal_spindle", "accretion_jet_forge");
+@@ -131,7 +130,7 @@
+                 h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), station).equals(legacyStationOrder(h, station)),
+                         "Dedicated controller kept stale config values for " + station);
+             }
+-            RuntimeLifecycle.tagsUpdated(new TagsUpdatedEvent(h.getLevel().registryAccess(), false, false));
++            RuntimeLifecycle.tagsUpdated();
+             h.assertTrue(MachineRecipeIndex.inManagerOrder(h.getLevel(), "tidal_spindle") != spindle, "Tag rebinding kept the old recipe snapshot");
+         } finally {
+             ServerConfig.TIME_CRYSTAL_GROWTH_TICKS.set(old);
+--- a/io/github/genichimaruo/singulo/test/RecipeSelectionGameTests.java
++++ b/io/github/genichimaruo/singulo/test/RecipeSelectionGameTests.java
+@@ -16,7 +16,7 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.item.crafting.RecipeHolder;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayer;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ 
+ /** Automatic bulk recipe selection is supported by the singularity encapsulator. */
+ public final class RecipeSelectionGameTests {
+@@ -159,7 +159,7 @@
+         var selected = recipe(h, UNIQUE);
+         int before = index(h, UNIQUE);
+         machine.selectRecipe(before);
+-        var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "SelectionTester"));
++        var player = FakePlayer.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "SelectionTester"));
+         var menu = new MachineMenu(1, player.getInventory(), machine);
+         h.assertTrue(before > 0 && menu.value(MachineBlockEntity.D_SELECTED) == before + 1, "Initial choice not synchronized");
+         try {
+--- a/io/github/genichimaruo/singulo/test/RelocationGameTests.java
++++ b/io/github/genichimaruo/singulo/test/RelocationGameTests.java
+@@ -43,7 +43,7 @@
+             var wrench=new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+             player.setItemInHand(InteractionHand.MAIN_HAND,wrench);
+             player.setShiftKeyDown(true);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(a)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(a)));
+             h.assertTrue(h.getBlockState(a).isAir(),"Machine remained after packing");
+             h.assertTrue(viewer.containerMenu == viewer.inventoryMenu,"Other player's stale machine menu stayed open");
+             ItemStack packed=ItemStack.EMPTY;
+@@ -77,10 +77,10 @@
+         try {
+             var wrench=new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+             player.setItemInHand(InteractionHand.MAIN_HAND,wrench);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(a)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(a)));
+             h.assertTrue(h.getBlockEntity(a)!=null,"Ordinary click packed a device");
+             player.setShiftKeyDown(true);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(chest)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(chest)));
+             h.assertTrue(h.getBlockEntity(chest)!=null,"Wrench packed an unrelated inventory");
+         } finally {player.discard();}
+         h.succeed();
+@@ -107,7 +107,7 @@
+                 var wrench=new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+                 player.setItemInHand(InteractionHand.MAIN_HAND,wrench);
+                 player.setShiftKeyDown(true);
+-                wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(a)));
++                ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(a)));
+                 ItemStack packed=ItemStack.EMPTY;
+                 for(int n=0;n<player.getInventory().getContainerSize();n++) {
+                     var stack=player.getInventory().getItem(n);
+@@ -140,7 +140,7 @@
+             var wrench=new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+             player.setItemInHand(InteractionHand.MAIN_HAND,wrench);
+             player.setShiftKeyDown(true);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(pos)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(pos)));
+             var drops=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(h.absolutePos(pos)).inflate(3));
+             h.assertTrue(drops.size()==1 && drops.getFirst().getItem().is(SinguloBlocks.MACHINES.get(MachineType.KILN).get().asItem())
+                     && drops.getFirst().getItem().has(net.minecraft.core.component.DataComponents.BLOCK_ENTITY_DATA),"Full inventory lost contents or produced extra loose drops: "+drops.stream().map(e->e.getItem().toString()).toList());
+@@ -164,7 +164,7 @@
+                 var wrench=new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+                 player.setItemInHand(InteractionHand.MAIN_HAND,wrench);
+                 player.setShiftKeyDown(true);
+-                wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(a)));
++                ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(a)));
+                 h.assertTrue(original.loadedRadius()==-1 && WorldlineAnchorBlockEntity.activeCount(owner)==0,"Old anchor retained ticket radius or owner quota");
+                 ItemStack packed=ItemStack.EMPTY;
+                 for(int n=0;n<36;n++) if(player.getInventory().getItem(n).is(SinguloBlocks.WORLDLINE_ANCHOR_SMALL.get().asItem())) packed=player.getInventory().getItem(n);
+@@ -203,11 +203,11 @@
+             h.assertTrue(wrench.getDestroySpeed(copper.defaultBlockState())>=1000,"Cable mode does not break cables instantly");
+             // 1本だけ
+             player.setShiftKeyDown(false);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(1,1,4))));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(1,1,4))));
+             h.assertTrue(h.getBlockState(new BlockPos(1,1,4)).isAir(),"Single cable not removed");
+             // つながった同じ種類をまとめて
+             player.setShiftKeyDown(true);
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(3,1,2))));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(3,1,2))));
+             for(int x=1;x<=5;x++) h.assertTrue(h.getBlockState(new BlockPos(x,1,2)).isAir(),"Connected copper wire left at x="+x);
+             h.assertTrue(h.getBlockState(new BlockPos(6,1,2)).is(SinguloBlocks.SUPERCONDUCTING_CABLE.get()),"Other cable kind was removed");
+             int got=0;
+@@ -219,7 +219,7 @@
+             // 移設モードに戻すと、ケーブルには何もしない
+             wrench.getItem().use(h.getLevel(),player,InteractionHand.MAIN_HAND);
+             h.assertTrue(io.github.genichimaruo.singulo.item.RelocationWrenchItem.mode(wrench)==0,"Mode did not switch back");
+-            wrench.getItem().onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(6,1,2))));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench,context(player,h.absolutePos(new BlockPos(6,1,2))));
+             h.assertFalse(h.getBlockState(new BlockPos(6,1,2)).isAir(),"Relocation mode removed a cable");
+         } finally {player.discard();}
+         h.succeed();
+@@ -237,7 +237,7 @@
+         var original = h.getBlockEntity(sky);
+         var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+-        java.util.function.Consumer<io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent> replace = event -> {
++        java.util.function.Consumer<io.github.genichimaruo.singulo.test.harness.ParityEvents.BlockAction> replace = event -> {
+             if (event.getPlayer() != player) return;
+             if (event.getPos().equals(h.absolutePos(video))) h.setBlock(video, Blocks.BARREL);
+             if (event.getPos().equals(h.absolutePos(sky))) {
+@@ -245,23 +245,23 @@
+                 h.setBlock(sky, framed);
+             }
+         };
+-        io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.addListener(replace);
++        io.github.genichimaruo.singulo.test.harness.ParityEvents.BREAK.add(replace);
+         try {
+             var wrench = new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+             player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+             player.setShiftKeyDown(true);
+             RelocationWrenchItem.setMode(wrench, RelocationWrenchItem.MODE_CABLE);
+-            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(video)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, context(player, h.absolutePos(video)));
+             h.assertTrue(h.getBlockState(video).is(Blocks.BARREL) && h.getBlockState(video.east()).isAir(),
+                     "Bulk removal must skip the replacement and still remove the neighboring cable");
+             h.assertTrue(player.getInventory().countItem(cable.asItem()) == 1, "Replaced video cable was refunded");
+             RelocationWrenchItem.setMode(wrench, RelocationWrenchItem.MODE_RELOCATE);
+-            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(sky)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, context(player, h.absolutePos(sky)));
+             h.assertTrue(h.getBlockEntity(sky) != original && h.getBlockState(sky) == framed
+                     && player.getInventory().countItem(SinguloItems.COVER_FRAME.get()) == 0,
+                     "Wrench stripped the frame from a replacement with the same block state");
+         } finally {
+-            io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.unregister(replace);
++            io.github.genichimaruo.singulo.test.harness.ParityEvents.BREAK.remove(replace);
+             player.discard();
+         }
+         h.succeed();
+@@ -276,20 +276,20 @@
+         for (int x = 1; x <= 3; x++) h.setBlock(new BlockPos(x, 1, 4), SinguloBlocks.COPPER_WIRE.get());
+         var player = io.github.genichimaruo.singulo.test.harness.TestScope.player(h);
+         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+-        java.util.function.Consumer<io.github.genichimaruo.singulo.platform.event.level.BlockEvent.BreakEvent> protect = event -> {
++        java.util.function.Consumer<io.github.genichimaruo.singulo.test.harness.ParityEvents.BlockAction> protect = event -> {
+             if (event.getPlayer() == player && (event.getPos().equals(h.absolutePos(machine))
+                     || event.getPos().equals(h.absolutePos(new BlockPos(2, 1, 4))))) event.setCanceled(true);
+         };
+-        io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.addListener(protect);
++        io.github.genichimaruo.singulo.test.harness.ParityEvents.BREAK.add(protect);
+         try {
+             var wrench = new ItemStack(SinguloItems.RELOCATION_WRENCH.get());
+             player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+             player.setShiftKeyDown(true);
+-            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(machine)));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, context(player, h.absolutePos(machine)));
+             h.assertTrue(h.getLevel().getBlockEntity(h.absolutePos(machine)) == kiln && kiln.items().getStackInSlot(0).getCount() == 13,
+                     "Canceled machine break was packed anyway");
+             io.github.genichimaruo.singulo.item.RelocationWrenchItem.setMode(wrench, 1);
+-            wrench.getItem().onItemUseFirst(wrench, context(player, h.absolutePos(new BlockPos(1, 1, 4))));
++            ((io.github.genichimaruo.singulo.item.RelocationWrenchItem) wrench.getItem()).onItemUseFirst(wrench, context(player, h.absolutePos(new BlockPos(1, 1, 4))));
+             h.assertTrue(h.getBlockState(new BlockPos(2, 1, 4)).is(SinguloBlocks.COPPER_WIRE.get()),
+                     "Bulk removal bypassed a canceled cable break");
+             h.assertTrue(h.getBlockState(new BlockPos(1, 1, 4)).isAir() && h.getBlockState(new BlockPos(3, 1, 4)).isAir(),
+@@ -297,7 +297,7 @@
+             h.assertTrue(player.getInventory().countItem(SinguloBlocks.COPPER_WIRE.get().asItem()) == 2,
+                     "Canceled removal returned extra cable items");
+         } finally {
+-            io.github.genichimaruo.singulo.platform.common.NeoForge.EVENT_BUS.unregister(protect);
++            io.github.genichimaruo.singulo.test.harness.ParityEvents.BREAK.remove(protect);
+             player.discard();
+         }
+         h.succeed();
+--- a/io/github/genichimaruo/singulo/test/RuntimeLifecycleGameTests.java
++++ b/io/github/genichimaruo/singulo/test/RuntimeLifecycleGameTests.java
+@@ -16,10 +16,6 @@
+ import net.minecraft.world.item.ItemStack;
+ import net.minecraft.world.level.Level;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.player.PlayerEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ 
+ public final class RuntimeLifecycleGameTests {
+     private static Map<?, ?> map(Class<?> type, String field) {
+@@ -41,7 +37,7 @@
+         try {
+             h.assertTrue(map(WormholePortBlockEntity.class, "LOADED").containsKey(level), "Port was not registered");
+             h.assertTrue(TimeFields.state(level, pos.east()) == 1, "Time field fixture missing");
+-            RuntimeLifecycle.unload(new LevelEvent.Unload(level));
++            RuntimeLifecycle.unload(level);
+             h.assertFalse(map(WormholePortBlockEntity.class, "LOADED").containsKey(level), "Closing level keeps live BE -> Level references");
+             h.assertTrue(TimeFields.state(level, pos.east()) == 0 && !ArenaShield.active(owner), "Closed level left fields active");
+         } finally { port.setRemoved(); TimeFields.remove(level, pos); ArenaShield.lower(owner); }
+@@ -58,7 +54,7 @@
+             var queue = (List<?>) field.get(null);
+             int before = queue.size();
+             h.assertTrue(before > 0, "No pending particle fixture");
+-            RuntimeLifecycle.unload(new LevelEvent.Unload(level));
++            RuntimeLifecycle.unload(level);
+             h.assertTrue(queue.size() == before - 1, "Pending particle retains a closed level");
+         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+         finally { FormationEffect.forgetLevel(level); }
+@@ -72,10 +68,10 @@
+         try {
+             GravitonManipulatorItem.setInput(player, true, true);
+             h.assertTrue(map(GravitonManipulatorItem.class, "CHARGING").containsKey(player.getUUID()), "Charge fixture missing");
+-            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
++            net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.LEAVE.invoker().onLeave(player);
+             h.assertFalse(map(GravitonManipulatorItem.class, "CHARGING").containsKey(player.getUUID()), "Logout kept charge input");
+             GravitonManipulatorItem.setInput(player, true, true);
+-            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, Level.OVERWORLD, Level.NETHER));
++            net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.invoker().afterChangeWorld(player, h.getLevel(), h.getLevel().getServer().getLevel(Level.NETHER));
+             h.assertFalse(map(GravitonManipulatorItem.class, "CHARGING").containsKey(player.getUUID()), "Dimension change kept old charge input");
+         } finally { GravitonManipulatorItem.forgetPlayer(player); player.discard(); }
+         h.succeed();
+@@ -96,7 +92,7 @@
+             Object entry = slams.get(player.getUUID());
+             var ctor = entry.getClass().getDeclaredConstructors()[0]; ctor.setAccessible(true);
+             slams.put(player.getUUID(), ctor.newInstance(boss, "test", h.getLevel().getGameTime() - 1));
+-            BossCombatLog.onServerTick(new ServerTickEvent.Post(() -> true, h.getLevel().getServer()));
++            BossCombatLog.onServerTick();
+             h.assertFalse(slams.containsKey(player.getUUID()), "Expired attribution retained the boss without fall damage");
+         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+         finally { ServerConfig.BOSS_COMBAT_LOG.set(old); player.discard(); boss.discard(); }
+--- a/io/github/genichimaruo/singulo/test/SaveRecoveryGameTests.java
++++ b/io/github/genichimaruo/singulo/test/SaveRecoveryGameTests.java
+@@ -23,7 +23,7 @@
+ import net.minecraft.world.item.Items;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.attachment.AttachmentHolder;
++import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+ 
+ public final class SaveRecoveryGameTests {
+     @GameTest(template = "singulo:" + "empty")
+@@ -180,7 +180,7 @@
+         pocket.setItem(5, new ItemStack(Items.GOLD_INGOT, 7));
+         pocket.setChanged();
+         var saved = player.saveWithoutId(new CompoundTag());
+-        saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getList("singulo:dimensional_pocket", Tag.TAG_COMPOUND)
++        saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getList("singulo:dimensional_pocket", Tag.TAG_COMPOUND)
+                 .getCompound(0).putString("id", "removed_mod:old_item");
+         var returning = TestScope.player(h);
+         returning.load(saved);
+--- a/io/github/genichimaruo/singulo/test/SoundRangeGameTests.java
++++ b/io/github/genichimaruo/singulo/test/SoundRangeGameTests.java
+@@ -54,7 +54,7 @@
+     private static long sent(GameTestHelper helper, ServerPlayer player, Vec3 at, double distance) {
+         SoundEvent sound = SinguloSounds.get("android.railgun_assemble");
+         player.setPos(at.add(0, distance, 0));
+-        var out = ((EmbeddedChannel) player.connection.getConnection().channel()).outboundMessages();
++        var out = ((EmbeddedChannel) io.github.genichimaruo.singulo.test.harness.TestAccess.channel(io.github.genichimaruo.singulo.test.harness.TestAccess.connection(player))).outboundMessages();
+         out.clear();
+         helper.getLevel().playSound(null, at.x, at.y, at.z, sound, SoundSource.NEUTRAL, 0.8F, 1);
+         return out.stream().filter(p -> p instanceof ClientboundSoundPacket s && s.getSound().value() == sound).count();
+--- a/io/github/genichimaruo/singulo/test/SplitMonitorGameTests.java
++++ b/io/github/genichimaruo/singulo/test/SplitMonitorGameTests.java
+@@ -59,13 +59,13 @@
+         h.assertTrue(nine.equals(packet) && packet.apply(player) && screen.grid() == 3, "9画面を設定できない");
+         var registries = h.getLevel().registryAccess();
+         var client = new SplitMonitorBlockEntity(pos, screen.getBlockState());
+-        client.handleUpdateTag(screen.getUpdateTag(registries), registries);
++        client.loadWithComponents(screen.getUpdateTag(registries), registries);
+         for (int i = 0; i < 9; i++) {
+             h.assertValueEqual(client.source(i), sources.get(i).orElseThrow(), "同期した枠 " + i);
+         }
+         var four = new SplitMonitorPayload(pos, 2, Collections.nCopies(4, Optional.empty()));
+         h.assertTrue(transmit(four).apply(player), "4分割へ戻せない");
+-        client.handleUpdateTag(screen.getUpdateTag(registries), registries);
++        client.loadWithComponents(screen.getUpdateTag(registries), registries);
+         h.assertTrue(client.grid() == 2 && client.source(0) == null, "接続解除がクライアントに反映されない");
+         var saved = BlockEntity.loadStatic(pos, screen.getBlockState(), screen.saveWithFullMetadata(registries), registries);
+         h.assertTrue(saved instanceof SplitMonitorBlockEntity loaded && loaded.grid() == 2 && loaded.source(0) == null
+--- a/io/github/genichimaruo/singulo/test/Stage2GameTests.java
++++ b/io/github/genichimaruo/singulo/test/Stage2GameTests.java
+@@ -755,8 +755,8 @@
+         helper.assertTrue(plain.tank().getFluidInTank(0).getAmount() == 100 && plain.items().getStackInSlot(0).isEmpty()
+                 && plain.items().getStackInSlot(1).getCount() == 2, "普通のカートリッジを空けられない");
+ 
+-        var tagged = new FluidStack(fluid("liquid_nitrogen"), 47);
+-        tagged.set(DataComponents.CUSTOM_NAME, Component.literal("T"));
++        var tagged = new FluidStack(BuiltInRegistries.FLUID.wrapAsHolder(fluid("liquid_nitrogen")), 47,
++                net.minecraft.core.component.DataComponentPatch.builder().set(DataComponents.CUSTOM_NAME, Component.literal("T")).build());
+         var other = feedTurbine(helper, named("coolant_cartridge", null), ItemStack.EMPTY, tagged);
+         helper.assertTrue(other.tank().getFluidInTank(0).getAmount() == 47 && other.items().getStackInSlot(0).getCount() == 1
+                 && other.items().getStackInSlot(1).isEmpty(), "混ざらない液体窒素に注いで、カートリッジの中身を失った");
+--- a/io/github/genichimaruo/singulo/test/Stage5RomanceGameTests.java
++++ b/io/github/genichimaruo/singulo/test/Stage5RomanceGameTests.java
+@@ -42,8 +42,6 @@
+ import net.minecraft.world.level.levelgen.structure.BoundingBox;
+ import net.minecraft.world.phys.BlockHitResult;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.common.NeoForgeMod;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ 
+ /**
+  * 段階5の特異点技術の確認。シールドとティプラーは範囲が広く周りのテストに効いてしまうので、それぞれ別の組（batch）にする。
+@@ -296,7 +294,7 @@
+             helper.getLevel().explode(null, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 3.0F,
+                     Level.ExplosionInteraction.TNT);
+             Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 4));
+-            helper.assertTrue(!EventHooks.canEntityGrief(helper.getLevel(), zombie), "範囲内のモブがブロックを荒らせる");
++            helper.assertTrue(!io.github.genichimaruo.singulo.platform.event.GameEvents.canGrief(zombie), "範囲内のモブがブロックを荒らせる");
+             // このテストの塔だけを見る（ほかのテストの塔が近くにあっても巻き込まない）
+             helper.assertTrue(!shield.covers(zombie.position(), 5),
+                     "時間結晶触媒なのに湧き止めまで効いている");
+@@ -404,9 +402,14 @@
+ 
+     @GameTest(template = "singulo:" + EMPTY)
+     public static void metricDriveChangesGravityAndUsesExoticMatter(GameTestHelper helper) {
+-        ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.player(helper);
++        ServerPlayer player = io.github.genichimaruo.singulo.test.harness.TestScope.loggedInPlayer(helper, "drive_runner");
+         try {
+-            player.getAbilities().instabuild = false;
++            // The vanilla test player can already fly in creative. On Fabric the drive
++            // grants a vanilla ability, so begin in an actual non-flying survival state.
++            player.setGameMode(GameType.SURVIVAL);
++            helper.assertTrue(!player.isCreative() && !player.isSpectator()
++                            && !player.getAbilities().instabuild && !player.getAbilities().mayfly,
++                    "サバイバルの初期状態で飛行が許可されている");
+             ItemStack drive = new ItemStack(SinguloItems.METRIC_DRIVE.get());
+             drive.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.LOW_GRAVITY.ordinal());
+             player.getInventory().setItem(0, drive);
+@@ -421,13 +424,13 @@
+ 
+             held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.ZERO_G.ordinal());
+             MetricDriveItem.tick(player);
+-            helper.assertTrue(player.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) > 0, "無重力で飛べない");
++            helper.assertTrue(player.getAbilities().mayfly, "無重力で飛べない");
+             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.GRAVITY) - normal) < 1e-9, "低重力が残っている");
+ 
+             held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.HIGH_GRAVITY.ordinal());
+             MetricDriveItem.tick(player);
+             helper.assertTrue(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1, "高重力でノックバック無効にならない");
+-            helper.assertTrue(player.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) == 0, "飛行が残っている");
++            helper.assertTrue(!player.getAbilities().mayfly, "飛行が残っている");
+ 
+             held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.OFF.ordinal());
+             MetricDriveItem.tick(player);
+@@ -441,6 +444,23 @@
+             MetricDriveItem.tick(player);
+             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.GRAVITY) - normal) < 1e-9,
+                     "エキゾチック物質がないのに効く");
++
++            // Preserve an independent flight grant, including a game-mode change during use.
++            player.getAbilities().mayfly = true;
++            held.set(SinguloComponents.EXOTIC_CHARGE.get(), 5);
++            held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.ZERO_G.ordinal());
++            MetricDriveItem.tick(player);
++            held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.OFF.ordinal());
++            MetricDriveItem.tick(player);
++            helper.assertTrue(player.getAbilities().mayfly, "既存の飛行許可を取り消した");
++            player.getAbilities().mayfly = false;
++            held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.ZERO_G.ordinal());
++            MetricDriveItem.tick(player);
++            helper.assertTrue(player.getAbilities().mayfly, "無重力への再切替で飛べない");
++            player.setGameMode(GameType.CREATIVE);
++            held.set(SinguloComponents.GRAVITY_MODE.get(), MetricDriveItem.Mode.OFF.ordinal());
++            MetricDriveItem.tick(player);
++            helper.assertTrue(player.getAbilities().mayfly, "クリエイティブの飛行を取り消した");
+             helper.succeed();
+         } finally {
+             helper.getLevel().getServer().getPlayerList().remove(player);
+--- a/io/github/genichimaruo/singulo/test/WorldRecordGameTests.java
++++ b/io/github/genichimaruo/singulo/test/WorldRecordGameTests.java
+@@ -13,7 +13,7 @@
+ import net.minecraft.network.chat.Component;
+ import net.minecraft.world.phys.Vec2;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.fml.ModList;
++import net.fabricmc.loader.api.FabricLoader;
+ 
+ /** ワールドを開いた版の記録（WorldRecord）。 */
+ public final class WorldRecordGameTests {
+@@ -51,6 +51,9 @@
+         record.open("1.10.0", "");
+         helper.assertTrue(record.madeByNewer("1.9.0") && record.madeByNewer("1.10.0-rc1"), "An older version was not noticed");
+         helper.assertTrue(!record.madeByNewer("1.10.0") && !record.madeByNewer("1.11.0"), "The same or a newer version was reported");
++        WorldRecord candidate = new WorldRecord();
++        candidate.open("1.0.0-rc10", "");
++        helper.assertTrue(candidate.madeByNewer("1.0.0-rc2") && !candidate.madeByNewer("1.0.0"), "Release candidates were compared as text");
+         record.open("1.9.0", "1.10.0");
+         helper.assertTrue(record.versions().equals(List.of("1.10.0", "1.9.0")) && !record.madeByNewer("1.9.0"), "Wrong versions: " + record.versions());
+ 
+@@ -76,7 +79,7 @@
+     @GameTest(template = "singulo:" + "empty")
+     public static void worldCommandShowsTheRecord(GameTestHelper helper) {
+         var server = helper.getLevel().getServer();
+-        String version = ModList.get().getModContainerById(Singulo.MODID).orElseThrow().getModInfo().getVersion().toString();
++        String version = FabricLoader.getInstance().getModContainer(Singulo.MODID).orElseThrow().getMetadata().getVersion().getFriendlyString();
+         helper.assertTrue(WorldRecord.get(server).openedWith(version), "This world has no record of " + version);
+         List<String> lines = new ArrayList<>();
+         CommandSource sink = new CommandSource() {
+--- a/io/github/genichimaruo/singulo/test/WormholeRouteGameTests.java
++++ b/io/github/genichimaruo/singulo/test/WormholeRouteGameTests.java
+@@ -15,15 +15,12 @@
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.entity.BlockEntityType;
+ import net.minecraft.world.level.block.entity.ChestBlockEntity;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.capabilities.RegisterCapabilitiesEvent;
++import io.github.genichimaruo.singulo.test.harness.ParityCapabilities;
+ import io.github.genichimaruo.singulo.platform.energy.EnergyStorage;
+ import io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction;
+ 
+ /** 同じ tick の中で、ワームホールの先の接続や相手が変わる場合。 */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class WormholeRouteGameTests {
+     private static final BlockPos A = new BlockPos(1, 1, 1), B = new BlockPos(6, 1, 6);
+     private static final BlockPos FROM = A.east(), TO = B.west(), SINK = TO.west();
+@@ -37,8 +34,7 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void registerPowerChest(RegisterCapabilitiesEvent event) {
++    public static void registerPowerChest(ParityCapabilities event) {
+         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BlockEntityType.CHEST, (chest, face) -> {
+             if (!(chest instanceof PowerChest test)) return null;
+             test.queries++;
+--- a/io/github/genichimaruo/singulo/test/WormholeTransitGameTests.java
++++ b/io/github/genichimaruo/singulo/test/WormholeTransitGameTests.java
+@@ -165,17 +165,15 @@
+             Vec3 c=WormholeTransit.center(a);
+             pig.setPos(c.x,c.y-0.4,c.z+1.3);h.getLevel().addFreshEntity(pig);
+             arrow.setPos(c.x,c.y,c.z+2.5);arrow.setDeltaMovement(0,0,-3);arrow.setNoGravity(true);h.getLevel().addFreshEntity(arrow);
+-            var event=new io.github.genichimaruo.singulo.platform.event.tick.EntityTickEvent.Pre(arrow);
+-            WormholeTransit.onEntityTick(event);
+-            h.assertFalse(event.isCanceled(),"Portal teleported the arrow through an entity in front of it");
++            boolean event=WormholeTransit.onEntityTick(arrow);
++            h.assertFalse(event,"Portal teleported the arrow through an entity in front of it");
+             float health=pig.getHealth();arrow.tick();
+             h.assertTrue(pig.getHealth()<health,"Vanilla arrow collision did not hit the intervening entity");
+             arrow.discard();
+             // A newly fired projectile must still ignore its owner, as vanilla's canHitEntity does.
+             owned.setOwner(pig);owned.setPos(c.x,c.y,c.z+1.3);owned.setDeltaMovement(0,0,-2);owned.setNoGravity(true);h.getLevel().addFreshEntity(owned);
+-            var ownerEvent=new io.github.genichimaruo.singulo.platform.event.tick.EntityTickEvent.Pre(owned);
+-            WormholeTransit.onEntityTick(ownerEvent);
+-            h.assertTrue(ownerEvent.isCanceled()&&owned.position().distanceToSqr(WormholeTransit.center(b))<4,
++            boolean ownerEvent=WormholeTransit.onEntityTick(owned);
++            h.assertTrue(ownerEvent&&owned.position().distanceToSqr(WormholeTransit.center(b))<4,
+                     "Portal collision check treated the projectile's owner as a hittable obstacle");
+             h.succeed();
+         });
+--- a/io/github/genichimaruo/singulo/test/harness/PendingChunks.java
++++ b/io/github/genichimaruo/singulo/test/harness/PendingChunks.java
+@@ -9,7 +9,6 @@
+ import net.minecraft.server.level.ServerChunkCache;
+ import net.minecraft.server.level.TicketType;
+ import net.minecraft.world.level.ChunkPos;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ 
+ /** チャンクの読み込み待ちと読み取り範囲の変更を再現する。 */
+ public final class PendingChunks {
+@@ -20,16 +19,14 @@
+         var level = h.getLevel();
+         var source = level.getChunkSource();
+         var key = ChunkPos.asLong(target);
+-        var holder = source.chunkMap.getVisibleChunkIfPresent(key);
++        var holder = TestAccess.visible(source.chunkMap, key);
+         int before = holder.getTicketLevel(), outside = ChunkLevel.byStatus(FullChunkStatus.FULL) + 1;
+         try {
+             holder.setTicketLevel(outside);
+-            EventHooks.fireChunkTicketLevelUpdated(level, key, before, outside, holder);
+             h.assertFalse(level.isLoaded(target), "対象を読み取り範囲から外せない");
+             whileOutside.run();
+         } finally {
+             holder.setTicketLevel(before);
+-            EventHooks.fireChunkTicketLevelUpdated(level, key, outside, before, holder);
+         }
+     }
+ 
+--- a/io/github/genichimaruo/singulo/test/harness/QuietLog.java
++++ b/io/github/genichimaruo/singulo/test/harness/QuietLog.java
+@@ -1,11 +1,7 @@
+ package io.github.genichimaruo.singulo.test.harness;
+ 
+-import io.github.genichimaruo.singulo.Singulo;
+ import java.util.function.Predicate;
+ import net.minecraft.gametest.framework.GameTestServer;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerAboutToStartEvent;
+ import org.apache.logging.log4j.Level;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.core.LogEvent;
+@@ -20,13 +16,11 @@
+  *   <li>本体のふだんの記録（参加、進捗、テスト群の開始など）は logs/latest.log にだけ残す</li>
+  * </ul>
+  */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class QuietLog {
+     private static final String RESULTS = GameTestServer.class.getName();
+ 
+-    @SubscribeEvent
+-    public static void start(ServerAboutToStartEvent event) {
+-        if (!(event.getServer() instanceof GameTestServer)) return;
++    public static void start(net.minecraft.server.MinecraftServer server) {
++        if (!(server instanceof GameTestServer)) return;
+         var results = (Logger) LogManager.getLogger(RESULTS);
+         results.addFilter(deny(e -> e.getMessage().getFormattedMessage().matches("\\[[ _+xX]+]|=+")));
+         if (results.getContext().getConfiguration().getAppender("Console") instanceof AbstractAppender console) {
+--- a/io/github/genichimaruo/singulo/test/harness/TestReports.java
++++ b/io/github/genichimaruo/singulo/test/harness/TestReports.java
+@@ -12,15 +12,8 @@
+ import net.minecraft.server.level.ChunkHolder;
+ import net.minecraft.server.level.ChunkMap;
+ import net.minecraft.server.level.ServerLevel;
+-import io.github.genichimaruo.singulo.platform.bus.api.SubscribeEvent;
+-import io.github.genichimaruo.singulo.platform.fml.common.EventBusSubscriber;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStartedEvent;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStoppedEvent;
+-import io.github.genichimaruo.singulo.platform.event.server.ServerStoppingEvent;
+-import io.github.genichimaruo.singulo.platform.event.tick.ServerTickEvent;
+ 
+ /** Development-only, per-test evidence. Missing/duplicate results fail validation. */
+-@EventBusSubscriber(modid = Singulo.MODID)
+ public final class TestReports implements TestReporter {
+     private static final long NO_PROGRESS_NANOS = 120_000_000_000L;
+     private static TestReports active;
+@@ -36,20 +29,18 @@
+         expected = GameTestRegistry.getAllTestFunctions().stream().map(TestFunction::testName).sorted().toList();
+     }
+ 
+-    @SubscribeEvent
+-    public static void start(ServerStartedEvent event) {
++    public static void start(net.minecraft.server.MinecraftServer source) {
+         String output = System.getProperty("singulo.testReport");
+-        if (event.getServer() instanceof GameTestServer && output != null) {
++        if (source instanceof GameTestServer && output != null) {
+             active = new TestReports(Path.of(output));
+             GlobalTestReporter.replaceWith(active);
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void watch(ServerTickEvent.Post event) {
++    public static void watch(net.minecraft.server.MinecraftServer source) {
+         // Vanilla timeout counting only begins after structure chunks are ticking.
+         // A lost chunk ticket can otherwise wait forever without a timeout failure.
+-        if (active != null && event.getServer() instanceof GameTestServer
++        if (active != null && source instanceof GameTestServer
+                 && System.nanoTime() - active.lastProgress > NO_PROGRESS_NANOS) {
+             throw new IllegalStateException("GameTests made no progress for 120 seconds; inspect chunk tickets and fixture cleanup");
+         }
+@@ -59,7 +50,7 @@
+     public static void checkpoint(GameTestHelper helper, int completed, int total) {
+         if (active == null) return;
+         active.lastProgress = System.nanoTime();
+-        Singulo.LOGGER.info("GameTest {} tick {}: verified {}/{}", helper.testInfo.getTestName(),
++        Singulo.LOGGER.info("GameTest {} tick {}: verified {}/{}", io.github.genichimaruo.singulo.test.harness.TestAccess.info(helper).getTestName(),
+                 helper.getTick(), completed, total);
+     }
+ 
+@@ -68,9 +59,8 @@
+      * 生成がサーバースレッドを待ったまま終了処理に入ると、1.21.1 の ChunkMap は解放を再登録し続ける。
+      * 通常のワールドとテストの tick は進めず、要求済みの生成を先に終わらせる。
+      */
+-    @SubscribeEvent
+-    public static void beforeShutdown(ServerStoppingEvent event) {
+-        if (event.getServer() instanceof GameTestServer server) {
++    public static void beforeShutdown(net.minecraft.server.MinecraftServer source) {
++        if (source instanceof GameTestServer server) {
+             for (var level : server.getAllLevels()) finishGeneration(level);
+         }
+     }
+@@ -100,9 +90,8 @@
+         }
+     }
+ 
+-    @SubscribeEvent
+-    public static void stop(ServerStoppedEvent event) {
+-        if (event.getServer() instanceof GameTestServer) active = null;
++    public static void stop(net.minecraft.server.MinecraftServer source) {
++        if (source instanceof GameTestServer) active = null;
+     }
+ 
+     private record Result(String name, String batch, String template, boolean required,
+--- a/io/github/genichimaruo/singulo/test/harness/TestScope.java
++++ b/io/github/genichimaruo/singulo/test/harness/TestScope.java
+@@ -15,8 +15,6 @@
+ import net.minecraft.server.network.CommonListenerCookie;
+ import net.minecraft.world.entity.Entity;
+ import net.minecraft.world.level.block.entity.BlockEntity;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.event.entity.EntityJoinLevelEvent;
+ 
+ /** Own resources until the test ends, including assertion failure and timeout. */
+ public final class TestScope implements GameTestListener {
+@@ -25,7 +23,7 @@
+ 
+     public static TestScope of(GameTestHelper helper) {
+         var scope = new TestScope();
+-        helper.testInfo.addListener(scope);
++        io.github.genichimaruo.singulo.test.harness.TestAccess.info(helper).addListener(scope);
+         return scope;
+     }
+ 
+@@ -40,21 +38,21 @@
+     }
+ 
+     /** 再入の試験でも、最初の出現だけに介入する。 */
+-    public static void onFirstSpawn(GameTestHelper helper, Class<? extends Entity> type, Consumer<EntityJoinLevelEvent> callback, Runnable action) {
++    public static void onFirstSpawn(GameTestHelper helper, Class<? extends Entity> type, Consumer<ParityEvents.Spawn> callback, Runnable action) {
+         boolean[] seen = {false};
+-        Consumer<EntityJoinLevelEvent> listener = event -> {
++        Consumer<ParityEvents.Spawn> listener = event -> {
+             if (!seen[0] && event.getLevel() == helper.getLevel() && type.isInstance(event.getEntity())
+                     && helper.getBounds().contains(event.getEntity().position())) {
+                 seen[0] = true;
+                 callback.accept(event);
+             }
+         };
+-        NeoForge.EVENT_BUS.addListener(listener);
++        ParityEvents.SPAWN.add(listener);
+         try {
+             action.run();
+             helper.assertTrue(seen[0], "出現がなかった " + type.getSimpleName());
+         } finally {
+-            NeoForge.EVENT_BUS.unregister(listener);
++            ParityEvents.SPAWN.remove(listener);
+         }
+     }
+ 
+@@ -96,7 +94,7 @@
+         var pos = entity.getBlockPos();
+         helper.assertTrue(level.getBlockEntity(pos) == entity, "置き換える装置がない");
+         var saved = entity.saveWithFullMetadata(level.registryAccess());
+-        entity.onChunkUnloaded();
++        if (entity instanceof io.github.genichimaruo.singulo.platform.SinguloBlockEntity active) active.onChunkUnloaded();
+         level.removeBlockEntity(pos);
+         var next = type.cast(BlockEntity.loadStatic(pos, level.getBlockState(pos), saved, level.registryAccess()));
+         helper.assertTrue(next != null, "装置を復元できない");

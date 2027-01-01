@@ -1,0 +1,20 @@
+--- a/io/github/genichimaruo/singulo/astro/ObservatoryBlockEntity.java
++++ b/io/github/genichimaruo/singulo/astro/ObservatoryBlockEntity.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.astro;
+ 
++import io.github.genichimaruo.singulo.platform.capabilities.TransferScope;
+ import io.github.genichimaruo.singulo.genesis.GalaxyTraits;
+ import io.github.genichimaruo.singulo.genesis.GenesisGalaxies;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+@@ -97,8 +98,9 @@
+             if (!canReceive()) return 0;
+             int take = Math.max(0, Math.min(Math.min(amount, MAX_INTAKE), CAPACITY - stored));
+             if (!simulate && take > 0) {
++                TransferScope.rollback(() -> stored -= take);
+                 stored += take;
+-                setChanged();
++                TransferScope.committed(ObservatoryBlockEntity.this::setChanged);
+             }
+             return take;
+         }

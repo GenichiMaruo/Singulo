@@ -1,0 +1,436 @@
+--- a/io/github/genichimaruo/singulo/construction/ConstructionBlueprintItem.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionBlueprintItem.java
+@@ -173,7 +173,6 @@
+         player.displayClientMessage(message.withStyle(ChatFormatting.RED), true);
+     }
+ 
+-    @Override
+     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+         var level = context.getLevel();
+         var state = level.getBlockState(context.getClickedPos());
+--- a/io/github/genichimaruo/singulo/construction/ConstructionRemoval.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionRemoval.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import com.mojang.authlib.GameProfile;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.android.PendingConstructionCargo;
+@@ -32,10 +35,7 @@
+ import net.minecraft.world.level.block.LeavesBlock;
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.phys.AABB;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ 
+ /** 整地は通常の建材をそのまま1個回収する。鉱石の採掘や容器の移動には使わない。 */
+@@ -103,7 +103,7 @@
+                             @Nullable BiConsumer<BlockPos, BlockPos> rememberTower) {
+         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                 || state.isAir() || !state.getFluidState().isEmpty() || LoadedChunks.state(level, pos) != state
+-                || state.getDestroySpeed(level, pos) < 0 || state.is(Tags.Blocks.ORES)
++                || state.getDestroySpeed(level, pos) < 0 || state.is(ConventionalBlockTags.ORES)
+                 || state.is(Blocks.ANCIENT_DEBRIS) || state.is(Blocks.GILDED_BLACKSTONE)
+                 || state.is(Blocks.PETRIFIED_OAK_SLAB)) return false;
+         var namespace = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace();
+@@ -195,7 +195,7 @@
+         var owner = storage.owner();
+         if (owner == null) return Result.PROTECTED;
+         if (!valid.getAsBoolean() || !LoadedChunks.at(server, pos)) return Result.BLOCKED;
+-        var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
++        var actor = FakePlayer.get(server, new GameProfile(owner, "[Singulo]"));
+         var item = recovery(expected);
+         var original = server.getBlockEntity(pos);
+         // 破壊イベントの前後に空きと対象を確認。本体に予備の空きがあれば外部への仮入庫を省ける。
+@@ -204,12 +204,16 @@
+             boolean room = hasRoom(storage, inventory, item, valid);
+             // 収納の権限確認でも同じ代行プレイヤーが移動する。対象と作業指示も変わり得る。
+             actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+-            if (!valid.getAsBoolean() || server.captureBlockSnapshots || server.restoringBlockSnapshots
++            if (!valid.getAsBoolean() || BlockSnapshot.restoring(server)
+                     || !eligible(server, pos, expected) || server.getBlockEntity(pos) != original
+                     || !safeNeighbors(server, pos, expected)) return Result.BLOCKED;
+             if (!allowed(server, actor, pos)) return Result.PROTECTED;
+             if (!room) return Result.FULL;
+-            if (pass == 0 && NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, expected, actor)).isCanceled()) {
++            if (pass == 0 && !Automation.mayBreak(server, pos, expected, actor)) {
++                // Automation also rejects a rollback or replacement started by a listener.
++                // These invalidate the job before its second pass, even if nobody denied it.
++                if (BlockSnapshot.restoring(server) || LoadedChunks.state(server, pos) != expected
++                        || server.getBlockEntity(pos) != original) return Result.BLOCKED;
+                 return Result.PROTECTED;
+             }
+         }
+--- a/io/github/genichimaruo/singulo/construction/ConstructionStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionStationBlockEntity.java
+@@ -1,5 +1,7 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import com.google.common.collect.Iterators;
+ import com.mojang.authlib.GameProfile;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+@@ -56,10 +58,6 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+-import io.github.genichimaruo.singulo.platform.common.NeoForgeMod;
+-import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+ import io.github.genichimaruo.singulo.platform.items.wrapper.RangedWrapper;
+@@ -1816,7 +1814,7 @@
+         if (state.is(Blueprints.controllerBlock(Blueprints.Kind.PARTICLE_ACCELERATOR)) && Structures.controllerConflict(server, pos)) {
+             return rejected(worker, pos, Status.BLOCKED);
+         }
+-        var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
++        var actor = FakePlayer.get(server, new GameProfile(owner, "[Singulo]"));
+         var source = worker == null ? worldPosition : worker.blockPosition();
+         actor.moveTo(source.getX() + 0.5, source.getY(), source.getZ() + 0.5, back().toYRot(), 0);
+         if (!server.mayInteract(actor, pos) || ShieldTowerBlockEntity.locked(server, pos, actor)) {
+@@ -1830,52 +1828,13 @@
+         if (worker != null && RecordedPlacement.paired(state)) {
+             return RecordedPlacement.placePair(server, plan.layout, pos, actor) || rejected(worker, pos, Status.BLOCKED);
+         }
+-        var snapshot = capturePlacement(server, pos, state);
+-        if (snapshot == null) return rejected(worker, pos, Status.BLOCKED);
+-        boolean approved = false;
+-        try {
+-            if (EventHooks.onBlockPlace(actor, snapshot, Direction.UP)) return rejected(worker, pos, Status.PROTECTED);
+-            if (!server.getBlockState(pos).is(state.getBlock())) return rejected(worker, pos, Status.BLOCKED);
+-            approved = true;
+-        } finally {
+-            if (!approved && server.getBlockState(pos).is(state.getBlock())) restorePlacement(server, snapshot);
+-        }
+-        // 通常のプレイヤー設置と同じ順で通知する。確定後に物理更新で変化しても、現物を二重に返さない。
+-        var placed = server.getBlockState(pos);
+-        placed.onPlace(server, pos, snapshot.getState(), false);
+-        server.markAndNotifyBlock(pos, server.getChunkAt(pos), snapshot.getState(), placed, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
++        // Fabric checks use/claim callbacks before setBlock. A refusal cannot pulse adjacent redstone.
++        if (!Automation.mayPlace(server, actor, pos)) return rejected(worker, pos, Status.PROTECTED);
++        if (!server.setBlock(pos, state, Block.UPDATE_ALL)) return rejected(worker, pos, Status.BLOCKED);
+         if (worker != null && server.getBlockState(pos).is(state.getBlock())) {
+             state.getBlock().setPlacedBy(server, pos, server.getBlockState(pos), actor, RecordedPlacement.stack(RecordedPlacement.material(state)));
+         }
+         return true;
+-    }
+-
+-    /** 設置の許可が下りるまで onPlace 自体も保留する。通知フラグだけでは松明が周囲に信号を送ってしまう。 */
+-    @Nullable
+-    private static BlockSnapshot capturePlacement(ServerLevel server, BlockPos pos, BlockState state) {
+-        if (server.captureBlockSnapshots || server.restoringBlockSnapshots) return null;
+-        var snapshots = server.capturedBlockSnapshots;
+-        int first = snapshots.size();
+-        server.captureBlockSnapshots = true;
+-        try {
+-            if (!server.setBlock(pos, state, Block.UPDATE_ALL) || snapshots.size() != first + 1) return null;
+-            return snapshots.removeLast();
+-        } finally {
+-            server.captureBlockSnapshots = false;
+-            // 通常の単体設置以外の変更まで記録された場合は今回の分だけ戻す。
+-            while (snapshots.size() > first) restorePlacement(server, snapshots.removeLast());
+-        }
+-    }
+-
+-    private static void restorePlacement(ServerLevel server, BlockSnapshot snapshot) {
+-        boolean restoring = server.restoringBlockSnapshots;
+-        server.restoringBlockSnapshots = true;
+-        try {
+-            // 松明や配線は onRemove でも近隣を更新する。拒否時はその通知と形状更新も抑える。
+-            snapshot.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_MOVE_BY_PISTON);
+-        } finally {
+-            server.restoringBlockSnapshots = restoring;
+-        }
+     }
+ 
+     /** 仮設床を外した後にも流れ出ず、設置時に黒曜石や玄武岩にならない溶岩源だけを置く。 */
+@@ -1886,8 +1845,8 @@
+             var neighbor = pos.relative(face);
+             if (!LoadedChunks.at(server, neighbor)) return false;
+             var wall = server.getBlockState(neighbor);
+-            // NeoForge は横と真上の水没ブロックや青氷にも反応する。
+-            if (face != Direction.DOWN && (wall.getFluidState().getFluidType() == NeoForgeMod.WATER_TYPE.value()
++            // 横と真上の水没ブロックや青氷にも注意する。
++            if (face != Direction.DOWN && (wall.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                     || soulSoil && wall.is(Blocks.BLUE_ICE))) return false;
+             if (face == Direction.UP) continue;
+             if (wall.is(state.getBlock()) && wall.getFluidState().isSource()) continue;
+--- a/io/github/genichimaruo/singulo/construction/ConstructionStorage.java
++++ b/io/github/genichimaruo/singulo/construction/ConstructionStorage.java
+@@ -30,6 +30,11 @@
+     /** 権限の照会イベント中に差し替えられた収納の古い窓口には出し入れしない。 */
+     @Nullable
+     private SupplyPortBlockEntity.ItemStore connected(Direction side) {
++        return connected(side, false);
++    }
++
++    @Nullable
++    private SupplyPortBlockEntity.ItemStore connected(Direction side, boolean returningCargo) {
+         var pos = station.relative(side);
+         var state = LoadedChunks.state(level, pos);
+         if (state == null || state.isAir()) return null;
+@@ -40,7 +45,7 @@
+                 ? pos.relative(ChestBlock.getConnectedDirection(state)) : null;
+         if (other != null && !LoadedChunks.at(level, other)) return null;
+         var pair = other == null ? null : level.getBlockEntity(other);
+-        var store = SupplyPortBlockEntity.adjacentStore(level, station, side, owner);
++        var store = SupplyPortBlockEntity.adjacentStore(level, station, side, owner, returningCargo);
+         if (store == null || LoadedChunks.state(level, pos) != state || level.getBlockEntity(pos) != blockEntity
+                 || other != null && (!LoadedChunks.at(level, other) || level.getBlockEntity(other) != pair)) return null;
+         return store;
+@@ -164,7 +169,7 @@
+ 
+     /** 元の面・収納にだけ戻す。満杯、未ロード、接続変更などで返せなかった分は呼び出し元に残す。 */
+     ItemStack giveBack(Withdrawal withdrawal) {
+-        var store = connected(withdrawal.side());
++        var store = connected(withdrawal.side(), true);
+         var stack = withdrawal.stack();
+         if (store == null || !store.key().equals(withdrawal.key())) return stack;
+         int left = stack.getCount();
+--- a/io/github/genichimaruo/singulo/construction/DiscardFilterMenu.java
++++ b/io/github/genichimaruo/singulo/construction/DiscardFilterMenu.java
+@@ -8,7 +8,6 @@
+ import java.util.function.Consumer;
+ import java.util.function.Supplier;
+ import org.jetbrains.annotations.Nullable;
+-import net.minecraft.core.BlockPos;
+ import net.minecraft.core.registries.BuiltInRegistries;
+ import net.minecraft.network.RegistryFriendlyByteBuf;
+ import net.minecraft.network.chat.Component;
+@@ -137,7 +136,7 @@
+             public AbstractContainerMenu createMenu(int id, Inventory inventory, Player p) { return menu.createMenu(id, inventory, p); }
+ 
+             @Override
+-            public boolean shouldTriggerClientSideContainerClosingOnOpen() { return false; }
++            public boolean shouldCloseCurrentScreen() { return false; }
+         }, extra);
+     }
+ 
+--- a/io/github/genichimaruo/singulo/construction/LostSupport.java
++++ b/io/github/genichimaruo/singulo/construction/LostSupport.java
+@@ -80,7 +80,7 @@
+     private boolean falls(BlockState state, BlockPos pos, Direction side, BlockPos from) {
+         // 坂のレールは真下のほかに高い側の隣も支えにする。後者は neighborChanged で初めて判定される。
+         if (state.getBlock() instanceof BaseRailBlock rail) {
+-            var uphill = switch (rail.getRailDirection(state, level, pos, null)) {
++            var uphill = switch (state.getValue(rail.getShapeProperty())) {
+                 case ASCENDING_EAST -> Direction.EAST;
+                 case ASCENDING_WEST -> Direction.WEST;
+                 case ASCENDING_NORTH -> Direction.NORTH;
+--- a/io/github/genichimaruo/singulo/construction/OpenPitStationBlockEntity.java
++++ b/io/github/genichimaruo/singulo/construction/OpenPitStationBlockEntity.java
+@@ -1,5 +1,8 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.MixedSlab;
++import io.github.genichimaruo.singulo.platform.event.Automation;
++import net.fabricmc.fabric.api.entity.FakePlayer;
+ import com.mojang.authlib.GameProfile;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.android.RuinAndroid;
+@@ -61,11 +64,7 @@
+ import net.minecraft.world.level.levelgen.Heightmap;
+ import net.minecraft.world.phys.AABB;
+ import io.github.genichimaruo.singulo.platform.capabilities.Capabilities;
+-import io.github.genichimaruo.singulo.platform.common.NeoForge;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayer;
+-import io.github.genichimaruo.singulo.platform.common.util.FakePlayerFactory;
+ import io.github.genichimaruo.singulo.platform.common.world.chunk.TicketController;
+-import io.github.genichimaruo.singulo.platform.event.level.BlockEvent;
+ import io.github.genichimaruo.singulo.platform.items.IItemHandler;
+ import io.github.genichimaruo.singulo.platform.items.ItemHandlerHelper;
+ import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
+@@ -662,7 +661,7 @@
+     }
+ 
+     private FakePlayer actor(ServerLevel server, BlockPos pos) {
+-        var actor = FakePlayerFactory.get(server, new GameProfile(owner, "[Singulo]"));
++        var actor = FakePlayer.get(server, new GameProfile(owner, "[Singulo]"));
+         actor.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+         return actor;
+     }
+@@ -966,7 +965,7 @@
+     private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
+         var actor = actor(server, pos);
+         return ConstructionRemoval.allowed(server, actor, pos)
+-                && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, actor)).isCanceled();
++                && Automation.mayBreak(server, pos, state, actor);
+     }
+ 
+     /** 掘る直前に、権限・電力・空きをまとめて確かめる。全部入ると分かってから壊す。 */
+@@ -1028,7 +1027,7 @@
+             drops.forEach(this::store);
+             if (effects) {
+                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), worker.getX(), worker.getY() + 0.1, worker.getZ(), 14, 0.35, 0.05, 0.35, 0.1);
+-                server.playSound(null, worker.blockPosition(), state.getSoundType(server, pos, worker).getBreakSound(), SoundSource.BLOCKS, 0.7F, 0.9F);
++                server.playSound(null, worker.blockPosition(), MixedSlab.sound(state, server, pos, worker).getBreakSound(), SoundSource.BLOCKS, 0.7F, 0.9F);
+             }
+             mined++;
+             setChanged();
+--- a/io/github/genichimaruo/singulo/construction/PitOres.java
++++ b/io/github/genichimaruo/singulo/construction/PitOres.java
+@@ -12,7 +12,7 @@
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.block.state.BlockState;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ 
+ /** 鉱石抽出モジュールの探索。採掘場の範囲にある鉱石を、地表の5×5の区画ごとに覚える。読み込み直したら探し直す。 */
+ final class PitOres {
+@@ -36,7 +36,7 @@
+     }
+ 
+     static boolean ore(BlockState state) {
+-        return state.is(Tags.Blocks.ORES) || state.is(Blocks.ANCIENT_DEBRIS);
++        return state.is(ConventionalBlockTags.ORES) || state.is(Blocks.ANCIENT_DEBRIS);
+     }
+ 
+     /** 範囲を少しずつ調べる。全部済んだら true。 */
+@@ -89,9 +89,9 @@
+     /** 抜き取った跡を埋める石。鉱石の種類で決め、分からなければ隣にいちばん多い石に合わせる。 */
+     static BlockState host(ServerLevel server, BlockPos pos, BlockState ore) {
+         Block block = null;
+-        if (ore.is(Tags.Blocks.ORES_IN_GROUND_STONE)) block = Blocks.STONE;
+-        else if (ore.is(Tags.Blocks.ORES_IN_GROUND_DEEPSLATE)) block = Blocks.DEEPSLATE;
+-        else if (ore.is(Tags.Blocks.ORES_IN_GROUND_NETHERRACK)) block = Blocks.NETHERRACK;
++        if (ore.is(ConventionalBlockTags.ORES_IN_GROUND_STONE)) block = Blocks.STONE;
++        else if (ore.is(ConventionalBlockTags.ORES_IN_GROUND_DEEPSLATE)) block = Blocks.DEEPSLATE;
++        else if (ore.is(ConventionalBlockTags.ORES_IN_GROUND_NETHERRACK)) block = Blocks.NETHERRACK;
+         if (block == null) {
+             // 六面を一度ずつ読む。同数のときは従来どおり HOSTS の先頭を優先する。
+             int[] count = new int[HOSTS.length];
+--- a/io/github/genichimaruo/singulo/construction/RecordedPlacement.java
++++ b/io/github/genichimaruo/singulo/construction/RecordedPlacement.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
+ import io.github.genichimaruo.singulo.Singulo;
+ import io.github.genichimaruo.singulo.machine.AbstractMachineBlock;
+ import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+@@ -42,7 +43,6 @@
+ import net.minecraft.world.level.block.state.properties.SlabType;
+ import net.minecraft.world.phys.shapes.CollisionContext;
+ import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ 
+ /** 記録した状態と、実際に用意する資材・自動設置できる状態を対応させる。 */
+ public final class RecordedPlacement {
+@@ -241,8 +241,7 @@
+     /** 両方の空き・保護を先に確認し、二つのマスの承認後だけ近隣を更新する。 */
+     static boolean placePair(ServerLevel level, Map<BlockPos, BlockState> layout, BlockPos pos, Player actor) {
+         var want = layout.get(pos);
+-        if (want == null || !paired(want) || secondary(want) || manual(layout, pos)
+-                || level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;
++        if (want == null || !paired(want) || secondary(want) || manual(layout, pos)) return false;
+         var other = other(pos, want);
+         var first = placement(want);
+         var second = placement(layout.get(other));
+@@ -255,32 +254,25 @@
+         }
+         if (!level.isEmptyBlock(pos) || !level.isUnobstructed(first, pos, CollisionContext.empty())
+                 || !level.isUnobstructed(second, other, CollisionContext.empty())) return false;
+-        var snapshots = List.of(BlockSnapshot.create(level.dimension(), level, pos),
+-                BlockSnapshot.create(level.dimension(), level, other));
++        var snapshots = List.of(BlockSnapshot.capture(level, pos),
++                BlockSnapshot.capture(level, other));
++        if (!Automation.mayPlace(level, actor, pos) || !Automation.mayPlace(level, actor, other)
++                || !snapshots.stream().allMatch(BlockSnapshot::unchanged) || !supported(level, pos, first)) return false;
+         int flags = Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+         boolean approved = false;
+         try {
+             if (!level.setBlock(pos, first, flags) || !level.isEmptyBlock(other)
+-                    || !level.setBlock(other, second, flags) || EventHooks.onMultiBlockPlace(actor, snapshots, Direction.UP)
++                    || !level.setBlock(other, second, flags)
+                     || !matches(level, layout, pos) || !supported(level, pos, first)) return false;
+             approved = true;
+         } finally {
+             if (!approved) {
+-                level.restoringBlockSnapshots = true;
+-                try {
+-                    for (var snapshot : snapshots.reversed()) {
+-                        if (level.getBlockState(snapshot.getPos()).is(want.getBlock())) snapshot.restore(flags | Block.UPDATE_CLIENTS);
+-                    }
+-                } finally {
+-                    level.restoringBlockSnapshots = false;
++                for (var snapshot : snapshots.reversed()) {
++                    if (level.getBlockState(snapshot.pos()).is(want.getBlock())) snapshot.restore(flags | Block.UPDATE_CLIENTS);
+                 }
+             }
+         }
+-        for (var snapshot : snapshots) {
+-            var cell = snapshot.getPos();
+-            level.markAndNotifyBlock(cell, level.getChunkAt(cell), snapshot.getState(), level.getBlockState(cell),
+-                    Block.UPDATE_ALL, Block.UPDATE_LIMIT);
+-        }
++        snapshots.forEach(BlockSnapshot::notifyNeighbors);
+         return true;
+     }
+ }
+--- a/io/github/genichimaruo/singulo/construction/RecordedWater.java
++++ b/io/github/genichimaruo/singulo/construction/RecordedWater.java
+@@ -1,5 +1,6 @@
+ package io.github.genichimaruo.singulo.construction;
+ 
++import io.github.genichimaruo.singulo.platform.event.Automation;
+ import io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity;
+ import io.github.genichimaruo.singulo.world.LoadedChunks;
+ import java.util.ArrayDeque;
+@@ -19,7 +20,6 @@
+ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.world.level.material.Fluids;
+ import io.github.genichimaruo.singulo.platform.common.util.BlockSnapshot;
+-import io.github.genichimaruo.singulo.platform.event.EventHooks;
+ 
+ /** 同じ高さでつながる水源と含水建材。囲いを完成させてから、岸から注水する。 */
+ final class RecordedWater {
+@@ -125,7 +125,7 @@
+ 
+     /** 流れ込む先も含めて保護を確認。承認前は隣を更新せず、拒否時は流水や元の乾いた建材に戻す。 */
+     boolean fill(ServerLevel level, ConstructionPlan plan, BlockPos pos, Player actor) {
+-        if (!cells.contains(pos) || !ready(level, plan) || level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;
++        if (!cells.contains(pos) || !ready(level, plan)) return false;
+         for (var cell : cells) {
+             if (!level.isInWorldBounds(cell) || !level.getWorldBorder().isWithinBounds(cell)
+                     || !level.mayInteract(actor, cell) || ShieldTowerBlockEntity.locked(level, cell, actor)) return false;
+@@ -135,24 +135,20 @@
+         if (!partial(want, have) && !(have.isAir() && want.is(Blocks.WATER))) return false;
+         // 既設品は水没フラグだけを変更。再設置や内部データの初期化をしない。
+         var wet = want.is(Blocks.WATER) ? want : have.setValue(BlockStateProperties.WATERLOGGED, true);
+-        var snapshot = BlockSnapshot.create(level.dimension(), level, pos);
++        var snapshot = BlockSnapshot.capture(level, pos);
++        if (!Automation.mayPlace(level, actor, pos) || !snapshot.unchanged() || !ready(level, plan)) return false;
+         int flags = Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+         boolean approved = false;
+         try {
+-            if (!level.setBlock(pos, wet, flags) || EventHooks.onBlockPlace(actor, snapshot, Direction.UP)
++            if (!level.setBlock(pos, wet, flags)
+                     || level.getBlockState(pos) != wet || !ready(level, plan)) return false;
+             approved = true;
+         } finally {
+             if (!approved && level.getBlockState(pos) == wet) {
+-                level.restoringBlockSnapshots = true;
+-                try {
+-                    snapshot.restore(flags | Block.UPDATE_CLIENTS);
+-                } finally {
+-                    level.restoringBlockSnapshots = false;
+-                }
++                snapshot.restore(flags | Block.UPDATE_CLIENTS);
+             }
+         }
+-        level.markAndNotifyBlock(pos, level.getChunkAt(pos), have, wet, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
++        snapshot.notifyNeighbors();
+         level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+         return true;
+     }

@@ -1,0 +1,20 @@
+--- a/io/github/genichimaruo/singulo/machine/ObservatoryScanGameTests.java
++++ b/io/github/genichimaruo/singulo/machine/ObservatoryScanGameTests.java
+@@ -13,7 +13,7 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.Blocks;
+-import io.github.genichimaruo.singulo.platform.common.Tags;
++import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+ 
+ public final class ObservatoryScanGameTests {
+     private record Marks(List<BlockPos> ores, List<BlockPos> ruins) {}
+@@ -34,7 +34,7 @@
+                 BlockPos p = layerCenter.offset(dx, 0, dz);
+                 if (!level.isLoaded(p)) continue;
+                 var state = level.getBlockState(p);
+-                if (state.is(Tags.Blocks.ORES)) {
++                if (state.is(ConventionalBlockTags.ORES)) {
+                     if (NeutrinoScannerItem.oreTier(state) <= tier) expected.ores.add(p);
+                 } else if (state.is(SinguloTags.RUIN_BLOCKS)) {
+                     expected.ruins.add(p);
