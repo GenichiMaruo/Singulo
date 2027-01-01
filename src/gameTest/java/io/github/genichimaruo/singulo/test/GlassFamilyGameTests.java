@@ -28,6 +28,23 @@ public final class GlassFamilyGameTests {
         return SinguloBlocks.VARIANTS.get(id).get().defaultBlockState().setValue(SlabBlock.TYPE, type);
     }
 
+    /** アンドロイド用のガラスも、ほかのガラスと同じように空の光をそのまま通し、角を暗くしない。 */
+    @GameTest(template = "empty")
+    public static void androidGlassPassesSkylightLikeGlass(GameTestHelper h) {
+        var at = h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2));
+        int found = 0;
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(block instanceof io.github.genichimaruo.singulo.android.AndroidGlassBlock)) continue;
+            found++;
+            BlockState state = block.defaultBlockState();
+            h.assertTrue(state.propagatesSkylightDown(h.getLevel(), at) && state.getLightBlock(h.getLevel(), at) == 0, block + " が空の光を弱める");
+            h.assertTrue(state.getShadeBrightness(h.getLevel(), at) == Blocks.GLASS.defaultBlockState().getShadeBrightness(h.getLevel(), at),
+                    block + " が角を暗くする");
+        }
+        h.assertTrue(found >= 2, "アンドロイド用のガラスが見つからない");
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void glassWallsKeepThePanelSurfaceIntact(GameTestHelper h) {
         for (String id : WALL_BASES) {
