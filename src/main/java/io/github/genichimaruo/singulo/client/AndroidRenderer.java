@@ -1140,7 +1140,7 @@ public class AndroidRenderer extends MobRenderer<RuinAndroid, AndroidModel> {
                     || state == RuinAndroid.STATE_SEABED_REST) {
                 alpha = (int) (70 + 60 * Mth.sin(ageInTicks * 0.15F));
             }
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glow));
+            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(variant.glows[AndroidUpgrades.kitIndex(android.upgradeTier())]));
             LegacyRender.model(getParentModel(), pose, vc, 0xF00000, OverlayTexture.NO_OVERLAY, argb(alpha, 0xFFFFFF));
             if (android instanceof GunnerAndroid) {
                 // レールガンを溜めている間: 普段は光らない髪の筋と毛先が、溜まるほど明るく光る（撃ったあとは消えていく）
