@@ -1,6 +1,6 @@
 # Minecraft 1.21.1 の NeoForge 版と Fabric 版の再比較
 
-[初回移植の記録](RC2_PORT.md) に続く再調査。NeoForge 版は `1.21.1` の
+[初回移植の記録](RC2_PORT.md) に続く、RC2 時点の再調査。以降の更新は [1.0.0 の移植](PORT_1.0.0.md) を参照。NeoForge 版は `1.21.1` の
 [`349fc2c3`](https://github.com/GenichiMaruo/Singulo/commit/349fc2c32fee229776b792273a3d76e20b062702)、
 修正前の Fabric 版は `experiment/fabric-1.21.1` の
 [`e7a28da5`](https://github.com/GenichiMaruo/Singulo/commit/e7a28da5be955b9ff3f0b763e1b5d61ee5962c20)。

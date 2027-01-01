@@ -1,7 +1,7 @@
 # Singulo
 
 > **Fabric 1.21.1 を試す方へ**　このブランチの Fabric 版は [fabric/](fabric/README.md) でビルドします。
-> [NeoForge 版との比較・移植状況](fabric/RC2_PORT.md) を確認し、新しいワールドでお試しください。
+> [移植した内容と確認結果](fabric/PORT_1.0.0.md) を確認し、新しいワールドでお試しください。
 > ルートの Gradle と以下の配布情報は従来のリリース向けです。
 
 [日本語](docs/player/ja.md) · [English](docs/player/en.md) · [简体中文](docs/player/zh-cn.md) · [繁體中文](docs/player/zh-tw.md) · [한국어](docs/player/ko-kr.md) · [レシピ一覧](docs/recipes/README.md)
