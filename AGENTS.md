@@ -29,6 +29,7 @@ Claude Code and Codex share this checkout. Look at `git status` and `git log -1`
 - Items, fluids and energy are never lost or duplicated: check that every output fits before consuming input, never drop overflow on the ground, and survive a reload at any tick.
 - When saved data changes meaning, raise `WorldRecord.FORMAT` and convert in `WorldRecord.open`. That number covers the whole world, not each chunk: blocks and entities in unvisited chunks stay old, so they need their own version or shape check.
 - Compatibility fixes work on vanilla state and stay generic: no class, function or ID of the other mod in the code, even by reflection. Optional integrations through a public API (`compat/`) are separate.
+- A player's walking is not in `getDeltaMovement()` on the server: use `KnownMovement.of(entity)` where 1.21.1 uses `getKnownMovement()`.
 - Never load chunks to search. Caches need an invalidation rule and a size limit.
 - Machine recipes are shaped, and the placement means something.
 - Player-owned androids are アンドロイド / android. Use 護衛 / guard / escort only while they protect someone.

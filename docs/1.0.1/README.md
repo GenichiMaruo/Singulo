@@ -4,6 +4,7 @@
 
 - カメラの向き: 1.20.1（Forge・NeoForge）だけの不具合。1.21.1 と 26.1.2 にはない。
 - 消去を断る相手: 1.20.1・1.21.1・26.1.2 のすべてに入る。
+- 移植漏れ: 1.21.1 の動きが 1.20.1 に入っていなかった所。1.20.1 だけの不具合。
 
 ## カメラの向き
 
@@ -35,6 +36,20 @@ $PY tools/review/check_plasma.py build/forge/plasma-review/screenshots
 3. 閉じたあと: 青い爆発の光が、光の輪の中心から広がる。
 4. 設置型の爆弾でも、同じことを確かめる。
 5. 名札を付けた生き物と昼寝中のアンドロイドを監視カメラで映す: モニターで名札と「Z」が読める。
+
+## 移植漏れ
+
+1.21.1 のコードと1つずつ比べて見つけた。どれも 1.21.1 の動きにそろえた。
+
+| 場面 | 1.0.0 | 原因と直し方 |
+|---|---|---|
+| 九尾の重力井戸・3連射・重力鈴 | 走っている挑戦者の足が止まる、走る先を狙わない | 1.21.1 の `getKnownMovement()` にあたるものがなく、歩きの入らない `getDeltaMovement()` を使っていた。手元から届いた移動を `KnownMovementMixin` で覚え、`KnownMovement.of` で読む |
+
+`tools/check_port_1201.py` が、環境音があるのに `BossSounds` に声のないボスを見つける。
+
+### 確認方法
+
+GameTest: `NineTailsGameTests`（`…RunningPlayer…`・`knownMovement…`・`eyesSit…`）、`WeaponModuleGameTests`、`AndroidUpgradeGameTests`、`RaidRecoveryGameTests`、`AndroidEscrowOrderGameTests`。
 
 ## 消去を断る相手
 

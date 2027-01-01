@@ -3,6 +3,7 @@ package io.github.genichimaruo.singulo.ruin;
 import com.mojang.authlib.GameProfile;
 import io.github.genichimaruo.singulo.Singulo;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
+import io.github.genichimaruo.singulo.compat.KnownMovement;
 import io.github.genichimaruo.singulo.registry.SinguloBlocks;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloEntities;
@@ -20,6 +21,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -591,6 +595,110 @@ public final class NineTailsGameTests {
     @GameTest(template = "forge", timeoutTicks = 170, batch = "nine_tails_salvos")
     public static void nineTailsLargerPartySharesNineRays(GameTestHelper h) {
         checkSalvo(h, 4, false);
+    }
+
+    /** 走る挑戦者: 歩きは、手元から届く移動の通知としてサーバーへ伝える（サーバーの側の速度には、歩きが入らない）。 */
+    private static ServerPlayer runner(GameTestHelper h, Vec3 feet) {
+        ServerPlayer player = rayPlayer(h, feet, GameType.SURVIVAL);
+        // 瞬間移動を受け取ったと返すまで、移動の通知は捨てられる
+        for (Object sent : ((EmbeddedChannel) player.connection.connection.channel()).outboundMessages()) {
+            if (sent instanceof ClientboundPlayerPositionPacket move) {
+                player.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(move.getId()));
+            }
+        }
+        return player;
+    }
+
+    private static void run(ServerPlayer player, Vec3 step) {
+        Vec3 to = player.position().add(step);
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(to.x, to.y, to.z, true));
+    }
+
+    /** 実際の動きは、手元から届いた移動で決まる。自分で操る乗り物も、乗り物だけを見ても同じ。復活や乗り換えで、古い動きを引き継がない。 */
+    @GameTest(template = "huge", batch = "known_movement")
+    public static void knownMovementFollowsThePlayersOwnSteps(GameTestHelper h) {
+        ServerPlayer player = runner(h, Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 0, 2))));
+        h.assertTrue(KnownMovement.of(player).lengthSqr() == 0, "動く前から動いている: " + KnownMovement.of(player));
+        run(player, new Vec3(0.28, 0, 0));
+        h.assertTrue(KnownMovement.of(player).distanceTo(new Vec3(0.28, 0, 0)) < 1e-6 && player.getDeltaMovement().horizontalDistanceSqr() < 1e-9,
+                "歩いた動きと違う: " + KnownMovement.of(player));
+
+        var boat = new net.minecraft.world.entity.vehicle.Boat(h.getLevel(), player.getX() + 2, player.getY() + 1, player.getZ() + 2);
+        h.getLevel().addFreshEntity(boat);
+        TestScope.of(h).defer(boat::discard);
+        h.assertTrue(player.startRiding(boat, true), "ボートに乗れない");
+        player.connection.tick();                          // 操っている乗り物を、受け口に覚えさせる
+        Vec3 at = boat.position(), step = new Vec3(0, 0, 0.35);
+        boat.setPos(at.add(step));
+        var packet = new net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket(boat);
+        boat.setPos(at);
+        player.connection.handleMoveVehicle(packet);
+        h.assertTrue(KnownMovement.of(player).distanceTo(step) < 1e-4 && KnownMovement.of(boat).distanceTo(step) < 1e-4,
+                "ボートの動きと違う: " + KnownMovement.of(player) + " " + KnownMovement.of(boat));
+        h.succeed();
+    }
+
+    /** 重力井戸は足を引くだけで、外へ走る速さを打ち消さない（打ち消すと、技と同時に走り出しても逃げられない）。 */
+    @GameTest(template = "huge", timeoutTicks = 120, batch = "nine_tails_runner_well")
+    public static void nineTailsGravityWellKeepsARunningPlayersPace(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(4, 0, 1));
+        TestScope.of(h).defer(b::discard);
+        ServerPlayer player = runner(h, Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(4, 0, 4))));
+        Vec3 pace = new Vec3(0, 0, 0.28);
+        double[] start = {player.getZ()};
+        h.runAfterDelay(10, () -> b.startMove(NineTails.Move.GRAVITY_WELL, player));
+        h.onEachTick(() -> {
+            if (b.moveTicks() > 0 && b.moveTicks() < NineTails.WELL_HIT) run(player, pace);
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.GRAVITY_PULL_START + NineTails.GRAVITY_PULL_EVERY + 1))
+                .thenExecute(() -> {
+                    h.assertTrue(player.getZ() > start[0] + 1, "走らせた挑戦者が動いていない: " + (player.getZ() - start[0]));
+                    double left = player.getDeltaMovement().z;
+                    h.assertTrue(left > 0 && left < pace.z, "外へ走る速さを打ち消した、または引いていない: " + left);
+                }).thenSucceed();
+    }
+
+    /** 尾の砲の3連射は、走っているプレイヤーの先を狙う。 */
+    @GameTest(template = "huge", timeoutTicks = 120, batch = "nine_tails_runner_shot")
+    public static void nineTailsTripleShotLeadsARunningPlayer(GameTestHelper h) {
+        NineTails b = boss(h, new BlockPos(4, 0, 1));
+        TestScope.of(h).defer(b::discard);
+        ServerPlayer player = runner(h, Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 0, 9))));
+        Vec3 pace = new Vec3(0.28, 0, 0);
+        h.runAfterDelay(10, () -> {
+            b.setTarget(player);
+            b.startMove(NineTails.Move.TRIPLE_SHOT, player);
+        });
+        h.onEachTick(() -> {
+            if (b.moveTicks() > 0) run(player, pace);
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SHOT_FIRST + 1))
+                .thenExecute(() -> {
+                    double lead = b.aim().x - player.getX();
+                    h.assertTrue(lead > 0.4, "走っている先を狙っていない: " + lead);
+                }).thenSucceed();
+    }
+
+    /** 重力鈴は真上へ打ち上げるだけで、走っている向きの速さを残す。 */
+    @GameTest(template = "huge", timeoutTicks = 140, batch = "nine_tails_runner_suspend")
+    public static void nineTailsBellSuspendKeepsARunningPlayersPace(GameTestHelper h) {
+        NineTails b = unmasked(h, new BlockPos(4, 0, 1));
+        TestScope.of(h).defer(b::discard);
+        ServerPlayer player = runner(h, Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 0, 5))));
+        Vec3 pace = new Vec3(0.12, 0, 0);
+        h.runAfterDelay(NineTails.UNMASK_TICKS + 5, () -> b.startMove(NineTails.Move.BELL_SUSPEND, player));
+        h.onEachTick(() -> {
+            if (b.moveTicks() > 0 && b.moveTicks() <= NineTails.SUSPEND_HIT) run(player, pace);
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> atMoveTick(h, b, NineTails.SUSPEND_HIT + 1))
+                .thenExecute(() -> {
+                    Vec3 v = player.getDeltaMovement();
+                    h.assertTrue(v.y > 0.6, "打ち上げていない: " + v);
+                    h.assertTrue(Math.abs(v.x - pace.x) < 0.02, "打ち上げで、走っている速さが消えた: " + v);
+                }).thenSucceed();
     }
 
     static ServerPlayer rayPlayer(GameTestHelper h, Vec3 feet, GameType mode) {

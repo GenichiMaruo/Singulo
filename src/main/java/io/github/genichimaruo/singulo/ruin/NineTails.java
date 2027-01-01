@@ -1,5 +1,6 @@
 package io.github.genichimaruo.singulo.ruin;
 
+import io.github.genichimaruo.singulo.compat.KnownMovement;
 import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
 import io.github.genichimaruo.singulo.registry.SinguloTags;
@@ -1390,7 +1391,7 @@ public class NineTails extends RuinBoss implements BombDeflector {
         Vec3 now = new Vec3(target.getX(), footing(target) + torso, target.getZ());
         RayTrack old = rayTracks.get(target.getUUID());
         if (old != null && old.tick == t) return;
-        Vec3 velocity = target.getDeltaMovement().multiply(1, 0, 1);
+        Vec3 velocity = KnownMovement.of(target).multiply(1, 0, 1);
         if (old != null && old.tick == t - 1) {
             Vec3 step = now.subtract(old.position).multiply(1, 0, 1);
             // A teleport is a discontinuity; do not turn it into an enormous leading shot.
@@ -1767,7 +1768,7 @@ public class NineTails extends RuinBoss implements BombDeflector {
         if (target != null && target.isAlive()) {
             Vec3 body = target.position().add(0, target.getBbHeight() * 0.5, 0);
             double flight = body.distanceTo(muzzle) / SHOT_SPEED;
-            Vec3 run = target.getDeltaMovement().multiply(1, 0, 1);
+            Vec3 run = KnownMovement.of(target).multiply(1, 0, 1);
             setAim(body.add(run.scale(flight * SHOT_LEAD)));
         }
         Vec3 dir = aim().subtract(muzzle);
@@ -1921,9 +1922,9 @@ public class NineTails extends RuinBoss implements BombDeflector {
                 }
             } else if (range > 0.15) {
                 Vec3 direction = inward.scale(1 / range);
-                // ServerPlayer reports actual client travel here. Velocity packets replace all three
+                // KnownMovement reports actual client travel here. Velocity packets replace all three
                 // components, so preserve the target's run and jump between pull pulses.
-                Vec3 velocity = e.getDeltaMovement();
+                Vec3 velocity = KnownMovement.of(e);
                 double impulse = Mth.clamp(0.32 - velocity.dot(direction), 0, 0.23);
                 if (impulse > 0) {
                     e.setDeltaMovement(velocity.add(direction.scale(impulse)));
@@ -2005,7 +2006,7 @@ public class NineTails extends RuinBoss implements BombDeflector {
                     || e.getType().is(SinguloTags.GRAVITY_IMMUNE) || e.onGround() && e.isShiftKeyDown()) {
                 continue;
             }
-            Vec3 v = e.getDeltaMovement();
+            Vec3 v = KnownMovement.of(e);
             strike("bell_suspend", e, 22);
             e.setDeltaMovement(v.x, Math.max(v.y, 0.72), v.z);
             e.hurtMarked = true;
