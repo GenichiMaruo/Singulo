@@ -384,7 +384,7 @@
      }
  
      /** 戦いの記録（BossCombatLog）に書く、いま当てている技の名前（技を当てる間だけ）。 */
-@@ -405,7 +406,7 @@
+@@ -413,7 +414,7 @@
          if (level() instanceof ServerLevel server && !wasExperienceConsumed() && (isAlwaysExperienceDropper()
                  || lastHurtByPlayerTime > 0 && shouldDropExperience()
                  && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT))) {
@@ -447,9 +447,9 @@
  
 +import io.github.genichimaruo.singulo.platform.event.GameEvents;
  import io.github.genichimaruo.singulo.android.RuinAndroid;
+ import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
  import io.github.genichimaruo.singulo.registry.SinguloTags;
- import java.util.ArrayList;
-@@ -46,7 +47,6 @@
+@@ -47,7 +48,6 @@
  import net.minecraft.world.phys.BlockHitResult;
  import net.minecraft.world.phys.HitResult;
  import net.minecraft.world.phys.Vec3;
@@ -457,7 +457,7 @@
  import org.joml.Vector3f;
  
  /**
-@@ -1067,8 +1067,8 @@
+@@ -1068,8 +1068,8 @@
  
      /** 水の中でも息が続く（機械の体。沈められても窒息しない）。 */
      @Override
@@ -468,7 +468,7 @@
      }
  
      /** 盾で近接攻撃を受け止めた: 相手を押し返し、小さなダメージを返す。 */
-@@ -1517,7 +1517,7 @@
+@@ -1518,7 +1518,7 @@
              setAim(partyAim.scale(1.0 / assigned));
          }
          float yaw = getYRot();

@@ -53,9 +53,9 @@ public final class ParityEvents {
         if (!NEIGHBOR.isEmpty()) allow(NEIGHBOR, new BlockAction(level, null, pos, level.getBlockState(pos)));
     }
 
-    public static void sound(Level level, double x, double y, double z, Holder<SoundEvent> sound) {
+    public static void sound(Level level, double x, double y, double z, Holder<SoundEvent> sound, float volume) {
         if (SOUND.isEmpty()) return;
-        Sound event = new Sound(level, new Vec3(x, y, z), sound);
+        Sound event = new Sound(level, new Vec3(x, y, z), sound, volume);
         for (var listener : SOUND) listener.accept(event);
     }
 
@@ -113,5 +113,5 @@ public final class ParityEvents {
         public LivingEntity getEntity() { return entity; }
     }
 
-    public record Sound(Level getLevel, Vec3 getPosition, Holder<SoundEvent> getSound) {}
+    public record Sound(Level getLevel, Vec3 getPosition, Holder<SoundEvent> getSound, float getVolume) {}
 }

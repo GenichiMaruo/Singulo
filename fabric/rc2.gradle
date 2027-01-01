@@ -23,6 +23,8 @@ repositories {
     }
 }
 
+configurations { jeiProbe }
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.officialMojangMappings()
@@ -36,6 +38,9 @@ dependencies {
     // fluid variant interface is used from the Fabric API jar. Neither goes in Singulo.
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.57.0.451") { transitive = false }
     compileOnly("mezz.jei:jei-1.21.1-fabric-api:19.57.0.451") { transitive = false }
+    // The JEI mod was remapped by a newer Loom. The probe puts it in mods/, where Fabric Loader
+    // remaps it for the development names itself.
+    jeiProbe("mezz.jei:jei-1.21.1-fabric:19.57.0.451") { transitive = false }
     def optional = [sodium:'u1OEbNKx', jade:'adpNvTZS', wthit:'3TElmFLp', badpackets:'hjhT2sMz']
     optional.each { mod, revision ->
         def coordinate = "maven.modrinth:${mod}:${revision}"
@@ -141,7 +146,7 @@ remapJar {
 }
 tasks.register('verifyFabricJar', Exec) {
     group = 'verification'
-    description = 'Check the remapped jar against RC2 sources, registries and resources'
+    description = 'Check the remapped jar against the pinned upstream sources, registries and resources'
     dependsOn 'remapJar', 'singuloHd', 'recipePackExample'
     def jarFile = tasks.named('remapJar').flatMap { it.archiveFile }
     def hd = tasks.named('singuloHd').flatMap { it.archiveFile }
@@ -245,6 +250,9 @@ tasks.named('runClientProbe') {
     doFirst {
         def root = file(clientTestDir)
         root.mkdirs()
+        if (providers.gradleProperty('withJei').isPresent()) {
+            project.copy { from configurations.jeiProbe; into new File(root, 'mods') }
+        }
         def selected = ''
         if (probeHdZip) {
             def pack = tasks.named('singuloHd').get().archiveFile.get().asFile

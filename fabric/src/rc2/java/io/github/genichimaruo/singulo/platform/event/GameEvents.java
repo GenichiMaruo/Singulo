@@ -32,6 +32,7 @@ import io.github.genichimaruo.singulo.ruin.RuinSelfCheck;
 import io.github.genichimaruo.singulo.ruin.lab.BulkheadBlock;
 import io.github.genichimaruo.singulo.ruin.lab.LabPower;
 import io.github.genichimaruo.singulo.ruin.lab.PressureHullBlock;
+import io.github.genichimaruo.singulo.world.WorldRecord;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
@@ -90,6 +91,7 @@ public final class GameEvents {
             CameraPreviewPayload.stopped();
             RuntimeLifecycle.stopped();
         });
+        ServerWorldEvents.LOAD.register(WorldRecord::onLevelLoad);
         ServerWorldEvents.UNLOAD.register((server, level) -> {
             EnergyNetwork.onLevelUnload(level);
             FluidPipeNetwork.onLevelUnload(level);

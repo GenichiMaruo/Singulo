@@ -2,10 +2,12 @@ package io.github.genichimaruo.singulo;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.genichimaruo.singulo.android.RuinAndroid;
 import io.github.genichimaruo.singulo.generated.ServerConfig;
 import io.github.genichimaruo.singulo.item.HandbookItem;
 import io.github.genichimaruo.singulo.item.UsesData;
 import io.github.genichimaruo.singulo.item.UsesItem;
+import io.github.genichimaruo.singulo.platform.ConfigFiles;
 import io.github.genichimaruo.singulo.platform.EntityData;
 import io.github.genichimaruo.singulo.platform.LegacyConfigChecks;
 import io.github.genichimaruo.singulo.platform.RecipeConditions;
@@ -28,6 +30,8 @@ import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -40,10 +44,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ShulkerBoxSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.phys.AABB;
 
 public final class PlatformGameTests implements FabricGameTest {
     @GameTest(template = EMPTY_STRUCTURE)
@@ -65,9 +73,9 @@ public final class PlatformGameTests implements FabricGameTest {
         Files.write(report, ids);
         long blocks = ids.stream().filter(key -> key.startsWith("minecraft:block\t")).count();
         long menus = ids.stream().filter(key -> key.startsWith("minecraft:menu\t")).count();
-        h.assertTrue(blocks == 343, "Wrong number of registered blocks: " + blocks);
-        h.assertTrue(menus == 31, "Wrong number of registered menus: " + menus);
-        h.assertTrue(recipes.size() == 633, "Expected 635 recipes less two Mekanism recipes, found " + recipes.size());
+        h.assertTrue(blocks == 344, "Wrong number of registered blocks: " + blocks);
+        h.assertTrue(menus == 32, "Wrong number of registered menus: " + menus);
+        h.assertTrue(recipes.size() == 673, "Expected 675 recipes less two Mekanism recipes, found " + recipes.size());
         h.assertTrue(advancements.size() == 80, "Wrong number of advancements: " + advancements.size());
         h.assertTrue(ServerConfig.SPEC.isLoaded(), "Server configuration was not loaded");
         h.assertTrue(BuiltInRegistries.CREATIVE_MODE_TAB.get(Singulo.id("singulo"))
@@ -323,5 +331,50 @@ public final class PlatformGameTests implements FabricGameTest {
             Files.deleteIfExists(file);
             Files.deleteIfExists(folder);
         }
+    }
+
+    /** NeoForge registers this for its deferred eggs. Vanilla only covers eggs that exist at bootstrap. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void dispensersHatchEverySpawnEgg(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 2, 3));
+        var eggs = BuiltInRegistries.ITEM.stream().filter(item -> item instanceof SpawnEggItem
+                && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("singulo")).toList();
+        h.assertTrue(eggs.size() == 19, "Wrong number of spawn eggs: " + eggs.size());
+        for (var egg : eggs) {
+            level.setBlock(at, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST), 2);
+            var dispenser = (DispenserBlockEntity) level.getBlockEntity(at);
+            dispenser.setItem(0, new ItemStack(egg, 2));
+            level.getBlockState(at).tick(level, at, level.random);
+            var type = ((SpawnEggItem) egg).getType(new ItemStack(egg));
+            var near = new AABB(at).inflate(3);
+            h.assertTrue(level.getEntities(type, near, entity -> true).size() == 1, "Dispenser did not hatch " + egg);
+            h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, near).isEmpty(), "Dispenser threw out " + egg);
+            h.assertTrue(dispenser.getItem(0).getCount() == 1, "Dispenser did not use exactly one " + egg);
+            level.getEntities(type, near, entity -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            dispenser.clearContent();
+        }
+        h.succeed();
+    }
+
+    /** When this fails, raise ConfigFiles.CHANNEL and then update the expected value. */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void syncedLayoutMatchesTheJoinChannel(GameTestHelper h) throws ReflectiveOperationException {
+        var items = SynchedEntityData.class.getDeclaredField("itemsById");
+        items.setAccessible(true);
+        var layout = new TreeSet<String>();
+        for (var type : BuiltInRegistries.ENTITY_TYPE) {
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            if (!id.getNamespace().equals("singulo")) continue;
+            var line = new StringBuilder(id.getPath());
+            for (var item : (SynchedEntityData.DataItem<?>[]) items.get(type.create(h.getLevel()).getEntityData())) {
+                line.append(' ').append(EntityDataSerializers.getSerializedId(item.getAccessor().serializer()));
+            }
+            layout.add(line.toString());
+        }
+        String actual = ConfigFiles.CHANNEL + " decor=" + RuinAndroid.DECOR_SLOTS + " entities=" + layout.size()
+                + " data=" + Integer.toHexString(String.join("\n", layout).hashCode());
+        h.assertTrue(actual.equals("balance_v3 decor=6 entities=34 data=3a6e6809"), "Synced data changed: " + actual);
+        h.succeed();
     }
 }

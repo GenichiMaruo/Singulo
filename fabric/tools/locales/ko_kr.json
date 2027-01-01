@@ -24,8 +24,8 @@
     "translation": "화학 물질 연동을 지원하는 Fabric 모드가 필요합니다"
   },
   "disconnect.singulo.fabric_protocol": {
-    "source": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
-    "translation": "서버와 동일한 Minecraft 1.21.1용 Singulo Fabric RC2를 설치하세요."
+    "source": "Install the matching Singulo Fabric build for Minecraft 1.21.1.",
+    "translation": "서버와 동일한 Minecraft 1.21.1용 Singulo Fabric을 설치하세요."
   },
   "tag.item.singulo.carbon": {
     "source": "Carbon Sources",

@@ -19,48 +19,24 @@
      private final Map<AcceleratorControllerBlockEntity, Cached> rings = new WeakHashMap<>();
 --- a/io/github/genichimaruo/singulo/client/AndroidWeaponLight.java
 +++ b/io/github/genichimaruo/singulo/client/AndroidWeaponLight.java
-@@ -10,7 +10,9 @@
- import com.mojang.blaze3d.vertex.VertexConsumer;
+@@ -11,6 +11,7 @@
  import java.util.LinkedHashMap;
+ import java.util.List;
  import org.jetbrains.annotations.Nullable;
 +import net.minecraft.client.Camera;
  import net.minecraft.client.Minecraft;
-+import net.minecraft.client.renderer.LightTexture;
- import net.minecraft.client.particle.ParticleRenderType;
  import net.minecraft.client.renderer.MultiBufferSource;
  import net.minecraft.client.renderer.RenderType;
-@@ -140,7 +142,30 @@
- 
-     static boolean terrainQueued() { return queued && !Minecraft.useShaderTransparency(); }
- 
-+    private enum ParticlePass { ALL, OPAQUE, TRANSLUCENT }
-+    private static ParticlePass particles = ParticlePass.ALL;
-+
-+    /** Fast/Fancy on RC2 draws solid particles before the terrain captured for the lens or weapons. */
-+    public static void renderSolidParticles(LightTexture light, Camera camera, float partial) {
-+        if (!terrainQueued() && !GravitationalLensing.needsWorldDepth() && !GlowDepth.lateGlowPending()) return;
-+        if (Minecraft.useShaderTransparency() || GravitationalLensing.shaderPackInUse()) return;
-+        particles = ParticlePass.OPAQUE;
-+        try {
-+            Minecraft.getInstance().particleEngine.render(light, camera, partial);
-+        } finally {
-+            particles = ParticlePass.ALL;
-+        }
-+        particles = ParticlePass.TRANSLUCENT;
-+    }
-+
-+    public static boolean renderParticleSheet(ParticleRenderType type) {
-+        if (particles == ParticlePass.ALL) return true;
-+        boolean opaque = type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT;
-+        return opaque == (particles == ParticlePass.OPAQUE);
-+    }
-+
-     static void clear() {
-+        particles = ParticlePass.ALL;
-         capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = queuedJets = jetsForParticles = false;
+@@ -119,6 +120,8 @@
+         };
      }
  
-@@ -186,12 +211,12 @@
++    static boolean terrainQueued() { return queued && !Minecraft.useShaderTransparency(); }
++
+     static void clear() {
+         WeaponArea.clear();
+         capturingWeapons = queued = weaponsQueued = lensPending = lensedForTerrain = drawingTerrain = false;
+@@ -166,12 +169,12 @@
              WeaponTransparency.resolveInto(target != null ? target : Minecraft.getInstance().getMainRenderTarget());
              // The remaining effects still draw to vanilla's layer after weapons, as in the normal batch.
              var state = new GlStateBackup();
@@ -75,15 +51,6 @@
              }
          } else {
              lensedForTerrain = true;
-@@ -225,6 +250,8 @@
-     }
- 
-     static void onRenderStage(RenderLevelStageEvent event) {
-+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES
-+                || event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) particles = ParticlePass.ALL;
-         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) finishTerrain();
-         // Fast/Fancy clouds come between these two stages and would otherwise paint over the weapon layer.
-         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
 --- a/io/github/genichimaruo/singulo/client/ArtificialSkyPanelRenderer.java
 +++ b/io/github/genichimaruo/singulo/client/ArtificialSkyPanelRenderer.java
 @@ -11,7 +11,7 @@
@@ -611,15 +578,15 @@
      private static final int FULL = LightTexture.FULL_BRIGHT;
  
      /** 画面だけが持つ、なめらかに動かすための状態。 */
-@@ -197,7 +197,7 @@
+@@ -200,7 +200,7 @@
+ 
+         if (!fluid.isEmpty()) {
              TextureAtlasSprite sprite = FluidDraw.sprite(fluid.getFluid());
-             // 表の面だけ描く（裏面を描くと、奥の面が手前の面に重なって見える）
-             VertexConsumer liquid = buffers.getBuffer(RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS));
 -            int fluidLight = LightTexture.pack(Math.max(fluid.getFluid().getFluidType().getLightLevel(), Math.max(11, LightTexture.block(light))),
 +            int fluidLight = LightTexture.pack(Math.max(fluid.getFluidType().getLightLevel(), Math.max(11, LightTexture.block(light))),
                      LightTexture.sky(light));
-             pendant(pose, liquid, sprite, length, radius, time, tint, gas ? 130 : 225, fluidLight, gas ? 0.07F : 0.028F,
-                     near ? 24 : 12, near ? 18 : 8);
+             int alpha = gas ? 130 : 225;
+             float wobble = gas ? 0.07F : 0.028F;
 --- a/io/github/genichimaruo/singulo/client/CoverModel.java
 +++ b/io/github/genichimaruo/singulo/client/CoverModel.java
 @@ -11,16 +11,18 @@
@@ -968,6 +935,31 @@
      static final double RANGE = 24;
      static final int LANCE = 0xFFE9A0;
  
+--- a/io/github/genichimaruo/singulo/client/EntityBatches.java
++++ b/io/github/genichimaruo/singulo/client/EntityBatches.java
+@@ -39,11 +39,11 @@
+     static final String DECOR_GLASS = "singulo_decor_glass";
+     /** 足もとの影（entity_shadow）は地面にだけ重なり、体とは深度で決まるので、不透明と一緒に描く。 */
+     private static final Set<String> OPAQUE_NAMES = Set.of("entity_solid", "entity_cutout", "entity_cutout_no_cull",
+-            "entity_cutout_no_cull_z_offset", "entity_smooth_cutout", "armor_cutout_no_cull", "neoforge_item_entity_cutout",
++            "entity_cutout_no_cull_z_offset", "entity_smooth_cutout", "armor_cutout_no_cull",
+             "singulo_shine", "entity_shadow");
+     private static final Set<String> TRANSLUCENT_NAMES = Set.of("eyes", "entity_translucent", "entity_translucent_cull",
+             "entity_translucent_emissive", "item_entity_translucent_cull", "beacon_beam", "lightning", "singulo_exhaust",
+-            "singulo_rotor_blur", "singulo_drone_glare", DECOR_GLASS, "armor_entity_glint", "neoforge_text", "neoforge_text_polygon_offset");
++            "singulo_rotor_blur", "singulo_drone_glare", DECOR_GLASS, "armor_entity_glint", "text", "text_polygon_offset");
+     /** 深度を書かない足し合わせの光。重なる順によらないので、面を並べ替えない（並べ替えは面の多い体の発光で重い）。 */
+     private static final Set<String> UNORDERED_NAMES = Set.of("eyes", "singulo_drone_glare");
+     /** 描き方ごとの入れ物の上限。超えたら描き切って作り直す。 */
+@@ -146,7 +146,7 @@
+         }
+         if (!BUFFERS.containsKey(type)) {
+             if (BUFFERS.size() >= LIMIT) clear();
+-            BUFFERS.put(type, new ByteBufferBuilder(type.bufferSize()));
++            BUFFERS.put(type, new ByteBufferBuilder(Math.min(type.bufferSize(), 16384)));
+         }
+         List<RenderType> used = kind.pass == OPAQUE ? opaque : translucent;
+         if (!used.contains(type)) used.add(type);
 --- a/io/github/genichimaruo/singulo/client/FactoryLineRenderer.java
 +++ b/io/github/genichimaruo/singulo/client/FactoryLineRenderer.java
 @@ -6,7 +6,7 @@
@@ -1151,6 +1143,58 @@
      /** 帯の長さ・間隔（ブロック）と、流れの速さ（ブロック/秒）。 */
      private static final float STREAK = 0.18F, SPACING = 0.75F, SPEED = 1.6F;
      /** 管の内側から少し離す（ガラスの面と重ならないように）。 */
+--- a/io/github/genichimaruo/singulo/client/FxBatch.java
++++ b/io/github/genichimaruo/singulo/client/FxBatch.java
+@@ -20,7 +20,7 @@
+ import net.minecraft.client.renderer.texture.OverlayTexture;
+ import net.minecraft.util.Mth;
+ import net.minecraft.world.phys.Vec3;
+-import io.github.genichimaruo.singulo.platform.client.event.RegisterShadersEvent;
++import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.RegistrationContext;
+ import org.joml.Matrix4f;
+ import org.joml.Vector3f;
+ import org.lwjgl.opengl.ARBBaseInstance;
+@@ -103,12 +103,12 @@
+         this.look = look;
+     }
+ 
+-    static void registerShaders(RegisterShadersEvent event) {
++    static void registerShaders(RegistrationContext event) {
+         shader = tubeShader = solidShader = null;
+         try {
+-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("fx_batch"), FORMAT), s -> shader = s);
+-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("fx_tube"), FORMAT), s -> tubeShader = s);
+-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("fx_solid"), FORMAT), s -> solidShader = s);
++            event.register(Singulo.id("fx_batch"), FORMAT, s -> shader = s);
++            event.register(Singulo.id("fx_tube"), FORMAT, s -> tubeShader = s);
++            event.register(Singulo.id("fx_solid"), FORMAT, s -> solidShader = s);
+         } catch (IOException e) {
+             // 読めなければ、面の頂点を CPU で作る描き方で続ける
+             Singulo.LOGGER.error("光をまとめて描くシェーダーを読めなかった", e);
+--- a/io/github/genichimaruo/singulo/client/GalaxyMesh.java
++++ b/io/github/genichimaruo/singulo/client/GalaxyMesh.java
+@@ -14,7 +14,7 @@
+ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.ShaderInstance;
+ import net.minecraft.util.Mth;
+-import io.github.genichimaruo.singulo.platform.client.event.RegisterShadersEvent;
++import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.RegistrationContext;
+ import org.joml.Matrix4f;
+ import org.joml.Vector3f;
+ import org.joml.Vector4f;
+@@ -45,10 +45,10 @@
+     private int vertexArray, vertexBuffer;
+     private final int quads;
+ 
+-    static void registerShaders(RegisterShadersEvent event) {
++    static void registerShaders(RegistrationContext event) {
+         shader = null;
+         try {
+-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("galaxy"), FORMAT), s -> shader = s);
++            event.register(Singulo.id("galaxy"), FORMAT, s -> shader = s);
+         } catch (IOException e) {
+             // 読めなければ、頂点を CPU で作る描き方で続ける
+             Singulo.LOGGER.error("銀河のシェーダーを読めなかった", e);
 --- a/io/github/genichimaruo/singulo/client/GalaxyProjectorRenderer.java
 +++ b/io/github/genichimaruo/singulo/client/GalaxyProjectorRenderer.java
 @@ -8,7 +8,7 @@
@@ -1582,8 +1626,8 @@
  import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
  import org.joml.Matrix4fStack;
  import org.lwjgl.opengl.GL11;
-@@ -456,18 +456,18 @@
-         return VertexMultiConsumer.create(SOURCE.getBuffer(TYPE), COLOR_SOURCE.getBuffer(COLOR));
+@@ -553,18 +553,18 @@
+         return skyPending;
      }
  
 -    static void registerShaders(RegisterShadersEvent event) {
@@ -1604,7 +1648,7 @@
                      s -> cloudShader = s);
          } catch (IOException e) {
              // 読めなければ、あとで描く光は固体の奥行きだけと比べる（これまでどおり）
-@@ -492,7 +492,7 @@
+@@ -589,7 +589,7 @@
          if (minecraft.options.getCloudsType() == CloudStatus.OFF || minecraft.levelRenderer.getCloudsTarget() != null) return;
          RenderTarget main = minecraft.getMainRenderTarget();
          try (var bindings = new FramebufferBindings()) {
@@ -1613,7 +1657,16 @@
              copyDepth(main, beforeClouds);
              beforeCloudsFresh = true;
          }
-@@ -571,7 +571,7 @@
+@@ -616,7 +616,7 @@
+         } else if (!beforeCloudsFresh || before == null) {
+             return solidDepth;
+         }
+-        cloudDepth = sized(cloudDepth, main);
++        cloudDepth = DepthTargets.sized(cloudDepth, main);
+         cloudDepth.bindWrite(false);
+         RenderSystem.enableDepthTest();
+         RenderSystem.depthFunc(GL11.GL_ALWAYS);
+@@ -668,7 +668,7 @@
              if (!glowPending && !needsDepth && !weapons) return;
              RenderTarget main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
              var state = new GlStateBackup();
@@ -1622,7 +1675,7 @@
              try (var bindings = new FramebufferBindings()) {
                  if (!glowPending && !needsDepth && GravitationalLensing.shaderPackInUse()) {
                      // A pack switch can leave a Fabulous weapon batch from the previous pipeline.
-@@ -598,12 +598,12 @@
+@@ -698,12 +698,12 @@
                  glowPending = false;
                  if (lensWeapons) AndroidWeaponLight.prepareLensing(main);
                  if (needsDepth) {
@@ -1637,7 +1690,16 @@
              }
          }
      }
-@@ -655,14 +655,14 @@
+@@ -712,7 +712,7 @@
+     static void captureSolidDepth() {
+         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+         try (var bindings = new FramebufferBindings()) {
+-            solidDepth = sized(solidDepth, main);
++            solidDepth = DepthTargets.sized(solidDepth, main);
+             copyDepth(main, solidDepth);
+             solidDepthFresh = true;
+         }
+@@ -765,7 +765,7 @@
              return;
          }
          var state = new GlStateBackup();
@@ -1645,24 +1707,20 @@
 +        state.capture();
          try (var bindings = new FramebufferBindings()) {
              RenderSystem.disableScissor();
--            laterDepth = sized(laterDepth, main);
-+            laterDepth = DepthTargets.sized(laterDepth, main);
-             copyDepth(main, laterDepth);
-             lateDepth(main, laterDepth);             // 固体の奥行き（雲を描き終えていれば、雲の奥行きも重ねる）
-             if (!volumes.isEmpty()) {
--                volumeDepth = sized(volumeDepth, main);
-+                volumeDepth = DepthTargets.sized(volumeDepth, main);
-                 copyDepth(main, volumeDepth);
-                 main.bindWrite(true);
-                 PlasmaVolume.draw(volumes, event, volumeDepth.getDepthTextureId());
-@@ -680,35 +680,14 @@
-                 copyDepth(laterDepth, main);
+             RenderTarget depth = lateDepth(main);
+@@ -785,7 +785,7 @@
+                 RenderSystem.applyModelViewMatrix();
              }
          } finally {
 -            GlStateManager._restoreGlState(state);
--        }
--    }
--
++            state.restore();
+         }
+     }
+ 
+@@ -797,27 +797,6 @@
+         GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depth.getDepthTextureId(), 0);
+     }
+ 
 -    /** main と同じ大きさ・形式の深度の置き場。 */
 -    private static TextureTarget sized(@Nullable TextureTarget target, RenderTarget main) {
 -        if (target != null && target.width == main.width && target.height == main.height
@@ -1681,21 +1739,15 @@
 -            return created;
 -        } finally {
 -            RenderSystem.bindTexture(previousTexture);
-+            state.restore();
-         }
-     }
- 
-     static void captureTranslucentTerrainDepth() {
-         var main = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
-         try (var bindings = new FramebufferBindings()) {
--            solidDepth = sized(solidDepth, main);
-+            solidDepth = DepthTargets.sized(solidDepth, main);
-             copyDepth(main, solidDepth);
-             solidDepthFresh = true;
-         }
+-        }
+-    }
+-
+     private static void copyDepth(RenderTarget from, RenderTarget to) {
+         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
 --- a/io/github/genichimaruo/singulo/client/GravitationalLensing.java
 +++ b/io/github/genichimaruo/singulo/client/GravitationalLensing.java
-@@ -19,8 +19,8 @@
+@@ -20,8 +20,8 @@
  import net.minecraft.client.renderer.ShaderInstance;
  import net.minecraft.world.phys.Vec3;
  import io.github.genichimaruo.singulo.platform.client.GlStateBackup;
@@ -1705,8 +1757,8 @@
 +import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.RegistrationContext;
  import io.github.genichimaruo.singulo.platform.client.event.RenderLevelStageEvent;
  import org.joml.Matrix4f;
- import org.joml.Quaternionf;
-@@ -273,11 +273,10 @@
+ import org.joml.Vector3f;
+@@ -261,11 +261,10 @@
          }
      }
  
@@ -1720,7 +1772,7 @@
          } catch (IOException e) {
              // 読めなければレンズなし（歪みなしの表示）で続ける
              Singulo.LOGGER.error("重力レンズのシェーダーを読めなかった", e);
-@@ -300,7 +299,7 @@
+@@ -288,7 +287,7 @@
      private static void findIris() {
          if (!irisLooked) {
              irisLooked = true;
@@ -1729,17 +1781,8 @@
                  try {
                      Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                      irisApi = api.getMethod("getInstance").invoke(null);
-@@ -345,7 +344,7 @@
-     private static Pending pending;
- 
-     /** GUI を描く直前（シェーダーパックの合成が終わったあと）に、覚えておいたレンズを掛ける。 */
--    static void onRenderGui(io.github.genichimaruo.singulo.platform.client.event.RenderGuiEvent.Pre event) {
-+    static void onRenderGui() {
-         Pending p = pending;
-         pending = null;
-         if (p == null || shader == null) {
-@@ -642,7 +641,7 @@
-             passCount = Math.max(passCount, passes[i] + 1);
+@@ -563,7 +562,7 @@
+             return;
          }
          var glState = new GlStateBackup();
 -        GlStateManager._backupGlState(glState);
@@ -1747,7 +1790,7 @@
          var previousShader = RenderSystem.getShader();
          int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
          int activeTexture = GlStateManager._getActiveTexture();
-@@ -664,23 +663,17 @@
+@@ -585,7 +584,7 @@
              RenderSystem.activeTexture(activeTexture);
              RenderSystem.setShader(() -> previousShader);
              GlStateManager._glUseProgram(program);
@@ -1756,8 +1799,9 @@
          }
      }
  
+@@ -662,16 +661,10 @@
      private static void drawPasses(RenderTarget main, RenderTarget depthSource, Matrix4f proj, List<Draw> draws,
-                                    int[] passes, int passCount, boolean useDepth, boolean writeDepth) {
+                                    boolean writeDepth) {
          int w = main.width, h = main.height;
 -        if (copy == null || copy.width != w || copy.height != h || copy.isStencilEnabled() != depthSource.isStencilEnabled()) {
 -            if (copy != null) {
@@ -1912,6 +1956,30 @@
          }
  
          void draw(GuiGraphics g, Font font, int cx, int y) {
+--- a/io/github/genichimaruo/singulo/client/HangingDrop.java
++++ b/io/github/genichimaruo/singulo/client/HangingDrop.java
+@@ -19,7 +19,7 @@
+ import net.minecraft.client.renderer.texture.TextureAtlas;
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+ import net.minecraft.util.Mth;
+-import io.github.genichimaruo.singulo.platform.client.event.RegisterShadersEvent;
++import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.RegistrationContext;
+ import org.joml.Matrix4f;
+ import org.joml.Vector3f;
+ 
+@@ -42,10 +42,10 @@
+ 
+     private HangingDrop() {}
+ 
+-    static void registerShaders(RegisterShadersEvent event) {
++    static void registerShaders(RegistrationContext event) {
+         shader = null;
+         try {
+-            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("hanging_drop"), DefaultVertexFormat.POSITION_TEX),
++            event.register(Singulo.id("hanging_drop"), DefaultVertexFormat.POSITION_TEX,
+                     s -> shader = s);
+         } catch (IOException e) {
+             // 読めなければ、頂点を CPU で作る描き方で続ける
 --- a/io/github/genichimaruo/singulo/client/HologramRenderer.java
 +++ b/io/github/genichimaruo/singulo/client/HologramRenderer.java
 @@ -42,7 +42,6 @@
@@ -1946,7 +2014,7 @@
          var shader = RenderSystem.getShader();
          int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
          int previousActive = GlStateManager._getActiveTexture();
-@@ -49,7 +49,7 @@
+@@ -54,7 +54,7 @@
              RenderSystem.setShader(() -> shader);
              GlStateManager._glUseProgram(program);
              RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
@@ -2012,8 +2080,8 @@
  
  /**
   * 降着ジェット鍛造炉と光砲で使う光の描き方。
-@@ -57,11 +57,10 @@
-         return beamShader == null || GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
+@@ -51,11 +51,10 @@
+         return beamShader == null || group == null && GravitationalLensing.shaderPackInUse() ? null : BEAM_TYPE;
      }
  
 -    static void registerShaders(RegisterShadersEvent event) {
@@ -2055,7 +2123,7 @@
      /** 影の半径（ブロック）。地平線はこの 1/2.598、重力レンズに渡す半径（アインシュタイン半径）は地平線の 2.2 倍。 */
      static final float SHADOW = 0.85F;
      static final float DISK_OUTER = 3.6F;
-@@ -1351,16 +1351,15 @@
+@@ -1455,16 +1455,15 @@
      static final java.util.List<String> HEATED_ITEMS = java.util.List.of("collapsar_billet", "collapsar_ingot");
      static final int HEAT_STAGES = 4;
  
@@ -2079,7 +2147,7 @@
              }
          }
      }
-@@ -1424,15 +1423,15 @@
+@@ -1528,15 +1527,15 @@
          // 通常のアイテム描画は面ごとの明度配列や頂点の一時バッファを作らず、焼き込み済みの値を直接渡す。
          // 形式の違うモデルや別途着色が必要な面は標準の処理に任せる。
          private static final boolean STANDARD = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN
@@ -2165,6 +2233,18 @@
          }
      }
  
+@@ -143,8 +143,9 @@
+         BlockPos origin = be.getBlockPos();
+         float pulse = 0.55F + 0.45F * AnimationTime.sin(t * 0.15);
+         // 印は最大の数まで溜まると多いので、画面に入る分だけ描く（シェーダーパックは影の描画で別の視界を使うので、すべて描く）
+-        var frustum = GlowDepth.inWorld() && !GravitationalLensing.shaderPackInUse()
+-                ? net.minecraft.client.Minecraft.getInstance().levelRenderer.getFrustum() : null;
++        var level = net.minecraft.client.Minecraft.getInstance().levelRenderer;
++        var frustum = !GlowDepth.inWorld() || GravitationalLensing.shaderPackInUse() ? null
++                : level.capturedFrustum == null ? level.cullingFrustum : level.capturedFrustum;
+         for (var m : marks) {
+             BlockPos p = m.pos();
+             if (frustum != null && !frustum.isVisible(new AABB(p))) continue;
 --- a/io/github/genichimaruo/singulo/client/MachineScreen.java
 +++ b/io/github/genichimaruo/singulo/client/MachineScreen.java
 @@ -438,16 +438,10 @@
@@ -2219,16 +2299,16 @@
                      Panel.tooltip(g, font, List.of(contents, Component.translatable("gui.singulo.electrolyzer.oxygen_hint")), 200, mouseX, mouseY);
 --- a/io/github/genichimaruo/singulo/client/MachineSounds.java
 +++ b/io/github/genichimaruo/singulo/client/MachineSounds.java
-@@ -22,7 +22,6 @@
- import net.minecraft.world.level.block.entity.BlockEntity;
+@@ -25,7 +25,6 @@
  import net.minecraft.world.level.block.state.BlockState;
  import net.minecraft.world.level.chunk.LevelChunk;
+ import net.minecraft.world.phys.Vec3;
 -import io.github.genichimaruo.singulo.platform.client.event.ClientTickEvent;
  
  /**
   * 装置の動作音（クライアント）。近くで動いている（光っている）装置ごとに、その装置の音をくり返し鳴らす。
-@@ -109,7 +108,7 @@
-         return Singulo.MODID.equals(id.getNamespace()) ? BY_BLOCK.get(id.getPath()) : null;
+@@ -123,7 +122,7 @@
+                 && be.kind() == CosmicChamberBlockEntity.SPINDLE && !be.working() ? be : null;
      }
  
 -    static void onClientTick(ClientTickEvent.Post event) {
@@ -2282,7 +2362,7 @@
  import org.lwjgl.opengl.GL11;
  import org.lwjgl.opengl.GL30;
  
-@@ -71,14 +69,12 @@
+@@ -58,14 +56,12 @@
          super(name, format, mode, size, crumbling, sort, setup, clear);
      }
  
@@ -2300,7 +2380,7 @@
          } catch (IOException error) {
              Singulo.LOGGER.error("Could not load Nine Tails' effect shader", error);
          }
-@@ -88,15 +84,15 @@
+@@ -75,15 +71,15 @@
          return !earlyStage;
      }
  
@@ -2321,7 +2401,7 @@
      }
  
      static void renderWorld(RenderLevelStageEvent event) {
-@@ -139,12 +135,7 @@
+@@ -117,12 +113,7 @@
          var data = vertices.build();
          if (data == null) return;
          var main = mc.getMainRenderTarget();
@@ -2332,21 +2412,21 @@
 -            if (main.isStencilEnabled()) scene.enableStencil();
 -        }
 +        scene = DepthTargets.sized(scene, main);
-         // Include solid beam cores with terrain, so even another ray's halo resolves behind them.
          copyAttachment(main, GL11.GL_DEPTH_BUFFER_BIT);
          drawCoverage(data);
+         pending = true;
 --- a/io/github/genichimaruo/singulo/client/ObservatoryRenderer.java
 +++ b/io/github/genichimaruo/singulo/client/ObservatoryRenderer.java
-@@ -9,7 +9,7 @@
+@@ -15,7 +15,7 @@
  import net.minecraft.client.renderer.LevelRenderer;
  import net.minecraft.client.renderer.MultiBufferSource;
  import net.minecraft.client.renderer.RenderType;
 -import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 +import io.github.genichimaruo.singulo.platform.client.BoundedBlockRenderer;
  import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+ import net.minecraft.client.renderer.texture.OverlayTexture;
  import net.minecraft.core.BlockPos;
- import net.minecraft.resources.ResourceLocation;
-@@ -38,7 +38,7 @@
+@@ -46,7 +46,7 @@
   * 観測中・合わせているあいだ（コアの {@code lit}）は、受信機の口が光り、空から降りる電波の輪と、皿の上を縁から中心へ集まる
   * 光の輪を、{@link GlowDepth#of} で淡く描く。形ができているかは、コアの上の架台の見た目（組み上がり）で決める（手元へ送る値を足さない）。
   */
@@ -2731,7 +2811,7 @@
  import io.github.genichimaruo.singulo.energy.EnergyText;
  import io.github.genichimaruo.singulo.Singulo;
  import io.github.genichimaruo.singulo.item.UsesData;
-@@ -13,120 +17,197 @@
+@@ -13,125 +17,202 @@
  import net.minecraft.network.chat.Component;
  import net.minecraft.resources.ResourceLocation;
  import net.minecraft.world.item.Items;
@@ -2801,6 +2881,9 @@
 -        modBus.addListener(CameraFeeds::modelsChanged);
 -        modBus.addListener(JetForgeRenderTypes::registerShaders);
 -        modBus.addListener(GlowDepth::registerShaders);
+-        modBus.addListener(FxBatch::registerShaders);
+-        modBus.addListener(GalaxyMesh::registerShaders);
+-        modBus.addListener(HangingDrop::registerShaders);
 -        modBus.addListener(PlasmaVolume::registerShaders);
 -        modBus.addListener(WeaponTransparency::registerShaders);
 -        modBus.addListener(NineTailsLight::registerShader);
@@ -2833,11 +2916,11 @@
 -        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.platform.bus.api.EventPriority.LOW, GravitationalLensing::beforeTranslucent);
 -        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.platform.bus.api.EventPriority.LOW, GravitationalLensing::afterTranslucentTerrain);
 -        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.platform.bus.api.EventPriority.HIGHEST, AndroidWeaponLight::onRenderStage);
+-        NeoForge.EVENT_BUS.addListener(io.github.genichimaruo.singulo.platform.bus.api.EventPriority.HIGHEST, EntityBatches::onRenderStage);
 -        NeoForge.EVENT_BUS.addListener(WeaponTerrainHook::onRenderStage);
 -        NeoForge.EVENT_BUS.addListener(NineTailsLight::join);
 -        NeoForge.EVENT_BUS.addListener(NineTailsLight::leave);
 -        NeoForge.EVENT_BUS.addListener(NineTailsLight::renderWorld);
--        NeoForge.EVENT_BUS.addListener(GravitationalLensing::onRenderGui);
 -        NeoForge.EVENT_BUS.addListener(HologramRenderer::onRenderStage);
 -        NeoForge.EVENT_BUS.addListener(HologramRenderer::chunkLoaded);
 -        NeoForge.EVENT_BUS.addListener(SurveyRenderer::onRenderStage);
@@ -2876,6 +2959,9 @@
 +            CameraAtlas.registerShaders(context);
 +            JetForgeRenderTypes.registerShaders(context);
 +            GlowDepth.registerShaders(context);
++            FxBatch.registerShaders(context);
++            GalaxyMesh.registerShaders(context);
++            HangingDrop.registerShaders(context);
 +            PlasmaVolume.registerShaders(context);
 +            WeaponTransparency.registerShaders(context);
 +            NineTailsLight.registerShader(context);
@@ -2957,8 +3043,6 @@
 +        });
 +        WorldRenderEvents.AFTER_ENTITIES.register(c -> renderStage(RenderLevelStageEvent.from(c,
 +                RenderLevelStageEvent.Stage.AFTER_ENTITIES)));
-+        WorldRenderEvents.END.register(c -> renderStage(RenderLevelStageEvent.from(c,
-+                RenderLevelStageEvent.Stage.AFTER_LEVEL)));
 +        HudRenderCallback.EVENT.register((graphics, tick) -> {
 +            PipeSurveyRenderer.hud(graphics);
 +            DiagnosticsRenderer.hud(graphics);
@@ -2982,7 +3066,9 @@
 +
 +    /** Preserve RC2 ordering: finish weapon buffers before depth sampling, then composite the lens. */
 +    public static void renderStage(RenderLevelStageEvent event) {
++        ParticlePasses.onRenderStage(event);
 +        AndroidWeaponLight.onRenderStage(event);
++        EntityBatches.onRenderStage(event);
 +        GlowDepth.onRenderStage(event);
 +        GravitationalLensing.onRenderStage(event);
 +        WeaponTerrainHook.onRenderStage(event);
@@ -2999,7 +3085,6 @@
 +    }
 +
 +    public static void beforeHud(GuiGraphics graphics) {
-+        GravitationalLensing.onRenderGui();
 +        RaidNoticeOverlay.beforeGui();
 +        JetForgeEffects.onRenderGui(graphics);
 +    }
@@ -3036,8 +3121,11 @@
 +        DepthTargets.invalidate();
          io.github.genichimaruo.singulo.forge.JetForgeClientIndex.clear();
          JetForgeEffects.clear();
++        ParticlePasses.clear();
          AndroidWeaponLight.clear();
-@@ -151,132 +232,130 @@
+         EntityBatches.clear();
+         HangingDrop.clear();
+@@ -157,132 +238,130 @@
      }
  
      /** 型として使っている残響の欠片（バニラのアイテム）に使用回数を出す。Singulo のアイテムには説明と作り方・使い道を出す。 */
@@ -3253,7 +3341,7 @@
                      // 重力異常点: 封印コンソールの上の空間がゆがんで見える。ボスが現れると縮んで消え、倒されると戻る
                      @Override
                      public void render(SealConsoleBlockEntity be, float pt,
-@@ -303,129 +382,129 @@
+@@ -309,130 +388,130 @@
                          return new net.minecraft.world.phys.AABB(be.getBlockPos()).expandTowards(0, 4, 0).inflate(6);
                      }
                  });
@@ -3372,6 +3460,7 @@
 -        event.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
 -        event.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
 -        event.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
+-        event.register(SinguloMenus.ANDROID_TAILORING_TABLE.get(), TailoringTableScreen::new);
 -        event.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
 -        event.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
 -        event.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
@@ -3433,6 +3522,7 @@
 +        MenuScreens.register(SinguloMenus.FACTORY_CONTROLLER.get(), FactoryControllerScreen::new);
 +        MenuScreens.register(SinguloMenus.OBSERVATORY.get(), ObservatoryScreen::new);
 +        MenuScreens.register(SinguloMenus.ANDROID_DELIVERY_PORT.get(), DeliveryPortScreen::new);
++        MenuScreens.register(SinguloMenus.ANDROID_TAILORING_TABLE.get(), TailoringTableScreen::new);
 +        MenuScreens.register(SinguloMenus.RGB_DYE_STATION.get(), RgbDyeStationScreen::new);
 +        MenuScreens.register(SinguloMenus.ANDROID_UPGRADE_BENCH.get(), AndroidUpgradeBenchScreen::new);
 +        MenuScreens.register(SinguloMenus.LURE_BEACON.get(), LureBeaconScreen::new);
@@ -3472,7 +3562,7 @@
              if (layer != 1) {
                  return 0xFFFFFFFF;
              }
-@@ -433,94 +512,82 @@
+@@ -440,94 +519,82 @@
              return kind < 0 ? 0 : 0xFF000000 | io.github.genichimaruo.singulo.food.FoodPaste.COLORS[kind];
          }, io.github.genichimaruo.singulo.registry.SinguloItems.FOOD_CARTRIDGE.get());
          // 化学物質の見本は、化学物質の色に
@@ -3600,7 +3690,7 @@
                      .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
          }
          String key = "desc.singulo." + id.getPath();
-@@ -532,8 +599,8 @@
+@@ -539,8 +606,8 @@
          boolean hasHowto = net.minecraft.client.resources.language.I18n.exists("howto.singulo." + id.getPath());
          boolean hasUses = net.minecraft.client.resources.language.I18n.exists("uses.singulo." + id.getPath());
          boolean detailed = net.minecraft.client.gui.screens.Screen.hasShiftDown();
@@ -3611,7 +3701,7 @@
                  .withStyle(ChatFormatting.GRAY));
          if (ServerConfig.SPEC.isLoaded()) {
              Component limits = switch (id.getPath()) {
-@@ -579,56 +646,46 @@
+@@ -586,56 +653,50 @@
          return configurable ? Component.translatable("tooltip.singulo.default_description", description) : description;
      }
  
@@ -3651,10 +3741,14 @@
 +    public static List<Component> wrapTooltip(net.minecraft.client.gui.Font font, ItemStack stack,
 +                                               List<Component> lines, int mouseX) {
 +        var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-+        if (!Singulo.MODID.equals(id.getNamespace())) return lines;
++        return Singulo.MODID.equals(id.getNamespace()) ? wrapTooltip(font, lines, mouseX, 220) : lines;
++    }
++
++    /** NeoForge wraps every tooltip that fits on neither side of the pointer. */
++    public static List<Component> wrapTooltip(net.minecraft.client.gui.Font font, List<Component> lines, int mouseX, int limit) {
 +        int screen = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth();
 +        int widest = lines.stream().mapToInt(font::width).max().orElse(0);
-+        int width = 220;
++        int width = limit;
 +        // Match the space reserved by the tooltip positioner on either side of the pointer.
 +        if (mouseX + 16 + widest > screen && mouseX - 16 - widest < 4) {
 +            width = Math.clamp(mouseX > screen / 2 ? mouseX - 20 : screen - 16 - mouseX, 1, width);
@@ -3988,7 +4082,7 @@
  }
 --- a/io/github/genichimaruo/singulo/client/WeaponTransparency.java
 +++ b/io/github/genichimaruo/singulo/client/WeaponTransparency.java
-@@ -16,7 +16,7 @@
+@@ -18,7 +18,7 @@
  import net.minecraft.client.renderer.GameRenderer;
  import net.minecraft.client.renderer.ShaderInstance;
  import io.github.genichimaruo.singulo.platform.client.GlStateBackup;
@@ -3997,22 +4091,18 @@
  import org.lwjgl.opengl.GL11;
  import org.lwjgl.opengl.GL13;
  import org.lwjgl.opengl.GL20;
-@@ -39,21 +39,18 @@
+@@ -40,18 +40,16 @@
  
      private WeaponTransparency() {}
  
 -    static void registerShaders(RegisterShadersEvent event) {
 +    static void registerShaders(RegistrationContext event) {
          shader = null;
-         particleShader = null;
          cloudShader = null;
          try {
 -            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("weapon_transparency"),
--                    DefaultVertexFormat.POSITION), loaded -> shader = loaded);
--            event.registerShader(new ShaderInstance(event.getResourceProvider(), Singulo.id("jet_particles"),
--                    DefaultVertexFormat.PARTICLE), loaded -> particleShader = loaded);
-+            event.register(Singulo.id("weapon_transparency"), DefaultVertexFormat.POSITION, loaded -> shader = loaded);
-+            event.register(Singulo.id("jet_particles"), DefaultVertexFormat.PARTICLE, loaded -> particleShader = loaded);
+-                    DefaultVertexFormat.POSITION_TEX), loaded -> shader = loaded);
++            event.register(Singulo.id("weapon_transparency"), DefaultVertexFormat.POSITION_TEX, loaded -> shader = loaded);
          } catch (IOException e) {
              Singulo.LOGGER.error("Could not load the weapon transparency shader", e);
          }
@@ -4023,16 +4113,25 @@
          } catch (IOException e) {
              // Without it the clouds keep drawing over weapons, as before.
              Singulo.LOGGER.error("Could not load the weapon cloud shader", e);
-@@ -96,7 +93,7 @@
- 
-     static void beginJetTerrain(RenderTarget main) {
+@@ -65,7 +63,7 @@
+     /** 透ける地形を別の画面に描かせる。奥行きは固体のもので始める。 */
+     static void beginLensTerrain(RenderTarget main) {
          try (var state = new LensLayerState()) {
 -            terrain = sized(terrain, main);
 +            terrain = DepthTargets.sized(terrain, main);
              RenderSystem.disableScissor();
              RenderSystem.colorMask(true, true, true, true);
              prepare(terrain, main);
-@@ -153,7 +150,7 @@
+@@ -103,7 +101,7 @@
+     static void finishLensTerrain(RenderTarget main, List<LensTerrainCells.Cell> rest, @Nullable Runnable drawWeapons, boolean lensed) {
+         try (var state = new LensLayerState()) {
+             if (drawWeapons != null) {
+-                weapons = sized(weapons, main);
++                weapons = DepthTargets.sized(weapons, main);
+                 RenderSystem.disableScissor();
+                 RenderSystem.colorMask(true, true, true, true);
+                 prepare(weapons, main);
+@@ -172,7 +170,7 @@
  
      static void capture(RenderTarget main, Runnable drawWeapons) {
          try (var state = new LensLayerState()) {
@@ -4041,7 +4140,7 @@
              RenderSystem.disableScissor();
              RenderSystem.colorMask(true, true, true, true);
              prepare(lensedWeapons, main);
-@@ -161,7 +158,7 @@
+@@ -180,7 +178,7 @@
                  // Vanilla seeds its item/entity layer before drawing entities. Let the coils' overlapping
                  // faces accumulate there first, then depth-test the assembled glow against the opaque gun.
                  var itemLayer = Minecraft.getInstance().levelRenderer.getItemEntityTarget();
@@ -4050,7 +4149,7 @@
                  prepare(weapons, itemLayer);
                  weapons.bindWrite(true);
                  drawWeapons.run();
-@@ -175,19 +172,19 @@
+@@ -194,19 +192,19 @@
  
      static void begin(RenderTarget main, Runnable drawWeapons, boolean lensed) {
          var state = new GlStateBackup();
@@ -4074,7 +4173,7 @@
              main.bindWrite(false);
          }
          weapons.bindWrite(false);
-@@ -198,17 +195,6 @@
+@@ -217,17 +215,6 @@
              main.bindWrite(false);
          }
          terrain.bindWrite(false);
@@ -4092,7 +4191,7 @@
      }
  
      private static void prepare(RenderTarget target, RenderTarget main) {
-@@ -221,7 +207,7 @@
+@@ -240,7 +227,7 @@
      private static void copyDepth(RenderTarget from, RenderTarget to) {
          GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
          GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
@@ -4101,7 +4200,7 @@
          GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, mask, GL11.GL_NEAREST);
      }
  
-@@ -267,7 +253,7 @@
+@@ -286,7 +273,7 @@
          LensLayerState(int units) {
              textures = new int[units];
              shaderTextures = new int[units];
@@ -4110,7 +4209,7 @@
              for (int unit = 0; unit < textures.length; unit++) {
                  RenderSystem.activeTexture(GL13.GL_TEXTURE0 + unit);
                  textures[unit] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-@@ -286,7 +272,7 @@
+@@ -305,7 +292,7 @@
              RenderSystem.activeTexture(active);
              RenderSystem.setShader(() -> previousShader);
              GlStateManager._glUseProgram(program);
@@ -4119,7 +4218,7 @@
              bindings.close();
          }
      }
-@@ -329,7 +315,7 @@
+@@ -353,7 +340,7 @@
          // Fabulous draws clouds into their own target and sorts them against the weapon layer by depth.
          if (minecraft.options.getCloudsType() == CloudStatus.OFF || minecraft.levelRenderer.getCloudsTarget() != null) return;
          try (var bindings = new FramebufferBindings()) {
@@ -4128,7 +4227,7 @@
              copyDepth(main, beforeClouds);
          }
          cloudsPending = true;
-@@ -343,7 +329,7 @@
+@@ -367,7 +354,7 @@
          if (weapons == null || beforeClouds == null || cloudShader == null) return;
          try (var state = new LensLayerState()) {
              RenderSystem.disableScissor();

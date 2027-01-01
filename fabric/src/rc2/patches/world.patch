@@ -63,3 +63,67 @@
      }
  
      public final void deliverReady(ServerLevel level) {
+--- a/io/github/genichimaruo/singulo/world/WorldRecord.java
++++ b/io/github/genichimaruo/singulo/world/WorldRecord.java
+@@ -15,10 +15,9 @@
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.saveddata.SavedData;
+ import net.minecraft.world.level.storage.LevelResource;
+-import io.github.genichimaruo.singulo.platform.fml.ModList;
+-import io.github.genichimaruo.singulo.platform.event.ModMismatchEvent;
+-import io.github.genichimaruo.singulo.platform.event.level.LevelEvent;
+-import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
++import net.fabricmc.loader.api.FabricLoader;
++import net.fabricmc.loader.api.Version;
++import net.fabricmc.loader.api.VersionParsingException;
+ 
+ /**
+  * このワールドを、どの版の Singulo で開いてきたかの記録（data/singulo_world.dat）。後の版が「1.0.0 で開かれたワールドか」を確かめたり、
+@@ -78,7 +77,16 @@
+ 
+     /** 最後に、version より新しい版で開かれたか。 */
+     public boolean madeByNewer(String version) {
+-        return format > FORMAT || !last.isEmpty() && new DefaultArtifactVersion(last).compareTo(new DefaultArtifactVersion(version)) > 0;
++        return format > FORMAT || !last.isEmpty() && newer(last, version);
++    }
++
++    /** Fabric Loader の版の比べ方。rc2 と rc10 を数として比べられるよう、文字と数字のあいだを区切る。 */
++    private static boolean newer(String a, String b) {
++        try {
++            return Version.parse(a.replaceAll("(?<=[a-z])(?=\\d)", ".")).compareTo(Version.parse(b.replaceAll("(?<=[a-z])(?=\\d)", "."))) > 0;
++        } catch (VersionParsingException e) {
++            return false;
++        }
+     }
+ 
+     // ------------------------------------------------------------------ 開くとき
+@@ -89,12 +97,7 @@
+     @Nullable
+     private static volatile Previous previous;
+ 
+-    /** level.dat の版が今と違うワールドを開こうとしている（まだサーバーはない）。 */
+-    public static void onMismatch(ModMismatchEvent event) {
+-        var version = event.getPreviousVersion(Singulo.MODID);
+-        remember(event.getLevelDirectory().path(), version == null ? "" : version.toString());
+-    }
+-
++    /** Fabric は level.dat に MOD の版を残さないので、ゲーム中に呼ぶ所はまだない（NeoForge 版は、版が違うときの知らせから呼ぶ）。 */
+     public static void remember(Path world, String version) {
+         previous = new Previous(world.toAbsolutePath().normalize(), version);
+     }
+@@ -107,12 +110,12 @@
+     }
+ 
+     /** 地上を読み込んだ直後（チャンクやブロックを読み込む前）に書き足す。途中で落ちても残るように、すぐ保存する。 */
+-    public static void onLevelLoad(LevelEvent.Load event) {
+-        if (!(event.getLevel() instanceof ServerLevel level) || level.getServer().overworld() != level) {
++    public static void onLevelLoad(MinecraftServer server, ServerLevel level) {
++        if (server.overworld() != level) {
+             return;
+         }
+         WorldRecord record = get(level.getServer());
+-        record.open(ModList.get().getModContainerById(Singulo.MODID).orElseThrow().getModInfo().getVersion().toString(),
++        record.open(FabricLoader.getInstance().getModContainer(Singulo.MODID).orElseThrow().getMetadata().getVersion().getFriendlyString(),
+                 recall(level.getServer().getWorldPath(LevelResource.ROOT)));
+         if (record.isDirty()) {
+             level.getDataStorage().save();

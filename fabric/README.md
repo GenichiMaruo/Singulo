@@ -1,7 +1,7 @@
 # Singulo for Fabric 1.21.1
 
-通常のビルドは NeoForge 1.21.1 の 1.0.0-rc2（`349fc2c3`）を基にした Fabric 移植版。
-[再比較で修正した不具合と検証結果](RC2_AUDIT.md)、[初回の比較と移植範囲](RC2_PORT.md)、
+通常のビルドは NeoForge 1.21.1 の 1.0.0（`84f97c76`）を基にした Fabric 移植版。
+[1.0.0 で増えた内容と検証結果](PORT_1.0.0.md)、[RC2 での再比較](RC2_AUDIT.md)、[初回の比較と移植範囲](RC2_PORT.md)、
 [旧実験版からの機械データ移行](LEGACY_MACHINES.md) を参照。
 
 **新規ワールドを利用してください。** 旧 Fabric 実験版と NeoForge 版は保存形式に差がある。
@@ -13,7 +13,7 @@
 - Minecraft Java Edition 1.21.1、Java 21、Fabric Loader 0.16.14 以上、Fabric API 0.116.19+1.21.1 以上（1.21.1 用）。
 - `build/libs/Singulo-0.28.0-alpha.1-1.21.1-Fabric.jar` と Fabric API を `mods` に置く。
   Team Reborn Energy 4.1.0 と NightConfig 3.8.1 は同梱。
-- 接続時に「Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.」と表示されたら、
+- 接続時に「Install the matching Singulo Fabric build for Minecraft 1.21.1.」と表示されたら、
   旧 Fabric 実験版の JAR をサーバーと同じビルドに交換する。ファイル名は旧版と同じなので、
   必要に応じて `sha256sum` または PowerShell の `Get-FileHash` で両者のハッシュ値を照合する。
 - JEI（19.52 以降を推奨）、Jade、WTHIT、Sodium は任意。Jade と WTHIT はどちらか一方を使う。
@@ -41,8 +41,8 @@ Git、JDK 21、Python 3.10 以上（標準ライブラリのみ）を使用す�
 以下のコマンドはリポジトリの **`fabric/` 内** で実行する。ルートの Gradle は NeoForge 用。
 
 ```sh
-git cat-file -e '349fc2c32fee229776b792273a3d76e20b062702^{commit}' || \
-  git fetch --no-tags origin 349fc2c32fee229776b792273a3d76e20b062702
+git cat-file -e '84f97c76d50e9779e515b5256d8733457fd6b23d^{commit}' || \
+  git fetch --no-tags origin 84f97c76d50e9779e515b5256d8733457fd6b23d
 bash ./gradlew build
 bash ./gradlew runClient
 ```
@@ -57,7 +57,8 @@ Windows では Git Bash のほか `gradlew.bat` も利用できる。
 `-PportPython=/path/to/python` で指定し、以下の Python コマンドにも同じ環境を使う。
 依存 MOD の追加起動には `-PwithJade`、`-PwithWthit`、`-PwithSodium` が使える。
 JEI 19.57.0.451 の製品 JAR はこのブランチより新しい Loom で作られている。
-開発ビルドは JEI の公開 API を参照する。JEI との動作確認では配布用の Singulo JAR と JEI の
+開発ビルドは JEI の公開 API を参照する。`runClientProbe -PwithJei` は JEI の JAR を試験用プロファイルの
+`mods/` に置き、Fabric Loader に読み込ませる。自分で操作するときは、配布用の Singulo JAR と JEI の
 Fabric 版を通常の Fabric Loader 環境の `mods/` に入れる。
 
 ## 検証
@@ -78,6 +79,9 @@ python3 -B -m unittest discover -s tools/legacy -p 'test_*.py'
   探索し、隕石の核、保管庫、封印設備、研究所の施設範囲を記録する。再開時は記録した対象を自動で照合する。
   全種類の検査は新規チャンクの生成に時間がかかる。
 - `runClientProbe` は新しい試験用プロファイルでクライアントを起動し、リソース・画面・通信を検証して終了する。
+  狭い画面の端で長い説明文が折り返され、画面に収まることも調べる（`SINGULO_RC2_TOOLTIP_OK`）。
+  最後にブロックエンティティ・エンティティ・アンドロイドの装飾をすべて並べ、描画品質 3 種類と 9 方向から描いて、
+  例外と GL エラーがないことを確かめる。見た目の正しさは判定しない。
   Linux でディスプレイがない場合は `xvfb-run -a` を先頭に付ける。完了マーカーは `SINGULO_RC2_CLIENT_OK`。
   `-PprobeHdZip` を追加すると配布用 HD パックを試験環境に配置し、実際の描画用アトラスで 32×32 のテクスチャを確認する。
 - `runClientProbe -PprobeCamera` は監視カメラ専用の試験。ブロックの設置、所有者・アクセス設定、携帯モニターを順に操作する。
@@ -113,7 +117,7 @@ bash ./gradlew runClientProbe -PprobeCamera -PwithSodium
 - 移植元のテストは `stageParityJava`、`build/generated/rc2Parity/java`、`tools/rc2/gametests.py save` の同じ手順を使う。
   Fabric 固有のテストは `src/rc2Test`、`src/rc2Reopen`、`src/rc2ClientProbe` に分ける。
 - [従来の実験版](LEGACY.md) は `bash ./gradlew -PlegacyExperiment build` で別に再現できる。出力は `build/legacy/`。
-  旧版と RC2 の両方を同じ `mods` に入れない。
+  旧版と現在の版の両方を同じ `mods` に入れない。
 
 ```sh
 bash ./gradlew stageRc2Java
@@ -121,4 +125,17 @@ bash ./gradlew stageRc2Java
 python3 -B tools/rc2/stage.py save build/generated/rc2/java
 git diff -- src/rc2/patches
 bash ./gradlew build runGameTest
+```
+
+### 新しい版の NeoForge を取り込む
+
+`tools/rc2/rebase.py` が、今の固定コミットと新しいコミットの変換後のソースを比べ、Fabric の差分を三方向で統合する。
+競合した所には印が残るので、手で直してから保存する。フォルダー名などの `rc2` は、既定のビルドを指す名前として残している。
+
+```sh
+python3 -B tools/rc2/rebase.py java <新しいコミット> build/rebase/java
+python3 -B tools/rc2/rebase.py parity <新しいコミット> build/rebase/parity
+# build/rebase/*/merged の競合を直し、tools/rc2/sources.py の REVISION を新しいコミットに変える
+python3 -B tools/rc2/stage.py save build/rebase/java/merged
+python3 -B tools/rc2/gametests.py save build/rebase/parity/merged
 ```

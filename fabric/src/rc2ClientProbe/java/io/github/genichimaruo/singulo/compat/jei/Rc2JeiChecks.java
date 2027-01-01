@@ -6,6 +6,7 @@ import io.github.genichimaruo.singulo.android.work.WorkConsoleMenu;
 import io.github.genichimaruo.singulo.machine.MachineMenu;
 import io.github.genichimaruo.singulo.machine.MachineType;
 import io.github.genichimaruo.singulo.platform.fluids.FluidStack;
+import io.github.genichimaruo.singulo.tailor.TailoringTableMenu;
 import java.util.ArrayList;
 import mezz.jei.api.fabric.ingredients.fluids.IJeiFluidIngredient;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -84,6 +85,10 @@ public final class Rc2JeiChecks {
     /** Exercise the registered handlers with JEI's real slots, then wait for the authoritative server update. */
     @SuppressWarnings("removal")
     public static void transfer(AbstractContainerMenu menu) {
+        if (menu instanceof TailoringTableMenu table) {
+            Rc2JeiAttire.transfer(table);
+            return;
+        }
         var runtime = JeiSearch.runtime;
         boolean console = menu instanceof WorkConsoleMenu;
         var type = console ? MachineType.KILN : ((MachineMenu) menu).type();
@@ -116,6 +121,7 @@ public final class Rc2JeiChecks {
             return stack.is(Items.COBBLESTONE) && stack.getCount() == 1
                     && Minecraft.getInstance().player.getInventory().countItem(Items.COBBLESTONE) == 0;
         }
+        if (menu instanceof TailoringTableMenu table) return Rc2JeiAttire.transferred(table);
         var console = (WorkConsoleMenu) menu;
         var result = console.getSlot(WorkConsoleMenu.SLOT_RESULT);
         if (!console.processing() || !result.isActive() || result.getItem().getCount() != 2

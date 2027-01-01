@@ -7,7 +7,7 @@
  import io.github.genichimaruo.singulo.storage.FixedInventory;
  import io.github.genichimaruo.singulo.storage.ItemOutlet;
  import io.github.genichimaruo.singulo.data.PackBalance;
-@@ -342,15 +343,30 @@
+@@ -357,15 +358,30 @@
          public long receiveLong(long amount,boolean simulate){
              if(!receive || amount<=0 || kind()==RESERVOIR || !ready())return 0;budgets();
              long n=Math.min(amount,Math.min(Math.max(0,capacity()-stored-pendingOutput),Math.max(0,rate()-tickIn)));

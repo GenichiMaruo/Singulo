@@ -56,8 +56,8 @@
 +import io.github.genichimaruo.singulo.test.harness.ParityEvents;
  import io.github.genichimaruo.singulo.android.RuinAndroid;
  import io.github.genichimaruo.singulo.registry.SinguloBlocks;
- import io.github.genichimaruo.singulo.registry.SinguloEntities;
-@@ -28,8 +29,6 @@
+ import io.github.genichimaruo.singulo.registry.SinguloDamageTypes;
+@@ -29,8 +30,6 @@
  import net.minecraft.world.phys.BlockHitResult;
  import net.minecraft.world.phys.HitResult;
  import net.minecraft.world.phys.Vec3;
@@ -66,7 +66,7 @@
  
  /** 九尾（0.24.0）: 浮かぶ高さ・尾の数と段階・素顔・薙ぎの高さ・持ち込まれた護衛を巻き込まない。 */
  public final class NineTailsGameTests {
-@@ -74,8 +73,8 @@
+@@ -75,8 +74,8 @@
      private static Husk dummy(GameTestHelper h, BlockPos at) {
          Husk husk = h.spawn(EntityType.HUSK, at);
          // NoAI also disables travel and ground contact. Keep normal physics without autonomous movement.
@@ -77,7 +77,7 @@
          husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
          husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
          husk.setHealth(200);
-@@ -687,12 +686,12 @@
+@@ -707,12 +706,12 @@
          Direction face = Direction.WEST;
          BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, .5), face, pos, false);
          int[] coolingSounds = {0};
@@ -93,7 +93,23 @@
          Block[][] materials = {
                  {Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS},
                  {SinguloBlocks.PRISTINE_RUIN_PANEL.get(), SinguloBlocks.CRACKED_RUIN_PANEL.get()},
-@@ -1075,7 +1074,7 @@
+@@ -1086,17 +1085,19 @@
+     /** 九尾は水の中に沈められても窒息しない（息が尽きない）。 */
+     @GameTest(template = "singulo:" + EMPTY, timeoutTicks = 120)
+     public static void nineTailsDoesNotDrown(GameTestHelper h) {
+-        for (int x = 2; x <= 6; x++) {
+-            for (int z = 2; z <= 6; z++) {
+-                for (int y = 1; y <= 5; y++) {
+-                    h.setBlock(new BlockPos(x, y, z), Blocks.WATER);
++        // ガラスで囲む。囲わないと水が会場の外へ流れ、隣で走る試験の標的を押す。
++        for (int x = 1; x <= 7; x++) {
++            for (int z = 1; z <= 7; z++) {
++                for (int y = 0; y <= 5; y++) {
++                    boolean wall = y == 0 || x == 1 || x == 7 || z == 1 || z == 7;
++                    h.setBlock(new BlockPos(x, y, z), wall ? Blocks.GLASS : Blocks.WATER);
+                 }
+             }
+         }
          NineTails b = boss(h, new BlockPos(4, 1, 4));
          h.runAfterDelay(5, () -> b.setAirSupply(0));
          h.runAfterDelay(90, () -> {

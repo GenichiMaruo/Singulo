@@ -62,7 +62,7 @@
      }
 --- a/io/github/genichimaruo/singulo/machine/CoolantCartridges.java
 +++ b/io/github/genichimaruo/singulo/machine/CoolantCartridges.java
-@@ -101,17 +101,20 @@
+@@ -101,13 +101,16 @@
          @Override
          public boolean isFluidValid(int tank, FluidStack stack) {
              FluidStack in = contents(container);
@@ -81,20 +81,6 @@
                  return 0;
              }
              if (action.execute()) {
--                container = new ItemStack(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
-+                container = container.transmuteCopy(full.getFluid().isSame(SinguloFluids.get("liquid_helium")) ? helium() : filled());
-             }
-             return full.getAmount();
-         }
-@@ -128,7 +131,7 @@
-                 return FluidStack.EMPTY;
-             }
-             if (action.execute()) {
--                container = new ItemStack(empty());
-+                container = container.transmuteCopy(empty());
-             }
-             return in;
-         }
 --- a/io/github/genichimaruo/singulo/machine/CreativeEnergyBlockEntity.java
 +++ b/io/github/genichimaruo/singulo/machine/CreativeEnergyBlockEntity.java
 @@ -35,6 +35,9 @@
@@ -125,13 +111,22 @@
  import io.github.genichimaruo.singulo.platform.items.IItemHandler;
  import io.github.genichimaruo.singulo.platform.items.ItemStackHandler;
  
-@@ -117,6 +117,23 @@
+@@ -117,17 +117,21 @@
          be.tick(level, pos, state);
      }
  
+-    /** 入口の冷媒カートリッジを1個、タンクに空ける。中身の全量と空のカートリッジの両方が入るときだけ使い、入らなければ入口で待つ。 */
 +    /** 注入・空容器の返却・入口の消費を、手で注ぐときと同じ成分のまま1個ずつ行う。 */
-+    private void emptyCartridge() {
-+        ItemStack in = items.getStackInSlot(0);
+     private void emptyCartridge() {
+         ItemStack in = items.getStackInSlot(0);
+-        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT) return;
+-        var cartridge = new CoolantCartridges.Handler(in.copyWithCount(1));
+-        FluidStack dose = cartridge.drain(CoolantCartridges.AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+-        ItemStack empty = cartridge.getContainer();
+-        if (tank.fill(dose, IFluidHandler.FluidAction.SIMULATE) != CoolantCartridges.AMOUNT || !items.insertItem(1, empty, true).isEmpty()) return;
+-        tank.fill(dose, IFluidHandler.FluidAction.EXECUTE);
+-        items.extractItem(0, 1, false);
+-        items.insertItem(1, empty, false);
 +        if (!CoolantCartridges.isFilled(in) || tank.getSpace() < CoolantCartridges.AMOUNT || TransferScope.closing()) return;
 +        var one = in.copyWithCount(1);
 +        var cartridge = new CoolantCartridges.Handler(one);
@@ -144,28 +139,10 @@
 +                    && items.insertItem(1, empty, false).isEmpty()
 +                    && ItemStack.matches(items.extractItem(0, 1, false), one))) tx.commit();
 +        }
-+    }
-+
+     }
+ 
      private void tick(Level level, BlockPos pos, BlockState state) {
-         if (level.getGameTime() % 10 == 0) {
-             hot = 0;
-@@ -129,14 +146,7 @@
-                 }
-             }
-         }
--        // 入口の冷媒カートリッジを、タンクに空ける（空のカートリッジは出口へ）
--        ItemStack in = items.getStackInSlot(0), out = items.getStackInSlot(1);
--        if (CoolantCartridges.isFilled(in) && tank.getSpace() >= CoolantCartridges.AMOUNT
--                && (out.isEmpty() || CoolantCartridges.isEmptyCartridge(out) && out.getCount() < out.getMaxStackSize())) {
--            tank.fill(new FluidStack(SinguloFluids.get("liquid_nitrogen"), CoolantCartridges.AMOUNT), IFluidHandler.FluidAction.EXECUTE);
--            items.extractItem(0, 1, false);
--            items.insertItem(1, new ItemStack(CoolantCartridges.empty()), false);
--        }
-+        emptyCartridge();
-         rate = 0;
-         double output = energy.prepareGeneration(ServerConfig.CRYO_TURBINE_OUTPUT.get() * ServerConfig.GENERATOR_OUTPUT_MULTIPLIER.get());
-         // 蓄電がいっぱいなら待機（窒素を捨てない）。75%を割ったら再開する
-@@ -191,7 +201,7 @@
+@@ -197,7 +201,7 @@
  
      @Override
      public void openMenu(ServerPlayer player) {

@@ -32,7 +32,7 @@ jobs:
       - name: Test legacy save conversion
         working-directory: fabric
         run: python3 -m unittest discover -s tools/legacy -p 'test_*.py'
-      - name: Build RC2, start Fabric and check the actual registries
+      - name: Build the Fabric port, start it and check the actual registries
         working-directory: fabric
         run: |
           bash ./gradlew --console=plain validateAccessWidener build runGameTest
@@ -54,11 +54,13 @@ jobs:
             ConstructionAccessGameTests ConstructionRemovalGameTests ConstructionReturnGameTests
             ConstructionRecordingGameTests ConstructionDesignGameTests ConstructionScannerMenuGameTests
             AndroidProgramGameTests RuinGameTests Stage5RomanceGameTests
+            TailoringTableGameTests WorldRecordGameTests SaveRecoveryGameTests AlternativeIngredientGameTests
+            AndroidGreetingGameTests AndroidPastimeGameTests
           )
           selection=$(IFS=,; echo "${suites[*]}")
           bash ./gradlew --console=plain runParity -PtestClasses="$selection"
           python3 -B tools/rc2/verify.py --parity build/reports/rc2/parity.json
-      - name: Verify the RC2 screens and camera rendering with Sodium
+      - name: Verify the screens and camera rendering with Sodium
         working-directory: fabric
         env:
           LIBGL_ALWAYS_SOFTWARE: 'true'

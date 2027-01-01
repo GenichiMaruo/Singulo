@@ -67,10 +67,10 @@
 +            .mapClassName("intermediary", "net.minecraft.class_638");
 +    private static final String GET_ENTITY = FabricLoader.getInstance().getMappingResolver()
 +            .mapMethodName("intermediary", "net.minecraft.class_1937", "method_8469", "(I)Lnet/minecraft/class_1297;");
+     /** 描画用の列挙（ClientLevel.entitiesForRendering）を呼んでいるスレッド。毎フレーム呼び出し元を調べずに済ませる。 */
+     private static volatile Thread rendering;
  
-     private BombVisibility() {}
- 
-@@ -38,7 +62,7 @@
+@@ -46,7 +70,7 @@
                  String name = frame.getClassName();
                  if (queryFrame(frame, name)) continue;
                  return name.startsWith("io.github.genichimaruo.singulo.")
@@ -79,7 +79,7 @@
              }
              return false;
          });
-@@ -46,12 +70,7 @@
+@@ -54,12 +78,7 @@
  
      private static boolean queryFrame(StackWalker.StackFrame frame, String name) {
          // 描画用の列挙と同期時の ID の入れ替えは、描画・通信 Mod を経由してもクライアント本体の処理。

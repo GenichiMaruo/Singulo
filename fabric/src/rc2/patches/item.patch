@@ -103,7 +103,7 @@
          if (io.github.genichimaruo.singulo.platform.capabilities.Capabilities.get(context.getLevel(), Capabilities.FluidHandler.BLOCK, context.getClickedPos(), context.getClickedFace()) != null) {
 --- a/io/github/genichimaruo/singulo/item/DimensionalPocketItem.java
 +++ b/io/github/genichimaruo/singulo/item/DimensionalPocketItem.java
-@@ -4,7 +4,6 @@
+@@ -5,7 +5,6 @@
  import io.github.genichimaruo.singulo.registry.SinguloSounds;
  import java.util.ArrayList;
  import java.util.List;
@@ -111,7 +111,7 @@
  import net.minecraft.network.chat.Component;
  import net.minecraft.server.level.ServerPlayer;
  import net.minecraft.sounds.SoundSource;
-@@ -16,9 +15,8 @@
+@@ -17,9 +16,8 @@
  import net.minecraft.world.inventory.ChestMenu;
  import net.minecraft.world.item.ItemStack;
  import net.minecraft.world.level.Level;
@@ -123,21 +123,24 @@
  
  /**
   * 次元ポケット（封印コンテナの特異点錠から）。右クリックで、どこからでも自分だけの収納（27枠）を開く。
-@@ -26,11 +24,8 @@
+@@ -27,14 +25,11 @@
   */
  public class DimensionalPocketItem extends SinguloItem {
      public static final int SIZE = 27;
 -    public static final DeferredRegister<AttachmentType<?>> REGISTER =
 -            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Singulo.MODID);
+     /** 1枠ずつ読む。MODを外すなどして読めない品目は、その枠だけを空にし、ほかの枠は残す。 */
+     private static final Codec<ItemStack> SLOT = ItemStack.OPTIONAL_CODEC.orElse(
+             (java.util.function.Consumer<String>) error -> Singulo.LOGGER.error("Lost an unreadable item from a dimensional pocket: {}", error), ItemStack.EMPTY);
 -    public static final Supplier<AttachmentType<List<ItemStack>>> CONTENTS = REGISTER.register("dimensional_pocket",
 -            () -> AttachmentType.<List<ItemStack>>builder(() -> new ArrayList<>())
--                    .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath().build());
+-                    .serialize(SLOT.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath().build());
 +    public static final AttachmentType<List<ItemStack>> CONTENTS = AttachmentRegistry.create(Singulo.id("dimensional_pocket"),
-+            builder -> builder.initializer(() -> new ArrayList<>()).persistent(ItemStack.OPTIONAL_CODEC.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath());
++            builder -> builder.initializer(() -> new ArrayList<>()).persistent(SLOT.listOf().xmap(ArrayList::new, l -> l)).copyOnDeath());
  
      public DimensionalPocketItem(Properties properties, int stage) {
          super(properties.stacksTo(1), stage, false);
-@@ -57,7 +52,7 @@
+@@ -61,7 +56,7 @@
              super(SIZE);
              this.player = player;
              loading = true;
@@ -146,7 +149,7 @@
              for (int i = 0; i < SIZE && i < saved.size(); i++) {
                  setItem(i, saved.get(i).copy());
              }
-@@ -72,7 +67,7 @@
+@@ -76,7 +71,7 @@
                  for (int i = 0; i < SIZE; i++) {
                      out.add(getItem(i).copy());
                  }

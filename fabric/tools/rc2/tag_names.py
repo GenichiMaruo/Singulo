@@ -10,7 +10,7 @@ LABELS = {
     "gui.singulo.work_console.needs_chem_tank": "This order moves chemicals (such as gases), so only androids with a Gas Tank Upgrade or a Gas & Liquid Upgrade can be chosen",
     "summary.singulo.android_gas_tank_upgrade": "Adds tanks for carrying chemicals.",
     "tooltip.singulo.needs_mekanism": "Requires a compatible Fabric mod that provides chemical storage",
-    "disconnect.singulo.fabric_protocol": "Install the matching Singulo Fabric RC2 build for Minecraft 1.21.1.",
+    "disconnect.singulo.fabric_protocol": "Install the matching Singulo Fabric build for Minecraft 1.21.1.",
     "tag.item.singulo.carbon": "Carbon Sources",
     "tag.item.singulo.ceramic_flux": "Ceramic Fluxes",
     "tag.item.singulo.food_paste.carb": "Food Paste Ingredients (Carbohydrates)",

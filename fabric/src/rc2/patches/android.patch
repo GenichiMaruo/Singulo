@@ -7,7 +7,7 @@
  import java.util.List;
  import net.minecraft.ChatFormatting;
  import net.minecraft.network.chat.Component;
-@@ -66,7 +67,7 @@
+@@ -67,7 +68,7 @@
              if (level.getBlockEntity(pos) instanceof TeacupBlockEntity cup) {
                  cup.setColor(color(stack));
              }
@@ -393,7 +393,7 @@
  import io.github.genichimaruo.singulo.android.work.AndroidWorkbenchBlockEntity;
  import io.github.genichimaruo.singulo.android.work.AndroidAssembly;
  import io.github.genichimaruo.singulo.android.work.BucketCrafting;
-@@ -1379,7 +1382,7 @@
+@@ -1373,7 +1376,7 @@
          level.destroyBlockProgress(android.getId(), target, Math.min(9, mineTimer * 10 / Math.max(1, mineNeed)));
          if (mineTimer % 5 == 0) {
              BlockState state = level.getBlockState(target);
@@ -402,7 +402,7 @@
                      0.5F, 0.8F);
          }
          if (mineTimer < mineNeed) {
-@@ -1388,8 +1391,8 @@
+@@ -1382,8 +1385,8 @@
          // 掘り終えた: ほかの mod の守りも効くよう、注文した人として壊してよいか確かめる
          BlockState state = level.getBlockState(target);
          net.minecraft.world.entity.player.Player as = actor(level, c, job);
@@ -413,7 +413,7 @@
              android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて壊せない
              mineSkip.add(target);
              stopMining();
-@@ -1402,7 +1405,7 @@
+@@ -1396,7 +1399,7 @@
              endFull(c, job, what);                   // 壊すと持ち物からあふれる: 壊さずに、ここまでの分で置きに戻る
              return;
          }
@@ -422,7 +422,7 @@
              mineSkip.add(target);
              stopMining();
              return;
-@@ -1417,7 +1420,8 @@
+@@ -1411,7 +1414,8 @@
      /** 収穫・伐採・牧場で、することがない状態が続いたらあきらめるまで（牧場は毛が生えるのを待つので長め）。 */
      private static final int FARM_IDLE_TICKS = 20 * 30, RANCH_IDLE_TICKS = 20 * 120;
      /** 1つ収穫する・動物の世話をする時間。 */
@@ -432,7 +432,7 @@
      /** 牧場で世話をしている動物と、たどり着けなかった動物。 */
      @Nullable
      private java.util.UUID ranchTarget;
-@@ -1653,13 +1657,12 @@
+@@ -1647,13 +1651,12 @@
      }
  
      /** ほかの mod の守りも効くよう、注文した人として、そのブロックを壊してよいか確かめる。 */
@@ -451,7 +451,7 @@
      }
  
      // ---------------- 収穫
-@@ -1689,8 +1692,8 @@
+@@ -1683,8 +1686,8 @@
                  || s.is(net.minecraft.world.level.block.Blocks.AMETHYST_CLUSTER);
      }
  
@@ -462,7 +462,7 @@
          if (!canPay(CRAFT_COST)) {
              return;
          }
-@@ -1728,34 +1731,41 @@
+@@ -1722,34 +1725,41 @@
              return;
          }
          stopMining();
@@ -510,7 +510,7 @@
              });
          }
          // アメジストの塊はツルハシで取る（欠片が多く出る。採掘アップグレードがあれば、そのエンチャントも効く）
-@@ -1774,11 +1784,12 @@
+@@ -1768,11 +1778,12 @@
          if (replant != null && takeSeed(drops, b.asItem())) {
              BlockState again = replant;
              return new Harvest(drops, () -> {
@@ -525,7 +525,7 @@
      }
  
      /** 手に入った物から、植え直す種を1つ取る。取れたら true。 */
-@@ -1846,7 +1857,8 @@
+@@ -1840,7 +1851,8 @@
          if (!canPay(CRAFT_COST)) {
              return;
          }
@@ -535,7 +535,7 @@
              android.setStall(RuinAndroid.STALL_PROTECTED);   // 守られていて手を入れられない
              mineSkip.add(target);
              return;
-@@ -1865,17 +1877,25 @@
+@@ -1859,17 +1871,25 @@
          BlockPos ground = target.below();
          if (!crop.canSurvive(level, target) && tillable(level.getBlockState(ground))) {
              // The planted cell and the ground changed by tilling are separate protection targets.
@@ -566,7 +566,7 @@
                      net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
              progress++;
              android.spend(CRAFT_COST);
-@@ -2159,30 +2179,45 @@
+@@ -2153,30 +2173,45 @@
              return;
          }
          stopMining();
@@ -624,7 +624,7 @@
          }
          level.levelEvent(2001, base, net.minecraft.world.level.block.Block.getId(net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()));
          level.playSound(null, base, SoundEvents.WOOD_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
-@@ -2191,8 +2226,7 @@
+@@ -2185,8 +2220,7 @@
              if (!d.isEmpty() && d.getItem() instanceof net.minecraft.world.item.BlockItem bi
                      && bi.getBlock().defaultBlockState().is(net.minecraft.tags.BlockTags.SAPLINGS)
                      && level.getBlockState(base).isAir() && bi.getBlock().defaultBlockState().canSurvive(level, base)) {
@@ -634,7 +634,7 @@
                  break;
              }
          }
-@@ -2471,13 +2505,7 @@
+@@ -2465,13 +2499,7 @@
          if (io.github.genichimaruo.singulo.machine.ShieldTowerBlockEntity.locked(level, target.blockPosition(), as)) {
              return false;
          }
@@ -649,7 +649,7 @@
      }
  
      // ---------------- 操作
-@@ -2497,11 +2525,8 @@
+@@ -2491,11 +2519,8 @@
          net.minecraft.world.entity.player.Player as = actor(level, c, null);
          as.moveTo(android.getX(), android.getY(), android.getZ(), android.getYRot(), android.getXRot());
          var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
@@ -662,7 +662,7 @@
              fail(c, job, WorkConsoleBlockEntity.Failure.BAD_RECIPE);
              return;
          }
-@@ -2592,7 +2617,7 @@
+@@ -2586,7 +2611,7 @@
      /** 掘ってよいかを確かめるときの「だれとして」: 注文した人（いなければ指令台の持ち主）の代わりのプレイヤー。 */
      private net.minecraft.world.entity.player.Player actor(ServerLevel level, WorkConsoleBlockEntity c, @Nullable WorkJob job) {
          java.util.UUID id = c.actorFor(android.workOrder());
@@ -859,7 +859,7 @@
  import net.minecraft.world.item.ItemStack;
  import io.github.genichimaruo.singulo.android.work.ItemCount;
  import io.github.genichimaruo.singulo.android.work.StorageAccess;
-@@ -803,6 +810,7 @@
+@@ -916,6 +923,7 @@
      /** 化学物質のタンク: 中身の ID（空なら ""）と量。Mekanism の型は使わない（{@link io.github.genichimaruo.singulo.android.work.Chemicals}）。 */
      private final String[] chemIds = {"", ""};
      private final long[] chemAmounts = new long[TANKS];
@@ -867,7 +867,7 @@
  
      /** この化学物質が、タンクにいくつあるか。 */
      public long chemAmount(String id) {
-@@ -829,6 +837,7 @@
+@@ -942,6 +950,7 @@
  
      /** 化学物質をタンクに入れる（同じ物のタンクから、そのあと空のタンク）。入った量。 */
      public long fillChem(String id, long amount, boolean simulate) {
@@ -875,7 +875,7 @@
          int cap = chemCapacity();
          if (cap <= 0 || id.isEmpty() || amount <= 0) {
              return 0;
-@@ -862,6 +871,7 @@
+@@ -975,6 +984,7 @@
  
      /** 化学物質をタンクから出す（最大 amount）。出た量。 */
      public long drainChem(String id, long amount, boolean simulate) {
@@ -883,7 +883,7 @@
          long got = 0;
          for (int i = 0; i < TANKS && got < amount; i++) {
              if (!chemIds[i].equals(id) || chemIds[i].isEmpty()) {
-@@ -1007,7 +1017,7 @@
+@@ -1120,7 +1130,7 @@
      }
  
      private long fillTanks(io.github.genichimaruo.singulo.platform.fluids.FluidStack fluid, long amount, boolean simulate) {
@@ -892,7 +892,7 @@
              return 0;
          }
          var action = simulate ? io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE
-@@ -1048,7 +1058,7 @@
+@@ -1161,7 +1171,7 @@
      }
  
      private long drainTankAmount(io.github.genichimaruo.singulo.platform.fluids.FluidStack like, long amount, boolean simulate) {
@@ -901,7 +901,7 @@
          var action = simulate ? io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.SIMULATE
                  : io.github.genichimaruo.singulo.platform.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
          long got = 0;
-@@ -1069,49 +1079,35 @@
+@@ -1182,49 +1192,35 @@
       * 空の入れ物ならタンクから汲む。作業中は使えない（作業の素材なので）。使えたら true。
       */
      public boolean useTankContainer(Player player, int i) {
@@ -979,7 +979,7 @@
      }
  
      /**
-@@ -1119,55 +1115,85 @@
+@@ -1232,55 +1228,85 @@
       * 中身があればタンクへ入れ（空か、同じ物のタンクだけ）、空ならタンクから汲む。作業中は使えない。
       */
      public boolean useChemContainer(Player player, int i) {
@@ -1108,7 +1108,7 @@
              return false;
          }
          chemIds[i] = "";
-@@ -1179,7 +1205,7 @@
+@@ -1292,7 +1318,7 @@
  
      /** 画面から: タンク i の中身を捨てる。作業中はできない。 */
      public boolean clearTank(int i) {
@@ -1117,7 +1117,7 @@
              return false;
          }
          tanks[i].setFluid(io.github.genichimaruo.singulo.platform.fluids.FluidStack.EMPTY);
-@@ -3229,13 +3255,11 @@
+@@ -3342,13 +3368,11 @@
       * 村のゴーレムや、飼われた動物が護衛のアンドロイドを狙おうとしたら止める（アンドロイドは敵対モブの扱いなので、
       * ゴーレムが狙ってしまうため）。
       */
@@ -1135,7 +1135,7 @@
      }
  
      /** この作品のボス（番人・ウォーデンなど）。護衛のアンドロイドとは互いに敵対しない（対番人モジュールを積んだ護衛だけは戦う）。 */
-@@ -4284,10 +4308,14 @@
+@@ -4398,10 +4422,14 @@
          if (station != null) station.onAndroidDied(getUUID());
      }
  
@@ -1152,7 +1152,7 @@
      }
  
      /** 遺構のアンドロイドがいなくなったら、印刷台に知らせる（倒されたか、ただ消えたか）。読み込みが外れただけなら知らせない。 */
-@@ -4382,6 +4410,7 @@
+@@ -4496,6 +4524,7 @@
      @Override
      public void addAdditionalSaveData(CompoundTag tag) {
          super.addAdditionalSaveData(tag);
@@ -1160,7 +1160,7 @@
          tag.putBoolean("facility_spawned", facilitySpawned);
          if (standbyDock != null) tag.putLong("standby_dock", standbyDock.asLong());
          if (raidBeacon != null) {
-@@ -4478,6 +4507,7 @@
+@@ -4592,6 +4621,7 @@
      @Override
      public void readAdditionalSaveData(CompoundTag tag) {
          super.readAdditionalSaveData(tag);
@@ -1168,7 +1168,7 @@
          facilitySpawned = tag.getBoolean("facility_spawned");
          standbyDock = tag.contains("standby_dock", net.minecraft.nbt.Tag.TAG_LONG) ? BlockPos.of(tag.getLong("standby_dock")) : null;
          raidBeacon = null;
-@@ -4532,7 +4562,11 @@
+@@ -4646,7 +4676,11 @@
          // 既に読み込んだ新しい持ち物を、読み込み前の建設ステーションに返さない。
          resetConstruction();
          clearMining();
@@ -1181,7 +1181,7 @@
              assignWork(p, tag.getInt("work_order"));
              personal = tag.getInt("work_personal");          // 作業を始めたときの持ち主の物の場所（読み込み直しても変えない）
              if (tag.contains("work_state")) {
-@@ -4545,7 +4579,8 @@
+@@ -4659,7 +4693,8 @@
          }
          if (tag.hasUUID("escrow_owner")) escrowOwner=tag.getUUID("escrow_owner");
          if (tag.contains("escrow_dimension")) escrowDimension=tag.getString("escrow_dimension");
@@ -1596,48 +1596,62 @@
      @Override
 --- a/io/github/genichimaruo/singulo/android/work/ItemCount.java
 +++ b/io/github/genichimaruo/singulo/android/work/ItemCount.java
-@@ -1,12 +1,16 @@
+@@ -1,19 +1,19 @@
  package io.github.genichimaruo.singulo.android.work;
  
  import com.google.common.math.LongMath;
 +import com.google.gson.JsonElement;
-+import com.mojang.serialization.JsonOps;
+ import com.mojang.serialization.JsonOps;
 +import io.github.genichimaruo.singulo.platform.RecipeIngredients;
  import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenCustomHashMap;
  import java.util.ArrayList;
  import java.util.List;
  import org.jetbrains.annotations.Nullable;
  import net.minecraft.core.HolderLookup;
+-import net.minecraft.core.RegistryAccess;
+-import net.minecraft.core.registries.BuiltInRegistries;
  import net.minecraft.nbt.CompoundTag;
 +import net.minecraft.resources.RegistryOps;
  import net.minecraft.world.item.ItemStack;
  import net.minecraft.world.item.ItemStackLinkedSet;
  import net.minecraft.world.item.crafting.Ingredient;
-@@ -113,7 +117,11 @@
+-import io.github.genichimaruo.singulo.platform.server.ServerLifecycleHooks;
+ 
+ /**
+  * 物（1個の見本。同じアイテム・同じ付加情報で比べる）と数。注文の計算と、在庫の数え上げに使う。
+@@ -117,17 +117,11 @@
  
      /** 同じ数え方か比べるための文字（材料の中身を書いたもの）。 */
      public static String key(Ingredient alt) {
--        return Ingredient.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, alt).result().map(Object::toString).orElse("");
+-        return key(alt, registries());
 +        return key(alt, RecipeIngredients.orderOps());
-+    }
-+
+     }
+ 
+-    private static String key(Ingredient alt, HolderLookup.Provider registries) {
+-        return Ingredient.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), alt).result().map(Object::toString).orElse("");
+-    }
+-
+-    /** コンポーネントやエンチャントの条件を持つ材料は、レジストリがないと読み書きできない。 */
+-    private static HolderLookup.Provider registries() {
+-        var server = ServerLifecycleHooks.getCurrentServer();
+-        return server != null ? server.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 +    private static String key(Ingredient alt, RegistryOps<JsonElement> ops) {
 +        return Ingredient.CODEC.encodeStart(ops, alt).result().map(Object::toString).orElse("");
      }
  
      /** 一覧の中の数（なければ 0）。 */
-@@ -131,24 +139,30 @@
+@@ -145,29 +139,30 @@
          t.put("item", item.save(registries));
          t.putLong("count", count);
          if (alt != null) {
--            t.putString("alt", key(alt));
+-            t.putString("alt", key(alt, registries));
 +            t.putString("alt", key(alt, registries.createSerializationContext(JsonOps.INSTANCE)));
          }
          return t;
      }
  
      public static ItemCount load(CompoundTag t, HolderLookup.Provider registries) {
--        Ingredient alt = t.contains("alt") ? parse(t.getString("alt")) : null;
+-        Ingredient alt = t.contains("alt") ? parse(t.getString("alt"), registries) : null;
 +        Ingredient alt = t.contains("alt") ? parse(t.getString("alt"), registries.createSerializationContext(JsonOps.INSTANCE)) : null;
          return new ItemCount(ItemStack.parseOptional(registries, t.getCompound("item")), t.getLong("count"), alt);
      }
@@ -1645,16 +1659,18 @@
      /** 文字から材料を読む（読めなければ null）。 */
      @Nullable
      public static Ingredient parse(String json) {
+-        return parse(json, registries());
 +        return parse(json, RecipeIngredients.orderOps());
-+    }
-+
-+    @Nullable
+     }
+ 
+     @Nullable
+-    private static Ingredient parse(String json, HolderLookup.Provider registries) {
 +    private static Ingredient parse(String json, RegistryOps<JsonElement> ops) {
          if (json.isEmpty()) {
              return null;
          }
          try {
--            return Ingredient.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(json)).result()
+-            return Ingredient.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), com.google.gson.JsonParser.parseString(json)).result()
 +            var raw = com.google.gson.JsonParser.parseString(json);
 +            return Ingredient.CODEC.parse(ops, RecipeIngredients.translate(raw)).result()
                      .orElse(null);

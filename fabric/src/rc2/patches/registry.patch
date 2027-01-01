@@ -467,7 +467,7 @@
  import io.github.genichimaruo.singulo.platform.registries.DeferredBlock;
  import io.github.genichimaruo.singulo.platform.registries.DeferredItem;
  import io.github.genichimaruo.singulo.platform.registries.DeferredRegister;
-@@ -334,50 +334,50 @@
+@@ -499,50 +499,50 @@
      /** プログラムカード（0.24.0。アンドロイドの動きを Python に似た文で書く）。 */
      public static final DeferredItem<io.github.genichimaruo.singulo.android.program.ProgramCardItem> PROGRAM_CARD = ITEMS.register(
              "program_card", () -> new io.github.genichimaruo.singulo.android.program.ProgramCardItem(new Item.Properties().stacksTo(1)));
@@ -558,7 +558,7 @@
              "gravity_boots", () -> new io.github.genichimaruo.singulo.item.GravityBootsItem(new Item.Properties().rarity(Rarity.RARE), 3));
 --- a/io/github/genichimaruo/singulo/registry/SinguloMenus.java
 +++ b/io/github/genichimaruo/singulo/registry/SinguloMenus.java
-@@ -8,89 +8,89 @@
+@@ -8,91 +8,91 @@
  import java.util.function.Supplier;
  import net.minecraft.core.registries.Registries;
  import net.minecraft.world.inventory.MenuType;
@@ -635,6 +635,9 @@
      public static final Supplier<MenuType<io.github.genichimaruo.singulo.dye.RgbDyeStationMenu>> RGB_DYE_STATION = REGISTER.register(
 -            "rgb_dye_station", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.dye.RgbDyeStationMenu::client));
 +            "rgb_dye_station", () -> Menus.create(io.github.genichimaruo.singulo.dye.RgbDyeStationMenu::client));
+     public static final Supplier<MenuType<io.github.genichimaruo.singulo.tailor.TailoringTableMenu>> ANDROID_TAILORING_TABLE = REGISTER.register(
+-            "android_tailoring_table", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.tailor.TailoringTableMenu::client));
++            "android_tailoring_table", () -> Menus.create(io.github.genichimaruo.singulo.tailor.TailoringTableMenu::client));
      public static final Supplier<MenuType<io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu>> ANDROID_UPGRADE_BENCH = REGISTER.register(
 -            "android_upgrade_bench", () -> IMenuTypeExtension.create(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu::client));
 +            "android_upgrade_bench", () -> Menus.create(io.github.genichimaruo.singulo.android.AndroidUpgradeBenchMenu::client));
@@ -682,7 +685,7 @@
  }
 --- a/io/github/genichimaruo/singulo/registry/SinguloRecipes.java
 +++ b/io/github/genichimaruo/singulo/registry/SinguloRecipes.java
-@@ -16,7 +16,9 @@
+@@ -17,7 +17,9 @@
              DeferredRegister.create(Registries.RECIPE_SERIALIZER, Singulo.MODID);
  
      public static final Supplier<RecipeType<MachineRecipe>> MACHINE = TYPES.register("machine",
@@ -692,4 +695,15 @@
 +            });
      public static final Supplier<RecipeSerializer<MachineRecipe>> MACHINE_SERIALIZER = SERIALIZERS.register("machine",
              MachineRecipe.Serializer::new);
+ 
+@@ -31,7 +33,9 @@
+ 
+     /** アンドロイドの装飾と服（1.0.0。アンドロイド仕立て台だけで作る）。 */
+     public static final Supplier<RecipeType<AttireRecipe>> ATTIRE = TYPES.register("android_attire",
+-            () -> RecipeType.simple(Singulo.id("android_attire")));
++            () -> new RecipeType<AttireRecipe>() {
++                @Override public String toString() { return "singulo:android_attire"; }
++            });
+     public static final Supplier<RecipeSerializer<AttireRecipe>> ATTIRE_SERIALIZER = SERIALIZERS.register("android_attire",
+             AttireRecipe.Serializer::new);
  
