@@ -12,16 +12,16 @@ Pick the row for your Minecraft version and loader. Singulo works on its own. Th
 
 | Minecraft and loader | Java | Singulo | Applied Singulo | Singulo Arsenal |
 | --- | --- | --- | --- | --- |
-| 1.21.1 NeoForge | 21 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772454" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773697" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773691" target="_blank" rel="nofollow">0.5.3</a> |
+| 1.21.1 NeoForge | 21 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10801467" target="_blank" rel="nofollow">1.0.1</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10802009" target="_blank" rel="nofollow">0.3.4</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10802032" target="_blank" rel="nofollow">0.5.4</a> |
 | 1.21.1 Fabric | 21 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10795261" target="_blank" rel="nofollow">1.0.0-beta.1 (Beta)</a> | Not available | Not available |
-| 1.20.1 Forge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772474" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773722" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773719" target="_blank" rel="nofollow">0.5.3</a> |
-| 1.20.1 NeoForge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772486" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773738" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773729" target="_blank" rel="nofollow">0.5.3</a> |
-| 26.1.2 NeoForge | 25 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10772504" target="_blank" rel="nofollow">1.0.0</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10773786" target="_blank" rel="nofollow">0.3.3</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10773742" target="_blank" rel="nofollow">0.5.3</a> |
+| 1.20.1 Forge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10801578" target="_blank" rel="nofollow">1.0.1</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10802025" target="_blank" rel="nofollow">0.3.4</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10802041" target="_blank" rel="nofollow">0.5.4</a> |
+| 1.20.1 NeoForge | 17 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10801510" target="_blank" rel="nofollow">1.0.1</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10802038" target="_blank" rel="nofollow">0.3.4</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10802073" target="_blank" rel="nofollow">0.5.4</a> |
+| 26.1.2 NeoForge | 25 | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo/files/10801540" target="_blank" rel="nofollow">1.0.1</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/applied-singulo/files/10802067" target="_blank" rel="nofollow">0.3.4</a> | <a href="https://www.curseforge.com/minecraft/mc-mods/singulo-arsenal/files/10802089" target="_blank" rel="nofollow">0.5.4</a> |
 
 *   **Multiplayer:** install the same version on the server and on every client.
 *   **Fabric:** you also need [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
 *   **Applied Singulo:** you also need AE2 and its dependencies, such as GuideME.
-*   **Updating from an older version:** back up your world first, and update your add-ons together with Singulo. The RC3 add-ons won't load with 1.0.0.
+*   **Updating to Singulo 1.0.1:** back up your world first. If you use either add-on, update it to the version in the table. Applied Singulo 0.3.4 and Singulo Arsenal 0.5.4 support stable Singulo 1.0.x releases and were tested with both 1.0.0 and 1.0.1. The RC3 add-ons won't load with either release.
 
 ### About the Fabric beta
 
@@ -157,6 +157,7 @@ Staying on an older version? Find it in the [full file list](https://www.cursefo
 
 | Singulo | Singulo Arsenal | Applied Singulo |
 | --- | --- | --- |
+| 1.0.0 | 0.5.4 or 0.5.3 | 0.3.4 or 0.3.3 |
 | 1.0.0-rc3 | 0.5.2 | 0.3.2 |
 | 1.0.0-rc2 | 0.5.1 | 0.3.1 |
 | 1.0.0-rc1 | 0.5.0 | 0.3.0 |
